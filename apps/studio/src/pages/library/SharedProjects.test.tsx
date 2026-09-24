@@ -1,18 +1,22 @@
 /**
- * The library's shared projects (S-5 brief's proof list): a project on this machine that has
- * been shared carries the shared mark; a project shared with the writer that is not on this
- * machine is a card of its own, with its owner's name; "Shared with me" keeps only those
- * someone else owns; and none of it shows while accounts are not shown. A real `LibraryPage`,
- * `StudioProvider` (memory door) and `AccountProvider`; only `fetch` is faked.
+ * The library's shared projects (S-5, rebuilt by S-12 from `a-shared-item-in-the-file-list.md`,
+ * `leaving-a-shared-item.md` and `deleting-a-shared-item.md`): one card per shared project,
+ * read from the person's list on the server, never from a copy on this device; the facts and the
+ * menu of the person's role; Leave confirmed by "Remove my access"; the owner's Move to trash
+ * confirmed by "Move project to trash"; "Shared with me", the most recent share first; this
+ * device's copies kept in step with the list; and none of it while accounts are not shown. A real
+ * `LibraryPage`, `StudioProvider` (memory door) and `AccountProvider`; only `fetch` is faked.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
 import { StudioProvider } from '@/features/session/StudioProvider'
-import { createMemoryStorage } from '@/shared/persistence/studioStorage'
+import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { AccountProvider } from '@/features/account/react/AccountContext'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
+import type { SharedProjectListing } from '@/features/sharing/sharingClient'
+import type { ClientSnapshot } from '@katib/core/sharedProject'
 import { tooltipTextOf } from '@/testTooltip'
 import { LibraryPage } from './LibraryPage'
 
@@ -68,8 +72,35 @@ function doc(projectId: string): StudioDocument {
   return { id: `${projectId}-doc`, title: 'Script', formatId: 'format.long-video', status: 'draft', sections: [], projectId, createdAt: AT, updatedAt: AT }
 }
 
-async function mountLibrary(server: FakeSharingServer, search: string) {
-  const storage = createMemoryStorage()
+const DAY = 24 * 60 * 60 * 1000
+
+function listing(overrides: Partial<SharedProjectListing> & Pick<SharedProjectListing, 'id' | 'name'>): SharedProjectListing {
+  return { role: 'editor', ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2, ...overrides }
+}
+
+const MINE = listing({ id: 'srv-1', name: 'Episode 12', role: 'owner', ownerId: 'me', ownerName: 'Mona' })
+const THEIRS = listing({ id: 'srv-2', name: 'Their show', sharedAt: Date.parse(AT) - 2 * DAY })
+const VIEWED = listing({ id: 'srv-3', name: 'Launch', role: 'viewer', ownerId: 'lee', ownerName: 'Lee', sharedAt: Date.parse(AT) - DAY })
+const LISTINGS = [MINE, THEIRS, VIEWED]
+
+const ME = { id: 'me', name: 'Mona', email: 'mona@example.com' }
+
+/** A device's copy of a project whose own record holds its type. */
+function copyOf(typeId: string): ClientSnapshot {
+  return {
+    clientId: 'me:1',
+    lastRef: 0,
+    lastSeq: 0,
+    role: 'editor',
+    records: { collections: { project: { p9: { title: 'Their show', metadata: { projectTypeId: typeId } } } } },
+    outbox: [],
+    documents: [],
+  }
+}
+
+/** The library over a memory door holding "Episode 12" still linked to the server (S-5's frozen
+ *  copy of a project this device shared) and "Notes", the writer's own. */
+async function mountLibrary(server: FakeSharingServer, search: string, storage: StudioStorage = createMemoryStorage()) {
   await storage.projects.save(project('p1', 'Episode 12', 'srv-1'))
   await storage.projects.save(project('p2', 'Notes'))
   await storage.documents.save(doc('p1'))
@@ -88,34 +119,64 @@ async function mountLibrary(server: FakeSharingServer, search: string) {
   await until(() => container.querySelector('button[aria-label="Open Notes"]') !== null, 'the library')
   await until(() => server.calls.some((call) => call.path === '/api/switch'), 'the switch asked')
   for (let turn = 0; turn < 4; turn += 1) await flush()
+  return storage
+}
+
+/** A card, by the project's name: a shared card's heading button carries the name alone. */
+function sharedCard(title: string): HTMLElement | null {
+  return [...container.querySelectorAll<HTMLButtonElement>('.project-open')].find((button) => button.textContent === title)?.closest('li') ?? null
 }
 
 function card(title: string): HTMLElement {
-  const found = container.querySelector(`button[aria-label="Open ${title}"]`)?.closest('li')
+  const found = sharedCard(title)
   if (!found) throw new Error(`no card "${title}"`)
   return found
 }
 
-const LISTINGS = [
-  { id: 'srv-1', name: 'Episode 12', role: 'owner' as const, ownerId: 'me', ownerName: 'Mona', updatedAt: Date.parse(AT) },
-  { id: 'srv-2', name: 'Their show', role: 'editor' as const, ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse(AT) },
-]
+const cardNames = () => [...container.querySelectorAll<HTMLButtonElement>('.project-open')].map((button) => button.textContent)
 
-describe('the library\'s shared projects', () => {
-  it('marks a shared project, lists one shared with the writer with its owner\'s name, and filters to "Shared with me"', async () => {
-    const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
+function rowsOf(title: string): HTMLButtonElement[] {
+  act(() => card(title).querySelector<HTMLButtonElement>(`[aria-label="More actions for ${title}"]`)!.click())
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+}
+const labelOf = (row: HTMLElement) => row.querySelector('.ed-menu-label')?.textContent
+const rowNamed = (rows: HTMLButtonElement[], label: string) => rows.find((row) => labelOf(row) === label)!
+function closeMenu() {
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+}
+const buttonIn = (element: HTMLElement, text: string) => [...element.querySelectorAll('button')].find((button) => button.textContent === text)
+
+describe("the library's shared projects (S-12)", () => {
+  it('shows one card per shared project, from the server, with the facts of the record', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    // This device has had "Their show" open, so its copy knows the project's type.
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', snapshot: copyOf('project.long-video') }, true)
+    await mountLibrary(server, '?preview=shared', storage)
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+
+    // "Episode 12" once, from the server: the local copy S-5 left linked is not a card.
+    expect(cardNames().filter((name) => name === 'Episode 12')).toHaveLength(1)
+    expect(container.querySelector('button[aria-label="Open Episode 12"]')).toBeNull()
+    // The owner's own item: its name and its type, nothing marked.
+    expect(card('Episode 12').querySelector('.project-meta')!.textContent).toBe('')
+    // Someone else's: their name, when it was shared, its type, in that order.
+    const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
+    expect(facts[0]).toBe('Sam')
+    expect(facts[1]).toMatch(/ago|yesterday/)
+    expect(facts[2]).toBe('YouTube video')
+    for (const name of ['Episode 12', 'Their show']) {
+      expect(card(name).textContent).not.toContain('Owned by')
+      expect(card(name).querySelector('.project-shared')).toBeNull()
+    }
+  })
+
+  it('keeps only what someone else owns under "Shared with me", the most recent share first', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
     await mountLibrary(server, '?preview=shared')
-    await until(() => container.querySelector('button[aria-label="Open Their show"]') !== null, 'the shared project')
-
-    expect(card('Episode 12').querySelector('.project-shared')?.textContent).toBe('Shared')
-    expect(card('Episode 12').textContent).not.toContain('Owned by')
-    expect(card('Notes').querySelector('.project-shared')).toBeNull()
-    const theirs = card('Their show')
-    expect(theirs.querySelector('.project-shared')).not.toBeNull()
-    expect(theirs.textContent).toContain('Owned by Sam')
-    // Live since S-6a, which opens a shared project through the server (S-5 had it greyed).
-    expect(theirs.querySelector('button[aria-label="Open Their show"]')!.hasAttribute('aria-disabled')).toBe(false)
-
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
     const filter = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Shared with me')!
     expect(filter.getAttribute('aria-pressed')).toBe('false')
     act(() => {
@@ -123,102 +184,127 @@ describe('the library\'s shared projects', () => {
     })
     await flush()
     expect(filter.getAttribute('aria-pressed')).toBe('true')
-    expect([...container.querySelectorAll('.project-open')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open Their show'])
+    expect(cardNames()).toEqual(['Launch', 'Their show'])
+  })
+
+  it("gives each card the menu of the person's role, in the record's order", async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Launch') !== null, 'the shared projects')
+
+    expect(rowsOf('Episode 12').map(labelOf)).toEqual(['Open', 'Copy link', 'Share', 'Duplicate', 'Rename', 'Move to trash'])
+    closeMenu()
+    const editor = rowsOf('Their show')
+    expect(editor.map(labelOf)).toEqual(['Open', 'Copy link', 'Share', 'Duplicate', 'Rename', 'Leave'])
+    expect(rowNamed(editor, 'Rename').hasAttribute('aria-disabled')).toBe(false)
+    closeMenu()
+    // A viewer's Rename stays in the menu, unavailable, with the reason (ADR 0236 §1 point 8).
+    const viewer = rowsOf('Launch')
+    expect(rowNamed(viewer, 'Rename').getAttribute('aria-disabled')).toBe('true')
+    expect(tooltipTextOf(rowNamed(viewer, 'Rename'))).toBe('You can view this project but not change it.')
+    closeMenu()
+    // The writer's own project keeps its own card.
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="More actions for Notes"]')!.click())
+    expect([...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].map(labelOf)).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Delete…'])
+    closeMenu()
+  })
+
+  it('opens the menu at a right click on the card, as a file list does', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    act(() => {
+      card('Their show').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 }))
+    })
+    expect([...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((row) => row.querySelector('.ed-menu-label')?.textContent)).toContain('Leave')
+    closeMenu()
+  })
+
+  it('leaves a project from its card, confirmed by "Remove my access", and the card goes without a word', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    const leave = rowNamed(rowsOf('Their show'), 'Leave')
+    act(() => leave.click())
+    const confirm = buttonIn(card('Their show'), 'Remove my access')!
+    expect(card('Their show').querySelector('.project-actions')!.textContent).toBe('Remove my access')
+    server.projects = LISTINGS.filter((one) => one.id !== 'srv-2')
+    act(() => confirm.click())
+    await until(() => server.calls.some((call) => call.method === 'POST' && call.path === '/api/projects/srv-2/leave'), 'the leave sent')
+    await until(() => sharedCard('Their show') === null, 'the card gone')
+    expect(container.querySelector('.toast')).toBeNull()
+  })
+
+  it('keeps the project as it was when the confirmation is dismissed', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    const leave = rowNamed(rowsOf('Their show'), 'Leave')
+    act(() => leave.click())
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(buttonIn(card('Their show'), 'Remove my access')).toBeUndefined()
+    expect(server.calls.some((call) => call.path.endsWith('/leave'))).toBe(false)
+  })
+
+  it("moves the owner's project to the Trash, confirmed by \"Move project to trash\", and it leaves the list", async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Episode 12') !== null, 'the shared projects')
+    const trash = rowNamed(rowsOf('Episode 12'), 'Move to trash')
+    act(() => trash.click())
+    server.projects = [{ ...MINE, trashedAt: Date.parse(AT) }, THEIRS, VIEWED]
+    act(() => buttonIn(card('Episode 12'), 'Move project to trash')!.click())
+    await until(() => server.calls.some((call) => call.method === 'POST' && call.path === '/api/projects/srv-1/trash'), 'the move sent')
+    await until(() => sharedCard('Episode 12') === null, 'the card gone')
+    // Everyone else's cards are as they were.
+    expect(sharedCard('Their show')).not.toBeNull()
+  })
+
+  it("keeps this device's copies in step with the list: a copy of a project no longer in it goes", async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona' }, true)
+    await storage.sharedCopies.update('me', 'srv-gone', { personName: 'Mona' }, true)
+    // Another account's copy on the same browser is never touched.
+    await storage.sharedCopies.update('someone-else', 'srv-gone', { personName: 'Ali' }, true)
+    await mountLibrary(server, '?preview=shared', storage)
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    let mine = await storage.sharedCopies.list('me')
+    for (let turn = 0; turn < 100 && mine.length !== 1; turn += 1) {
+      await flush()
+      mine = await storage.sharedCopies.list('me')
+    }
+    expect(mine).toHaveLength(1)
+    const [kept] = await storage.sharedCopies.list('me')
+    expect(kept).toMatchObject({ sharedId: 'srv-2', listing: { id: 'srv-2', name: 'Their show', role: 'editor' } })
+    expect(await storage.sharedCopies.list('someone-else')).toHaveLength(1)
+  })
+
+  it('leaves a linked copy the list does not hold as it is, unshown', async () => {
+    const server = sharingServer({ person: ME, projects: [THEIRS] })
+    const storage = await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    expect(sharedCard('Episode 12')).toBeNull()
+    expect(container.querySelector('button[aria-label="Open Episode 12"]')).toBeNull()
+    expect(container.textContent).not.toContain('is no longer shared')
+    expect((await storage.projects.list()).find((one) => one.id === 'p1')).toMatchObject({ sharedId: 'srv-1' })
+    expect(await storage.documents.get('p1-doc')).toBeDefined()
   })
 
   it('mounts the account corner at the library\'s own header size (T1)', async () => {
-    const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
+    const server = sharingServer({ person: ME, projects: LISTINGS })
     await mountLibrary(server, '?preview=shared')
     await until(() => container.querySelector('.acct-avatar') !== null, 'the account corner')
     expect(container.querySelector('.acct-avatar')?.classList.contains('acct-avatar--library')).toBe(true)
   })
 
   it('shows none of it while accounts are not shown', async () => {
-    const server = sharingServer({ signIn: 'allow-list', person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
+    const server = sharingServer({ signIn: 'allow-list', person: ME, projects: LISTINGS })
     await mountLibrary(server, '')
-    expect(container.querySelector('.project-shared')).toBeNull()
-    expect(container.querySelector('button[aria-label="Open Their show"]')).toBeNull()
+    expect(sharedCard('Their show')).toBeNull()
     expect([...container.querySelectorAll('button')].some((b) => b.textContent === 'Shared with me')).toBe(false)
     expect(server.calls.some((call) => call.path === '/api/projects')).toBe(false)
-  })
-
-  describe('leaving and deleting from a card (S-8)', () => {
-    function rowsOf(title: string): HTMLButtonElement[] {
-      act(() => card(title).querySelector<HTMLButtonElement>(`[aria-label="More actions for ${title}"]`)!.click())
-      return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
-    }
-    const labelOf = (row: HTMLElement) => row.querySelector('.ed-menu-label')?.textContent
-    const rowNamed = (rows: HTMLButtonElement[], label: string) => rows.find((row) => labelOf(row) === label)!
-    function closeMenu() {
-      act(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      })
-    }
-
-    it('offers Leave… and Delete… on a shared project\'s card, each greyed with its reason for the role that may not', async () => {
-      const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
-      await mountLibrary(server, '?preview=shared')
-      await until(() => container.querySelector('button[aria-label="Open Their show"]') !== null, 'the shared project')
-
-      // The owner's card: Delete… is theirs, for everyone; Leave… is not.
-      let rows = rowsOf('Episode 12')
-      expect(rows.map(labelOf)).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Leave…', 'Delete…'])
-      expect(rowNamed(rows, 'Leave…').getAttribute('aria-disabled')).toBe('true')
-      expect(tooltipTextOf(rowNamed(rows, 'Leave…'))).toBe('The owner cannot leave. Transfer ownership or delete it first.')
-      expect(rowNamed(rows, 'Delete…').hasAttribute('aria-disabled')).toBe(false)
-      act(() => rowNamed(rows, 'Delete…').click())
-      expect(card('Episode 12').textContent).toContain(
-        'Delete Episode 12 for everyone? Its named versions and its most recent versions go to your Trash with it, and older ones are deleted.',
-      )
-      act(() => [...card('Episode 12').querySelectorAll('button')].find((b) => b.textContent === 'Cancel')!.click())
-
-      // An editor's card from the server: Leave… is theirs; Delete… is the owner's.
-      rows = rowsOf('Their show')
-      expect(rows.map(labelOf)).toEqual(['Leave…', 'Delete…'])
-      expect(rowNamed(rows, 'Delete…').getAttribute('aria-disabled')).toBe('true')
-      expect(tooltipTextOf(rowNamed(rows, 'Delete…'))).toBe('Only the owner can delete a shared project.')
-      expect(rowNamed(rows, 'Leave…').hasAttribute('aria-disabled')).toBe(false)
-      closeMenu()
-
-      // The writer's own project has neither Leave… nor a shared Delete.
-      rows = rowsOf('Notes')
-      expect(rows.map(labelOf)).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Delete…'])
-      closeMenu()
-    })
-
-    it('leaves a project from its card, after asking, and the card goes', async () => {
-      const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
-      await mountLibrary(server, '?preview=shared')
-      await until(() => container.querySelector('button[aria-label="Open Their show"]') !== null, 'the shared project')
-      const leave = rowNamed(rowsOf('Their show'), 'Leave…')
-      act(() => leave.click())
-      expect(card('Their show').textContent).toContain('Leave Their show?')
-      server.projects = LISTINGS.filter((listing) => listing.id !== 'srv-2')
-      act(() => [...card('Their show').querySelectorAll('button')].find((b) => b.textContent === 'Leave')!.click())
-      await until(() => server.calls.some((call) => call.method === 'POST' && call.path === '/api/projects/srv-2/leave'), 'the leave sent')
-      await until(() => container.querySelector('button[aria-label="Open Their show"]') === null, 'the card gone')
-      await until(() => container.textContent?.includes('You left “Their show”.') === true, 'the notice')
-    })
-
-    it('asks a writer signed out to sign in before leaving or deleting a shared project', async () => {
-      const server = sharingServer({ person: null, projects: LISTINGS })
-      await mountLibrary(server, '?preview=shared')
-      const rows = rowsOf('Episode 12')
-      expect(tooltipTextOf(rowNamed(rows, 'Leave…'))).toBe('Sign in to leave a shared project.')
-      expect(tooltipTextOf(rowNamed(rows, 'Delete…'))).toBe('Sign in to delete a shared project.')
-      closeMenu()
-    })
-  })
-
-  // A removed person's linked copy (the remains brief, ADR 0236 §6 "Stated limits"): this
-  // machine shared "Episode 12" once (its local project still carries `sharedId: 'srv-1'`),
-  // and the account's own list no longer holds it — the next time the library reads it, not
-  // while the project was open here. Unlinked and kept as this writer's own, said in one
-  // sentence.
-  it('unlinks a local copy the account\'s own list no longer holds, and says so', async () => {
-    const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: [] })
-    await mountLibrary(server, '?preview=shared')
-    await until(() => card('Episode 12').querySelector('.project-shared') === null, 'the card unmarked')
-    expect(container.textContent).toContain('“Episode 12” is no longer shared. It is on this computer only.')
   })
 })

@@ -20,11 +20,12 @@
  * it after Cancel and after Send. A commenter or a viewer has no field: the people, the
  * link's access, and the first view's footer.
  *
- * The first time a project is shared, the window says once that sharing moves it to the Katib
- * server and this computer keeps a copy; the first act that needs the server (Send, a change
- * to general access, Copy link) moves it there (`moveProjectToServer.ts`) and keeps the
- * server's id on the local project (`linkProjectToServer`). Opening it through the server is
- * S-6; until then this computer's copy opens as it always has.
+ * The first act that needs the server (Send, a change to general access, Copy link) takes the
+ * project there (`moveProjectToServer.ts`), and from then on the project IS the shared one
+ * (S-12): the server's id is kept on it for a moment (`linkProjectToServer`), and then the
+ * writer's own copy becomes this device's copy of the shared project (`live.adopt`), never a
+ * second project. Nothing is said about it: the project simply becomes shared, as a Google
+ * Doc does.
  *
  * The note is called a note, Docs' own word for what goes with a request for access: the
  * studio's word "message" is the campaign's Format (ADR 0158, `vocabulary.test.ts`).
@@ -32,9 +33,10 @@
  * Members (S-8): the owner's role menu on another person also holds "Transfer ownership"
  * (or, while one waits for them, "Cancel ownership transfer"); the person it waits for is
  * marked "Pending owner", and when that is the person here, the dialog opens with the choice
- * to accept or decline it at the top. Anyone but the owner in the project can "Leave", after a
- * confirmation in place (`useInlineConfirm`) that says what happens; it runs through
- * `useSharedProjectActions.ts`, as the library's cards do.
+ * to accept or decline it at the top. Anyone but the owner in the project leaves it from their
+ * own row, as Figma's share dialog has it (S-12, the pattern record `leaving-a-shared-item.md`):
+ * their role opens its options, one of them "Leave", confirmed in place by "Remove my access"
+ * (`useInlineConfirm`); it runs through `useSharedProjectActions.ts`, as the library's cards do.
  *
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
  * account windows' idiom (ADR 0188).
@@ -44,7 +46,7 @@
  * 2026-09-23.md` part A §1, §2, §3, §8 and §9), as the owner passed it on 2026-09-23 (ADR 0236
  * §1 points 2 and 9, the checkpoint's screens 3, 4, 6 and 13).
  */
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { groupDocumentsByProject, type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -53,7 +55,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
-import { useInlineConfirm, type InlineConfirm } from '@/shared/useInlineConfirm'
+import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { focusableWithin } from '@/shared/focusableWithin'
 import { useSharedProjectActions } from './useSharedProjectActions'
 import type {
@@ -85,6 +87,9 @@ const REMOVE = 'remove'
  *  taking that request back while it waits for them. */
 const TRANSFER = 'transfer'
 const CANCEL_TRANSFER = 'cancel-transfer'
+
+/** The person's own row's option to give up their access (S-12). */
+const LEAVE = 'leave'
 
 export interface ShareWindowProps {
   open: boolean
@@ -183,8 +188,6 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
       : null
   const mayShare = view !== null && (view.role === 'owner' || view.role === 'editor')
   const isOwner = view?.role === 'owner'
-  /** Someone in the project by membership, not only by its link: they can leave it (S-8). */
-  const isMember = view !== null && person !== null && view.people.some((row) => row.userId === person.id)
   const ownerRow = view?.people.find((row) => row.role === 'owner') ?? null
   const offeredToMe = sharedId !== null && person !== null && view?.transfer?.userId === person.id
   /** The invite view: someone is being added (the first non-space character in the field). */
@@ -209,8 +212,10 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
           return null
         }
         await studio.linkProjectToServer(project.id, outcome.value)
-        // From now on the project is the server's (S-6a): the studio goes on in it there, in
-        // the same document, so what is written next is shared as it is written.
+        // From now on the project is the server's (S-6a), and this device's copy of it is the
+        // shared project's (S-12): the studio goes on in it there, in the same document, so
+        // what is written next is shared as it is written.
+        if (person) await storage.live.adopt({ ...project, sharedId: outcome.value }, person.id, person.name)
         openSharedProject(outcome.value, studio.activeDocument?.id)
         return outcome.value
       })().finally(() => {
@@ -303,24 +308,19 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
       return answerTransfer(id, accept)
     })
 
-  const title = project?.title ?? ''
   const leaving = useInlineConfirm(() => {
     if (!sharedId) return
     onClose()
-    void actions.leave(sharedId, title)
+    void actions.leave(sharedId)
   })
-  // Cancel in "Leave" gives the keyboard back to the button that asked: the confirmation, and
-  // the Cancel just pressed, leave the page, and the section keeps only that button.
-  // `useInlineConfirm` moves the keyboard in; this is the way back out.
-  const cancelledIn = useRef<InlineConfirm['ref'] | null>(null)
-  const cancelConfirm = (confirm: InlineConfirm) => {
-    cancelledIn.current = confirm.ref
-    confirm.cancel()
-  }
+  // Escape or a click elsewhere keeps the person in: the keyboard goes back to their own role,
+  // which the confirmation stood in for. `useInlineConfirm` moves the keyboard in; this is the
+  // way back out.
+  const ownRoleRef = useRef<HTMLSelectElement | null>(null)
+  const wasLeaving = useRef(false)
   useEffect(() => {
-    const section = cancelledIn.current?.current
-    cancelledIn.current = null
-    if (section) focusableWithin(section)[0]?.focus()
+    if (wasLeaving.current && !leaving.isConfirming) ownRoleRef.current?.focus()
+    wasLeaving.current = leaving.isConfirming
   }, [leaving.isConfirming])
 
   const onWaitingRole = (row: WaitingAddress, value: string) =>
@@ -365,8 +365,6 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   return (
     <StudioWindow open={open} title={windowTitle} onClose={onClose} variant="share">
       <div className="share-form">
-        {!sharedId && <p className="w-note">Sharing moves this project to the Katib server. This computer keeps a copy.</p>}
-
         {offeredToMe && !inviting && (
           <section className="share-section" aria-labelledby={offerHeadingId}>
             <p id={offerHeadingId} className="w-value">
@@ -514,7 +512,29 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                         {row.name !== row.email && <span className="w-meta">{row.email}</span>}
                         {view.transfer?.userId === row.userId && <span className="w-meta">Pending owner</span>}
                       </span>
-                      {row.role === 'owner' || !mayShare ? (
+                      {sharedId && row.userId === person?.id && row.role !== 'owner' ? (
+                        // The person's own row (S-12): their role, and Leave among its options.
+                        leaving.isConfirming ? (
+                          <span ref={leaving.ref as RefObject<HTMLSpanElement>}>
+                            <button type="button" className="ed-control" onClick={leaving.confirm}>
+                              Remove my access
+                            </button>
+                          </span>
+                        ) : (
+                          <select
+                            ref={ownRoleRef}
+                            className="ed-input ed-input--well"
+                            aria-label={`Role for ${row.name}`}
+                            value={row.role}
+                            onChange={(event) => {
+                              if (event.target.value === LEAVE) leaving.request()
+                            }}
+                          >
+                            <option value={row.role}>{ROLE_LABELS[row.role]}</option>
+                            <option value={LEAVE}>Leave</option>
+                          </select>
+                        )
+                      ) : row.role === 'owner' || !mayShare ? (
                         <span className="w-meta">{ROLE_LABELS[row.role]}</span>
                       ) : (
                         <select
@@ -610,30 +630,6 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                     Cancel
                   </button>
                 </div>
-              </section>
-            )}
-
-            {sharedId && isMember && !isOwner && (
-              <section className="share-section" ref={leaving.ref}>
-                {leaving.isConfirming ? (
-                  <>
-                    <p className="w-note">You lose access to this project, and it is removed from this computer.</p>
-                    <div className="share-row">
-                      <button type="button" className="ed-control" onClick={leaving.confirm}>
-                        Leave
-                      </button>
-                      <button type="button" className="ed-control" onClick={() => cancelConfirm(leaving)}>
-                        Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="share-row">
-                    <button type="button" className="ed-control" onClick={leaving.request}>
-                      Leave
-                    </button>
-                  </div>
-                )}
               </section>
             )}
 

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import type { Node as PMNode } from 'prosemirror-model'
 import { Transform } from 'prosemirror-transform'
 import { canvasSchema } from '../canvasSchema'
-import { SharedProjectClient, newClientId, type SharedProjectEvent } from './client'
+import { SharedProjectClient, newClientId, snapshotHasUnsent, type SharedProjectEvent } from './client'
 import { decodeClientFrame, encodeFrame, type ClientFrame, type ServerFrame } from './frames'
 
 const s = canvasSchema
@@ -238,5 +238,76 @@ describe('SharedProjectClient — reconnecting', () => {
     expect(sent.at(-1)).toMatchObject({ t: 'steps', documentId: 'd1', version: 1 })
     expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('One!')
     expect(client.record('comments', 'c2')).toEqual({ text: 'b' })
+  })
+})
+
+describe("SharedProjectClient — the device's copy (S-12)", () => {
+  /** Changes made with the connection down: a record, a move, a new document and typing. */
+  function offlineWork() {
+    const built = setup()
+    const { client } = built
+    client.disconnect()
+    const record = client.changeRecords([{ op: 'create', collection: 'comments', id: 'c1', properties: { text: 'kept' } }])
+    const move = client.moveSection('d1', 's2', 's1')
+    const add = client.addDocument('d2', makeDoc([{ id: 't1', text: 'New' }]))
+    const state = client.documentState('d1')!
+    client.dispatch('d1', state.tr.insertText('!', endOfParagraph(state.doc, 's1')))
+    return { ...built, record, move, add }
+  }
+
+  it('keeps, as plain data, the confirmed text and every change not yet sent', () => {
+    const { client, clientId, doc, record, move, add } = offlineWork()
+    const snapshot = JSON.parse(JSON.stringify(client.snapshot())) as ReturnType<SharedProjectClient['snapshot']>
+    expect(snapshot).not.toBeNull()
+    expect(snapshot!.clientId).toBe(clientId)
+    expect(snapshot!.role).toBe('editor')
+    // The document as the server confirmed it, and the typing over it.
+    expect(snapshot!.documents).toEqual([{ documentId: 'd1', version: 0, doc: doc.toJSON(), steps: [expect.any(Object)] }])
+    expect(snapshot!.outbox.map((frame) => [frame.t, frame.ref])).toEqual([
+      ['records', record],
+      ['move', move],
+      ['add-document', add],
+    ])
+    expect(snapshotHasUnsent(snapshot!)).toBe(true)
+  })
+
+  it('restored under its own id, it shows the work again and sends it when the connection is back', () => {
+    const { client, clientId, record, move, add } = offlineWork()
+    const snapshot = JSON.parse(JSON.stringify(client.snapshot())) as NonNullable<ReturnType<SharedProjectClient['snapshot']>>
+    const again = new SharedProjectClient({ clientId })
+    again.restore(snapshot)
+    expect(again.status()).toBe('offline')
+    expect(again.role()).toBe('editor')
+    expect(sectionText(again.documentState('d1')!.doc, 's1')).toBe('One!')
+    expect(again.unconfirmedSteps('d1')).toBe(1)
+    expect(again.record('comments', 'c1')).toEqual({ text: 'kept' })
+    expect(again.pendingMoves()).toEqual([{ ref: move, documentId: 'd1', sectionId: 's2', before: 's1' }])
+    expect(again.unconfirmed()).toBe(4)
+
+    const sent: ClientFrame[] = []
+    again.connect((text) => sent.push(decodeClientFrame(text)!))
+    expect(sent).toEqual([{ t: 'join', clientId, documents: [{ documentId: 'd1', version: 0 }] }])
+    again.receive(encodeFrame({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
+    expect(sent.slice(1).map((frame) => frame.t).filter((t) => t !== 'presence')).toEqual(['records', 'move', 'add-document', 'steps'])
+    expect(sent.find((frame) => frame.t === 'records')).toMatchObject({ ref: record })
+    expect(sent.find((frame) => frame.t === 'add-document')).toMatchObject({ ref: add, documentId: 'd2' })
+    // A new change goes out after them, never under a number already used.
+    expect(again.changeRecords([{ op: 'create', collection: 'comments', id: 'c3', properties: {} }])).toBeGreaterThan(add)
+  })
+
+  it('restored under another id, it takes the content and none of the changes', () => {
+    const { client } = offlineWork()
+    const snapshot = client.snapshot()!
+    const fresh = new SharedProjectClient({ clientId: newClientId('u1') })
+    fresh.restore(snapshot)
+    expect(sectionText(fresh.documentState('d1')!.doc, 's1')).toBe('One')
+    expect(fresh.unconfirmed()).toBe(0)
+    expect(fresh.recordIds('comments')).toEqual([])
+    expect(fresh.version('d1')).toBe(0)
+  })
+
+  it('restores only into a fresh client', () => {
+    const { client } = setup()
+    expect(() => client.restore(client.snapshot()!)).toThrow(/fresh/)
   })
 })

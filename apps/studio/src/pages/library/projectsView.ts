@@ -158,20 +158,22 @@ export function frontDoorProjects(
 }
 
 /**
- * THE LIBRARY WITH SHARED PROJECTS IN IT (S-5, ADR 0236 §1 point 3). A signed-in writer's
- * library holds, beside the projects on this machine, every project shared with them on the
- * server (`GET /api/projects`), the way Google Drive's own list and Figma's file browser hold a
- * person's own files beside the ones shared with them:
+ * THE LIBRARY WITH SHARED PROJECTS IN IT (S-5, rebuilt by S-12 from
+ * `docs/studio/reference/patterns/a-shared-item-in-the-file-list.md`). One card per project on
+ * every device: the writer's own projects from this device, and every shared project from the
+ * person's list on the server (`GET /api/projects`), never from a copy on this device, so a
+ * shared project is one project with one card wherever it is opened:
  *
- *  - a project on this machine that has been shared (`sharedId`) is one card, marked shared,
- *    naming its owner when that is someone else;
- *  - a project on the server with no copy on this machine is a card of its own, from the
- *    server's listing, marked the same way;
- *  - "Shared with me" keeps only the projects someone else owns (Drive's own "Shared with me").
+ *  - a project of the writer's own that is still linked to the server (`sharedId`, S-5's frozen
+ *    copy, until `live.adopt` has made it the shared project's copy) is not a card: the
+ *    server's listing is;
+ *  - a project the person owns and has moved to the Trash is on the Trash page, not here
+ *    (`deleting-a-shared-item.md`); anyone else still has it here until it is deleted forever;
+ *  - "Shared with me" keeps only what someone else owns, the most recent share first (Drive).
  *
  * One list, most recently changed first, as the front door already orders its rows. With
- * accounts not shown (`sharing` null) the rows are exactly the front door's own, unmarked.
- * Pure: nothing is mutated.
+ * accounts not shown (`sharing` null) the rows are exactly the front door's own. Pure: nothing
+ * is mutated.
  */
 export interface SharedListing {
   id: string
@@ -180,39 +182,28 @@ export interface SharedListing {
   ownerName: string
   /** Milliseconds since the epoch. */
   updatedAt: number
+  /** When it was shared with this person. */
+  sharedAt: number
+  /** When its owner moved it to the Trash, or `null`. */
+  trashedAt: number | null
 }
 
 export type LibraryEntry =
-  | { kind: 'local'; row: ProjectRowModel; shared: boolean; ownerName: string | null; at: number }
-  | { kind: 'server'; listing: SharedListing; ownerName: string | null; at: number }
+  | { kind: 'local'; row: ProjectRowModel; at: number }
+  | { kind: 'server'; listing: SharedListing; mine: boolean; at: number }
 
-export function libraryEntries(
+export function libraryEntries<L extends SharedListing>(
   rows: readonly ProjectRowModel[],
-  sharing: { listings: readonly SharedListing[] | null; myId: string | null } | null,
+  sharing: { listings: readonly L[] | null; myId: string | null } | null,
   sharedWithMeOnly: boolean,
-): LibraryEntry[] {
-  if (!sharing) {
-    return rows.map((row) => ({ kind: 'local', row, shared: false, ownerName: null, at: Date.parse(row.lastWorkedAt) || 0 }))
+): (Exclude<LibraryEntry, { kind: 'server' }> | { kind: 'server'; listing: L; mine: boolean; at: number })[] {
+  const own = rows.filter((row) => row.project.sharedId === undefined).map((row) => ({ kind: 'local' as const, row, at: Date.parse(row.lastWorkedAt) || 0 }))
+  if (!sharing) return own.sort((a, b) => b.at - a.at)
+  const listed = (sharing.listings ?? [])
+    .map((listing) => ({ kind: 'server' as const, listing, mine: listing.ownerId === sharing.myId, at: listing.updatedAt }))
+    .filter((entry) => !(entry.mine && entry.listing.trashedAt !== null))
+  if (sharedWithMeOnly) {
+    return listed.filter((entry) => !entry.mine).sort((a, b) => b.listing.sharedAt - a.listing.sharedAt)
   }
-  const listings = sharing.listings ?? []
-  const byId = new Map(listings.map((listing) => [listing.id, listing]))
-  const onThisMachine = new Set<string>()
-  const ownerOf = (listing: SharedListing | undefined) => (listing && listing.ownerId !== sharing.myId ? listing.ownerName : null)
-  const entries: LibraryEntry[] = rows.map((row) => {
-    const sharedId = row.project.sharedId
-    if (sharedId !== undefined) onThisMachine.add(sharedId)
-    return {
-      kind: 'local',
-      row,
-      shared: sharedId !== undefined,
-      ownerName: sharedId === undefined ? null : ownerOf(byId.get(sharedId)),
-      at: Date.parse(row.lastWorkedAt) || 0,
-    }
-  })
-  for (const listing of listings) {
-    if (onThisMachine.has(listing.id)) continue
-    entries.push({ kind: 'server', listing, ownerName: ownerOf(listing), at: listing.updatedAt })
-  }
-  const shown = sharedWithMeOnly ? entries.filter((entry) => entry.ownerName !== null) : entries
-  return shown.sort((a, b) => b.at - a.at)
+  return [...own, ...listed].sort((a, b) => b.at - a.at)
 }

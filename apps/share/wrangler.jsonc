@@ -20,6 +20,9 @@
 // Members (S-8, ADR 0236): migration 0004 (ownership transfers) is applied by that same command,
 // BEFORE the deploy that carries S-8: the people route reads its table.
 //
+// The owner's Trash (S-12, ADR 0236): migration 0006 (`shared_project.trashed_at`) is applied by
+// that same command, BEFORE the deploy that carries S-12: every project route reads the column.
+//
 // Comment emails (S-9, ADR 0236): migration 0005 (each person's choice of comment emails) is
 // applied by that same command, BEFORE the deploy that carries S-9: the Notifications route, the
 // project objects' emails and deleting an account all read or write its table. The emails go

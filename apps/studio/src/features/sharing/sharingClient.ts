@@ -1,8 +1,9 @@
 /**
  * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
  * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects`, since S-7 a shared
- * document's version history (`historyRoutes.ts`), and since S-8 the members' own acts (an
- * ownership transfer and its answer, leaving, deleting), called with plain `fetch`
+ * document's version history (`historyRoutes.ts`), since S-8 the members' own acts (an
+ * ownership transfer and its answer, leaving), and since S-12 the owner's Trash (Move to trash,
+ * Restore, Delete forever), called with plain `fetch`
  * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
  * Auth's, from the same server address, and like it reached only through a dynamic `import()`
  * (the Share dialog, the library's shared projects, the "You need access" window, and the
@@ -38,6 +39,12 @@ export interface SharedProjectListing {
   ownerName: string
   /** Milliseconds since the epoch: when the project last changed on the server. */
   updatedAt: number
+  /** When it was shared with this person (S-12: "Shared with me", the most recent first). */
+  sharedAt: number
+  /** When its owner moved it to their Trash, or `null` (S-12). */
+  trashedAt: number | null
+  /** How many people are in it, the owner among them (S-12). */
+  members: number
 }
 
 export interface ProjectPerson {
@@ -140,16 +147,28 @@ export async function fetchMyProjects(): Promise<SharedProjectListing[] | null> 
     if (!response.ok) return null
     const body = await readJson(response)
     if (!isRecord(body) || !Array.isArray(body.projects)) return null
-    return body.projects.filter(
-      (item): item is SharedProjectListing =>
-        isRecord(item) &&
-        isString(item.id) &&
-        isString(item.name) &&
-        isPersonRole(item.role) &&
-        isString(item.ownerId) &&
-        isString(item.ownerName) &&
-        typeof item.updatedAt === 'number',
-    )
+    return body.projects
+      .filter(
+        (item): item is Record<string, unknown> & Pick<SharedProjectListing, 'id' | 'name' | 'role' | 'ownerId' | 'ownerName' | 'updatedAt'> =>
+          isRecord(item) &&
+          isString(item.id) &&
+          isString(item.name) &&
+          isPersonRole(item.role) &&
+          isString(item.ownerId) &&
+          isString(item.ownerName) &&
+          typeof item.updatedAt === 'number',
+      )
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        role: item.role,
+        ownerId: item.ownerId,
+        ownerName: item.ownerName,
+        updatedAt: item.updatedAt,
+        sharedAt: typeof item.sharedAt === 'number' ? item.sharedAt : item.updatedAt,
+        trashedAt: typeof item.trashedAt === 'number' ? item.trashedAt : null,
+        members: typeof item.members === 'number' ? item.members : 1,
+      }))
   } catch {
     return null
   }
@@ -275,9 +294,9 @@ export function declineRequest(projectId: string, userId: string): Promise<Outco
   return change('POST', projectPath(projectId, `/requests/${encodeURIComponent(userId)}/decline`), {}, 'The request could not be answered. Try again.')
 }
 
-/** `POST /api/projects/:id/requests` — "Request access". */
-export function requestAccess(projectId: string): Promise<Outcome> {
-  return change('POST', projectPath(projectId, '/requests'), { lang: 'en' }, 'The request could not be sent. Try again.')
+/** `POST /api/projects/:id/requests` — "Request access", with the note to the owner (S-12). */
+export function requestAccess(projectId: string, note = ''): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/requests'), note === '' ? { lang: 'en' } : { lang: 'en', note }, 'The request could not be sent. Try again.')
 }
 
 // ---------------------------------------------------------------------------
@@ -304,7 +323,17 @@ export function leaveProject(projectId: string): Promise<Outcome> {
   return change('POST', projectPath(projectId, '/leave'), {}, 'You could not leave the project. Try again.')
 }
 
-/** `DELETE /api/projects/:id` — deleted for everyone; the owner's copy goes to their Trash. */
+/** `POST /api/projects/:id/trash` — the owner's Move to trash (S-12): the others keep their access. */
+export function trashSharedProject(projectId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/trash'), {}, 'The project could not be moved to the Trash. Try again.')
+}
+
+/** `POST /api/projects/:id/restore` — the owner's Restore (S-12), shared as it was. */
+export function restoreSharedProject(projectId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/restore'), {}, 'The project could not be restored. Try again.')
+}
+
+/** `DELETE /api/projects/:id` — Delete forever, from the owner's Trash (S-12): gone for everyone. */
 export function deleteSharedProject(projectId: string): Promise<Outcome> {
   return change('DELETE', projectPath(projectId), { lang: 'en' }, 'The project could not be deleted. Try again.')
 }

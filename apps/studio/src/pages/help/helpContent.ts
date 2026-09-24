@@ -1521,7 +1521,7 @@ const SHARING: HelpPage = {
       items: [
         {
           term: 'Share',
-          note: 'Share at the top right of the editor, or File > Share…. Add people by email and give each a role, or let anyone signed in who has the link open it. The first time, the project moves to the Katib server and this computer keeps a copy.',
+          note: 'Share at the top right of the editor, or File > Share…. Add people by email and give each a role, or let anyone signed in who has the link open it.',
         },
         {
           term: 'Owner',
@@ -1561,7 +1561,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Leave',
-          note: 'Anyone but the owner can leave, from the Share window or from the project’s menu in your projects. You lose access, and the copy on this computer is removed.',
+          note: 'Anyone but the owner can leave, from the Share window or from the project’s menu in your projects. You lose access.',
         },
         {
           term: 'Transfer ownership',

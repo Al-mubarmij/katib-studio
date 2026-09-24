@@ -261,9 +261,6 @@ const CENSUS: readonly string[] = [
   // as the owner passed it (ADR 0236 §1 points 2 and 9); the file head cites the grounding's
   // part A.
   'pages/share/ShareWindow.tsx',
-  // You need access (S-5) — Google Docs' "You need access" page with "Request access", and
-  // Notion's "No access" state; the file head cites the grounding's part A §3 and §9.
-  'pages/share/NoAccessWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs
@@ -317,6 +314,12 @@ const FROM_PATTERN: readonly string[] = [
   'pages/account/AccountWindow.tsx',
   // The account menu, outside the suffix net, with the library's "Sign in".
   'features/account/react/AccountCorner.tsx',
+  // Shared projects, rebuilt on the Google Docs model from ADR 0236 S-12's pattern records.
+  // A shared project's card in the library, outside the suffix net: its facts, its menu for
+  // the person's role, Leave and Move to trash.
+  'pages/library/SharedProjectCard.tsx',
+  // "You need access", for a link without a role and for access that ended while open.
+  'pages/share/NoAccessWindow.tsx',
 ]
 
 interface LegacyRow {
@@ -339,8 +342,6 @@ const LEGACY: readonly LegacyRow[] = [
   // Sharing, rebuilt on the Google Docs model. Each of ADR 0236's units S-12 to S-16 begins
   // with its own pattern records; the row names the unit whose line in ADR 0236 names the surface.
   { file: 'pages/share/ShareWindow.tsx', unit: 'ADR 0236 S-12 to S-16' },
-  // Link visitors (S-13) and a note with a request (S-16).
-  { file: 'pages/share/NoAccessWindow.tsx', unit: 'ADR 0236 S-13 and S-16' },
   // One card in every library with the menus of the person's role, Delete and Leave, and
   // the owner's deleted shared project in the Trash.
   { file: 'pages/library/LibraryPage.tsx', unit: 'ADR 0236 S-12' },
@@ -391,11 +392,12 @@ const LEGACY: readonly LegacyRow[] = [
 /**
  * LEGACY's length: 45 on the day ADR 0237 froze it, 2026-09-24, and 41 once C-2 took the
  * account setup's four rows out (Sign in, Account, Notifications, which C-2 removed, and the
- * account corner). It is lowered by one for each row a commit takes out, and never raised.
+ * account corner); 40 once S-12 rebuilt "You need access" from `access-ended.md`. It is
+ * lowered by one for each row a commit takes out, and never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 41
+const LEGACY_CEILING = 40
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

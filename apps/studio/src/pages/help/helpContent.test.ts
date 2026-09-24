@@ -270,7 +270,8 @@ describe('what the views stopped printing is still said here', () => {
       'Transfer ownership',
       'Stop sharing',
     ])
-    expect(pageText(sharing)).toMatch(/moves to the Katib server and this computer keeps a copy/i)
+    // One project, never a second copy on this computer (S-12).
+    expect(pageText(sharing)).not.toMatch(/keeps a copy|copy on this computer/i)
   })
 
   it('says a shared project saves as it changes, wherever Help says you save', () => {

@@ -162,6 +162,9 @@ export interface ProjectRoomDeps {
   /** Tells the list of projects when this one last changed (S-5: "when each changed" in a
    *  person's library); called after history is written. Absent in tests that do not ask. */
   touch?: (projectId: string, at: number) => Promise<void>
+  /** Tells the list of projects the project's new name when its own record's title changes
+   *  (S-12: a rename shows in every person's library). Absent in tests that do not ask. */
+  rename?: (projectId: string, name: string) => Promise<void>
   /** Sends the emails of comments and replies (S-9). Absent, none is kept or sent. */
   notices?: CommentNoticeSender
 }
@@ -760,6 +763,7 @@ export class ProjectRoomCore {
     // holds no tombstone for it, so a create for that id, which changes nothing here, would
     // bring the record into being there; left out, every client stays exactly the server.
     const effective = effectiveOps(frame.ops, (collection, id) => this.store.record(collection, id))
+    const titlesBefore = new Map(frame.ops.filter((op) => op.collection === 'project').map((op) => [op.id, titleOf(this.store.record(op.collection, op.id))]))
     const seq = this.store.transaction(() => {
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
@@ -769,11 +773,29 @@ export class ProjectRoomCore {
       return changeSeq
     })
     this.broadcast({ t: 'records', seq, by: connection.userId, at, origin: connection.clientId, ref: frame.ref, ops: effective })
+    await this.tellName(effective, titlesBefore)
     if (notices.length > 0) {
       const due = this.store.nextNoticeDue()
       if (due !== null) await this.alarmNoLaterThan(due)
     }
     await this.armHistory()
+  }
+
+  /** A change that set the project's own title (S-12): the list of projects is told, so the
+   *  name every library shows is the project's own. A failure leaves the old name there until
+   *  the next rename; the project itself holds the new one. */
+  private async tellName(ops: readonly RecordOp[], before: ReadonlyMap<string, string | null>): Promise<void> {
+    const projectId = this.store.meta('project_id')
+    if (!this.deps.rename || projectId === null) return
+    const renamed = ops.find((op) => op.collection === 'project' && op.op !== 'delete' && typeof op.properties.title === 'string')
+    if (!renamed || renamed.op === 'delete') return
+    const title = (renamed.properties.title as string).trim()
+    if (title === '' || title === before.get(renamed.id)?.trim()) return
+    try {
+      await this.deps.rename(projectId, title)
+    } catch {
+      // See above.
+    }
   }
 
   // ---- comment emails (S-9) -----------------------------------------------------------------
@@ -1382,6 +1404,11 @@ export function replaceSteps(doc: PMNode, target: PMNode): { steps: readonly Ste
 
 /** The ops of a frame that change something, applied in order over the stored records as they
  *  stood before the frame (`read`). */
+/** A project record's title as it stands, or `null`. */
+function titleOf(state: RecordState | undefined): string | null {
+  return state && !state.deleted && typeof state.properties.title === 'string' ? state.properties.title : null
+}
+
 function effectiveOps(ops: readonly RecordOp[], read: (collection: string, id: string) => RecordState | undefined): RecordOp[] {
   const states = new Map<string, RecordState | undefined>()
   const out: RecordOp[] = []

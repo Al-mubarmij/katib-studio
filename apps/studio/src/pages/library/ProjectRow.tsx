@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import { Bidi, cn } from '@katib/ui'
-import { DownloadIcon, MoreIcon, PeopleIcon } from '@/shared/icons'
+import { DownloadIcon, MoreIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
 // It still LIVES under pages/editor (its types and stylesheet are entangled with the
@@ -10,7 +10,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
-import { projectCountLabel, type ProjectRowModel, type SharedListing } from './projectsView'
+import { projectCountLabel, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { useInlineConfirm, type InlineConfirm } from '@/shared/useInlineConfirm'
 import { formatShortcut } from '@/shared/shortcutLabel'
@@ -50,20 +50,17 @@ interface ProjectRowProps {
   onRename: (title: string) => void
   onDelete: () => void
   onExport: () => void
-  /** Shared on the server (S-5): the card carries the shared mark. */
-  shared?: boolean
-  /** The owner's name, when someone else owns it (S-5); `null` for the writer's own. */
-  ownerName?: string | null
-  /** A shared project's "Leave…" row (S-8): why it is greyed, or `null` when it is not, and
-   *  the act. Absent for the writer's own projects, where there is nothing to leave. */
-  leave?: { blockedReason: string | null; run: () => void }
-  /** The owner deletes a shared project for everyone (S-8), and the confirmation says so. */
-  deleteForEveryone?: boolean
+}
+
+/** What a card's owner can ask of its menu: to open at a point (a right click, S-12). */
+export interface CardMenuHandle {
+  openAt: (x: number, y: number) => void
 }
 
 /**
  * A CARD'S ⋯ MENU — `MoreIcon` + `ContextMenu`, the studio's ONE kebab-and-popover pair
- * (ADR 0136/0046), shared by the writer's own cards and the shared projects' cards (S-8).
+ * (ADR 0136/0046), shared by the writer's own cards and the shared projects' cards
+ * (`SharedProjectCard.tsx`, S-12), which also open it at a right click (`openAt`).
  *
  * The ⋯ menu is anchored to its trigger the way the toolbar's overflow is
  * (FormattingToolbar.tsx, ADR 0136): measured from the button's rect, start-edge
@@ -75,10 +72,11 @@ interface ProjectRowProps {
  * opening is a fresh menu (the toolbar's own keying rule), and the rows are rebuilt on every
  * render while open, so a greyed row's state stays live.
  */
-function CardMenu({ title, items }: { title: string; items: MenuBarItem[] }) {
+export function CardMenu({ title, items, ref }: { title: string; items: MenuBarItem[]; ref?: Ref<CardMenuHandle> }) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const suppressReopenRef = useRef(false)
+  useImperativeHandle(ref, () => ({ openAt: (x, y) => setMenuAt({ x, y }) }), [])
   return (
     <>
       <Tooltip label="More actions">
@@ -141,125 +139,6 @@ function ConfirmCorner({ confirm, question, act, detail }: { confirm: InlineConf
   )
 }
 
-/** What happens to the history when the owner deletes a shared project (S-8). */
-const HISTORY_TO_TRASH = 'Its named versions and its most recent versions go to your Trash with it, and older ones are deleted.'
-
-/** The rows a shared project's card adds to its menu (S-8): Leave…, then Delete…, the
- *  destructive rows last and fenced, each greyed with its reason for the role that may not. */
-function sharedRows(
-  leave: { blockedReason: string | null; run: () => void } | undefined,
-  del: { blockedReason: string | null; run: () => void },
-): MenuBarItem[] {
-  return [
-    ...(leave
-      ? [
-          {
-            kind: 'action' as const,
-            id: 'project-leave',
-            // "…" because a confirm step comes first, as Delete… has.
-            label: 'Leave…',
-            disabled: leave.blockedReason !== null,
-            disabledReason: leave.blockedReason ?? undefined,
-            run: leave.run,
-          },
-        ]
-      : []),
-    {
-      kind: 'action',
-      id: 'project-delete',
-      label: 'Delete…',
-      disabled: del.blockedReason !== null,
-      disabledReason: del.blockedReason ?? undefined,
-      run: del.run,
-    },
-  ]
-}
-
-/**
- * THE SHARED MARK (S-5) — the people glyph Google Drive puts on a shared file, named on hover
- * and, for a screen reader, in words; a plain mark, never a colour or a badge (ADR 0004).
- */
-function SharedMark() {
-  return (
-    <Tooltip label="Shared">
-      <span className="project-shared">
-        <PeopleIcon size={14} />
-        <span className="w-visually-hidden">Shared</span>
-      </span>
-    </Tooltip>
-  )
-}
-
-/** Who owns a project shared with the writer, in the card's line of facts. */
-function OwnedBy({ name }: { name: string }) {
-  return (
-    <span className="project-owner">
-      Owned by <Bidi>{name}</Bidi>
-    </span>
-  )
-}
-
-/**
- * A PROJECT SHARED WITH THE WRITER THAT IS NOT ON THIS MACHINE (S-5): the server's own listing
- * as a card of the same shape — its name, the shared mark, its owner when that is someone
- * else, and when it last changed. Pressing it opens the project through the server (S-6a), as
- * every other card opens its project. Its ⋯ menu (S-8) holds what a member does to the project
- * as a whole: Leave… for anyone but the owner, and Delete…, for everyone, the owner's alone;
- * nothing on this machine can be renamed or downloaded.
- */
-export function SharedProjectRow({
-  listing,
-  ownerName,
-  onOpen,
-  leave,
-  del,
-}: {
-  listing: SharedListing
-  ownerName: string | null
-  onOpen: () => void
-  leave: { blockedReason: string | null; run: () => void }
-  del: { blockedReason: string | null; run: () => void }
-}) {
-  const leaving = useInlineConfirm(leave.run)
-  const deleting = useInlineConfirm(del.run)
-  return (
-    <li className="project-card">
-      <div className="project-card__head">
-        <h2 className="w-subject project-name">
-          <button type="button" className="project-open" aria-label={`Open ${listing.name}`} onClick={onOpen}>
-            <Bidi>{listing.name}</Bidi>
-          </button>
-        </h2>
-        {leaving.isConfirming ? (
-          <ConfirmCorner confirm={leaving} act="Leave" question={<>Leave <Bidi>{listing.name}</Bidi>?</>} />
-        ) : deleting.isConfirming ? (
-          <ConfirmCorner
-            confirm={deleting}
-            act="Delete"
-            question={<>Delete <Bidi>{listing.name}</Bidi> for everyone?</>}
-            detail={HISTORY_TO_TRASH}
-          />
-        ) : (
-          <div className="project-actions">
-            <CardMenu
-              title={listing.name}
-              items={sharedRows({ ...leave, run: leaving.request }, { ...del, run: deleting.request })}
-            />
-          </div>
-        )}
-      </div>
-      <span className="w-meta project-meta">
-        <SharedMark />
-        {ownerName !== null && <OwnedBy name={ownerName} />}
-        <span className="sep" aria-hidden="true">
-          ·
-        </span>
-        <span className="project-updated">{relativeTime(new Date(listing.updatedAt).toISOString())}</span>
-      </span>
-    </li>
-  )
-}
-
 /**
  * ONE PROJECT ON THE FRONT DOOR (ADR 0049 §3, re-formed as a CARD by ADR 0138) — its
  * name, what kind of production it is, how much is in it, when it was last worked on,
@@ -319,15 +198,10 @@ export function ProjectRow({
   onRename,
   onDelete,
   onExport,
-  shared = false,
-  ownerName = null,
-  leave,
-  deleteForEveryone = false,
 }: ProjectRowProps) {
   const { project, typeLabel, documentCount, lastWorkedAt } = row
   const rename = useInlineRename(project.title, onRename, autoRename)
   const del = useInlineConfirm(onDelete)
-  const leaving = useInlineConfirm(() => leave?.run())
 
   const menuItems: MenuBarItem[] = [
     {
@@ -354,9 +228,15 @@ export function ProjectRow({
     },
     { kind: 'separator', id: 'project-menu-sep' },
     // "Delete…" with its "…" because a confirm step comes first (unlike document Delete,
-    // which is undoable and correctly takes none — commands.ts's own recorded rule). A shared
-    // project's card puts "Leave…" before it (S-8).
-    ...sharedRows(leave && { ...leave, run: leaving.request }, { blockedReason: deleteBlockedReason, run: del.request }),
+    // which is undoable and correctly takes none — commands.ts's own recorded rule).
+    {
+      kind: 'action',
+      id: 'project-delete',
+      label: 'Delete…',
+      disabled: deleteBlockedReason !== null,
+      disabledReason: deleteBlockedReason ?? undefined,
+      run: del.request,
+    },
   ]
 
   return (
@@ -403,21 +283,12 @@ export function ProjectRow({
           <ConfirmCorner
             confirm={del}
             act="Delete"
-            {...(deleteForEveryone ? { detail: HISTORY_TO_TRASH } : {})}
             question={
-              deleteForEveryone ? (
-                <>
-                  Delete <Bidi>{project.title}</Bidi> for everyone?
-                </>
-              ) : (
-                <>
-                  Delete <Bidi>{project.title}</Bidi>?
-                </>
-              )
+              <>
+                Delete <Bidi>{project.title}</Bidi>?
+              </>
             }
           />
-        ) : leaving.isConfirming ? (
-          <ConfirmCorner confirm={leaving} act="Leave" question={<>Leave <Bidi>{project.title}</Bidi>?</>} />
         ) : (
           <div className="project-actions">
             <CardMenu title={project.title} items={menuItems} />
@@ -442,8 +313,6 @@ export function ProjectRow({
           still needed as a SORT KEY. */}
       <span className="w-meta project-meta">
         <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
-        {shared && <SharedMark />}
-        {ownerName !== null && <OwnedBy name={ownerName} />}
         <span className="project-count">{projectCountLabel(documentCount)}</span>
         {documentCount > 0 && (
           <>

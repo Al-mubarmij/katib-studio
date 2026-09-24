@@ -26,6 +26,8 @@
  * project's `SharedProjectClient`, leaving everything that belongs to the writer here. The
  * `live` member below is what such a project needs beyond the stores; the writer's own door
  * holds no shared project, so every answer it gives is "not one of those" (`noSharedProjects`).
+ * Since S-12 a shared project is never one of the writer's own projects: this device keeps its
+ * one copy of it in `sharedCopies` (`sharedCopiesStore.ts`), apart from the writer's library.
  *
  * TWO DOORS:
  *  - `createBrowserStorage()` wires today's real modules — IndexedDB-or-localStorage,
@@ -48,7 +50,6 @@ import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import {
   documentWordCount,
-  unshareProject,
   type CommentAuthor,
   type DocTakes,
   type DocumentRepository,
@@ -60,6 +61,8 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { createRepository } from './index'
+import { createBrowserSharedCopies, createMemorySharedCopies, type SharedCopies } from './sharedCopiesStore'
+export type { SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
 import { createProjectRepository } from './projectsStore'
 import { type Cut } from './cutsStore'
 import {
@@ -196,13 +199,10 @@ export type LiveChange =
   | { kind: 'role' }
   | { kind: 'offline'; documentId: string; versionId: string; label: string }
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
-  /** The server ended this person's access (S-8): they were removed, or the owner deleted it.
-   *  The project is closed here; the provider says so. `unlinked` (the remains brief, ADR
-   *  0236 §6 "Stated limits"): this machine held its own copy still pointing at the project
-   *  (it shared the project from here, once), which the door has just unlinked and kept as
-   *  this writer's own — as Delete leaves the owner's copy — so the provider's notice says
-   *  that, rather than only that access ended. */
-  | { kind: 'ended'; sharedId: string; projectId: string; title: string; unlinked: boolean }
+  /** The server ended this person's access (S-8): they were removed, or the owner deleted it
+   *  forever. The project is closed here and this device's copy of it is gone (S-12: removal
+   *  only ends access); the provider shows "You need access" (`access-ended.md`). */
+  | { kind: 'ended'; sharedId: string; projectId: string; title: string }
 
 /**
  * Everything of a shared project, read off the server's copy this studio holds (S-8): what
@@ -369,6 +369,8 @@ export interface StudioStorage {
   }
   /** The writer's own view state, kept by key — see `KeyValueStore`'s own doc. */
   viewState: KeyValueStore
+  /** This device's copy of each shared project, per person (S-12, `sharedCopiesStore.ts`). */
+  sharedCopies: SharedCopies
   /** Projects on the studio's server (S-6a): see this file's own header. */
   live: {
     /** `null` for a document that waits for Save (ADR 0011); for one in a shared project,
@@ -406,35 +408,30 @@ export interface StudioStorage {
     /** This studio is done with a shared project (S-8: leaving, deleting): it closes now,
      *  and what the server says of it afterwards is not news. */
     release: (sharedId: string) => void
+    /** Leaving it, or its owner deleting it forever (S-12): this studio lets the project go,
+     *  and this device's copy of it (`sharedCopies`, this person's) goes with it. */
+    forget: (sharedId: string, userId: string) => Promise<void>
     /**
-     * A REMOVED PERSON'S LINKED COPY, found the other way (the remains brief, ADR 0236 §6
-     * "Stated limits"): the live path (`ended`, S-8) catches it while the project is open;
-     * this is for the library, the next time it reads the account's own list of shared
-     * projects. Every project this DEVICE genuinely still links to — a real row, never one
-     * merely reflecting a project currently held live, which never gets a row here at all —
-     * whose `sharedId` is not among `knownSharedIds` is unlinked, kept as this writer's own
-     * (`unshareProject`'s one field), the way Delete leaves the owner's copy. Answers what
-     * it unlinked, for the caller to say in one sentence each.
+     * ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own that carries a
+     * `sharedId` (S-5 kept one on the project a machine shared, frozen from the moment it was
+     * shared) becomes the shared project's copy on this device. The shared project is opened
+     * through the server; a document of the local copy whose writing differs from the
+     * server's is kept first as a version of that document on this device, so no writing is
+     * lost; a document the server does not hold joins the shared project; then the local
+     * project and its documents leave the writer's own library. `false` when the project could
+     * not be opened, or a document could not join, and nothing local was removed.
      */
-    unlinkStaleLinks: (knownSharedIds: readonly string[]) => Promise<{ sharedId: string; title: string }[]>
+    adopt: (project: Project, userId: string, name: string) => Promise<boolean>
+    /** Every document of this person's shared projects as this device's copies hold them (and as
+     *  the server has them, for one open here), each with its project's id on the server: the
+     *  library's search finds the writing of a shared project, which then opens through the server
+     *  (S-6b's search, S-12's one project). */
+    copiedDocuments: (userId: string) => Promise<{ sharedId: string; document: StudioDocument }[]>
   }
 }
 
-/** What `live.unlinkStaleLinks` does, over any door's real project store — never a live-merged
- *  view (see that field's own doc). Shared by `noSharedProjects`'s memory door and the shared
- *  projects' own (`sharedProjectsDoor.ts`), so the one rule reads the same both places. */
-export async function unlinkStaleProjects(
-  projects: Pick<ProjectRepository, 'list' | 'save'>,
-  knownSharedIds: readonly string[],
-): Promise<{ sharedId: string; title: string }[]> {
-  const known = new Set(knownSharedIds)
-  const stale = (await projects.list()).filter((project) => project.sharedId !== undefined && !known.has(project.sharedId))
-  for (const project of stale) await projects.save(unshareProject(project))
-  return stale.map((project) => ({ sharedId: project.sharedId!, title: project.title }))
-}
-
 /** The `live` member of a door that holds no shared project. */
-export function noSharedProjects(projects?: Pick<ProjectRepository, 'list' | 'save'>): StudioStorage['live'] {
+export function noSharedProjects(): StudioStorage['live'] {
   return {
     saveState: () => null,
     write: () => false,
@@ -449,8 +446,10 @@ export function noSharedProjects(projects?: Pick<ProjectRepository, 'list' | 'sa
     people: () => [],
     goTo: () => null,
     content: () => null,
-    unlinkStaleLinks: (knownSharedIds) => (projects ? unlinkStaleProjects(projects, knownSharedIds) : Promise.resolve([])),
     release: () => {},
+    forget: () => Promise.resolve(),
+    adopt: () => Promise.resolve(false),
+    copiedDocuments: () => Promise.resolve([]),
   }
 }
 
@@ -577,7 +576,8 @@ export function createBrowserStorage(overrides?: {
       },
     },
     viewState: browserViewState(),
-    live: noSharedProjects(projects),
+    sharedCopies: typeof indexedDB !== 'undefined' && indexedDB !== null ? createBrowserSharedCopies() : createMemorySharedCopies(),
+    live: noSharedProjects(),
   }
 }
 
@@ -1026,7 +1026,8 @@ export function createMemoryStorage(): StudioStorage {
       },
     },
     viewState: memoryKeyValueStore(),
-    live: noSharedProjects(projects),
+    sharedCopies: createMemorySharedCopies(),
+    live: noSharedProjects(),
   }
 }
 

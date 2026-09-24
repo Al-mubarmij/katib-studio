@@ -20,7 +20,8 @@
  *  - `PUT|DELETE /api/projects/:id/pending/:invitationId`: the same for a pending invitation.
  *  - `PUT  /api/projects/:id/general-access`: Restricted (`off`) or anyone with the link at a role.
  *  - `POST /api/projects/:id/requests`: someone with no role asks for access, or a viewer or a
- *    commenter asks to edit (S-6b); the owner and every editor get an email.
+ *    commenter asks to edit (S-6b); the owner and every editor get an email, with the note
+ *    the person added, if any (S-12, `access-ended.md` row 3).
  *  - `GET  /api/projects/:id/requests`, `POST .../requests/:userId/approve|decline`: the
  *    requests waiting, and their answers; an approval is a share at the chosen role, with the
  *    share's own email.
@@ -34,13 +35,20 @@
  *    Accepting makes them the owner and the owner an editor, in the project's row and in both
  *    memberships together (`acceptTransfer`, one batch).
  *  - `POST /api/projects/:id/leave`: any member but the owner leaves, with no email.
- *  - `DELETE /api/projects/:id`: the owner alone, deleted for everyone. It takes the project
- *    off the server: everyone but the owner is removed and nobody is let back in
- *    (`endSharing`), the project's object closes every socket and deletes its storage and its
- *    history in R2 (`/purge`), and then the project's rows go. The studio has already kept the
- *    owner's copy on their machine before it asks (S-8), so nothing here waits on it; if the
- *    object cannot be reached the rows stay, with only the owner in them, and the owner can
- *    ask again.
+ *
+ * The owner's Trash (S-12; `docs/studio/reference/patterns/deleting-a-shared-item.md`, Google
+ * Drive's own shape):
+ *
+ *  - `POST /api/projects/:id/trash`: the owner alone moves it to their Trash. Nothing else
+ *    changes: everyone else keeps their access, and the project stays open to them, until it
+ *    is deleted forever. The owner's list names it with `trashedAt`.
+ *  - `POST /api/projects/:id/restore`: the owner alone puts it back, shared as it was.
+ *  - `DELETE /api/projects/:id`: Delete forever, the owner alone, and only from the Trash
+ *    (`409 not-in-trash` otherwise). It takes the project off the server: everyone but the
+ *    owner is removed and nobody is let back in (`endSharing`), the project's object closes
+ *    every socket and deletes its storage and its history in R2 (`/purge`), and then the
+ *    project's rows go. If the object cannot be reached the rows stay, with only the owner in
+ *    them, and the owner can ask again.
  *  - Everyone who loses access is emailed (part A §8): a member removed, "[Name] removed you
  *    from [Project]"; each member when the owner deletes the project, "[Name] deleted
  *    [Project]".
@@ -111,6 +119,8 @@ const ONE = /^\/api\/projects\/([^/]+)$/
 const TRANSFER = /^\/api\/projects\/([^/]+)\/transfer$/
 const TRANSFER_ANSWER = /^\/api\/projects\/([^/]+)\/transfer\/(accept|decline)$/
 const LEAVE = /^\/api\/projects\/([^/]+)\/leave$/
+const TRASH = /^\/api\/projects\/([^/]+)\/trash$/
+const RESTORE = /^\/api\/projects\/([^/]+)\/restore$/
 const PEOPLE = /^\/api\/projects\/([^/]+)\/people$/
 const PERSON = /^\/api\/projects\/([^/]+)\/people\/([^/]+)$/
 const PENDING = /^\/api\/projects\/([^/]+)\/pending\/([^/]+)$/
@@ -186,6 +196,8 @@ function match(method: string, path: string): { handler: Handler | null; params:
   if ((found = TRANSFER.exec(path))) return pick({ POST: offerOwnership, DELETE: cancelOwnership }, [found[1]!])
   if ((found = TRANSFER_ANSWER.exec(path))) return pick({ POST: found[2] === 'accept' ? acceptOwnership : declineOwnership }, [found[1]!])
   if ((found = LEAVE.exec(path))) return pick({ POST: leave }, [found[1]!])
+  if ((found = TRASH.exec(path))) return pick({ POST: moveToTrash }, [found[1]!])
+  if ((found = RESTORE.exec(path))) return pick({ POST: restoreFromTrash }, [found[1]!])
   if ((found = PEOPLE.exec(path))) return pick({ GET: peopleOf, POST: invite }, [found[1]!])
   if ((found = PERSON.exec(path))) return pick({ PUT: changeRole, DELETE: removeMember }, [found[1]!, found[2]!])
   if ((found = PENDING.exec(path))) return pick({ PUT: changePending, DELETE: removePending }, [found[1]!, found[2]!])
@@ -401,6 +413,9 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   const role = await roleOn(deps.store, projectId, person.id)
   if (role !== null && may(role, 'edit')) return jsonResponse({ error: 'has-access' }, 409, cors)
   const body = await readBody(ctx.request)
+  // The note is optional (`access-ended.md` row 3); anything but text is none.
+  const note = typeof body?.note === 'string' ? body.note.trim() : ''
+  if (note.length > MAX_NOTE_LENGTH) return jsonResponse({ error: 'bad-request' }, 400, cors)
   await deps.store.requestAccess(projectId, person.id, deps.nowMs())
   const people = await deps.store.people(projectId)
   await sendAll(deps, people
@@ -416,6 +431,7 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
         fromAddress: deps.emailFrom,
         // Someone who already has a role asks to edit (S-8's wording of S-6b's "Ask to edit").
         asking: role === null ? 'access' : 'edit',
+        note,
       }),
     ))
   return jsonResponse({ ok: true }, 200, cors)
@@ -546,10 +562,31 @@ async function leave(ctx: RouteContext): Promise<Response> {
   return jsonResponse({ ok: true }, 200, cors)
 }
 
+/** S-12: the owner's Move to trash. The project stays shared, and open to everyone in it. */
+async function moveToTrash(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  if ('answer' in allowed) return allowed.answer
+  await ctx.deps.store.trashProject(projectId, ctx.deps.nowMs())
+  return jsonResponse({ ok: true }, 200, ctx.cors)
+}
+
+/** S-12: the owner's Restore: out of the Trash, shared as it was. */
+async function restoreFromTrash(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  if ('answer' in allowed) return allowed.answer
+  await ctx.deps.store.restoreProject(projectId)
+  return jsonResponse({ ok: true }, 200, ctx.cors)
+}
+
+/** Delete forever (S-12): the owner's, from the Trash only. */
 async function deleteForEveryone(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
   const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
   if ('answer' in allowed) return allowed.answer
+  const project = await ctx.deps.store.project(projectId)
+  if (project?.trashedAt === null) return jsonResponse({ error: 'not-in-trash' }, 409, ctx.cors)
   return takeOffServer(ctx, projectId)
 }
 

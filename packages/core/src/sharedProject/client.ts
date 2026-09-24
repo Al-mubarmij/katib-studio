@@ -38,12 +38,21 @@
  * the others, and the number of the last change of this client's it had accepted. Everything
  * numbered after that is sent again, in order; nothing is applied twice, because the server
  * remembers that number too.
+ *
+ * THE DEVICE'S COPY (S-12; ADR 0236 §4, "Each device's copy"): `snapshot` is everything this
+ * client holds, as plain data a device can keep, and `restore` puts it back into a fresh client,
+ * so a project opens from the device and what was made while the connection was down is sent
+ * when it is back: the confirmed records and every change not yet confirmed, and each
+ * document's confirmed text, its version and the steps not yet confirmed, which `restore`
+ * applies again so the `collab` plugin holds them as this client's own. A client restored under
+ * another client id (a copy with nothing left to send) takes the content and not the changes:
+ * the server knows a client's changes by its id.
  */
 
 import { type Node as PMNode, type Schema } from 'prosemirror-model'
 import { EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { collab, getVersion, receiveTransaction, sendableSteps } from 'prosemirror-collab'
-import { Step } from 'prosemirror-transform'
+import { Step, Transform } from 'prosemirror-transform'
 import { canvasSchema } from '../canvasSchema'
 import {
   decodeServerFrame,
@@ -62,7 +71,7 @@ import {
   type SubmitRecordsFrame,
 } from './frames'
 import { PieceJoiner, readWireText, toWireTexts } from './pieces'
-import { ClientRecords, type RecordOp, type RecordProperties } from './records'
+import { ClientRecords, type RecordOp, type RecordProperties, type RecordsSnapshot } from './records'
 import type { ProjectRole } from './roles'
 
 export type SharedProjectStatus = 'offline' | 'joining' | 'live'
@@ -124,6 +133,35 @@ export function newClientId(userId: string): string {
   return `${userId}:${bytes[0]!.toString(36)}${bytes[1]!.toString(36)}`
 }
 
+/** One document as a device keeps it: the text the server confirmed, at its version, and this
+ *  client's steps over it that the server has not confirmed yet. */
+export interface SnapshotDocument {
+  readonly documentId: string
+  readonly version: number
+  /** The confirmed document, as `Node.toJSON()` gives it. */
+  readonly doc: unknown
+  /** This client's unconfirmed steps, in order, as `Step.toJSON()` gives them. */
+  readonly steps: readonly unknown[]
+}
+
+/** Everything a client holds, as a device keeps it (see the file head). */
+export interface ClientSnapshot {
+  readonly clientId: string
+  readonly lastRef: number
+  readonly lastSeq: number
+  readonly role: ProjectRole | null
+  /** The records as the server confirmed them. */
+  readonly records: RecordsSnapshot
+  /** Every change frame not yet confirmed or refused, in the order it was made. */
+  readonly outbox: readonly OutboxFrame[]
+  readonly documents: readonly SnapshotDocument[]
+}
+
+/** Whether a snapshot holds anything not yet sent: record changes, moves, new documents or steps. */
+export function snapshotHasUnsent(snapshot: ClientSnapshot): boolean {
+  return snapshot.outbox.length > 0 || snapshot.documents.some((document) => document.steps.length > 0)
+}
+
 export interface PendingMove {
   readonly ref: number
   readonly documentId: string
@@ -131,7 +169,7 @@ export interface PendingMove {
   readonly before: string | null
 }
 
-type OutboxFrame = SubmitRecordsFrame | MoveSectionFrame | AddDocumentFrame
+export type OutboxFrame = SubmitRecordsFrame | MoveSectionFrame | AddDocumentFrame
 
 /** A selection's two ends in a document, as `EditorState.selection` gives them. */
 export interface PresenceSelection {
@@ -330,6 +368,91 @@ export class SharedProjectClient {
     this.queue({ t: 'records', ref, ops: [...ops] })
     this.emit({ type: 'records', changed: ops.map(({ collection, id }) => ({ collection, id })), remote: false })
     return ref
+  }
+
+  // ---- the device's copy (S-12) ------------------------------------------------------
+
+  /**
+   * Everything this client holds, as plain data (see the file head). `null` when a document's
+   * steps could not be taken back to its confirmed text, which `collab` itself does on every
+   * rebase and so never happens with a state this client built; the device then keeps the copy
+   * it had.
+   */
+  snapshot(): ClientSnapshot | null {
+    const documents: SnapshotDocument[] = []
+    for (const [documentId, state] of this.states) {
+      const unconfirmed = this.unconfirmedOf(documentId, state)
+      let confirmed = state.doc
+      if (unconfirmed.length > 0) {
+        const back = new Transform(state.doc)
+        for (let index = unconfirmed.length - 1; index >= 0; index -= 1) {
+          if (back.maybeStep(unconfirmed[index]!.inverted).failed) return null
+        }
+        confirmed = back.doc
+      }
+      documents.push({
+        documentId,
+        version: getVersion(state),
+        doc: confirmed.toJSON(),
+        steps: unconfirmed.map((rebaseable) => rebaseable.step.toJSON()),
+      })
+    }
+    return {
+      clientId: this.clientId,
+      lastRef: this.lastRef,
+      lastSeq: this.lastSeq,
+      role: this.currentRole,
+      records: this.records.store.snapshot(),
+      outbox: JSON.parse(JSON.stringify(this.outbox)) as OutboxFrame[],
+      documents,
+    }
+  }
+
+  /**
+   * A device's copy, put back into this fresh client before it connects (see the file head).
+   * Under this client's own id the changes not yet confirmed come back too, and go out on the
+   * next `connect`; under another id only the content does. A document whose text this schema
+   * cannot read is left out, and the server sends it whole when this client joins.
+   */
+  restore(snapshot: ClientSnapshot): void {
+    if (this.states.size > 0 || this.outbox.length > 0) throw new Error('restore needs a fresh client')
+    const own = snapshot.clientId === this.clientId
+    this.currentRole = snapshot.role
+    this.lastSeq = snapshot.lastSeq
+    this.records.restore(snapshot.records)
+    if (own) {
+      this.lastRef = snapshot.lastRef
+      for (const frame of snapshot.outbox) {
+        if (frame.t === 'records') for (const op of frame.ops) this.records.applyLocal(op, frame.ref)
+        else if (frame.t === 'move') this.moves.set(frame.ref, { ref: frame.ref, documentId: frame.documentId, sectionId: frame.sectionId, before: frame.before })
+        else this.adds.set(frame.documentId, frame.ref)
+        this.outbox.push(frame)
+      }
+    }
+    for (const entry of snapshot.documents) {
+      let state: EditorState
+      try {
+        const doc = this.schema.nodeFromJSON(entry.doc)
+        doc.check()
+        state = this.buildState(entry.documentId, doc, entry.version)
+        if (own && entry.steps.length > 0) {
+          const tr = state.tr
+          for (const json of entry.steps) tr.step(Step.fromJSON(this.schema, json))
+          state = state.apply(tr)
+        }
+      } catch {
+        continue
+      }
+      this.states.set(entry.documentId, state)
+    }
+    this.lastUnconfirmed = this.unconfirmed()
+  }
+
+  /** The `collab` plugin's own record of this client's unconfirmed steps: each step and its
+   *  inverse (`prosemirror-collab`'s `Rebaseable`, the plugin's state since 1.0). */
+  private unconfirmedOf(documentId: string, state: EditorState): readonly { step: Step; inverted: Step }[] {
+    const held = this.collabPlugins.get(documentId)?.getState(state) as { unconfirmed?: readonly { step: Step; inverted: Step }[] } | undefined
+    return held?.unconfirmed ?? []
   }
 
   // ---- presence ----------------------------------------------------------------------

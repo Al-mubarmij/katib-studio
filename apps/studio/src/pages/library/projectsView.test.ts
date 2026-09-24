@@ -189,42 +189,45 @@ describe('offerableProjects (what a surface may offer as a destination)', () => 
   })
 })
 
-describe('libraryEntries (S-5: shared projects in the library)', () => {
+describe('libraryEntries (S-12: one card per project)', () => {
   function row(id: string, lastWorkedAt: string, sharedId?: string): ProjectRowModel {
     const project = { ...createProject({ id, now: NOW, title: id }), ...(sharedId ? { sharedId } : {}) }
     return { project, typeLabel: 'YouTube video', documentCount: 1, lastWorkedAt }
   }
-  const mine = row('mine', '2026-09-20T00:00:00.000Z', 'srv-mine')
+  // A local copy S-5 left linked to the server, and a project of the writer's own.
+  const linked = row('mine', '2026-09-20T00:00:00.000Z', 'srv-mine')
   const plain = row('plain', '2026-09-22T00:00:00.000Z')
+  const at = (iso: string) => Date.parse(iso)
   const listings = [
-    { id: 'srv-mine', name: 'mine', ownerId: 'me', ownerName: 'Me', updatedAt: Date.parse('2026-09-21T00:00:00.000Z') },
-    { id: 'srv-theirs', name: 'theirs', ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse('2026-09-23T00:00:00.000Z') },
+    { id: 'srv-mine', name: 'mine', ownerId: 'me', ownerName: 'Me', updatedAt: at('2026-09-21T00:00:00.000Z'), sharedAt: at('2026-09-01T00:00:00.000Z'), trashedAt: null },
+    { id: 'srv-theirs', name: 'theirs', ownerId: 'sam', ownerName: 'Sam', updatedAt: at('2026-09-23T00:00:00.000Z'), sharedAt: at('2026-09-10T00:00:00.000Z'), trashedAt: null },
+    { id: 'srv-lee', name: 'lee', ownerId: 'lee', ownerName: 'Lee', updatedAt: at('2026-09-19T00:00:00.000Z'), sharedAt: at('2026-09-18T00:00:00.000Z'), trashedAt: null },
   ]
+  const keyOf = (entry: ReturnType<typeof libraryEntries>[number]) => (entry.kind === 'local' ? `local:${entry.row.project.id}` : `server:${entry.listing.id}:${entry.mine}`)
 
-  it('is the front door\'s own rows, unmarked, while accounts are not shown', () => {
-    const entries = libraryEntries([plain, mine], null, false)
-    expect(entries.map((entry) => [entry.kind, entry.kind === 'local' && entry.shared])).toEqual([
-      ['local', false],
-      ['local', false],
+  it("is the front door's own rows while accounts are not shown, never a linked copy", () => {
+    expect(libraryEntries([plain, linked], null, false).map(keyOf)).toEqual(['local:plain'])
+  })
+
+  it("lists every shared project once, from the server's list, beside the writer's own, newest first", () => {
+    expect(libraryEntries([plain, linked], { listings, myId: 'me' }, false).map(keyOf)).toEqual([
+      'server:srv-theirs:false',
+      'local:plain',
+      'server:srv-mine:true',
+      'server:srv-lee:false',
     ])
   })
 
-  it('marks this machine\'s shared project, adds the server\'s others, names another owner, newest first', () => {
-    const entries = libraryEntries([plain, mine], { listings, myId: 'me' }, false)
-    expect(entries.map((entry) => (entry.kind === 'local' ? `local:${entry.row.project.id}:${entry.shared}:${entry.ownerName}` : `server:${entry.listing.id}:${entry.ownerName}`))).toEqual([
-      'server:srv-theirs:Sam',
-      'local:plain:false:null',
-      'local:mine:true:null',
-    ])
+  it('keeps only what someone else owns under "Shared with me", the most recent share first', () => {
+    expect(libraryEntries([plain, linked], { listings, myId: 'me' }, true).map(keyOf)).toEqual(['server:srv-lee:false', 'server:srv-theirs:false'])
   })
 
-  it('keeps only what someone else owns under "Shared with me"', () => {
-    const entries = libraryEntries([plain, mine], { listings, myId: 'me' }, true)
-    expect(entries.map((entry) => entry.kind === 'server' && entry.listing.id)).toEqual(['srv-theirs'])
+  it("takes the owner's trashed project off the list, and leaves it for everyone else", () => {
+    const trashed = listings.map((listing) => ({ ...listing, trashedAt: at('2026-09-24T00:00:00.000Z') }))
+    expect(libraryEntries([], { listings: trashed, myId: 'me' }, false).map(keyOf)).toEqual(['server:srv-theirs:false', 'server:srv-lee:false'])
   })
 
-  it('marks a shared project on this machine before the server\'s list has come back', () => {
-    const entries = libraryEntries([mine], { listings: null, myId: 'me' }, false)
-    expect(entries).toMatchObject([{ kind: 'local', shared: true, ownerName: null }])
+  it("shows the writer's own before the server's list has come back, and no linked copy", () => {
+    expect(libraryEntries([linked, plain], { listings: null, myId: 'me' }, false).map(keyOf)).toEqual(['local:plain'])
   })
 })

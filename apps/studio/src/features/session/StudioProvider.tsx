@@ -541,6 +541,10 @@ export interface StudioValue {
   /** The comment a link asked for, until the editor page has selected it. */
   pendingComment: PendingComment | null
   clearPendingComment: () => void
+  /** A shared project whose access ended while it was here (S-12): the shell shows "You need
+   *  access" for it (`access-ended.md`), until `clearAccessEnded`. */
+  accessEndedFor: string | null
+  clearAccessEnded: () => void
   openDocument: (id: string) => Promise<void>
   /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
@@ -2483,6 +2487,7 @@ export function StudioProvider({
   // open document, the library's lists, the projects, the takes, the cuts and the saved
   // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
   const [liveTick, setLiveTick] = useState(0)
+  const [accessEndedFor, setAccessEndedFor] = useState<string | null>(null)
   // Closing the open document (declared further down), for a project whose access ended (S-8).
   const closeActiveRef = useRef<() => void>(() => {})
   useEffect(
@@ -2536,19 +2541,17 @@ export function StudioProvider({
           case 'refused':
             setNotice(errorNotice(refusalText(change.reason, change.role)))
             return
-          // The server ended this person's access (S-8): removed, or the project deleted. If
-          // it is open here, the studio closes it; either way it leaves the lists. A local
-          // copy this machine still linked to it (the remains brief, ADR 0236 §6 "Stated
-          // limits") is unlinked and kept as this writer's own, said in its own sentence;
-          // with none, the plainer "no longer have access" stands.
+          // The server ended this person's access (S-8): removed, or the project deleted
+          // forever. Removal only ends access (S-12, `access-ended.md`): if it is open here,
+          // the studio closes it and shows "You need access", the page the precedents show
+          // for an item that no longer opens; either way it leaves the lists, and the door has
+          // already let this device's copy go.
           case 'ended': {
             const open = activeDocRef.current
             const wasOpen = open !== null && projectIdOf(open) === change.projectId
-            if (wasOpen) closeActiveRef.current()
-            if (change.unlinked) {
-              setNotice({ kind: 'info', sticky: true, text: `“${change.title}” is no longer shared. It is on this computer only.` })
-            } else if (wasOpen) {
-              setNotice({ kind: 'info', sticky: true, text: `You no longer have access to “${change.title}”.` })
+            if (wasOpen) {
+              closeActiveRef.current()
+              setAccessEndedFor(change.sharedId)
             }
             void refreshLibrary()
             void refreshProjects()
@@ -2853,6 +2856,7 @@ export function StudioProvider({
   // the Inspector that shows it is the editor page's own.
   const [pendingComment, setPendingComment] = useState<PendingComment | null>(null)
   const clearPendingComment = useCallback(() => setPendingComment(null), [])
+  const clearAccessEnded = useCallback(() => setAccessEndedFor(null), [])
   const openComment = useCallback(async (documentId: string, commentId: string, reply = false) => {
     setPendingComment({ documentId, commentId, reply })
     if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
@@ -6154,6 +6158,8 @@ export function StudioProvider({
       openComment,
       pendingComment,
       clearPendingComment,
+      accessEndedFor,
+      clearAccessEnded,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -6359,6 +6365,8 @@ export function StudioProvider({
       openComment,
       pendingComment,
       clearPendingComment,
+      accessEndedFor,
+      clearAccessEnded,
       openDocument,
       requestDeleteDocument,
       deleteDocument,

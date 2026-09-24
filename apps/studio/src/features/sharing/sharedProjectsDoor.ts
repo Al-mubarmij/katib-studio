@@ -6,13 +6,15 @@
  * documents' versions go to the shared door; everything that belongs to the writer
  * (preferences, view state, the Trash, the backup folder, the crash backup, the import
  * journal, the browser's persistence) stays on their own. `StudioProvider` reads this door as it read the writer's, and the
- * library, the Trash and `projectsStore` see a shared project as they see any project.
+ * library, the Trash and `projectsStore` see a shared project as they see any project. This
+ * device's copy of each shared project (`sharedCopies`, S-12) is the writer's door's own store,
+ * read and written by the shared door and the library.
  *
  * Until a shared project is first opened, every call is the writer's own door's, unchanged:
  * the shared door is loaded on demand (`load`), ADR 0188's idiom, so nothing of it reaches a
  * writer who never opens one. Building this door calls nothing on the writer's.
  */
-import { unlinkStaleProjects, type LiveChange, type StudioStorage } from '@/shared/persistence/studioStorage'
+import type { LiveChange, StudioStorage } from '@/shared/persistence/studioStorage'
 import type { SharedProjectsDoor } from './sharedProjectsEngine'
 
 /** Builds the shared projects' door over the writer's, telling `emit` what arrives. */
@@ -27,6 +29,16 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
   }
   /** The door that answers now: the shared projects' once one has been opened. */
   const door = (): Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> => shared ?? own
+  /** The shared door, loaded the first time something needs it; `null` when it could not be. */
+  const loaded = async (): Promise<SharedProjectsDoor | null> => {
+    try {
+      shared ??= await (loading ??= load(own, emit))
+      return shared
+    } catch {
+      loading = null
+      return null
+    }
+  }
 
   return {
     documents: {
@@ -85,6 +97,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     persistence: own.persistence,
     preferences: own.preferences,
     viewState: own.viewState,
+    sharedCopies: own.sharedCopies,
     live: {
       saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
       write: (document, options) => shared?.live.write(document, options) ?? false,
@@ -98,13 +111,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
         }
       },
       async open(sharedId, userId, name) {
-        try {
-          shared ??= await (loading ??= load(own, emit))
-        } catch {
-          loading = null
-          return { ok: false, reason: 'failed' }
-        }
-        return shared.live.open(sharedId, userId, name)
+        const engine = await loaded()
+        return engine ? engine.live.open(sharedId, userId, name) : { ok: false, reason: 'failed' }
       },
       keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
       role: (documentId) => shared?.live.role(documentId) ?? null,
@@ -113,12 +121,19 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       goTo: (personId) => shared?.live.goTo(personId) ?? null,
       content: (sharedId) => shared?.live.content(sharedId) ?? null,
       release: (sharedId) => shared?.live.release(sharedId),
-      // A REMOVED PERSON'S LINKED COPY, the other way it is found (the remains brief, ADR
-      // 0236 §6 "Stated limits"): over `own.projects` directly, never the loaded `shared`
-      // engine — a project currently held live never gets a row there to begin with (only
-      // sharing FROM this machine, or a prior unlink, ever does), so this never needs the
-      // engine loaded and never mistakes "open right now" for "no longer shared".
-      unlinkStaleLinks: (knownSharedIds) => unlinkStaleProjects(own.projects, knownSharedIds),
+      // With nothing open there is nothing to close: only this device's copy goes.
+      forget: (sharedId, userId) => (shared ? shared.live.forget(sharedId, userId) : own.sharedCopies.remove(userId, sharedId).catch(() => {})),
+      // A person with no copy on this device has nothing to search: the engine stays unloaded.
+      async copiedDocuments(userId) {
+        const copies = await own.sharedCopies.list(userId).catch(() => [])
+        if (!copies.some((copy) => copy.snapshot !== null)) return []
+        const engine = await loaded()
+        return engine ? engine.live.copiedDocuments(userId) : []
+      },
+      async adopt(project, userId, name) {
+        const engine = await loaded()
+        return engine ? engine.live.adopt(project, userId, name) : false
+      },
     },
   }
 }

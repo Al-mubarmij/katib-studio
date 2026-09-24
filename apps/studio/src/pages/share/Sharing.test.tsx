@@ -2,8 +2,10 @@
  * Sharing in the studio (S-5 brief's proof list): the Share button only when accounts are shown;
  * the Share dialog's four parts, and what a viewer sees of them; the first share, which builds
  * the project from a real project on this machine with several documents and records, sends
- * it, and links the local project to the id the server answers with; "You need access" and its
- * request, and the sign-in a signed-out person is asked for when the address holds a link.
+ * it, and links the local project to the id the server answers with, saying nothing about where
+ * it goes (S-12); Leave from the person's own row, confirmed by "Remove my access" (S-12);
+ * "You need access" and its request with a note (S-12, `access-ended.md`), and the sign-in a
+ * signed-out person is asked for when the address holds a link.
  *
  * A real `StudioProvider` over the memory door (`createMemoryStorage`) and a real
  * `AccountProvider`; only `fetch` is faked (`features/sharing/testing/fakeSharingServer.ts`),
@@ -234,11 +236,13 @@ describe('the Share button', () => {
 })
 
 describe('the first share', () => {
-  it('says once that the project moves to the server, then builds it from this machine, sends it, and links the local project', async () => {
+  it('builds the project from this machine, sends it, and links the local project, saying nothing about where it goes', async () => {
     const server = sharingServer({ person: ME, people: {} })
     const storage = await storageWith()
     await mountShare(server, storage)
-    expect(document.body.textContent).toContain('Sharing moves this project to the Katib server. This computer keeps a copy.')
+    // The project simply becomes shared (S-12): no note about a server or a copy.
+    expect(document.body.textContent).not.toContain('Katib server')
+    expect(document.body.textContent).not.toContain('keeps a copy')
     expect(document.body.textContent).toContain('Mona (you)')
     expect(document.body.textContent).toContain('Owner')
     expect(labelled<HTMLSelectElement>('General access').value).toBe('off')
@@ -278,7 +282,7 @@ describe('the first share', () => {
     await until(() => latest?.projects.find((project) => project.id === 'p1')?.sharedId === 'srv-1', 'the local project linked')
     expect((await storage.projects.list()).find((project) => project.id === 'p1')?.sharedId).toBe('srv-1')
     await flush()
-    expect(document.body.textContent).not.toContain('Sharing moves this project')
+    expect(document.body.textContent).not.toContain('Katib server')
   })
 })
 
@@ -524,19 +528,27 @@ describe('members in the Share dialog (S-8)', () => {
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/transfer', body: undefined })
   })
 
-  it('gives an editor no Transfer ownership, and Leave', async () => {
+  it('gives an editor no Transfer ownership, and Leave among their own role\'s options, confirmed by "Remove my access"', async () => {
     const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true }) } })
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
     expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
-    expect(buttons()).toContain('Leave')
-    // Leave asks first, and says what happens.
-    await click(button('Leave'))
-    expect(document.body.textContent).toContain('You lose access to this project, and it is removed from this computer.')
-    await click(button('Cancel'))
+    // The person's own row: their role, and Leave among its options (Figma's share dialog).
+    expect([...select('Role for Mona').options].map((option) => option.textContent)).toEqual(['Editor', 'Leave'])
+    expect(buttons()).not.toContain('Leave')
+    await choose(select('Role for Mona'), 'leave')
+    // Only the confirming button; nothing said about this computer.
+    expect(buttons()).toContain('Remove my access')
+    expect(document.body.textContent).not.toContain('removed from this computer')
+    expect(document.body.textContent).not.toContain('You lose access')
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    await flush()
+    expect(buttons()).not.toContain('Remove my access')
     expect(server.calls.some((call) => call.path.endsWith('/leave'))).toBe(false)
-    // The keyboard goes back to the button that asked, not to the page.
-    expect(document.activeElement).toBe(button('Leave'))
+    // The keyboard goes back to the person's own role, which the confirmation stood in for.
+    expect(document.activeElement).toBe(select('Role for Mona'))
   })
 
   it('gives someone who came in by the link alone nothing to leave', async () => {
@@ -601,18 +613,53 @@ describe('a project\'s link without access', () => {
     for (let turn = 0; turn < 4; turn += 1) await flush()
   }
 
-  it('says "You need access" to someone signed in with no role, and sends their request', async () => {
+  it('says "You need access" to someone signed in with no role, and sends their request with a note', async () => {
     const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
     await mountLink(server)
     await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
     expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('You need access')
-    expect(document.body.textContent).toContain('You are signed in as mona@example.com.')
+    // The record's elements and nothing else: no signed-in address, no second way out.
+    expect(document.body.textContent).not.toContain('signed in as')
+    expect(findButton('Switch account')).toBeUndefined()
     expect(button('Request access').classList.contains('ed-control--primary')).toBe(true)
+    expect(findButton('Send request')).toBeUndefined()
+
+    // Request access opens the request: a note to the owner, named by the button that opened it.
     await click(button('Request access'))
+    const note = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
+    expect(document.activeElement).toBe(note)
+    expect(note.getAttribute('aria-labelledby')).toBe(button('Request access').id)
+    expect(server.calls.some((call) => call.path === '/api/projects/p9/requests')).toBe(false)
+    typeInto(note, 'I edit the next episode.')
+    await click(button('Send request'))
+    await until(() => document.querySelector('[role="dialog"]') === null, 'the window closed')
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/p9/requests', body: { lang: 'en', note: 'I edit the next episode.' } })
+  })
+
+  it('sends a request with no note when none is written', async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
+    await mountLink(server)
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
+    await click(button('Request access'))
+    await click(button('Send request'))
+    await until(() => document.querySelector('[role="dialog"]') === null, 'the window closed')
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/p9/requests', body: { lang: 'en' } })
-    expect(document.body.textContent).toContain('Request sent. You will get an email if it is approved.')
-    // Request access has left the page: the keyboard is on the window's one control left.
-    expect(document.activeElement?.textContent).toBe('Close')
+  })
+
+  it("says a failure is the service's, with GOV.UK's two lines, and keeps the request to send again", async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
+    const answer = fakeSharingFetch(server)
+    await mountLink(server)
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      new URL(input).pathname === '/api/projects/p9/requests' ? Promise.resolve(new Response('{}', { status: 500 })) : answer(input, init),
+    )
+    await click(button('Request access'))
+    await click(button('Send request'))
+    await until(() => document.querySelector('[role="alert"]') !== null, 'the failure said')
+    expect(document.querySelector('[role="alert"]')!.textContent).toBe('Sorry, there is a problem with the serviceTry again later.')
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(document.activeElement).toBe(button('Send request'))
   })
 
   it('says nothing to someone who has access', async () => {
@@ -628,38 +675,23 @@ describe('a project\'s link without access', () => {
     await until(() => document.body.textContent?.includes('signing in') === true, 'the sign-in asked for')
   })
 
-  it('offers "Switch account" beside Request access, before and after a request is sent, and pressing it closes the window, signs out and opens Sign in', async () => {
+  it('checks the held link again for a new person once they sign in', async () => {
     const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
     await mountLink(server)
     await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
-    expect(button('Switch account').classList.contains('ed-link')).toBe(true)
+    const asked = () => server.calls.filter((call) => call.path === '/api/projects/p9' && call.method === 'GET').length
+    expect(asked()).toBe(1)
 
-    await click(button('Request access'))
-    expect(document.body.textContent).toContain('Request sent. You will get an email if it is approved.')
-    expect(button('Switch account')).toBeDefined()
-
-    await click(button('Switch account'))
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
-    expect(document.body.textContent).toContain('signing in')
+    // Mona signs out; someone else signs in on this browser, still with no access on the link.
+    await act(async () => {
+      await latestAccount!.signOut()
+    })
     await until(() => latestAccount?.status.kind === 'signed-out', 'signed out')
-  })
-
-  it('checks the held link again for a new person once they sign in after Switch account', async () => {
-    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
-    await mountLink(server)
-    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
-    expect(document.body.textContent).toContain('You are signed in as mona@example.com.')
-
-    await click(button('Switch account'))
-    await until(() => latestAccount?.status.kind === 'signed-out', 'signed out')
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
-
-    // A different person signs in — still with no access on this link.
     server.person = { id: 'sam', name: 'Sam', email: 'sam@example.com' }
     act(() => {
       latestAccount?.refresh()
     })
-    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access, checked again for the new person')
-    expect(document.body.textContent).toContain('You are signed in as sam@example.com.')
+    await until(() => asked() === 2, 'the link checked again for the new person')
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access, for the new person')
   })
 })

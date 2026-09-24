@@ -177,9 +177,11 @@ describe.skipIf(!DatabaseSync)('a person\'s projects, and one project\'s link', 
     const { ed } = await members(owner, projectId, { ed: 'editor' })
     const mine = await call('GET', '/api/projects', { as: owner })
     expect(mine.status).toBe(200)
-    expect(mine.json).toEqual({ projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT }] })
+    expect(mine.json).toEqual({
+      projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT, sharedAt: AT, trashedAt: null, members: 2 }],
+    })
     const theirs = await call('GET', '/api/projects', { as: ed })
-    expect(theirs.json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'editor', ownerName: email('owner') })])
+    expect(theirs.json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'editor', ownerName: email('owner'), sharedAt: AT, members: 2 })])
     expect(mine.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
   })
 
@@ -415,6 +417,7 @@ describe.skipIf(!DatabaseSync)('deleting for everyone (S-8)', () => {
 
   it('when the object cannot finish, the rows stay with only the owner in them, and asking again finishes', async () => {
     const { owner, ed, projectId, call, rooms, sqlite } = await busyProject()
+    await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
     rooms.purgeFails = true
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 500, json: { error: 'not-deleted' } })
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(1)
@@ -430,6 +433,7 @@ describe.skipIf(!DatabaseSync)('deleting for everyone (S-8)', () => {
 
   it('deleting is the owner\'s alone, for everyone, and goes the same way', async () => {
     const { owner, ed, com, projectId, call, rooms, sqlite, mail } = await busyProject()
+    await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 403 })
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: com })).toMatchObject({ status: 403 })
     mail.sent.length = 0
@@ -442,6 +446,41 @@ describe.skipIf(!DatabaseSync)('deleting for everyone (S-8)', () => {
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(0)
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 404 })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the owner\'s Trash (S-12)', () => {
+  it('Move to trash keeps the project open to everyone else until it is deleted forever, and Restore puts it back', async () => {
+    const { share, members, call, rooms, sqlite, mail } = await build()
+    const { owner, projectId } = await share()
+    const { ed, view } = await members(owner, projectId, { ed: 'editor', view: 'viewer' })
+    mail.sent.length = 0
+
+    // Only the owner moves it to the Trash, and only from there does Delete forever go.
+    expect(await call('POST', `/api/projects/${projectId}/trash`, { as: ed })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 409, json: { error: 'not-in-trash' } })
+    expect(await call('POST', `/api/projects/${projectId}/trash`, { as: owner })).toMatchObject({ status: 200 })
+
+    // The owner's list names it trashed; everyone else keeps their access and their card.
+    const mine = (await call('GET', '/api/projects', { as: owner })).json!.projects as Record<string, unknown>[]
+    expect(mine).toEqual([expect.objectContaining({ id: projectId, trashedAt: AT })])
+    expect((await call('GET', `/api/projects/${projectId}`, { as: ed })).json).toMatchObject({ role: 'editor' })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: view })).json).toMatchObject({ role: 'viewer' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(3)
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toEqual([])
+    expect(mail.sent).toEqual([])
+
+    // Restore: out of the Trash, shared as it was.
+    expect(await call('POST', `/api/projects/${projectId}/restore`, { as: view })).toMatchObject({ status: 403 })
+    expect(await call('POST', `/api/projects/${projectId}/restore`, { as: owner })).toMatchObject({ status: 200 })
+    expect(((await call('GET', '/api/projects', { as: owner })).json!.projects as Record<string, unknown>[])[0]).toMatchObject({ trashedAt: null })
+
+    // Into the Trash again, and Delete forever: gone for everyone.
+    await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 404 })
+    expect((await call('GET', '/api/projects', { as: view })).json!.projects).toEqual([])
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toHaveLength(1)
   })
 })
 
@@ -488,6 +527,21 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
     expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('stranger'), `${email('ed')} shared a project with you`]])
     expect(lastAccess()).toMatchObject({ members: expect.objectContaining({ [stranger.userId]: 'commenter' }) })
     expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: owner, body: { role: 'editor', lang: 'en' } })).toMatchObject({ status: 404 })
+  })
+
+  it('carries the note the person added to the request, and refuses one too long (S-12)', async () => {
+    const { share, members, signIn, call, mail } = await build()
+    const { owner, projectId } = await share()
+    await members(owner, projectId, { ed: 'editor' })
+    const stranger = await signIn('stranger')
+    mail.sent.length = 0
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en', note: '  I edit the next episode.  ' } })).toMatchObject({ status: 200 })
+    expect(mail.sent).toHaveLength(2)
+    for (const sent of mail.sent) {
+      expect(sent.text).toContain('\n\nI edit the next episode.\n\n')
+      expect(sent.html).toContain('I edit the next episode.')
+    }
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en', note: 'x'.repeat(2001) } })).toMatchObject({ status: 400 })
   })
 
   it('lets a viewer or a commenter ask to edit, and approving gives them the role chosen (S-6b)', async () => {

@@ -595,6 +595,21 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
     expect(readProjectAccess({ generalAccess: 'off', members: [] })).toBeNull()
   })
 
+  it('tells the list of projects the project\'s new name when its own title changes, and only then (S-12)', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ed', 'ed', 'editor')
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ed:1', properties: { documentId: 'd1', text: 'Mine' } }])
+    await harness.settle()
+    expect(harness.renamed).toEqual([])
+    editor.client.changeRecords([{ op: 'set', collection: 'project', id: PROJECT, properties: { title: '  Episode 13 ' } }])
+    await harness.settle()
+    expect(harness.renamed).toEqual([{ projectId: PROJECT, name: 'Episode 13' }])
+    // The same title again changes nothing, so nothing is told.
+    editor.client.changeRecords([{ op: 'set', collection: 'project', id: PROJECT, properties: { title: '  Episode 13 ' } }])
+    await harness.settle()
+    expect(harness.renamed).toHaveLength(1)
+  })
+
   it('tells the list of projects when history is written, and not when nothing changed', async () => {
     const { harness } = await setup()
     await harness.core.writeHistory()

@@ -9,7 +9,10 @@
  * inviting, roles, removal, general access, requests for access, and turning a person's
  * pending invitations into memberships the first time they sign in with that address; S-8 the
  * members: an ownership transfer and its answer, leaving, and a project leaving the server
- * when its owner deletes it (`0004_ownership_transfer.sql`).
+ * when its owner deletes it (`0004_ownership_transfer.sql`); S-12 the owner's Trash (a project
+ * moved there stays open to everyone else until it is deleted forever, `0006_project_trash.sql`),
+ * the project's name following its own record, and each person's list saying when a project was
+ * shared with them and how many people are in it.
  */
 
 import {
@@ -82,17 +85,21 @@ export const PROJECTS_SQL = {
     FROM access_request
     WHERE user_id = ?
     ORDER BY created_at`,
-  /** S-5: the projects this person is a member of, with their owner's name, newest change first. */
+  /** S-5: the projects this person is a member of, with their owner's name, newest change first;
+   *  S-12: when each was shared with them, whether its owner has put it in the Trash, and how
+   *  many people are in it. */
   projectsFor: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
-      p.general_access AS general_access, m.role AS member_role, p.updated_at AS updated_at
+      p.general_access AS general_access, m.role AS member_role, p.updated_at AS updated_at,
+      m.added_at AS shared_at, p.trashed_at AS trashed_at,
+      (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id) AS members
     FROM project_member m
     JOIN shared_project p ON p.id = m.project_id
     JOIN "user" u ON u.id = p.owner_user_id
     WHERE m.user_id = ?
     ORDER BY p.updated_at DESC, p.id`,
-  /** S-5: one project's own row, with its owner's name. */
+  /** S-5: one project's own row, with its owner's name; S-12: whether it is in the Trash. */
   projectById: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
-      p.general_access AS general_access, p.updated_at AS updated_at
+      p.general_access AS general_access, p.updated_at AS updated_at, p.trashed_at AS trashed_at
     FROM shared_project p
     JOIN "user" u ON u.id = p.owner_user_id
     WHERE p.id = ?`,
@@ -159,6 +166,12 @@ export const PROJECTS_SQL = {
   personById: `SELECT id, name, email FROM "user" WHERE id = ?`,
   /** When a change was last written to a project's history (the object, `projectRoom.ts`). */
   touchProject: `UPDATE shared_project SET updated_at = ? WHERE id = ? AND updated_at < ?`,
+  /** S-12: the project's name, as its own record in the object now holds it (a rename). */
+  renameProject: `UPDATE shared_project SET name = ? WHERE id = ?`,
+  /** S-12: the owner moves the project to the Trash; the others keep their access. */
+  trashProject: `UPDATE shared_project SET trashed_at = ? WHERE id = ? AND trashed_at IS NULL`,
+  /** S-12: Restore, out of the Trash, shared as it was. */
+  restoreProject: `UPDATE shared_project SET trashed_at = NULL WHERE id = ? AND trashed_at IS NOT NULL`,
   /** S-8: the ownership transfer waiting on a project, if any. */
   transferOf: `SELECT from_user_id, to_user_id, created_at FROM ownership_transfer WHERE project_id = ?`,
   /** One transfer at a time: asking again replaces the one waiting. */
@@ -395,6 +408,12 @@ export interface ProjectListing {
   ownerId: string
   ownerName: string
   updatedAt: number
+  /** S-12: when it was shared with this person (their membership's start), for "Shared with me". */
+  sharedAt: number
+  /** S-12: when its owner moved it to the Trash, or `null`. */
+  trashedAt: number | null
+  /** S-12: how many people are in it, the owner among them. */
+  members: number
 }
 
 /** A project's own row, as the sharing routes need it. */
@@ -405,6 +424,8 @@ export interface ProjectSummary {
   ownerName: string
   generalAccess: GeneralAccess
   updatedAt: number
+  /** S-12: when its owner moved it to the Trash, or `null`. */
+  trashedAt: number | null
 }
 
 export interface ProjectPersonRow {
@@ -478,6 +499,10 @@ export interface SharingStore extends ProjectAccessReader {
   /** Deleting for everyone (S-8): everyone but the owner out, every invitation, request and
    *  transfer gone, and the link closed, in one batch. */
   endSharing(projectId: string): Promise<void>
+  /** S-12: into the owner's Trash; `false` when it was there already. */
+  trashProject(projectId: string, at: number): Promise<boolean>
+  /** S-12: out of the Trash; `false` when it was not there. */
+  restoreProject(projectId: string): Promise<boolean>
   /** The project's row, and with it the owner's (ON DELETE CASCADE). */
   deleteProject(projectId: string): Promise<void>
 }
@@ -491,6 +516,9 @@ interface ListingRow {
   general_access: string
   member_role: string
   updated_at: number
+  shared_at: number
+  trashed_at: number | null
+  members: number
 }
 
 interface SummaryRow {
@@ -501,6 +529,7 @@ interface SummaryRow {
   owner_email: string
   general_access: string
   updated_at: number
+  trashed_at: number | null
 }
 
 /** A person's name as the others see it: the address, when they have not given one. */
@@ -519,6 +548,9 @@ function rowToListing(row: ListingRow): ProjectListing {
     ownerId: row.owner_id,
     ownerName: shownName(row.owner_name, row.owner_email),
     updatedAt: row.updated_at,
+    sharedAt: row.shared_at,
+    trashedAt: row.trashed_at ?? null,
+    members: Number(row.members),
   }
 }
 
@@ -531,6 +563,7 @@ function rowToSummary(row: SummaryRow): ProjectSummary {
     ownerName: shownName(row.owner_name, row.owner_email),
     generalAccess: row.general_access,
     updatedAt: row.updated_at,
+    trashedAt: row.trashed_at ?? null,
   }
 }
 
@@ -697,8 +730,21 @@ export class D1SharingStore implements SharingStore {
     ])
   }
 
+  async trashProject(projectId: string, at: number): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.trashProject).bind(at, projectId).run()).meta.changes > 0
+  }
+
+  async restoreProject(projectId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.restoreProject).bind(projectId).run()).meta.changes > 0
+  }
+
   async deleteProject(projectId: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
+
+  /** S-12: the project's name in every person's list, from its own record (`projectRoom.ts`). */
+  async rename(projectId: string, name: string): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.renameProject).bind(name, projectId).run()
   }
 }
 

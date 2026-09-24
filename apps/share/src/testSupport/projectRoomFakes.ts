@@ -131,6 +131,8 @@ export class Harness {
   readonly pipes: Pipe[] = []
   /** Every time the object told the list of projects it changed (S-5). */
   readonly touched: { projectId: string; at: number }[] = []
+  /** Every time the object told the list of projects its new name (S-12). */
+  readonly renamed: { projectId: string; name: string }[] = []
   core: ProjectRoomCore
   now = 1_790_000_000_000
   private socketCount = 0
@@ -155,6 +157,9 @@ export class Harness {
       newId: () => `socket-${(this.socketCount += 1)}`,
       touch: async (projectId, at) => {
         this.touched.push({ projectId, at })
+      },
+      rename: async (projectId, name) => {
+        this.renamed.push({ projectId, name })
       },
       ...(this.noticesOn
         ? {

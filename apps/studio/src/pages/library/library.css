@@ -586,16 +586,18 @@
   color: var(--w-ink-secondary);
 }
 
-/* A shared project (S-5): the people glyph Google Drive marks one with, and the owner's name
-   when that is someone else, in the same line of plain facts. Ink, never a colour. */
-.project-shared {
-  display: inline-flex;
-  align-items: center;
+/* A shared project someone else owns (S-12): their name, in the same line of plain facts. Ink,
+   never a colour. */
+.project-owner {
   color: var(--w-ink-secondary);
 }
 
-.project-owner {
-  color: var(--w-ink-secondary);
+/* A shared project's line of facts (S-12): its owner, when it was shared, its type, the same
+   separator between them as the writer's own cards, drawn here rather than written in the card. */
+.project-meta--dotted > * + *::before {
+  content: '·';
+  color: var(--w-line-strong);
+  margin-inline-end: var(--w-space-2);
 }
 
 /* "Shared with me" (S-5) — Drive's own name for the projects someone else owns, as a toggle

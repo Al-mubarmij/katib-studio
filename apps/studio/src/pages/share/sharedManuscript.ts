@@ -13,15 +13,7 @@
  *    server as a move (ADR 0236 §4, "Moves"), and the server's steps bring it back.
  *
  * `createSharedProjectsDoor` wires these into the door; `main.tsx` loads this file on demand.
- *
- * `versionOfHistory` (S-8) reads one of the server's versions of a document back into a
- * version this machine keeps, by the same `read`: the history a shared project brings back
- * when it leaves the server (`moveProjectToServer.ts`, which loads this file on demand too, so
- * the two chunks keep their own shapes).
  */
-import { makeVersion, type DocumentVersion } from '@katib/core'
-import { canvasSchema } from '@katib/core/canvasSchema'
-import { collectionsView, readDocument, type HistoryVersionContent } from '@katib/core/sharedProject'
 import type { LiveChange, StudioStorage } from '@/shared/persistence/studioStorage'
 import {
   createSharedProjectsDoor,
@@ -66,15 +58,4 @@ export function createDoor(
   options: Omit<SharedProjectsEngineOptions, 'codec'> = {},
 ): SharedProjectsDoor {
   return createSharedProjectsDoor(own, emit, { ...options, codec: manuscriptCodec })
-}
-
-/** One of the server's versions of a document as a version this machine keeps, with its time
- *  and its name; `null` when it cannot be read. */
-export function versionOfHistory(documentId: string, content: HistoryVersionContent): DocumentVersion | null {
-  try {
-    const document = readDocument(collectionsView(content.records), documentId, manuscriptCodec.read(canvasSchema.nodeFromJSON(content.doc)))
-    return document ? makeVersion(document, new Date(content.version.at).toISOString(), content.version.name ?? undefined) : null
-  } catch {
-    return null
-  }
 }

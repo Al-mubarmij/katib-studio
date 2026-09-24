@@ -327,6 +327,7 @@ export class ProjectRoom implements DurableObject {
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
       touch: (projectId, at) => new D1SharingStore(env.DB).touch(projectId, at),
+      rename: (projectId, name) => new D1SharingStore(env.DB).rename(projectId, name),
       notices: new CommentNoticeMailer({
         directory: new D1NoticeStore(env.DB),
         emailSender: emailSenderFor(env),

@@ -1,9 +1,11 @@
 /**
  * Opening a shared project (S-6a brief, "The proof"), through the real shell: from the
- * library's card for a project shared with the writer; from the card of a project this
- * machine shared (S-5 kept the server's id on it), which opens through the server and never
- * from its local copy; and from a project's link, `?project=`, where someone with no access
- * is shown "You need access" instead (S-5's window). The real `AppShell`, `StudioProvider` and
+ * library's card for a project shared with the writer; a project this machine shared (S-5 kept
+ * the server's id on it) becoming the shared project's one copy on this device (S-12, the
+ * migration), keeping as a version any writing of the local copy the server does not have, and
+ * adding a document the server never had; a search result from it, opening through the server;
+ * and from a project's link, `?project=`, where someone with no access is shown "You need
+ * access" instead (S-5's window). The real `AppShell`, `StudioProvider` and
  * `AccountProvider`; the account and sharing routes faked at `fetch`
  * (`features/sharing/testing/fakeSharingServer.ts`), the project itself on the real project
  * server behind a fake socket (`features/sharing/testing/fakeProjectServer.ts`).
@@ -18,6 +20,7 @@ import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
+import type { SharedProjectListing } from '@/features/sharing/sharingClient'
 import { createDoor, manuscriptCodec } from '@/pages/share/sharedManuscript'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
@@ -129,8 +132,13 @@ async function mountShell(sharing: FakeSharingServer, projects: FakeProjectServe
   await flush()
 }
 
+/** A shared project's card opens from its name (S-12: the heading button carries the name). */
 function openButton(name: string): HTMLButtonElement | null {
-  return host?.querySelector<HTMLButtonElement>(`button[aria-label="Open ${name}"]`) ?? null
+  return [...(host?.querySelectorAll<HTMLButtonElement>('.project-open') ?? [])].find((button) => button.textContent === name) ?? null
+}
+
+function listing(role: 'owner' | 'editor', ownerId: string, ownerName: string): SharedProjectListing {
+  return { id: 'srv-1', name: 'Episode 12', role, ownerId, ownerName, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2 }
 }
 
 async function landedOnServerCopy() {
@@ -149,55 +157,69 @@ const hasSqlite = await import('node:sqlite').then(
 describe.skipIf(!hasSqlite)('opening a shared project', () => {
   it('opens from the library\'s card for a project shared with the writer', async () => {
     const projects = await projectServer()
-    const sharing = sharingServer({
-      person: ME,
-      projects: [{ id: 'srv-1', name: 'Episode 12', role: 'editor', ownerId: 'ana', ownerName: 'Ana', updatedAt: Date.parse(AT) }],
-    })
+    const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana')] })
     await mountShell(sharing, projects, '/?preview=shared')
     await until(() => openButton('Episode 12') !== null, 'the shared card')
     act(() => openButton('Episode 12')!.click())
     await landedOnServerCopy()
   }, 30_000)
 
-  it('opens a project this machine shared through the server, never from its local copy', async () => {
+  it('makes a project this machine shared the shared project\'s one copy here, keeping the writing the server lacks', async () => {
     const projects = await projectServer()
     const own = createMemoryStorage()
-    await own.projects.save({ ...PROJECT, sharedId: 'srv-1' })
+    // S-5's frozen copy: d1 was written here after it was shared, d2 is as the server has it,
+    // and d3 was never on the server at all.
+    await own.projects.save({ ...PROJECT, documentIds: ['d1', 'd2', 'd3'], sharedId: 'srv-1' })
     await own.documents.save(document_('d1', 'The local copy, out of date.'))
     await own.documents.save(document_('d2', 'More.'))
-    const sharing = sharingServer({
-      person: ME,
-      projects: [{ id: 'srv-1', name: 'Episode 12', role: 'owner', ownerId: 'me', ownerName: 'Mona', updatedAt: Date.parse(AT) }],
-    })
+    await own.documents.save(document_('d3', 'Written here only.'))
+    const sharing = sharingServer({ person: ME, projects: [listing('owner', 'me', 'Mona')] })
     await mountShell(sharing, projects, '/?preview=shared', own)
-    await until(() => openButton('Episode 12') !== null && latest?.projects.some((project) => project.sharedId === 'srv-1') === true, 'the card')
+
+    await until(() => openButton('Episode 12') !== null, 'the card')
+    const adopted = async () => (await own.projects.list()).every((project) => project.id !== 'p1')
+    for (const deadline = Date.now() + 10_000; Date.now() < deadline && !(await adopted()); ) await flush()
+    expect(await adopted()).toBe(true)
+    // One project: no local copy left, one card.
+    expect(await own.documents.get('d1')).toBeUndefined()
+    expect(await own.documents.get('d2')).toBeUndefined()
+    expect(await own.documents.get('d3')).toBeUndefined()
+    expect([...host!.querySelectorAll('.project-open')].filter((button) => button.textContent === 'Episode 12')).toHaveLength(1)
+    // No writing lost: d1's own words are a version of d1 on this device; d2's matched the server's.
+    expect(own.versions.listVersions('d1').map((version) => version.snapshot.sections[0]!.body)).toEqual(['The local copy, out of date.'])
+    expect(own.versions.listVersions('d2')).toEqual([])
+    // d3 joined the shared project on the server.
+    expect(projects.store.documentIds()).toContain('d3')
+    expect(projects.core.currentDocument('d3')!.doc.textContent).toContain('Written here only.')
+    // This device's copy of the shared project is the one it keeps now.
+    await until(() => true, 'nothing')
+    const copies = await own.sharedCopies.list(ME.id)
+    expect(copies.map((copy) => copy.sharedId)).toEqual(['srv-1'])
+    expect(copies[0]!.snapshot).not.toBeNull()
+
     act(() => openButton('Episode 12')!.click())
     await landedOnServerCopy()
-    // The local copy is left as it was; nothing of the server's was written over it.
-    expect((await own.documents.get('d1'))!.sections[0]!.body).toBe('The local copy, out of date.')
   }, 30_000)
 
-  it('opens a search result from a project this machine shared through the server, at that document (S-6b)', async () => {
+  it('opens a search result from a shared project through the server, at that document (S-6b)', async () => {
     const projects = await projectServer()
     const own = createMemoryStorage()
     await own.projects.save({ ...PROJECT, sharedId: 'srv-1' })
-    await own.documents.save(document_('d1', 'The local copy, out of date.'))
+    await own.documents.save(document_('d1', 'Server words.'))
     await own.documents.save(document_('d2', 'More.'))
-    const sharing = sharingServer({
-      person: ME,
-      projects: [{ id: 'srv-1', name: 'Episode 12', role: 'owner', ownerId: 'me', ownerName: 'Mona', updatedAt: Date.parse(AT) }],
-    })
+    const sharing = sharingServer({ person: ME, projects: [listing('owner', 'me', 'Mona')] })
     await mountShell(sharing, projects, '/?preview=shared', own)
+    // Once the linked copy is this device's copy of the shared project, its writing is searched there.
+    for (const deadline = Date.now() + 10_000; Date.now() < deadline && (await own.sharedCopies.list(ME.id)).every((copy) => copy.snapshot === null); ) await flush()
     const field = () => host?.querySelector<HTMLInputElement>('input[aria-label="Search all your writing"]') ?? null
-    await until(() => field() !== null && latest?.projects.some((project) => project.sharedId === 'srv-1') === true, 'the search field')
+    await until(() => field() !== null, 'the search field')
     act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(), 'local copy')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(), 'Server words')
       field()!.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await until(() => host?.querySelector('.search-result__btn') !== null, 'the result')
     act(() => host!.querySelector<HTMLButtonElement>('.search-result__btn')!.click())
     await landedOnServerCopy()
-    expect((await own.documents.get('d1'))!.sections[0]!.body).toBe('The local copy, out of date.')
   }, 30_000)
 
   it('opens from a project\'s link for someone with access', async () => {

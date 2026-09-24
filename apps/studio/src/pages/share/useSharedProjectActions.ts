@@ -1,38 +1,38 @@
 /**
- * What a member does to a shared project as a whole (S-8; ADR 0236 §1 point 9): any member but
- * the owner leaves it; the owner alone deletes it for everyone. The Share dialog and the
- * library's cards both act through here, so each act runs one way wherever it is started.
- * Google Docs is the precedent for each (`reference/shared-projects-grounding-2026-09-23.md`
- * part A §2 and §8), as the owner passed them on the checkpoint's screen 13.
+ * What a person does to a shared project as a whole, from its card in the library or from the
+ * Share dialog (S-8, rebuilt by S-12 from `docs/studio/reference/patterns/a-shared-item-in-the-
+ * file-list.md`, `leaving-a-shared-item.md` and `deleting-a-shared-item.md`). Each act runs one
+ * way wherever it is started.
  *
- *  - LEAVE: the project closes here if it is open, the studio lets it go (`live.release`), the
- *    server takes the person out, and the copy this machine holds of it goes
- *    (`forgetLocalCopy`).
- *  - DELETE: first this studio's last changes reach the server (the footer's "Saved"), waiting
- *    `SETTLE_MS` at most; then the server's latest of every document and record, and its
- *    history as far as the versions store keeps it (`serverHistory`), are kept on this machine
- *    as an ordinary project of the owner's (`live.content`, `keepProjectHere`), without its
- *    link to the server; only then does the server take everyone else out and delete what it
- *    holds. If the changes do not arrive in time, or the copy or its history cannot be kept,
- *    nothing on the server is touched; if the server cannot finish, the project is linked
- *    again, as it was. A document that was open opens again, from the copy or, while the
- *    project is still shared, through the server. The owner's copy then goes to their Trash
- *    like any deleted project, with Undo.
+ *  - LEAVE (anyone but the owner): the project closes here if it is open, the server takes the
+ *    person out, and this device's copy of it goes (`live.forget`). Nothing is kept for them:
+ *    to have it again they are invited again.
+ *  - MOVE TO TRASH (the owner): the project goes to the owner's Trash on the server; everyone
+ *    else keeps their access until it is deleted forever. Nothing on this device changes.
+ *  - RESTORE and DELETE FOREVER (the owner, from the Trash): out of the Trash, shared as it was;
+ *    or gone for everyone, and this device's copy with it.
+ *  - DUPLICATE: a copy of the project as the person's own, through the studio's one copy of a
+ *    project (`.ktb`'s export and import, which mint fresh ids for everything), without its
+ *    history, which stays with the shared project.
+ *  - RENAME: the project's own record, through the server, which tells every library.
+ *  - COPY LINK: the project's link, as the Share dialog copies it.
+ *
+ * A project not open in this studio is opened through the server for an act that needs its
+ * content (Duplicate, Rename), and let go again once the act has reached the server.
  *
  * Nothing heavy rides here: the server calls and the copy come in by `import()`, ADR 0188's
  * idiom, so the library carries only this file for a writer who never shares.
  */
 import { useRef } from 'react'
+import { renameProject } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
-import { errorNotice, infoNotice } from '@/features/session/notice'
+import { errorNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
-import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 const client = () => import('@/features/sharing/sharingClient')
-const copies = () => import('./moveProjectToServer')
 
-/** How long the last changes may take to reach the server before the act gives up. */
+/** How long an act waits for its change to reach the server before it lets the project go. */
 export const SETTLE_MS = 5000
 
 /** How often the saving state is asked while waiting. */
@@ -40,37 +40,38 @@ const SETTLE_EVERY_MS = 50
 
 export interface SharedProjectActions {
   /** Leave a project someone else owns; `true` once the person is out. */
-  leave: (sharedId: string, title: string) => Promise<boolean>
-  /** The owner deletes it for everyone: their copy goes to their Trash. */
-  deleteForEveryone: (sharedId: string, title: string) => Promise<boolean>
+  leave: (sharedId: string) => Promise<boolean>
+  /** The owner's Move to trash; `true` once the server has it there. */
+  moveToTrash: (sharedId: string) => Promise<boolean>
+  /** The owner's Restore, from the Trash. */
+  restore: (sharedId: string) => Promise<boolean>
+  /** The owner's Delete forever, from the Trash: gone for everyone. */
+  deleteForever: (sharedId: string) => Promise<boolean>
+  /** A copy of the project as this person's own. */
+  duplicate: (sharedId: string) => Promise<boolean>
+  rename: (sharedId: string, title: string) => Promise<boolean>
+  copyLink: (sharedId: string) => Promise<void>
 }
 
 export function useSharedProjectActions(): SharedProjectActions {
   const studio = useStudio()
   const storage = useStudioStorage()
   const account = useAccountContext()
-  const openSharedProject = useOpenSharedProject(account)
   // The latest of each, read when an act runs rather than when it was started.
   const studioRef = useRef(studio)
   studioRef.current = studio
   const accountRef = useRef(account)
   accountRef.current = account
 
-  /** Closes the page when it shows this project; answers the document it showed. */
-  const closeIfOpen = (sharedId: string): string | null => {
+  const person = () => (accountRef.current.status.kind === 'signed-in' ? accountRef.current.status.person : null)
+
+  /** Closes the page when it shows this project. */
+  const closeIfOpen = (sharedId: string) => {
     const current = studioRef.current
-    if (current.activeProject?.sharedId !== sharedId) return null
-    const documentId = current.activeDocument?.id ?? null
-    current.closeDocument()
-    return documentId
+    if (current.activeProject?.sharedId === sharedId) current.closeDocument()
   }
 
-  /**
-   * The project off the server and onto this machine as the owner's own. `null` when it could
-   * not be, and nothing changed: the project is still shared, and opens again if it was open.
-   */
-  /** Every change of this studio's to the project has reached the server: the footer says
-   *  "Saved". `false` when it has not within `SETTLE_MS`. */
+  /** Every change of this studio's to a project has reached the server, within `SETTLE_MS`. */
   const settled = async (documentId: string | undefined): Promise<boolean> => {
     if (documentId === undefined) return true
     for (let waited = 0; ; waited += SETTLE_EVERY_MS) {
@@ -80,74 +81,105 @@ export function useSharedProjectActions(): SharedProjectActions {
     }
   }
 
-  const keepHere = async (sharedId: string): Promise<{ projectId: string; reopen: string | null } | null> => {
-    const open = studioRef.current.activeProject?.sharedId === sharedId
-    // Read off the copy this studio holds, or, for a project not open here (a card in the
-    // library), open it through the server first.
-    let held = storage.live.content(sharedId)
-    if (!held) {
-      const { status } = accountRef.current
-      const opened = status.kind === 'signed-in' ? await storage.live.open(sharedId, status.person.id, status.person.name) : null
-      held = opened?.ok ? storage.live.content(sharedId) : null
+  /** Runs `act` with the project open through the server, and lets it go afterwards when it
+   *  was not open before. `null` when it could not be opened. */
+  const withOpen = async <T>(sharedId: string, act: () => Promise<T>): Promise<T | null> => {
+    const signedIn = person()
+    if (!signedIn) return null
+    const wasOpen = storage.live.content(sharedId) !== null
+    if (!wasOpen && !(await storage.live.open(sharedId, signedIn.id, signedIn.name)).ok) return null
+    try {
+      return await act()
+    } finally {
+      if (!wasOpen && studioRef.current.activeProject?.sharedId !== sharedId) storage.live.release(sharedId)
     }
-    const moves = await copies()
-    // The history first, the slow part, then the last changes; until both are here the page
-    // stays as it is, and a failure leaves the project exactly as it was.
-    const history = held ? await moves.serverHistory(sharedId, held.documents.map((document) => document.id)) : null
-    if (!history || !(await settled(held!.documents[0]?.id))) {
-      if (!open) storage.live.release(sharedId)
-      return null
-    }
-    const reopen = closeIfOpen(sharedId)
-    const copy = storage.live.content(sharedId)
-    storage.live.release(sharedId)
-    const kept = copy !== null && (await moves.keepProjectHere(copy, history, storage))
-    if (!copy || !kept) {
-      if (reopen !== null) openSharedProject(sharedId, reopen)
-      return null
-    }
+  }
+
+  const failed = (message: string) => {
+    studioRef.current.showNotice(errorNotice(message))
+    return false
+  }
+
+  const refresh = async () => {
     await studioRef.current.refreshProjects()
     await studioRef.current.refreshLibrary()
-    return { projectId: copy.project.id, reopen }
   }
 
-  /** The server step failed after the copy was kept: the project is linked again, as it was. */
-  const undoKeep = async (sharedId: string, kept: { projectId: string; reopen: string | null }, message: string) => {
-    await studioRef.current.linkProjectToServer(kept.projectId, sharedId)
-    studioRef.current.showNotice(errorNotice(message))
-    if (kept.reopen !== null) openSharedProject(sharedId, kept.reopen)
-  }
-
-  const leave = async (sharedId: string, title: string): Promise<boolean> => {
+  const leave = async (sharedId: string): Promise<boolean> => {
+    const signedIn = person()
+    if (!signedIn) return false
     closeIfOpen(sharedId)
     storage.live.release(sharedId)
     const outcome = await (await client()).leaveProject(sharedId)
-    if (!outcome.ok) {
-      studioRef.current.showNotice(errorNotice(outcome.message))
-      return false
-    }
-    await (await copies()).forgetLocalCopy(storage, sharedId)
-    await studioRef.current.refreshProjects()
-    await studioRef.current.refreshLibrary()
-    studioRef.current.showNotice(infoNotice(`You left “${title}”.`))
+    if (!outcome.ok) return failed(outcome.message)
+    await storage.live.forget(sharedId, signedIn.id)
+    await refresh()
     return true
   }
 
-  const deleteForEveryone = async (sharedId: string, title: string): Promise<boolean> => {
-    const kept = await keepHere(sharedId)
-    if (!kept) {
-      studioRef.current.showNotice(errorNotice(`“${title}” could not be copied to this computer, so it was not deleted.`))
-      return false
-    }
+  const moveToTrash = async (sharedId: string): Promise<boolean> => {
+    const outcome = await (await client()).trashSharedProject(sharedId)
+    return outcome.ok ? true : failed(outcome.message)
+  }
+
+  const restore = async (sharedId: string): Promise<boolean> => {
+    const outcome = await (await client()).restoreSharedProject(sharedId)
+    return outcome.ok ? true : failed(outcome.message)
+  }
+
+  const deleteForever = async (sharedId: string): Promise<boolean> => {
+    const signedIn = person()
+    if (!signedIn) return false
+    closeIfOpen(sharedId)
     const outcome = await (await client()).deleteSharedProject(sharedId)
-    if (!outcome.ok) {
-      await undoKeep(sharedId, kept, outcome.message)
-      return false
-    }
-    // The owner's copy goes to their Trash, as any deleted project does, with Undo.
-    await studioRef.current.deleteProject(kept.projectId)
+    if (!outcome.ok) return failed(outcome.message)
+    await storage.live.forget(sharedId, signedIn.id)
+    await refresh()
     return true
   }
 
-  return { leave, deleteForEveryone }
+  const duplicate = async (sharedId: string): Promise<boolean> => {
+    const copied = await withOpen(sharedId, async () => {
+      const held = storage.live.content(sharedId)
+      if (!held) return false
+      const { exportProjectToKtb, importKtbIntoLibrary, KATIB_APP_VERSION } = await import('@/shared/persistence/ktbArchive')
+      const bundle = await exportProjectToKtb(storage.documents, {
+        project: held.project,
+        store: storage,
+        appVersion: KATIB_APP_VERSION,
+        now: new Date().toISOString(),
+        // The history stays with the shared project.
+        listVersions: () => [],
+      })
+      const { imported } = await importKtbIntoLibrary(JSON.stringify(bundle), storage.documents, { projectRepository: storage.projects, store: storage })
+      return imported > 0 || held.documents.length === 0
+    })
+    await refresh()
+    return copied ?? false
+  }
+
+  const rename = async (sharedId: string, title: string): Promise<boolean> => {
+    const renamed = await withOpen(sharedId, async () => {
+      const held = storage.live.content(sharedId)
+      if (!held) return false
+      const next = renameProject(held.project, title, new Date().toISOString())
+      if (next === held.project) return true
+      await storage.projects.save({ ...next, sharedId })
+      return settled(held.documents[0]?.id)
+    })
+    await refresh()
+    return renamed ?? false
+  }
+
+  const copyLink = async (sharedId: string): Promise<void> => {
+    const { projectLink } = await client()
+    // `navigator.clipboard` can be absent (an insecure context); nothing is said either way.
+    try {
+      await navigator.clipboard.writeText(projectLink(sharedId))
+    } catch {
+      // See above.
+    }
+  }
+
+  return { leave, moveToTrash, restore, deleteForever, duplicate, rename, copyLink }
 }

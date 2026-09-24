@@ -1,20 +1,18 @@
 /**
- * Members of a shared project (S-8 brief, "The proof"). Each studio is the real shell
- * (`AppShell`) on a real `StudioProvider`, over the shared projects' door with the canvas's own
- * codec, joined to the real project server — `apps/share`'s `ProjectRoomCore` on `node:sqlite`
- * — through a fake socket, as S-6b's and S-7's tests join them; the sharing routes are faked at
- * `fetch`, and the two that change who is in the project act on the real object as the Worker
- * does: leaving tells it the new access, deleting purges it.
+ * Members of a shared project (S-8 brief, "The proof", rebuilt by S-12). Each studio is the real
+ * shell (`AppShell`) on a real `StudioProvider`, over the shared projects' door with the canvas's
+ * own codec, joined to the real project server — `apps/share`'s `ProjectRoomCore` on
+ * `node:sqlite` — through a fake socket, as S-6b's and S-7's tests join them; the sharing routes
+ * are faked at `fetch`, and the ones that change who is in the project act on the real object as
+ * the Worker does: leaving tells it the new access, Delete forever purges it.
  *
- *  - A person removed from a project they have open is told in one sentence, and it closes.
- *  - Leaving closes the open project and removes this machine's copy of it.
- *  - Deleting for everyone from the library puts the owner's copy in their Trash, keeping every
- *    document and record, including what someone else wrote a moment before; everyone else is
- *    told and closed out.
+ *  - A person removed from a project they have open only loses access (`access-ended.md`): the
+ *    project closes, "You need access" shows, and this device's copy of it goes.
+ *  - Leaving, from the person's own row in the Share dialog, confirmed by "Remove my access",
+ *    closes the open project and this device's copy of it goes; nothing is said.
+ *  - The owner's Move to trash, from the library, leaves the project open to everyone else.
  *  - A transfer of ownership waiting for someone opens the Share dialog with the choice when
  *    they open the project, and their answer is sent.
- *  - The history comes back with the project: a document with more versions on the server than
- *    the versions store keeps brings every named one and the newest others up to the cap.
  *
  * Skips itself where this Node has no `node:sqlite`.
  */
@@ -31,7 +29,6 @@ import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import type { SharedProjectListing } from '@/features/sharing/sharingClient'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
-import { MAX_VERSIONS_PER_DOC } from '@/shared/persistence/versionsStore'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { createDoor, manuscriptCodec } from '@/pages/share/sharedManuscript'
 import { lazyViewReady } from '@/testLazyReady'
@@ -144,6 +141,10 @@ async function projectServer(): Promise<FakeProjectServer> {
   return server
 }
 
+function listingFor(userId: string, trashedAt: number | null = null): SharedProjectListing {
+  return { id: SHARED_ID, name: 'Episode 12', role: PEOPLE[userId]!.role, ownerId: 'ana', ownerName: PEOPLE.ana!.name, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt, members: 2 }
+}
+
 /**
  * The sharing routes, faked at `fetch` for the person signed in (`userId`), with the project's
  * people as the server lists them; leaving and deleting act on the real object as the Worker's
@@ -164,7 +165,7 @@ function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSha
     // The account's own list of shared projects (`GET /api/projects`), as it would really
     // read while this person is still in it — a removed person's linked copy (the remains
     // brief) reads this to tell an actually-stale link apart from one that is merely open.
-    projects: [{ id: SHARED_ID, name: 'Episode 12', role: PEOPLE[userId]!.role, ownerId: 'ana', ownerName: PEOPLE.ana!.name, updatedAt: Date.parse(AT) }],
+    projects: [listingFor(userId)],
     ...extra,
   })
   const answer = fakeSharingFetch(sharing)
@@ -261,75 +262,88 @@ const hasSqlite = await import('node:sqlite').then(
   () => false,
 )
 
-describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
-  it('a person removed while the project is open is told in one sentence, and it closes', async () => {
+describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
+  /** Waits for this device's copies of the person's shared projects to be as `done` says. */
+  async function copiesUntil(studio: Studio, done: (count: number) => boolean) {
+    let copies = await studio.own.sharedCopies.list(studio.userId)
+    for (const deadline = Date.now() + 5000; Date.now() < deadline && !done(copies.length); ) {
+      await flush()
+      copies = await studio.own.sharedCopies.list(studio.userId)
+    }
+    return copies
+  }
+
+  it('a person removed while the project is open only loses access: it closes, "You need access" shows, and the copy goes', async () => {
     const server = await projectServer()
     serve(server, 'ben')
     const ana = await mountStudio(server, 'ana')
     const ben = await mountStudio(server, 'ben')
     await openProject(ana)
     await openProject(ben)
+    // Ben's device keeps its copy of the project while it is open.
+    expect((await copiesUntil(ben, (count) => count > 0)).map((copy) => copy.sharedId)).toEqual([SHARED_ID])
 
     act(() => server.core.updateAccess({ generalAccess: 'off', members: { ana: 'owner' } }))
     await until(() => ben.latest!.view === 'library', 'Ben back in the library')
-    expect(ben.latest!.notice?.text).toBe('You no longer have access to “Episode 12”.')
+    await until(() => document.querySelector('[role="dialog"][aria-label="You need access"]') !== null, 'You need access')
+    expect(ben.latest!.notice).toBeNull()
     expect(ben.latest!.projects.some((project) => project.sharedId === SHARED_ID)).toBe(false)
+    expect(await copiesUntil(ben, (count) => count === 0)).toEqual([])
+    // Nothing of the project is handed to Ben as his own.
+    expect(await ben.own.projects.list()).toEqual([])
     // The owner is where they were.
     expect(ana.latest!.view).toBe('editor')
     expect(ana.latest!.notice).toBeNull()
-  })
+  }, 30_000)
 
-  it('leaving closes the open project and removes this machine\'s copy of it', async () => {
+  it('leaving, from the person\'s own row, confirmed by "Remove my access", closes the project and its copy goes', async () => {
     const server = await projectServer()
     const sharing = serve(server, 'ben')
-    // Ben's machine holds a copy linked to the project: he shared it first, then gave it away.
-    const own = createMemoryStorage()
-    await own.projects.save({ ...PROJECT, sharedId: SHARED_ID })
-    await own.documents.save(DOCUMENT)
-    own.takes.writeTakes('d1', TAKES)
-    const ben = await mountStudio(server, 'ben', own)
+    const ben = await mountStudio(server, 'ben')
     await openProject(ben)
+    await copiesUntil(ben, (count) => count > 0)
 
     await openShare(ben)
-    await until(() => buttonIn(dialog(), 'Leave') !== undefined, 'Leave')
-    await click(buttonIn(dialog(), 'Leave'), 'Leave')
-    expect(dialog().textContent).toContain('You lose access to this project, and it is removed from this computer.')
-    await click(buttonIn(dialog(), 'Leave'), 'Leave, confirmed')
+    const own = () => dialog().querySelector<HTMLSelectElement>('select[aria-label="Role for Ben"]')
+    await until(() => own() !== null, "Ben's own role")
+    expect([...own()!.options].map((option) => option.textContent)).toEqual(['Editor', 'Leave'])
+    act(() => {
+      own()!.value = 'leave'
+      own()!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(dialog().textContent).not.toContain('removed from this computer')
+    await click(buttonIn(dialog(), 'Remove my access'), 'Remove my access')
 
-    await until(() => ben.latest!.notice?.text === 'You left “Episode 12”.', 'the notice')
-    expect(ben.latest!.view).toBe('library')
-    expect(sharing.calls).toContainEqual({ method: 'POST', path: `/api/projects/${SHARED_ID}/leave`, body: {} })
-    expect(await own.projects.list()).toEqual([])
-    expect(await own.documents.get('d1')).toBeUndefined()
-    expect(own.takes.readTakes('d1')).toEqual({ anchors: [], takes: [] })
-    expect(ben.latest!.projects.some((project) => project.id === 'p1')).toBe(false)
-  })
+    await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/leave`), 'the leave sent')
+    await until(() => ben.latest!.view === 'library', 'Ben back in the library')
+    expect(await copiesUntil(ben, (count) => count === 0)).toEqual([])
+    expect(ben.latest!.notice).toBeNull()
+    expect(ben.latest!.projects.some((project) => project.sharedId === SHARED_ID)).toBe(false)
+  }, 30_000)
 
-  it('deleting for everyone from the library puts the owner\'s copy in their Trash', async () => {
+  it('the owner\'s Move to trash, from the library, leaves the project open to everyone else', async () => {
     const server = await projectServer()
-    const listing: SharedProjectListing = { id: SHARED_ID, name: 'Episode 12', role: 'owner', ownerId: 'ana', ownerName: 'Ana', updatedAt: Date.parse(AT) }
-    const sharing = serve(server, 'ana', { projects: [listing] })
+    const sharing = serve(server, 'ana', { projects: [listingFor('ana')] })
     const ana = await mountStudio(server, 'ana')
-    await openProject(ana)
-    act(() => ana.latest!.closeDocument())
-    await until(() => ana.host.querySelector('[aria-label="More actions for Episode 12"]') !== null, 'the card')
+    const ben = await mountStudio(server, 'ben')
+    await openProject(ben)
+    const cardOf = () => [...ana.host.querySelectorAll('.project-open')].find((button) => button.textContent === 'Episode 12')?.closest('li') ?? null
+    await until(() => cardOf() !== null, 'the card')
 
-    await click(ana.host.querySelector<HTMLButtonElement>('[aria-label="More actions for Episode 12"]')!, 'the card\'s menu')
-    const del = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].find(
-      (row) => row.querySelector('.ed-menu-label')?.textContent === 'Delete…',
-    )
-    expect(del?.hasAttribute('aria-disabled')).toBe(false)
-    await click(del, 'Delete…')
-    const card = ana.host.querySelector('[aria-label="Open Episode 12"]')!.closest('li')!
-    expect(card.textContent).toContain('Delete Episode 12 for everyone? Its named versions and its most recent versions go to your Trash with it, and older ones are deleted.')
-    await click(buttonIn(card, 'Delete'), 'Delete, confirmed')
+    await click(cardOf()!.querySelector<HTMLButtonElement>('[aria-label="More actions for Episode 12"]')!, "the card's menu")
+    const trash = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].find((row) => row.querySelector('.ed-menu-label')?.textContent === 'Move to trash')
+    await click(trash, 'Move to trash')
+    sharing.projects = [listingFor('ana', Date.parse(AT))]
+    await click(buttonIn(cardOf()!, 'Move project to trash'), 'Move project to trash')
 
-    await until(() => ana.latest!.trashedProjects.some((record) => record.id === 'p1'), 'the project in Trash')
-    expect(sharing.calls).toContainEqual({ method: 'DELETE', path: `/api/projects/${SHARED_ID}`, body: { lang: 'en' } })
-    expect(server.store.documentIds()).toEqual([])
-    expect(await ana.own.projects.list()).toEqual([])
-    expect(ana.latest!.notice?.text).toBe('Moved "Episode 12" and its document to Trash')
-  })
+    await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/trash`), 'the move sent')
+    await until(() => cardOf() === null, 'the card gone')
+    // Ben is still in it, and still writing to it.
+    type(ben, 'd1-s1', ' Still here.')
+    await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('Still here.'), "Ben's words on the server")
+    expect(ben.latest!.view).toBe('editor')
+    expect(server.store.documentIds()).toEqual(['d1'])
+  }, 30_000)
 
   it('opens the Share dialog with the choice when a transfer of ownership waits, and sends the answer', async () => {
     const server = await projectServer()
@@ -342,56 +356,4 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
     await click(buttonIn(dialog(), 'Accept'), 'Accept')
     await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/transfer/accept`), 'the answer sent')
   })
-
-  it('brings the history home: every named version, then the newest others up to the cap', async () => {
-    const server = await projectServer()
-    const sharing = serve(server, 'ana')
-    const ana = await mountStudio(server, 'ana')
-    await openProject(ana)
-    // More versions on the server than the versions store keeps: each change, a version.
-    for (let index = 0; index < MAX_VERSIONS_PER_DOC + 5; index += 1) {
-      type(ana, 'd1-s1', 'x')
-      await until(() => server.core.currentDocument('d1')!.doc.textContent.split('x').length === index + 2, `change ${index + 1} on the server`)
-      await act(async () => {
-        await server.core.writeHistory()
-      })
-    }
-    const all = server.core.listHistory('d1', null, 1000).versions
-    expect(all.length).toBeGreaterThan(MAX_VERSIONS_PER_DOC)
-    const oldest = all[all.length - 1]!
-    const middle = all[20]!
-    expect(server.core.nameVersion('d1', oldest.id, 'As shared')).toBe(true)
-    expect(server.core.nameVersion('d1', middle.id, 'Restored from earlier')).toBe(true)
-
-    // The history comes home the same way for every act that takes a project off the server
-    // (`keepHere`): deleting for everyone, from the library, is the one left to prove it with.
-    act(() => ana.latest!.closeDocument())
-    await until(() => ana.host.querySelector('[aria-label="More actions for Episode 12"]') !== null, 'the card')
-    await click(ana.host.querySelector<HTMLButtonElement>('[aria-label="More actions for Episode 12"]')!, 'the card\'s menu')
-    const del = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].find(
-      (row) => row.querySelector('.ed-menu-label')?.textContent === 'Delete…',
-    )
-    await click(del, 'Delete…')
-    const card = ana.host.querySelector('[aria-label="Open Episode 12"]')!.closest('li')!
-    await click(buttonIn(card, 'Delete'), 'Delete, confirmed')
-
-    await until(() => ana.latest!.trashedProjects.some((record) => record.id === 'p1'), 'the project in Trash')
-    expect(sharing.calls).toContainEqual({ method: 'DELETE', path: `/api/projects/${SHARED_ID}`, body: { lang: 'en' } })
-
-    // The document went to Trash with the project, so its history travelled with it there.
-    const kept = ana.own.trash.listTrash().find((record) => record.id === 'd1')!.versions
-    expect(kept).toHaveLength(MAX_VERSIONS_PER_DOC)
-    // The named ones, each with its time and its name.
-    const named = kept.filter((version) => version.label !== version.createdAt)
-    expect(named.map((version) => [version.label, version.createdAt])).toEqual([
-      ['Restored from earlier', new Date(middle.at).toISOString()],
-      ['As shared', new Date(oldest.at).toISOString()],
-    ])
-    // The others: the newest, up to the cap, and the oldest left behind.
-    const newest = all.filter((version) => version.id !== oldest.id && version.id !== middle.id).slice(0, MAX_VERSIONS_PER_DOC - 2)
-    expect(kept.filter((version) => version.label === version.createdAt).map((version) => version.createdAt)).toEqual(newest.map((version) => new Date(version.at).toISOString()))
-    // Each is the document as it was then.
-    const latest = kept[0]!
-    expect(latest.snapshot.sections[0]!.body.split('x').length).toBe(MAX_VERSIONS_PER_DOC + 6)
-  }, 20_000)
 })

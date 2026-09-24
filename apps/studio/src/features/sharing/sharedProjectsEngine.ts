@@ -34,12 +34,20 @@
  * every few seconds while someone types, and the last one always follows.
  *
  * MEMBERS (S-8; ADR 0236 §1 point 9): when the server ends this person's access (they were
- * removed, or the owner deleted the project), the project closes here and the provider is
- * told once (`ended`); a project this studio lets go itself (`release`: leaving, deleting)
- * closes without a word. `content` reads the whole project off the server's copy this studio
- * holds, read.ts's inverse of the seed, for the owner's own copy before the server lets it go.
+ * removed, or the owner deleted the project forever), the project closes here, this device's
+ * copy of it goes (S-12: removal only ends access, `access-ended.md`), and the provider is told
+ * once (`ended`); a project this studio lets go itself (`release`: leaving) closes without a
+ * word. `content` reads the whole project off the server's copy this studio holds, read.ts's
+ * inverse of the seed (a Duplicate, S-12).
  *
- * Nothing here is written to the browser's storage but the writer's own view state: which
+ * THE DEVICE'S COPY (S-12; ADR 0236 §1 point 2, §4 "Each device's copy"): while a shared
+ * project is open, everything its client holds is written to this device's copy of it
+ * (`own.sharedCopies`, the client's `snapshot`) a moment after each change, and when the
+ * project closes. A project of the writer's own that S-5 left linked to the server (its frozen
+ * copy, from the moment it was shared) becomes that shared project's copy (`adopt`), so there
+ * is one project, never two.
+ *
+ * Nothing else here is written to the browser's storage but the writer's own view state: which
  * document they last had open in each shared project (`own.viewState`).
  */
 import type { Node as PMNode } from 'prosemirror-model'
@@ -48,7 +56,6 @@ import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
   documentWordCount,
   makeVersion,
-  unshareProject,
   type CommentAuthor,
   type DocTakes,
   type DocumentSummary,
@@ -57,7 +64,9 @@ import {
   type SavedLine,
   type StudioDocument,
 } from '@katib/core'
+import { canvasSchema } from '@katib/core/canvasSchema'
 import {
+  collectionsView,
   cutsChanges,
   DOCUMENT_COLLECTION,
   documentChanges,
@@ -126,11 +135,9 @@ export interface SharedProjectsEngineOptions {
   stampEveryMs?: number
 }
 
-/** The parts of the door this file answers for a shared project. `unlinkStaleLinks` (the
- *  remains brief) is `sharedProjectsDoor.ts`'s own, straight over `own.projects` — it needs
- *  nothing this engine holds, so it is never part of what loading it on demand answers for. */
+/** The parts of the door this file answers for a shared project. */
 export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> & {
-  live: Omit<StudioStorage['live'], 'subscribe' | 'unlinkStaleLinks'>
+  live: Omit<StudioStorage['live'], 'subscribe'>
 }
 
 /** The writer's own view state: the document they last had open in each shared project. */
@@ -145,6 +152,12 @@ export const STAMP_EVERY_MS = 3000
 
 /** The studio's caret colours (`sharing.css`, five highlight tokens). */
 const CARET_COLOURS = 5
+
+/** How long after a change this device's copy of the project is written (S-12). */
+export const COPY_AFTER_MS = 1000
+
+/** How long `adopt` waits for the documents it added to reach the server. */
+const ADOPT_SETTLE_MS = 10_000
 
 /** One shared project open through the server. */
 interface Held {
@@ -190,6 +203,10 @@ interface Held {
   /** Each document's change time: when it last went out, and the send waiting for the last. */
   readonly stampedAt: Map<string, number>
   readonly stampTimers: Map<string, ReturnType<typeof setTimeout>>
+  /** The write of this device's copy waiting for a quiet moment (S-12). */
+  copyTimer: ReturnType<typeof setTimeout> | null
+  /** Access ended: this device's copy is gone, and nothing more is written to it. */
+  forgotten: boolean
 }
 
 /** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
@@ -305,6 +322,9 @@ export function createSharedProjectsDoor(
 ): SharedProjectsDoor {
   const { codec } = options
   const helds = new Map<string, Held>()
+  /** Every shared project this studio has opened: its record is the server's, never the
+   *  writer's own, even after it closes here (S-12, `projects.save`). */
+  const opened = new Set<string>()
   const socketBase = (options.serverUrl ?? SERVER_URL).replace(/^http/, 'ws').replace(/\/+$/, '')
 
   // ---- the writer's own view state --------------------------------------------------------
@@ -498,8 +518,7 @@ export function createSharedProjectsDoor(
   /**
    * A document joins a shared project through this door (an import, a document put back
    * from the Trash): if this machine held it in another project of the writer's own, it
-   * leaves that one, so it is in one project, not two. This machine's own copy of the shared
-   * project itself (S-5: "this machine keeps a copy") is left as it is.
+   * leaves that one, so it is in one project, not two.
    */
   function leaveOwnProject(document: StudioDocument): void {
     void own.documents
@@ -784,7 +803,33 @@ export function createSharedProjectsDoor(
     emit({ kind: 'offline', documentId, versionId: version.id, label })
   }
 
+  // ---- this device's copy (S-12) ----------------------------------------------------------
+
+  /** Writes this device's copy a moment after a change, once the project's content is here. */
+  function copySoon(held: Held): void {
+    if (held.copyTimer !== null || held.forgotten) return
+    held.copyTimer = setTimeout(() => {
+      held.copyTimer = null
+      void writeCopy(held)
+    }, COPY_AFTER_MS)
+  }
+
+  /** Everything the client holds, as this device's copy; a failure keeps the copy it had. */
+  async function writeCopy(held: Held): Promise<void> {
+    if (held.copyTimer !== null) clearTimeout(held.copyTimer)
+    held.copyTimer = null
+    if (!held.live || held.forgotten) return
+    const snapshot = held.client.snapshot()
+    if (!snapshot) return
+    try {
+      await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name }, true)
+    } catch {
+      // The browser's storage refused (full, or blocked): the copy stays as it was.
+    }
+  }
+
   function onEvent(held: Held, event: SharedProjectEvent): void {
+    if (event.type !== 'presence') copySoon(held)
     switch (event.type) {
       case 'status':
         if (event.status === 'live' && !held.live) {
@@ -908,9 +953,12 @@ export function createSharedProjectsDoor(
       commentRefs: new Set(),
       stampedAt: new Map(),
       stampTimers: new Map(),
+      copyTimer: null,
+      forgotten: false,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
+    opened.add(sharedId)
     held.connection.connect()
     return held
   }
@@ -924,6 +972,8 @@ export function createSharedProjectsDoor(
     if (held.placeTimer !== null) clearTimeout(held.placeTimer)
     for (const timer of held.stampTimers.values()) clearTimeout(timer)
     held.stampTimers.clear()
+    // The copy as the project closes: what is still on its way waits there for next time.
+    if (held.copyTimer !== null || held.client.unconfirmed() > 0) void writeCopy(held)
     if (held.live) {
       emit({ kind: 'projects' })
       emit({ kind: 'documents' })
@@ -933,34 +983,88 @@ export function createSharedProjectsDoor(
   }
 
   /**
-   * The server ended this person's access (S-8). The provider hears it first, while the
-   * project is still here to be closed on the page, and then the project closes. A project
-   * this studio let go (`release`) is no longer held, so nothing is said.
-   *
-   * A REMOVED PERSON'S LINKED COPY (the remains brief, ADR 0236 §6 "Stated limits"): someone
-   * who shared this project from this machine, then had their access end some other way (an
-   * ownership transfer accepted, then removed), still holds a local project pointing at it
-   * (`sharedId`). The server cannot be asked for anything any more, so it stays exactly the
-   * copy this machine last held — only the link goes, `unshareProject`'s one field, as Delete
-   * leaves the owner's copy (`keepProjectHere`, `pages/share/moveProjectToServer.ts`).
-   * Written straight to `own`, never through this door: by the time this runs the project is
-   * closing, not open, and routing through `projects.save` would try to send it to the server.
+   * The server ended this person's access (S-8): they were removed, or the owner deleted the
+   * project forever. This device's copy goes with the access (S-12, `access-ended.md`: the
+   * person "can't open or edit the file"; nothing is kept for them), the provider hears it
+   * while the project is still here to be closed on the page, and then the project closes. A
+   * project this studio let go (`release`) is no longer held, so nothing is said.
    */
-  async function unlinkLocalCopy(sharedId: string): Promise<Project | null> {
-    const linked = (await own.projects.list()).find((project) => project.sharedId === sharedId)
-    if (!linked) return null
-    await own.projects.save(unshareProject(linked))
-    return linked
-  }
-
   function ended(held: Held): void {
     if (helds.get(held.sharedId) !== held) return
     const project = held.live ? (held.lastProject ?? projectOf(held)) : null
-    void unlinkLocalCopy(held.sharedId).then((linked) => {
-      const named = project ?? linked
-      if (named) emit({ kind: 'ended', sharedId: held.sharedId, projectId: named.id, title: named.title, unlinked: linked !== null })
-    })
+    held.forgotten = true
+    if (held.copyTimer !== null) clearTimeout(held.copyTimer)
+    held.copyTimer = null
+    void own.sharedCopies.remove(held.userId, held.sharedId).catch(() => {})
+    if (project) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
     close(held)
+  }
+
+  /** The writing of a document, to tell a local copy from the server's: its title and each
+   *  section's words, in order. */
+  function writingOf(document: StudioDocument): string {
+    return JSON.stringify([document.title, document.sections.map((section) => [section.id, section.title, section.body])])
+  }
+
+  /** Every change of this studio's to the project has reached the server, within `ms`. */
+  async function settled(held: Held, ms: number): Promise<boolean> {
+    for (let waited = 0; ; waited += 50) {
+      if (helds.get(held.sharedId) !== held) return false
+      if (held.client.status() === 'live' && held.client.unconfirmed() === 0 && held.pendingAdds.size === 0) return true
+      if (waited >= ms) return false
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+
+  /** The migration of a linked local copy (the door's `live.adopt`, `studioStorage.ts`). */
+  async function adopt(project: Project, userId: string, name: string): Promise<boolean> {
+    const sharedId = project.sharedId
+    if (sharedId === undefined) return false
+    // Only a project of the writer's own still linked here is adopted; the shared project's own
+    // record (which carries the same id while it is open) has nothing local to bring.
+    const linked = (await own.projects.list()).some((candidate) => candidate.id === project.id && candidate.sharedId === sharedId)
+    if (!linked) return true
+    // Opened here for the migration alone, it is let go again once it is done; one the person
+    // already has open stays open.
+    const wasOpen = helds.has(sharedId)
+    const adopted = await adoptOpen(project, sharedId, userId, name)
+    const held = helds.get(sharedId)
+    if (!wasOpen && held) {
+      held.closing = true
+      if (held.client.unconfirmed() === 0) close(held)
+    }
+    return adopted
+  }
+
+  async function adoptOpen(project: Project, sharedId: string, userId: string, name: string): Promise<boolean> {
+    const outcome = await open(sharedId, userId, name)
+    const held = helds.get(sharedId)
+    if (!outcome.ok || !held) return false
+    const local: StudioDocument[] = []
+    for (const summary of await own.documents.list()) {
+      if (summary.projectId !== project.id) continue
+      const document = await own.documents.get(summary.id)
+      if (document) local.push(document)
+    }
+    for (const document of local) {
+      const server = read(held, document.id)
+      if (server) {
+        // The server's writing wins; the local copy's, where it differs, is kept as a version
+        // of the document on this device, which its history lists beside the server's.
+        if (writingOf(server) !== writingOf(document)) own.versions.appendVersion(makeVersion(document, document.updatedAt))
+      } else if (held.projectId === project.id && mayEditManuscript(held.client.role())) {
+        // Written on this machine and never on the server: it joins the shared project.
+        write(document, { manuscript: true })
+      } else {
+        return false
+      }
+    }
+    if (!(await settled(held, ADOPT_SETTLE_MS))) return false
+    for (const document of local) await own.documents.delete(document.id)
+    await own.projects.delete(project.id)
+    emit({ kind: 'projects' })
+    emit({ kind: 'documents' })
+    return true
   }
 
   /** Everything of an open shared project, as `read.ts` reads it back (S-8). */
@@ -1170,9 +1274,16 @@ export function createSharedProjectsDoor(
       },
       async save(project) {
         const held = holderOfProject(project.id)
-        if (!held) return own.projects.save(project)
-        send(held, projectChanges(held.client, project, newKey(held), held.lastProject))
-        held.lastProject = project
+        if (held) {
+          send(held, projectChanges(held.client, project, newKey(held), held.lastProject))
+          held.lastProject = project
+          return
+        }
+        // One project, never two (S-12): the record of a shared project this studio has had
+        // open, saved after it closed (the provider's lists reconciled a moment late), is the
+        // server's, and never becomes a project of the writer's own on this device.
+        if (project.sharedId !== undefined && opened.has(project.sharedId)) return
+        return own.projects.save(project)
       },
       async delete(id) {
         if (!holderOfProject(id)) return own.projects.delete(id)
@@ -1249,7 +1360,8 @@ export function createSharedProjectsDoor(
         emit({ kind: 'versions', documentId: version.docId })
       },
       // A shared document's versions are the project's, then any this machine kept of it
-      // before it was shared (S-5 moved the project, not its history).
+      // before it was shared (S-5 moved the project, not its history), and any a migrated
+      // local copy's differing writing became (S-12, `adopt`).
       listVersions: (docId) => {
         const held = holderOfId(docId)
         const mine = own.versions.listVersions(docId)
@@ -1291,6 +1403,43 @@ export function createSharedProjectsDoor(
         const held = helds.get(sharedId)
         if (held) close(held)
       },
+      async copiedDocuments(userId) {
+        const out: { sharedId: string; document: StudioDocument }[] = []
+        for (const copy of await own.sharedCopies.list(userId).catch(() => [])) {
+          const held = helds.get(copy.sharedId)
+          if (held?.live) {
+            for (const id of projectDocumentIds(held.client)) {
+              const document = read(held, id)
+              if (document) out.push({ sharedId: copy.sharedId, document })
+            }
+            continue
+          }
+          if (!copy.snapshot) continue
+          const view = collectionsView(copy.snapshot.records.collections)
+          for (const id of projectDocumentIds(view)) {
+            const entry = copy.snapshot.documents.find((candidate) => candidate.documentId === id)
+            if (!entry) continue
+            try {
+              const document = readDocument(view, id, codec.read(canvasSchema.nodeFromJSON(entry.doc)))
+              if (document) out.push({ sharedId: copy.sharedId, document })
+            } catch {
+              // A document this schema cannot read is left out of the search, not the project.
+            }
+          }
+        }
+        return out
+      },
+      async forget(sharedId, userId) {
+        const held = helds.get(sharedId)
+        if (held) {
+          held.forgotten = true
+          if (held.copyTimer !== null) clearTimeout(held.copyTimer)
+          held.copyTimer = null
+          close(held)
+        }
+        await own.sharedCopies.remove(userId, sharedId).catch(() => {})
+      },
+      adopt,
       role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
       me(documentId) {
         const held = holderOfId(documentId)

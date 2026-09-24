@@ -19,13 +19,11 @@
  * second step rather than baking a type name into the button's own label.
  *
  * Precedent: Google Drive's own list and Figma's file browser, which hold a person's own
- * files beside the ones shared with them, each shared one marked, its owner named, and Drive's
- * "Shared with me" keeping only those someone else owns — for the shared projects this page
- * lists once a writer is signed in (S-5; reference/shared-projects-grounding-2026-09-23.md
- * part A §3; ADR 0236 §1 point 3, the checkpoint's screen 7). `SharedProjectRow` in
- * `ProjectRow.tsx` is covered by this citation. A shared project's card adds Leave… and holds
- * Delete… for everyone (S-8): Google Docs' own acts, where any member but the owner leaves and
- * the owner alone deletes (part A §2 and §8; ADR 0236 §1 point 9, the checkpoint's screen 13).
+ * files beside the ones shared with them, and Drive's "Shared with me" keeping only those
+ * someone else owns — for the shared projects this page lists once a writer is signed in (S-5;
+ * reference/shared-projects-grounding-2026-09-23.md part A §3; ADR 0236 §1 point 3). Since
+ * S-12 each shared project is one card on every device, read from the server, with the menu of
+ * the person's role: `SharedProjectCard.tsx`, which copies its pattern records.
  *
  * Precedent: research/trash-and-version-history-patterns.md, Part C (2026-08-27) for
  * the Trash entry point below the grid — Notion, Figma and Google Drive all reach
@@ -37,6 +35,7 @@ import {
   isDefaultProject,
   projectIdOf,
   projectTypeIdOf,
+  searchDocuments,
   type Project,
   type SearchHit,
 } from '@katib/core'
@@ -54,10 +53,11 @@ import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
-import { ProjectRow, SharedProjectRow } from './ProjectRow'
-import { infoNotice } from '@/features/session/notice'
-import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { ProjectRow } from './ProjectRow'
+import { SharedProjectCard } from './SharedProjectCard'
+import { useStudioStorage, type SharedCopy } from '@/shared/persistence/studioStorage'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
@@ -79,6 +79,20 @@ const SEARCH_MIN_CHARS = 2
 function trashCountLabel(count: number): string {
   if (count === 0) return 'Empty'
   return `${count} item${count === 1 ? '' : 's'}`
+}
+
+/** A shared project's type, from this device's copy of its own record, read as the writer's own
+ *  cards read theirs; `null` for a project never open here, whose card then shows none. */
+function typeLabelOfCopy(copy: SharedCopy): string | null {
+  const record = copy.snapshot ? Object.values(copy.snapshot.records.collections.project ?? {})[0] : undefined
+  if (!record) return null
+  const metadata = typeof record.metadata === 'object' && record.metadata !== null ? (record.metadata as Record<string, unknown>) : undefined
+  return projectTypeFor(projectTypeIdOf({ metadata })).label
+}
+
+export interface LibraryPageProps {
+  /** A shared project's Share, from its card (S-12): the shell opens the Share dialog on it. */
+  onShare?: (target: { sharedId: string; title: string }) => void
 }
 
 /**
@@ -109,7 +123,7 @@ function trashCountLabel(count: number): string {
  * act lives on its own card. Apple's dim-don't-remove rule (ADR 0047) still governs
  * menus INSIDE the workspace; it was never a claim about the chooser screen.
  */
-export function LibraryPage() {
+export function LibraryPage({ onShare }: LibraryPageProps = {}) {
   const {
     documents,
     trashedDocuments,
@@ -133,7 +147,6 @@ export function LibraryPage() {
     openBackCatalogueImport,
     closeBackCatalogueImport,
     importBackCatalogue,
-    showNotice,
     refreshProjects,
     refreshLibrary,
   } = useStudio()
@@ -143,6 +156,7 @@ export function LibraryPage() {
   // filter every creatable surface reads, so the tutorial and the resolver's blank
   // fallback stay out of the offer while remaining fully resolvable. Today it holds
   // exactly one kind; the surface is a LIST so a second one needs no redesign here.
+  const storage = useStudioStorage()
   const projectTypes = useMemo(() => listOfferedProjectTypes(), [])
   const formats = useMemo(() => listFormats(), [])
 
@@ -166,6 +180,11 @@ export function LibraryPage() {
   const trimmedQuery = searchInput.trim()
   const isSearchActive = trimmedQuery.length >= SEARCH_MIN_CHARS
 
+  // The shared projects' documents, as this device's copies hold them (S-12): a hit in one of them
+  // opens through the server, at that document (S-6b). Read with each search, for the person
+  // signed in; `searchedShared` maps each such document to its project on the server.
+  const searchPerson = useRef<string | null>(null)
+  const searchedShared = useRef(new Map<string, string>())
   useEffect(() => {
     if (trimmedQuery.length < SEARCH_MIN_CHARS) {
       setIsSearching(false)
@@ -176,15 +195,22 @@ export function LibraryPage() {
     setIsSearching(true)
     const timerId = window.setTimeout(() => {
       const searchId = ++latestSearchId.current
-      void searchLibrary(trimmedQuery).then((hits) => {
+      const personId = searchPerson.current
+      void Promise.all([
+        searchLibrary(trimmedQuery),
+        personId === null ? Promise.resolve([]) : storage.live.copiedDocuments(personId).catch(() => []),
+      ]).then(([hits, copied]) => {
         if (searchId !== latestSearchId.current) return // a newer query already superseded this one
-        setSearchResults(hits)
+        const found = new Set(hits.map((hit) => hit.docId))
+        const shared = copied.filter(({ document }) => !found.has(document.id))
+        searchedShared.current = new Map(shared.map(({ sharedId, document }) => [document.id, sharedId]))
+        setSearchResults([...hits, ...searchDocuments(shared.map(({ document }) => document), trimmedQuery)])
         setIsSearching(false)
       })
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timerId)
-  }, [trimmedQuery, searchLibrary])
+  }, [trimmedQuery, searchLibrary, storage])
 
   // The studio's one status line, shown here too — this screen runs real acts (create,
   // import, download, delete, and whatever the ⌘K palette reaches), so their results
@@ -202,52 +228,86 @@ export function LibraryPage() {
     [projects, documents],
   )
 
-  // SHARED PROJECTS (S-5) — only once accounts are shown at all, and the server's list only
-  // for a signed-in writer (`useSharedProjects`). Otherwise `sharing` is null and the list is
-  // the front door's own rows, unmarked: nothing of sharing for a writer who never signs in.
+  // SHARED PROJECTS (S-5, S-12) — only once accounts are shown at all, and the server's list
+  // only for a signed-in writer (`useSharedProjects`). Otherwise `sharing` is null and the list
+  // is the front door's own rows: nothing of sharing for a writer who never signs in. Each
+  // shared project is one card, from the server's list, whatever this device holds of it.
   const account = useAccountContext()
-  const storage = useStudioStorage()
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
-  // Read again after this person leaves or deletes a shared project here (S-8).
+  // Read again after this person leaves, renames or moves a shared project to the Trash here.
   const [listingsRead, setListingsRead] = useState(0)
+  const reread = () => setListingsRead((read) => read + 1)
   const listings = useSharedProjects(account.status, listingsRead)
-  const myId = account.status.kind === 'signed-in' ? account.status.person.id : null
+  const person = account.status.kind === 'signed-in' ? account.status.person : null
+  const myId = person?.id ?? null
+  searchPerson.current = myId
   const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
   const entries = useMemo(
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
     [rows, accountsShown, listings, myId, sharedWithMeOnly],
   )
-  // A REMOVED PERSON'S LINKED COPY, the other way it is found (the remains brief, ADR 0236 §6
-  // "Stated limits"): the live path (`sharedProjectsEngine.ts`'s `ended`) catches it while the
-  // project is open; this is the next time the library reads the account's own list and a
-  // project this machine still links to is no longer in it. `storage.live.unlinkStaleLinks`
-  // does the finding and the unlinking together, over the raw local project store, never the
-  // merged list `rows` reads (which also shows a project currently held live, still `shared`
-  // there but not stale — that is not what this is for). Self-correcting: once unlinked, a
-  // project carries no `sharedId`, so there is nothing left to find next time.
+  // THIS DEVICE'S COPIES (S-12): each card's type comes from the copy of the project's own
+  // record, when it has been open here. Each time the person's list is read, the copies keep
+  // step with it: a copy's listing is the list's, and the copy of a project no longer in the
+  // list goes (they left it, were removed, or it was deleted forever), since removal only ends
+  // access and nothing is kept for them. Only this person's copies are touched.
+  const [copyTypes, setCopyTypes] = useState<ReadonlyMap<string, string>>(new Map())
   useEffect(() => {
-    if (!accountsShown || listings === null) return
-    void storage.live.unlinkStaleLinks(listings.map((listing) => listing.id)).then(async (unlinked) => {
-      if (unlinked.length === 0) return
+    if (myId === null) {
+      setCopyTypes(new Map())
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const copies = await storage.sharedCopies.list(myId).catch((): SharedCopy[] => [])
+      if (listings !== null) {
+        const listed = new Map(listings.map((listing) => [listing.id, listing]))
+        for (const copy of copies) {
+          const listing = listed.get(copy.sharedId)
+          if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
+          else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
+        }
+      }
+      const types = new Map<string, string>()
+      for (const copy of copies) {
+        const label = typeLabelOfCopy(copy)
+        if (label !== null) types.set(copy.sharedId, label)
+      }
+      if (!cancelled) setCopyTypes(types)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [myId, listings, storage])
+  // ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own still linked to
+  // the server (S-5's frozen copy of a project this device shared) becomes the shared
+  // project's copy on this device, once, when the person's list holds it (`live.adopt`). A
+  // linked copy the list does not hold is left as it is in the browser's storage, unshown: it
+  // may be another account's, and that account's next visit adopts it.
+  const adopting = useRef(new Set<string>())
+  useEffect(() => {
+    if (person === null || listings === null) return
+    const listed = new Set(listings.map((listing) => listing.id))
+    const linked = projects.filter((project) => project.sharedId !== undefined && listed.has(project.sharedId) && !adopting.current.has(project.id))
+    if (linked.length === 0) return
+    for (const project of linked) adopting.current.add(project.id)
+    void (async () => {
+      for (const project of linked) await storage.live.adopt(project, person.id, person.name)
       await refreshProjects()
       await refreshLibrary()
-      for (const { title } of unlinked) showNotice(infoNotice(`“${title}” is no longer shared. It is on this computer only.`))
-    })
-  }, [accountsShown, listings, storage, showNotice, refreshProjects, refreshLibrary])
-  // A shared project opens through the server (S-6a): the server's own cards, and a project
-  // this machine shared, which S-5 marked with the server's id and which from then on is
-  // never opened from its local copy. Every other card opens as it always has.
+    })()
+  }, [person, listings, projects, storage, refreshProjects, refreshLibrary])
+  // A shared project opens through the server (S-6a), from its card; the writer's own open as
+  // they always have.
   const openSharedProject = useOpenSharedProject(account)
-  const openEntry = (project: Project) => {
-    if (accountsShown && project.sharedId !== undefined) openSharedProject(project.sharedId)
-    else void openProject(project.id)
-  }
+  const openEntry = (project: Project) => void openProject(project.id)
   // A search result opens the same way its project's card does (S-6b): a document of a
   // shared project through the server, at that document; any other as it always has.
   const openHit = (documentId: string) => {
     const summary = documents.find((document) => document.id === documentId)
     const project = summary ? projects.find((candidate) => candidate.id === projectIdOf(summary)) : undefined
-    if (accountsShown && project?.sharedId !== undefined) openSharedProject(project.sharedId, documentId)
+    const sharedId = project?.sharedId ?? searchedShared.current.get(documentId)
+    if (accountsShown && sharedId !== undefined) openSharedProject(sharedId, documentId)
     else void openDocument(documentId)
   }
 
@@ -317,34 +377,13 @@ export function LibraryPage() {
    * project gone can finally have it gone. The default project stays, because there is
    * nowhere for the writing inside it to go.
    */
-  // A shared project is deleted for everyone, by its owner alone (S-8; ADR 0236 §1 point 9);
-  // anyone else in it leaves it instead. Each row stays in the menu for every role, greyed
-  // with its reason for the role that may not use it (ADR 0047), the role read from the
-  // server's own list of this person's projects.
-  const signedIn = myId !== null
-  const roleIn = (sharedId: string) => listings?.find((listing) => listing.id === sharedId)?.role ?? null
-  const sharedDeleteReason = (sharedId: string): string | null =>
-    !signedIn ? 'Sign in to delete a shared project.' : roleIn(sharedId) === 'owner' ? null : 'Only the owner can delete a shared project.'
-  const sharedLeaveReason = (sharedId: string): string | null => {
-    const role = roleIn(sharedId)
-    if (!signedIn) return 'Sign in to leave a shared project.'
-    if (role === null) return 'You are not a member of this project.'
-    return role === 'owner' ? 'The owner cannot leave. Transfer ownership or delete it first.' : null
-  }
   const deleteBlockedReason = (project: Project): string | null =>
-    isDefaultProject(project.id)
-      ? 'This is where writing with no project of its own lives — it cannot be deleted.'
-      : accountsShown && project.sharedId !== undefined
-        ? sharedDeleteReason(project.sharedId)
-        : null
+    isDefaultProject(project.id) ? 'This is where writing with no project of its own lives — it cannot be deleted.' : null
+  // A shared project's acts, from its card (S-12): the same ones the Share dialog runs.
   const actions = useSharedProjectActions()
-  const leaveShared = (sharedId: string, title: string) =>
-    void actions.leave(sharedId, title).then((left) => {
-      if (left) setListingsRead((read) => read + 1)
-    })
-  const deleteShared = (sharedId: string, title: string) =>
-    void actions.deleteForEveryone(sharedId, title).then((deleted) => {
-      if (deleted) setListingsRead((read) => read + 1)
+  const thenReread = (done: Promise<boolean>) =>
+    void done.then((changed) => {
+      if (changed) reread()
     })
 
   // A project the writer just made opens with its name selected, ready to be typed
@@ -370,8 +409,9 @@ export function LibraryPage() {
     }
   }, [projects, documents])
 
-  // Nothing written yet means nothing to search, so the field is not offered.
-  const hasWriting = !loadingLibrary && documents.length > 0
+  // Nothing written yet means nothing to search, so the field is not offered. A shared project's
+  // writing counts (S-12): it is searched in this device's copy of it.
+  const hasWriting = !loadingLibrary && (documents.length > 0 || (listings?.length ?? 0) > 0)
 
   // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed
   // card-grid launcher — Figma, Canva, Notion, Craft — puts "new" in a FIXED
@@ -596,44 +636,39 @@ export function LibraryPage() {
               </p>
             ) : (
               <ul className="project-list">
-                {entries.map((entry) =>
-                  entry.kind === 'server' ? (
-                    <SharedProjectRow
-                      key={`server-${entry.listing.id}`}
-                      listing={entry.listing}
-                      ownerName={entry.ownerName}
-                      onOpen={() => openSharedProject(entry.listing.id)}
-                      leave={{ blockedReason: sharedLeaveReason(entry.listing.id), run: () => leaveShared(entry.listing.id, entry.listing.name) }}
-                      del={{ blockedReason: sharedDeleteReason(entry.listing.id), run: () => deleteShared(entry.listing.id, entry.listing.name) }}
+                {entries.map((entry) => {
+                  if (entry.kind === 'local') {
+                    return (
+                      <ProjectRow
+                        key={entry.row.project.id}
+                        row={entry.row}
+                        deleteBlockedReason={deleteBlockedReason(entry.row.project)}
+                        autoRename={entry.row.project.id === justCreatedProjectId}
+                        onOpen={() => openEntry(entry.row.project)}
+                        onRename={(title) => void renameProject(entry.row.project.id, title)}
+                        onDelete={() => void deleteProject(entry.row.project.id)}
+                        onExport={() => void exportProject(entry.row.project.id)}
+                      />
+                    )
+                  }
+                  const { listing } = entry
+                  return (
+                    <SharedProjectCard
+                      key={`server-${listing.id}`}
+                      listing={listing}
+                      mine={entry.mine}
+                      typeLabel={copyTypes.get(listing.id) ?? null}
+                      renameBlockedReason={roleLimit(listing.role, 'edit')}
+                      onOpen={() => openSharedProject(listing.id)}
+                      onCopyLink={() => void actions.copyLink(listing.id)}
+                      onShare={() => onShare?.({ sharedId: listing.id, title: listing.name })}
+                      onDuplicate={() => void actions.duplicate(listing.id)}
+                      onRename={(title) => thenReread(actions.rename(listing.id, title))}
+                      onMoveToTrash={() => thenReread(actions.moveToTrash(listing.id))}
+                      onLeave={() => thenReread(actions.leave(listing.id))}
                     />
-                  ) : (
-                    <ProjectRow
-                      key={entry.row.project.id}
-                      row={entry.row}
-                      shared={entry.shared}
-                      ownerName={entry.ownerName}
-                      deleteBlockedReason={deleteBlockedReason(entry.row.project)}
-                      autoRename={entry.row.project.id === justCreatedProjectId}
-                      onOpen={() => openEntry(entry.row.project)}
-                      onRename={(title) => void renameProject(entry.row.project.id, title)}
-                      onDelete={() => {
-                        const { sharedId, title } = entry.row.project
-                        if (accountsShown && sharedId !== undefined) deleteShared(sharedId, title)
-                        else void deleteProject(entry.row.project.id)
-                      }}
-                      onExport={() => void exportProject(entry.row.project.id)}
-                      {...(accountsShown && entry.row.project.sharedId !== undefined
-                        ? {
-                            leave: {
-                              blockedReason: sharedLeaveReason(entry.row.project.sharedId),
-                              run: () => leaveShared(entry.row.project.sharedId!, entry.row.project.title),
-                            },
-                            deleteForEveryone: true,
-                          }
-                        : {})}
-                    />
-                  ),
-                )}
+                  )
+                })}
               </ul>
             )}
           </section>

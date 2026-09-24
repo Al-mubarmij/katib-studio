@@ -6,6 +6,7 @@ import {
   projectTypeIdOf,
   promotedShortSectionIds,
   sourceRoleLabelFor,
+  type Project,
 } from '@katib/core'
 import {
   TUTORIAL_PROJECT_TYPE,
@@ -375,10 +376,20 @@ function AppShellInner() {
     shareAfterSignIn.current = false
     if (studio.view === 'editor') setShareOpen(true)
   }, [account.status.kind, account.signInOpen, studio.view])
-  // The dialog is about the open project; leaving the editor closes it.
+  // The dialog is about the open project; leaving the editor closes it. From the library it is
+  // about the card's project (S-12: a shared project's menu holds Share).
+  const [shareFromLibrary, setShareFromLibrary] = useState<Project | null>(null)
   useEffect(() => {
     if (studio.view !== 'editor') setShareOpen(false)
   }, [studio.view])
+  const shareCard = useCallback((target: { sharedId: string; title: string }) => {
+    setShareFromLibrary({ id: target.sharedId, title: target.title, sharedId: target.sharedId, createdAt: '', updatedAt: '', documentIds: [], sharedMaterials: [] })
+    setShareOpen(true)
+  }, [])
+  const closeShare = useCallback(() => {
+    setShareOpen(false)
+    setShareFromLibrary(null)
+  }, [])
   // A project's link in the address (S-5): opened through the server when the person has
   // access (S-6a), and "You need access" when the server says they have none.
   const openSharedProject = useOpenSharedProject(account)
@@ -417,7 +428,16 @@ function AppShellInner() {
       if (people?.transfer?.userId === myId && askedAbout.current === activeSharedId) setShareOpen(true)
     })()
   }, [activeSharedId, myId])
-  const noAccessOpen = projectLink.noAccessProjectId !== null
+  // "You need access" (`access-ended.md`): a link the person has no role on, or a project whose
+  // access ended while it was open here (S-12).
+  const noAccessProjectId = projectLink.noAccessProjectId ?? studio.accessEndedFor
+  const noAccessOpen = noAccessProjectId !== null
+  const { closeNoAccess } = projectLink
+  const { clearAccessEnded } = studio
+  const closeNoAccessWindow = useCallback(() => {
+    closeNoAccess()
+    clearAccessEnded()
+  }, [closeNoAccess, clearAccessEnded])
   const [noAccessEverOpened, setNoAccessEverOpened] = useState(false)
   useEffect(() => {
     if (noAccessOpen) setNoAccessEverOpened(true)
@@ -754,7 +774,7 @@ function AppShellInner() {
               <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
             </Suspense>
           ) : (
-            <LibraryPage />
+            <LibraryPage onShare={shareCard} />
           )}
         </div>
         <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
@@ -809,12 +829,12 @@ function AppShellInner() {
         {/* Share and "You need access" (S-5) — the same latch. */}
         {shareEverOpened && (
           <Suspense fallback={null}>
-            <ShareWindow open={shareOpen} onClose={() => setShareOpen(false)} project={studio.activeProject} />
+            <ShareWindow open={shareOpen} onClose={closeShare} project={shareFromLibrary ?? studio.activeProject} />
           </Suspense>
         )}
         {noAccessEverOpened && (
           <Suspense fallback={null}>
-            <NoAccessWindow open={noAccessOpen} onClose={projectLink.closeNoAccess} projectId={projectLink.noAccessProjectId} />
+            <NoAccessWindow open={noAccessOpen} onClose={closeNoAccessWindow} projectId={noAccessProjectId} />
           </Suspense>
         )}
       </div>

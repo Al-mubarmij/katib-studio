@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { D1ProjectStore, ownsSharedProjectsMessage, releaseProjectsBeforeAccountDeletion } from './projectsStore'
+import { D1ProjectStore, D1SharingStore, ownsSharedProjectsMessage, releaseProjectsBeforeAccountDeletion } from './projectsStore'
 import { count, insertAccessRequest, insertInvitation, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -99,6 +99,33 @@ describe.skipIf(!DatabaseSync)('D1ProjectStore', () => {
 
     // Someone who belongs to nothing gets three empty lists, not an error.
     expect(await store.exportFor('cy')).toEqual({ memberships: [], invitationsSent: [], accessRequests: [] })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the owner\'s Trash and the project\'s name (S-12)', () => {
+  it('moves a project to the Trash once, lists it trashed for everyone in it, and restores it', async () => {
+    const { sqlite } = build()
+    const sharing = new D1SharingStore(d1OverSqlite(sqlite))
+    insertProject(sqlite, 'p1', 'ana')
+    insertMember(sqlite, 'p1', 'ben', 'viewer')
+    expect(await sharing.trashProject('p1', 5)).toBe(true)
+    expect(await sharing.trashProject('p1', 9)).toBe(false)
+    expect((await sharing.project('p1'))!.trashedAt).toBe(5)
+    expect(await sharing.projectsFor('ana')).toEqual([expect.objectContaining({ id: 'p1', role: 'owner', trashedAt: 5, members: 2 })])
+    expect(await sharing.projectsFor('ben')).toEqual([expect.objectContaining({ id: 'p1', role: 'viewer', trashedAt: 5, sharedAt: expect.any(Number) })])
+    // Still open to the others while it waits there.
+    expect(await sharing.accessFor('p1', 'ben')).toEqual({ generalAccess: 'off', memberRole: 'viewer' })
+    expect(await sharing.restoreProject('p1')).toBe(true)
+    expect(await sharing.restoreProject('p1')).toBe(false)
+    expect((await sharing.project('p1'))!.trashedAt).toBeNull()
+  })
+
+  it('renames the project in every list', async () => {
+    const { sqlite } = build()
+    const sharing = new D1SharingStore(d1OverSqlite(sqlite))
+    insertProject(sqlite, 'p1', 'ana')
+    await sharing.rename('p1', 'Episode 13')
+    expect((await sharing.projectsFor('ana'))[0]!.name).toBe('Episode 13')
   })
 })
 

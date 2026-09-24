@@ -10,7 +10,8 @@
  *  - the request for access: "[Name] asked for access", to the owner and every editor, with
  *    the project's link; the answer is given in the Share dialog (screen 6). When the person
  *    asking already has a role (a viewer's or a commenter's "Ask to edit", S-6b), it says
- *    "asked to edit" instead (S-8).
+ *    "asked to edit" instead (S-8). The note the person added goes with it, as the invitation's
+ *    note does (S-12: Google Docs' "add a note to the owner of the file").
  *  - the ownership transfer (S-8): "[Name] wants to make you the owner of [Project]", with the
  *    project's link, where the answer is given; Google Docs asks a new owner to accept the same
  *    way (part A §2).
@@ -169,6 +170,8 @@ export interface AccessRequestEmailInput {
   fromAddress: string
   /** `edit`: the person already has a role and asks to edit (S-8's wording); `access` otherwise. */
   asking?: 'access' | 'edit'
+  /** What the person wrote to go with the request (S-12); empty or absent for none. */
+  note?: string
 }
 
 export function buildAccessRequestEmail(input: AccessRequestEmailInput): OutgoingEmail {
@@ -177,10 +180,12 @@ export function buildAccessRequestEmail(input: AccessRequestEmailInput): Outgoin
   const subject = (toEdit ? strings.askedToEdit : strings.asked)(input.requesterName, input.projectName)
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
   const lead = (toEdit ? strings.askedToEditLead : strings.askedLead)(input.requesterName, input.requesterEmail)
-  const text = [lead, input.projectName, strings.answer, `${strings.open}: ${input.link}`].join('\n\n') + '\n'
+  const note = (input.note ?? '').trim()
+  const text = [lead, input.projectName, ...(note ? [note] : []), strings.answer, `${strings.open}: ${input.link}`].join('\n\n') + '\n'
   const html = page(input.lang, subject, [
     plain(lead),
     ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
+    ...(note ? [ownText(note, `border-${input.lang === 'ar' ? 'right' : 'left'}:3px solid #d0d0d0;padding-${input.lang === 'ar' ? 'right' : 'left'}:12px;`)] : []),
     plain(strings.answer),
   ], input.link)
   return { from, to: input.to, subject, text, html }
