@@ -25,11 +25,21 @@
   font-size: var(--w-text-caption);
   line-height: 1.45;
   text-align: start;
-  /* Never a click target. The bubble sits over the page while the pointer is still
-     travelling, and a tooltip that can swallow the press it was explaining is worse
-     than no tooltip at all. It also keeps the bubble out of every click-outside
-     listener in the app for free, since it can never BE the event target. */
-  pointer-events: none;
+  /* HOVERABLE (WCAG 2.2 SC 1.4.13, "Content on Hover or Focus" — Understanding page,
+     https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html):
+     "the pointer can be moved over the additional content without the additional
+     content disappearing." The WAI-ARIA APG Tooltip pattern
+     (https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/) states the same behaviour for
+     a hover-triggered tooltip: it "remains open as long as the cursor is over the
+     trigger or the tooltip." `pointer-events: none` made that impossible — the pointer
+     arriving over this bubble was never seen at all — which is exactly what the
+     2026-09-25 surface audit found (tooltip.css, then :32). `Tooltip.tsx`'s own
+     `onPointerEnter`/`onPointerLeave` on this element are what the studio actually
+     needs pointer events FOR: cancelling the trigger's close timer while the cursor is
+     genuinely on the hint, and re-arming it once the cursor leaves. The bubble still
+     holds no control (APG: "never focusable... never holds a control"), so there is
+     nothing here for a stray click to activate — the one risk the old comment named. */
+  pointer-events: auto;
 
   /* A plain fade, no rise and no scale — a hint that moves draws the eye to itself and
      away from the control it is explaining, which is the opposite of its job (the

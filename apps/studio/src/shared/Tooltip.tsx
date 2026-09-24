@@ -62,10 +62,8 @@ import './tooltip.css'
  *
  * ── THE ACCESSIBILITY CONTRACT, INCLUDING THE PART THAT IS A DELIBERATE OMISSION ─
  *
- * The bubble carries `role="tooltip"`, is `pointer-events: none` (so it can never
- * swallow a click meant for the page beneath it), is never focusable, and never holds
- * a control — a tooltip that needs a button in it is the wrong pattern and should be a
- * popover.
+ * The bubble carries `role="tooltip"`, is never focusable, and never holds a control —
+ * a tooltip that needs a button in it is the wrong pattern and should be a popover.
  *
  * `aria-describedby` is wired only while the bubble is actually in the DOM, so the
  * trigger never points at an id that is not there. And it is wired only when the
@@ -75,6 +73,40 @@ import './tooltip.css'
  * make a screen reader read the control's name twice. The APG's own split is the rule
  * followed here — `aria-describedby` when the tooltip DESCRIBES, nothing extra when it
  * merely repeats the name the control already has.
+ *
+ * ── WCAG 2.2 SC 1.4.13, CONTENT ON HOVER OR FOCUS (2026-09-25 fix) ─────────────
+ *
+ * Sources: the Understanding page
+ * (https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) and the
+ * WAI-ARIA APG Tooltip pattern (https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/),
+ * both fetched for this fix. The Understanding page states the three conditions
+ * verbatim; this component's own three pieces are named beside each one:
+ *
+ *   Dismissible — "a mechanism is available to dismiss the additional content without
+ *   moving pointer hover or keyboard focus." `onKeyDown` below (Escape) already did
+ *   this: it hides the bubble wherever the keyboard happens to be, without requiring
+ *   the pointer or focus to move.
+ *
+ *   Hoverable — "the pointer can be moved over the additional content without the
+ *   additional content disappearing." The APG states the same thing operationally: a
+ *   hover-triggered tooltip "remains open as long as the cursor is over the trigger or
+ *   the tooltip." `tooltip.css`'s `pointer-events: none` made this impossible — the
+ *   bubble could never register that the pointer had arrived — so moving from the
+ *   trigger onto the bubble always read as "the pointer left," which closed it
+ *   (tooltip.css, then :32; the audit's finding). Now `pointer-events: auto`
+ *   (tooltip.css) plus `onBubblePointerEnter`/`onBubblePointerLeave` below give the
+ *   bubble the SAME open/close handling the trigger already had: entering it cancels
+ *   whatever close timer the trigger's own `onPointerLeave` just armed, and leaving it
+ *   arms a new one — the trigger-to-bubble gap is bridged by `CLOSE_DELAY`, the same
+ *   grace period that already existed for "an unintentional exit does not snatch it
+ *   away" (above), now doing double duty for the hop across the gap between the two
+ *   elements.
+ *
+ *   Persistent — "the additional content remains visible until the hover or focus
+ *   trigger is removed, the user dismisses it, or its information is no longer valid."
+ *   Already true end to end: `onBlur` drops it when focus leaves the trigger,
+ *   `onPointerLeave` (now on both elements) drops it once the pointer has left both,
+ *   and Escape dismisses it outright.
  *
  * ── TOUCH, STATED HONESTLY RATHER THAN FAKED ───────────────────────────────────
  *
@@ -270,6 +302,28 @@ export function Tooltip({ label, children }: TooltipProps) {
     hide()
   }, [hide])
 
+  // HOVERABLE (WCAG 1.4.13, the docblock above): the bubble's own half of the same
+  // enter/leave pair the trigger already has. Entering it cancels the trigger's close
+  // timer (armed by `onPointerLeave` above the instant the cursor left the trigger, and
+  // still running for the `CLOSE_DELAY` beat that bridges the gap to here), so the hop
+  // from trigger to bubble never lets the timer land first. Leaving it arms the SAME
+  // close timer the trigger uses, so drifting off either one behaves identically.
+  const onBubblePointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType !== 'mouse') return
+      clearTimer()
+    },
+    [clearTimer],
+  )
+
+  const onBubblePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType !== 'mouse') return
+      if (openRef.current) timer.current = setTimeout(hide, CLOSE_DELAY)
+    },
+    [hide],
+  )
+
   const text = label?.trim() ?? ''
   if (text === '' || !isValidElement<TriggerProps>(children)) return children
 
@@ -299,6 +353,8 @@ export function Tooltip({ label, children }: TooltipProps) {
               id={id}
               role="tooltip"
               className="w-tooltip"
+              onPointerEnter={onBubblePointerEnter}
+              onPointerLeave={onBubblePointerLeave}
               // The label can be the writer's own words (a section title, a marked
               // sentence), so the bubble reads its own direction the way every other
               // content-bearing surface in this studio does.

@@ -265,4 +265,78 @@ describe('Tooltip', () => {
     pointer(trigger(), 'pointerdown')
     expect(bubble()).toBeNull()
   })
+
+  /**
+   * WCAG 2.2 SC 1.4.13, "Content on Hover or Focus" (2026-09-25 fix). Sources fetched
+   * for the fix: the Understanding page
+   * (https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html), which
+   * states the three conditions below verbatim, and the WAI-ARIA APG Tooltip pattern
+   * (https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/), which states the Hoverable
+   * behaviour operationally ("remains open as long as the cursor is over the trigger or
+   * the tooltip").
+   */
+  describe('WCAG 2.2 SC 1.4.13 — content on hover or focus', () => {
+    it('Hoverable: the pointer can move from the trigger onto the bubble without it disappearing', () => {
+      vi.useFakeTimers()
+      renderTooltip('Right-align')
+      pointer(trigger(), 'pointerover')
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+      expect(bubble()).not.toBeNull()
+      // Leaves the trigger — CLOSE_DELAY starts counting down.
+      pointer(trigger(), 'pointerout')
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+      // The pointer arrives on the bubble itself before that timer would have fired —
+      // before the fix this was unreachable at all (`pointer-events: none`).
+      pointer(bubble()!, 'pointerover')
+      // Long past CLOSE_DELAY: it is still up, because the pointer never actually left
+      // both elements.
+      act(() => {
+        vi.advanceTimersByTime(2000)
+      })
+      expect(bubble()).not.toBeNull()
+    })
+
+    it('Persistent: it closes once the pointer has left both the trigger and the bubble', () => {
+      vi.useFakeTimers()
+      renderTooltip('Right-align')
+      pointer(trigger(), 'pointerover')
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+      pointer(trigger(), 'pointerout')
+      pointer(bubble()!, 'pointerover')
+      // Resting on the bubble holds it open indefinitely...
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(bubble()).not.toBeNull()
+      // ...and only leaving the bubble too starts the same close delay the trigger uses.
+      pointer(bubble()!, 'pointerout')
+      act(() => {
+        vi.advanceTimersByTime(149)
+      })
+      expect(bubble()).not.toBeNull()
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(bubble()).toBeNull()
+    })
+
+    it('Dismissible: Escape closes it without moving the pointer or the keyboard focus', () => {
+      renderTooltip('Right-align')
+      act(() => trigger().focus())
+      expect(bubble()).not.toBeNull()
+      expect(document.activeElement).toBe(trigger())
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+      expect(bubble()).toBeNull()
+      // Nothing about WHERE the keyboard or the pointer are had to change to dismiss it.
+      expect(document.activeElement).toBe(trigger())
+    })
+  })
 })

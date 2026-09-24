@@ -3,17 +3,10 @@
 One line per landed unit, deviation or correction, oldest first.
 When this file passes its byte budget its oldest lines move verbatim to `reference/log-<YYYY-MM>.md` in the same commit.
 Row is the roadmap row the unit belonged to; Kind is landed, deviated, absorbed, fixed, records, refused or ruled; Commit is the landing commit. A line written inside its own landing commit carries `—`, and `git log --diff-filter=A -- docs/studio/decisions/<ADR>*` finds the hash.
-August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). September 2026 from 2026-09-02 to 2026-09-04 is in [`reference/log-2026-09.md`](reference/log-2026-09.md).
+August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). September 2026 from 2026-09-02 to 2026-09-05 is in [`reference/log-2026-09.md`](reference/log-2026-09.md).
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-05 | — | fixed | The new fixture answers main's StudioDocument timestamps | — | c5a66d34 |
-| 2026-09-05 | — | records | The walkthrough's deck pass, re-run after ADR 0195 landed | 0195 | 0f9cb489 |
-| 2026-09-05 | — | fixed | ADR 0210 §4 describes the landing page that was actually built | 0210 0211 | d5f128e6 |
-| 2026-09-05 | — | records | Say where ADR 0211 and ADR 0210 disagree, with the evidence | 0210 0211 | 02826a8e |
-| 2026-09-05 | — | landed | A campaign has deliverables of its own, and the profile says what a kind does not have | 0213 | 5336a6db |
-| 2026-09-05 | C4 | landed | The product-copy grid, as keyed strings in a campaign | 0212 | 70a3d770 |
-| 2026-09-05 | — | fixed | ADR 0210 §4 takes ADR 0211 §8's grounds, and a stale guard goes | 0210 0211 | 3531d75a |
 | 2026-09-05 | — | fixed | The line sheet declares its checks | 0191 | 587e7f4f |
 | 2026-09-05 | — | fixed | The web page declares its checks, and drops Coverage | 0191 | 00020aa9 |
 | 2026-09-05 | — | landed | The ad set declares its checks | 0191 0206 | 8dc9094c |
@@ -120,3 +113,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-25 | — | fixed | the twelve guards that walk the whole source tree get a 30-second limit each (vi.setConfig in the file), since under load they overran the suite's 5 seconds and failed the gate at random; no other test's limit changed (the inefficiency audit, findings 4 and 5) | — | — |
 | 2026-09-25 | — | fixed | five quick fixes from the inefficiency audit (findings 3, 9 to 12): the account test waits for its asks and passes 10 of 10; typing no longer reads the Cuts store on every key; Save reads the history once; the canvas builds its fingerprint only when it reads it; one word count for a document, fourteen dead exports removed | — | — |
 | 2026-09-25 | — | records | two pattern records for the standard Edit menu and the right-click menu on text, from Apple's and Microsoft's guidelines and Docs' and Word's help (the surface audit's rows 3 and 10: no Cut, Copy, Paste or Select all today) | 0237 | — |
+| 2026-09-25 | — | fixed | four defects from the surface audit: the teleprompter's controls come back when the mouse moves or a key is pressed while it plays; the hand-off page shows a quote card's own words, as its file does; the readiness report names a Format and a deliverable set by their names, not their ids; tooltips stay while the pointer moves onto them (WCAG 1.4.13) | — | — |
