@@ -84,7 +84,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
-## Pattern (25)
+## Pattern (27)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -115,6 +115,8 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [version-history-in-a-document.md](patterns/version-history-in-a-document.md) | S-14 0237 | 2026-09-25 |
 | [comment-notification-emails.md](patterns/comment-notification-emails.md) | S-15 0237 | 2026-09-25 |
 | [mentioning-someone-without-access.md](patterns/mentioning-someone-without-access.md) | S-15 0237 | 2026-09-25 |
+| [the-edit-menu.md](patterns/the-edit-menu.md) | 0237 | 2026-09-25 |
+| [the-text-context-menu.md](patterns/the-text-context-menu.md) | 0237 | 2026-09-25 |
 
 ## Walkthrough (43)
 
