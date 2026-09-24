@@ -31,6 +31,14 @@ describe('the teleprompter routes its transitions through the central motion tok
     expect(rule).not.toMatch(/transition:\s*opacity\s*\d+ms/)
   })
 
+  it('keyboard focus brings the bar back, but a mouse click on Play does not hold it up', () => {
+    // A clicked button keeps focus, so `:focus-within` kept the bar showing for the
+    // whole read; `:focus-visible` matches only focus the keyboard moved (scrollbars.css).
+    const reveal = /\.tp-head--reading\.tp-head--revealed,[^{]*\{/.exec(teleprompter)?.[0] ?? ''
+    expect(reveal).toContain('.tp-head--reading:has(:focus-visible)')
+    expect(reveal).not.toContain(':focus-within')
+  })
+
   it('no hardcoded ms transition/animation duration remains anywhere in the file', () => {
     // Guards against a future edit reintroducing a bespoke duration instead of reaching
     // for the shared tokens above.

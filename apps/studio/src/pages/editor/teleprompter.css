@@ -352,12 +352,15 @@
    cannot bring back Pause"). `.tp-head--revealed` is `TeleprompterLens`'s own fix: it
    listens for any pointer move or keydown while playing and adds this class for a beat
    (`CONTROLS_REVEAL_IDLE_MS`, teleprompterView.ts), which is what actually unlocks
-   `pointer-events: auto` here — after that, `:hover`/`:focus-within` keep working
+   `pointer-events: auto` here — after that, `:hover` and keyboard focus keep working
    normally and hold the bar up for as long as the cursor genuinely rests on it or a
-   control inside it holds focus, past whatever the idle timer would otherwise do. */
+   control inside it holds focus, past whatever the idle timer would otherwise do.
+   `:has(:focus-visible)` rather than `:focus-within`, as scrollbars.css reasons: Play
+   clicked with the mouse keeps focus on the Pause button, so `:focus-within` held the
+   bar up for the whole read and it never hid; a keyboard user still keeps it. */
 .tp-head--reading.tp-head--revealed,
 .tp-head--reading:hover,
-.tp-head--reading:focus-within {
+.tp-head--reading:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }
