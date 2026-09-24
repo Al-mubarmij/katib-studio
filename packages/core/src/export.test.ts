@@ -913,6 +913,73 @@ describe('manuscriptPrintHtml — the print sheet’s own body (ADR 0143)', () =
   })
 })
 
+describe('toEmailHtml — direction (an Arabic newsletter opens right-to-left, not English/LTR)', () => {
+  it('an English document is <html lang="en" dir="ltr">, and every block carries dir="ltr"', () => {
+    const html = toEmailHtml(makeDoc())
+    expect(html).toContain('<html lang="en" dir="ltr">')
+    expect(html).toContain('dir="ltr">My Great Piece</h1>')
+    expect(html).toContain('dir="ltr">Hook</h2>')
+    expect(html).toContain('dir="ltr">Open strong.</p>')
+  })
+
+  it('an Arabic document is <html lang="ar" dir="rtl">, and every block carries dir="rtl"', () => {
+    const doc = makeDoc({ title: AR_TITLE, sections: [{ id: 's1', title: 'المقدمة', body: AR_BODY }] })
+    const html = toEmailHtml(doc)
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain(`dir="rtl">${AR_TITLE}</h1>`)
+    expect(html).toContain('dir="rtl">المقدمة</h2>')
+    expect(html).toContain(`dir="rtl">${AR_BODY}</p>`)
+  })
+
+  it('a mixed document keeps each block’s own direction, English paragraph included', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [
+        { id: 's1', title: 'المقدمة', body: `${AR_BODY}\n\nA quote in English, kept as written.` },
+      ],
+    })
+    const html = toEmailHtml(doc)
+    // The document as a whole is predominantly Arabic (the section body's Arabic share
+    // exceeds 0.5), so the page itself opens right-to-left …
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain(`dir="rtl">${AR_TITLE}</h1>`)
+    expect(html).toContain('dir="rtl">المقدمة</h2>')
+    expect(html).toContain(`dir="rtl">${AR_BODY}</p>`)
+    // … but the English quotation stays left-to-right, exactly as `manuscriptBlocks` reads it.
+    expect(html).toContain('dir="ltr">A quote in English, kept as written.</p>')
+  })
+
+  it('an Arabic paragraph that opens on a digit stays dir="rtl" rather than flipping', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [{ id: 's1', title: 'المقدمة', body: `2026 ${AR_BODY}` }],
+    })
+    expect(toEmailHtml(doc)).toContain(`dir="rtl">2026 ${AR_BODY}</p>`)
+  })
+
+  it('an Arabic paragraph that opens on a Latin brand name stays dir="rtl" rather than flipping', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [{ id: 's1', title: 'المقدمة', body: `Netflix ${AR_BODY}` }],
+    })
+    expect(toEmailHtml(doc)).toContain(`dir="rtl">Netflix ${AR_BODY}</p>`)
+  })
+
+  it('a writer’s own paragraph-direction override wins over the share reading, same as manuscriptBlocks', () => {
+    const doc = makeDoc({
+      sections: [
+        {
+          id: 's1',
+          title: 'Hook',
+          body: AR_BODY,
+          paragraphDirections: [{ start: 0, end: AR_BODY.length, dir: 'ltr' }],
+        },
+      ],
+    })
+    expect(toEmailHtml(doc)).toContain(`dir="ltr">${AR_BODY}</p>`)
+  })
+})
+
 describe('the PDF and Word presets are DATA at the one shipped seam (ADR 0143)', () => {
   it('PDF goes out through the print dialog — a route, not a serializer', () => {
     expect(exportPresetFacts('export.pdf')).toEqual({

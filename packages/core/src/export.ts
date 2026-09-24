@@ -554,6 +554,30 @@ function runsThroughMap(
   return runs
 }
 
+/* ---- Direction, decided once per block (ADR 0175) ------------------------- */
+
+/**
+ * Whether ONE block reads right-to-left: the writer's own paragraph override where
+ * they set one (ADR 0175) wins outright; otherwise it is the share reading of the
+ * block's OWN text (`arabicLetterCounts`, `PREDOMINANTLY_ARABIC_SHARE`), falling back
+ * to the document's own direction (`documentIsPredominantlyArabic`) for a block with
+ * no letters at all — a lone number, a timecode.
+ *
+ * The ONE detector `manuscriptBlocks` (the print sheet and the `.docx`) and
+ * `toEmailHtml` both read, so a script's own direction cannot read one way on paper
+ * and another way in an inbox.
+ */
+function blockDirection(
+  documentRtl: boolean,
+  text: string,
+  override?: ParagraphDirection | null,
+): ParagraphDirection {
+  if (override === 'rtl' || override === 'ltr') return override
+  const { letters, arabicLetters } = arabicLetterCounts(text)
+  const rtl = letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
+  return rtl ? 'rtl' : 'ltr'
+}
+
 /* ---- Email HTML (export.email-html) -------------------------------------- */
 
 // Inline styles only — email clients strip <style> blocks and external CSS, so
@@ -571,29 +595,48 @@ const EMAIL_P_STYLE = 'margin:0 0 16px; font-size:16px; line-height:1.6; color:#
  * document title as an `<h1>`, each section title as an `<h2>`, and each body
  * paragraph as a `<p>`. Text is HTML-escaped; blank lines split a body into
  * paragraphs and single line breaks become `<br>`. Materials are excluded.
+ *
+ * Direction rides the same way `manuscriptPrintHtml` states it (see that function's
+ * own note): `<html>` carries the document's own `lang`/`dir`
+ * (`documentIsPredominantlyArabic`), and every `<h1>`, `<h2>` and `<p>` carries its
+ * own explicit `dir` (`blockDirection`, above) — so an Arabic newsletter opens
+ * right-to-left in an inbox instead of defaulting to English/LTR, and a Latin quote
+ * or brand name inside it stays LTR rather than flipping with the rest of the page.
  */
 export function toEmailHtml(doc: StudioDocument): string {
-  const parts: string[] = [`<h1 style="${EMAIL_H1_STYLE}">${escapeHtml(doc.title)}</h1>`]
+  const documentRtl = documentIsPredominantlyArabic(doc)
+  const parts: string[] = [
+    `<h1 style="${EMAIL_H1_STYLE}" dir="${blockDirection(documentRtl, doc.title.trim())}">${escapeHtml(doc.title)}</h1>`,
+  ]
   for (const section of doc.sections) {
     const title = section.title.trim()
     const paragraphs = bodyParagraphRuns(section.body, marksOf(section))
     if (!title && paragraphs.length === 0) continue
-    if (title) parts.push(`<h2 style="${EMAIL_H2_STYLE}">${escapeHtml(title)}</h2>`)
+    if (title) {
+      parts.push(
+        `<h2 style="${EMAIL_H2_STYLE}" dir="${blockDirection(documentRtl, title)}">${escapeHtml(title)}</h2>`,
+      )
+    }
+    const directions = paragraphDirectionsOf(section)
     for (const p of paragraphs) {
+      const dir = blockDirection(documentRtl, p.text, paragraphDirectionAt(directions, p.start))
       // Email clients strip <style> blocks, so a mark that needs a colour carries it
       // inline like every other visual choice in this file. Bold, italic and underline
       // need nothing: <strong>, <em> and <u> style themselves everywhere.
       parts.push(
-        `<p style="${EMAIL_P_STYLE}">${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
+        `<p style="${EMAIL_P_STYLE}" dir="${dir}">${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) {
-      parts.push(`<p style="${EMAIL_P_STYLE}"><strong>${escapeHtml(cue)}</strong></p>`)
+      parts.push(
+        `<p style="${EMAIL_P_STYLE}" dir="${blockDirection(documentRtl, cue)}"><strong>${escapeHtml(cue)}</strong></p>`,
+      )
     }
   }
+  const htmlDir = documentRtl ? 'rtl' : 'ltr'
   return [
     '<!DOCTYPE html>',
-    '<html lang="en">',
+    `<html lang="${documentRtl ? 'ar' : 'en'}" dir="${htmlDir}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
@@ -792,12 +835,9 @@ export interface ManuscriptNoteOptions {
 export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOptions): ManuscriptBlock[] {
   // The fallback direction for a block that carries no letters of its own. One
   // detector, not two: this is the same Arabic-share reading `documentIsPredominantlyArabic`
-  // and the Findings bidi check already use (`searchNormalization.ts`).
+  // and the Findings bidi check already use (`searchNormalization.ts`) — and the same
+  // `blockDirection` the email export reads too (see its own note, above).
   const documentRtl = documentIsPredominantlyArabic(doc)
-  const blockRtl = (text: string): boolean => {
-    const { letters, arabicLetters } = arabicLetterCounts(text)
-    return letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
-  }
   const blocks: ManuscriptBlock[] = []
   const push = (
     kind: ManuscriptBlockKind,
@@ -809,7 +849,7 @@ export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOp
     set?: ParagraphDirection | null,
   ) => {
     if (!text) return
-    const rtl = set === null || set === undefined ? blockRtl(text) : set === 'rtl'
+    const rtl = blockDirection(documentRtl, text, set) === 'rtl'
     blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl })
   }
 
@@ -835,7 +875,7 @@ export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOp
       // The WRITER'S OWN WORDS decide this block's direction, not the English label in
       // front of them (chrome is English, FR-U216): an Arabic note prints right-to-left
       // in both files, and the label lands where a right-to-left paragraph starts.
-      rtl: blockRtl(note),
+      rtl: blockDirection(documentRtl, note) === 'rtl',
     })
   }
 
