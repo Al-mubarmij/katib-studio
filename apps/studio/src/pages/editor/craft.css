@@ -67,7 +67,7 @@
 }
 
 /* The one button shape the drawer uses (mirrors .ed-takes-add). */
-/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
+/* Shape, size, hover and focus from `.ed-control` (see app/controls.css). */
 .ed-craft-btn {
   align-self: flex-start;
 }
@@ -258,7 +258,7 @@
   gap: var(--w-space-0-5);
 }
 /* Flat field — the boundary lives on the card, never around the caret (R-D4). Type,
-   placeholder ink and focus come from `.ed-input` (editor.css); the fill is the card's
+   placeholder ink and focus come from `.ed-input` (app/controls.css); the fill is the card's
    own page surface rather than the sunken well a standalone field gets. */
 .ed-craft-input {
   inline-size: 100%;
@@ -355,7 +355,7 @@
 .ed-craft-line-from {
   grid-column: 1;
 }
-/* "Forget" is a word inside a row that does something — `.ed-link` (editor.css). */
+/* "Forget" is a word inside a row that does something — `.ed-link` (app/controls.css). */
 .ed-craft-forget {
   grid-column: 2;
   grid-row: 1;

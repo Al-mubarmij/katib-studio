@@ -123,13 +123,13 @@
 }
 
 /* The quiet secondary actions on a row (Remove / Put back / Use here) — the shared
-   inline text action, `.ed-link` (see editor.css). */
+   inline text action, `.ed-link` (see app/controls.css). */
 .ed-takes-drop {
   flex: none;
 }
 
 /* The one action a section with a single version shows. Shape, size, hover, disabled
-   and focus from `.ed-control` (see editor.css). */
+   and focus from `.ed-control` (see app/controls.css). */
 
 /* Sub-headings inside the group (Removed / Lost their place). */
 /* A sub-heading INSIDE a card. Sentence case on purpose: only a card's own title is

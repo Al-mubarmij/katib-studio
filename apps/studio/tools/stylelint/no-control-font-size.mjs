@@ -6,12 +6,12 @@
 // and the comment composer's own buttons had never been styled at all — Tailwind's
 // preflight strips the browser's button chrome, so they rendered as bare 16px text
 // (found by the owner, 2026-08-17). Nothing mechanical could have caught it, because
-// there was nothing to be consistent WITH. There is now: `.ed-control` in editor.css.
+// there was nothing to be consistent WITH. There is now: `.ed-control` in app/controls.css.
 //
 // THE RULE. A panel-control selector may not declare its own type or box — those come
 // from `.ed-control`. What a control's own rule is still for is where it SITS
-// (`flex`, `align-self`, `margin`) and the one thing that is genuinely its own (the
-// Findings run button's accent border).
+// (`flex`, `align-self`, `margin`) and the one thing that is genuinely its own (an
+// accent border, say).
 //
 // Pragmatic selector-pattern match, like this repo's other two plugins — not DOM or
 // specificity resolution. A rule is checked when a class token in it ends in one of
@@ -38,7 +38,7 @@ const ruleName = 'katib/no-control-font-size';
 
 const messages = stylelint.utils.ruleMessages(ruleName, {
   rejected: (prop, selector) =>
-    `"${prop}" is not allowed on a panel control ("${selector}"). Add the "ed-control" class in the markup and let editor.css's one control rule carry the type and the box; keep only what is this control's own (where it sits, an accent border).`,
+    `"${prop}" is not allowed on a panel control ("${selector}"). Add the "ed-control" class in the markup and let app/controls.css's one control rule carry the type and the box; keep only what is this control's own (where it sits, an accent border).`,
 });
 
 const meta = {
@@ -105,8 +105,8 @@ const ruleFn = (primary) => {
 
       rule.walkDecls((decl) => {
         if (!BANNED_PROPS.test(decl.prop)) return;
-        // `border-color` alone is allowed: it is how a control says it is its card's
-        // own action (the Findings run button), and it changes no measurement.
+        // `border-color` alone is allowed: it is how a control can say it is its card's
+        // own action, and it changes no measurement.
         stylelint.utils.report({
           message: messages.rejected(decl.prop, rule.selector),
           node: decl,

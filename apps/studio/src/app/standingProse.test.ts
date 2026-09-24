@@ -335,14 +335,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 63,
+    line: 83,
     classes: 'w-note acct-form',
     reason:
       'The signed-out guard’s own placeholder, reached only through the early `if (!person) return …` above it — the same shape this file’s header names it cannot see past (S-4). In practice the window\'s only door, the account menu\'s "Account…" row, opens it exclusively while signed in, so this branch answers a race (signing out from elsewhere while the window happens to stay open), not a state a writer meets in the ordinary flow.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 147,
+    line: 175,
     classes: 'w-note',
     reason:
       'The signed-in person\'s own email, read-only (S-4: only the name is editable here) — a value qualifier (ADR 0034 §5), the same class as a field showing its own current value; it names no meaning of its own, it states the fact.',

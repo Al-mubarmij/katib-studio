@@ -13,7 +13,7 @@ The owner asked for writing together from the first message of 2026-09-17. The s
 
 ## Decision
 
-_The co-writing link below (§1's first column, §2's co-writing half, §3, §4, §5, and §6's T1 rows) is superseded by ADR 0236 on the owner's ruling of 2026-09-23. What landed of it stays live until ADR 0236's S-10 removes it; T1-6's grounding and T1-8's storage door carry into ADR 0236. The reader's link (§1's second column, §2's reader half, §6's L rows) stands._
+_The co-writing link below (§1's first column, §2's co-writing half, §3, §4, §5, and §6's T1 rows) is superseded by ADR 0236 on the owner's ruling of 2026-09-23. What landed of it was removed by ADR 0236's S-10 on 2026-09-24; T1-6's grounding and T1-8's storage door carry into ADR 0236. The reader's link (§1's second column, §2's reader half, §6's L rows) stands._
 
 ### 1. Two links, and holding one is the permission
 

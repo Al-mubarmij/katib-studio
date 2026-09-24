@@ -65,7 +65,7 @@
   margin: 0;
 }
 
-/* Type, flatness, placeholder and focus from `.ed-input --well` (editor.css). */
+/* Type, flatness, placeholder and focus from `.ed-input --well` (app/controls.css). */
 .br-textarea {
   min-block-size: 4.5rem;
   resize: vertical;

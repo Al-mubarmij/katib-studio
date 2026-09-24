@@ -104,7 +104,7 @@
   color: var(--w-ink-faint);
 }
 
-/* Type, flatness, placeholder ink and focus ring from `.ed-input` (editor.css) — the
+/* Type, flatness, placeholder ink and focus ring from `.ed-input` (app/controls.css) — the
    well around it is `.library-search`. */
 .library-search__input {
   flex: 1;

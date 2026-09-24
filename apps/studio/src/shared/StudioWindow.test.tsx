@@ -89,13 +89,47 @@ describe('the studio window', () => {
     const opener = document.createElement('button')
     document.body.append(opener)
     opener.focus()
-    const onClose = vi.fn()
+    const onClose = vi.fn(() => {
+      // The owner closes it, as every real owner does.
+      root?.render(
+        <StudioWindow open={false} title="Preferences" onClose={onClose} variant="preferences">
+          <span />
+        </StudioWindow>,
+      )
+    })
     await render(onClose)
     expect(document.activeElement).not.toBe(opener)
     act(() => host.querySelector<HTMLButtonElement>('.sw-close')!.click())
     expect(onClose).toHaveBeenCalledOnce()
     // The restore is deferred one frame (ADR 0126: the target is inside the `inert`
     // shell until the close re-render commits) — flush that frame before asserting.
+    await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
+  it('gives the keyboard back when a control inside closes it, as Share\'s Done does (ADR 0236, row T1)', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const close = () =>
+      root?.render(
+        <StudioWindow open={false} title="Preferences" onClose={() => {}} variant="preferences">
+          <span />
+        </StudioWindow>,
+      )
+    await act(async () => {
+      await Promise.resolve()
+      root?.render(
+        <StudioWindow open title="Preferences" onClose={() => {}} variant="preferences">
+          <button type="button" className="done" onClick={close}>
+            Done
+          </button>
+        </StudioWindow>,
+      )
+    })
+    expect(document.activeElement?.className).toBe('done')
+    act(() => host.querySelector<HTMLButtonElement>('.done')!.click())
     await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
     expect(document.activeElement).toBe(opener)
     opener.remove()

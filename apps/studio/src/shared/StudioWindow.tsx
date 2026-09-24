@@ -25,7 +25,6 @@
  * settings and a searchable set of documents are not the same navigation problem.
  */
 import {
-  useCallback,
   useEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -72,17 +71,27 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
     const first =
       (body ? focusableWithin(body)[0] : null) ?? (panel ? focusableWithin(panel)[0] : null)
     first?.focus()
+    // The keyboard goes back however the window closes: its own Close, Escape and the
+    // scrim, and a control inside it (Share's Done, a sign-in that needs nothing more),
+    // which closes it through its owner's state and never touches this shell's Close.
+    // So the give-back lives here, where every close ends, not in a button's handler;
+    // it used to live in the Close button's, and an in-window close dropped the keyboard
+    // on <body> (ADR 0236, row T1). The WAI-ARIA dialog pattern's rule: on close, focus
+    // returns to what opened the dialog.
+    return () => {
+      // Deferred one frame: at this instant the restore target is still inside the
+      // `inert` shell (ADR 0126) — the un-inert lands with the close's own re-render,
+      // and Firefox/WebKit correctly refuse to focus an inert element (Chromium is
+      // forgiving, which is how this hid). The app's own rAF-focus convention.
+      const target = previouslyFocused.current
+      requestAnimationFrame(() => {
+        // Still on the page (StrictMode's rehearsal of an unmount, in development): the
+        // window never closed, so it keeps the keyboard.
+        if (panel?.isConnected) return
+        target?.focus()
+      })
+    }
   }, [open])
-
-  const close = useCallback(() => {
-    onClose()
-    // Deferred one frame: at this instant the restore target is still inside the
-    // `inert` shell (ADR 0126) — the un-inert lands with the close's own re-render,
-    // and Firefox/WebKit correctly refuse to focus an inert element (Chromium is
-    // forgiving, which is how this hid). The app's own rAF-focus convention.
-    const target = previouslyFocused.current
-    requestAnimationFrame(() => target?.focus())
-  }, [onClose])
 
   // The shared trap (ADR 0124, extracted from this file's own original
   // implementation) handles Tab/Shift+Tab; Escape stays this window's own business,
@@ -93,7 +102,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      close()
+      onClose()
       return
     }
     trapTab(event)
@@ -110,7 +119,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
       onMouseDown={(event) => {
         // Only the scrim itself dismisses — a mouse-up that drifts off a control inside
         // the panel must not close the window out from under the writer.
-        if (event.target === event.currentTarget) close()
+        if (event.target === event.currentTarget) onClose()
       }}
     >
       {/* The dialog's own focus trap (Tab wrap, Escape to close), which the APG
@@ -131,7 +140,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
             title bar for the same reason. */}
         <div className="sw-header">
           <h2 className="w-page-title sw-title">{title}</h2>
-          <button type="button" className="ed-control sw-close" onClick={close}>
+          <button type="button" className="ed-control sw-close" onClick={onClose}>
             Close
           </button>
         </div>

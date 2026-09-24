@@ -306,9 +306,9 @@
   margin-block-start: var(--w-space-1);
 }
 
-/* `.ed-input--well` sets `inline-size: 100%`, and editor.css is imported after this
-   sheet — so a bare `.pw-number` lost the cascade and a three-digit number got a
-   400px box. Matching the well's own specificity is the fix, not `!important`. */
+/* `.ed-input--well` sets `inline-size: 100%`, and `app/controls.css` is imported after
+   this sheet — so a bare `.pw-number` would lose the cascade and a three-digit number
+   get a 400px box. Matching the well's own specificity is the fix, not `!important`. */
 .ed-input.pw-number {
   inline-size: 6rem;
 }
@@ -561,6 +561,15 @@
 
 .hw-tutorial {
   margin-block-end: var(--w-space-2);
+}
+
+/* ---- a window's own error line ------------------------------------------
+ * The sentence the server or a check sends back, under the field or the button it is
+ * about, in the studio's error ink (`--w-status-block`, the colour an error toast and an
+ * over-limit count already wear). The words say what went wrong; the colour is the
+ * second signal, never the only one (ADR 0004). */
+.sw-body .w-note.is-error {
+  color: var(--w-status-block);
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------

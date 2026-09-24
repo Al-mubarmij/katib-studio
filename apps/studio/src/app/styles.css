@@ -40,6 +40,13 @@
    before the editor's own sheet has loaded — the account corner's reason, one line up. */
 @import '../features/sharing/sharing.css';
 
+/* The studio's controls (`.ed-control`, `.ed-link`, `.ed-input`, `.ed-menuitem`): every
+   window above and the library's own corner wear them, so they load here rather than
+   with the editor's chunk. Last on purpose: every start sheet above keeps its place
+   before these rules, as it had when they came with the editor (`controls.css`'s own
+   header). */
+@import './controls.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

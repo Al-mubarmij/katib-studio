@@ -70,6 +70,7 @@ const projectTree = allFiles.find((f) => f.name.endsWith('editor/projectTree.css
 /** The files the sweep pressed (ADR 0146). Each must keep at least one `:active`
  * rule, so the census cannot rot into a green pass over nothing. */
 const PRESSED_FILES = [
+  'apps/studio/src/app/controls.css',
   'apps/studio/src/app/styles.css',
   'apps/studio/src/pages/editor/canvas/canvas.css',
   'apps/studio/src/pages/editor/clips.css',

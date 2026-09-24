@@ -455,7 +455,7 @@
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
- * The transport's own buttons are `.ed-control`, pressed in editor.css; the settings
+ * The transport's own buttons are `.ed-control`, pressed in app/controls.css; the settings
  * sheet's segments sink here by the same shared down-stroke. */
 .tp-choice-btn:active {
   transform: translateY(var(--w-press-shift));

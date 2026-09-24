@@ -1,9 +1,10 @@
 /*
- * Sharing (S-5) — the Share dialog and the "You need access" window (`pages/share/`). App-level
- * (`app/styles.css`), `account.css`'s own reasoning: "You need access" can open over the
- * library, which loads before the editor's own stylesheet does, so every class here borrows
- * only the `--w-*` tokens. The Share button's look is `account.css`'s, beside Sign in.
- * Logical properties only, so English and Arabic both flow.
+ * Sharing (S-5) — the Share dialog (`pages/share/`), and who is here in the editor's corner.
+ * App-level (`app/styles.css`), `account.css`'s own reasoning: the corner shows before the
+ * editor's lazy chunk has loaded. The controls take the studio's own `.ed-control` and
+ * `.ed-input` (`app/controls.css`, loaded with the studio); "You need access" takes the
+ * account windows' form (`account.css`), and the Share button's look is `account.css`'s,
+ * beside Sign in. Logical properties only, so English and Arabic both flow.
  */
 
 /* One column, the window's own body padding, one gap rhythm: `.acct-form`'s shape. The Share
@@ -59,10 +60,18 @@
   resize: vertical;
 }
 
-/* The buttons keep their own width in a stretched column. */
-.share-add > .ed-control,
-.share-form > .ed-control {
-  align-self: flex-start;
+/* The footer, Google Docs' own (ADR 0236, row T1): the dialog's last row. The first view puts
+   "Copy link" at the start and "Done" at the end; the invite view puts Cancel then Send at
+   the end. Flex follows the writing direction, so both ends swap in Arabic. */
+.share-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+}
+
+.share-footer--end {
+  justify-content: flex-end;
 }
 
 .share-list {

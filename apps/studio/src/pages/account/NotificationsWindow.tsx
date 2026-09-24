@@ -93,7 +93,7 @@ export function NotificationsWindow({ open, onClose }: NotificationsWindowProps)
           </ul>
         </fieldset>
         {error && (
-          <p className="w-note w-note--loud" role="alert">
+          <p className="w-note w-note--loud is-error" role="alert">
             {error}
           </p>
         )}

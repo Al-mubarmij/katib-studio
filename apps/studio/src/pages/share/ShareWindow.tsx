@@ -9,6 +9,17 @@
  * Decline. A commenter or a viewer sees the people and the link's access but changes neither,
  * as in Docs; the owner and every editor change both (`@katib/core/sharedProject`'s roles).
  *
+ * Two views, as Docs' own dialog has them (ADR 0236, row T1). The first: the address field on
+ * its own, the requests, the people and general access, and a footer with "Copy link" at the
+ * start and "Done" at the end. The invite view, from the first character typed in the field
+ * (Notion's own share field opens its invite view on typing, as the row's brief names it)
+ * until the field is empty again, Cancel or Send: the field with a role beside it, "Notify
+ * people", the note while Notify people is ticked, and a footer with Cancel and Send at the
+ * end; the requests, the people and general access wait until it is over. The field is the
+ * same element in both views, so the caret stays in it as the view changes, and goes back to
+ * it after Cancel and after Send. A commenter or a viewer has no field: the people, the
+ * link's access, and the first view's footer.
+ *
  * The first time a project is shared, the window says once that sharing moves it to the Katib
  * server and this computer keeps a copy; the first act that needs the server (Send, a change
  * to general access, Copy link) moves it there (`moveProjectToServer.ts`) and keeps the
@@ -42,7 +53,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
-import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import { useInlineConfirm, type InlineConfirm } from '@/shared/useInlineConfirm'
 import { focusableWithin } from '@/shared/focusableWithin'
 import { useSharedProjectActions } from './useSharedProjectActions'
 import type {
@@ -129,10 +140,14 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const offerHeadingId = useId()
   const transferHeadingId = useId()
   const transferRef = useRef<HTMLElement | null>(null)
+  const emailsRef = useRef<HTMLInputElement | null>(null)
   // The confirmation takes focus as it appears, as `useInlineConfirm`'s own does.
   useEffect(() => {
     if (transferTo && transferRef.current) focusableWithin(transferRef.current)[0]?.focus()
   }, [transferTo])
+  /** The role menu that asked for the transfer: the keyboard goes back there once it is
+   *  answered, since the confirmation and its buttons leave the page. */
+  const transferOpener = useRef<HTMLElement | null>(null)
 
   const load = useCallback(async (id: string) => {
     const { fetchPeople, fetchRequests } = await client()
@@ -175,6 +190,8 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const isMember = view !== null && person !== null && view.people.some((row) => row.userId === person.id)
   const ownerRow = view?.people.find((row) => row.role === 'owner') ?? null
   const offeredToMe = sharedId !== null && person !== null && view?.transfer?.userId === person.id
+  /** The invite view: someone is being added (the first non-space character in the field). */
+  const inviting = mayShare && emails.trim() !== ''
 
   /** The project's id on the server, moving it there the first time. `null`: it could not be. */
   const ensureShared = (): Promise<string | null> => {
@@ -227,23 +244,39 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     const id = await ensureShared()
     if (!id) {
       setBusy(false)
+      emailsRef.current?.focus()
       return
     }
     const { addPeople } = await client()
     const outcome = await addPeople(id, { emails: addresses, role, notify, note: notify ? note.trim() : '' })
     setBusy(false)
+    // Send greyed while it ran; the keyboard goes back to the field either way.
+    emailsRef.current?.focus()
     if (!outcome.ok) {
       setSendError(outcome.message)
       return
     }
+    // The field empties, so the dialog is back in its first view.
     setEmails('')
     setNote('')
     await load(id)
   }
 
+  /** Cancel: the invitation is dropped, the dialog is back in its first view, and the field
+   *  keeps the caret. */
+  const cancelInvite = () => {
+    setEmails('')
+    setNote('')
+    setRole('editor')
+    setNotify(true)
+    setSendError(null)
+    emailsRef.current?.focus()
+  }
+
   const onPersonRole = (row: ProjectPerson, value: string) => {
     // Asking someone to become the owner is confirmed first, in place (S-8).
     if (value === TRANSFER) {
+      transferOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       setTransferTo(row)
       return
     }
@@ -254,8 +287,13 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     })
   }
 
-  const transfer = (row: ProjectPerson) => {
+  const closeTransfer = () => {
     setTransferTo(null)
+    transferOpener.current?.focus()
+  }
+
+  const transfer = (row: ProjectPerson) => {
+    closeTransfer()
     void act(async (id) => {
       const { transferOwnership } = await client()
       return transferOwnership(id, row.userId)
@@ -281,6 +319,19 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     onClose()
     void actions.leave(sharedId, title)
   })
+  // Cancel in "Stop sharing" or "Leave" gives the keyboard back to the button that asked:
+  // the confirmation, and the Cancel just pressed, leave the page, and the section keeps only
+  // that button. `useInlineConfirm` moves the keyboard in; this is the way back out.
+  const cancelledIn = useRef<InlineConfirm['ref'] | null>(null)
+  const cancelConfirm = (confirm: InlineConfirm) => {
+    cancelledIn.current = confirm.ref
+    confirm.cancel()
+  }
+  useEffect(() => {
+    const section = cancelledIn.current?.current
+    cancelledIn.current = null
+    if (section) focusableWithin(section)[0]?.focus()
+  }, [stop.isConfirming, leaving.isConfirming])
 
   const onWaitingRole = (row: WaitingAddress, value: string) =>
     void act(async (id) => {
@@ -326,7 +377,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
       <div className="share-form">
         {!sharedId && <p className="w-note">Sharing moves this project to the Katib server. This computer keeps a copy.</p>}
 
-        {offeredToMe && (
+        {offeredToMe && !inviting && (
           <section className="share-section" aria-labelledby={offerHeadingId}>
             <p id={offerHeadingId} className="w-value">
               {ownerRow ? (
@@ -355,6 +406,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
             </label>
             <div className="share-row">
               <input
+                ref={emailsRef}
                 id={emailsId}
                 className="ed-input ed-input--well share-grow"
                 type="text"
@@ -363,251 +415,271 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                 value={emails}
                 onChange={(event) => setEmails(event.target.value)}
               />
-              <label className="w-visually-hidden" htmlFor={roleId}>
-                Role
-              </label>
-              <select id={roleId} className="ed-input ed-input--well" value={role} onChange={(event) => setRole(event.target.value as ShareRole)}>
-                <RoleOptions />
-              </select>
+              {inviting && (
+                <>
+                  <label className="w-visually-hidden" htmlFor={roleId}>
+                    Role
+                  </label>
+                  <select id={roleId} className="ed-input ed-input--well" value={role} onChange={(event) => setRole(event.target.value as ShareRole)}>
+                    <RoleOptions />
+                  </select>
+                </>
+              )}
             </div>
-            <label className="share-check">
-              <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
-              <span className="w-value">Notify people</span>
-            </label>
-            {notify && (
+            {inviting && (
               <>
-                <label className="w-label" htmlFor={noteId}>
-                  Add a note
+                <label className="share-check">
+                  <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
+                  <span className="w-value">Notify people</span>
                 </label>
-                <textarea
-                  id={noteId}
-                  className="ed-input ed-input--well share-note"
-                  dir="auto"
-                  rows={3}
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                />
+                {notify && (
+                  <>
+                    <label className="w-label" htmlFor={noteId}>
+                      Add a note
+                    </label>
+                    <textarea
+                      id={noteId}
+                      className="ed-input ed-input--well share-note"
+                      dir="auto"
+                      rows={3}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </>
+                )}
+                {sendError && (
+                  <p className="w-note w-note--loud is-error" role="alert">
+                    {sendError}
+                  </p>
+                )}
+                <div className="share-footer share-footer--end">
+                  <button type="button" className="ed-control" disabled={busy} onClick={cancelInvite}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="ed-control ed-control--primary" disabled={busy || emails.trim() === ''}>
+                    {busy ? 'Sending…' : 'Send'}
+                  </button>
+                </div>
               </>
             )}
-            {sendError && (
-              <p className="w-note w-note--loud" role="alert">
-                {sendError}
-              </p>
-            )}
-            <button type="submit" className="ed-control" disabled={busy || emails.trim() === ''}>
-              {busy ? 'Sending…' : 'Send'}
-            </button>
           </form>
         )}
 
-        {mayShare && requests.length > 0 && (
-          <section className="share-section" aria-labelledby={requestsHeadingId}>
-            <h3 id={requestsHeadingId} className="w-sub">
-              Requests
-            </h3>
-            <ul className="share-list">
-              {requests.map((request) => (
-                <li key={request.userId} className="share-person">
-                  <span className="share-who">
-                    <span className="w-value" dir="auto">
-                      {request.name}
-                    </span>
-                    {request.name !== request.email && <span className="w-meta">{request.email}</span>}
-                  </span>
-                  <span className="share-row">
-                    <select
-                      className="ed-input ed-input--well"
-                      aria-label={`Role for ${request.name}`}
-                      value={requestRole(request)}
-                      onChange={(event) => setRequestRoles((roles) => ({ ...roles, [request.userId]: event.target.value as ShareRole }))}
-                    >
-                      <RoleOptions />
-                    </select>
-                    <button type="button" className="ed-control" onClick={() => answer(request, true)}>
-                      Approve
-                    </button>
-                    <button type="button" className="ed-control" onClick={() => answer(request, false)}>
-                      Decline
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {!inviting && (
+          <>
+            {mayShare && requests.length > 0 && (
+              <section className="share-section" aria-labelledby={requestsHeadingId}>
+                <h3 id={requestsHeadingId} className="w-sub">
+                  Requests
+                </h3>
+                <ul className="share-list">
+                  {requests.map((request) => (
+                    <li key={request.userId} className="share-person">
+                      <span className="share-who">
+                        <span className="w-value" dir="auto">
+                          {request.name}
+                        </span>
+                        {request.name !== request.email && <span className="w-meta">{request.email}</span>}
+                      </span>
+                      <span className="share-row">
+                        <select
+                          className="ed-input ed-input--well"
+                          aria-label={`Role for ${request.name}`}
+                          value={requestRole(request)}
+                          onChange={(event) => setRequestRoles((roles) => ({ ...roles, [request.userId]: event.target.value as ShareRole }))}
+                        >
+                          <RoleOptions />
+                        </select>
+                        <button type="button" className="ed-control" onClick={() => answer(request, true)}>
+                          Approve
+                        </button>
+                        <button type="button" className="ed-control" onClick={() => answer(request, false)}>
+                          Decline
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-        <section className="share-section" aria-labelledby={peopleHeadingId}>
-          <h3 id={peopleHeadingId} className="w-sub">
-            People with access
-          </h3>
-          {loadFailed ? (
-            <p className="w-note w-note--loud" role="alert">
-              The people with access could not be loaded.
-            </p>
-          ) : !view ? (
-            <p className="w-meta">Loading…</p>
-          ) : (
-            <ul className="share-list">
-              {view.people.map((row) => (
-                <li key={row.userId} className="share-person">
-                  <span className="share-who">
-                    <span className="w-value" dir="auto">
-                      {row.userId === person?.id ? `${row.name} (you)` : row.name}
-                    </span>
-                    {row.name !== row.email && <span className="w-meta">{row.email}</span>}
-                    {view.transfer?.userId === row.userId && <span className="w-meta">Pending owner</span>}
-                  </span>
-                  {row.role === 'owner' || !mayShare ? (
-                    <span className="w-meta">{ROLE_LABELS[row.role]}</span>
-                  ) : (
-                    <select
-                      className="ed-input ed-input--well"
-                      aria-label={`Role for ${row.name}`}
-                      value={row.role}
-                      onChange={(event) => onPersonRole(row, event.target.value)}
-                    >
-                      <RoleOptions />
-                      {isOwner &&
-                        (view.transfer?.userId === row.userId ? (
-                          <option value={CANCEL_TRANSFER}>Cancel ownership transfer</option>
-                        ) : (
-                          <option value={TRANSFER}>Transfer ownership</option>
-                        ))}
-                      <option value={REMOVE}>Remove access</option>
-                    </select>
-                  )}
-                </li>
-              ))}
-              {view.waiting.map((row) => (
-                <li key={row.id} className="share-person">
-                  <span className="share-who">
-                    <span className="w-value">{row.email}</span>
-                    <span className="w-meta">Invited</span>
-                  </span>
-                  {mayShare ? (
-                    <select
-                      className="ed-input ed-input--well"
-                      aria-label={`Role for ${row.email}`}
-                      value={row.role}
-                      onChange={(event) => onWaitingRole(row, event.target.value)}
-                    >
-                      <RoleOptions />
-                      <option value={REMOVE}>Remove access</option>
-                    </select>
-                  ) : (
-                    <span className="w-meta">{ROLE_LABELS[row.role]}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {view && (
-          <section className="share-section">
-            <label className="w-sub" htmlFor={accessId}>
-              General access
-            </label>
-            <div className="share-row">
-              <select
-                id={accessId}
-                className="ed-input ed-input--well"
-                value={view.generalAccess === 'off' ? 'off' : 'link'}
-                disabled={!mayShare}
-                onChange={(event) => onLinkAccess(event.target.value === 'off' ? 'off' : 'viewer')}
-              >
-                <option value="off">Restricted</option>
-                <option value="link">Anyone with the link</option>
-              </select>
-              {view.generalAccess !== 'off' && (
-                <select
-                  className="ed-input ed-input--well"
-                  aria-label="Role for anyone with the link"
-                  value={view.generalAccess}
-                  disabled={!mayShare}
-                  onChange={(event) => onLinkAccess(event.target.value as ShareRole)}
-                >
-                  <RoleOptions />
-                </select>
+            <section className="share-section" aria-labelledby={peopleHeadingId}>
+              <h3 id={peopleHeadingId} className="w-sub">
+                People with access
+              </h3>
+              {loadFailed ? (
+                <p className="w-note w-note--loud is-error" role="alert">
+                  The people with access could not be loaded.
+                </p>
+              ) : !view ? (
+                <p className="w-meta">Loading…</p>
+              ) : (
+                <ul className="share-list">
+                  {view.people.map((row) => (
+                    <li key={row.userId} className="share-person">
+                      <span className="share-who">
+                        <span className="w-value" dir="auto">
+                          {row.userId === person?.id ? `${row.name} (you)` : row.name}
+                        </span>
+                        {row.name !== row.email && <span className="w-meta">{row.email}</span>}
+                        {view.transfer?.userId === row.userId && <span className="w-meta">Pending owner</span>}
+                      </span>
+                      {row.role === 'owner' || !mayShare ? (
+                        <span className="w-meta">{ROLE_LABELS[row.role]}</span>
+                      ) : (
+                        <select
+                          className="ed-input ed-input--well"
+                          aria-label={`Role for ${row.name}`}
+                          value={row.role}
+                          onChange={(event) => onPersonRole(row, event.target.value)}
+                        >
+                          <RoleOptions />
+                          {isOwner &&
+                            (view.transfer?.userId === row.userId ? (
+                              <option value={CANCEL_TRANSFER}>Cancel ownership transfer</option>
+                            ) : (
+                              <option value={TRANSFER}>Transfer ownership</option>
+                            ))}
+                          <option value={REMOVE}>Remove access</option>
+                        </select>
+                      )}
+                    </li>
+                  ))}
+                  {view.waiting.map((row) => (
+                    <li key={row.id} className="share-person">
+                      <span className="share-who">
+                        <span className="w-value">{row.email}</span>
+                        <span className="w-meta">Invited</span>
+                      </span>
+                      {mayShare ? (
+                        <select
+                          className="ed-input ed-input--well"
+                          aria-label={`Role for ${row.email}`}
+                          value={row.role}
+                          onChange={(event) => onWaitingRole(row, event.target.value)}
+                        >
+                          <RoleOptions />
+                          <option value={REMOVE}>Remove access</option>
+                        </select>
+                      ) : (
+                        <span className="w-meta">{ROLE_LABELS[row.role]}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
-            <p className="w-meta">
-              {view.generalAccess === 'off'
-                ? 'Only people with access can open it.'
-                : 'Anyone signed in who has the link can open it.'}
-            </p>
-          </section>
-        )}
+            </section>
 
-        {transferTo && (
-          <section className="share-section" ref={transferRef} aria-labelledby={transferHeadingId}>
-            <p id={transferHeadingId} className="w-value">
-              Make <Bidi>{transferTo.name}</Bidi> the owner?
-            </p>
-            <p className="w-note">They get an email and must accept. When they do, you become an editor.</p>
-            <div className="share-row">
-              <button type="button" className="ed-control" onClick={() => transfer(transferTo)}>
-                Transfer
-              </button>
-              <button type="button" className="ed-control" onClick={() => setTransferTo(null)}>
-                Cancel
-              </button>
-            </div>
-          </section>
-        )}
-
-        <div className="share-row">
-          <button type="button" className="ed-control" onClick={() => void copyLink()}>
-            Copy link
-          </button>
-        </div>
-
-        {sharedId && isOwner && (
-          <section className="share-section" ref={stop.ref}>
-            {stop.isConfirming ? (
-              <>
-                <p className="w-note">Everyone else loses access. The project stays on this computer as your own.</p>
-                <p className="w-note">{HISTORY_COMES_HERE}</p>
+            {view && (
+              <section className="share-section">
+                <label className="w-sub" htmlFor={accessId}>
+                  General access
+                </label>
                 <div className="share-row">
-                  <button type="button" className="ed-control" onClick={stop.confirm}>
-                    Stop sharing
+                  <select
+                    id={accessId}
+                    className="ed-input ed-input--well"
+                    value={view.generalAccess === 'off' ? 'off' : 'link'}
+                    disabled={!mayShare}
+                    onChange={(event) => onLinkAccess(event.target.value === 'off' ? 'off' : 'viewer')}
+                  >
+                    <option value="off">Restricted</option>
+                    <option value="link">Anyone with the link</option>
+                  </select>
+                  {view.generalAccess !== 'off' && (
+                    <select
+                      className="ed-input ed-input--well"
+                      aria-label="Role for anyone with the link"
+                      value={view.generalAccess}
+                      disabled={!mayShare}
+                      onChange={(event) => onLinkAccess(event.target.value as ShareRole)}
+                    >
+                      <RoleOptions />
+                    </select>
+                  )}
+                </div>
+                <p className="w-meta">
+                  {view.generalAccess === 'off'
+                    ? 'Only people with access can open it.'
+                    : 'Anyone signed in who has the link can open it.'}
+                </p>
+              </section>
+            )}
+
+            {transferTo && (
+              <section className="share-section" ref={transferRef} aria-labelledby={transferHeadingId}>
+                <p id={transferHeadingId} className="w-value">
+                  Make <Bidi>{transferTo.name}</Bidi> the owner?
+                </p>
+                <p className="w-note">They get an email and must accept. When they do, you become an editor.</p>
+                <div className="share-row">
+                  <button type="button" className="ed-control" onClick={() => transfer(transferTo)}>
+                    Transfer
                   </button>
-                  <button type="button" className="ed-control" onClick={stop.cancel}>
+                  <button type="button" className="ed-control" onClick={closeTransfer}>
                     Cancel
                   </button>
                 </div>
-              </>
-            ) : (
-              <div className="share-row">
-                <button type="button" className="ed-control" disabled={stopping} onClick={stop.request}>
-                  Stop sharing
-                </button>
-              </div>
+              </section>
             )}
-          </section>
-        )}
-        {sharedId && isMember && !isOwner && (
-          <section className="share-section" ref={leaving.ref}>
-            {leaving.isConfirming ? (
-              <>
-                <p className="w-note">You lose access to this project, and it is removed from this computer.</p>
-                <div className="share-row">
-                  <button type="button" className="ed-control" onClick={leaving.confirm}>
-                    Leave
-                  </button>
-                  <button type="button" className="ed-control" onClick={leaving.cancel}>
-                    Cancel
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="share-row">
-                <button type="button" className="ed-control" onClick={leaving.request}>
-                  Leave
-                </button>
-              </div>
+
+            {sharedId && isOwner && (
+              <section className="share-section" ref={stop.ref}>
+                {stop.isConfirming ? (
+                  <>
+                    <p className="w-note">Everyone else loses access. The project stays on this computer as your own.</p>
+                    <p className="w-note">{HISTORY_COMES_HERE}</p>
+                    <div className="share-row">
+                      <button type="button" className="ed-control" onClick={stop.confirm}>
+                        Stop sharing
+                      </button>
+                      <button type="button" className="ed-control" onClick={() => cancelConfirm(stop)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="share-row">
+                    <button type="button" className="ed-control" disabled={stopping} onClick={stop.request}>
+                      Stop sharing
+                    </button>
+                  </div>
+                )}
+              </section>
             )}
-          </section>
+            {sharedId && isMember && !isOwner && (
+              <section className="share-section" ref={leaving.ref}>
+                {leaving.isConfirming ? (
+                  <>
+                    <p className="w-note">You lose access to this project, and it is removed from this computer.</p>
+                    <div className="share-row">
+                      <button type="button" className="ed-control" onClick={leaving.confirm}>
+                        Leave
+                      </button>
+                      <button type="button" className="ed-control" onClick={() => cancelConfirm(leaving)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="share-row">
+                    <button type="button" className="ed-control" onClick={leaving.request}>
+                      Leave
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <div className="share-footer">
+              <button type="button" className="ed-control" onClick={() => void copyLink()}>
+                Copy link
+              </button>
+              <button type="button" className="ed-control ed-control--primary" onClick={onClose}>
+                Done
+              </button>
+            </div>
+          </>
         )}
       </div>
     </StudioWindow>

@@ -5,7 +5,10 @@
  * first-time account with no name is asked (main-session review, 2026-09-23) and its
  * absence for a returning account that already has one; Google offered or not; the
  * menu's name and email; sign out; and the delete flow's own confirmation and server
- * refusal.
+ * refusal. Then the sign-in window's own form (ADR 0236's row T1: Notion's and Figma's
+ * sign-in): its title, the primary buttons and when each wakes up, Enter in the code field,
+ * the two text links, and each error under the field it is about; and the keyboard following
+ * each step, in Sign in and in Account, never dropped on the page between them.
  *
  * A REAL `AccountProvider`/`useAccountState` (nothing about React state is faked) —
  * only `fetch` is, the brief's own instruction ("the server faked at `fetch`"). A REAL
@@ -211,6 +214,25 @@ async function submit(form: HTMLFormElement) {
   await flush()
 }
 
+/** `typeInto`, but leaving `value` writable, so the field can hold what the component
+ *  itself writes back (the code field keeps only the digits). */
+function typeWritable(input: HTMLInputElement, value: string) {
+  Object.defineProperty(input, 'value', { value, configurable: true, writable: true })
+  void act(() => input.dispatchEvent(new Event('input', { bubbles: true })))
+}
+
+function keyDown(el: HTMLElement, key: string) {
+  act(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  })
+}
+
+/** How many times the page asked the fake server for this path. */
+function callsTo(path: string): number {
+  const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
+  return fetchMock.mock.calls.filter(([input]) => new URL(String(input)).pathname === path).length
+}
+
 const CLOSED: FakeServer = { signIn: 'allow-list', google: false, person: null, validCode: '424242' }
 const OPEN: FakeServer = { signIn: 'open', google: false, person: null, validCode: '424242' }
 
@@ -240,7 +262,7 @@ describe('signing in', () => {
     typeInto(email, 'writer@example.com')
     await submit(container.querySelector('form')!)
 
-    expect(container.textContent).toContain('We sent a code to writer@example.com.')
+    expect(container.textContent).toContain('We sent a 6-digit code to writer@example.com.')
     const code = container.querySelector('input[inputmode="numeric"]') as HTMLInputElement
     typeInto(code, '424242')
     await submit(container.querySelectorAll('form')[0]!)
@@ -347,5 +369,217 @@ describe('signed in', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
       'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.',
     )
+  })
+})
+
+describe("the sign-in window's form (Notion's and Figma's sign-in, ADR 0236 row T1)", () => {
+  const emailField = () => container.querySelector('input[type="email"]') as HTMLInputElement
+  const codeField = () => container.querySelector('input[autocomplete="one-time-code"]') as HTMLInputElement
+  /** A button inside the window — the corner's own "Sign in" is still on the page too. */
+  const windowButton = (text: string): HTMLButtonElement => {
+    const found = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+      (candidate) => candidate.textContent?.trim() === text,
+    )
+    if (!found) throw new Error(`no button "${text}" in the window`)
+    return found
+  }
+
+  async function openSignIn(server: FakeServer = { ...OPEN }) {
+    await mount(server)
+    await click(button('Sign in'))
+  }
+
+  async function reachCodeStep() {
+    await openSignIn()
+    typeInto(emailField(), 'writer@example.com')
+    await submit(container.querySelector('form')!)
+  }
+
+  it('is titled "Sign in to Katib Studio", and its one primary button, Continue, wakes up only for an address', async () => {
+    await openSignIn()
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Sign in to Katib Studio')
+
+    const label = container.querySelector(`label[for="${emailField().id}"]`)
+    expect(label?.textContent).toBe('Email')
+    const continueButton = button('Continue')
+    expect(continueButton.type).toBe('submit')
+    expect(continueButton.classList.contains('ed-control--primary')).toBe(true)
+    expect(continueButton.disabled).toBe(true)
+
+    typeInto(emailField(), 'writer')
+    expect(button('Continue').disabled).toBe(true)
+    typeInto(emailField(), 'writer@example.com')
+    expect(button('Continue').disabled).toBe(false)
+  })
+
+  it('puts "Continue with Google" above a divider reading "or", when Google is offered', async () => {
+    await openSignIn({ ...OPEN, google: true })
+    const google = button('Continue with Google')
+    const divider = container.querySelector('.acct-divider')
+    expect(divider?.textContent?.trim()).toBe('or')
+    // Google first, then the divider, then the email field.
+    expect(google.compareDocumentPosition(divider!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(divider!.compareDocumentPosition(emailField()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('asks for the code under "Check your email", and Sign in wakes up only at six digits', async () => {
+    await reachCodeStep()
+    expect(container.querySelector('h3')?.textContent).toBe('Check your email')
+    expect(container.textContent).toContain('We sent a 6-digit code to writer@example.com.')
+
+    const field = codeField()
+    expect(field.getAttribute('inputmode')).toBe('numeric')
+    expect(container.querySelector(`label[for="${field.id}"]`)?.textContent).toBe('Code')
+    const signIn = () => windowButton('Sign in')
+    expect(signIn().classList.contains('ed-control--primary')).toBe(true)
+    expect(signIn().disabled).toBe(true)
+
+    typeInto(field, '42424')
+    expect(signIn().disabled).toBe(true)
+    // A code pasted with a space or a dash in it still counts as its six digits.
+    typeWritable(codeField(), '424 242')
+    expect(codeField().value).toBe('424242')
+    expect(signIn().disabled).toBe(false)
+  })
+
+  it('signs in when Enter is pressed in the code field, and not before the six digits are there', async () => {
+    await reachCodeStep()
+    typeInto(codeField(), '42424')
+    keyDown(codeField(), 'Enter')
+    await flush()
+    expect(callsTo('/api/auth/sign-in/email-otp')).toBe(0)
+
+    typeInto(codeField(), '424242')
+    keyDown(codeField(), 'Enter')
+    await settle()
+    expect(callsTo('/api/auth/sign-in/email-otp')).toBe(1)
+    // A first-time account: signed in, and one step further, asking for the name.
+    expect(container.querySelector('input[autocomplete="name"]')).not.toBeNull()
+  })
+
+  it('offers "Send a new code" and "Use a different email" as the two text links under Sign in', async () => {
+    await reachCodeStep()
+    const resend = button('Send a new code')
+    const back = button('Use a different email')
+    for (const link of [resend, back]) {
+      expect(link.classList.contains('ed-link')).toBe(true)
+      expect(link.closest('.acct-links')).not.toBeNull()
+    }
+    expect(resend.closest('.acct-links')).toBe(back.closest('.acct-links'))
+    expect(windowButton('Sign in').compareDocumentPosition(resend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    expect(callsTo('/api/auth/email-otp/send-verification-otp')).toBe(1)
+    await click(resend)
+    expect(callsTo('/api/auth/email-otp/send-verification-otp')).toBe(2)
+
+    await click(button('Use a different email'))
+    expect(codeField()).toBeNull()
+    expect(emailField()).not.toBeNull()
+  })
+
+  it('shows a wrong code\'s reason under the code field, in the error ink, and names it as the field\'s description', async () => {
+    await reachCodeStep()
+    typeInto(codeField(), '000000')
+    await submit(container.querySelector('form')!)
+
+    const alert = container.querySelector('[role="alert"]') as HTMLElement
+    expect(alert.textContent).toBe('That code is wrong.')
+    expect(alert.classList.contains('is-error')).toBe(true)
+    // Under the field it is about, and before the button.
+    expect(codeField().compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alert.compareDocumentPosition(windowButton('Sign in')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(codeField().getAttribute('aria-describedby')).toBe(alert.id)
+  })
+
+  it('asks a first-time account for its name, with a Continue that wakes up only for a name', async () => {
+    await reachCodeStep()
+    typeInto(codeField(), '424242')
+    await submit(container.querySelector('form')!)
+    const name = container.querySelector('input[autocomplete="name"]') as HTMLInputElement
+    expect(container.querySelector(`label[for="${name.id}"]`)?.textContent).toBe('Your name')
+    expect(button('Continue').classList.contains('ed-control--primary')).toBe(true)
+    expect(button('Continue').disabled).toBe(true)
+    typeInto(name, 'Amina')
+    expect(button('Continue').disabled).toBe(false)
+  })
+
+  it('moves the caret with each step: the code field, the name field, and the email field again', async () => {
+    await openSignIn()
+    // The window's own first focus: the email field, the first control in its body.
+    expect(document.activeElement).toBe(emailField())
+    typeInto(emailField(), 'writer@example.com')
+    await submit(container.querySelector('form')!)
+    expect(document.activeElement).toBe(codeField())
+
+    await click(button('Use a different email'))
+    expect(document.activeElement).toBe(emailField())
+
+    await submit(container.querySelector('form')!)
+    typeInto(codeField(), '424242')
+    await submit(container.querySelector('form')!)
+    const name = container.querySelector('input[autocomplete="name"]') as HTMLInputElement
+    expect(document.activeElement).toBe(name)
+  })
+
+  it('keeps the caret in the code field after a wrong code, and after a new code is sent', async () => {
+    await reachCodeStep()
+    typeInto(codeField(), '000000')
+    act(() => windowButton('Sign in').focus())
+    await submit(container.querySelector('form')!)
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('That code is wrong.')
+    expect(document.activeElement).toBe(codeField())
+
+    act(() => button('Send a new code').focus())
+    await click(button('Send a new code'))
+    expect(document.activeElement).toBe(codeField())
+  })
+})
+
+describe('the Account window, in the sign-in window\'s form', () => {
+  it('has one primary button, Save, and the other actions as text links', async () => {
+    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
+    await click(container.querySelector('.acct-avatar')!)
+    await click(button('Account…'))
+
+    const name = container.querySelector('input[type="text"]') as HTMLInputElement
+    expect(container.querySelector(`label[for="${name.id}"]`)?.textContent).toBe('Name')
+    const primaries = [...container.querySelectorAll('[role="dialog"] .ed-control--primary')].map((b) => b.textContent?.trim())
+    expect(primaries).toEqual(['Save'])
+    for (const text of ['Download your data', 'Delete account']) {
+      expect(button(text).classList.contains('ed-link')).toBe(true)
+    }
+  })
+
+  it('moves the caret to the confirm field on "Delete account", and back to that link on Cancel', async () => {
+    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
+    await click(container.querySelector('.acct-avatar')!)
+    await click(button('Account…'))
+
+    await click(button('Delete account'))
+    const confirm = container.querySelector('input[type="email"]') as HTMLInputElement
+    expect(container.querySelector(`label[for="${confirm.id}"]`)?.textContent).toBe('Type amina@example.com to confirm')
+    expect(document.activeElement).toBe(confirm)
+    // The confirming button stays the base control: the studio's danger confirm has no fill.
+    const confirmButton = [...container.querySelectorAll<HTMLButtonElement>('.acct-delete-block button')].find(
+      (candidate) => candidate.textContent?.trim() === 'Delete account',
+    )!
+    expect(confirmButton.classList.contains('ed-control--primary')).toBe(false)
+
+    await click(button('Cancel'))
+    expect(container.querySelector('.acct-delete-block')).toBeNull()
+    expect(document.activeElement).toBe(button('Delete account'))
+    expect(button('Delete account').classList.contains('ed-link')).toBe(true)
+  })
+
+  it('gives the keyboard back to the name field once Save has run', async () => {
+    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
+    await click(container.querySelector('.acct-avatar')!)
+    await click(button('Account…'))
+    const name = container.querySelector('input[type="text"]') as HTMLInputElement
+    typeInto(name, 'Amina Y')
+    act(() => button('Save').focus())
+    await click(button('Save'))
+    await settle()
+    expect(document.activeElement).toBe(container.querySelector('input[type="text"]'))
   })
 })

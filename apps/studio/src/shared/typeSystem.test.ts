@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * THE TYPE SYSTEM's own contract (2026-08-17): `packages/ui/src/type.css` names one
- * role per kind of text, and `editor.css` names the shared interactive shapes
- * (`.ed-control` / `.ed-link` / `.ed-chip` / `.ed-input` / `.ed-menuitem`) a role sits
- * inside. Two stylelint plugins (`no-control-font-size`, `panel-type-role`) stop a
+ * role per kind of text, and `app/controls.css` (with `editor.css` for the chip) names the
+ * shared interactive shapes (`.ed-control` / `.ed-link` / `.ed-chip` / `.ed-input` /
+ * `.ed-menuitem`) a role sits inside. Two stylelint plugins (`no-control-font-size`, `panel-type-role`) stop a
  * COMPONENT from going around a role — they say nothing about the role file being
  * internally sound. That's what this pins, the same way `projectTreeLayout.test.ts`
  * pins `projectTree.css`'s arithmetic: jsdom applies no stylesheet at all, so a
@@ -141,24 +141,45 @@ describe('type.css: one role, one class, defined once', () => {
   })
 })
 
-const EDITOR_CSS = readCss('src/pages/editor/editor.css')
-const EDITOR_RULES = rules(EDITOR_CSS)
+// The shapes live in two sheets since ADR 0236's row T1: the four every window and the
+// library wear (`app/controls.css`, loaded with the studio) and the chip, which only the
+// editor draws (`editor.css`). Read together, each is still defined exactly once.
+const CONTROLS_RULES = rules(readCss('src/app/controls.css'))
+const EDITOR_RULES = rules(readCss('src/pages/editor/editor.css'))
+const SHAPE_RULES = [...CONTROLS_RULES, ...EDITOR_RULES]
 
-describe('editor.css: the shared interactive shapes are each defined exactly once', () => {
+describe('controls.css and editor.css: the shared interactive shapes are each defined exactly once', () => {
   // Each shape's BASE selector — never its state pseudo-classes (`:hover`, `:disabled`,
   // `:focus-visible`) or its own variants (`--accent`, `--well`, `--outline`, …), which
   // are legitimately separate rule blocks layered on top of the one base definition.
   it.each(['.ed-control', '.ed-link', '.ed-chip', '.ed-input', '.ed-menuitem'])(
     '%s carries its type and box in exactly one rule block',
     (selector) => {
-      const matches = rulesFor(EDITOR_RULES, selector)
+      const matches = rulesFor(SHAPE_RULES, selector)
       expect(matches).toHaveLength(1)
     },
   )
 
+  it('keeps the four window controls in the sheet that loads with the studio', () => {
+    for (const selector of ['.ed-control', '.ed-link', '.ed-input', '.ed-menuitem']) {
+      expect(rulesFor(CONTROLS_RULES, selector)).toHaveLength(1)
+      expect(rulesFor(EDITOR_RULES, selector)).toHaveLength(0)
+    }
+  })
+
+  it('fills the primary control only while it can be pressed, so a greyed one keeps the base look (ADR 0236, row T1)', () => {
+    const primary = CONTROLS_RULES.filter((rule) => rule.selectors.some((selector) => selector.startsWith('.ed-control--primary')))
+    expect(primary.length).toBeGreaterThan(0)
+    for (const rule of primary) {
+      const fills = ['background-color', 'border-color', 'color'].some((property) => property in rule.declarations)
+      if (fills) for (const selector of rule.selectors) expect(selector).toContain(':not(:disabled)')
+    }
+    expect(EDITOR_RULES.some((rule) => rule.selectors.some((selector) => selector.startsWith('.ed-control--primary')))).toBe(false)
+  })
+
   it('gives every shape its own font-size, so no control is left to inherit the page’s 16px', () => {
     for (const selector of ['.ed-control', '.ed-link', '.ed-chip', '.ed-input', '.ed-menuitem']) {
-      const declarations = rulesFor(EDITOR_RULES, selector)[0]?.declarations ?? {}
+      const declarations = rulesFor(SHAPE_RULES, selector)[0]?.declarations ?? {}
       expect(declarations['font-size']).toBeDefined()
       expect(declarations['font-size']).toMatch(/^var\(--w-text-[\w-]+\)$/)
     }

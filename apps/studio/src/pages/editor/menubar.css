@@ -54,7 +54,7 @@
 }
 
 /* ---- top-level menu buttons -------------------------------------------- */
-/* Type from `.ed-menuitem` / `.ed-menuitem--top` (editor.css) — the bar, its drops and
+/* Type from `.ed-menuitem` / `.ed-menuitem--top` (app/controls.css) — the bar, its drops and
    its flyouts are one row, set once. */
 .ed-menu-top {
   background: transparent;

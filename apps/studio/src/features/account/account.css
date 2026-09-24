@@ -1,39 +1,20 @@
 /*
- * The account corner (S-4) — "Sign in" and the avatar menu, `AccountCorner.tsx`. App-level
- * (`app/styles.css`): this is
- * the ONE sheet both the editor's menu bar AND the library need, and the library loads
- * BEFORE the editor's own `pages/editor/editor.css` chunk ever does (`EditorPage.tsx` is a
- * lazy screen, ADR 0130) — so every class here is self-contained, borrowing only the
- * `--w-*` tokens, never `.ed-menuitem`/`.ed-control`'s OWN rules from that later chunk.
+ * The account corner (S-4) — "Sign in" and the avatar menu, `AccountCorner.tsx` — and the
+ * account windows. App-level (`app/styles.css`): this is the ONE sheet both the editor's
+ * menu bar AND the library need, and the library shows before the editor's lazy chunk
+ * (ADR 0130) has loaded. The controls here wear the studio's own `.ed-control`,
+ * `.ed-input` and `.ed-menuitem` (`app/controls.css`), which load with the studio too, so
+ * this sheet adds only what is the corner's and the windows' own.
  * Logical properties only, so EN and AR both flow (Warraq's own rule).
  */
 
 /* ---- "Sign in", and "Share" beside it (S-5, `features/sharing/react/ShareButton.tsx`):
-   one control style for the corner. ---------------------------------------------- */
+   `.ed-control`'s shape, kept on one line. ------------------------------------------ */
 .acct-signin,
 .share-button {
   display: inline-flex;
   align-items: center;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-3);
-  cursor: pointer;
   white-space: nowrap;
-}
-.acct-signin:hover,
-.share-button:hover {
-  border-color: var(--w-line-strong);
-  background-color: var(--w-surface-sunken);
-}
-.acct-signin:focus-visible,
-.share-button:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- the avatar and its menu ------------------------------------------------ */
@@ -114,9 +95,6 @@
   align-items: center;
   inline-size: 100%;
   text-align: start;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
   background: transparent;
   border: none;
   padding-block: var(--w-space-2);
@@ -132,14 +110,18 @@
   background-color: var(--w-surface-sunken);
 }
 
-/* ---- the two windows (pages/account/SignInWindow.tsx, AccountWindow.tsx) --------- */
-/* A column, the window's own body padding, one gap rhythm (the shape the co-writing link's
-   window had, ADR 0235, before S-10 removed it). */
+/* ---- the account windows (pages/account/, and You need access in pages/share/) -------
+ * Notion's and Figma's own sign-in, a small centred panel (ADR 0236, row T1): each label
+ * above its full-width field, one full-width primary button, the secondary actions as
+ * quiet text links on one line, and an error under the field it is about. */
+
+/* A column, the window's own body padding, one gap rhythm between groups (the shape the
+   co-writing link's window had, ADR 0235, before S-10 removed it). */
 .acct-form {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--w-space-3);
+  gap: var(--w-space-4);
   inline-size: 100%;
   padding: var(--w-space-6);
 }
@@ -147,37 +129,65 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--w-space-3);
+  gap: var(--w-space-4);
   inline-size: 100%;
 }
-.acct-form-row {
+/* One field and what belongs to it: the label close above it, the error close under it
+   (the gap `.pw-field-label` keeps in Preferences). */
+.acct-group {
   display: flex;
-  gap: var(--w-space-2);
+  flex-direction: column;
+  gap: var(--w-space-1);
+  align-self: stretch;
+  margin: 0;
 }
-/* The one divider between "Continue with Google" and the email field — plain text,
-   centred, never a drawn rule (nothing here claims a boundary that matters). */
-.acct-divider {
-  align-self: center;
+.acct-heading {
+  margin: 0;
 }
 .acct-field {
   inline-size: 100%;
 }
-.acct-name-row {
-  display: flex;
-  gap: var(--w-space-2);
-  align-items: flex-end;
-  inline-size: 100%;
+/* The six digits read as six: spaced, and each the same width. */
+.acct-code {
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
 }
-.acct-name-row .acct-field {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+/* The window's one primary button, and Google's beside the email: the field's full
+   width, at the page-level control height (`.pk-btn`'s own). */
+.acct-wide {
+  align-self: stretch;
+  min-block-size: var(--w-control-height-sm);
+}
+/* The thin divider with "or" in its middle, between "Continue with Google" and the
+   email field. */
+.acct-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  align-self: stretch;
+  margin: 0;
+}
+.acct-divider::before,
+.acct-divider::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+/* The secondary actions, quiet `.ed-link` text on one line under the primary button. */
+.acct-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--w-space-2) var(--w-space-4);
+  align-self: stretch;
+  margin: 0;
 }
 .acct-delete-block {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--w-space-2);
+  gap: var(--w-space-4);
   inline-size: 100%;
-  padding-block-start: var(--w-space-3);
+  padding-block-start: var(--w-space-4);
   border-block-start: 1px solid var(--w-line-hairline);
 }

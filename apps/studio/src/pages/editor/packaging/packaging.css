@@ -87,7 +87,7 @@
 
 /* ---- flat fields --------------------------------------------------------- */
 /* Type, flatness, the tinted well, the placeholder ink and the focus ring all come
-   from `.ed-input --well` (editor.css). What is left here is how tall each one is. */
+   from `.ed-input --well` (app/controls.css). What is left here is how tall each one is. */
 
 .pk-textarea {
   min-block-size: 5rem;
@@ -95,13 +95,6 @@
 }
 .pk-textarea--tall {
   min-block-size: 12rem;
-}
-/* The premiere moment (ADR 0144). A date and a time is a short, fixed-width fact, so
-   the control is sized to what it holds rather than stretched across the column the
-   way a paragraph field is. `fit-content` keeps it honest at any font size. */
-.pk-premiere {
-  inline-size: fit-content;
-  max-inline-size: 100%;
 }
 
 /* ---- the count ----------------------------------------------------------- */
@@ -169,7 +162,7 @@
 }
 
 /* ---- buttons ------------------------------------------------------------- */
-/* Shape, size, hover, disabled and focus from `.ed-control` (editor.css) — an append
+/* Shape, size, hover, disabled and focus from `.ed-control` (app/controls.css) — an append
    button here is the same act as an Add in a panel, so it is the same button. */
 
 .pk-actions {

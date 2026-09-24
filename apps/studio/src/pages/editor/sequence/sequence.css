@@ -102,9 +102,6 @@
 .sq-field__label {
   margin: 0;
 }
-.sq-field__days {
-  inline-size: 6rem;
-}
 .sq-field__reason {
   inline-size: 100%;
 }

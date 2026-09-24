@@ -103,10 +103,10 @@
   gap: var(--w-space-2);
   margin-block-end: var(--w-space-3);
 }
-/* Shape, size, hover, disabled and focus from `.ed-control` (editor.css) — an export
+/* Shape, size, hover, disabled and focus from `.ed-control` (app/controls.css) — an export
    button here is the same act as an Add in a panel, so it is the same button. The
-   quiet variant doubles its class on purpose: it has to out-rank `.ed-control`, and
-   this sheet is not guaranteed to load after editor.css. */
+   quiet variant doubles its class on purpose, so it out-ranks `.ed-control` by weight
+   and not by which sheet happens to load last. */
 .dl-btn.dl-btn--quiet {
   border-color: transparent;
   color: var(--w-ink-faint);
@@ -133,7 +133,7 @@
 /* ---- fields ---------------------------------------------------------------- */
 
 /* Type, flatness, the tinted well, the placeholder ink and the focus ring come from
-   `.ed-input --well` (editor.css). This field was the studio's only 16px one. */
+   `.ed-input --well` (app/controls.css). This field was the studio's only 16px one. */
 .dl-select {
   font-family: inherit;
   font-size: var(--w-text-meta);
@@ -626,10 +626,6 @@
   gap: var(--w-space-2);
   min-inline-size: 0;
 }
-.dl-quote-edit__field {
-  inline-size: 100%;
-  font-family: var(--w-font-reading);
-}
 .dl-quote-edit__pull {
   margin: 0;
   /* Research arrives carrying no-break spaces, and a long unbroken run would otherwise
@@ -790,10 +786,6 @@
   gap: var(--w-space-2);
   margin-block-end: var(--w-space-4);
 }
-.dl-lang__select {
-  inline-size: auto;
-  min-inline-size: 12rem;
-}
 
 /* ---- translations: the added-language LIST, and a full-width source/target grid ----
    The languages already added show as a LIST — one row each, each row naming its language
@@ -833,14 +825,11 @@
   gap: var(--w-space-2);
   min-inline-size: 0;
 }
-/* An Arabic row's register/numeral controls carry a 12rem select; in a content column
-   narrower than that they must shrink to it (the option text truncates) rather than overflow
-   the Remove column. Scoped to the row so the picker's own 12rem elsewhere is untouched. */
+/* An Arabic row's register/numeral controls, in a content column narrower than they
+   are, must shrink to it (the option text truncates) rather than overflow the Remove
+   column. */
 .dl-tr-lang__main .dl-tr-lang-row__select,
 .dl-tr-lang__main .dl-tr-numerals {
-  min-inline-size: 0;
-}
-.dl-tr-lang__main .dl-lang__select {
   min-inline-size: 0;
 }
 /* The row's name is the tree's own `.dl-locator` button; when it is the language the grid
@@ -869,13 +858,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
-/* "Add a language" is a picker that resets to its placeholder after each add, the shape a
-   subtitle tool's own "Add language" dropdown uses (YouTube Studio, Amara); it sits in the
-   shared `.dl-actions` bar above the list, Pronunciation's own "Add a term" position. */
-.dl-tr-add {
-  min-inline-size: 12rem;
-}
-
 .dl-tr-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -943,10 +925,6 @@
   gap: var(--w-space-1);
   flex: 1 1 100%;
 }
-.dl-tr-note-field {
-  inline-size: 100%;
-  font-family: var(--w-font-reading);
-}
 /* One grid cell. A hairline under every row is the separator — the shot list table's
    own `border-block-end` (`.dl-table th, .dl-table td`), not a gap, so the line reads
    as one continuous rule under both the source and target cell it sits below. */
@@ -962,10 +940,6 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.dl-tr-field {
-  inline-size: 100%;
-  font-family: var(--w-font-reading);
 }
 /* Marks survive translation (LEX-038): a paragraph's own comment/shot/screen-note/
    source-link count, PERSISTENT beside the source words it belongs to — never a hover

@@ -122,7 +122,7 @@
    again (§B rule 2 — exactly one thing rises off exactly one other thing). So the card
    becomes a recessed WELL: the sunken token, and no border at all. That is not a new
    idiom — it is the "flat field, no resting edge" rule the studio already applies to
-   every text input (`.ed-input`, editor.css), applied to a second family. */
+   every text input (`.ed-input`, app/controls.css), applied to a second family. */
 .ed-insp-card {
   border-radius: var(--w-radius-card);
   padding-block: var(--w-space-3);
@@ -337,15 +337,10 @@
   align-items: center;
   gap: var(--w-space-3);
 }
-/* Shape and size from `.ed-control` (see editor.css); the accent BORDER is this one
-   button's own, because running the checks is the panel's whole purpose. */
+/* Shape, size and the accent ink from `.ed-control --accent` (app/controls.css), because
+   running the checks is the panel's whole purpose; what is its own is where it sits. */
 .ed-findings-run {
   margin-inline-start: auto;
-  border-color: var(--w-accent-nile);
-}
-.ed-findings-run:hover:not(:disabled) {
-  border-color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
 }
 
 /* The filter chips: one per kind that actually has findings, plus All. A pressed
@@ -490,7 +485,7 @@
 /* Flat, in-place search — no bordered box (mirrors Version history's .ed-versions-lock-input). The
    placeholder and the type=search clear affordance read it as an input; the
    focus-visible ring marks it while typing. */
-/* Type, flatness, placeholder ink and focus from `.ed-input` (editor.css). */
+/* Type, flatness, placeholder ink and focus from `.ed-input` (app/controls.css). */
 .ed-cuts-search {
   inline-size: 100%;
   background: transparent;
@@ -527,7 +522,7 @@
 .ed-cuts-preview {
   margin: 0;
 }
-/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
+/* Shape, size, hover and focus from `.ed-control` (see app/controls.css). */
 .ed-cuts-restore {
   align-self: flex-start;
   margin-block-start: var(--w-space-1);
@@ -621,7 +616,7 @@
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
 }
-/* Shape, size, hover, disabled and focus from `.ed-control` (see editor.css). */
+/* Shape, size, hover, disabled and focus from `.ed-control` (see app/controls.css). */
 .ed-held-form {
   display: grid;
   gap: var(--w-space-2);
@@ -631,7 +626,7 @@
   display: grid;
   gap: var(--w-space-1);
 }
-/* Type and flatness from `.ed-input` (editor.css); these two carried no size at all,
+/* Type and flatness from `.ed-input` (app/controls.css); these two carried no size at all,
    so Tailwind's `font: inherit` preflight left them at the page's 16px. */
 .ed-held-field input,
 .ed-held-field textarea {
@@ -655,7 +650,7 @@
   border-block-start: 1px solid var(--w-line-hairline);
 }
 
-/* Type and flatness from `.ed-input` (editor.css). The one line under it is a
+/* Type and flatness from `.ed-input` (app/controls.css). The one line under it is a
    divider the composer owns, which is why the border survives the flat rule.
    THE FIELD GROWS TO ITS CONTENT (owner register row 38): `useAutoGrow`
    (`InspectorTab.tsx`) sets the real height inline, the same mechanism
@@ -699,7 +694,7 @@
 /* ---- the note that goes out with a section (ADR 0195) -------------------- */
 /* Flat field, the same shape the craft drawer's card fields take (`.ed-craft-input`,
    craft.css): the boundary lives on the card, never around the caret (R-D4). Type,
-   placeholder ink and focus come from `.ed-input` (editor.css). */
+   placeholder ink and focus come from `.ed-input` (app/controls.css). */
 .ed-insp-note-input {
   inline-size: 100%;
   background-color: var(--w-surface-page);

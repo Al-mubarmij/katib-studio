@@ -1,0 +1,218 @@
+/*
+ * THE STUDIO'S CONTROLS: the button, the inline text action, the text field and the
+ * menu row, the four shapes every surface acts through.
+ *
+ * WHY THEY LOAD WITH THE STUDIO. They used to live in `pages/editor/editor.css`, which
+ * loads only with the editor's lazy chunk (ADR 0130). Every window the library can open
+ * (Sign in, Account, Notifications, You need access, Preferences, Help) wears these
+ * classes, and so do the library's account corner and its right-click menu. Until the
+ * editor had loaded once, their buttons and fields drew with no border, no padding and no
+ * fill: the live sign-in window's code field was invisible and "Sign in" read as a plain
+ * word (found by the owner, 2026-09-24; ADR 0236, row T1). Imported from `app/styles.css`
+ * beside the other start sheets; `app/windowControlsLoadAtStart.test.ts` fails when a
+ * class a window uses is styled only in a sheet that loads with the editor.
+ *
+ * WHERE IT SITS IN THE CASCADE, AND WHY THAT IS LOAD-BEARING. Imported after every other
+ * start sheet, so the rules that came before these ones still do: `.acct-signin` and
+ * `.share-button` (account.css) give way to `.ed-control` everywhere, as they did in the
+ * editor. Every stylesheet the editor loads comes after this one, so a component's own
+ * rule of the same specificity beats these rules wherever it is loaded.
+ */
+
+/* ---- one control -------------------------------------------------------
+ * THE button a panel card acts through — "Mark for reel", "Add take", "Add
+ * material", "Add comment", "Restore", "Run". One shape, one size, in one place.
+ *
+ * It exists because they were seven near-identical rules in five stylesheets, each
+ * written in its own phase and each picking its own size from the scale: 12px, 13px
+ * and 14px controls sat in one panel, in three different shapes, and the comment
+ * composer's own buttons had never been styled at all — so Tailwind's preflight
+ * stripped the browser's button chrome and left them at the page's 16px with no
+ * padding or border (found by the owner, 2026-08-17). Nothing could have caught that,
+ * because there was nothing to be consistent WITH.
+ *
+ * The measurements are the Inspector's Section card, which was the one card with a
+ * complete and coherent set: card title 12px uppercase · key 12px · value 14px ·
+ * CONTROL 13px · note 12px. `katib/no-control-font-size` (stylelint) now keeps a new
+ * control from inventing its own.
+ *
+ * Chips are deliberately NOT this: a thread tag, a findings filter and a lens toggle
+ * are a separate, internally consistent family (12px, pill, `--w-chip-height`), which
+ * is how every design system treats a chip. So are icon-only buttons.
+ */
+.ed-control,
+/* One action ROW whose every child is one of these controls. It takes it by
+   position rather than by class because its buttons are written in several places
+   (a comment's Resolve/Reopen/Remove, a passage link's jumps), and a class per
+   button is one more thing to forget. The Held Beats row USED to be a second example
+   here; its Earlier/Later/Edit/Remove are icon-only now (register row 49,
+   `.ed-held-icon-action` in properties.css) — icon-only buttons are already their own
+   family (see the header above), so it left this one rather than staying in it under
+   a stale name. */
+.ed-comment-actions button {
+  font-family: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  cursor: pointer;
+}
+/* The accent variant is the card's OWN action ("Add material", "Mark as setup",
+   "Name this draft", "Run") — the one thing that card is for, as against a control that
+   only changes a value. Same shape and size; the accent is the only difference. */
+.ed-control--accent {
+  color: var(--w-accent-nile);
+  font-weight: var(--w-weight-medium);
+}
+.ed-control:hover:not(:disabled),
+.ed-comment-actions button:hover:not(:disabled) {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-sunken);
+}
+/* The primary variant is the one filled action a window has: the button the window is for
+   (Sign in's Continue and Sign in, Account's Save, Request access, Share's Done and Send),
+   filled the way Notion's, Figma's and Google Docs' own windows fill theirs (ADR 0236, row
+   T1). The fill is the library's "New project" (`.library__new`, `pages/library/
+   library.css`), the studio's filled primary already: the accent edge, the accent tint, the
+   page's ink, and the same deeper tint on hover. Disabled, it keeps the base control's greyed
+   look (outlined, faint ink), so the button visibly wakes up once it can be pressed. After the
+   base hover above, so its own hover wins at the same specificity. */
+.ed-control--primary {
+  font-weight: var(--w-weight-medium);
+}
+.ed-control--primary:not(:disabled) {
+  border-color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+  color: var(--w-ink-primary);
+}
+.ed-control--primary:hover:not(:disabled) {
+  border-color: var(--w-accent-nile);
+  background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
+}
+.ed-control:disabled,
+.ed-comment-actions button:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-control:focus-visible,
+.ed-comment-actions button:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- one inline text action --------------------------------------------
+ * The other kind of button a card holds: a word inside a row rather than a control
+ * beside it ("Remove", "Payoff here"). It is underlined, because a plain coloured word
+ * that does something has to say so — and it is deliberately NOT the pill, so a row's
+ * own actions never compete with the card's.
+ *
+ * One rule for the same reason as `.ed-control`: these were two — 12px ink-faint in
+ * Takes, 12px ink-secondary in Promises — for the identical job.
+ */
+.ed-link {
+  font-family: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ed-link:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+}
+.ed-link:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+  text-decoration: none;
+}
+.ed-link:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- one text field -----------------------------------------------------
+ * Every place the writer types outside the manuscript: a packaging field, a brief
+ * field, a search box, an in-place rename, a material's notes. One size and one ink,
+ * so a sentence typed into the studio reads the same wherever it was typed — they had
+ * spread to 14px, 16px and unset across nine sheets, and an unset one inherited the
+ * page's 16px, which is how the comment composer ended up bigger than the panel it
+ * sits in.
+ *
+ * FLAT is the house rule (R-D4) and it is VS Code's input widget too: the field is a
+ * well with no resting edge at all, and the only outline it ever draws is the focus
+ * ring. So this rule sets the type and the flatness; the two fills below are the
+ * only variation, and they are about WHERE the field sits, not what it is.
+ */
+.ed-input {
+  min-inline-size: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  color: var(--w-ink-primary);
+  border: none;
+}
+.ed-input::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+/* A field that stands on its own on a page, with nothing but the page behind it: the
+   tinted well is what says "type here" once the border is gone. A field inside a card
+   or a row keeps the bare form — the card is already the box. */
+.ed-input--well {
+  inline-size: 100%;
+  background-color: var(--w-surface-sunken);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+}
+
+/* ---- one menu row -------------------------------------------------------
+ * The menu bar, its drop-downs, its flyouts, the lens picker and the Library's
+ * "Move to ▸" list are all the same row and had three sizes between them. Word,
+ * Google Docs, VS Code and Final Cut all drive a menu bar and every menu it opens
+ * from one metric: a submenu that reads smaller than the menu that opened it looks
+ * like a different application leaking through.
+ *
+ * Type and state only — each menu keeps its own padding and its own placement.
+ */
+.ed-menuitem {
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+/* A greyed menu row, in BOTH of its spellings. The menu bar states it as
+   `aria-disabled` rather than the `disabled` attribute, because a natively disabled
+   button takes no pointer events and so can never show the reason it is greyed
+   (F4, C-041); the context menu still uses the attribute. One rule covers both, so
+   the two can never grey differently. */
+.ed-menuitem:disabled,
+.ed-menuitem[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+/* The menu bar's own names are quiet until you are on them — they label the bar, they
+   are not the choices. */
+.ed-menuitem--top {
+  color: var(--w-ink-secondary);
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -------------
+ * The control sinks by the shared down-stroke token, the press every discrete control
+ * in the studio takes. A greyed one does not: a control that cannot act must not claim
+ * the press did something. Last in the sheet, so the pressed face wins over the
+ * same-specificity rules above. */
+.ed-control:active:not(:disabled):not([aria-disabled='true']),
+.ed-comment-actions button:active:not(:disabled) {
+  transform: translateY(var(--w-press-shift));
+}

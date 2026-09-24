@@ -4,7 +4,7 @@
    one line of the writer's own words, the action at the trailing edge. No score, no
    colour verdict, no badge — an open promise is a plain row, not a warning (ADR
    0004). */
-/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
+/* Shape, size, hover and focus from `.ed-control` (see app/controls.css). */
 .ed-promise-add {
   align-self: flex-start;
 }
@@ -52,7 +52,7 @@
   display: flex;
   gap: var(--w-space-2);
 }
-/* The shared inline text action, `.ed-link` (see editor.css) — this row's actions were
+/* The shared inline text action, `.ed-link` (see app/controls.css) — this row's actions were
    its measurements. */
 /* The method line under a proxy readout (the Two Clocks row). It is not decoration:
    ADR 0004 requires a number to say what it counted, in the same breath. */

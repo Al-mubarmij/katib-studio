@@ -32,6 +32,7 @@ const ME = { id: 'me', name: 'Mona', email: 'mona@example.com' }
 let container: HTMLDivElement
 let root: Root | null = null
 let latest: StudioValue | null = null
+let latestAccount: ReturnType<typeof useAccountContext> | null = null
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -43,6 +44,7 @@ afterEach(() => {
   act(() => root?.unmount())
   root = null
   latest = null
+  latestAccount = null
   container.remove()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
   vi.unstubAllGlobals()
@@ -116,20 +118,20 @@ async function storageWith(sharedId?: string): Promise<StudioStorage> {
   return storage
 }
 
-function ShareHarness() {
+function ShareHarness({ onClose }: { onClose: () => void }) {
   latest = useStudio()
   const project = latest.projects.find((candidate) => candidate.id === 'p1') ?? null
-  return <ShareWindow open onClose={() => {}} project={project} />
+  return <ShareWindow open onClose={onClose} project={project} />
 }
 
-async function mountShare(server: FakeSharingServer, storage: StudioStorage) {
+async function mountShare(server: FakeSharingServer, storage: StudioStorage, onClose: () => void = () => {}) {
   vi.stubGlobal('fetch', fakeSharingFetch(server))
   root = createRoot(container)
   act(() => {
     root!.render(
       <StudioProvider storage={storage}>
         <AccountProvider search="?preview=shared">
-          <ShareHarness />
+          <ShareHarness onClose={onClose} />
         </AccountProvider>
       </StudioProvider>,
     )
@@ -140,9 +142,13 @@ async function mountShare(server: FakeSharingServer, storage: StudioStorage) {
 }
 
 function button(text: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === text)
+  const found = findButton(text)
   if (!found) throw new Error(`no button "${text}"`)
   return found
+}
+
+function findButton(text: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === text)
 }
 
 function labelled<T extends HTMLElement>(text: string): T {
@@ -296,14 +302,10 @@ describe('the Share dialog of a shared project', () => {
     expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Share “Episode 12”')
     expect(document.body.textContent).not.toContain('Sharing moves this project')
 
-    // 1. Add people by email.
-    const role = labelled<HTMLSelectElement>('Role')
-    expect([...role.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer'])
-    const notify = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
-    expect(notify.checked).toBe(true)
-    expect(notify.closest('label')!.textContent).toContain('Notify people')
-    expect(labelled('Add a note').tagName).toBe('TEXTAREA')
-    expect(button('Send').disabled).toBe(true)
+    // 1. Add people by email: the field, alone until someone is typed (the invite view is
+    //    its own test, below).
+    expect(labelled<HTMLInputElement>('Add people by email').value).toBe('')
+    expect(findButton('Send')).toBeUndefined()
 
     // 2. People with access: the owner marked Owner; another person's role menu, with
     //    Transfer ownership for the owner (S-8) and Remove access; an address still waiting
@@ -347,6 +349,129 @@ describe('the Share dialog of a shared project', () => {
     expect(document.body.textContent).toContain('Editor')
     expect(labelled<HTMLSelectElement>('General access').disabled).toBe(true)
     expect(server.calls.some((call) => call.path.endsWith('/requests'))).toBe(false)
+    // The first view's footer, as the owner's: Copy link, then Done.
+    const footer = [...document.querySelectorAll('.share-footer button')].map((candidate) => candidate.textContent?.trim())
+    expect(footer).toEqual(['Copy link', 'Done'])
+  })
+})
+
+describe("the Share dialog's two views, Google Docs' own (ADR 0236, row T1)", () => {
+  const people = {
+    name: 'Episode 12',
+    role: 'owner' as const,
+    generalAccess: 'off' as const,
+    people: [
+      { userId: 'me', name: 'Mona', email: ME.email, role: 'owner' as const },
+      { userId: 'ed-id', name: 'Ed', email: 'ed@example.com', role: 'editor' as const },
+    ],
+    pending: [],
+  }
+  const field = () => labelled<HTMLInputElement>('Add people by email')
+  const footer = () => [...document.querySelectorAll('.share-footer button')].map((candidate) => candidate.textContent?.trim())
+
+  async function mountOwner(onClose: () => void = () => {}) {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people } })
+    await mountShare(server, await storageWith('srv-1'), onClose)
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    return server
+  }
+
+  /** The writer's own way in: the caret in the field, then the typing. */
+  function typeAddress(value: string) {
+    act(() => field().focus())
+    typeInto(field(), value)
+  }
+
+  it('opens on the first view: the field alone, the people and access, and a footer of Copy link and Done, with no Send', async () => {
+    await mountOwner()
+    expect(field().value).toBe('')
+    expect([...document.querySelectorAll('label')].some((label) => label.textContent?.trim() === 'Role')).toBe(false)
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull()
+    expect(findButton('Send')).toBeUndefined()
+    expect(document.body.textContent).toContain('People with access')
+    expect(document.body.textContent).toContain('General access')
+    expect(footer()).toEqual(['Copy link', 'Done'])
+    expect(button('Done').classList.contains('ed-control--primary')).toBe(true)
+    expect(button('Copy link').classList.contains('ed-control--primary')).toBe(false)
+  })
+
+  it('opens the invite view on the first character typed, the caret staying in the field, and hides the rest', async () => {
+    await mountOwner()
+    const before = field()
+    // Spaces alone are no one: still the first view.
+    typeAddress('   ')
+    expect(findButton('Send')).toBeUndefined()
+
+    typeAddress('sam@example.com')
+    expect(field()).toBe(before)
+    expect(document.activeElement).toBe(before)
+    const role = labelled<HTMLSelectElement>('Role')
+    expect([...role.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer'])
+    const notify = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    expect(notify.checked).toBe(true)
+    expect(notify.closest('label')!.textContent).toContain('Notify people')
+    expect(labelled('Add a note').tagName).toBe('TEXTAREA')
+    expect(footer()).toEqual(['Cancel', 'Send'])
+    expect(button('Send').classList.contains('ed-control--primary')).toBe(true)
+    expect(button('Send').disabled).toBe(false)
+    expect(button('Cancel').classList.contains('ed-control--primary')).toBe(false)
+    // The requests, the people and general access wait, and so do Copy link and Done.
+    expect(document.body.textContent).not.toContain('People with access')
+    expect(document.body.textContent).not.toContain('General access')
+    expect(findButton('Done')).toBeUndefined()
+    expect(findButton('Copy link')).toBeUndefined()
+
+    // Emptied again by hand: the first view.
+    typeAddress('')
+    expect(findButton('Send')).toBeUndefined()
+    expect(footer()).toEqual(['Copy link', 'Done'])
+  })
+
+  it('hides the note while Notify people is unticked', async () => {
+    await mountOwner()
+    typeAddress('sam@example.com')
+    const notify = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    await click(notify)
+    expect(notify.checked).toBe(false)
+    expect([...document.querySelectorAll('label')].some((label) => label.textContent?.trim() === 'Add a note')).toBe(false)
+    expect(document.querySelector('textarea')).toBeNull()
+    await click(notify)
+    expect(labelled('Add a note').tagName).toBe('TEXTAREA')
+  })
+
+  it('goes back to the first view on Cancel, the field empty and keeping the caret, having sent nothing', async () => {
+    const server = await mountOwner()
+    typeAddress('sam@example.com')
+    typeInto(labelled<HTMLTextAreaElement>('Add a note'), 'Have a look.')
+    await click(button('Cancel'))
+    expect(field().value).toBe('')
+    expect(document.activeElement).toBe(field())
+    expect(footer()).toEqual(['Copy link', 'Done'])
+    expect(document.body.textContent).toContain('People with access')
+    expect(server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST')).toBe(false)
+    // A fresh invitation starts clean: no note left over from the one given up.
+    typeAddress('rana@example.com')
+    expect(labelled<HTMLTextAreaElement>('Add a note').value).toBe('')
+  })
+
+  it('sends, then goes back to the first view, the field keeping the caret', async () => {
+    const server = await mountOwner()
+    typeAddress('sam@example.com')
+    act(() => {
+      document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await until(() => server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST'), 'the people sent')
+    await until(() => findButton('Done') !== undefined, 'the first view')
+    expect(field().value).toBe('')
+    expect(document.activeElement).toBe(field())
+    expect(findButton('Send')).toBeUndefined()
+  })
+
+  it('closes on Done', async () => {
+    const onClose = vi.fn()
+    await mountOwner(onClose)
+    await click(button('Done'))
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -402,6 +527,8 @@ describe('members in the Share dialog (S-8)', () => {
     expect(document.body.textContent).toContain('You lose access to this project, and it is removed from this computer.')
     await click(button('Cancel'))
     expect(server.calls.some((call) => call.path.endsWith('/leave'))).toBe(false)
+    // The keyboard goes back to the button that asked, not to the page.
+    expect(document.activeElement).toBe(button('Leave'))
   })
 
   it('gives someone who came in by the link alone nothing to leave', async () => {
@@ -435,12 +562,27 @@ describe('members in the Share dialog (S-8)', () => {
     expect(document.body.textContent).toContain('Everyone else loses access. The project stays on this computer as your own.')
     expect(document.body.textContent).toContain('Its named versions and its most recent versions come to this computer, and older ones are deleted.')
     expect(server.calls.some((call) => call.path.endsWith('/stop-sharing'))).toBe(false)
+    await click(button('Cancel'))
+    expect(document.activeElement).toBe(button('Stop sharing'))
+  })
+
+  it('gives the keyboard back to the role menu when a transfer is cancelled', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    act(() => select('Role for Ed').focus())
+    await choose(select('Role for Ed'), 'transfer')
+    expect(document.activeElement?.textContent).toBe('Transfer')
+    await click(button('Cancel'))
+    expect(document.activeElement).toBe(select('Role for Ed'))
+    expect(server.calls.some((call) => call.path.endsWith('/transfer'))).toBe(false)
   })
 })
 
 describe('a project\'s link without access', () => {
   function LinkHarness() {
     const account = useAccountContext()
+    latestAccount = account
     const link = useProjectLink(account, '?project=p9')
     return (
       <>
@@ -470,9 +612,12 @@ describe('a project\'s link without access', () => {
     await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
     expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('You need access')
     expect(document.body.textContent).toContain('You are signed in as mona@example.com.')
+    expect(button('Request access').classList.contains('ed-control--primary')).toBe(true)
     await click(button('Request access'))
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/p9/requests', body: { lang: 'en' } })
     expect(document.body.textContent).toContain('Request sent. You will get an email if it is approved.')
+    // Request access has left the page: the keyboard is on the window's one control left.
+    expect(document.activeElement?.textContent).toBe('Close')
   })
 
   it('says nothing to someone who has access', async () => {
@@ -486,5 +631,40 @@ describe('a project\'s link without access', () => {
   it('asks someone signed out to sign in first', async () => {
     await mountLink(sharingServer({ person: null }))
     await until(() => document.body.textContent?.includes('signing in') === true, 'the sign-in asked for')
+  })
+
+  it('offers "Switch account" beside Request access, before and after a request is sent, and pressing it closes the window, signs out and opens Sign in', async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
+    await mountLink(server)
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
+    expect(button('Switch account').classList.contains('ed-link')).toBe(true)
+
+    await click(button('Request access'))
+    expect(document.body.textContent).toContain('Request sent. You will get an email if it is approved.')
+    expect(button('Switch account')).toBeDefined()
+
+    await click(button('Switch account'))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.body.textContent).toContain('signing in')
+    await until(() => latestAccount?.status.kind === 'signed-out', 'signed out')
+  })
+
+  it('checks the held link again for a new person once they sign in after Switch account', async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
+    await mountLink(server)
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
+    expect(document.body.textContent).toContain('You are signed in as mona@example.com.')
+
+    await click(button('Switch account'))
+    await until(() => latestAccount?.status.kind === 'signed-out', 'signed out')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    // A different person signs in — still with no access on this link.
+    server.person = { id: 'sam', name: 'Sam', email: 'sam@example.com' }
+    act(() => {
+      latestAccount?.refresh()
+    })
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access, checked again for the new person')
+    expect(document.body.textContent).toContain('You are signed in as sam@example.com.')
   })
 })

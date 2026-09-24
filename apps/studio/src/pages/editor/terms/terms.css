@@ -36,10 +36,10 @@
   margin-block-end: var(--w-space-4);
 }
 
-/* Shape, size, hover, disabled and focus from `.ed-control` (editor.css) — Add here is
+/* Shape, size, hover, disabled and focus from `.ed-control` (app/controls.css) — Add here is
    the same act as an Add in a panel, so it is the same button. The quiet variant doubles
-   its class to out-rank `.ed-control`, exactly as `.dl-btn--quiet` does, because this
-   sheet is not guaranteed to load after editor.css. */
+   its class to out-rank `.ed-control` by weight, exactly as `.dl-btn--quiet` does, not
+   by which sheet happens to load last. */
 .tm-btn.tm-btn--quiet {
   border-color: transparent;
   color: var(--w-ink-faint);

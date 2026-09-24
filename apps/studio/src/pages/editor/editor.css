@@ -1197,15 +1197,12 @@ body.ed-resizing-rows {
   gap: var(--w-space-2);
   max-inline-size: 360px;
 }
-/* Type, flatness, placeholder ink and focus from `.ed-input` above. */
+/* Type, flatness, placeholder ink and focus ring from `.ed-input` (app/controls.css). */
 .ed-find-input {
   flex: 1;
   background: transparent;
   padding-block: var(--w-space-2);
   padding-inline: 0;
-}
-.ed-find-input:focus {
-  outline: none;
 }
 .ed-find-count {
   flex: none;
@@ -1435,73 +1432,11 @@ body.ed-resizing-rows {
  * stylelint rules enforce that, and they also ban the `font` shorthand, which quietly
  * resets a role's size while looking like it only sets the typeface.
  *
- * What this sheet still owns are the two INTERACTIVE shapes below, because a control
- * is a box as well as a piece of text.
+ * The INTERACTIVE shapes a role sits inside, because a control is a box as well as a
+ * piece of text, live in `app/controls.css` (the button, the inline text action, the
+ * field, the menu row), which loads with the studio rather than with this sheet's lazy
+ * chunk; the chip, which only the editor draws, is below.
  */
-
-/* ---- one control -------------------------------------------------------
- * THE button a panel card acts through — "Mark for reel", "Add take", "Add
- * material", "Add comment", "Restore", "Run". One shape, one size, in one place.
- *
- * It exists because they were seven near-identical rules in five stylesheets, each
- * written in its own phase and each picking its own size from the scale: 12px, 13px
- * and 14px controls sat in one panel, in three different shapes, and the comment
- * composer's own buttons had never been styled at all — so Tailwind's preflight
- * stripped the browser's button chrome and left them at the page's 16px with no
- * padding or border (found by the owner, 2026-08-17). Nothing could have caught that,
- * because there was nothing to be consistent WITH.
- *
- * The measurements are the Inspector's Section card, which was the one card with a
- * complete and coherent set: card title 12px uppercase · key 12px · value 14px ·
- * CONTROL 13px · note 12px. `katib/no-control-font-size` (stylelint) now keeps a new
- * control from inventing its own.
- *
- * Chips are deliberately NOT this: a thread tag, a findings filter and a lens toggle
- * are a separate, internally consistent family (12px, pill, `--w-chip-height`), which
- * is how every design system treats a chip. So are icon-only buttons.
- */
-.ed-control,
-/* One action ROW whose every child is one of these controls. It takes it by
-   position rather than by class because its buttons are written in several places
-   (a comment's Resolve/Reopen/Remove, a passage link's jumps), and a class per
-   button is one more thing to forget. The Held Beats row USED to be a second example
-   here; its Earlier/Later/Edit/Remove are icon-only now (register row 49,
-   `.ed-held-icon-action` in properties.css) — icon-only buttons are already their own
-   family (see the header above), so it left this one rather than staying in it under
-   a stale name. */
-.ed-comment-actions button {
-  font-family: inherit;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-primary);
-  background: transparent;
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  cursor: pointer;
-}
-/* The accent variant is the card's OWN action ("Add material", "Mark as setup",
-   "Name this draft", "Run") — the one thing that card is for, as against a control that
-   only changes a value. Same shape and size; the accent is the only difference. */
-.ed-control--accent {
-  color: var(--w-accent-nile);
-  font-weight: var(--w-weight-medium);
-}
-.ed-control:hover:not(:disabled),
-.ed-comment-actions button:hover:not(:disabled) {
-  border-color: var(--w-line-strong);
-  background-color: var(--w-surface-sunken);
-}
-.ed-control:disabled,
-.ed-comment-actions button:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.ed-control:focus-visible,
-.ed-comment-actions button:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 
 /* ---- the project bar's one action: the way in to the export step (F6, C-044) --
  * It sits at the TRAILING end of `.ed-topbar`, opposite the way back, with the project's
@@ -1510,16 +1445,17 @@ body.ed-resizing-rows {
  * be the closest published match to this bar
  * (`docs/studio/research/export-destinations-and-primary-actions.md`).
  *
- * It takes its whole shape from `.ed-control` above, so only three things belong here:
+ * It takes its whole shape from `.ed-control` (app/controls.css), so only three things belong here:
  * where it sits, how it says "you are looking at it", and the greyed face. Deliberately
  * NOT `.ed-control--accent` — the accent means a surface's own commit, and this is
  * navigation to the surface that has one ("Make the folder", which stays there).
  *
- * DECLARED AFTER `.ed-control`, AND THAT IS LOAD-BEARING. `.ed-handoff[aria-disabled]:hover`
+ * LOADED AFTER `.ed-control`, AND THAT IS LOAD-BEARING. `.ed-handoff[aria-disabled]:hover`
  * and `.ed-control:hover:not(:disabled)` are an exact specificity tie at (0,3,0), so
- * whichever is written last wins — the same source-order trap this stylesheet has now
- * recorded three times. Written above the control rule, a greyed Hand off would light up
- * under the pointer exactly like a live one.
+ * whichever comes last wins — the same source-order trap this stylesheet has now
+ * recorded three times. `app/controls.css` loads with the studio, before this sheet, so
+ * this rule always comes after it; otherwise a greyed Hand off would light up under the
+ * pointer exactly like a live one.
  */
 .ed-handoff {
   flex: none;
@@ -1543,39 +1479,6 @@ body.ed-resizing-rows {
 .ed-handoff[aria-disabled='true']:hover {
   border-color: var(--w-line-control);
   background-color: transparent;
-}
-
-/* ---- one inline text action --------------------------------------------
- * The other kind of button a card holds: a word inside a row rather than a control
- * beside it ("Remove", "Payoff here"). It is underlined, because a plain coloured word
- * that does something has to say so — and it is deliberately NOT the pill, so a row's
- * own actions never compete with the card's.
- *
- * One rule for the same reason as `.ed-control`: these were two — 12px ink-faint in
- * Takes, 12px ink-secondary in Promises — for the identical job.
- */
-.ed-link {
-  font-family: inherit;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-secondary);
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.ed-link:hover:not(:disabled) {
-  color: var(--w-ink-primary);
-}
-.ed-link:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-  text-decoration: none;
-}
-.ed-link:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- "How this works" ---------------------------------------------------
@@ -1690,77 +1593,6 @@ button.ed-chip--outline:hover:not(:disabled) {
   color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
   border-color: var(--w-accent-nile);
-}
-
-/* ---- one text field -----------------------------------------------------
- * Every place the writer types outside the manuscript: a packaging field, a brief
- * field, a search box, an in-place rename, a material's notes. One size and one ink,
- * so a sentence typed into the studio reads the same wherever it was typed — they had
- * spread to 14px, 16px and unset across nine sheets, and an unset one inherited the
- * page's 16px, which is how the comment composer ended up bigger than the panel it
- * sits in.
- *
- * FLAT is the house rule (R-D4) and it is VS Code's input widget too: the field is a
- * well with no resting edge at all, and the only outline it ever draws is the focus
- * ring. So this rule sets the type and the flatness; the two fills below are the
- * only variation, and they are about WHERE the field sits, not what it is.
- */
-.ed-input {
-  min-inline-size: 0;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: var(--w-text-body-sm);
-  line-height: var(--w-leading-body-sm);
-  color: var(--w-ink-primary);
-  border: none;
-}
-.ed-input::placeholder {
-  color: var(--w-ink-faint);
-}
-.ed-input:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-/* A field that stands on its own on a page, with nothing but the page behind it: the
-   tinted well is what says "type here" once the border is gone. A field inside a card
-   or a row keeps the bare form — the card is already the box. */
-.ed-input--well {
-  inline-size: 100%;
-  background-color: var(--w-surface-sunken);
-  border-radius: var(--w-radius-control);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-3);
-}
-
-/* ---- one menu row -------------------------------------------------------
- * The menu bar, its drop-downs, its flyouts, the lens picker and the Library's
- * "Move to ▸" list are all the same row and had three sizes between them. Word,
- * Google Docs, VS Code and Final Cut all drive a menu bar and every menu it opens
- * from one metric: a submenu that reads smaller than the menu that opened it looks
- * like a different application leaking through.
- *
- * Type and state only — each menu keeps its own padding and its own placement.
- */
-.ed-menuitem {
-  font-family: inherit;
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-}
-/* A greyed menu row, in BOTH of its spellings. The menu bar states it as
-   `aria-disabled` rather than the `disabled` attribute, because a natively disabled
-   button takes no pointer events and so can never show the reason it is greyed
-   (F4, C-041); the context menu still uses the attribute. One rule covers both, so
-   the two can never grey differently. */
-.ed-menuitem:disabled,
-.ed-menuitem[aria-disabled='true'] {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-/* The menu bar's own names are quiet until you are on them — they label the bar, they
-   are not the choices. */
-.ed-menuitem--top {
-  color: var(--w-ink-secondary);
 }
 
 /* ---- threads (selected-section lane tags) ------------------------------ */
@@ -2248,8 +2080,6 @@ button.ed-chip--outline:hover:not(:disabled) {
 .ed-find-text-btn:active:not(:disabled),
 .ed-section-tool:active,
 .ed-add-section:active,
-.ed-control:active:not(:disabled):not([aria-disabled='true']),
-.ed-comment-actions button:active:not(:disabled),
 .ed-held-icon-action:active:not(:disabled),
 button.ed-chip:active:not(:disabled),
 label.ed-chip:active,

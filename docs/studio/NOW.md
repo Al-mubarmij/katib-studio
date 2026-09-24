@@ -68,7 +68,7 @@ editor, commenter and viewer, saving as it changes, a version history, offline o
 server can read a shared project, as Google Docs' can. The technology is Cloudflare (Workers, a
 Durable Object per project, D1, R2), Better Auth, `prosemirror-collab` with the server as the
 authority, and records by id for the rest (ADR 0236 §4). What happened before it: the co-writing
-link of ADR 0235 landed on 2026-09-18 and is still live; the owner rejected its guest screens, then
+link of ADR 0235 landed on 2026-09-18 and S-10 removed it; the owner rejected its guest screens, then
 its sharing of one document, then its host in the writer's tab; T1-6's grounding and T1-8's
 storage door carry into ADR 0236, and the stopped engine's work is on the branch
 `salvage/t1-9-engine-2026-09-23`. S-1, the grounding, landed and settled the technology, moves as intents and offline work kept as a

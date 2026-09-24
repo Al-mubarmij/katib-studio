@@ -24,7 +24,7 @@
   justify-content: flex-end;
   gap: var(--w-space-2);
 }
-/* Shape, size, hover and focus from `.ed-control` (see editor.css) — this button's
+/* Shape, size, hover and focus from `.ed-control` (see app/controls.css) — this button's
    measurements are the ones the shared control was drawn from. */
 .ed-reel-toggle {
   flex: none;
@@ -165,7 +165,7 @@
 }
 /* The jump back into the page — quiet until the clip is hovered or focused, so the
    read stays a read. */
-/* Shape and size from `.ed-control` (editor.css); what is its own is that it is not
+/* Shape and size from `.ed-control` (app/controls.css); what is its own is that it is not
    there until the clip is hovered or focused, so the read stays a read. */
 .ed-reels-open {
   flex: none;
@@ -211,7 +211,7 @@
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
- * `.ed-reels-open` is an `.ed-control`, pressed in editor.css. */
+ * `.ed-reels-open` is an `.ed-control`, pressed in app/controls.css. */
 .ed-clips-row:active {
   background-color: var(--w-press-surface);
 }
