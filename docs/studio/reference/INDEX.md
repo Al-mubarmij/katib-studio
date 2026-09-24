@@ -47,6 +47,8 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [patterns-brief-c-2-2026-09-24.md](patterns-brief-c-2-2026-09-24.md) | C-2 0237 | 2026-09-24 |
 | [patterns-brief-c-2b-2026-09-24.md](patterns-brief-c-2b-2026-09-24.md) | C-2 0237 | 2026-09-24 |
 | [patterns-brief-c-2-site-2026-09-24.md](patterns-brief-c-2-site-2026-09-24.md) | C-2 0237 | 2026-09-24 |
+| [patterns-brief-s-12-2026-09-24.md](patterns-brief-s-12-2026-09-24.md) | S-12 0236 0237 | 2026-09-24 |
+| [patterns-brief-s-13-to-s-17-2026-09-24.md](patterns-brief-s-13-to-s-17-2026-09-24.md) | S-13 S-14 S-15 S-16 S-17 0236 0237 | 2026-09-24 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
@@ -82,7 +84,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
-## Pattern (9)
+## Pattern (25)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -97,6 +99,22 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [account-settings.md](patterns/account-settings.md) | C-1 0237 | 2026-09-24 |
 | [notification-settings.md](patterns/notification-settings.md) | C-1 0237 | 2026-09-24 |
 | [a-problem-with-the-service.md](patterns/a-problem-with-the-service.md) | C-2 0237 | 2026-09-24 |
+| [a-shared-item-in-the-file-list.md](patterns/a-shared-item-in-the-file-list.md) | S-12 0236 | 2026-09-25 |
+| [deleting-a-shared-item.md](patterns/deleting-a-shared-item.md) | S-12 0236 | 2026-09-25 |
+| [leaving-a-shared-item.md](patterns/leaving-a-shared-item.md) | S-12 0236 | 2026-09-25 |
+| [access-ended.md](patterns/access-ended.md) | S-12 0236 | 2026-09-25 |
+| [working-offline-on-a-shared-item.md](patterns/working-offline-on-a-shared-item.md) | S-12 0236 | 2026-09-25 |
+| [restoring-a-deleted-page-inside-a-shared-item.md](patterns/restoring-a-deleted-page-inside-a-shared-item.md) | S-12 0236 | 2026-09-25 |
+| [deleting-an-account-that-owns-shared-items.md](patterns/deleting-an-account-that-owns-shared-items.md) | S-12 0236 | 2026-09-25 |
+| [a-link-visitor-without-an-account.md](patterns/a-link-visitor-without-an-account.md) | S-13 S-16 0237 | 2026-09-25 |
+| [a-waiting-access-request.md](patterns/a-waiting-access-request.md) | S-13 S-16 0237 | 2026-09-25 |
+| [faces-of-who-is-here.md](patterns/faces-of-who-is-here.md) | S-13 S-16 0237 | 2026-09-25 |
+| [following-a-collaborator.md](patterns/following-a-collaborator.md) | S-13 S-16 0237 | 2026-09-25 |
+| [transferring-ownership.md](patterns/transferring-ownership.md) | S-13 S-16 0237 | 2026-09-25 |
+| [suggesting-edits.md](patterns/suggesting-edits.md) | S-17 0237 | 2026-09-25 |
+| [version-history-in-a-document.md](patterns/version-history-in-a-document.md) | S-14 0237 | 2026-09-25 |
+| [comment-notification-emails.md](patterns/comment-notification-emails.md) | S-15 0237 | 2026-09-25 |
+| [mentioning-someone-without-access.md](patterns/mentioning-someone-without-access.md) | S-15 0237 | 2026-09-25 |
 
 ## Walkthrough (43)
 
