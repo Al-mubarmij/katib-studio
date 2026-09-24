@@ -54,3 +54,4 @@ number	slug	branch	claimed	status
 0235	hand-off-by-link	handoff-by-link	2026-09-17	released
 0235	the-live-session	live-session	2026-09-17	claimed
 0236	shared-projects-on-the-server	unit/t1-shared-project	2026-09-23	claimed
+0237	surfaces-copy-a-first-hand-capture	unit/first-hand-captures	2026-09-24	claimed
