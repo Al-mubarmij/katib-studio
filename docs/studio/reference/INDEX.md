@@ -217,7 +217,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-copy-audit-2026-08-30.md](website-copy-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 
-## Research pass (33)
+## Research pass (35)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -256,6 +256,8 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [studio-borrowing-research-2026-08-14-10.md](studio-borrowing-research-2026-08-14-10.md) | atlas docs/README | 2026-08-14 |
 | [studio-borrowing-research-2026-08-14-11.md](studio-borrowing-research-2026-08-14-11.md) | atlas docs/README | 2026-08-14 |
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
+| [research-2026-09-25-unmapped-untapped-brief.md](research-2026-09-25-unmapped-untapped-brief.md) | T1 0236 0238 | 2026-09-25 |
+| [research-2026-09-25-unmapped-untapped.md](research-2026-09-25-unmapped-untapped.md) | T1 0236 0238 | 2026-09-25 |
 
 ## Plan as evidence (28)
 
