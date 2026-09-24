@@ -1,13 +1,15 @@
 /**
  * A shared project's save status and the notice once offline work has synced (S-12,
  * `working-offline-on-a-shared-item.md` rows 1, 2, 16 to 19 and 37 to 41, with its Differences:
- * the studio names no store). The two-studio proofs are in `app/sharedProjectOffline.test.tsx`.
+ * the studio names no store): the footer here, the notice from `features/sharing/offlineNotice.ts`.
+ * The two-studio proofs are in `app/sharedProjectOffline.test.tsx`.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetTooltipWarmth } from '@/shared/Tooltip'
-import { offlineChangesSynced, SaveStatus, type SaveStatusProps } from './SaveStatus'
+import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
+import { SaveStatus, type SaveStatusProps } from './SaveStatus'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined

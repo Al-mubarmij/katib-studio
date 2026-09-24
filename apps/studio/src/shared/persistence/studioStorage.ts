@@ -434,6 +434,16 @@ export interface StudioStorage {
      *  library's search finds the writing of a shared project, which then opens through the server
      *  (S-6b's search, S-12's one project). */
     copiedDocuments: (userId: string) => Promise<{ sharedId: string; document: StudioDocument }[]>
+    /**
+     * The documents deleted from inside a shared project (S-12,
+     * `restoring-a-deleted-page-inside-a-shared-item.md`): out of the project for everyone, and
+     * kept on the server with their records, for any editor to restore; never in the deleter's
+     * own Trash. `null` for a project that is not shared.
+     */
+    deletedDocuments: (projectId: string) => { id: string; title: string }[] | null
+    /** Puts a document deleted from inside a shared project back in it, for everyone; `false`
+     *  when it is not one, or the person's role may not. */
+    restoreDocument: (documentId: string) => boolean
   }
 }
 
@@ -459,6 +469,8 @@ export function noSharedProjects(): StudioStorage['live'] {
     forget: () => Promise.resolve(),
     adopt: () => Promise.resolve(false),
     copiedDocuments: () => Promise.resolve([]),
+    deletedDocuments: () => null,
+    restoreDocument: () => false,
   }
 }
 

@@ -296,19 +296,21 @@ describe.skipIf(!hasSqlite)('saving, for a shared project', () => {
     expect(ana.latest!.savedTick).toBe(0)
     await until(() => footer(ana) === 'Saved', 'saved')
 
-    // The Trash sees a shared document as it sees any: moved there, it leaves the project on
-    // the server; put back, it returns.
+    // A shared document deleted leaves the project on the server and stays there, among the
+    // project's deleted documents, never in the deleter's own Trash (S-12); put back, it returns.
     const onServer = () => projectDocumentIds(collectionsView(server.store.liveRecords()))
     await act(async () => {
       await ana.latest!.deleteDocument('d2')
     })
     await until(() => onServer().join() === 'd1', 'd2 out of the project')
     await until(() => !ana.latest!.documents.some((summary) => summary.id === 'd2'), "d2 out of Ana's library")
-    expect(ana.latest!.trashedDocuments.map((summary) => summary.id)).toContain('d2')
+    expect(ana.latest!.trashedDocuments.map((summary) => summary.id)).not.toContain('d2')
+    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([{ id: 'd2', title: 'Notes' }])
     await act(async () => {
-      await ana.latest!.restoreDocument('d2')
+      await ana.latest!.restoreDeletedDocument('d2')
     })
     await until(() => onServer().join() === 'd1,d2', 'd2 back in the project')
+    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([])
 
     // A document of the writer's own, in the same studio: no saving state, and dirty once
     // it changes, waiting for Save (ADR 0011).

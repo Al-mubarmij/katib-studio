@@ -36,10 +36,10 @@
  */
 
 import { betterAuth } from 'better-auth'
-import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { createAuthMiddleware } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins/email-otp'
 import type { EmailSender } from './email'
-import { ownsSharedProjectsMessage, releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
+import { releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
 import { buildSignInCodeEmail, parseEmailLang, SIGN_IN_CODE_MINUTES } from './signInCodeEmail'
 import type { SignInSwitch } from './signInSwitch'
 
@@ -141,14 +141,10 @@ export function buildAuth(deps: AuthDeps) {
         deps.signInSwitch.allows(typeof user.email === 'string' ? user.email : '') ? undefined : { error: 'sign_in_not_open' },
       deleteUser: {
         enabled: true,
+        // Every project the person owns goes with the account (S-12), once the studio's
+        // confirmation has named the ones others are in.
         async beforeDelete(user) {
-          const outcome = await releaseProjectsBeforeAccountDeletion(deps.projects, user.id, deps.purgeProject)
-          if (!outcome.ok) {
-            throw APIError.fromStatus('BAD_REQUEST', {
-              code: 'OWNS_SHARED_PROJECT',
-              message: ownsSharedProjectsMessage(outcome.projects),
-            })
-          }
+          await releaseProjectsBeforeAccountDeletion(deps.projects, user.id, deps.purgeProject)
         },
       },
     },

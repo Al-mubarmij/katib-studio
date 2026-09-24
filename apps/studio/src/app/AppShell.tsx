@@ -38,6 +38,7 @@ import { PeopleHere } from '@/features/sharing/react/PeopleHere'
 import { RolePill } from '@/features/sharing/react/RolePill'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 /**
@@ -91,6 +92,9 @@ const AccountWindow = lazy(() =>
  * address held a project's link (`useProjectLink`), so both live here with Sign in.
  */
 const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
+const DeletedDocumentsWindow = lazy(() =>
+  import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.DeletedDocumentsWindow })),
+)
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
 )
@@ -325,6 +329,9 @@ function AppShellInner() {
   // The About window (ADR 0152 part d) — the third studio window, owned here for the
   // same reason as the other two: Help ▸ About must work from the library as well.
   const [aboutOpen, setAboutOpen] = useState(false)
+  // File ▸ Show deleted documents (S-12): open while the project is.
+  const [deletedOpen, setDeletedOpen] = useState(false)
+  const [deletedEverOpened, setDeletedEverOpened] = useState(false)
   // Lazy-mount latch (ADR 0130): the Help window's chunk loads on the FIRST open and
   // the window then STAYS mounted, so closing keeps the exact open→false transition
   // it has always had — focus return and close semantics (ADR 0124) never see the
@@ -446,6 +453,14 @@ function AppShellInner() {
   useEffect(() => {
     if (noAccessOpen) setNoAccessEverOpened(true)
   }, [noAccessOpen])
+  const deletedProject = studio.view === 'editor' ? studio.activeProject : null
+  const deletedShown = deletedOpen && deletedProject !== null
+  useEffect(() => {
+    if (deletedOpen) setDeletedEverOpened(true)
+  }, [deletedOpen])
+  useEffect(() => {
+    if (deletedOpen && deletedProject === null) setDeletedOpen(false)
+  }, [deletedOpen, deletedProject])
   const windowOpenRef = useRef(false)
   useEffect(() => {
     windowOpenRef.current =
@@ -455,8 +470,9 @@ function AppShellInner() {
       account.signInOpen ||
       account.accountOpen ||
       shareOpen ||
-      noAccessOpen
-  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen])
+      noAccessOpen ||
+      deletedShown
+  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen, deletedShown])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -520,6 +536,7 @@ function AppShellInner() {
       backupNow: () => void studio.backupNow(),
       importProject: () => void studio.importProject(),
       openBackCatalogueImport: studio.openBackCatalogueImport,
+      showDeletedDocuments: () => setDeletedOpen(true),
       // One document, one file — or, for the two destinations that are not files this
       // studio writes, one print dialog and one lazily-loaded encoder (ADR 0143). All
       // three routes live in the provider, beside the notice slot that has to report
@@ -724,7 +741,8 @@ function AppShellInner() {
     account.signInOpen ||
     account.accountOpen ||
     shareOpen ||
-    noAccessOpen
+    noAccessOpen ||
+    deletedShown
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -839,6 +857,18 @@ function AppShellInner() {
         {noAccessEverOpened && (
           <Suspense fallback={null}>
             <NoAccessWindow open={noAccessOpen} onClose={closeNoAccessWindow} projectId={noAccessProjectId} />
+          </Suspense>
+        )}
+        {/* A project's deleted documents (S-12) — the same latch. */}
+        {deletedEverOpened && (
+          <Suspense fallback={null}>
+            <DeletedDocumentsWindow
+              open={deletedShown}
+              onClose={() => setDeletedOpen(false)}
+              documents={deletedProject ? studio.deletedDocumentsOf(deletedProject.id) : []}
+              limit={roleLimit(studio.liveRole, 'edit')}
+              onRestore={studio.restoreDeletedDocument}
+            />
           </Suspense>
         )}
       </div>

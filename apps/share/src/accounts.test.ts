@@ -466,7 +466,7 @@ describe.skipIf(!DatabaseSync)('changing the email address (ADR 0237 C-2)', () =
 })
 
 describe.skipIf(!DatabaseSync)('deleting an account', () => {
-  it('is refused, with a plain reason, while the person owns a project others are in', async () => {
+  it('deletes a project the person owns that others are in, for everyone in it, and the account (S-12)', async () => {
     const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com` })
     const owner = await signIn(LISTED)
     const friend = await signIn('friend@example.com', '203.0.113.51')
@@ -474,13 +474,13 @@ describe.skipIf(!DatabaseSync)('deleting an account', () => {
     insertMember(sqlite, 'shared', friend.userId, 'editor')
 
     const result = await call('/api/auth/delete-user', { body: {}, cookie: owner.cookie })
-    expect(result.status).toBe(400)
-    expect(result.json.code).toBe('OWNS_SHARED_PROJECT')
-    // S-8: the refusal names the project and says what to do first.
-    expect(result.json.message).toBe('You own “Project shared”, which other people are in. Transfer ownership or delete it, then delete your account.')
-    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ?`, owner.userId)).toBe(1)
-    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'shared'`)).toBe(2)
-    expect((await call('/api/auth/get-session', { cookie: owner.cookie })).json.user.id).toBe(owner.userId)
+    expect(result.status).toBe(200)
+    expect(result.json).toEqual({ success: true, message: 'User deleted' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ?`, owner.userId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = 'shared'`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'shared'`)).toBe(0)
+    // The friend's own account stays.
+    expect((await call('/api/auth/get-session', { cookie: friend.cookie })).json.user.id).toBe(friend.userId)
   })
 
   it('otherwise removes the person\'s memberships, the projects they own alone, their sessions and the account', async () => {

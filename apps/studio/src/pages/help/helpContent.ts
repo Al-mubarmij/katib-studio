@@ -1124,7 +1124,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'Nothing is destroyed by removing it',
-          note: 'A removed section goes to the Cuts tray. A deleted document goes to the Trash, and so does a deleted project — with the work inside it — reached from the Trash card on your projects screen. Either can be restored from there; permanent erase is a separate, explicit act inside Trash, and erasing a project erases the documents that went there with it. Nothing in Trash expires.',
+          note: 'A removed section goes to the Cuts tray. A deleted document goes to the Trash (in a shared project, it stays with the project: see Sharing a project), and so does a deleted project — with the work inside it — reached from the Trash card on your projects screen. Either can be restored from there; permanent erase is a separate, explicit act inside Trash, and erasing a project erases the documents that went there with it. Nothing in Trash expires.',
         },
         {
           term: 'A copy of the whole project',
@@ -1562,6 +1562,14 @@ const SHARING: HelpPage = {
         {
           term: 'Leave',
           note: 'Anyone but the owner can leave, from the Share window or from the project’s menu in your projects. You lose access.',
+        },
+        {
+          term: 'Deleted documents',
+          note: 'A document deleted in a shared project leaves it for everyone and is kept with the project, not in your own Trash. File > Show deleted documents lists them, and anyone who can edit can restore one.',
+        },
+        {
+          term: 'Deleting your account',
+          note: 'Deleting your account deletes every project you own, for everyone in it. The confirmation names the ones other people are in before you delete.',
         },
         {
           term: 'Transfer ownership',

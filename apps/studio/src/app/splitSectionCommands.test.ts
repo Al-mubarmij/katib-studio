@@ -106,6 +106,7 @@ function rowsFor(editor: EditorCommandBridge | null) {
     backupNow: () => {},
     importProject: () => {},
     openBackCatalogueImport: () => {},
+    showDeletedDocuments: () => {},
     exportFile: () => {},
     addSection: () => {},
     removeSection: () => {},

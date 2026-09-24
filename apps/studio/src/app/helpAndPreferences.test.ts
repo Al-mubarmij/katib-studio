@@ -59,6 +59,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     backupNow: noop,
     importProject: noop,
     openBackCatalogueImport: noop,
+    showDeletedDocuments: noop,
     exportFile: noop,
     addSection: noop,
     removeSection: noop,

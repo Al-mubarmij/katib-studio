@@ -267,6 +267,8 @@ describe('what the views stopped printing is still said here', () => {
       'Offline',
       'Version history',
       'Leave',
+      'Deleted documents',
+      'Deleting your account',
       'Transfer ownership',
       'Stop sharing',
     ])

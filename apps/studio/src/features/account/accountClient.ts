@@ -46,10 +46,9 @@ export type Refusal = 'invalid-email' | 'same-email' | 'wrong-code' | 'expired-c
 export type ActionOutcome = { ok: true } | { ok: false; refusal: Refusal }
 export type SignInOutcome = { ok: true; person: AccountPerson } | { ok: false; refusal: Refusal }
 export type GoogleOutcome = { ok: true; url: string } | { ok: false }
-/** `ownsSharedProject` is the server's own sentence when it refuses because the person owns
- *  a shared project others are in (`apps/share/src/auth.ts`), shown as the server says it
- *  until ADR 0236's S-12; `null` for any other failure. */
-export type DeleteOutcome = { ok: true } | { ok: false; ownsSharedProject: string | null }
+/** The server no longer refuses (S-12): every project the person owns goes with the account,
+ *  once the studio's confirmation has named the ones others are in. */
+export type DeleteOutcome = { ok: boolean }
 
 /** Better Auth's codes (`@better-auth/core`'s `BASE_ERROR_CODES`, the email OTP plugin's
  *  `EMAIL_OTP_ERROR_CODES`, installed source). */
@@ -246,21 +245,15 @@ export async function changeEmail(newEmail: string, otp: string): Promise<Action
   }
 }
 
-/** The code the server's refusal carries when the person owns a shared project others are in. */
-const OWNS_SHARED_PROJECT = 'OWNS_SHARED_PROJECT'
-
 /** `POST /api/auth/delete-user` — no body the studio needs to send; the person is the one
  *  the session cookie names. The phrase typed to confirm never leaves the browser — it
  *  only unlocks this button (`AccountWindow.tsx`). */
 export async function deleteAccount(): Promise<DeleteOutcome> {
   try {
     const response = await post('/api/auth/delete-user', {})
-    const body = await readJson(response)
-    if (response.ok) return { ok: true }
-    const answer = answerOf(body)
-    return { ok: false, ownsSharedProject: answer.code === OWNS_SHARED_PROJECT ? (answer.message ?? null) : null }
+    return { ok: response.ok }
   } catch {
-    return { ok: false, ownsSharedProject: null }
+    return { ok: false }
   }
 }
 

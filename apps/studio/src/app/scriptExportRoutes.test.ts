@@ -100,6 +100,7 @@ describe('the File menu really runs them', () => {
       backupNow: () => {},
       importProject: () => {},
       openBackCatalogueImport: () => {},
+      showDeletedDocuments: () => {},
       exportFile: () => {},
       addSection: () => {},
       removeSection: () => {},

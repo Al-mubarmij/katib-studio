@@ -188,26 +188,12 @@ describe('requestEmailChange and changeEmail (ADR 0237 C-2)', () => {
 })
 
 describe('deleteAccount', () => {
-  it('posts an empty body and reports the server\'s own reason when it refuses', async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(
-        { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.' },
-        400,
-      ),
-    )
-    const outcome = await deleteAccount()
-    expect(outcome).toEqual({
-      ok: false,
-      ownsSharedProject: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
-    })
-    expect(bodyOf(lastCall().init)).toEqual({})
-  })
-
-  it('carries no sentence for any other failure', async () => {
+  it('posts an empty body, and reads any failure as one, with no sentence of the server\'s (S-12)', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ code: 'SOMETHING_ELSE', message: 'Something else' }, 500))
-    expect(await deleteAccount()).toEqual({ ok: false, ownsSharedProject: null })
+    expect(await deleteAccount()).toEqual({ ok: false })
+    expect(bodyOf(lastCall().init)).toEqual({})
     fetchMock.mockRejectedValue(new Error('offline'))
-    expect(await deleteAccount()).toEqual({ ok: false, ownsSharedProject: null })
+    expect(await deleteAccount()).toEqual({ ok: false })
   })
 
   it('succeeds on the server\'s own success answer', async () => {

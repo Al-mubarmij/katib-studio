@@ -44,8 +44,12 @@
  * address and the tokens Google issues (Better Auth 1.7.5's Google provider maps `picture`
  * to `image`; `oauth2/link-account.mjs` stores `accessToken`, `refreshToken` and `idToken`);
  * while Google sign-in runs, Better Auth sets a signed `state` cookie with a `maxAge` of 300
- * seconds (`state.mjs`); deleting an account deletes the shared projects its person owns
- * alone (`releaseProjectsBeforeAccountDeletion`, `apps/share/src/projectsStore.ts`).
+ * seconds (`state.mjs`); deleting an account deletes every shared project its person owns
+ * (`releaseProjectsBeforeAccountDeletion`, `apps/share/src/projectsStore.ts`, since S-12).
+ *
+ * 2026-09-25 (S-12): the owner's delete now moves a shared project to their Trash, still
+ * shared, until Delete forever; a document deleted inside one stays on the server; deleting
+ * an account deletes the projects it owns instead of asking for a transfer first.
  *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
@@ -65,7 +69,8 @@
  * Evidence: "as the servers of Google Docs, Figma and Notion can: encrypted on the way and on disk, not sealed against the studio" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "D1 holds accounts, members, roles, invitations and the list of projects; R2 holds history snapshots." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the history kept as long as the project exists" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "brings every document and record home to the owner's Trash with its named versions and its most recent versions up to the store's cap" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "the owner's Move to trash keeps the project shared and open to everyone else until Delete forever, from the Trash, ends it for everyone" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "a document deleted inside a shared project stays on the server" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "removing someone only ends their access; sharing ends the Google Docs way, by Remove access on each person and General access set to Restricted; any member but the owner can leave." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "any other waits and becomes a member at its first sign-in" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "Email carries the invitation, and a notice when someone comments, replies or mentions a person in the project, grouped as Figma groups its comment emails; no email tells someone they were removed." — decisions/0236-shared-projects-on-the-server.md
@@ -73,8 +78,7 @@
  * Evidence: "a seven-day session cookie for `katibstudio.com`, shared by the app and the server" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "rolling refresh — once a day passes since the session's last update, `expiresIn` is reset from now" — reference/shared-projects-grounding-2026-09-23.md
  * Evidence: "the Account window, opened by Manage account, holds Profile, Email address, Notifications, Export account data and Delete account, confirmed by typing" — decisions/0237-surfaces-copy-an-established-pattern.md
- * Evidence: "deleting an account removes memberships and is refused while the person owns a project others are in" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "deleting an account names the shared projects to transfer or delete first" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "deleting an account deletes every project the person owns, for everyone in it, once the confirmation has named the ones others are in" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "Cloudflare's own Email Service, which now sends to any address" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a privacy policy that names who holds the data" — decisions/0234-working-together-a-staged-path.md
  * Evidence: "the Main Agreement includes the Self-Serve Subscription
@@ -86,7 +90,7 @@ import '../../styles/document.css'
 const title = 'Privacy'
 const description =
   'What Katib Studio does with your data: your work stays on your device unless you choose to share it, you need an account only to share, and this site sets no cookies.'
-const updated = '24 September 2026'
+const updated = '25 September 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -134,9 +138,11 @@ const updated = '24 September 2026'
           of Google Docs, Figma and Notion can. It is encrypted on its way and where it is stored.
         </p>
         <p>
-          A shared project and its history stay on the server until its owner deletes it. Deleting it
-          moves every document and its recent versions to the Trash on the owner's device, and only
-          then deletes the server's copy. The owner can remove a person's access, or
+          A shared project and its history stay on the server until its owner deletes it forever. When
+          the owner moves it to the Trash, it stays shared, and the people in it keep their access
+          until the owner restores it or deletes it forever from the Trash, which deletes the server's
+          copy for everyone. A document deleted inside a shared project stays on the server, where
+          anyone who can edit the project can restore it. The owner can remove a person's access, or
           turn off the shared link, without deleting the project. Your own projects stay on your device
           and are never sent to the server.
         </p>
@@ -157,9 +163,9 @@ const updated = '24 September 2026'
           In the studio, Manage account (from the menu under your initial, at the top right) opens the
           Account window, which has Export account data, which saves your account, your shared
           projects and roles, and the invitations and requests you made, as a file. It also has Delete
-          account. Deleting your account removes you from every shared project and deletes any shared
-          project that only you are in. If you own a project other people are in, the studio names it
-          and asks you to transfer it or delete it first. You can also write to
+          account. Deleting your account removes you from every shared project and deletes every shared
+          project you own, for everyone in it. Before it does, the studio names each one that other
+          people are in. You can also write to
           <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
         </p>
         <p>

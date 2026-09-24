@@ -27,7 +27,7 @@ import {
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
 import { AccountProvider } from '@/features/account/react/AccountContext'
-import { StudioProvider } from '@/features/session/StudioProvider'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { listTrash } from '@/shared/persistence/trashStore'
 import { listProjectTrash } from '@/shared/persistence/projectTrashStore'
@@ -367,5 +367,53 @@ describe('deleting a project that holds work', () => {
     await click(undo!)
     expect(projects.saved.map((project) => project.id)).toEqual(['rome'])
     expect(documents.docs.has('rome-script')).toBe(true)
+  })
+})
+
+/**
+ * File ▸ Show deleted documents in the writer's own project (S-12,
+ * `restoring-a-deleted-page-inside-a-shared-item.md`): the project's documents in the Trash, each
+ * restorable from there; a shared project's are kept on the server
+ * (`app/sharedProjectDeletedDocuments.test.tsx`).
+ */
+describe("a project's deleted documents, in the writer's own project (S-12)", () => {
+  it('lists the documents of this project in the Trash, and Restore puts one back', async () => {
+    const { projects, documents } = seed()
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'rome-notes', title: 'Milestones', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'other-notes', title: 'Elsewhere', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'other',
+    })
+    let latest: StudioValue | null = null
+    function Probe() {
+      latest = useStudio()
+      return null
+    }
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(() => {
+      root?.render(
+        <StudioProvider storage={createBrowserStorage({ documents, projects })}>
+          <Probe />
+        </StudioProvider>,
+      )
+      return Promise.resolve()
+    })
+    const studio = () => latest!
+    await act(async () => {
+      await studio().deleteDocument('rome-notes')
+      await studio().deleteDocument('other-notes')
+    })
+    expect(studio().deletedDocumentsOf('rome')).toEqual([{ id: 'rome-notes', title: 'Milestones' }])
+    await act(async () => {
+      await studio().restoreDeletedDocument('rome-notes')
+    })
+    expect(documents.docs.has('rome-notes')).toBe(true)
+    expect(studio().deletedDocumentsOf('rome')).toEqual([])
+    expect(studio().deletedDocumentsOf('other')).toEqual([{ id: 'other-notes', title: 'Elsewhere' }])
   })
 })

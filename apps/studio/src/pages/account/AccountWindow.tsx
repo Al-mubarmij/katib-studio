@@ -20,14 +20,20 @@
  *   · Export account data: "Start export" downloads the file at once, through the studio's
  *     one download helper (`shared/download.ts`).
  *   · Delete account: "Delete account" opens the confirmation in place; the phrase typed
- *     unlocks the last "Delete account". "This will permanently delete:" leads the list of the
- *     shared projects the person owns, only when the server names any. The server's refusal
- *     while the person owns a project others are in is shown as the server says it, until ADR
- *     0236's S-12.
+ *     unlocks the last button. "This will permanently delete:" leads the list of the shared
+ *     projects the person owns, only when there are any. When some of them have other people in
+ *     them, the confirmation is Notion's instead (S-12,
+ *     `deleting-an-account-that-owns-shared-items.md`, with its Differences): "Delete your
+ *     entire account permanently?", its sentence, the name of each such project, the typed
+ *     phrase, "Permanently delete account and [number] projects" and Cancel. Every project the
+ *     person owns goes with the account, for everyone in it (the server, `apps/share`'s
+ *     `releaseProjectsBeforeAccountDeletion`), so the button stays locked until the person's
+ *     list has been read, and says the service's problem when it could not be. This device's
+ *     copies of the person's shared projects go with the account.
  *
  * A failure that is the service's, not the person's (a name, a new address, a notification
- * choice or an export the server could not take, and the account itself when its own deletion
- * fails for any reason other than the shared-project refusal above) shows
+ * choice or an export the server could not take, the list of the person's projects, and the
+ * account itself when its deletion fails) shows
  * `a-problem-with-the-service.md`'s two elements where the failed action is, `aria-describedby`
  * linking it to the control the way every other error here is. The person's own mistakes keep
  * their own records' words (an empty field, an address already in use).
@@ -44,8 +50,10 @@
  * copied from
  * `docs/studio/reference/patterns/account-settings.md`,
  * `docs/studio/reference/patterns/notification-settings.md`,
- * `docs/studio/reference/patterns/a-problem-with-the-service.md` and, for the change of
- * address's code, `docs/studio/reference/patterns/sign-in-with-an-emailed-code.md` (ADR 0237).
+ * `docs/studio/reference/patterns/a-problem-with-the-service.md`, for the change of
+ * address's code, `docs/studio/reference/patterns/sign-in-with-an-emailed-code.md`, and, for an
+ * account that owns projects others are in, Notion's account deletion, copied from
+ * `docs/studio/reference/patterns/deleting-an-account-that-owns-shared-items.md` (ADR 0237).
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -54,6 +62,8 @@ import { infoNotice } from '@/features/session/notice'
 import { downloadFile } from '@/shared/download'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import type { ActionOutcome, CommentEmails } from '@/features/account/accountClient'
+import type { SharedProjectListing } from '@/features/sharing/sharingClient'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
 
@@ -82,6 +92,7 @@ function looksLikeAddress(value: string): boolean {
 export function AccountWindow({ open, onClose, section = null }: AccountWindowProps) {
   const account = useAccountContext()
   const { showNotice } = useStudio()
+  const { sharedCopies } = useStudioStorage()
   const person = account.status.kind === 'signed-in' ? account.status.person : null
 
   // Profile.
@@ -104,9 +115,10 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [confirmation, setConfirmation] = useState('')
   const [deleting, setDeleting] = useState(false)
-  const [ownsSharedProject, setOwnsSharedProject] = useState<string | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
-  const [ownedProjects, setOwnedProjects] = useState<string[]>([])
+  // The shared projects the person owns: `null` while their list is being read, `'failed'`
+  // when it could not be.
+  const [owned, setOwned] = useState<readonly SharedProjectListing[] | 'failed' | null>(null)
 
   const nameFieldId = useId()
   const nameErrorId = useId()
@@ -131,9 +143,8 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
     setDeleteOpen(false)
     setConfirmation('')
     setDeleting(false)
-    setOwnsSharedProject(null)
     setDeleteFailed(false)
-    setOwnedProjects([])
+    setOwned(null)
   }, [open])
 
   // The choice of comment emails, read from the server each time the window opens.
@@ -165,21 +176,21 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
     choicesRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
   }, [open, section, choice])
 
-  // The shared projects the person owns, named under "This will permanently delete:" once the
-  // confirmation opens; none named, or none read, and the line is not shown.
+  // The shared projects the person owns, read each time the window opens, so the confirmation
+  // can name the ones that go with the account before it is shown.
   useEffect(() => {
-    if (!deleteOpen) return
+    if (!open) return
     let cancelled = false
     void (async () => {
       const { fetchMyProjects } = await import('@/features/sharing/sharingClient')
       const projects = await fetchMyProjects()
-      if (cancelled || projects === null) return
-      setOwnedProjects(projects.filter((project) => project.role === 'owner').map((project) => project.name))
+      if (cancelled) return
+      setOwned(projects === null ? 'failed' : projects.filter((project) => project.role === 'owner'))
     })()
     return () => {
       cancelled = true
     }
-  }, [deleteOpen])
+  }, [open])
 
   // Focus follows each form, the sign-in window's rule (ADR 0236, row T1): the field takes the
   // caret as its form opens, and Cancel gives it back to the control that opened the form. The
@@ -319,27 +330,65 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
   }
 
   const confirmed = confirmation.trim() === CONFIRM_PHRASE
+  const ownedRead = owned !== null && owned !== 'failed'
+  const ownedList = ownedRead ? owned : []
+  // The projects others are in, which go with the account for everyone in them.
+  const withOthers = ownedList.filter((project) => project.members > 1)
+  const listFailed = owned === 'failed'
+  const problemShown = deleteFailed || listFailed
 
   const deleteAccount = async () => {
-    if (deleting || !confirmed) return
+    if (deleting || !confirmed || !ownedRead || !person) return
     setDeleting(true)
-    setOwnsSharedProject(null)
     setDeleteFailed(false)
     const { deleteAccount: doDelete } = await import('@/features/account/accountClient')
     const outcome = await doDelete()
     setDeleting(false)
     if (outcome.ok) {
+      // This device's copies of the person's shared projects go with the account.
+      await sharedCopies.removeAll(person.id).catch(() => {})
+      await sharedCopies.forgetPerson(person.id).catch(() => {})
       account.refresh()
       onClose()
-    } else if (outcome.ownsSharedProject) {
-      setOwnsSharedProject(outcome.ownsSharedProject)
-      // The refusal sits under the confirmation field.
-      confirmFieldRef.current?.focus()
     } else {
       setDeleteFailed(true)
       confirmFieldRef.current?.focus()
     }
   }
+
+  const cancelDelete = () => {
+    setDeleteOpen(false)
+    setConfirmation('')
+    setDeleteFailed(false)
+  }
+
+  // The confirmation's field and the service's problem: the same in both confirmations.
+  const confirmationField = (
+    <>
+      <div className="acct-group">
+        <label className="w-label" htmlFor={confirmFieldId}>
+          Confirmation
+        </label>
+        <input
+          ref={confirmFieldRef}
+          id={confirmFieldId}
+          className="ed-input ed-input--well acct-field"
+          type="text"
+          autoComplete="off"
+          placeholder="Delete account"
+          value={confirmation}
+          aria-describedby={problemShown ? deleteErrorId : undefined}
+          onChange={(event) => setConfirmation(event.target.value)}
+        />
+        {problemShown && (
+          <div id={deleteErrorId} className="acct-group" role="alert">
+            <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+            <p className="w-note is-error">Try again later.</p>
+          </div>
+        )}
+      </div>
+    </>
+  )
 
   return (
     <StudioWindow open={open} title="Account" onClose={onClose} variant="account">
@@ -563,17 +612,42 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
         </section>
 
         <section className="acct-section">
-          {deleteOpen ? (
+          {deleteOpen && withOthers.length > 0 ? (
+            <div className="acct-delete-block">
+              <h3 className="w-view-title acct-heading">Delete your entire account permanently?</h3>
+              <p className="w-note">
+                This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will
+                be deleted, and you will be removed from all shared projects.
+              </p>
+              <ul className="acct-list">
+                {withOthers.map((project) => (
+                  <li key={project.id} className="w-value" dir="auto">
+                    {project.name}
+                  </li>
+                ))}
+              </ul>
+              <p className="w-note">Type "Delete account" below to continue.</p>
+              {confirmationField}
+              <div className="acct-actions">
+                <button type="button" className="ed-control" disabled={deleting || !confirmed} onClick={() => void deleteAccount()}>
+                  Permanently delete account and {withOthers.length} projects
+                </button>
+                <button type="button" className="ed-control" onClick={cancelDelete}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : deleteOpen ? (
             <div className="acct-delete-block">
               <h3 className="w-view-title acct-heading">Delete account</h3>
               <p className="w-note">Are you sure you want to delete your account?</p>
-              {ownedProjects.length > 0 && (
+              {ownedList.length > 0 && (
                 <>
                   <p className="w-note">This will permanently delete:</p>
                   <ul className="acct-list">
-                    {ownedProjects.map((name) => (
-                      <li key={name} className="w-value" dir="auto">
-                        {name}
+                    {ownedList.map((project) => (
+                      <li key={project.id} className="w-value" dir="auto">
+                        {project.name}
                       </li>
                     ))}
                   </ul>
@@ -581,48 +655,12 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
               )}
               <p className="w-note">This action is permanent and irreversible.</p>
               <p className="w-note">Type "Delete account" below to continue.</p>
-              <div className="acct-group">
-                <label className="w-label" htmlFor={confirmFieldId}>
-                  Confirmation
-                </label>
-                <input
-                  ref={confirmFieldRef}
-                  id={confirmFieldId}
-                  className="ed-input ed-input--well acct-field"
-                  type="text"
-                  autoComplete="off"
-                  placeholder="Delete account"
-                  value={confirmation}
-                  aria-describedby={ownsSharedProject || deleteFailed ? deleteErrorId : undefined}
-                  onChange={(event) => setConfirmation(event.target.value)}
-                />
-                {ownsSharedProject ? (
-                  <p id={deleteErrorId} className="w-note w-note--loud is-error" role="alert">
-                    {ownsSharedProject}
-                  </p>
-                ) : (
-                  deleteFailed && (
-                    <div id={deleteErrorId} className="acct-group" role="alert">
-                      <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                      <p className="w-note is-error">Try again later.</p>
-                    </div>
-                  )
-                )}
-              </div>
+              {confirmationField}
               <div className="acct-actions">
-                <button type="button" className="ed-control" disabled={deleting || !confirmed} onClick={() => void deleteAccount()}>
+                <button type="button" className="ed-control" disabled={deleting || !confirmed || !ownedRead} onClick={() => void deleteAccount()}>
                   Delete account
                 </button>
-                <button
-                  type="button"
-                  className="ed-control"
-                  onClick={() => {
-                    setDeleteOpen(false)
-                    setConfirmation('')
-                    setOwnsSharedProject(null)
-                    setDeleteFailed(false)
-                  }}
-                >
+                <button type="button" className="ed-control" onClick={cancelDelete}>
                   Cancel
                 </button>
               </div>

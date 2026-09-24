@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (43)
+## Grounding (44)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -35,6 +35,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-brief-s-8-2026-09-24.md](shared-projects-brief-s-8-2026-09-24.md) | S-8 0236 | 2026-09-24 |
 | [shared-projects-brief-s-9-2026-09-24.md](shared-projects-brief-s-9-2026-09-24.md) | S-9 0236 | 2026-09-24 |
 | [shared-projects-brief-s-10-2026-09-24.md](shared-projects-brief-s-10-2026-09-24.md) | S-10 0236 | 2026-09-24 |
+| [shared-projects-brief-s-12-2026-09-25.md](shared-projects-brief-s-12-2026-09-25.md) | S-12 0236 0237 | 2026-09-25 |
 | [shared-projects-brief-remains-2026-09-24.md](shared-projects-brief-remains-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-windows-fix-2026-09-24.md](shared-projects-brief-windows-fix-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-windows-fix-2-2026-09-24.md](shared-projects-brief-windows-fix-2-2026-09-24.md) | T1 0236 | 2026-09-24 |
@@ -173,7 +174,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (37)
+## Assessment (38)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -216,6 +217,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-completeness-gaps-2026-08-30.md](website-completeness-gaps-2026-08-30.md) | — | 2026-08-30 |
 | [website-copy-audit-2026-08-30.md](website-copy-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
+| [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
 
 ## Research pass (35)
 

@@ -62,11 +62,11 @@ interface FakeServer {
   sendAnswer?: FakeAnswer | null
   notifications?: 'all' | 'replies' | 'none'
   failNotificationSave?: boolean
-  /** The person's shared projects (`GET /api/projects`). */
-  projects?: { id: string; name: string; role: 'owner' | 'editor' | 'commenter' | 'viewer' }[]
-  /** `delete-user` refuses while set, with the server's own sentence. */
-  ownsSharedProject?: string | null
-  /** `delete-user` fails for a reason that is not the shared-project refusal. */
+  /** The person's shared projects (`GET /api/projects`); `members` counts the owner. */
+  projects?: { id: string; name: string; role: 'owner' | 'editor' | 'commenter' | 'viewer'; members?: number }[]
+  /** `GET /api/projects` answers a 500. */
+  failProjects?: boolean
+  /** `delete-user` fails. */
   failDeleteUser?: boolean
   /** `sign-in/social` answers a 500 instead of a redirect URL. */
   failGoogle?: boolean
@@ -139,9 +139,6 @@ function fakeFetch(server: FakeServer) {
     }
     if (url.pathname === '/api/auth/delete-user') {
       if (server.failDeleteUser) return Promise.resolve(jsonResponse({}, 500))
-      if (server.ownsSharedProject) {
-        return Promise.resolve(jsonResponse({ code: 'OWNS_SHARED_PROJECT', message: server.ownsSharedProject }, 400))
-      }
       server.person = null
       return Promise.resolve(jsonResponse({ success: true, message: 'User deleted' }))
     }
@@ -157,6 +154,7 @@ function fakeFetch(server: FakeServer) {
       return Promise.resolve(jsonResponse({ comments: server.notifications ?? 'replies', lang: 'en' }))
     }
     if (url.pathname === '/api/projects') {
+      if (server.failProjects) return Promise.resolve(jsonResponse({}, 500))
       const projects = (server.projects ?? []).map((project) => ({ ...project, ownerId: 'u1', ownerName: 'Amina', updatedAt: 1 }))
       return Promise.resolve(jsonResponse({ projects }))
     }
@@ -958,9 +956,8 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       expect([...block.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Episode 12'])
     })
 
-    it('unlocks the last "Delete account" only for the phrase, and shows the server\'s own refusal', async () => {
-      const refusal = 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.'
-      const server = await openAccount({ ownsSharedProject: refusal })
+    it('unlocks the last "Delete account" only for the phrase', async () => {
+      const server = await openAccount()
       await openConfirmation(server)
       const confirm = () => button('Delete account', win().querySelector('.acct-delete-block')!)
       expect(confirm().disabled).toBe(true)
@@ -968,9 +965,85 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       expect(confirm().disabled).toBe(true)
       typeInto(field('Confirmation'), 'Delete account')
       expect(confirm().disabled).toBe(false)
-      await click(confirm())
-      expect(alertText()).toBe(refusal)
-      expect(document.activeElement).toBe(field('Confirmation'))
+    })
+
+    it('names the projects others are in, in Notion\'s confirmation, and deletes them with the account (S-12)', async () => {
+      const server = await openAccount({
+        projects: [
+          { id: 'p1', name: 'Episode 12', role: 'owner', members: 3 },
+          { id: 'p2', name: 'Just mine', role: 'owner', members: 1 },
+          { id: 'p3', name: 'Launch', role: 'owner', members: 2 },
+          { id: 'p4', name: 'Someone else’s', role: 'editor', members: 2 },
+        ],
+      })
+      await click(windowButton('Account', 'Delete account'))
+      const block = win().querySelector('.acct-delete-block')!
+      expect(block.querySelector('h3')?.textContent).toBe('Delete your entire account permanently?')
+      expect([...block.querySelectorAll('p')].map((p) => p.textContent?.replace(/\s+/g, ' '))).toEqual([
+        'This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will be deleted, and you will be removed from all shared projects.',
+        'Type "Delete account" below to continue.',
+      ])
+      expect([...block.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Episode 12', 'Launch'])
+      const confirmation = field('Confirmation')
+      expect(confirmation.placeholder).toBe('Delete account')
+      expect(document.activeElement).toBe(confirmation)
+      expect([...block.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Permanently delete account and 2 projects', 'Cancel'])
+      const confirm = button('Permanently delete account and 2 projects', block)
+      expect(confirm.disabled).toBe(true)
+      typeInto(confirmation, 'Delete account')
+      expect(confirm.disabled).toBe(false)
+      await click(confirm)
+      expect(callsTo(server, '/api/auth/delete-user')).toBe(1)
+      expect(dialog('Account')).toBeNull()
+      expect(findButton('Sign in')).not.toBeUndefined()
+    })
+
+    it('Cancel in Notion\'s confirmation keeps the account', async () => {
+      const server = await openAccount({ projects: [{ id: 'p1', name: 'Episode 12', role: 'owner', members: 2 }] })
+      await click(windowButton('Account', 'Delete account'))
+      await click(windowButton('Account', 'Cancel'))
+      expect(win().querySelector('.acct-delete-block')).toBeNull()
+      expect(document.activeElement).toBe(windowButton('Account', 'Delete account'))
+      expect(callsTo(server, '/api/auth/delete-user')).toBe(0)
+    })
+
+    it('keeps the account while the list of its projects cannot be read, and says the service\'s problem', async () => {
+      const server = await openAccount({ failProjects: true })
+      await click(windowButton('Account', 'Delete account'))
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      typeInto(field('Confirmation'), 'Delete account')
+      const confirm = button('Delete account', win().querySelector('.acct-delete-block')!)
+      expect(confirm.disabled).toBe(true)
+      await click(confirm)
+      expect(callsTo(server, '/api/auth/delete-user')).toBe(0)
+    })
+
+    it("removes this device's copies of the person's shared projects with the account", async () => {
+      const storage = createMemoryStorage()
+      await storage.sharedCopies.update(AMINA.id, 'p1', { personName: 'Amina' }, true)
+      await storage.sharedCopies.update('someone-else', 'p1', { personName: 'Ali' }, true)
+      await storage.sharedCopies.rememberPerson({ ...AMINA })
+      vi.stubGlobal('fetch', fakeFetch({ ...OPEN, person: { ...AMINA } }))
+      root = createRoot(container)
+      act(() => {
+        root!.render(
+          <StudioProvider storage={storage}>
+            <AccountProvider>
+              <Harness />
+            </AccountProvider>
+          </StudioProvider>,
+        )
+      })
+      await until(() => container.querySelector('.acct-avatar') !== null, 'signed in')
+      await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+      await click(button('Manage account'))
+      await click(windowButton('Account', 'Delete account'))
+      typeInto(field('Confirmation'), 'Delete account')
+      await click(button('Delete account', win().querySelector('.acct-delete-block')!))
+      await until(() => findButton('Sign in') !== undefined, 'signed out')
+      expect(await storage.sharedCopies.list(AMINA.id)).toEqual([])
+      expect(await storage.sharedCopies.list('someone-else')).toHaveLength(1)
+      expect(await storage.sharedCopies.lastPerson()).toBeNull()
     })
 
     it('Cancel keeps the account and gives the caret back to "Delete account"', async () => {
@@ -991,7 +1064,7 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       expect(findButton('Sign in')).not.toBeUndefined()
     })
 
-    it('shows the service problem for a refusal that is not the shared-project one', async () => {
+    it('shows the service problem when the account could not be deleted', async () => {
       const server = await openAccount({ failDeleteUser: true })
       await openConfirmation(server)
       typeInto(field('Confirmation'), 'Delete account')

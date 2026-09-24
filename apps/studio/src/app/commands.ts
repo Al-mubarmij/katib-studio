@@ -191,6 +191,8 @@ export interface CommandContext {
   backupNow: () => void
   importProject: () => void
   openBackCatalogueImport: () => void
+  /** The open project's deleted documents, to restore (S-12, File ▸ Show deleted documents). */
+  showDeletedDocuments: () => void
   /** Write the open document out as a file (File ▸ Export ▸ …). */
   exportFile: (preset: ExportPresetId) => void
   addSection: (afterId?: string) => void
@@ -1124,6 +1126,19 @@ const REGISTRY: CommandEntry[] = [
     group: 'history',
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.lockDraft(),
+  },
+  // THE PROJECT'S DELETED DOCUMENTS (S-12, `restoring-a-deleted-page-inside-a-shared-item.md`
+  // row 2, Notion's "Show deleted pages" on a page's own menu, beside its page history): the
+  // documents deleted from inside the open project, each with Restore. In a shared project they
+  // are kept on the server for every editor; in the writer's own, they are in the Trash. Beside
+  // Version history, the other way back the record names.
+  {
+    id: 'file.showDeletedDocuments',
+    label: 'Show deleted documents',
+    menu: ['File'],
+    group: 'history',
+    ...NEEDS_PROJECT,
+    run: (c) => c.showDeletedDocuments(),
   },
   {
     id: 'file.delete',

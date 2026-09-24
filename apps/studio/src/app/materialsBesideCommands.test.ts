@@ -42,6 +42,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     backupNow: () => {},
     importProject: () => {},
     openBackCatalogueImport: () => {},
+    showDeletedDocuments: () => {},
     exportFile: () => {},
     addSection: () => {},
     removeSection: () => {},

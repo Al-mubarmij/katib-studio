@@ -334,21 +334,21 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 501,
+    line: 550,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, which comment emails "All comments" brings, in the words of `notification-settings.md` row 4 (ADR 0237 C-2) — the Preferences choice row\'s shape, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 517,
+    line: 566,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "Comments for you" means, in the words of `notification-settings.md` row 6\'s Differences (ADR 0237 C-2, the C-2 second pass) — the same shape as the row above, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 533,
+    line: 582,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "None" means, in the words of `notification-settings.md` row 8\'s Differences (ADR 0237 C-2) — the same shape as the row above, beside the choice it names.',

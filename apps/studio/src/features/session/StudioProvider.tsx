@@ -265,7 +265,7 @@ import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatu
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
-import { offlineChangesSynced } from '@/features/sharing/react/SaveStatus'
+import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
 import { StudioStorageContext, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
@@ -552,6 +552,14 @@ export interface StudioValue {
   /** The same durable Trash transition used by menus and keyboard commands. */
   deleteDocument: (id: string) => Promise<void>
   restoreDocument: (id: string) => Promise<void>
+  /**
+   * The documents deleted from this project, for File ▸ Show deleted documents (S-12,
+   * `restoring-a-deleted-page-inside-a-shared-item.md`): a shared project's, kept on the server
+   * for any editor; the writer's own project's, in their Trash.
+   */
+  deletedDocumentsOf: (projectId: string) => { id: string; title: string }[]
+  /** Puts a deleted document back in its project: through the server for a shared one. */
+  restoreDeletedDocument: (id: string) => Promise<void>
   /** Permanently erase a record that is already inside Trash. */
   eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
@@ -2950,7 +2958,14 @@ export function StudioProvider({
     void refreshLibrary()
   }, [closeActive, refreshLibrary, protectVisibleWork])
 
-  // Ordinary Delete moves a complete working record to durable Trash. It never erases.
+  // A document deleted inside a shared project (S-12) goes back through the server; the others
+  // from the writer's own Trash.
+  const restoreSharedRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
+
+  // Ordinary Delete moves a complete working record to durable Trash. It never erases. A
+  // document inside a shared project leaves the project for everyone and stays on the server,
+  // for any editor to restore (S-12, `restoring-a-deleted-page-inside-a-shared-item.md`); it
+  // never goes to the deleter's own Trash.
   const deleteDocument = useCallback(
     async (id: string) => {
       if (!protectVisibleWork('move this document to Trash')) return
@@ -2963,7 +2978,9 @@ export function StudioProvider({
         }
         const wasOpen = activeDocRef.current?.id === id
         const from = projectIdOf(document)
-        await moveToTrash(document, repository, nowIso())
+        const shared = live.saveState(id) !== null
+        if (shared) await repository.delete(id)
+        else await moveToTrash(document, repository, nowIso())
         /**
          * STAY IN THE PROJECT (acceptance walkthrough, 2026-08-20). Deleting the open
          * document used to eject the writer to the front door even when the project
@@ -2999,7 +3016,7 @@ export function StudioProvider({
         const moved: Notice = {
           kind: 'info',
           text: `Moved "${document.title}" to Trash`,
-          action: { label: 'Undo', run: () => void restoreDocumentRef.current(id) },
+          action: { label: 'Undo', run: () => void (shared ? restoreSharedRef.current(id) : restoreDocumentRef.current(id)) },
         }
         setNotice(moved)
       } catch {
@@ -3017,6 +3034,7 @@ export function StudioProvider({
       protectVisibleWork,
       documentsInProjectOrder,
       openDocument,
+      live,
     ],
   )
   const restoreDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
@@ -3031,6 +3049,32 @@ export function StudioProvider({
     }
   }, [repository, refreshLibrary, refreshProjects, restoreFromTrash])
   useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
+
+  const deletedDocumentsOf = useCallback(
+    (projectId: string) =>
+      live.deletedDocuments(projectId) ??
+      trashedDocuments.filter((summary) => summary.projectId === projectId).map(({ id, title }) => ({ id, title })),
+    [live, trashedDocuments],
+  )
+  // A refusal (the person's role) is said by the live door's own refusal notice.
+  const restoreSharedDocument = useCallback(
+    async (id: string) => {
+      if (!live.restoreDocument(id)) return
+      await refreshLibrary()
+      await refreshProjects()
+    },
+    [live, refreshLibrary, refreshProjects],
+  )
+  useEffect(() => {
+    restoreSharedRef.current = restoreSharedDocument
+  }, [restoreSharedDocument])
+  const restoreDeletedDocument = useCallback(
+    async (id: string) => {
+      if (live.saveState(id) !== null || trashedDocuments.every((summary) => summary.id !== id)) await restoreSharedDocument(id)
+      else await restoreDocument(id)
+    },
+    [live, trashedDocuments, restoreSharedDocument, restoreDocument],
+  )
 
   // Delete forever, from the Trash (S-12, `deleting-a-shared-item.md`): the row goes, and nothing
   // is said, as the record says nothing.
@@ -6164,6 +6208,8 @@ export function StudioProvider({
       requestDeleteDocument,
       deleteDocument,
       restoreDocument,
+      deletedDocumentsOf,
+      restoreDeletedDocument,
       eraseDocumentPermanently,
       renameDocument,
       setSequenceStep,
@@ -6372,6 +6418,8 @@ export function StudioProvider({
       requestDeleteDocument,
       deleteDocument,
       restoreDocument,
+      deletedDocumentsOf,
+      restoreDeletedDocument,
       eraseDocumentPermanently,
       renameDocument,
       setSequenceStep,

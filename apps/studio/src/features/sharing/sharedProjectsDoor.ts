@@ -136,6 +136,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
         const engine = await loaded()
         return engine ? engine.live.adopt(project, userId, name) : false
       },
+      deletedDocuments: (projectId) => shared?.live.deletedDocuments(projectId) ?? null,
+      restoreDocument: (documentId) => shared?.live.restoreDocument(documentId) ?? false,
     },
   }
 }

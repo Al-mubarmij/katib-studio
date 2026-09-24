@@ -26,6 +26,7 @@
       "!dist/assets/accountClient-*.js",
       "!dist/assets/ShareWindow-*.js",
       "!dist/assets/NoAccessWindow-*.js",
+      "!dist/assets/DeletedDocumentsWindow-*.js",
       "!dist/assets/sharingClient-*.js",
       "!dist/assets/moveProjectToServer-*.js",
       "!dist/assets/seed-*.js",
@@ -161,6 +162,12 @@
     "gzip": true
   },
   {
+    "name": "A project's deleted documents window chunk (gzip, on demand)",
+    "path": "dist/assets/DeletedDocumentsWindow-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
     "limit": "4 kB",
@@ -175,7 +182,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "14 kB",
+    "limit": "16 kB",
     "gzip": true
   },
   {
@@ -193,6 +200,7 @@
       "dist/assets/accountClient-*.js",
       "dist/assets/ShareWindow-*.js",
       "dist/assets/NoAccessWindow-*.js",
+      "dist/assets/DeletedDocumentsWindow-*.js",
       "dist/assets/sharingClient-*.js",
       "dist/assets/moveProjectToServer-*.js",
       "dist/assets/seed-*.js",

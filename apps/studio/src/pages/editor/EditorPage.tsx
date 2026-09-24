@@ -127,7 +127,7 @@ import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
-import { SaveStatus } from '@/features/sharing/react/SaveStatus'
+import { SaveStatus } from './SaveStatus'
 import {
   addedToTerms,
   alreadyInTerms,

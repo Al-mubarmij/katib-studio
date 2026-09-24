@@ -6,7 +6,9 @@
  * adding a document the server never had; a search result from it, opening through the server;
  * and from a project's link, `?project=`, where someone with no access is shown "You need
  * access" instead (S-5's window). Signing out closes it and takes this device's copies of the
- * person's shared projects with it, except one still holding work not yet on the server (S-12). The real `AppShell`, `StudioProvider` and
+ * person's shared projects with it, except one still holding work not yet on the server (S-12).
+ * File ▸ Show deleted documents opens the project's deleted documents, and Restore puts one back
+ * for everyone (S-12). The real `AppShell`, `StudioProvider` and
  * `AccountProvider`; the account and sharing routes faked at `fetch`
  * (`features/sharing/testing/fakeSharingServer.ts`), the project itself on the real project
  * server behind a fake socket (`features/sharing/testing/fakeProjectServer.ts`).
@@ -15,7 +17,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
-import { buildProjectSeed } from '@katib/core/sharedProject'
+import { buildProjectSeed, collectionsView, projectDocumentIds } from '@katib/core/sharedProject'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
@@ -260,6 +262,34 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
       left = await own.sharedCopies.list(ME.id)
     }
     expect(left.map((kept) => kept.sharedId)).toEqual(['srv-2'])
+  }, 30_000)
+
+  it('opens the project\'s deleted documents from File ▸ Show deleted documents, and restores one for everyone', async () => {
+    const projects = await projectServer()
+    const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana')] })
+    await mountShell(sharing, projects, '/?preview=shared')
+    await until(() => openButton('Episode 12') !== null, 'the shared card')
+    act(() => openButton('Episode 12')!.click())
+    await landedOnServerCopy()
+    const onServer = () => projectDocumentIds(collectionsView(projects.store.liveRecords()))
+    await act(async () => {
+      await latest!.deleteDocument('d2')
+    })
+    await until(() => onServer().join() === 'd1', 'd2 out of the project')
+
+    const fileMenu = [...host!.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'File')!
+    act(() => fileMenu.click())
+    const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim().startsWith('Show deleted documents'))!
+    act(() => row.click())
+    await until(() => document.querySelector('[role="dialog"][aria-label="Trash"] li') !== null, 'the window')
+    const trash = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Trash"]')!
+    expect([...trash.querySelectorAll('li')].map((item) => item.querySelector('.share-grow')?.textContent)).toEqual(['Document d2'])
+    await act(async () => {
+      trash.querySelector<HTMLButtonElement>('li button')!.click()
+      await Promise.resolve()
+    })
+    await until(() => onServer().join() === 'd1,d2', 'd2 back in the project')
+    await until(() => trash.querySelector('li') === null, 'the list emptied')
   }, 30_000)
 
   it('opens from a project\'s link for someone with access', async () => {

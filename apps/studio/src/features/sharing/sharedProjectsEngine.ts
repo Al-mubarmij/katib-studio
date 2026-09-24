@@ -804,6 +804,42 @@ export function createSharedProjectsDoor(
     return { id: held.userId, name: self?.name || held.name }
   }
 
+  // ---- documents deleted inside a shared project (S-12) -------------------------------------
+
+  /**
+   * A document deleted inside a shared project leaves the project's list for everyone, and
+   * stays on the server with its records (`removeDocumentChanges`), as Notion keeps a deleted
+   * page in its Trash (`restoring-a-deleted-page-inside-a-shared-item.md`): these are they.
+   */
+  function deletedDocuments(projectId: string): { id: string; title: string }[] | null {
+    const held = holderOfProject(projectId)
+    if (!held) return null
+    const listed = new Set(projectDocumentIds(held.client))
+    const out: { id: string; title: string }[] = []
+    for (const id of held.client.documentIds()) {
+      if (listed.has(id) || held.pendingAdds.has(id)) continue
+      const state = held.client.documentState(id)
+      const document = state ? readDocument(held.client, id, codec.read(state.doc)) : null
+      if (document) out.push({ id, title: document.title })
+    }
+    return out
+  }
+
+  /** An editor puts a deleted document back where it was, for everyone. */
+  function restoreDeleted(documentId: string): boolean {
+    const held = holderOfId(documentId)
+    if (!held || inProject(held, documentId) || !held.client.documentState(documentId)) return false
+    if (!mayWriteCollection(held.client.role(), 'projectDocuments')) {
+      refuse(held, 'not-allowed')
+      return false
+    }
+    if (!send(held, projectEntryChanges(held.client, documentId, newKey(held)))) return false
+    held.fresh.delete(documentId)
+    emit({ kind: 'projects' })
+    emit({ kind: 'documents' })
+    return true
+  }
+
   // ---- offline work that did not merge ---------------------------------------------------------
 
   /**
@@ -1485,6 +1521,8 @@ export function createSharedProjectsDoor(
       saveState,
       saveDetail,
       hasUnsent: () => [...helds.values()].some((held) => held.client.unconfirmed() > 0 || held.pendingAdds.size > 0),
+      deletedDocuments,
+      restoreDocument: restoreDeleted,
       write,
       moveSection(documentId, sectionId, before) {
         const held = holderOfId(documentId)
