@@ -5,7 +5,7 @@
  * `node:sqlite` — through a fake socket (`features/sharing/testing/fakeProjectServer.ts`,
  * built on S-3's own fakes). Ana types and Ben's page shows it; Ana comments, renames the
  * document, files a take, and Ben's studio has each; Ana moves a section and both pages show
- * the new order; the footer says Saving… and then Saved; the connection drops and the footer
+ * the new order; the footer says Syncing and then Saved; the connection drops and the footer
  * says Offline; it comes back and each studio has what the other did meanwhile. A shared
  * document is never dirty and Save does nothing to it (the menu row's reason is proved in
  * `disabledSaysWhy.test.ts`, with the rest of the File menu's).
@@ -215,9 +215,9 @@ describe.skipIf(!hasSqlite)('two studios in one shared project', () => {
     expect(ana.host.querySelector('.pc-marker')?.textContent).toBe('Hook')
     expect(JSON.stringify(server.core.currentDocument('d1')!.doc.toJSON())).not.toContain('"marker":"Hook"')
 
-    // Ana types; Ben's page and Ben's document show it. The footer went Saving…, then Saved.
+    // Ana types; Ben's page and Ben's document show it. The footer went Syncing, then Saved.
     type(ana, 'd1-s1', ' Ana was here.')
-    expect(footer(ana)).toBe('Saving…')
+    expect(footer(ana)).toBe('Syncing')
     await until(() => page(ben).includes('Ana was here.'), "Ana's words on Ben's page")
     expect(body(ben, 'd1-s1')).toBe('The first words. Ana was here.')
     await until(() => footer(ana) === 'Saved', "Ana's footer saved")
@@ -253,11 +253,11 @@ describe.skipIf(!hasSqlite)('two studios in one shared project', () => {
     await act(async () => {
       await server.drop('ana')
     })
-    await until(() => footer(ana) === "Offline. Changes will sync when you're back", 'Offline at Ana')
+    await until(() => footer(ana) === 'Offline', 'Offline at Ana')
     type(ana, 'd1-s2', ' Written offline.')
     type(ben, 'd1-s3', ' Ben meanwhile.')
     await flush()
-    expect(footer(ana)).toBe("Offline. Changes will sync when you're back")
+    expect(footer(ana)).toBe('Offline')
     expect(page(ben)).not.toContain('Written offline.')
 
     // It comes back: each studio catches up with the other.

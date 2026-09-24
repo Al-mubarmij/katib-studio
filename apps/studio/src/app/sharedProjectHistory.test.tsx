@@ -304,7 +304,7 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     expect(vic.host.querySelector('.ed-versions-lock-input')).toBeNull()
   }, 60_000)
 
-  it('shows offline work kept as a version with the named ones, and Compare opens the panel on it', async () => {
+  it('shows offline work kept as a version with the named ones, and Review opens the panel on it', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'ana')
     const ben = await openStudio(server, 'ben')
@@ -316,9 +316,9 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     act(() => ben.latest!.removeSection('d1-s2'))
     await until(() => !serverText(server).includes('The middle words.'), 'the section gone on the server')
     server.restore('ana')
-    await until(() => (ana.latest!.notice?.text ?? '').startsWith("Some of your offline changes couldn't be merged."), 'the notice')
+    await until(() => ana.latest!.notice?.text === 'Your offline changes were synced, but there may be conflicts', 'the notice')
 
-    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((candidate) => candidate.textContent === 'Compare')!
+    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((candidate) => candidate.textContent === 'Review')!
     caller = 'ana'
     act(() => compare.click())
     await lazyViewReady(() => ana.host, '.vh-pick[aria-pressed="true"]')

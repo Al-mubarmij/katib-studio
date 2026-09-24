@@ -1,0 +1,96 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { ClientSnapshot } from '@katib/core/sharedProject'
+import { createBrowserSharedCopies, createMemorySharedCopies, type SharedCopies, type SharedCopyListing } from './sharedCopiesStore'
+
+/**
+ * Each device's copy of a shared project (S-12): one row per person and project, kept apart
+ * from the writer's own library; the person last signed in here, for a studio opened with no
+ * connection. The IndexedDB store and the memory one are held to the same behaviour.
+ */
+
+const LISTING: SharedCopyListing = {
+  id: 'srv-1',
+  name: 'Episode 12',
+  role: 'editor',
+  ownerId: 'sam',
+  ownerName: 'Sam',
+  updatedAt: 1,
+  sharedAt: 1,
+  trashedAt: null,
+  members: 2,
+}
+
+function snapshot(unsent: boolean): ClientSnapshot {
+  return {
+    clientId: 'me:1',
+    lastRef: 0,
+    lastSeq: 3,
+    role: 'editor',
+    records: { collections: {} },
+    outbox: [],
+    documents: [{ id: 'd1', version: 3, doc: { type: 'doc', content: [] }, steps: unsent ? [{ stepType: 'replace', from: 0, to: 0 }] : [] }],
+  } as unknown as ClientSnapshot
+}
+
+const stores: [string, () => SharedCopies][] = [
+  ['in IndexedDB', createBrowserSharedCopies],
+  ['in memory', createMemorySharedCopies],
+]
+
+describe.each(stores)('the device copies, %s', (_, make) => {
+  let copies: SharedCopies
+
+  beforeEach(async () => {
+    copies = make()
+    for (const person of ['me', 'you']) await copies.removeAll(person)
+    for (const person of ['me', 'you']) await copies.forgetPerson(person)
+  })
+
+  it('makes a copy only when asked to, and keeps what a change leaves out', async () => {
+    await copies.update('me', 'srv-1', { listing: LISTING }, false)
+    expect(await copies.get('me', 'srv-1')).toBeUndefined()
+    await copies.update('me', 'srv-1', { listing: LISTING, personName: 'Mona' }, true)
+    await copies.update('me', 'srv-1', { snapshot: snapshot(false) }, false)
+    const copy = (await copies.get('me', 'srv-1'))!
+    expect(copy.listing).toEqual(LISTING)
+    expect(copy.personName).toBe('Mona')
+    expect(copy.snapshot!.lastSeq).toBe(3)
+  })
+
+  it("keeps each person's copies apart", async () => {
+    await copies.update('me', 'srv-1', { listing: LISTING }, true)
+    await copies.update('you', 'srv-1', { listing: { ...LISTING, role: 'viewer' } }, true)
+    await copies.update('you', 'srv-2', {}, true)
+    expect((await copies.list('me')).map((copy) => copy.sharedId)).toEqual(['srv-1'])
+    expect((await copies.list('you')).map((copy) => copy.sharedId).sort()).toEqual(['srv-1', 'srv-2'])
+    await copies.removeAll('you')
+    expect(await copies.list('you')).toEqual([])
+    expect(await copies.get('me', 'srv-1')).toBeDefined()
+    await copies.remove('me', 'srv-1')
+    expect(await copies.list('me')).toEqual([])
+  })
+
+  it('at sign-out, keeps only the copies still holding work not yet on the server', async () => {
+    await copies.update('me', 'srv-1', { snapshot: snapshot(false) }, true)
+    await copies.update('me', 'srv-2', { snapshot: snapshot(true) }, true)
+    await copies.update('me', 'srv-3', { listing: LISTING }, true)
+    await copies.update('you', 'srv-4', { snapshot: snapshot(false) }, true)
+    await copies.removeSettled('me')
+    expect((await copies.list('me')).map((copy) => copy.sharedId)).toEqual(['srv-2'])
+    expect(await copies.get('you', 'srv-4')).toBeDefined()
+  })
+
+  it('remembers the person last signed in here, and forgets them', async () => {
+    expect(await copies.lastPerson()).toBeNull()
+    await copies.rememberPerson({ id: 'me', name: 'Mona', email: 'mona@example.com' })
+    await copies.rememberPerson({ id: 'you', name: 'Yusuf', email: 'yusuf@example.com' })
+    expect(await copies.lastPerson()).toEqual({ id: 'you', name: 'Yusuf', email: 'yusuf@example.com' })
+    await copies.rememberPerson({ id: 'me', name: 'Mona K.', email: 'mona@example.com' })
+    expect(await copies.lastPerson()).toEqual({ id: 'me', name: 'Mona K.', email: 'mona@example.com' })
+    await copies.forgetPerson('me')
+    expect((await copies.lastPerson())?.id).toBe('you')
+    await copies.forgetPerson('you')
+    expect(await copies.lastPerson()).toBeNull()
+  })
+})

@@ -30,7 +30,8 @@ export interface AccountPerson {
 }
 
 export interface SwitchState {
-  signIn: 'open' | 'allow-list'
+  /** `unreachable` (S-12): the server could not be reached at all, so the studio may be offline. */
+  signIn: 'open' | 'allow-list' | 'unreachable'
   google: boolean
 }
 
@@ -132,7 +133,9 @@ function post(path: string, body: unknown): Promise<Response> {
 }
 
 /** `GET /api/switch` (`signInSwitch.ts`) — whether sign-in is open, and whether Google is
- *  offered. A network failure reads as closed: the corner shows nothing rather than guess. */
+ *  offered. An answer that is not one reads as closed: the corner shows nothing rather than
+ *  guess. No answer at all is `unreachable` (S-12): the studio may be offline, and opens as the
+ *  person last signed in on this device, if any (`useAccountState.ts`). */
 export async function fetchSwitch(): Promise<SwitchState> {
   try {
     const response = await fetch(`${SERVER_URL}/api/switch`, { credentials: 'include' })
@@ -140,7 +143,7 @@ export async function fetchSwitch(): Promise<SwitchState> {
     const body = await readJson(response)
     return { signIn: stringField(body, 'signIn') === 'open' ? 'open' : 'allow-list', google: booleanField(body, 'google') }
   } catch {
-    return { signIn: 'allow-list', google: false }
+    return { signIn: 'unreachable', google: false }
   }
 }
 

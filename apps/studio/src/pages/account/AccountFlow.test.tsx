@@ -25,7 +25,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StudioProvider, useStudio } from '@/features/session/StudioProvider'
-import { createMemoryStorage } from '@/shared/persistence/studioStorage'
+import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { SignInWindow } from './SignInWindow'
@@ -1053,5 +1053,72 @@ describe('the two sizes — the menu bar corner vs. the library corner', () => {
     const library = container.querySelector('.in-library .acct-avatar')!
     expect(menuBar.classList.contains('acct-avatar--library')).toBe(false)
     expect(library.classList.contains('acct-avatar--library')).toBe(true)
+  })
+})
+
+/**
+ * With no connection (S-12, `working-offline-on-a-shared-item.md`: a shared project opens and
+ * edits from the device): the studio opens as the person last signed in on this device, so
+ * their copies open; the server is asked again when the browser says the connection is back;
+ * signing out forgets them.
+ */
+describe('with no connection (S-12)', () => {
+  /** `fetch` fails as a network failure does while `down.now` is set. */
+  async function mountOn(server: FakeServer, storage: StudioStorage, down: { now: boolean }) {
+    const online = fakeFetch(server)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => (down.now ? Promise.reject(new TypeError('Failed to fetch')) : online(input, init))),
+    )
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <StudioProvider storage={storage}>
+          <AccountProvider>
+            <Harness />
+          </AccountProvider>
+        </StudioProvider>,
+      )
+    })
+    await settle()
+  }
+
+  it('opens as the person last signed in on this device, and asks the server again once the connection is back', async () => {
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.rememberPerson({ ...AMINA })
+    const down = { now: true }
+    const server: FakeServer = { ...OPEN, person: { ...AMINA, name: 'Amina K.' } }
+    await mountOn(server, storage, down)
+    await until(() => container.querySelector('.acct-avatar') !== null, 'signed in as Amina')
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
+
+    down.now = false
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await until(() => document.querySelector('.acct-menu-name')?.textContent === 'Amina K.', "the server's answer")
+    expect(await storage.sharedCopies.lastPerson()).toEqual({ ...AMINA, name: 'Amina K.' })
+  })
+
+  it('shows what it always has when no one was signed in here', async () => {
+    const down = { now: true }
+    const server: FakeServer = { ...OPEN }
+    await mountOn(server, createMemoryStorage(), down)
+    // The switch was asked and had no answer; the corner shows nothing, as it does closed.
+    await until(() => (server.calls ?? []).length === 0 && vi.mocked(fetch).mock.calls.length > 0, 'the switch asked')
+    await settle()
+    expect(container.querySelector('.acct-avatar')).toBeNull()
+    expect(container.textContent).toBe('')
+  })
+
+  it('remembers who signed in, and forgets them at Sign out', async () => {
+    const storage = createMemoryStorage()
+    await mountOn({ ...OPEN, person: { ...AMINA } }, storage, { now: false })
+    await until(() => container.querySelector('.acct-avatar') !== null, 'signed in')
+    expect(await storage.sharedCopies.lastPerson()).toEqual(AMINA)
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    await click(button('Sign out'))
+    expect(await storage.sharedCopies.lastPerson()).toBeNull()
   })
 })

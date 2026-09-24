@@ -293,6 +293,39 @@ describe("the library's shared projects (S-12)", () => {
     expect(await storage.documents.get('p1-doc')).toBeDefined()
   })
 
+  it("shows this device's copies as the cards with no connection, for the person last signed in here", async () => {
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.rememberPerson(ME)
+    // Opened here before: its copy holds the project, so it opens and edits with no connection.
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', listing: THEIRS, snapshot: copyOf('project.long-video') }, true)
+    // Named by the list but never opened here: nothing of it is on this device to open.
+    await storage.sharedCopies.update('me', 'srv-3', { personName: 'Mona', listing: VIEWED }, true)
+    await storage.projects.save(project('p2', 'Notes'))
+    await storage.documents.save(doc('p2'))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    )
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <StudioProvider storage={storage}>
+          <AccountProvider>
+            <LibraryPage />
+          </AccountProvider>
+        </StudioProvider>,
+      )
+    })
+    await until(() => sharedCard('Their show') !== null, "the copy's card")
+    expect(sharedCard('Launch')).toBeNull()
+    const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
+    expect(facts[0]).toBe('Sam')
+    expect(facts[2]).toBe('YouTube video')
+    expect(rowsOf('Their show').map(labelOf)).toEqual(['Open', 'Copy link', 'Share', 'Duplicate', 'Rename', 'Leave'])
+    closeMenu()
+    expect(container.querySelector('button[aria-label="Open Notes"]')).not.toBeNull()
+  })
+
   it('mounts the account corner at the library\'s own header size (T1)', async () => {
     const server = sharingServer({ person: ME, projects: LISTINGS })
     await mountLibrary(server, '?preview=shared')

@@ -100,6 +100,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     sharedCopies: own.sharedCopies,
     live: {
       saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
+      saveDetail: (documentId) => shared?.live.saveDetail(documentId) ?? null,
+      hasUnsent: () => shared?.live.hasUnsent() ?? false,
       write: (document, options) => shared?.live.write(document, options) ?? false,
       moveSection: (documentId, sectionId, before) => shared?.live.moveSection(documentId, sectionId, before) ?? false,
       manuscript: (documentId) => shared?.live.manuscript(documentId) ?? null,

@@ -396,19 +396,23 @@ function AppShellInner() {
   // A comment email's link names a comment as well (S-9): the project opens on it.
   const projectLink = useProjectLink(account, undefined, (projectId, comment) => openSharedProject(projectId, undefined, comment))
   // Signing out leaves every shared project (S-6a): its connection was this person's, and
-  // nothing of it stays open on the screen or on this machine once they are gone.
-  const { live } = useStudioStorage()
+  // nothing of it stays open on the screen or on this machine once they are gone. This device's
+  // copies of their shared projects go too (S-12), except a copy still holding work not yet on
+  // the server, which stays for their next sign-in to send.
+  const { live, sharedCopies } = useStudioStorage()
   const studioRef = useRef(studio)
   studioRef.current = studio
-  const signedIn = account.status.kind === 'signed-in'
-  const wasSignedIn = useRef(signedIn)
+  const signedInAs = account.status.kind === 'signed-in' ? account.status.person.id : null
+  const wasSignedInAs = useRef(signedInAs)
   useEffect(() => {
-    if (wasSignedIn.current && !signedIn) {
+    const leaving = wasSignedInAs.current
+    if (leaving !== null && signedInAs === null) {
       if (studioRef.current.liveSaveState !== null) studioRef.current.closeDocument()
       live.keepOnly(null)
+      void sharedCopies.removeSettled(leaving).catch(() => {})
     }
-    wasSignedIn.current = signedIn
-  }, [signedIn, live])
+    wasSignedInAs.current = signedInAs
+  }, [signedInAs, live, sharedCopies])
   // An ownership transfer waiting for this person (S-8): opening the project opens the Share
   // dialog too, with the choice to accept or decline it at the top, as Google Docs asks a new
   // owner to answer. Asked once each time they come into a shared project.

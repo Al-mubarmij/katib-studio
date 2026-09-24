@@ -26,9 +26,12 @@
  * own typing.
  *
  * SAFETY (S-6b; ADR 0236 §4, "Offline" and "Moves"): when some of this studio's steps could
- * not be merged (the client's dropped count), what it had before the merge is kept as a
- * version named "Offline changes, [time]", through this door's versions, so the whole
- * project has it, and the provider says so. A change the person's role does not allow is
+ * not be merged (the client's dropped count), or work made with the connection down meets
+ * someone else's on the way back (S-12), what it had before the merge is kept as a version
+ * named "Offline changes, [time]", through this door's versions, so the whole project has it.
+ * Once the work made offline has all reached the server, the provider is told (`synced`), with
+ * that version to review when there was one (`working-offline-on-a-shared-item.md`, rows 37 to
+ * 41). A change the person's role does not allow is
  * never sent (the one table, `mayWriteCollection`); it and the server's refusals a person
  * can cause are told to the provider to say. A document's change time goes out at most once
  * every few seconds while someone types, and the last one always follows.
@@ -42,10 +45,12 @@
  *
  * THE DEVICE'S COPY (S-12; ADR 0236 §1 point 2, §4 "Each device's copy"): while a shared
  * project is open, everything its client holds is written to this device's copy of it
- * (`own.sharedCopies`, the client's `snapshot`) a moment after each change, and when the
- * project closes. A project of the writer's own that S-5 left linked to the server (its frozen
- * copy, from the moment it was shared) becomes that shared project's copy (`adopt`), so there
- * is one project, never two.
+ * (`own.sharedCopies`, the client's `snapshot`) a moment after each change, when the project
+ * closes, and as the page goes (`pagehide`). A project opens from that copy (`restore`) at once,
+ * with or without a connection, and joins the server when it can; what was made while the
+ * connection was down goes out then. A project of the writer's own that S-5 left linked to the
+ * server (its frozen copy, from the moment it was shared) becomes that shared project's copy
+ * (`adopt`), so there is one project, never two.
  *
  * Nothing else here is written to the browser's storage but the writer's own view state: which
  * document they last had open in each shared project (`own.viewState`).
@@ -89,8 +94,10 @@ import {
   savedLinesChanges,
   sharedProjectRecordId,
   SharedProjectClient,
+  snapshotHasUnsent,
   takesChanges,
   versionChanges,
+  type ClientSnapshot,
   type Manuscript,
   type RecordOp,
   type SharedProjectEvent,
@@ -207,6 +214,19 @@ interface Held {
   copyTimer: ReturnType<typeof setTimeout> | null
   /** Access ended: this device's copy is gone, and nothing more is written to it. */
   forgotten: boolean
+  /** Changes this studio has seen, and how many of them this device's copy holds (S-12): the
+   *  footer's "Saved to this device" once the two agree. */
+  changes: number
+  copied: number
+  /** Work was made here with the connection down, and has not all reached the server (S-12). */
+  offlineWork: boolean
+  /** The documents whose offline work met someone else's on the way back, each kept once as a
+   *  version, and the one to review first. */
+  readonly keptOffline: Set<string>
+  review: { documentId: string; versionId: string } | null
+  /** A change made offline was refused and said (S-6b): the work did not all sync, so the
+   *  notice that it did is not said after it. */
+  refusedOffline: boolean
 }
 
 /** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
@@ -386,6 +406,7 @@ export function createSharedProjectsDoor(
 
   /** Tells the provider, once, that the server would not take a change of this person's. */
   function refuse(held: Held, reason: LiveRefusal): void {
+    if (held.offlineWork) held.refusedOffline = true
     emit({ kind: 'refused', reason, role: held.client.role() })
   }
 
@@ -792,6 +813,11 @@ export function createSharedProjectsDoor(
    * A role that may not keep versions has written no text to lose.
    */
   function keepUnmerged(held: Held, documentId: string, before: PMNode): void {
+    if (held.keptOffline.has(documentId)) return
+    held.keptOffline.add(documentId)
+    // Said once the work is all on the server (`settleOffline`), and said even when there is no
+    // version to show: the work met someone else's.
+    held.offlineWork = true
     if (!mayWriteCollection(held.client.role(), 'versions')) return
     const document = readDocument(held.client, documentId, codec.read(before))
     if (!document) return
@@ -800,7 +826,21 @@ export function createSharedProjectsDoor(
     const version = makeVersion(document, at.toISOString(), label)
     send(held, versionChanges(documentId, version))
     emit({ kind: 'versions', documentId })
-    emit({ kind: 'offline', documentId, versionId: version.id, label })
+    held.review ??= { documentId, versionId: version.id }
+  }
+
+  /** The work made offline has all reached the server: the provider is told, once, with the
+   *  version to review if some of it met someone else's (`working-offline-on-a-shared-item.md`). */
+  function settleOffline(held: Held): void {
+    if (!held.offlineWork || held.client.status() !== 'live' || held.client.unconfirmed() > 0 || held.pendingAdds.size > 0) return
+    const review = held.review
+    const conflicts = held.keptOffline.size > 0
+    const refused = held.refusedOffline
+    held.offlineWork = false
+    held.review = null
+    held.refusedOffline = false
+    held.keptOffline.clear()
+    if (!refused) emit({ kind: 'synced', conflicts, review })
   }
 
   // ---- this device's copy (S-12) ----------------------------------------------------------
@@ -821,15 +861,32 @@ export function createSharedProjectsDoor(
     if (!held.live || held.forgotten) return
     const snapshot = held.client.snapshot()
     if (!snapshot) return
+    const upTo = held.changes
     try {
       await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name }, true)
     } catch {
       // The browser's storage refused (full, or blocked): the copy stays as it was.
+      return
+    }
+    if (upTo > held.copied) {
+      held.copied = upTo
+      emit({ kind: 'saveState' })
     }
   }
 
+  /** Every open project's copy, now: the page is going (`pagehide`). */
+  function writeEveryCopy(): void {
+    for (const held of helds.values()) void writeCopy(held)
+  }
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', writeEveryCopy)
+
   function onEvent(held: Held, event: SharedProjectEvent): void {
-    if (event.type !== 'presence') copySoon(held)
+    if (event.type !== 'presence') {
+      held.changes += 1
+      copySoon(held)
+    }
+    // Work made with the connection down (S-12): said once it has all reached the server.
+    if (held.client.status() !== 'live' && held.client.unconfirmed() > 0) held.offlineWork = true
     switch (event.type) {
       case 'status':
         if (event.status === 'live' && !held.live) {
@@ -839,6 +896,7 @@ export function createSharedProjectsDoor(
         }
         emit({ kind: 'saveState' })
         if (event.status === 'offline') emit({ kind: 'people' })
+        settleOffline(held)
         return
       case 'project':
         held.fresh.clear()
@@ -852,7 +910,9 @@ export function createSharedProjectsDoor(
         held.fresh.delete(event.documentId)
         onDocumentArrived(held, event.documentId)
         held.bindings.get(event.documentId)?.follow()
-        if (event.dropped > 0 && event.before) keepUnmerged(held, event.documentId, event.before)
+        // Work of this studio's that met someone else's: some of it did not merge (S-6b), or it
+        // was made offline and others changed the document meanwhile (S-12).
+        if (event.before && (event.dropped > 0 || held.offlineWork)) keepUnmerged(held, event.documentId, event.before)
         emit({ kind: 'document', documentId: event.documentId })
         const title = held.titles.get(event.documentId)
         const now = read(held, event.documentId)?.title
@@ -872,6 +932,7 @@ export function createSharedProjectsDoor(
         followAll(held)
         emit({ kind: 'saveState' })
         queueCarets(held)
+        settleOffline(held)
         if (event.count === 0 && held.closing) close(held)
         return
       case 'presence':
@@ -907,13 +968,26 @@ export function createSharedProjectsDoor(
 
   // ---- opening and closing -----------------------------------------------------------------
 
-  function start(sharedId: string, userId: string, name: string): Held {
+  /**
+   * `copy`: this device's copy of the project (S-12). A copy with work not yet sent is taken
+   * back under its own client id, so the server knows what it already has of it; one with
+   * nothing to send is taken under a new id, since a second tab may hold the old one.
+   */
+  function start(sharedId: string, userId: string, name: string, copy: ClientSnapshot | null = null): Held {
     let resolveJoined: (joined: boolean) => void = () => {}
     const joined = new Promise<boolean>((resolve) => {
       resolveJoined = resolve
     })
     const canvasPlugins = new Map<string, readonly Plugin[]>()
-    const client = new SharedProjectClient({ clientId: newClientId(userId), plugins: (documentId) => canvasPlugins.get(documentId) ?? [] })
+    const unsent = copy !== null && snapshotHasUnsent(copy) && copy.clientId.startsWith(`${userId}:`)
+    const client = new SharedProjectClient({ clientId: unsent ? copy.clientId : newClientId(userId), plugins: (documentId) => canvasPlugins.get(documentId) ?? [] })
+    if (copy) {
+      try {
+        client.restore(copy)
+      } catch {
+        // A copy this studio cannot read: the project comes whole from the server instead.
+      }
+    }
     const held: Held = {
       sharedId,
       userId,
@@ -955,10 +1029,23 @@ export function createSharedProjectsDoor(
       stampTimers: new Map(),
       copyTimer: null,
       forgotten: false,
+      changes: 0,
+      copied: 0,
+      offlineWork: unsent,
+      keptOffline: new Set(),
+      review: null,
+      refusedOffline: false,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
     opened.add(sharedId)
+    // Opened from this device's copy: its content is here now, before the server answers.
+    const restored = copy !== null ? sharedProjectRecordId(client) : null
+    if (restored !== null) {
+      held.live = true
+      held.projectId = restored
+      held.resolveJoined(true)
+    }
     held.connection.connect()
     return held
   }
@@ -1087,7 +1174,11 @@ export function createSharedProjectsDoor(
       close(held)
       held = undefined
     }
-    held ??= start(sharedId, userId, name)
+    if (!held) {
+      // This device's copy first (S-12): the project opens from it, with or without a connection.
+      const copy = await own.sharedCopies.get(userId, sharedId).catch(() => undefined)
+      held = helds.get(sharedId) ?? start(sharedId, userId, name || copy?.personName || '', copy?.snapshot ?? null)
+    }
     held.closing = false
     const joined = await held.joined
     const projectId = joined ? sharedProjectRecordId(held.client) : null
@@ -1120,6 +1211,14 @@ export function createSharedProjectsDoor(
     if (!held) return null
     if (held.client.status() !== 'live') return 'offline'
     return held.client.unconfirmed() > 0 || held.pendingAdds.size > 0 ? 'saving' : 'saved'
+  }
+
+  /** What the footer says beside the saving state (S-12): how many changes wait to be sent, and
+   *  whether this device's copy holds every change seen. */
+  function saveDetail(documentId: string): { waiting: number; onDevice: boolean } | null {
+    const held = holderOfId(documentId)
+    if (!held) return null
+    return { waiting: held.client.unconfirmed() + held.pendingAdds.size, onDevice: held.copied >= held.changes }
   }
 
   function binding(documentId: string): LiveManuscript | null {
@@ -1384,6 +1483,8 @@ export function createSharedProjectsDoor(
     },
     live: {
       saveState,
+      saveDetail,
+      hasUnsent: () => [...helds.values()].some((held) => held.client.unconfirmed() > 0 || held.pendingAdds.size > 0),
       write,
       moveSection(documentId, sectionId, before) {
         const held = holderOfId(documentId)

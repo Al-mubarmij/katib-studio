@@ -1,15 +1,19 @@
 /**
  * One `useAccountState` shared by every reader (`AccountCorner.tsx` in both places it
  * mounts, `App.tsx`'s own read for the two windows' open state). This file only threads the
- * hook through context; it mounts nothing and states no words itself.
+ * hook through context; it mounts nothing and states no words itself. Inside the studio's
+ * storage door it hands the hook this device's record of who is signed in (S-12), so a studio
+ * opened with no connection opens as that person.
  */
 import { createContext, useContext, type ReactNode } from 'react'
+import { StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { useAccountState, type AccountState, type UseAccountStateOptions } from './useAccountState'
 
 const AccountReactContext = createContext<AccountState | null>(null)
 
 export function AccountProvider({ children, ...options }: UseAccountStateOptions & { children: ReactNode }) {
-  const state = useAccountState(options)
+  const storage = useContext(StudioStorageContext)
+  const state = useAccountState({ ...options, device: options.device ?? storage?.sharedCopies ?? null })
   return <AccountReactContext.Provider value={state}>{children}</AccountReactContext.Provider>
 }
 

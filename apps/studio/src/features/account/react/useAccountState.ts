@@ -16,8 +16,15 @@
  * 0188 (the co-writing link's host hook used it for its engine): this hook is mounted for every writer, so
  * the heavier client module (every endpoint the two windows call) must not ride along in
  * the entry chunk for a writer who never sees the corner at all.
+ *
+ * WITH NO CONNECTION (S-12; `working-offline-on-a-shared-item.md`: a shared project opens and
+ * edits from the device): when the server cannot be reached at all, the studio opens as the
+ * person last signed in on this device (`device`, this device's record of them, kept beside
+ * their copies of shared projects), so their copies open; `offline` says so, and the server is
+ * asked again the moment the browser says the connection is back. Signing out forgets them.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { DevicePerson, SharedCopies } from '@/shared/persistence/studioStorage'
 import type { AccountPerson } from '../accountClient'
 
 export type AccountStatus =
@@ -28,6 +35,8 @@ export type AccountStatus =
 
 export interface AccountState {
   status: AccountStatus
+  /** Signed in as the person last seen on this device, with the server out of reach (S-12). */
+  offline: boolean
   /** Whether "Continue with Google" belongs in the sign-in window (`GET /api/switch`). */
   google: boolean
   signInOpen: boolean
@@ -50,6 +59,8 @@ export interface UseAccountStateOptions {
   /** `window.location.search` by default; a parameter so a test can hand in `?preview=shared`
    *  without touching the real address. */
   search?: string
+  /** This device's record of who is signed in (S-12), for a studio opened with no connection. */
+  device?: Pick<SharedCopies, 'rememberPerson' | 'lastPerson' | 'forgetPerson'> | null
 }
 
 function previewRequested(search: string): boolean {
@@ -64,11 +75,15 @@ function notificationsRequested(search: string): boolean {
 
 export function useAccountState({
   search = typeof window !== 'undefined' ? window.location.search : '',
+  device = null,
 }: UseAccountStateOptions = {}): AccountState {
   const preview = useRef(previewRequested(search)).current
   const notificationsLink = useRef(notificationsRequested(search)).current
+  const deviceRef = useRef(device)
+  deviceRef.current = device
 
   const [status, setStatus] = useState<AccountStatus>(preview ? { kind: 'loading' } : { kind: 'hidden' })
+  const [offline, setOffline] = useState(false)
   const [google, setGoogle] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -95,39 +110,69 @@ export function useAccountState({
     const { fetchSession } = await import('../accountClient')
     const person = await fetchSession()
     setStatus(person ? { kind: 'signed-in', person } : { kind: 'signed-out' })
+    setOffline(false)
+    if (person) void deviceRef.current?.rememberPerson(person).catch(() => {})
   }, [])
+
+  /** Asks the server whether accounts are on, and who is signed in; with no answer at all, opens
+   *  as the person last signed in here, if any (see the file head). */
+  const start = useCallback(async (isCancelled: () => boolean) => {
+    const { fetchSwitch } = await import('../accountClient')
+    const switchState = await fetchSwitch()
+    if (isCancelled()) return
+    setGoogle(switchState.google)
+    if (switchState.signIn === 'unreachable') {
+      const person: DevicePerson | null = (await deviceRef.current?.lastPerson().catch(() => null)) ?? null
+      if (isCancelled()) return
+      if (person) {
+        setStatus({ kind: 'signed-in', person })
+        setOffline(true)
+        return
+      }
+    }
+    if (!preview && switchState.signIn !== 'open') {
+      setStatus({ kind: 'hidden' })
+      return
+    }
+    setStatus({ kind: 'loading' })
+    await loadSession()
+  }, [preview, loadSession])
 
   const startedRef = useRef(false)
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
     let cancelled = false
-    async function start() {
-      const { fetchSwitch } = await import('../accountClient')
-      const switchState = await fetchSwitch()
-      if (cancelled) return
-      setGoogle(switchState.google)
-      if (!preview && switchState.signIn !== 'open') {
-        setStatus({ kind: 'hidden' })
-        return
-      }
-      setStatus({ kind: 'loading' })
-      await loadSession()
-    }
-    void start()
+    void start(() => cancelled)
     return () => {
       cancelled = true
     }
-  }, [preview, loadSession])
+  }, [start])
+
+  // The connection is back: the server is asked again, and the person is who it says.
+  useEffect(() => {
+    if (!offline) return
+    let cancelled = false
+    const again = () => void start(() => cancelled)
+    window.addEventListener('online', again)
+    return () => {
+      cancelled = true
+      window.removeEventListener('online', again)
+    }
+  }, [offline, start])
 
   const signOut = useCallback(async () => {
     const { signOut: doSignOut } = await import('../accountClient')
+    const leaving = status.kind === 'signed-in' ? status.person.id : null
     await doSignOut()
+    if (leaving !== null) await deviceRef.current?.forgetPerson(leaving).catch(() => {})
     setStatus({ kind: 'signed-out' })
-  }, [])
+    setOffline(false)
+  }, [status])
 
   return {
     status,
+    offline,
     google,
     signInOpen,
     accountOpen,

@@ -57,7 +57,7 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
 import { ProjectRow } from './ProjectRow'
 import { SharedProjectCard } from './SharedProjectCard'
-import { useStudioStorage, type SharedCopy } from '@/shared/persistence/studioStorage'
+import { useStudioStorage, type SharedCopy, type SharedCopyListing } from '@/shared/persistence/studioStorage'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
@@ -237,10 +237,14 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
   // Read again after this person leaves, renames or moves a shared project to the Trash here.
   const [listingsRead, setListingsRead] = useState(0)
   const reread = () => setListingsRead((read) => read + 1)
-  const listings = useSharedProjects(account.status, listingsRead)
+  const serverListings = useSharedProjects(account.status, listingsRead)
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
   searchPerson.current = myId
+  // With no connection (S-12), the cards are this device's copies, as the list last named them:
+  // each opens and edits from its copy (`working-offline-on-a-shared-item.md`).
+  const [copyListings, setCopyListings] = useState<readonly SharedCopyListing[]>([])
+  const listings = serverListings ?? (account.offline ? copyListings : null)
   const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
   const entries = useMemo(
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
@@ -255,13 +259,14 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
   useEffect(() => {
     if (myId === null) {
       setCopyTypes(new Map())
+      setCopyListings([])
       return
     }
     let cancelled = false
     void (async () => {
       const copies = await storage.sharedCopies.list(myId).catch((): SharedCopy[] => [])
-      if (listings !== null) {
-        const listed = new Map(listings.map((listing) => [listing.id, listing]))
+      if (serverListings !== null) {
+        const listed = new Map(serverListings.map((listing) => [listing.id, listing]))
         for (const copy of copies) {
           const listing = listed.get(copy.sharedId)
           if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
@@ -273,12 +278,14 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
         const label = typeLabelOfCopy(copy)
         if (label !== null) types.set(copy.sharedId, label)
       }
-      if (!cancelled) setCopyTypes(types)
+      if (cancelled) return
+      setCopyTypes(types)
+      setCopyListings(copies.flatMap((copy) => (copy.snapshot !== null && copy.listing !== null ? [copy.listing] : [])))
     })()
     return () => {
       cancelled = true
     }
-  }, [myId, listings, storage])
+  }, [myId, serverListings, storage])
   // ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own still linked to
   // the server (S-5's frozen copy of a project this device shared) becomes the shared
   // project's copy on this device, once, when the person's list holds it (`live.adopt`). A
@@ -286,8 +293,8 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
   // may be another account's, and that account's next visit adopts it.
   const adopting = useRef(new Set<string>())
   useEffect(() => {
-    if (person === null || listings === null) return
-    const listed = new Set(listings.map((listing) => listing.id))
+    if (person === null || serverListings === null) return
+    const listed = new Set(serverListings.map((listing) => listing.id))
     const linked = projects.filter((project) => project.sharedId !== undefined && listed.has(project.sharedId) && !adopting.current.has(project.id))
     if (linked.length === 0) return
     for (const project of linked) adopting.current.add(project.id)
@@ -296,7 +303,7 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
       await refreshProjects()
       await refreshLibrary()
     })()
-  }, [person, listings, projects, storage, refreshProjects, refreshLibrary])
+  }, [person, serverListings, projects, storage, refreshProjects, refreshLibrary])
   // A shared project opens through the server (S-6a), from its card; the writer's own open as
   // they always have.
   const openSharedProject = useOpenSharedProject(account)

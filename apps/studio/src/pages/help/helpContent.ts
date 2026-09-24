@@ -1549,11 +1549,11 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Saving as it changes',
-          note: 'Every change is saved as you make it, so Save stays greyed. The footer says Saving… or Saved.',
+          note: 'Every change is saved as you make it, so Save stays greyed. The footer says Syncing, with how many changes are on their way, or Saved.',
         },
         {
           term: 'Offline',
-          note: 'Keep working without a connection; the footer says Offline, and your changes are sent when you are back. Any that cannot be merged are kept in Version history as “Offline changes” with the time, and a notice offers to compare them.',
+          note: 'A shared project you have opened on this computer opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
         },
         {
           term: 'Version history',

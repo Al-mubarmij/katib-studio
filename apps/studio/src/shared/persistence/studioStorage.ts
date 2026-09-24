@@ -62,7 +62,7 @@ import {
 } from '@katib/core'
 import { createRepository } from './index'
 import { createBrowserSharedCopies, createMemorySharedCopies, type SharedCopies } from './sharedCopiesStore'
-export type { SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
+export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
 import { createProjectRepository } from './projectsStore'
 import { type Cut } from './cutsStore'
 import {
@@ -183,8 +183,9 @@ export type LiveRefusal = 'not-allowed' | 'others-comment' | 'gone' | 'too-large
 /**
  * Something that changed in a shared project and not by this studio's own hand: someone
  * else's change, the server's answer, or the connection. The provider re-reads what each one
- * touches through the door (S-6a), and says what a person needs told (S-6b): offline work
- * that did not merge, kept as a version (`offline`), and a change that was refused.
+ * touches through the door (S-6a), and says what a person needs told: the work made with the
+ * connection down, all sent now (`synced`, S-12), with the version it was kept as when some of
+ * it met someone else's (`conflicts`, `review`); and a change that was refused (S-6b).
  */
 export type LiveChange =
   | { kind: 'document'; documentId: string }
@@ -197,7 +198,7 @@ export type LiveChange =
   | { kind: 'versions'; documentId: string }
   | { kind: 'people' }
   | { kind: 'role' }
-  | { kind: 'offline'; documentId: string; versionId: string; label: string }
+  | { kind: 'synced'; conflicts: boolean; review: { documentId: string; versionId: string } | null }
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
   /** The server ended this person's access (S-8): they were removed, or the owner deleted it
    *  forever. The project is closed here and this device's copy of it is gone (S-12: removal
@@ -376,6 +377,12 @@ export interface StudioStorage {
     /** `null` for a document that waits for Save (ADR 0011); for one in a shared project,
      *  whether its changes have reached the server. */
     saveState: (documentId: string) => LiveSaveState | null
+    /** Beside the saving state (S-12): how many changes wait to be sent, and whether this
+     *  device's copy holds every change seen; `null` for a document that waits for Save. */
+    saveDetail: (documentId: string) => { waiting: number; onDevice: boolean } | null
+    /** Whether any shared project open here has changes not yet on the server (S-12: the
+     *  browser asks before such a tab closes). */
+    hasUnsent: () => boolean
     /**
      * Writes a changed document at once when it is in a shared project, and answers whether
      * it did. `manuscript: false` when the canvas already sent the text as it was typed.
@@ -434,6 +441,8 @@ export interface StudioStorage {
 export function noSharedProjects(): StudioStorage['live'] {
   return {
     saveState: () => null,
+    saveDetail: () => null,
+    hasUnsent: () => false,
     write: () => false,
     moveSection: () => false,
     manuscript: () => null,

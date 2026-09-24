@@ -265,6 +265,7 @@ import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatu
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
+import { offlineChangesSynced } from '@/features/sharing/react/SaveStatus'
 import { StudioStorageContext, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
@@ -1103,6 +1104,9 @@ export interface StudioValue {
    * for Save (ADR 0011) and is never both.
    */
   liveSaveState: LiveSaveState | null
+  /** Beside it (S-12): how many changes wait to be sent, and whether this device's copy holds
+   *  every change made; `null` for the writer's own. */
+  liveSaveDetail: { waiting: number; onDevice: boolean } | null
   /**
    * This person's role in the shared project the open document is in (ADR 0236 §1.8), or
    * `null` for the writer's own, where there are no roles. A viewer reads; a commenter reads
@@ -2261,18 +2265,21 @@ export function StudioProvider({
   }, [])
 
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
-  // so even a hard close is recoverable ("nothing is lost" — Charter).
+  // so even a hard close is recoverable ("nothing is lost" — Charter). A shared project with
+  // changes not yet on the server asks the same way (S-12, `working-offline-on-a-shared-item.md`
+  // rows 21 to 23: the browser's own warning, whose words the page cannot set); this device's
+  // copy keeps them either way.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!dirtyRef.current) return
+      if (!dirtyRef.current && !live.hasUnsent()) return
       const doc = activeDocRef.current
-      if (doc) writeBackup(doc, doc.updatedAt)
+      if (dirtyRef.current && doc) writeBackup(doc, doc.updatedAt)
       e.preventDefault()
       e.returnValue = ''
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [writeBackup])
+  }, [writeBackup, live])
 
   // Every async action below follows the same two rules, because a storage call CAN
   // fail (a full disk, a blocked or evicted database) and the writer must never be
@@ -2528,16 +2535,14 @@ export function StudioProvider({
           case 'versions':
             bumpVersions()
             return
-          // Offline work that did not merge (S-6b; ADR 0236 §4): kept as a version, and said,
-          // with the comparison of that version and the page one press away (Notion's notice).
-          case 'offline':
-            setNotice({
-              kind: 'info',
-              sticky: true,
-              text: `Some of your offline changes couldn't be merged. They're kept in history as '${change.label}'.`,
-              action: { label: 'Compare', run: () => void compareWithPageRef.current(change.documentId, change.versionId) },
-            })
+          // The work made with the connection down, all on the server now (S-12,
+          // `working-offline-on-a-shared-item.md`): said once, and when some of it met someone
+          // else's, with Review, which opens Version history on the version it was kept as.
+          case 'synced': {
+            const { review } = change
+            setNotice(offlineChangesSynced(change.conflicts, review ? () => void compareWithPageRef.current(review.documentId, review.versionId) : null))
             return
+          }
           case 'refused':
             setNotice(errorNotice(refusalText(change.reason, change.role)))
             return
@@ -2564,6 +2569,11 @@ export function StudioProvider({
   // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.
   const liveSaveState = activeDocument ? live.saveState(activeDocument.id) : null
+  // One object while its two facts hold, so the provider's value does not change every render.
+  const liveDetailNow = activeDocument ? live.saveDetail(activeDocument.id) : null
+  const liveWaiting = liveDetailNow?.waiting ?? null
+  const liveOnDevice = liveDetailNow?.onDevice ?? false
+  const liveSaveDetail = useMemo(() => (liveWaiting === null ? null : { waiting: liveWaiting, onDevice: liveOnDevice }), [liveWaiting, liveOnDevice])
   const liveRole = activeDocument ? live.role(activeDocument.id) : null
   const livePeople = useMemo(
     () => (activeDocument ? live.people(activeDocument.id) : NO_PEOPLE),
@@ -6289,6 +6299,7 @@ export function StudioProvider({
       save,
       lastSavedAt,
       liveSaveState,
+      liveSaveDetail,
       liveRole,
       livePeople,
       goToPerson,
@@ -6494,6 +6505,7 @@ export function StudioProvider({
       save,
       lastSavedAt,
       liveSaveState,
+      liveSaveDetail,
       liveRole,
       livePeople,
       goToPerson,

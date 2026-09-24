@@ -5,7 +5,8 @@
  * migration), keeping as a version any writing of the local copy the server does not have, and
  * adding a document the server never had; a search result from it, opening through the server;
  * and from a project's link, `?project=`, where someone with no access is shown "You need
- * access" instead (S-5's window). The real `AppShell`, `StudioProvider` and
+ * access" instead (S-5's window). Signing out closes it and takes this device's copies of the
+ * person's shared projects with it, except one still holding work not yet on the server (S-12). The real `AppShell`, `StudioProvider` and
  * `AccountProvider`; the account and sharing routes faked at `fetch`
  * (`features/sharing/testing/fakeSharingServer.ts`), the project itself on the real project
  * server behind a fake socket (`features/sharing/testing/fakeProjectServer.ts`).
@@ -220,6 +221,45 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     await until(() => host?.querySelector('.search-result__btn') !== null, 'the result')
     act(() => host!.querySelector<HTMLButtonElement>('.search-result__btn')!.click())
     await landedOnServerCopy()
+  }, 30_000)
+
+  it("signs out of it: the project closes, and this device's copies go, except one with work not yet sent", async () => {
+    const projects = await projectServer()
+    const other: SharedProjectListing = { ...listing('editor', 'ana', 'Ana'), id: 'srv-2', name: 'Notes' }
+    const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana'), other] })
+    const own = createMemoryStorage()
+    // A copy of another project holding a change the server never had.
+    await own.sharedCopies.update(
+      ME.id,
+      'srv-2',
+      {
+        personName: ME.name,
+        listing: other,
+        snapshot: { clientId: 'me:old', lastRef: 1, lastSeq: 0, role: 'editor', records: { collections: {} }, outbox: [{ ref: 1, frame: {} }], documents: [] } as never,
+      },
+      true,
+    )
+    await mountShell(sharing, projects, '/?preview=shared', own)
+    await until(() => openButton('Episode 12') !== null, 'the shared card')
+    act(() => openButton('Episode 12')!.click())
+    await landedOnServerCopy()
+    let copy = await own.sharedCopies.get(ME.id, 'srv-1')
+    for (let turn = 0; turn < 400 && copy?.snapshot == null; turn += 1) {
+      await flush()
+      copy = await own.sharedCopies.get(ME.id, 'srv-1')
+    }
+    expect(copy?.snapshot).not.toBeNull()
+
+    act(() => host!.querySelector<HTMLButtonElement>('.acct-avatar')!.click())
+    const signOut = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Sign out')!
+    act(() => signOut.click())
+    await until(() => latest!.view === 'library' && latest!.liveSaveState === null, 'the project closed')
+    let left = await own.sharedCopies.list(ME.id)
+    for (let turn = 0; turn < 100 && left.length !== 1; turn += 1) {
+      await flush()
+      left = await own.sharedCopies.list(ME.id)
+    }
+    expect(left.map((kept) => kept.sharedId)).toEqual(['srv-2'])
   }, 30_000)
 
   it('opens from a project\'s link for someone with access', async () => {

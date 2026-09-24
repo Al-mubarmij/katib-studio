@@ -58,11 +58,14 @@ describe('fetchSwitch', () => {
     expect(init).toEqual({ credentials: 'include' })
   })
 
-  it('reads closed, without Google, as the safe default on any failure', async () => {
+  it('reads closed, without Google, as the safe default on a failed answer', async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, 500))
     expect(await fetchSwitch()).toEqual({ signIn: 'allow-list', google: false })
+  })
+
+  it('reads no answer at all as unreachable, without Google (S-12: the studio may be offline)', async () => {
     fetchMock.mockRejectedValue(new Error('offline'))
-    expect(await fetchSwitch()).toEqual({ signIn: 'allow-list', google: false })
+    expect(await fetchSwitch()).toEqual({ signIn: 'unreachable', google: false })
   })
 })
 

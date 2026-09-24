@@ -323,6 +323,9 @@ const FROM_PATTERN: readonly string[] = [
   // The Trash's rows and Empty trash, outside the suffix net: every project's, the owner's
   // shared projects among them.
   'pages/library/TrashCard.tsx',
+  // A shared project's save status in the footer, and the notice once offline work has synced,
+  // outside the suffix net.
+  'features/sharing/react/SaveStatus.tsx',
 ]
 
 interface LegacyRow {

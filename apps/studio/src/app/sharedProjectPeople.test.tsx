@@ -10,7 +10,8 @@
  *    name on the page, and the other's face on their document in the project tree; pressing
  *    a face goes to that person's document and place.
  *  - Offline: a studio that edits a section offline which someone else deletes comes back,
- *    keeps "Offline changes, [time]" in the document's history (the whole project's), and
+ *    keeps "Offline changes, [time]" in the document's history (the whole project's), says its
+ *    offline changes were synced but there may be conflicts (S-12), and
  *    says so with Compare, which opens that version beside the page.
  *  - Undo after someone else's change to the same document takes back only your own.
  *  - A viewer cannot type and sees "View only"; a commenter cannot type, can comment, cannot
@@ -285,7 +286,7 @@ describe.skipIf(!hasSqlite)('who is here', () => {
 })
 
 describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
-  it('is kept as "Offline changes, [time]" in the project\'s history, said, and compared with the page', async () => {
+  it('is kept as "Offline changes, [time]" in the project\'s history, said, and Review compares it with the page', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'Ana', 'ana', 'owner')
     const ben = await openStudio(server, 'Ben', 'ben', 'editor')
@@ -299,10 +300,9 @@ describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
     await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('The middle words.') === false, 'the section gone on the server')
 
     server.restore('ana')
-    await until(() => notice(ana).startsWith("Some of your offline changes couldn't be merged."), 'the notice')
+    await until(() => notice(ana) === 'Your offline changes were synced, but there may be conflicts', 'the notice')
     const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes, '))!
     expect(kept).toBeDefined()
-    expect(notice(ana)).toBe(`Some of your offline changes couldn't be merged. They're kept in history as '${kept.label}'.`)
     expect(kept.snapshot.sections.find((section) => section.id === 'd1-s2')?.body).toBe('The middle words. Written on the train.')
     // The page is the merged one; the section is gone for both.
     await until(() => !page(ana).includes('The middle words.'), "the section gone from Ana's page")
@@ -310,8 +310,8 @@ describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
     await until(() => ben.latest!.versions('d1').some((version) => version.id === kept.id), "the version in Ben's history")
     expect(Object.keys(server.store.liveRecords().versions ?? {})).toHaveLength(1)
 
-    // Compare opens that version beside the page as it is now.
-    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((button) => button.textContent === 'Compare')!
+    // Review opens that version beside the page as it is now.
+    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((button) => button.textContent === 'Review')!
     expect(compare).toBeDefined()
     act(() => compare.click())
     await until(() => ana.host.querySelector('.ed-version-compare') !== null, 'the comparison')
@@ -332,7 +332,7 @@ describe.skipIf(!hasSqlite)('keystrokes lost to a concurrent move', () => {
     act(() => ben.latest!.reorderSections('d1-s2', 'd1-s3'))
     await until(() => manuscriptCodec.read(server.core.currentDocument('d1')!.doc).sections.map((section) => section.id).join() === 'd1-s1,d1-s3,d1-s2', 'the move on the server')
     server.restore('ana')
-    await until(() => notice(ana).startsWith("Some of your offline changes couldn't be merged."), 'the notice')
+    await until(() => notice(ana) === 'Your offline changes were synced, but there may be conflicts', 'the notice')
     const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes, '))!
     expect(kept.snapshot.sections.find((section) => section.id === 'd1-s2')?.body).toBe('The middle words. Mid-move.')
     await until(() => ana.latest!.activeDocument!.sections.map((section) => section.id).join() === 'd1-s1,d1-s3,d1-s2', 'the moved order at Ana')
