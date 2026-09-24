@@ -12,6 +12,10 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A28. The podcast type: your go, and six calls (ADR 0238; NEW, 2026-09-25)
+
+The plan is ADR 0238: a podcast project is one show, its episodes inside it, with its own tools and hand-off. Unit P-1 waits on your go. Its "Waits on the owner" list has six calls, each with a recommendation: a transcript from the script (yes, as a draft); marking moments while recording (not now); never writing "original" or "dubbed"; the run of show as a full-width lens; the sponsor read as part of the episode; a show is one project.
+
 ### A27. Two things only you can do before anyone can sign in (ADR 0236 S-2; NEW, 2026-09-23)
 
 The accounts server is built and deployed with sign-in closed. For the sign-in code to reach

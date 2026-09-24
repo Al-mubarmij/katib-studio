@@ -106,7 +106,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 96 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
 | 97 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
 | 98 | L7 | later | The idea inbox, FR-U011 | planned | — | — | — |
-| 99 | L8 | later | Other project types past the five the Charter names, the podcast run-of-show | planned | — | — | — |
+| 99 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | waiting | The owner's go on ADR 0238 and its calls; P-1 first | 0238 | 2026-09-25 |
 | 100 | L9 | later | Multi-destination packaging | planned | — | — | — |
 | 101 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
 | 102 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |

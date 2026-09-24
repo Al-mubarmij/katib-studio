@@ -257,7 +257,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [studio-borrowing-research-2026-08-14-11.md](studio-borrowing-research-2026-08-14-11.md) | atlas docs/README | 2026-08-14 |
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
 
-## Plan as evidence (27)
+## Plan as evidence (28)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -290,6 +290,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [website-standard-content-2026-08-30.md](website-standard-content-2026-08-30.md) | 0151 | 2026-08-30 |
 | [working-together-recommendation-2026-09-17.md](working-together-recommendation-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
+| [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
 
 ## Archive (7)
 
