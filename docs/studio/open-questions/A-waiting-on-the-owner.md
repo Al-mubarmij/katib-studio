@@ -18,9 +18,9 @@ The plan is ADR 0238: a podcast project is one show, its episodes inside it, wit
 
 ### A27. Two things only you can do before anyone can sign in (ADR 0236 S-2; NEW, 2026-09-23)
 
-The accounts server is built and deployed with sign-in closed. For the sign-in code to reach
-an inbox and for "Continue with Google" to appear, two things need your Cloudflare and Google
-accounts:
+The accounts server is built and deployed, and sign-in is open to everyone (ADR 0236 §5). For
+the sign-in code to reach an inbox and for "Continue with Google" to appear, two things need
+your Cloudflare and Google accounts:
 
 1. **Email, done by the owner on 2026-09-23** (Sending status Enabled, DNS records Configured): Cloudflare dashboard → Email Service → Email Sending → Onboard Domain →
    `katibstudio.com`. It adds the SPF, DKIM and DMARC records itself. The sender is
@@ -32,8 +32,7 @@ accounts:
    only. Then, in the repository: `cd apps/share && npx wrangler secret put GOOGLE_CLIENT_ID`
    and the same for `GOOGLE_CLIENT_SECRET`.
 
-Until then the session keeps building; the walk (S-11) needs both, and the addresses you
-want let in before the switch opens.
+Until then the session keeps building; the walk (S-11) needs both.
 
 ### A26. CLAUDE.md's agent line still names Opus 4.8 (ADR 0222 §9; NEW, 2026-09-23)
 
