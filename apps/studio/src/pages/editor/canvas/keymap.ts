@@ -3,11 +3,9 @@
  * Focus lens, the section tool rows) laid on top of the shared structural-safety rules.
  *
  * The refusals, the history and the placeholder moved to `@/shared/canvas/keymap` by
- * T1-3b (ADR 0235): they have no dependency on `atMenuPlugin`/`chromePlugin`, so the
- * guest's own page (`features/cowriting/react/GuestPage.tsx`) can run the exact same
- * keyboard rules through `baseCanvasPlugins()` there without a `features/` file
- * importing `pages/` (FSD, ADR 0002). Every name this file used to export directly is
- * re-exported below, so nothing else in this folder or its tests changed.
+ * T1-3b (ADR 0235): they have no dependency on `atMenuPlugin`/`chromePlugin`. Every name
+ * this file used to export directly is re-exported below, so nothing else in this folder
+ * or its tests changed.
  */
 import { type Plugin } from 'prosemirror-state'
 import { baseCanvasPlugins } from '@/shared/canvas/keymap'

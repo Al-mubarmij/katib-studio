@@ -2,9 +2,9 @@
  * The reader's link (L-1) — a page's whole lifecycle, as a plain class with no
  * Cloudflare type anywhere in it. `src/pagesStore.ts` is the only file that knows
  * this runs over D1 and R2; everything here talks to small interfaces instead
- * (`PageStore`, `ObjectStore`, `Clock`, `RandomSource`), the same split `room.ts`
- * keeps for T1's session object — so this class is constructed over the real
- * bindings OR fakes in a test with identical behaviour either way.
+ * (`PageStore`, `ObjectStore`, `Clock`, `RandomSource`), the same split
+ * `projectRoom.ts` keeps for a shared project's object — so this class is constructed
+ * over the real bindings OR fakes in a test with identical behaviour either way.
  *
  * What this file does NOT do: build or rewrite HTML (`pageRewrite.ts`), decide HTTP
  * status codes or headers (`pagesRoutes.ts`), or touch a Cloudflare binding directly

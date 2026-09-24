@@ -53,7 +53,6 @@ import {
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
-import { useCoWritingHostContext } from '@/features/cowriting/react/CoWritingHostContext'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { type BuiltContextMenu } from '../ContextMenu'
@@ -744,12 +743,6 @@ export function ProseCanvas({
     [entryActIds],
   )
 
-  // Write together (ADR 0235, T1-4): the one new seam T1-3b left for this unit — a
-  // running session (started from `CoWritingWindow`, via `CoWritingHostProvider`
-  // mounted above the whole shell in `App.tsx`) reaches the writer's own live
-  // `EditorView` the instant it exists, and is told the instant it goes away.
-  const cowritingHost = useCoWritingHostContext()
-
   // A document in a shared project is edited on the shared state (S-6a, ADR 0236 §4), which
   // the storage door hands over; the writer's own document has none.
   const { live } = useStudioStorage()
@@ -777,7 +770,6 @@ export function ProseCanvas({
     onChange,
     manuscript,
     editable: editLimit === null,
-    onViewReady: cowritingHost.onViewReady,
     onPaste: capturePaste,
     onSelectSection,
     onBodySelectionChange: handleBodySelectionChange,

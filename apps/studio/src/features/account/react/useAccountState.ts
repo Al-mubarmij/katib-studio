@@ -12,8 +12,8 @@
  * something has already said accounts are on.
  *
  * THE ONLY THING THIS FILE TOUCHES EAGERLY IS `fetch`, through a dynamic
- * `import('../accountClient')` — never a static import of it — the same on-demand idiom
- * `useCoWritingHost.ts` uses for `../session`: this hook is mounted for every writer, so
+ * `import('../accountClient')` — never a static import of it — the on-demand idiom of ADR
+ * 0188 (the co-writing link's host hook used it for its engine): this hook is mounted for every writer, so
  * the heavier client module (every endpoint the two windows call) must not ride along in
  * the entry chunk for a writer who never sees the corner at all.
  */

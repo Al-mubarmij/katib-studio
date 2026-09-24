@@ -1,6 +1,6 @@
 /**
  * One shared project's whole server logic (S-3; ADR 0236 §4 and §6) — a plain class, no
- * Cloudflare type anywhere in it, the same shape as `room.ts`. `src/index.ts` is the only
+ * Cloudflare type anywhere in it, the shape the co-writing relay's room had (ADR 0235). `src/index.ts` is the only
  * file that knows this runs inside a Durable Object (`ProjectRoom`, one per shared project);
  * everything here talks to small interfaces instead, so the tests build it over `node:sqlite`
  * and fake sockets and exercise exactly the logic that ships.
@@ -17,7 +17,7 @@
  *    the old one, so the document is valid after each step and nobody else's text moves.
  *  - Everything else is records by id, ordered by this object, the last value winning per
  *    property (`@katib/core/sharedProject`'s `records.ts`, Figma's model).
- *  - Durable Objects with WebSocket hibernation, as `room.ts` already runs them: this object
+ *  - Durable Objects with WebSocket hibernation, as the co-writing relay ran them: this object
  *    can be thrown away between any two messages, so every fact that matters is in storage
  *    or in a socket's attachment. The one thing held in memory is each open document as a
  *    ProseMirror node, a cache rebuilt from storage whenever it is missing.
@@ -109,7 +109,7 @@ const HISTORY_DUE = 'history_due'
 // The seams
 // ---------------------------------------------------------------------------
 
-/** One connected socket (the same contract as `room.ts`'s `RoomSocket`). */
+/** One connected socket: send, close, and the attachment that survives hibernation. */
 export interface ProjectSocket {
   send(data: string): void
   close(code?: number, reason?: string): void
@@ -367,7 +367,7 @@ export class ProjectRoomCore {
     return out
   }
 
-  /** Sends to one socket and tolerates one that has already closed (`room.ts`'s `deliver`). */
+  /** Sends to one socket and tolerates one that has already closed. */
   private deliver(socket: ProjectSocket, frame: ServerFrame): void {
     try {
       for (const text of toWireTexts(frame)) socket.send(text)

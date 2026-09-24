@@ -21,9 +21,9 @@
  * document as the new state.
  *
  * PEOPLE (S-6b; ADR 0236 §1.4, Google Docs' faces and named carets): this studio says where
- * its person is, ten times a second at most, as the co-writing session does; everyone else's
- * caret is drawn on the page by the co-writing's own carets (`features/cowriting/carets.ts`),
- * shown when they spoke at the version this studio holds and carried over its own typing.
+ * its person is, ten times a second at most; everyone else's caret is drawn on the page by
+ * `carets.ts`, shown when they spoke at the version this studio holds and carried over its
+ * own typing.
  *
  * SAFETY (S-6b; ADR 0236 §4, "Offline" and "Moves"): when some of this studio's steps could
  * not be merged (the client's dropped count), what it had before the merge is kept as a
@@ -86,7 +86,7 @@ import {
   type RecordOp,
   type SharedProjectEvent,
 } from '@katib/core/sharedProject'
-import { COWRITING_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from '@/features/cowriting/carets'
+import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
   LiveChange,
@@ -135,13 +135,13 @@ export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 
 const LAST_DOCUMENT_KEY = 'katib.sharedProjects.lastDocument'
 
 /** How often this person's place goes out at most while they type or move: ten times a
- *  second, as the co-writing session sends it (`features/cowriting/session.ts`). */
+ *  second, the rate the old co-writing link sent it at (ADR 0235, T1-4). */
 const PRESENCE_EVERY_MS = 100
 
 /** How often a document's change time goes out at most while someone types (S-6b). */
 export const STAMP_EVERY_MS = 3000
 
-/** The studio's caret colours (`features/cowriting/cowriting.css`, five highlight tokens). */
+/** The studio's caret colours (`sharing.css`, five highlight tokens). */
 const CARET_COLOURS = 5
 
 /** One shared project open through the server. */
@@ -634,8 +634,8 @@ export function createSharedProjectsDoor(
    * The other people's carets on this document, as this studio can place them now: someone
    * who spoke at the version this page holds is shown where they said, carried over this
    * page's own unconfirmed typing; someone who spoke at another version keeps the caret they
-   * have (the plugin carries it through every change) until they speak again, as the
-   * co-writing session does (`features/cowriting/session.ts`, `resolvePresence`).
+   * have (the plugin carries it through every change) until they speak again, as the old
+   * co-writing link's session did (ADR 0235, T1-4).
    */
   function caretsFor(held: Held, documentId: string, state: EditorState): Map<string, RemoteCaretState | 'keep'> {
     const out = new Map<string, RemoteCaretState | 'keep'>()
@@ -687,7 +687,7 @@ export function createSharedProjectsDoor(
   function drawCarets(held: Held, documentId: string, found: Binding): void {
     let state = held.client.documentState(documentId)
     if (!state || found.dispatching) return
-    const shown = COWRITING_CARETS_META.getState(state) ?? new Map<string, RemoteCaretState>()
+    const shown = REMOTE_CARETS_META.getState(state) ?? new Map<string, RemoteCaretState>()
     const wanted = caretsFor(held, documentId, state)
     const updates: RemoteCaretUpdate[] = []
     for (const [peer, caret] of wanted) {
@@ -699,13 +699,13 @@ export function createSharedProjectsDoor(
     }
     for (const peer of shown.keys()) if (!wanted.has(peer)) updates.push({ kind: 'remove', peer })
     if (updates.length === 0) return
-    for (const update of updates) state = held.client.dispatch(documentId, state.tr.setMeta(COWRITING_CARETS_META, update))
+    for (const update of updates) state = held.client.dispatch(documentId, state.tr.setMeta(REMOTE_CARETS_META, update))
     found.follow()
   }
 
   /** Where a face's person is on this page, or `null` when this studio cannot place them. */
   function placeOf(held: Held, documentId: string, personId: string, state: EditorState): number | null {
-    const shown = COWRITING_CARETS_META.getState(state)?.get(personId)
+    const shown = REMOTE_CARETS_META.getState(state)?.get(personId)
     if (shown) return shown.head
     const caret = caretsFor(held, documentId, state).get(personId)
     return caret && caret !== 'keep' ? caret.head : null

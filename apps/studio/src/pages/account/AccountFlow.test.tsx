@@ -10,8 +10,7 @@
  * A REAL `AccountProvider`/`useAccountState` (nothing about React state is faked) —
  * only `fetch` is, the brief's own instruction ("the server faked at `fetch`"). A REAL
  * `StudioProvider` too (in-memory storage, `createMemoryStorage`), because the two
- * windows read `useStudio().showNotice` — the same reuse `CoWritingWindow.test.tsx`
- * already relies on for the same reason. Lives under `pages/account/`, not beside
+ * windows read `useStudio().showNotice`. Lives under `pages/account/`, not beside
  * `AccountCorner.tsx` in `features/`, because it mounts `SignInWindow`/`AccountWindow`
  * together with the corner, and FSD layering (ADR 0002) keeps `features/` from
  * importing `pages/`.

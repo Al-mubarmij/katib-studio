@@ -120,16 +120,6 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Project file (.ktb) chunk (gzip, on demand)',
   },
   {
-    surface: "a guest's co-writing page (T1-3b, ADR 0235)",
-    module: 'apps/studio/src/features/cowriting/react/GuestApp.tsx',
-    row: 'Co-writing guest chunk (gzip, on demand)',
-  },
-  {
-    surface: 'the Write together window (T1-4, ADR 0235)',
-    module: 'apps/studio/src/pages/cowriting/CoWritingWindow.tsx',
-    row: 'Write together window chunk (gzip, on demand)',
-  },
-  {
     // The shared projects' door (S-6a): loaded the first time a shared project is opened,
     // so nothing of it reaches a writer who never opens one.
     surface: "a shared project's door (S-6a, ADR 0236)",
@@ -143,12 +133,9 @@ const ALWAYS_LOADED_GLOBS = [
   'dist/assets/index-*.js',
   'dist/assets/EditorPage-*.js',
   'dist/assets/workbox-window*.js',
-  // `@/shared/canvas/{schema,keymap}.ts` (T1-3b, ADR 0235) is now imported from TWO
-  // separate on-demand boundaries — EditorPage's own chunk and the co-writing guest
-  // chunk — so the bundler factors it into a third, shared chunk both import instead of
-  // duplicating it. Every writer who opens a document still downloads it, exactly as
-  // before the split; it simply no longer arrives folded inside EditorPage's own file.
-  'dist/assets/keymap-*.js',
+  // `keymap-*.js` stood here from T1-3b (ADR 0235) to S-10: `@/shared/canvas/keymap.ts` was
+  // imported by EditorPage's chunk and by the co-writing guest's, so the bundler gave it a
+  // chunk of its own. S-10 removed the guest, and it folds back into EditorPage's chunk.
   // Every ProseMirror package, in one chunk of its own name (S-6a, `vite.config.ts`): the
   // editor loads it, so every writer who opens a document downloads it. Before S-6a it was
   // folded inside `keymap-*.js`; the shared projects' door uses it too, and it now arrives

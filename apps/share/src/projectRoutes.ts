@@ -10,7 +10,7 @@
  *    (`roleOn`, S-2's tables); no role, no socket. The Worker hands the person's id, name and
  *    role to the object in headers it sets itself, having removed any the request carried.
  *
- * The same checks, in the same order, as `/live` and `/api/auth` already make: a WebSocket
+ * The same checks, in the same order, as `/api/auth` already makes: a WebSocket
  * upgrade is not subject to CORS, so the origin check is this file's own; `POST` answers an
  * allowed origin with credentialed CORS (`accountRoutes.ts`'s helpers) and refuses any other.
  * Plain fetch-API types only, so it runs under plain Node `vitest`; `index.ts` passes in the
@@ -85,7 +85,7 @@ async function openLive(request: Request, projectId: string, deps: ProjectRouteD
     return textResponse('This address only accepts a connection that is opening a shared project.', 426)
   }
   // A WebSocket upgrade is not subject to CORS: this check is the only thing standing between
-  // an unlisted site and a signed-in person's project (the same reasoning as `/live`).
+  // an unlisted site and a signed-in person's project.
   const origin = request.headers.get('Origin')
   if (!origin || !deps.allowedOrigins.includes(origin)) {
     return textResponse('This site is not allowed to open a shared project here.', 403)

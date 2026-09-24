@@ -15,9 +15,9 @@ import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence
  * `viewState` member (`shared/persistence/studioStorage.ts`) instead of `localStorage`
  * directly — every `mount()` below wraps the writer's own real door
  * (`createBrowserStorage()`, real `localStorage` underneath, unchanged), the same tree
- * `main.tsx` puts above `SmallScreenGate` for the writer. A guest's tab (no provider at
- * all) is the OTHER path this component takes — see `SmallScreenGate.tsx`'s own doc —
- * and is not this file's concern.
+ * `main.tsx` puts above `SmallScreenGate`. A wall with no provider above it is the OTHER
+ * path this component takes — see `SmallScreenGate.tsx`'s own doc — and is not this file's
+ * concern.
  */
 
 let container: HTMLDivElement

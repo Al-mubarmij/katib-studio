@@ -48,6 +48,13 @@
  * possible fix, "unless you choose to share a project". Full detail of what
  * sharing does is the Privacy page's job, not this FAQ item's.
  *
+ * SHARED PROJECTS (2026-09-24, ADR 0236, unit S-10). The co-writing link is gone and
+ * sharing is a shared project on the studio's server, with an account needed only to
+ * share, and a shared project saving each change as it is made (ADR 0011 as amended). So
+ * "There is no account" became an account needed only to share, "Where your work is
+ * stored" says a shared project is kept on the studio's servers too, and "Save, export,
+ * restore" names the shared project's one exception to explicit Save.
+ *
  * A 2-column grid, not Apple's 4-column tile field: the spec names 2-column as
  * Apple's own real measured shape and a legitimate choice alongside the wider tile
  * grid; four cards read better as 2×2 than as a single row of four on a laptop.
@@ -62,7 +69,9 @@
  * product pitch)." — reference/website-spec-pages-2026-08-30.md
  * Evidence: "A 2-column layout (Apple's shape) is also legitimate" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "no sales language" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "the project, for the session, encrypted so the relay cannot read it" — decisions/0235-the-live-session.md
+ * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "A shared project saves each change as it is made." — decisions/0236-shared-projects-on-the-server.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/help.css'
@@ -79,7 +88,7 @@ const categories = [
     items: [
       {
         name: 'Start a project',
-        text: 'The studio opens in your browser. There is no account and nothing to install. A finished tutorial project comes with it. Open it from the studio’s Help menu to see a real project before starting your own.',
+        text: 'The studio opens in your browser, with nothing to install. You need an account only to share a project. A finished tutorial project comes with it. Open it from the studio’s Help menu to see a real project before starting your own.',
       },
       {
         name: 'Install as an app',
@@ -96,11 +105,11 @@ const categories = [
     items: [
       {
         name: 'Where your work is stored',
-        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded unless you choose to share a project. Clearing the browser’s site data removes them. The studio can also write a backup file you keep yourself.',
+        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded unless you choose to share a project; a shared project is kept on the studio’s servers as well. Clearing the browser’s site data removes the projects on this device. The studio can also write a backup file you keep yourself.',
       },
       {
         name: 'Save, export, restore',
-        text: 'The studio saves when you save; there is no autosave. A project exports as one .ktb file, and importing that file on another device restores the whole project.',
+        text: 'The studio saves when you save; there is no autosave. A shared project is the one exception: it saves each change as you make it. A project exports as one .ktb file, and importing that file on another device restores the whole project.',
       },
       {
         name: 'Work offline',

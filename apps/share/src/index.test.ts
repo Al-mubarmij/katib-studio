@@ -1,44 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import worker, { type Env, type SessionNamespace } from './index'
+import worker, { type Env } from './index'
 import type { SendEmailBinding } from './email'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
 /**
- * A fake `env.SESSION` binding: records every `idFromName`/`fetch` call, answers a
- * fixed 200 rather than the real 101 a WebSocket upgrade answers with — confirmed
- * directly this pass: the Fetch spec's own `Response` constructor refuses any
- * status outside 200–599, so `new Response(null, { status: 101 })` throws under
- * plain Node/vitest. Only the real Workers runtime accepts 101 there (with a
- * `webSocket` property, a Cloudflare-specific extension to the constructor) — that
- * is exactly the small, untested part `src/index.ts`'s header comment names.
- * This fake only has to prove the ROUTING reaches the session object, not
- * reproduce the upgrade response itself.
- */
-function fakeSessionNamespace(): SessionNamespace & { calls: { idFromName: string[]; fetchedIds: unknown[] } } {
-  const calls = { idFromName: [] as string[], fetchedIds: [] as unknown[] }
-  return {
-    calls,
-    idFromName(name: string) {
-      calls.idFromName.push(name)
-      return { name }
-    },
-    get(id: unknown) {
-      calls.fetchedIds.push(id)
-      return {
-        async fetch() {
-          return new Response('handed off to the session object', { status: 200 })
-        },
-      }
-    },
-  }
-}
-
-/**
- * L-1's bindings are unused by this file's tests (all of them exercise `/`,
- * `/health` and `/live/*`, none of L-1's routes) — `pagesRoutes.test.ts` and
- * `pagesCore.test.ts` cover those with their own in-memory fakes instead. These
- * stand-ins (and S-3's `PROJECT` and `HISTORY`, whose routes `projectRoutes.test.ts`
- * covers) exist only to satisfy `Env`'s shape and throw if ever called.
+ * The bindings a test here does not exercise: `pagesRoutes.test.ts` and
+ * `pagesCore.test.ts` cover L-1's routes with their own in-memory fakes, and
+ * `projectRoutes.test.ts` covers S-3's `PROJECT` and `HISTORY`. These stand-ins exist only
+ * to satisfy `Env`'s shape and throw if ever called; a test that reaches one hands in its own.
  */
 function unusedBinding<T>(name: string): T {
   return new Proxy({}, { get: () => () => { throw new Error(`${name} was not expected to be called by this test`) } }) as T
@@ -46,7 +15,6 @@ function unusedBinding<T>(name: string): T {
 
 function env(overrides: Partial<Env> = {}): Env {
   return {
-    SESSION: fakeSessionNamespace(),
     DB: unusedBinding<D1Database>('DB'),
     PAGES: unusedBinding<R2Bucket>('PAGES'),
     ASSETS: unusedBinding<Fetcher>('ASSETS'),
@@ -56,11 +24,10 @@ function env(overrides: Partial<Env> = {}): Env {
   }
 }
 
-const VALID_SESSION_ID = 'A'.repeat(22) // 22 base64url characters — the right shape
 const ORIGIN = 'http://localhost:5175'
 
 describe('GET / and /health', () => {
-  it('answers plain text with the relay headers', async () => {
+  it('answers plain text with the server headers', async () => {
     for (const path of ['/', '/health']) {
       const response = await worker.fetch(new Request(`https://share.katibstudio.com${path}`), env())
       expect(response.status).toBe(200)
@@ -84,75 +51,17 @@ describe('everything else', () => {
   })
 })
 
-describe('GET /live/<sessionId>', () => {
-  it('refuses a request that is not a WebSocket upgrade', async () => {
-    const response = await worker.fetch(
-      new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, { headers: { Origin: ORIGIN } }),
-      env(),
-    )
-    expect(response.status).toBe(426)
-  })
-
-  it('refuses a session id of the wrong shape', async () => {
-    // Not '': an EMPTY id leaves the path as "/live/", which the route pattern
-    // itself does not match (it requires at least one character) — that is a
-    // plain 404, covered by the "everything else" test above, not this check.
-    for (const badId of ['too-short', 'A'.repeat(21), 'A'.repeat(23), `${'A'.repeat(21)}+`, `${'A'.repeat(21)}/`]) {
-      const response = await worker.fetch(
-        new Request(`https://share.katibstudio.com/live/${encodeURIComponent(badId)}`, {
-          headers: { Upgrade: 'websocket', Origin: ORIGIN },
-        }),
-        env(),
-      )
-      expect(response.status).toBe(400)
+/**
+ * The co-writing link's relay was removed by S-10 (ADR 0236 §3): its address, `/live/<id>`,
+ * is now an ordinary unknown path, upgrade or not.
+ */
+describe('GET /live/<sessionId>, the removed relay', () => {
+  it('answers 404 in plain text, with or without a WebSocket upgrade', async () => {
+    for (const headers of [{ Origin: ORIGIN }, { Upgrade: 'websocket', Origin: ORIGIN }] as Record<string, string>[]) {
+      const response = await worker.fetch(new Request(`https://share.katibstudio.com/live/${'A'.repeat(22)}`, { headers }), env())
+      expect(response.status).toBe(404)
+      expect(await response.text()).toContain('Not found')
     }
-  })
-
-  it('refuses a missing or unlisted Origin', async () => {
-    const noOrigin = await worker.fetch(
-      new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, { headers: { Upgrade: 'websocket' } }),
-      env(),
-    )
-    expect(noOrigin.status).toBe(403)
-
-    const wrongOrigin = await worker.fetch(
-      new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, {
-        headers: { Upgrade: 'websocket', Origin: 'https://not-allowed.example' },
-      }),
-      env(),
-    )
-    expect(wrongOrigin.status).toBe(403)
-  })
-
-  it('accepts an allowed default origin and hands off to the session object, once per session id', async () => {
-    const sessionEnv = env()
-    const request = new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, {
-      headers: { Upgrade: 'websocket', Origin: ORIGIN },
-    })
-    const response = await worker.fetch(request, sessionEnv)
-
-    expect(response.status).toBe(200) // the fake stub's answer — see its own comment
-    const namespace = sessionEnv.SESSION as ReturnType<typeof fakeSessionNamespace>
-    expect(namespace.calls.idFromName).toEqual([VALID_SESSION_ID])
-  })
-
-  it('reads ALLOWED_ORIGINS from the env var instead of the default list, when set', async () => {
-    const customEnv = env({ ALLOWED_ORIGINS: 'https://example.com, https://other.example' })
-    const allowed = await worker.fetch(
-      new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, {
-        headers: { Upgrade: 'websocket', Origin: 'https://other.example' },
-      }),
-      customEnv,
-    )
-    expect(allowed.status).toBe(200) // the fake stub's answer — see its own comment
-
-    const defaultNowRefused = await worker.fetch(
-      new Request(`https://share.katibstudio.com/live/${VALID_SESSION_ID}`, {
-        headers: { Upgrade: 'websocket', Origin: ORIGIN },
-      }),
-      customEnv,
-    )
-    expect(defaultNowRefused.status).toBe(403)
   })
 })
 
@@ -163,8 +72,7 @@ describe('GET /live/<sessionId>', () => {
  * two checks prove, is the wiring THIS file alone owns: `buildPagesCore` really
  * constructs `D1PageStore`/`R2ObjectStore` over `env.DB`/`env.PAGES` and hands them
  * to `PagesCore`, and both `fetch` and `scheduled` really call through to it — the
- * same "obviously small, Cloudflare-glue-only" untested surface this file's header
- * already names for the `/live` upgrade.
+ * "obviously small, Cloudflare-glue-only" surface `index.ts`'s header names.
  */
 function fakeD1AlwaysEmpty(): D1Database {
   const statement = {

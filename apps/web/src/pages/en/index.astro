@@ -57,6 +57,12 @@
  * rewrite of the owner's sentence. Full detail is the Privacy page's job, not
  * this page's.
  *
+ * SHARED PROJECTS (2026-09-24, ADR 0236, unit S-10). "There is no account" stopped
+ * being true when sharing became a shared project on the studio's server, with an
+ * account needed only to share; the same paragraph's clause became "You need an account
+ * only to share a project, and nothing is uploaded unless you do", the smallest change
+ * that keeps the owner's sentence true.
+ *
  * Evidence: "Keep the CTA in the hero (`Open Studio` + `See the journey`)" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "hero screenshot placed in its own following block, full-bleed
  * edge-to-edge" — reference/website-spec-pages-2026-08-30.md
@@ -70,7 +76,7 @@
  * page itself" — research/website-marketing-site.md
  * Evidence: "No site in the set uses a separate product page as the primary or sole
  * place its product story lives." — research/website-marketing-site.md
- * Evidence: "the project, for the session, encrypted so the relay cannot read it" — decisions/0235-the-live-session.md
+ * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
  */
 import Base from '../../layouts/Base.astro'
 import BrandSymbol from '../../components/BrandSymbol.astro'
@@ -285,8 +291,8 @@ const also = [
     <div class="stack-6 measure">
       <h2>Your work stays on your device</h2>
       <p>
-        The studio runs in your browser, works offline, and saves to files you own. There is no
-        account, and nothing is uploaded unless you choose to share it. It saves when you save, keeps safety copies, and can
+        The studio runs in your browser, works offline, and saves to files you own. You need an
+        account only to share a project, and nothing is uploaded unless you do. It saves when you save, keeps safety copies, and can
         write a backup file you keep yourself.
       </p>
       <p>Free to use while it is early.</p>

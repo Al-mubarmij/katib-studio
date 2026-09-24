@@ -7,8 +7,7 @@
  *
  *  1. LIMITS — every number this feature is built to, in one place.
  *  2. TYPES + STRICT PARSERS — every shape that crosses the wire, and a parser that
- *     fails closed (`null`) on anything that is not exactly that shape, the same
- *     discipline `@katib/core/liveSession`'s parsers keep for T1.
+ *     fails closed (`null`) on anything that is not exactly that shape.
  *  3. `captureCommentAnchor` — turns a plain `(start, end)` selection in a section's
  *     text into the same `{ quote, prefix, suffix }` shape the studio's own comments
  *     use, so `reanchorDurableTextRange` (`textRange.ts`) can re-attach an incoming
@@ -19,8 +18,7 @@
  * first-hand to import nothing itself (no other module in this package), so pulling
  * it in here never drags in the rest of core. That is why this module is exported
  * ONLY as the subpath `@katib/core/handoffPage`: a Cloudflare Worker (`apps/share`)
- * depends on it directly, the same way `apps/share`'s existing relay code already
- * depends on `@katib/core/liveSession` and nothing more of core.
+ * depends on it directly and on nothing more of core.
  *
  * VOCABULARY: `apps/studio/src/app/vocabulary.test.ts` parses every string literal in
  * `packages/core/src` and already reserves "message" for the Campaign's own Format
@@ -62,9 +60,7 @@ const EXPIRY_DAYS_SET = new Set<number>(HANDOFF_PAGE_LIMITS.expiryDays)
 
 // ---------------------------------------------------------------------------
 // 2. Small, local helpers — deliberately not imported from elsewhere in core
-//    (see the file header) or from `@katib/core/liveSession`, which is T1's own
-//    module: duplicating four small pure functions keeps the two features'
-//    contracts independent, exactly as ADR 0235 treats them as two mechanisms.
+//    (see the file header), so this module's contract stands on its own.
 // ---------------------------------------------------------------------------
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

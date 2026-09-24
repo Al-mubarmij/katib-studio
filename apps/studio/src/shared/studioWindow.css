@@ -57,21 +57,14 @@
   inline-size: min(24rem, 100%);
 }
 
-/* Write together (ADR 0235, T1-4) — no rail, no tabs, the same content-sized shape as
-   About: a name field, then an invitation field and a people list, none of which needs
-   a measure. */
-.sw-panel--cowriting {
-  inline-size: min(28rem, 100%);
-}
-
 /* Sign in (S-4) — the same content-sized shape as About: an email field, then a code
    field, neither needing a measure or a rail. */
 .sw-panel--sign-in {
   inline-size: min(24rem, 100%);
 }
 
-/* Account (S-4) — a name row, the email, two buttons and the delete confirmation, the
-   same width class as Write together's window for the same reason: no rail, no tabs. */
+/* Account (S-4) — a name row, the email, two buttons and the delete confirmation: no rail,
+   no tabs, so a content-sized width like About's, a little wider for the fields. */
 .sw-panel--account {
   inline-size: min(28rem, 100%);
 }

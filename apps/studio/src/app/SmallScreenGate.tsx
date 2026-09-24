@@ -32,9 +32,9 @@ const LANG_KEY = 'katib-studio.wall-language'
 type WallLang = 'en' | 'ar'
 
 /**
- * A guest's tab (`?together=`) renders this same component with no
- * `StudioStorageContext.Provider` above it at all (main.tsx's guest branch mounts no
- * provider of any kind — isolation by construction). Falling back to an in-memory,
+ * Mounted with no `StudioStorageContext.Provider` above it (a test that renders the wall
+ * alone; the co-writing link's guest tab did so too until S-10 removed it), this falls back
+ * to an in-memory,
  * never-persisted store here — rather than reading `localStorage` directly — is what
  * lets this file carry NO storage-touching identifier of its own (`storageDoor.test.ts`
  * would otherwise have to special-case it): the choice simply lasts the visit, same
@@ -68,8 +68,8 @@ export function SmallScreenGate({
   enabled?: boolean
 }) {
   const compact = useCompactShell()
-  // The writer's tab has the real door (main.tsx wraps it in `StudioStorageContext`);
-  // a guest's tab has none — see `ephemeralViewState`'s own doc above.
+  // The app has the real door (main.tsx wraps it in `StudioStorageContext`); a wall mounted
+  // alone has none — see `ephemeralViewState`'s own doc above.
   const storage = useContext(StudioStorageContext)
   const [viewState] = useState<KeyValueStore>(() => storage?.viewState ?? ephemeralViewState())
   const [lang, setLang] = useState<WallLang>(() => initialLang(viewState))

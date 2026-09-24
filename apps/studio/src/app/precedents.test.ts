@@ -203,10 +203,6 @@ const CENSUS: readonly string[] = [
   // reached as Help ▸ About per the identity-placement corpus entry's first-party
   // findings; the same entry's measured verdict keeps the mark out of the working UI:
   'pages/about/AboutWindow.tsx',
-  // Frame.io's and Google Docs' own share dialog, reduced to what two links with no
-  // levels need (ADR 0235, T1-4) — the file head cites the grounding's §A8, which names
-  // `StudioWindow` itself as the nearest existing shell.
-  'pages/cowriting/CoWritingWindow.tsx',
   // Sign in (S-4) — Google Docs' own account control and sign-in, Notion's and Figma's
   // own account entry, the owner's ruling of 2026-09-23 (ADR 0236 §1 point 1, §5). The
   // file head cites the ADR and the grounding's part B (sign-in on Cloudflare).

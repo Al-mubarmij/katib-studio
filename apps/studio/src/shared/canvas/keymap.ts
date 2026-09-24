@@ -1,15 +1,12 @@
 /**
  * What the canvas will and will not do to the keyboard (ADR 0014, stages 1–2).
  *
- * Moved here from `pages/editor/canvas/keymap.ts` by T1-3b (ADR 0235): everything in
- * this file is pure structural-safety logic with no dependency on the studio's own
- * chrome (find highlights, the Focus lens, the "@" menu) — those two plugins
- * (`atMenuPlugin`, `chromePlugin`) stay in `pages/editor/canvas/keymap.ts`, which
- * composes them with `baseCanvasPlugins()` below into the full `canvasPlugins()` the
- * studio's own page uses. The guest's own page (`features/cowriting/react/GuestPage.tsx`)
- * has no chrome and no "@" menu to speak of, so `baseCanvasPlugins()` alone — the SAME
- * refusals, history and placeholder the writer's page runs — is exactly what it needs,
- * with no `features/` file importing `pages/` to get it (FSD, ADR 0002).
+ * Moved here from `pages/editor/canvas/keymap.ts` by T1-3b (ADR 0235), for the co-writing
+ * link's guest page, which S-10 removed: everything in this file is pure structural-safety
+ * logic with no dependency on the studio's own chrome (find highlights, the Focus lens, the
+ * "@" menu) — those two plugins (`atMenuPlugin`, `chromePlugin`) stay in
+ * `pages/editor/canvas/keymap.ts`, which composes them with `baseCanvasPlugins()` below into
+ * the full `canvasPlugins()` the studio's own page uses.
  *
  * The writer can type. Every key that would change the SHAPE of the piece — make a
  * section, merge two, lift one out — is quietly refused here. Refusing is honest:
@@ -256,9 +253,8 @@ export const placeholderPlugin = new Plugin({
 /**
  * The structural-safety plugin stack alone: the refusals above, history, and the
  * placeholder — everything `canvasPlugins()` (`pages/editor/canvas/keymap.ts`) builds
- * that does NOT depend on the studio's own chrome or "@" menu. This is what the guest's
- * own page runs (`features/cowriting/react/GuestPage.tsx`): the same keyboard rules that
- * protect the shared document's shape, with no chrome to draw and no menu to open.
+ * that does NOT depend on the studio's own chrome or "@" menu: the keyboard rules that
+ * protect the document's shape, with no chrome to draw and no menu to open.
  */
 export function baseCanvasPlugins(): Plugin[] {
   return [

@@ -3,9 +3,9 @@
  * /api/projects/:id/live`, which the server upgrades only for a signed-in person with a role
  * (S-3). Everything that is said on it is `@katib/core/sharedProject`'s client's business: this
  * file hands the client a way to send when the socket opens, passes it every text the socket
- * receives, and tells it when the socket closes. The co-writing transport's own idiom
- * (`features/cowriting/transport.ts`): a minimal structural socket, an injectable
- * `WebSocketImpl` for tests, and a reconnect with backoff until closed on purpose.
+ * receives, and tells it when the socket closes. The idiom of the co-writing link's transport
+ * (ADR 0235, removed by S-10): a minimal structural socket, an injectable `WebSocketImpl` for
+ * tests, and a reconnect with backoff until closed on purpose.
  *
  * A socket the server ends because the person no longer has access
  * (`ACCESS_ENDED_CLOSE_CODE`) is not opened again: the Worker would refuse it.

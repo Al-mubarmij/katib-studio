@@ -220,7 +220,7 @@ export interface LivePerson {
   readonly id: string
   readonly userId: string
   readonly name: string
-  /** Their caret's colour, one of the studio's five (`features/cowriting/cowriting.css`). */
+  /** Their caret's colour, one of the studio's five (`features/sharing/sharing.css`). */
   readonly color: number
   /** The document they are in, or `null` for none. */
   readonly documentId: string | null

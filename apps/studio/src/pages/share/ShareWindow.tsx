@@ -308,7 +308,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     const id = await ensureShared()
     if (!id) return
     const { projectLink } = await client()
-    // `navigator.clipboard` can be absent (an insecure context): Write together's own guard.
+    // `navigator.clipboard` can be absent (an insecure context), so it is checked first.
     try {
       void navigator.clipboard
         .writeText(projectLink(id))

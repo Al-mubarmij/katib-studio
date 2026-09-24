@@ -103,7 +103,7 @@ const GETTING_STARTED: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+      text: 'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this computer unless you share a project. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
     },
     {
       kind: 'para',
@@ -118,7 +118,7 @@ const GETTING_STARTED: HelpPage = {
       items: [
         {
           term: 'You save; the studio does not',
-          note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
+          note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”. A shared project is the exception: it saves each change as you make it.',
         },
         {
           term: 'Signing in',
@@ -459,15 +459,11 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Comments',
-          note: 'Select words and add a note to yourself. It sticks to those words as you edit, and says so plainly if it comes loose. There are no replies.',
+          note: 'Select words and add a note. It sticks to those words as you edit, and says so plainly if it comes loose. Reply under a comment to answer it; resolving it closes the thread.',
         },
         {
           term: 'Cue (a directorial note)',
           note: 'A cue — "cue graphic", "cue B-roll" — is not its own mark. Write it as a comment: select the words it belongs to and add a note starting "Cue:" (for example, "Cue: graphic of the timeline"). It reads, resolves and comes loose exactly like any other comment.',
-        },
-        {
-          term: 'Write together (File > Write together…)',
-          note: "Start it and copy the invitation — anyone who has it can write on this page, at the same time as you, until you end it. Your Save is still the only save; nothing here saves on its own. A guest's browser keeps nothing once it ends.",
         },
         {
           term: 'Saved lines',
@@ -1113,7 +1109,7 @@ const SAVING: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File > Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently.',
+      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File > Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently. A shared project is the one exception: it saves each change as you make it, so Save stays greyed there (see “Sharing a project”).',
     },
     {
       kind: 'facts',
@@ -1142,7 +1138,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Everything lives in this browser’s storage on this computer. There is no server and no account, so a .ktb copy is how work moves to another machine.',
+      text: 'Your own projects live in this browser’s storage on this computer, so a .ktb copy is how they move to another machine. A shared project is kept on the studio’s server as well, and opens on any computer where you sign in.',
     },
     {
       kind: 'para',
@@ -1509,6 +1505,77 @@ const TRANSLATIONS: HelpPage = {
   ],
 }
 
+const SHARING: HelpPage = {
+  id: 'sharing',
+  title: 'Sharing a project',
+  summary: 'Share a project, and work in it with other people at the same time.',
+  section: 'Working with others',
+  keywords: ['share', 'invite', 'editor', 'commenter', 'viewer', 'owner', 'together', 'people', 'offline', 'leave', 'transfer', 'account'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'A shared project opens in the same studio for everyone in it, with every document, the brief, the materials, comments and versions. You need an account to share one or to open one shared with you.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Share',
+          note: 'Share at the top right of the editor, or File > Share…. Add people by email and give each a role, or let anyone signed in who has the link open it. The first time, the project moves to the Katib server and this computer keeps a copy.',
+        },
+        {
+          term: 'Owner',
+          note: 'The person who shared it. Only the owner can transfer ownership, stop sharing or delete the project.',
+        },
+        {
+          term: 'Editor',
+          note: 'Changes anything in the project, and can add people, change their roles and remove them, except the owner.',
+        },
+        {
+          term: 'Commenter',
+          note: 'Reads, comments and replies, but cannot change the writing. The page says “Commenting” at the top.',
+        },
+        {
+          term: 'Viewer',
+          note: 'Reads only. The page says “View only” at the top.',
+        },
+        {
+          term: 'Ask to edit',
+          note: 'Beside “View only” or “Commenting”. It asks the owner and the editors to make you an editor.',
+        },
+        {
+          term: 'Who is here',
+          note: 'The faces left of Share are the other people here now; click one to go where that person is. Their carets carry their names, and their faces sit by the document they are in, in the project tree.',
+        },
+        {
+          term: 'Saving as it changes',
+          note: 'Every change is saved as you make it, so Save stays greyed. The footer says Saving… or Saved.',
+        },
+        {
+          term: 'Offline',
+          note: 'Keep working without a connection; the footer says Offline, and your changes are sent when you are back. Any that cannot be merged are kept in Version history as “Offline changes” with the time, and a notice offers to compare them.',
+        },
+        {
+          term: 'Version history',
+          note: 'Properties > Version history lists the project’s versions by day, with a dot for each person who changed something. Name a version to keep it at the top. Restoring a version adds a new one and deletes nothing.',
+        },
+        {
+          term: 'Leave',
+          note: 'Anyone but the owner can leave, from the Share window or from the project’s menu in your projects. You lose access, and the copy on this computer is removed.',
+        },
+        {
+          term: 'Transfer ownership',
+          note: 'The owner picks it from a person’s role in the Share window. That person gets an email and has to accept; the old owner becomes an editor.',
+        },
+        {
+          term: 'Stop sharing',
+          note: 'The owner’s alone, in the Share window. Everyone else loses access, and the project stays on the owner’s computer as their own, with its named versions and its most recent ones.',
+        },
+      ],
+    },
+  ],
+}
+
 export function buildHelpPages(): HelpPage[] {
   return [
     GETTING_STARTED,
@@ -1539,6 +1606,7 @@ export function buildHelpPages(): HelpPage[] {
     MENUS_AND_KEYS,
     formatsPage(),
     repurposingPage(),
+    SHARING,
   ]
 }
 

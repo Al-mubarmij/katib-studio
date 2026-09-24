@@ -97,7 +97,7 @@
 /* ---- who is here, and the role's pill, in the editor's corner (S-6b) --------------------- */
 
 /* The faces (`PeopleHere.tsx`): the account corner's initial in a circle, ringed in each
-   person's caret colour, the same five highlight tokens the carets use (`cowriting.css`). */
+   person's caret colour, the same five highlight tokens the carets use (below). */
 .people-here {
   display: flex;
   align-items: center;
@@ -123,6 +123,88 @@
 }
 .people-face[data-color-index='4'] {
   border-color: var(--w-mark-purple);
+}
+
+/* ---- the other people's carets and selections on the page (`carets.ts`) ------------------ */
+/* Moved here from the old co-writing link's stylesheet when S-10 removed that link (ADR 0236
+   §3). Every colour is one of the existing `--w-mark-*` tokens (`marks.css`), already tuned per
+   theme (`research/highlight-colors-in-dark-mode.md`), never a new value. Five are used;
+   `teal` is left out because it is the same colour as `--w-accent` in both themes
+   (`warraq.css`), which would read as the app's own accent, not a person. */
+
+.people-caret {
+  position: relative;
+  display: inline-block;
+  inline-size: 0;
+  block-size: 1.1em;
+  vertical-align: text-bottom;
+  border-inline-start: 2px solid currentcolor;
+}
+.people-caret[data-color-index='0'] {
+  color: var(--w-mark-red);
+}
+.people-caret[data-color-index='1'] {
+  color: var(--w-mark-yellow);
+}
+.people-caret[data-color-index='2'] {
+  color: var(--w-mark-green);
+}
+.people-caret[data-color-index='3'] {
+  color: var(--w-mark-blue);
+}
+.people-caret[data-color-index='4'] {
+  color: var(--w-mark-purple);
+}
+
+/* The name flag: the PALE wash token as its background (theme-tuned to sit under ordinary
+   text, the idiom `.w-mark-highlight-*` already uses in `marks.css`), and the page's own ink
+   for the letters, never the saturated colour behind text. */
+.people-caret-name {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -2px;
+  white-space: nowrap;
+  font-size: 0.7em;
+  line-height: 1.6;
+  padding-inline: 0.35em;
+  border-radius: 2px;
+  color: var(--w-ink-primary);
+  pointer-events: none;
+}
+.people-caret[data-color-index='0'] .people-caret-name {
+  background-color: var(--w-mark-red-wash);
+}
+.people-caret[data-color-index='1'] .people-caret-name {
+  background-color: var(--w-mark-yellow-wash);
+}
+.people-caret[data-color-index='2'] .people-caret-name {
+  background-color: var(--w-mark-green-wash);
+}
+.people-caret[data-color-index='3'] .people-caret-name {
+  background-color: var(--w-mark-blue-wash);
+}
+.people-caret[data-color-index='4'] .people-caret-name {
+  background-color: var(--w-mark-purple-wash);
+}
+
+.people-selection {
+  color: inherit;
+  border-radius: 2px;
+}
+.people-selection[data-color-index='0'] {
+  background-color: var(--w-mark-red-wash);
+}
+.people-selection[data-color-index='1'] {
+  background-color: var(--w-mark-yellow-wash);
+}
+.people-selection[data-color-index='2'] {
+  background-color: var(--w-mark-green-wash);
+}
+.people-selection[data-color-index='3'] {
+  background-color: var(--w-mark-blue-wash);
+}
+.people-selection[data-color-index='4'] {
+  background-color: var(--w-mark-purple-wash);
 }
 
 /* The same faces, small, on each document's row in the project tree (`ProjectTree.tsx`). */

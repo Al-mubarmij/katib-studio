@@ -76,7 +76,7 @@ const PreferencesWindow = lazy(() =>
 /**
  * Sign in and Account (S-4) — lazy on the same latch as Help: reachable from the library
  * as well as the editor (`AccountCorner.tsx`, mounted in both corners), so both windows
- * live here rather than inside `EditorPage.tsx` the way Write together's own does.
+ * live here with the other windows.
  */
 const SignInWindow = lazy(() =>
   import('@/pages/account/SignInWindow').then((m) => ({ default: m.SignInWindow })),
@@ -98,12 +98,6 @@ const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => (
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
 )
-// Write together (ADR 0235, T1-4) has no lazy import here: unlike Preferences/Help/
-// About, it is reachable from the EDITOR alone (`NEEDS_DOCUMENT`), so its window, its
-// `CoWritingHostProvider` and its own on-demand latch all live inside
-// `EditorPage.tsx` — a session is a fact about an open document, not about the studio
-// as a whole, and every existing test that mounts `<EditorPage>` on its own (with no
-// `AppShell` above it) needs the provider to be reachable there too.
 import { CommandPalette } from './CommandPalette'
 import {
   buildMenus,
@@ -437,10 +431,6 @@ function AppShellInner() {
   useEffect(() => {
     if (noAccessOpen) setNoAccessEverOpened(true)
   }, [noAccessOpen])
-  // Write together (ADR 0235, T1-4) has its own state and its own latch INSIDE
-  // `EditorPage.tsx` — see the note beside `CoWritingWindow`'s import above. Its
-  // `aria-modal` dialog still has to stand the app-wide keyboard shortcuts aside the
-  // same way the other three do, so it rides in via `editorBridge` below.
   const windowOpenRef = useRef(false)
   useEffect(() => {
     windowOpenRef.current =
@@ -450,9 +440,8 @@ function AppShellInner() {
       account.signInOpen ||
       account.accountOpen ||
       shareOpen ||
-      noAccessOpen ||
-      editorBridge?.cowritingWindowOpen === true
-  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen, editorBridge])
+      noAccessOpen
+  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -548,9 +537,6 @@ function AppShellInner() {
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
       openPreferences: () => setPreferencesOpen(true),
-      // Lives on the bridge, not a local `useState` here — see the note beside
-      // `CoWritingWindow`'s import above.
-      openWriteTogether: () => editorBridge?.openWriteTogether?.(),
       accountsShown,
       openShare: requestShare,
       openHelp: (topic) => {
@@ -723,8 +709,7 @@ function AppShellInner() {
     account.signInOpen ||
     account.accountOpen ||
     shareOpen ||
-    noAccessOpen ||
-    editorBridge?.cowritingWindowOpen === true
+    noAccessOpen
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -796,9 +781,6 @@ function AppShellInner() {
         {/* Eagerly imported, unlike Help: the About window carries no content module,
             only the names and the symbol, so there is no chunk worth splitting. */}
         <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
-        {/* Write together (ADR 0235, T1-4) has no window here — it is rendered by
-            `EditorPage.tsx` itself, inside its own `CoWritingHostProvider`. See the
-            note beside `CoWritingWindow`'s import above. */}
         {/* Mounted from the first open onward (the latch above) — never unmounted on
             close, so ADR 0124's focus-return path is untouched. Fallback null: the
             window's own open transition is the visible response, and the chunk is

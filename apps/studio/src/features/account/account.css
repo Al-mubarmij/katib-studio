@@ -1,6 +1,6 @@
 /*
  * The account corner (S-4) — "Sign in" and the avatar menu, `AccountCorner.tsx`. App-level
- * (`app/styles.css`), the same reasoning `cowriting.css` already carries beside it: this is
+ * (`app/styles.css`): this is
  * the ONE sheet both the editor's menu bar AND the library need, and the library loads
  * BEFORE the editor's own `pages/editor/editor.css` chunk ever does (`EditorPage.tsx` is a
  * lazy screen, ADR 0130) — so every class here is self-contained, borrowing only the
@@ -44,7 +44,7 @@
 }
 
 /* The initial in a circle — the one new visual element here (no existing studio
-   pattern draws a face/initial badge; the grounding found only text, `CoWritingFooterSegment.tsx`).
+   pattern draws a face/initial badge; the grounding found only the co-writing link's footer text).
    Calm and plain (ADR 0004): a token tint, not an accent colour standing for meaning. */
 .acct-avatar {
   flex: none;
@@ -133,8 +133,8 @@
 }
 
 /* ---- the two windows (pages/account/SignInWindow.tsx, AccountWindow.tsx) --------- */
-/* The same shape `.cw-form` already gives Write together's window — a column, the
-   window's own body padding, one gap rhythm. */
+/* A column, the window's own body padding, one gap rhythm (the shape the co-writing link's
+   window had, ADR 0235, before S-10 removed it). */
 .acct-form {
   display: flex;
   flex-direction: column;

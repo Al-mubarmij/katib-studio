@@ -255,8 +255,6 @@ export interface CommandContext {
   openPalette: () => void
   /** Open the Preferences window (N6). Available on both screens. */
   openPreferences: () => void
-  /** Open the Write together window (ADR 0235, T1-4) — start, copy the invitation, end. */
-  openWriteTogether: () => void
   /**
    * Whether accounts are shown at all (S-4's rule: the server's switch is open, or the address
    * carries `?preview=shared`). File ▸ Share… exists only then, so a writer who never signs in
@@ -769,8 +767,11 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'file.share',
     // SHARE (S-5, ADR 0236 §1 point 2) — Google Docs' own File ▸ Share, the same act as the
-    // Share button at the top right. Placed where Write together's row already argued a
-    // sharing row belongs in this File menu: its own group right after Save.
+    // Share button at the top right. Its own group right after Save: Google Docs' Share sits
+    // at the very top of its File menu, and this studio's File menu order is otherwise fixed
+    // by earlier decisions (C-049 above), so this is as near that position as the groups
+    // allow. (The co-writing link's "Write together…" row held this place until S-10 removed
+    // it, ADR 0236 §3.)
     //
     // THE ONE ROW THAT IS HIDDEN RATHER THAN GREYED, and on purpose: until accounts are shown
     // (the server's switch, or `?preview=shared`) the studio shows nothing of accounts at all
@@ -782,25 +783,6 @@ const REGISTRY: CommandEntry[] = [
     visible: (c) => c.accountsShown,
     ...NEEDS_PROJECT,
     run: (c) => c.openShare(),
-  },
-  {
-    id: 'file.writeTogether',
-    // THE ROW'S HOME (ADR 0235, T1-4). Google Docs' own Share sits at the very top of
-    // its File menu, above New/Open/Rename — this studio's own File menu order is
-    // otherwise fixed by earlier decisions (C-049 above), so this row lands as near
-    // that position as the existing groups allow: its own group, right after Save and
-    // before the document-identity rows (Rename, hand-off selection), because writing
-    // together is a fact about the OPEN DOCUMENT itself, same footing as Save, not a
-    // studio-wide setting like Preferences at the tail.
-    //
-    // AVAILABILITY (ADR 0222 §7): universal, gated on the real condition alone — a
-    // document open in the canvas — never a pack field. `NEEDS_DOCUMENT` already IS
-    // that condition; no per-Format or per-project-type flag exists or is needed.
-    label: 'Write together…',
-    menu: ['File'],
-    group: 'write-together',
-    ...NEEDS_DOCUMENT,
-    run: (c) => c.openWriteTogether(),
   },
   // THE DOCUMENT AS AN OBJECT — rename it. This group held three acts (Rename ·
   // Duplicate · Move to ▸) until ADR 0135 cut the other two WITH their acts, on the

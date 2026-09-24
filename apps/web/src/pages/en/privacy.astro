@@ -4,51 +4,49 @@
  *
  * Precedent: docs/studio/reference/website-completeness-gaps-2026-08-30.md §4
  * (Security & privacy), docs/studio/reference/website-build-plan-2026-08-30.md
- * Part 1 (the claim ledger) and Part 4, and decisions/0235-the-live-session.md
- * and decisions/0234-working-together-a-staged-path.md for the co-writing
- * paragraph added below (unit T1-2, roadmap row T1).
+ * Part 1 (the claim ledger) and Part 4, and decisions/0236-shared-projects-on-the-server.md
+ * for the accounts and shared projects section below (unit S-10, roadmap row T1).
  *
  * This page states facts about the product, and every one is checkable in the
- * records: no account system and no project data leaving the device (ADRs
- * 0011/0012/0111–0115), local storage in the browser, portable `.ktb` files the
- * writer owns. The analytics claim has moved TWICE, each time to match reality:
- * an earlier version asserted Cloudflare Web Analytics was running when no such
- * code existed (the false claim, ADR 0151 addendum 1); the corrected "no
- * analytics" claim then became stale at the 2026-08-31 cutover when Web
- * Analytics went live on the zone (D7, addendum 11g-era operational note) — the
- * paragraph below now discloses the real, cookieless measurement. The owner also
- * cut the future-promise, typeface and hosting-log sentences the same day, with
- * the ruling that names the whole class: a privacy page states the visitor's
- * facts and the plan's one required disclosure (D7: "disclosed") — it does not
- * confirm or deny things nobody asked.
+ * records: a writer's own projects stay on their device (ADRs 0011/0012/0111–0115),
+ * in the browser's storage, with portable `.ktb` files the writer owns. The analytics
+ * claim has moved TWICE, each time to match reality: an earlier version asserted
+ * Cloudflare Web Analytics was running when no such code existed (the false claim,
+ * ADR 0151 addendum 1); the corrected "no analytics" claim then became stale at the
+ * 2026-08-31 cutover when Web Analytics went live on the zone (D7, addendum 11g-era
+ * operational note) — the paragraph below now discloses the real, cookieless
+ * measurement. The owner also cut the future-promise, typeface and hosting-log
+ * sentences the same day, with the ruling that names the whole class: a privacy page
+ * states the visitor's facts and the plan's one required disclosure (D7: "disclosed")
+ * — it does not confirm or deny things nobody asked.
  *
- * CO-WRITING ADDED (2026-09-17, ADR 0235, unit T1-2). "No project data leaving
- * the device" stopped being fully true the day the owner ordered co-writing
- * built: a writer can now start a session and send a link, and the open
- * document travels, sealed, through a relay the studio runs. The lead sentence
- * and "The studio" section each gained one small clause, "unless you choose to
- * share it" — the exception open-questions/A21 proposes for NOW §1's own
- * sentence, used here because this page is a separate record and this is the
- * smallest edit that keeps it true; the causal "because there is no server
- * holding your work" is dropped from "The studio" section because it is no
- * longer so once a session is open. The new "Writing together" section states
- * only what ADR 0235 decided: no accounts, holding the link is the permission,
- * the relay cannot read the sealed document, what the relay keeps and for how
- * long, and who holds that data — the name open-questions/A21 already assigns
- * to this page, Monzir Zaroug (Monzir Bashir), the name on the copyright line
- * (ADR 0117). The reader's link (`road-0b`) is not built and is not named here.
- * The two-minute and twelve-hour limits are ADR 0235 §2's, and the relay's own
- * `LIVE_SESSION_LIMITS` in packages/core/src/liveSession.ts.
+ * HISTORY. 2026-09-17 (ADR 0235, T1-2): a "Writing together" section for the co-writing
+ * link, and "unless you choose to share it" added to the lead and to "The studio".
+ * 2026-09-23 (T1-7): that section widened from the open document to the whole project.
  *
- * THE WHOLE PROJECT (2026-09-23, ADR 0235, unit T1-7). The owner ruled that a
- * guest opens the writer's whole project in the same studio, so "the document"
- * became "your project", the first paragraph names what a project holds beside
- * the writing, and the second says where it is saved and that the guest's
- * browser keeps nothing: ADR 0235 §4 and §5. Written before T1-10 ships it, so
- * the page never says less leaves the device than does.
- * Evidence: "the project, for the session, encrypted so the relay cannot read it" — decisions/0235-the-live-session.md
- * Evidence: "Save, whoever presses it, saves on the writer's machine" — decisions/0235-the-live-session.md
- * Evidence: "so nothing reaches the guest's disk and nothing is left when the tab closes" — decisions/0235-the-live-session.md
+ * ACCOUNTS AND SHARED PROJECTS (2026-09-24, ADR 0236, unit S-10). The owner ruled on
+ * 2026-09-23 that working together is a shared project on the studio's server, with
+ * sign-in, members and roles, and S-10 removed the co-writing link, its relay and its
+ * sealed session. So "Writing together" became "Accounts and shared projects", saying
+ * what an account holds, what sharing moves to the server and who can read it, how long
+ * it is kept, who processes it, the sign-in cookie, and how to download your data and
+ * delete your account. "There is no account to create and no way to sign in" in "The
+ * studio" became "You need an account only to share a project". The lead sentence stays
+ * true: a writer's own work stays on their device unless they share it. The holder is the
+ * name open-questions/A21 assigns to this page, Monzir Zaroug (Monzir Bashir), the name on
+ * the copyright line (ADR 0117). The reader's link (`road-0b`) is not in the studio yet
+ * and is not named here. A lawyer reads this page before sharing opens to the public
+ * (open-questions A25).
+ *
+ * Checked in the code, with no record to quote, 2026-09-24: a sign-in session keeps the IP
+ * address and browser it came from (`apps/share/migrations/0002_accounts.sql`, the
+ * `session` table's `ipAddress` and `userAgent`, filled by Better Auth from
+ * `CF-Connecting-IP`, `apps/share/src/auth.ts`); Google sign-in keeps the profile picture's
+ * address and the tokens Google issues (Better Auth 1.7.5's Google provider maps `picture`
+ * to `image`; `oauth2/link-account.mjs` stores `accessToken`, `refreshToken` and `idToken`);
+ * while Google sign-in runs, Better Auth sets a signed `state` cookie with a `maxAge` of 300
+ * seconds (`state.mjs`); deleting an account deletes the shared projects its person owns
+ * alone (`releaseProjectsBeforeAccountDeletion`, `apps/share/src/projectsStore.ts`).
  *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
@@ -58,17 +56,26 @@
  *
  * Evidence: "the Privacy page asserted Cloudflare Web Analytics was running — no
  * such code exists" — decisions/0151-the-public-website.md
- * Evidence: "verified by code search: no `fetch`/API/server for project data, no
- * accounts, no login" — reference/website-build-plan-2026-08-30.md
  * Evidence: "cookieless Cloudflare Web Analytics, public site only, disclosed" — reference/website-build-plan-2026-08-30.md
- * Evidence: "No accounts, no roles, no approval step, no passphrase, no
- * per-link switches." — decisions/0235-the-live-session.md
- * Evidence: "A Cloudflare Worker, `katib-share`, on its own hostname
- * `share.katibstudio.com`" — decisions/0235-the-live-session.md
- * Evidence: "The part after `#` never reaches a server." — decisions/0235-the-live-session.md
- * Evidence: "Every message, the names included, is encrypted in the browser
- * with that key (WebCrypto AES-GCM)." — decisions/0235-the-live-session.md
- * Evidence: "an end when the host ends it, two minutes after the host leaves, or at twelve hours, and nothing kept once it ends" — decisions/0235-the-live-session.md
+ * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Google, asking only for name and email, and a code sent by email" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "a six-digit code by email (five minutes, three tries, only its hash kept)" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "rate limits in D1 keyed on the visitor's address" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Version history shows who changed what" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "as the servers of Google Docs, Figma and Notion can: encrypted on the way and on disk, not sealed against the studio" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "D1 holds accounts, members, roles, invitations and the list of projects; R2 holds history snapshots." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "the history kept as long as the project exists" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "bring every document and record home as the owner's own project with its named versions and its most recent versions up to the store's cap" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "any other waits and becomes a member at its first sign-in" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Email carries the invitation, and a notice when someone comments or replies in the project." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "the email names the passage and the text with Reply and Open" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "a seven-day session cookie for `katibstudio.com`, shared by the app and the server" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "rolling refresh — once a day passes since the session's last update, `expiresIn` is reset from now" — reference/shared-projects-grounding-2026-09-23.md
+ * Evidence: "the Account window (the name, the email, Download your data, Delete account confirmed by typing the email, the server's refusal shown)" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "deleting an account removes memberships and is refused while the person owns a project others are in" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "deleting an account names the shared projects to transfer or stop first" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Cloudflare's own Email Service, which now sends to any address" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a privacy policy that names who holds the data" — decisions/0234-working-together-a-staged-path.md
  * Evidence: "the Main Agreement includes the Self-Serve Subscription
  * Agreement" — research/holding-someone-elses-unpublished-work.md
@@ -78,8 +85,8 @@ import '../../styles/document.css'
 
 const title = 'Privacy'
 const description =
-  'What Katib Studio does with your data: your work stays on your device unless you choose to share it, there are no accounts, and this site sets no cookies.'
-const updated = '23 September 2026'
+  'What Katib Studio does with your data: your work stays on your device unless you choose to share it, you need an account only to share, and this site sets no cookies.'
+const updated = '24 September 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -96,8 +103,8 @@ const updated = '23 September 2026'
         <h2>The studio</h2>
         <p>
           Katib Studio runs in your browser. Your projects are stored on your own device and are not
-          uploaded anywhere unless you choose to share them. There is no account to create and no way
-          to sign in.
+          uploaded anywhere unless you choose to share them. You need an account only to share a
+          project.
         </p>
         <p>
           When you export a project it becomes a file on your computer. What happens to that file after
@@ -106,34 +113,60 @@ const updated = '23 September 2026'
       </section>
 
       <section class="stack-2">
-        <h2>Writing together</h2>
+        <h2>Accounts and shared projects</h2>
         <p>
-          You can start a session and send a link to someone else. Whoever opens that link while the
-          session is open works in your project with you: every document in it, and everything kept
-          beside the writing, such as comments, materials and versions. There are no accounts, so
-          holding the link is the permission; treat it like a key. Ending the session ends the link.
+          You need an account only to share a project or to open one shared with you. You sign in
+          with a six-digit code sent to your email address, or with Google. The studio keeps your name
+          and email address. Each time you sign in, it keeps a session with the IP address and browser
+          it came from, and it counts tries from that IP address to stop repeated guessing. A code is
+          kept only as a hash and works for five minutes.
         </p>
         <p>
-          Your project travels between you through a relay the studio runs on Cloudflare, at
-          share.katibstudio.com. Everything sent is sealed in your browser with a key that is part of
-          the link after the # sign, and a browser never sends that part to a server, so the relay
-          carries the project without being able to read it or the names typed in it. Your project is
-          saved only on your device. The other person's browser holds it only while their tab is open
-          and keeps nothing after.
+          If you sign in with Google, Google sends the studio your name, email address and profile
+          picture, and the studio keeps the sign-in tokens Google issues. Google takes no part when you
+          sign in with a code.
         </p>
         <p>
-          The relay keeps a random session id and a hash of a random secret that marks who started the
-          session. Like any web connection, it also has the IP addresses and connection times
-          Cloudflare processes for the studio. It keeps none of this once the session ends. A session
-          ends when you end it, two minutes after you leave, or after twelve hours, whichever comes
-          first. This feature adds no cookies, no analytics and no advertising.
+          When you share a project, the whole project moves to the studio's servers at Cloudflare:
+          every document and everything kept beside the writing, with a history of who changed what
+          and when. Each person's studio keeps a copy on their own device. The people you share it
+          with see it in the role you give them, and the studio's servers can read it, as the servers
+          of Google Docs, Figma and Notion can. It is encrypted on its way and where it is stored.
         </p>
         <p>
-          Monzir Zaroug (Monzir Bashir), who makes Katib Studio, holds this data. Cloudflare is the
-          processor, under its Data Processing Addendum, which is part of its standard terms. Write to
+          A shared project and its history stay on the server until the project is deleted or its
+          owner stops sharing it. Then the server's copy is deleted, and when sharing stops the project
+          stays on the owner's device as their own. Your own projects stay on your device and are never
+          sent to the server.
+        </p>
+        <p>
+          When you invite someone by email who has no account yet, their address is kept with the
+          invitation until they join or the invitation is removed. The studio sends email about
+          signing in, sharing and comments. An email about a comment carries its words and the passage
+          it is on.
+        </p>
+        <p>
+          Signing in sets a cookie, for katibstudio.com, that keeps you signed in. Sharing and
+          shared projects cannot work without it. It holds a random key and lasts seven days; using the
+          studio signed in renews it, once a day at most. Your browser also sends it to this website,
+          which does not use it. While you sign in with Google, a second cookie lasts five minutes, to
+          check that Google's answer belongs to your sign-in.
+        </p>
+        <p>
+          In the studio, Account… (under your initial, at the top right) has Download your data, which
+          saves your account, your shared projects and roles, and the invitations and requests you
+          made, as a file. It also has Delete account. Deleting your account removes you from every
+          shared project and deletes any shared project that only you are in. If you own a project
+          other people are in, the studio names it and asks you to transfer it or stop sharing it
+          first. You can also write to
+          <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
+        </p>
+        <p>
+          Monzir Zaroug (Monzir Bashir), who makes Katib Studio, holds this data. Cloudflare runs the
+          servers, the database and the email for the studio as its processor, under its Data
+          Processing Addendum, which is part of its standard terms. Write to
           <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a> to ask what is held about
-          you or to have it deleted; for a session, there is usually nothing left to delete once it
-          has ended.
+          you or to have it deleted.
         </p>
       </section>
 

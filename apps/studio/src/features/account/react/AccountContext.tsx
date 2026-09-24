@@ -1,8 +1,7 @@
 /**
  * One `useAccountState` shared by every reader (`AccountCorner.tsx` in both places it
- * mounts, `App.tsx`'s own read for the two windows' open state) — the same wiring
- * `CoWritingHostContext.tsx` gives `useCoWritingHost`. This file only threads the hook
- * through context; it mounts nothing and states no words itself.
+ * mounts, `App.tsx`'s own read for the two windows' open state). This file only threads the
+ * hook through context; it mounts nothing and states no words itself.
  */
 import { createContext, useContext, type ReactNode } from 'react'
 import { useAccountState, type AccountState, type UseAccountStateOptions } from './useAccountState'

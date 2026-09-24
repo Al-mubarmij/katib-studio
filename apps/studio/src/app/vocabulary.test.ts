@@ -505,25 +505,6 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
     ],
   },
-  {
-    word: 'invitation',
-    means:
-      'the thing a writer copies and sends so someone else can write together with them ' +
-      '(ADR 0235, T1-4) — the co-writing link, in the one word this feature uses for it, ' +
-      'never "link" (already the passage-to-source noun, A12) and never "session"/"join"/' +
-      '"live"/"share"/"collaborate" (each taken or unwanted per the T1-4 brief)',
-    banned: /\binvitations?\b/i,
-    literals: new Set([]),
-    classes: new Set([]),
-    homes: [
-      // The engine, the writer's own window, and the guest's arrival/page/end screens —
-      // the whole of Write together, nowhere else.
-      /^apps\/studio\/src\/features\/cowriting\//,
-      /^apps\/studio\/src\/pages\/cowriting\//,
-      // Help's own entry describing the feature to a writer.
-      /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
-    ],
-  },
 ]
 
 /**
@@ -808,7 +789,6 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openHelp: () => {},
     openTutorial: () => {},
     openAbout: () => {},
-    openWriteTogether: () => {},
     accountsShown: false,
     openShare: () => {},
     ...overrides,

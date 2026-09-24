@@ -1,7 +1,7 @@
 /**
  * The reader's link (L-1) — the real `RandomSource` (`pagesCore.ts`) the Worker
- * constructs over `crypto.getRandomValues`. Kept as its own tiny file, the same
- * way `room.ts`'s adapters live apart from its core logic, so a test can hand
+ * constructs over `crypto.getRandomValues`. Kept as its own tiny file, the way
+ * `index.ts`'s adapters live apart from each core's logic, so a test can hand
  * `PagesCore` a deterministic fake instead.
  */
 

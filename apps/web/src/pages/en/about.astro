@@ -17,6 +17,10 @@
  * facts in short declarative sentences and names no person and no headcount.
  * Checked against reference/ai-writing-signs.md. Still the owner's to rewrite.
  *
+ * SHARED PROJECTS (2026-09-24, ADR 0236, unit S-10): "Your work stays on your device"
+ * stopped being true without a condition once a writer can share a project to the
+ * studio's server, so it gained "unless you share it", the fix T1-2 gave the home page.
+ *
  * COLUMN PLACEMENT: document.css centers the reading measure — the page is
  * standalone text with no media, the band ADR 0151 addendum 11c's rule centers
  * (applied to the document pages in addendum 11h). Zed's "identical narrow left
@@ -28,6 +32,7 @@
  * Evidence: "pure single-column text" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "No product screenshot, no team photo, no hero image at all" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "contradicting D12's brand-first/no-personal-association ruling" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
  */
 import Base from '../../layouts/Base.astro'
 import { CONTACT_MAILTO } from '../../i18n/ui'
@@ -52,7 +57,7 @@ const description =
 
       <p>
         The product shows what the studio believes. Labels are plain. Interfaces follow familiar
-        patterns. Your work stays on your device. Every project ends at hand-off.
+        patterns. Your work stays on your device unless you share it. Every project ends at hand-off.
       </p>
 
       <p class="meta">Contact: <a href={CONTACT_MAILTO}>hello@katibstudio.com</a></p>

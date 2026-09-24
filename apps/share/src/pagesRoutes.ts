@@ -6,8 +6,8 @@
  * — no Cloudflare-specific type appears here at all.
  *
  * `index.ts` calls `handlePagesRequest` first; a `null` return means "not one of
- * this unit's routes", so the caller falls through to the existing `/live/*`
- * handling and, after that, its own 404.
+ * this unit's routes", so the caller falls through to its own `/assets/*` handling
+ * and, after that, its own 404.
  */
 
 import {
@@ -21,7 +21,7 @@ import type { RewritePageInput } from './pageRewrite'
 
 export interface PagesRouteDeps {
   core: PagesCore
-  /** Origins allowed to call `/api/*` cross-origin — the same list `index.ts` uses for `/live`. */
+  /** Origins allowed to call `/api/*` cross-origin — the same list `index.ts` uses everywhere. */
   allowedOrigins: string[]
   /** The public site's privacy page, named in the served page's banner. */
   privacyUrl: string

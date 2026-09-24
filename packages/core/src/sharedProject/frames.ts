@@ -2,8 +2,8 @@
  * The wire between a studio and the project server (S-3; ADR 0236 §4): what a studio says
  * to the one Durable Object that holds a shared project, and what the object says back.
  * Plain JSON text over a WebSocket, one frame per message, parsed strictly both ways in the
- * style of the studio's `features/cowriting/protocol.ts` and `@katib/core/liveSession`:
- * `hasExactlyKeys`, so an extra or missing field is refused outright, never a best-effort
+ * style of the co-writing link's own protocol (ADR 0235, removed by S-10) and of
+ * `@katib/core/handoffPage`: `hasExactlyKeys`, so an extra or missing field is refused outright, never a best-effort
  * guess. A frame that "mostly" parses is exactly how a corrupted or hostile payload gets
  * treated as real content.
  *

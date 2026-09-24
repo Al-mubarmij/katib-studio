@@ -13,26 +13,43 @@
  * This page now states the arrangement that actually exists, completely, in plain
  * words: the release is free while it is early (decision D1), the software and site
  * are proprietary (the claim ledger: All Rights Reserved, and nothing may imply open
- * source), the writer owns what they write — which is a real consequence of the
- * product's architecture, not a promise, since no project data ever leaves the device
- * (ADRs 0011/0012/0111–0115) — and early software carries no warranty, which is also
- * why the product ships its own backup and safety-copy machinery.
+ * source), the writer owns what they write, and early software carries no warranty,
+ * which is also why the product ships its own backup and safety-copy machinery.
  *
  * These terms have not had a legal review. That fact belongs in this repository's
  * records, and it is in ADR 0151, not stamped across the page a reader sees.
  *
+ * ACCOUNTS AND SHARED PROJECTS (2026-09-24, ADR 0236, unit S-10). FIRST DRAFT FOR A
+ * LAWYER'S READ (open-questions A25): accounts and shared projects put people's writing on
+ * the studio's servers, so these terms go to the same lawyer as the privacy page before
+ * S-11 opens sharing to the public. What changed: "no account to hold" became an account
+ * needed only to share, and "never sent anywhere" became the writer's own projects on
+ * their device and a shared project on the studio's servers. Added, in this page's own
+ * sections: the work stays the writer's, and the studio holds and shows a shared project
+ * only to its people and only to run the service (the three clauses the grounding's part B
+ * §5.9 found in such terms: ownership, a licence limited to running the service, and its
+ * end when the content goes); the owner's control of a shared project (ADR 0236 §1 point
+ * 9); one person per account; what may not be put on the service; that the studio may
+ * close an account that breaks these terms; and what deleting an account does to shared
+ * projects (S-2, S-8). The last four have no record behind them beyond this draft: they are
+ * the owner's to confirm with the lawyer.
+ *
  * Evidence: "free early release (D1) means no price" — decisions/0151-the-public-website.md
  * Evidence: "never imply open source." — reference/website-build-plan-2026-08-30.md
- * Evidence: "verified by code search: no `fetch`/API/server for project data, no
- * accounts, no login" — reference/website-build-plan-2026-08-30.md
+ * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "the provider claims no ownership of what a writer writes" — reference/shared-projects-grounding-2026-09-23.md
+ * Evidence: "the licence ends when the content is removed" — reference/shared-projects-grounding-2026-09-23.md
+ * Evidence: "only the owner transfers ownership, stops sharing, which returns the project to their machine only, or deletes the project" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "deleting an account removes memberships and is refused while the person owns a project others are in" — decisions/0236-shared-projects-on-the-server.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
 
 const title = 'Terms'
 const description =
-  'The terms for using Katib Studio: free while it is early, your work is yours, and the software is provided as it is.'
-const updated = '30 August 2026'
+  'The terms for using Katib Studio: free while it is early, your work is yours, an account is for one person, and the software is provided as it is.'
+const updated = '24 September 2026'
 ---
 
 <Base locale="en" route="terms" title={title} description={description}>
@@ -49,7 +66,7 @@ const updated = '30 August 2026'
         <h2>Using the studio</h2>
         <p>
           You may use Katib Studio for your own work, including work you are paid for. There is no charge
-          while the studio is early, and no account to hold.
+          while the studio is early. You need an account only to share a project.
         </p>
         <p>
           The studio and this website are proprietary. All rights reserved. You may use the software; you
@@ -60,11 +77,41 @@ const updated = '30 August 2026'
       <section class="stack-2">
         <h2>Your work</h2>
         <p>
-          Everything you write in the studio belongs to you. It is stored on your device and never sent
-          anywhere.
+          Everything you write in the studio belongs to you, in your own projects and in shared ones.
+          Katib Studio claims no ownership of it.
+        </p>
+        <p>
+          Your own projects are stored on your device. When you share a project, the studio keeps it on
+          its servers and shows it only to the people it is shared with. It uses the project only to run
+          the service, and deletes its copy when the project is deleted or sharing stops.
+        </p>
+        <p>
+          A shared project stays in its owner's hands. Only the owner can stop sharing it, delete it, or
+          make someone else the owner, and when the owner stops sharing it or deletes it, everyone else
+          loses access to it.
         </p>
         <p>
           The files you export are yours to use however you want.
+        </p>
+      </section>
+
+      <section class="stack-2">
+        <h2>Your account</h2>
+        <p>
+          An account is for one person. Do not share your sign-in with anyone else.
+        </p>
+        <p>
+          Do not put anything on the studio that breaks the law, that you have no right to share, or
+          that is meant to harm or harass someone. Do not use the studio to send spam, or try to break
+          into it or overload it.
+        </p>
+        <p>
+          Katib Studio may close an account that breaks these terms.
+        </p>
+        <p>
+          If you delete your account, you leave every shared project you are in, and any shared project
+          that only you are in is deleted. While you own a shared project that other people are in, you
+          need to make one of them the owner, or stop sharing it, before you can delete your account.
         </p>
       </section>
 

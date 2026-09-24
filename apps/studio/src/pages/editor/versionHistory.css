@@ -5,8 +5,8 @@
  * (`properties.css`) and the History comparison (`editor.css`) this replaces.
  *
  * Every colour is a token: each person's changes, and their dot, take one of the five
- * highlight tokens the carets and the faces already use (`features/cowriting/cowriting.css`,
- * `features/sharing/sharing.css`); a change whose author is not known takes the comparison's
+ * highlight tokens the carets and the faces already use (`features/sharing/sharing.css`);
+ * a change whose author is not known takes the comparison's
  * own neutral highlight and strike, as before.
  */
 

@@ -11,14 +11,13 @@
  *
  * This module reaches a writer's browser only through a dynamic `import()` — from
  * `useAccountState.ts` (to learn the switch and the session) and from the two windows
- * (`pages/account/SignInWindow.tsx`, `pages/account/AccountWindow.tsx`) — the same
- * on-demand idiom `useCoWritingHost.ts` uses for `../session` (ADR 0188). So none of this
+ * (`pages/account/SignInWindow.tsx`, `pages/account/AccountWindow.tsx`) — the on-demand
+ * idiom of ADR 0188. So none of this
  * reaches a writer who never signs in: the always-mounted corner is the tiny
  * `useAccountState.ts` hook, not this file.
  *
- * The server's own address, the co-writing relay's idiom copied for a plain HTTPS origin
- * rather than its `wss://` one (`features/cowriting/react/useCoWritingHost.ts`'s own
- * `VITE_SHARE_RELAY_URL` default).
+ * The server's own address, from `VITE_SHARE_SERVER_URL`, with the deployed server as the
+ * default (the co-writing relay's idiom, ADR 0235, copied for a plain HTTPS origin).
  */
 
 const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'

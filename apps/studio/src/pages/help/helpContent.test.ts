@@ -231,26 +231,53 @@ describe('what the views stopped printing is still said here', () => {
   /**
    * ADR 0234 §6 named this sentence as one the row that ships co-writing must rewrite
    * in the same commit: "There are no replies and no collaboration — this is a
-   * single-writer studio." T1-4 is that row. "There are no replies." stays true (this
-   * build carries no replies to a comment); the rest does not.
+   * single-writer studio." T1-4 dropped the second half; S-9 (ADR 0236) gave comments
+   * replies, so S-10 dropped the first.
    */
-  it('Comments no longer claims a single-writer studio, and keeps the half that is still true', () => {
+  it('Comments says a comment takes replies, and never claims a single-writer studio', () => {
     const craft = textOf('craft')
-    expect(craft).toMatch(/there are no replies\./i)
+    expect(craft).toMatch(/reply under a comment/i)
+    expect(craft).not.toMatch(/there are no replies/i)
     expect(craft).not.toMatch(/no collaboration/i)
     expect(craft).not.toMatch(/single-writer studio/i)
   })
 
-  /** ADR 0235, T1-4: what it does, that anyone with the invitation can write until it
-   *  is ended, that Save is still the only save, and that a guest's browser keeps
-   *  nothing. */
-  it('names Write together, in the idiom of its neighbours', () => {
-    const craft = textOf('craft')
-    expect(craft).toMatch(/write together \(file > write together…\)/i)
-    expect(craft).toMatch(/copy the invitation/i)
-    expect(craft).toMatch(/until you end it/i)
-    expect(craft).toMatch(/your save is still the only save/i)
-    expect(craft).toMatch(/guest's browser keeps nothing/i)
+  /** S-10 (ADR 0236 §3): the co-writing link is gone, and so is its entry. */
+  it('no longer names Write together or its invitation', () => {
+    expect(ALL).not.toMatch(/write together/i)
+    expect(ALL).not.toMatch(/invitation/i)
+  })
+
+  /**
+   * S-10 (ADR 0236 §3, §1): sharing a project, one short entry each — Share, the roles, who
+   * is here, saving as it changes, offline, version history, and the members' acts.
+   */
+  it('has a page for sharing a project, with an entry for each part of it', () => {
+    const sharing = page('sharing')
+    const terms = sharing.blocks.flatMap((block) => (block.kind === 'facts' ? block.items.map((item) => item.term) : []))
+    expect(terms).toEqual([
+      'Share',
+      'Owner',
+      'Editor',
+      'Commenter',
+      'Viewer',
+      'Ask to edit',
+      'Who is here',
+      'Saving as it changes',
+      'Offline',
+      'Version history',
+      'Leave',
+      'Transfer ownership',
+      'Stop sharing',
+    ])
+    expect(pageText(sharing)).toMatch(/moves to the Katib server and this computer keeps a copy/i)
+  })
+
+  it('says a shared project saves as it changes, wherever Help says you save', () => {
+    expect(textOf('getting-started')).toMatch(/a shared project is the exception: it saves each change as you make it/i)
+    expect(textOf('saving')).toMatch(/a shared project is the one exception: it saves each change as you make it/i)
+    expect(textOf('getting-started')).not.toMatch(/no account, no upload and no network/i)
+    expect(textOf('saving')).not.toMatch(/there is no server and no account/i)
   })
 })
 

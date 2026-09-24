@@ -1,6 +1,6 @@
-// Deploy config for BOTH links ADR 0235 describes — "katib-share". A Worker script
-// with one Durable Object per co-writing session (T1-1), plus D1 and R2 for the
-// reader's link (L-1): its pages, their comments, and the daily purge.
+// Deploy config for "katib-share": the project server of ADR 0236 (accounts in D1, one
+// Durable Object per shared project, its history in R2, email) and the reader's link of
+// ADR 0235 (L-1): its pages in D1 and R2, their comments, and the daily purge.
 //
 // Deploy command: cd apps/share && npx wrangler deploy   (the `cd` matters, same
 // reason as the studio/web ones: this file is read relative to that directory).
@@ -8,6 +8,8 @@
 // Live at share.katibstudio.com. After a deploy both smoke runs must exit 0:
 //   node apps/share/scripts/smoke.mjs wss://share.katibstudio.com https://app.katibstudio.com
 //   node apps/share/scripts/smoke-pages.mjs https://share.katibstudio.com https://app.katibstudio.com
+// `smoke.mjs` checks the project server since S-10 (the switch, a project's socket refused
+// without a sign-in, the reader's link's routes); it smoked the co-writing relay before.
 // A new migration is applied first: `pnpm exec wrangler d1 migrations apply katib-share --remote`.
 //
 // Accounts (S-2, ADR 0236): migrations 0002 (Better Auth's tables) and 0003 (shared projects)
@@ -27,6 +29,11 @@
 // project, added by the migration tag "v2" (applied by `wrangler deploy` itself), and the R2
 // bucket `katib-project-history` for its history snapshots, which must exist before the first
 // deploy that binds it: `npx wrangler r2 bucket create katib-project-history`.
+//
+// The co-writing relay removed (S-10, ADR 0236 §3): the migration tag "v3" deletes the
+// `SessionRoom` class, applied by `wrangler deploy` itself. Cloudflare: "Running a Delete
+// migration will delete all Durable Objects associated with the deleted class, including all
+// of their stored data" — a session kept nothing once it ended, so nothing of worth goes.
 {
   "name": "katib-share",
   // The studio's and the site's own already-proven value (ADR 0120, ADR 0150).
@@ -47,23 +54,28 @@
     "command": "node scripts/build-client.mjs"
   },
 
-  // One Durable Object class, one instance per session (env.SESSION.idFromName in
-  // src/index.ts). Free and Paid both run Durable Objects; a NEW class must be
-  // SQLite-backed, hence the migration below rather than the older
-  // "new_classes" key (developers.cloudflare.com, read first-hand 2026-09-17).
+  // One Durable Object class: `ProjectRoom`, one instance per shared project
+  // (env.PROJECT.idFromName(projectId) in src/projectRoutes.ts), added by S-3. Free and Paid
+  // both run Durable Objects; a NEW class must be SQLite-backed, hence "new_sqlite_classes"
+  // rather than the older "new_classes" key (developers.cloudflare.com, read first-hand
+  // 2026-09-17).
   //
-  // S-3 adds `ProjectRoom`, one instance per shared project (env.PROJECT.idFromName(projectId)
-  // in src/projectRoutes.ts), SQLite-backed as a new class must be; its own tag, since a
-  // migration tag is applied once and "v1" already ran.
+  // A migration tag is applied once, and the tags already applied stay in the list: "v1"
+  // added the co-writing relay's `SessionRoom` (T1-1), "v2" added `ProjectRoom`, and "v3"
+  // deletes `SessionRoom` (S-10). Cloudflare's delete migration, read 2026-09-24
+  // (developers.cloudflare.com/durable-objects/reference/durable-object-class-migrations-legacy/):
+  // a new tag with "deleted_classes", the class's binding removed from this file and the class
+  // removed from the Worker's code, both done here. The newer `exports` field replaces this
+  // list, but "a Worker can only use one at a time", so this Worker keeps its migrations.
   "durable_objects": {
     "bindings": [
-      { "name": "SESSION", "class_name": "SessionRoom" },
       { "name": "PROJECT", "class_name": "ProjectRoom" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["SessionRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["ProjectRoom"] }
+    { "tag": "v2", "new_sqlite_classes": ["ProjectRoom"] },
+    { "tag": "v3", "deleted_classes": ["SessionRoom"] }
   ],
 
   // The reader's link's storage, provisioned 2026-09-17: link rows and comment rows in D1
@@ -106,10 +118,10 @@
     "run_worker_first": true
   },
 
-  // The WebSocket-upgrade route (src/index.ts) checks the Origin header itself —
-  // a WebSocket upgrade is not subject to CORS, so nothing enforces this but the
-  // Worker's own code. `/api/pages`'s CORS handling (`pagesRoutes.ts`) reads the
-  // same list. Comma-separated; a deploy for a real environment overrides this with
+  // The WebSocket-upgrade route (`/api/projects/:id/live`, src/projectRoutes.ts) checks the
+  // Origin header itself — a WebSocket upgrade is not subject to CORS, so nothing enforces
+  // this but the Worker's own code. Every `/api/*` route's CORS handling reads the same
+  // list. Comma-separated; a deploy for a real environment overrides this with
   // `--var ALLOWED_ORIGINS:...` or an environment-specific block rather than
   // editing the default below.
   "vars": {

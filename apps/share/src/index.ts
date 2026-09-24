@@ -1,41 +1,31 @@
 /**
- * The relay Worker for BOTH links ADR 0235 describes: the live co-writing link
- * (T1-1, `/live/:sessionId`) and the reader's link (L-1, `/api/pages/*`, `/p/*`).
- * This file stays what it always was for T1 — routing, the origin check, and the
- * thin adapter onto `SessionRoomCore` — and gains the same shape for L-1: it
- * constructs the real D1/R2/crypto bindings (`pagesStore.ts`, `pagesRandom.ts`)
- * and hands them to `PagesCore`/`handlePagesRequest`, which know nothing about
- * Cloudflare, the same split `room.ts` already keeps. So the untested part (real
- * `WebSocketPair`/`DurableObjectState`/`D1Database`/`R2Bucket` glue, which plain
- * `vitest` cannot exercise) stays obviously small and confined to this one file.
+ * The Worker on `share.katibstudio.com`: the project server of ADR 0236 (accounts, shared
+ * projects, sharing, members, version history, comment emails) and the reader's link of
+ * ADR 0235 (L-1, `/api/pages/*`, `/p/*`). This file is routing, the origin check, and the
+ * thin adapter onto each core: it constructs the real D1/R2/crypto bindings
+ * (`pagesStore.ts`, `pagesRandom.ts`, `projectsStore.ts`, `projectRoomStore.ts`) and hands
+ * them to cores that know nothing about Cloudflare. So the untested part (real
+ * `WebSocketPair`/`DurableObjectState`/`D1Database`/`R2Bucket` glue, which plain `vitest`
+ * cannot exercise) stays obviously small and confined to this one file. L-1's own wire
+ * contract, `@katib/core/handoffPage`, is imported only by `pagesRoutes.ts` and
+ * `pagesCore.ts`.
  *
- * `env.SESSION` is typed here as `SessionNamespace`, a small structural interface
- * with just the two calls this file makes (`idFromName`, `get(id).fetch`) —
- * narrower than the ambient `DurableObjectNamespace` from @cloudflare/workers-types,
- * on purpose: a real `DurableObjectNamespace` satisfies it for free (structural
- * typing), and `index.test.ts` can hand it a plain fake with no Cloudflare types
- * involved at all.
+ * The co-writing link's relay (T1-1, `/live/:sessionId` and its `SessionRoom` Durable
+ * Object) was removed by S-10 (ADR 0236 §3); `wrangler.jsonc`'s migration "v3" deletes its
+ * class and whatever its objects held.
  *
- * The one thing this file borrows from `@katib/core/liveSession` is
- * `base64UrlToBytes`, to check a path segment has the shape `newSessionId()`
- * produces — see `room.ts`'s header for why that subpath import is safe (it pulls
- * in only that one small module, never the rest of core). L-1's own wire contract,
- * `@katib/core/handoffPage`, is a SEPARATE subpath, imported only by `pagesRoutes.ts`
- * and `pagesCore.ts` — the two links stay two mechanisms, never one shared module.
- *
- * Accounts (S-2, ADR 0236) are a third mechanism beside the two links, the first piece of
- * the project server this Worker grows into: `/api/auth/*` (Better Auth, `auth.ts`),
+ * Accounts (S-2, ADR 0236) are the first piece of the project server: `/api/auth/*` (Better Auth, `auth.ts`),
  * `/api/switch` (`signInSwitch.ts`) and, since S-4, `GET /api/account/export` ("Download
  * your data" in the studio's Account window), all routed by `accountRoutes.ts`. This file
  * builds Better Auth per request over `env.DB`, the email binding and the secrets, as it
  * builds `PagesCore`; with no `BETTER_AUTH_SECRET` those routes answer 503 and nothing
  * else changes.
  *
- * Shared projects (S-3, ADR 0236) are the fourth: `POST /api/projects` and
+ * Shared projects (S-3, ADR 0236) come next: `POST /api/projects` and
  * `GET /api/projects/:id/live`, routed by `projectRoutes.ts`, and one Durable Object per
  * shared project, `ProjectRoom`, whose logic is `ProjectRoomCore` (`projectRoom.ts`) over its
  * own SQLite storage (`projectRoomStore.ts`), with history snapshots in the `HISTORY` bucket.
- * The adapter below is the same thin translation `SessionRoom` is.
+ * The adapter below is a thin translation onto it.
  *
  * Sharing (S-5, ADR 0236) is every other `/api/projects` route (`sharingRoutes.ts`, reached
  * through `projectRoutes.ts`): a person's projects, the people with access, inviting, roles,
@@ -57,8 +47,6 @@
  * (`accountRoutes.ts`) is the studio's Notifications window.
  */
 
-import { base64UrlToBytes } from '@katib/core/liveSession'
-import { SessionRoomCore, type RoomSocket, type RoomStorage, type SocketRegistry } from './room'
 import { PagesCore } from './pagesCore'
 import { D1PageStore, R2ObjectStore } from './pagesStore'
 import { CryptoRandomSource } from './pagesRandom'
@@ -104,15 +92,6 @@ function textResponse(body: string, status = 200): Response {
   return new Response(`${body}\n`, { status, headers: PLAIN_TEXT_HEADERS })
 }
 
-/**
- * A session id's shape, exactly as `@katib/core/liveSession`'s `newSessionId()`
- * produces it: 128 random bits, base64url, no padding. Uses core's own decoder
- * rather than a second, hand-written length/alphabet check — one fact, one home.
- */
-function isValidSessionId(sessionId: string): boolean {
-  return base64UrlToBytes(sessionId)?.length === 16
-}
-
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://app.katibstudio.com',
   'http://localhost:5175',
@@ -125,14 +104,7 @@ function allowedOrigins(env: Env): string[] {
   return configured && configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS
 }
 
-/** The one shape this file needs from the real `DurableObjectNamespace` binding. */
-export interface SessionNamespace {
-  idFromName(name: string): unknown
-  get(id: unknown): { fetch(request: Request): Promise<Response> }
-}
-
 export interface Env {
-  SESSION: SessionNamespace
   ALLOWED_ORIGINS?: string
   /** Where served pages live, e.g. `https://share.katibstudio.com`. Set in `wrangler.jsonc`. */
   PUBLIC_ORIGIN?: string
@@ -197,35 +169,13 @@ function buildAuthFor(env: Env, signInSwitch: SignInSwitch, ctx: ExecutionContex
   })
 }
 
-async function handleLiveUpgrade(request: Request, env: Env, sessionId: string): Promise<Response> {
-  if (request.headers.get('Upgrade') !== 'websocket') {
-    return textResponse('This address only accepts a connection that is starting a live session.', 426)
-  }
-  if (!isValidSessionId(sessionId)) {
-    return textResponse('This session address is not valid.', 400)
-  }
-  // A WebSocket upgrade is not subject to CORS (confirmed first-hand,
-  // developers.cloudflare.com, 2026-09-17) — this check is the only thing standing
-  // between an unlisted site and this session.
-  const origin = request.headers.get('Origin')
-  if (!origin || !allowedOrigins(env).includes(origin)) {
-    return textResponse('This site is not allowed to open a live session here.', 403)
-  }
-
-  const id = env.SESSION.idFromName(sessionId)
-  return env.SESSION.get(id).fetch(request)
-}
-
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
     if (url.pathname === '/' || url.pathname === '/health') {
-      return textResponse('This relay carries a live co-writing session, and a link a writer can send someone to read and comment. It cannot read either one.')
+      return textResponse('Katib Studio\'s server: shared projects, sign-in, and pages a writer sends someone to read and comment on.')
     }
-
-    const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
-    if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
 
     if (
       url.pathname.startsWith('/api/auth') ||
@@ -293,89 +243,9 @@ export default {
 }
 
 // ---------------------------------------------------------------------------
-// The Durable Object — one instance per session. Everything below is the thin
-// adapter the file header describes: it holds no session logic of its own, only
-// the translation from Cloudflare's hibernation API onto `SessionRoomCore`.
-// ---------------------------------------------------------------------------
-
-/** Adapts a native `WebSocket` to the plain `RoomSocket` interface `room.ts` expects. */
-function wrapSocket(ws: WebSocket): RoomSocket {
-  return {
-    send: (data) => ws.send(data),
-    close: (code, reason) => ws.close(code, reason),
-    getAttachment: () => ws.deserializeAttachment(),
-    // `serializeAttachment`'s own 16,384-byte ceiling (developers.cloudflare.com,
-    // read first-hand 2026-09-17) is far above the small `{ peerId, host }` record
-    // this Worker ever stores there, so it is never checked here.
-    setAttachment: (value) => ws.serializeAttachment(value),
-  }
-}
-
-/** Adapts `ctx.storage` to `RoomStorage` — the same calls, nothing added. */
-function wrapStorage(storage: DurableObjectStorage): RoomStorage {
-  return {
-    get: (key) => storage.get(key),
-    put: (key, value) => storage.put(key, value),
-    deleteAll: () => storage.deleteAll(),
-    setAlarm: (scheduledTimeMs) => storage.setAlarm(scheduledTimeMs),
-    deleteAlarm: () => storage.deleteAlarm(),
-  }
-}
-
-/** Reads the live socket list fresh every call — never cached (see `room.ts`'s header). */
-function wrapRegistry(ctx: DurableObjectState): SocketRegistry {
-  return { sockets: () => ctx.getWebSockets().map(wrapSocket) }
-}
-
-export class SessionRoom implements DurableObject {
-  private readonly ctx: DurableObjectState
-  private readonly core: SessionRoomCore
-
-  constructor(ctx: DurableObjectState, _env: Env) {
-    this.ctx = ctx
-    // Constructing `core` here is safe across hibernation: this whole object,
-    // `core` included, is rebuilt from scratch on the way back, and `core` itself
-    // holds no state of its own — only these two pass-through adapters.
-    this.core = new SessionRoomCore(wrapStorage(ctx.storage), wrapRegistry(ctx))
-  }
-
-  async fetch(request: Request): Promise<Response> {
-    if (request.headers.get('Upgrade') !== 'websocket') {
-      return textResponse('This address only accepts a connection that is starting a live session.', 426)
-    }
-    const pair = new WebSocketPair()
-    const client = pair[0]
-    const server = pair[1]
-    this.ctx.acceptWebSocket(server)
-    return new Response(null, { status: 101, webSocket: client })
-  }
-
-  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    await this.core.onMessage(wrapSocket(ws), message)
-  }
-
-  async webSocketClose(ws: WebSocket): Promise<void> {
-    await this.core.onClose(wrapSocket(ws))
-  }
-
-  async webSocketError(ws: WebSocket): Promise<void> {
-    // Cloudflare's own docs (read first-hand 2026-09-17) do not state whether a
-    // `close` event also follows an `error` on the same socket, so this treats an
-    // error as a close outright rather than risk never cleaning the socket up.
-    // `onClose` reads the attachment fresh and is a no-op for a socket that was
-    // already cleaned up, so calling it twice for one disconnect is harmless.
-    await this.core.onClose(wrapSocket(ws))
-  }
-
-  async alarm(): Promise<void> {
-    await this.core.onAlarm()
-  }
-}
-
-// ---------------------------------------------------------------------------
-// The project server's Durable Object — one instance per shared project (S-3). The same
-// thin adapter as `SessionRoom` above: it holds no project logic of its own, only the
-// translation from Cloudflare's storage, hibernation and R2 APIs onto `ProjectRoomCore`.
+// The project server's Durable Object — one instance per shared project (S-3). A thin
+// adapter: it holds no project logic of its own, only the translation from Cloudflare's
+// storage, hibernation and R2 APIs onto `ProjectRoomCore`.
 // ---------------------------------------------------------------------------
 
 /** Adapts a native `WebSocket` to `ProjectSocket`. The attachment (the person, their client id,
@@ -438,8 +308,8 @@ export class ProjectRoom implements DurableObject {
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx
     this.env = env
-    // Safe across hibernation, as `SessionRoom`'s is: this whole object is rebuilt on the way
-    // back, and the core keeps nothing that storage and the attachments do not also hold.
+    // Safe across hibernation: this whole object is rebuilt on the way back, and the core
+    // keeps nothing that storage and the attachments do not also hold.
     this.core = this.buildCore()
   }
 
@@ -534,7 +404,8 @@ export class ProjectRoom implements DurableObject {
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
-    // As `SessionRoom`: an error is treated as a close; `onClose` is harmless twice.
+    // Cloudflare's docs do not say whether a `close` event also follows an `error` on the
+    // same socket, so an error is treated as a close; `onClose` is harmless twice.
     await this.core.onClose(wrapProjectSocket(ws))
   }
 

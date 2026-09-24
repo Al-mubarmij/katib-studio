@@ -29,7 +29,7 @@ import type { EditorView } from 'prosemirror-view'
 import { TextSelection } from 'prosemirror-state'
 import type { Project, RangeComment, StudioDocument } from '@katib/core'
 import { buildProjectSeed, collectionsView, projectDocumentIds, type RecordOp } from '@katib/core/sharedProject'
-import { COWRITING_CARETS_META } from '@/features/cowriting/carets'
+import { REMOTE_CARETS_META } from '@/features/sharing/carets'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
@@ -261,8 +261,8 @@ describe.skipIf(!hasSqlite)('who is here', () => {
     const where = endOf(ben, 'd1-s2')
     placeCaret(ben, where)
     const benId = ana.latest!.livePeople.find((person) => person.name === 'Ben')!.id
-    await until(() => COWRITING_CARETS_META.getState(viewOf(ana)!.state)?.get(benId)?.head === where, "Ben's caret on Ana's page")
-    await until(() => ana.host.querySelector(`.cowriting-caret[data-peer="${benId}"]`)?.textContent === 'Ben', "Ben's name flag")
+    await until(() => REMOTE_CARETS_META.getState(viewOf(ana)!.state)?.get(benId)?.head === where, "Ben's caret on Ana's page")
+    await until(() => ana.host.querySelector(`.people-caret[data-peer="${benId}"]`)?.textContent === 'Ben', "Ben's name flag")
 
     // In the tree, Ben's face on the document he is in.
     const treeFaces = (studio: Studio, documentId: string) =>

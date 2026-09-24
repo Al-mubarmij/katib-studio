@@ -28,17 +28,12 @@
    every build that doesn't set the deployment flag. */
 @import './smallScreenGate.css';
 
-/* Write together (ADR 0235, T1-4) — app-level for a third reason beside the two
-   above: it is the ONE sheet both the writer's app AND the guest's isolated tree need,
-   and this file is what `main.tsx` loads before it ever branches between them. A CSS
-   `@import` reaching into `features/` is invisible to the FSD layer guard (which only
-   parses JS/TS import declarations, `cowriting.css`'s own header), the same reasoning
-   `shared/canvas/canvasStyles.css` already relies on. */
-@import '../features/cowriting/cowriting.css';
-
 /* Sign in and Account (S-4) — app-level for the same reason as the two sheets above:
    the account corner is the ONE control both the library and the editor's menu bar
-   need, and the library (eager) shows before the editor's own lazy chunk ever loads. */
+   need, and the library (eager) shows before the editor's own lazy chunk ever loads. A
+   CSS `@import` reaching into `features/` is invisible to the FSD layer guard, which only
+   parses JS/TS import declarations, and a stylesheet carries no behaviour for it to
+   guard. */
 @import '../features/account/account.css';
 
 /* Sharing (S-5): the Share dialog and "You need access", which can open over the library

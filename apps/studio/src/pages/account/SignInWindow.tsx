@@ -16,8 +16,8 @@
  * once nothing more is needed — there is no "you're in" screen to click past.
  *
  * Every endpoint call is a dynamic `import('@/features/account/accountClient')`, the
- * same on-demand idiom `CoWritingWindow.tsx`'s own hook uses for its engine: opening
- * this window is the first moment any of that code is needed.
+ * on-demand idiom of ADR 0188: opening this window is the first moment any of that code is
+ * needed.
  *
  * Precedent: the owner's own ruling (2026-09-23) that sign-in follows Google Docs' own
  * account control and sign-in, and Notion's/Figma's own account settings — ADR 0236 §1

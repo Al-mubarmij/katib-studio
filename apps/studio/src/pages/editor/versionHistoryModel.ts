@@ -61,7 +61,7 @@ export function serverEntry(version: HistoryVersion, people: ReadonlyMap<string,
   }
 }
 
-/** The five caret colours the page already draws people in (`features/cowriting/cowriting.css`). */
+/** The five caret colours the page already draws people in (`features/sharing/sharing.css`). */
 const COLOR_COUNT = 5
 
 /** A person's colour as the page draws it: one of the five, in turn. */

@@ -11,7 +11,6 @@
       "dist/assets/index-*.js",
       "dist/assets/EditorPage-*.js",
       "dist/assets/workbox-window*.js",
-      "dist/assets/keymap-*.js",
       "dist/assets/prosemirror-*.js"
     ],
     "limit": "340 kB",
@@ -92,7 +91,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "24 kB",
+    "limit": "27 kB",
     "gzip": true
   },
   {
@@ -123,18 +122,6 @@
     "name": "Version history page chunk (gzip, on demand)",
     "path": "dist/assets/VersionLens-*.js",
     "limit": "7 kB",
-    "gzip": true
-  },
-  {
-    "name": "Co-writing guest chunk (gzip, on demand)",
-    "path": "dist/assets/GuestApp-*.js",
-    "limit": "4 kB",
-    "gzip": true
-  },
-  {
-    "name": "Write together window chunk (gzip, on demand)",
-    "path": "dist/assets/CoWritingWindow-*.js",
-    "limit": "6 kB",
     "gzip": true
   },
   {

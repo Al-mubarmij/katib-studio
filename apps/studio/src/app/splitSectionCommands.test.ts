@@ -128,7 +128,6 @@ function rowsFor(editor: EditorCommandBridge | null) {
     openHelp: () => {},
     openTutorial: () => {},
     openAbout: () => {},
-    openWriteTogether: () => {},
     accountsShown: false,
     openShare: () => {},
   }

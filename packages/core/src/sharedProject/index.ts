@@ -3,7 +3,7 @@
  * TypeScript with no DOM and no platform, used by both ends: the project server in
  * `apps/share` (the frames, the records' rule, the collections and the roles) and the studio
  * (the body it sends when a writer shares a project, S-5; the client, from S-6). A subpath
- * of its own, like `liveSession`, so what imports it pulls in this folder and the canvas
+ * of its own, like `handoffPage`, so what imports it pulls in this folder and the canvas
  * schema, never the rest of core.
  */
 

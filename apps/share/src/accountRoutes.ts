@@ -46,7 +46,7 @@ export interface AuthHandler {
 }
 
 export interface AccountRouteDeps {
-  /** Origins allowed to call these routes with credentials — the same list as `/live` and `/api/pages`. */
+  /** Origins allowed to call these routes with credentials — the same list as `/api/pages`. */
   allowedOrigins: string[]
   signInSwitch: SignInSwitch
   /** Builds Better Auth for this request; `null` when `BETTER_AUTH_SECRET` is not set. */
