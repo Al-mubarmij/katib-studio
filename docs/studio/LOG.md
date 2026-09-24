@@ -7,37 +7,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-05 | — | fixed | The line sheet declares its checks | 0191 | 587e7f4f |
-| 2026-09-05 | — | fixed | The web page declares its checks, and drops Coverage | 0191 | 00020aa9 |
-| 2026-09-05 | — | landed | The ad set declares its checks | 0191 0206 | 8dc9094c |
-| 2026-09-05 | — | fixed | The Naming sheet declares its checks | 0191 0207 | d3d34842 |
-| 2026-09-05 | — | fixed | Hand off says which documents come from their last save | 0217 | 59c4e87d |
-| 2026-09-05 | — | landed | The Strings sheet declares its own checks | 0191 0212 | df462e66 |
-| 2026-09-05 | row 5 | records | Keep roadmap.md under its byte budget by archiving row 5 | — | 054e0815 |
-| 2026-09-05 | — | fixed | The reading estimate shows only where the Format states a pace | 0215 | f9b0bf85 |
-| 2026-09-05 | C7 | landed | The long sales page, and the rung a block is written for | 0216 | cb6f44bd |
-| 2026-09-05 | — | records | Link the ADR 0215 look-pass from its ADR | 0215 | 2de5aeb8 |
-| 2026-09-05 | — | fixed | A delivery's section headings are in the delivery's language | 0219 | 8905f059 |
-| 2026-09-05 | — | fixed | Hand off ticks only what is there | 0218 | adfcacf4 |
-| 2026-09-05 | — | fixed | The craft drawer's AIDA and ACCA credits say formula, not sequence | 0205 | 61536052 |
-| 2026-09-05 | — | fixed | The every-JS-chunk budget re-measured after eighteen units landed at once | 0129 | 40b21596 |
-| 2026-09-05 | — | records | The working repository is local again, and GitHub is the backup | 0220 | debe80d2 |
-| 2026-09-05 | — | records | The seven copywriting rows go back to open, on the owner read of the app | — | 6fa96910 |
-| 2026-09-05 | — | records | NOW names the next unit as the copywriter whole kit, in copy own instruments | — | 9bd4f754 |
-| 2026-09-05 | — | records | The copywriter's kit is measured by what a copywriter does, never by what the video type | 0202 | 556401d5 |
-| 2026-09-05 | — | records | The Copywriter Studio, planned whole as if the studio were empty: part 5 | — | 2e232d2d |
-| 2026-09-05 | — | records | Part 5 puts the Rule-of-One header and the altitude in what surrounds the writer | — | 05b7235c |
-| 2026-09-05 | C2 | deviated | ADR 0211 and ADR 0210 disagree on what the landing page is; the evidence is recorded | 0210 0211 | — |
-| 2026-09-05 | C1 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0206 | — |
-| 2026-09-05 | C2 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0210 | — |
-| 2026-09-05 | C3 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0205 | — |
-| 2026-09-05 | C4 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0212 | — |
-| 2026-09-05 | C5 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0207 | — |
-| 2026-09-05 | C6 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0214 | — |
-| 2026-09-05 | C7 | deviated | The data half shipped, the surface did not; the remainder stays in the roadmap row | 0202 0216 | — |
-| 2026-09-05 | M7 | deviated | Landed in part: the History field and the hand-off pass-through are the next unit | 0198 | — |
-| 2026-09-05 | M11 | deviated | Shipped in part: the bilingual deck page and the per-language cap stay open | 0203 | — |
-| 2026-09-05 | road-1 | absorbed | Newsletter is absorbed into C3; the Format is untouched, the row folds | 0202 | — |
 | 2026-09-05 | M4 | deviated | Not started, and no branch carried it | 0202 | — |
 | 2026-09-05 | M9 | deviated | Not started; the five-second-test practice is not in the corpus yet | 0202 | — |
 | 2026-09-05 | M13 | deviated | The send calendar is not started, and no branch carried it | 0205 | — |
@@ -115,3 +84,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-25 | — | records | two pattern records for the standard Edit menu and the right-click menu on text, from Apple's and Microsoft's guidelines and Docs' and Word's help (the surface audit's rows 3 and 10: no Cut, Copy, Paste or Select all today) | 0237 | — |
 | 2026-09-25 | — | fixed | four defects from the surface audit: the teleprompter's controls come back when the mouse moves or a key is pressed while it plays; the hand-off page shows a quote card's own words, as its file does; the readiness report names a Format and a deliverable set by their names, not their ids; tooltips stay while the pointer moves onto them (WCAG 1.4.13) | — | — |
 | 2026-09-25 | — | fixed | the teleprompter's control bar never hid after Play was clicked with the mouse, because the clicked button kept focus; it now stays up only for keyboard focus, as the scrollbars already do (found in the browser check of the fix above) | — | — |
+| 2026-09-25 | — | records | the podcast project type's grounding, three discovery passes kept in reference/: what podcast writers do for each show format (27 operations), what the tools teams use offer on the writing side (20), and what leaves the writer's hands with each platform's limits, with six Arabic shows' feeds read; ADR 0238 claimed for the type | 0238 | — |
