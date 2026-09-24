@@ -609,8 +609,3 @@ export function standaloneFormatsFor(
     formats.some((format) => format.id === id && format.standaloneCreation === true),
   )
 }
-
-/** Does this type's tree show that root node? Pure lookup over the declared list. */
-export function showsRootNode(type: ProjectType, node: ProjectRootNodeId): boolean {
-  return type.rootNodes.includes(node)
-}

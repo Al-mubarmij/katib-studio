@@ -326,11 +326,6 @@ export const ARABIC_PROCLITIC_SOURCE = '(?:[\\u0648\\u0641])?(?:[\\u0628\\u0643\
  */
 export const ARABIC_BOUNDARY_SOURCE = '\\p{Script_Extensions=Arabic}'
 
-/** Does this text contain at least one Arabic-script character? */
-export function hasArabicScript(text: string): boolean {
-  return ARABIC_SCRIPT.test(text)
-}
-
 /**
  * The comparison key for one Arabic token: composed, with the marks and any tatweel
  * dropped, so كِتَاب and كـتـاب and كتاب are one word to a counter.

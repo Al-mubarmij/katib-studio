@@ -422,11 +422,6 @@ export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[
   return readConstraints(doc.constraints, 'document')
 }
 
-/** Is this constraint pulled on? */
-export function constraintActive(doc: StudioDocument, id: ConstraintId): boolean {
-  return constraintsOf(doc).some((c) => c.id === id)
-}
-
 /** What the writer set this constraint to, or null when it is not pulled on. */
 export function activeConstraint(doc: StudioDocument, id: ConstraintId): ActiveConstraint | null {
   return constraintsOf(doc).find((c) => c.id === id) ?? null

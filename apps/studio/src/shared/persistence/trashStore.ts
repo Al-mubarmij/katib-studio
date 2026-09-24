@@ -1,4 +1,5 @@
 import {
+  documentWordCount,
   emptyTakes,
   type DocumentRepository,
   type DocumentSummary,
@@ -62,10 +63,8 @@ export function trashSummaries(): TrashSummary[] {
     projectId: document.projectId,
     updatedAt: document.updatedAt,
     deletedAt: typeof deletedAt === 'string' ? deletedAt : '',
-    wordCount: document.sections.reduce(
-      (total, section) => total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
-      0,
-    ),
+    // The Library's own count (`indexeddbRepo.ts`), so one document reads the same in both.
+    wordCount: documentWordCount(document),
   }))
 }
 

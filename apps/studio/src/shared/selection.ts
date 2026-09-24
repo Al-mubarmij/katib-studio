@@ -87,8 +87,3 @@ export function selectedText(): string {
   }
   return remembered
 }
-
-/** Forget the remembered selection (a document was closed — its words are not "current"). */
-export function clearRememberedSelection(): void {
-  remembered = ''
-}

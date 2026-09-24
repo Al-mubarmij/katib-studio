@@ -136,8 +136,6 @@ export type ShotRowField = 'visual' | 'footageType' | 'source' | 'notes' | 'deli
 
 export type ScreenNoteKind = 'lower-third' | 'quote-card'
 
-export const SCREEN_NOTE_KINDS: readonly ScreenNoteKind[] = ['lower-third', 'quote-card']
-
 export interface ScreenNote {
   id: string
   kind: ScreenNoteKind
@@ -607,15 +605,6 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   const doNotTranslate = readDoNotTranslate(value.doNotTranslate)
   if (doNotTranslate) next.doNotTranslate = doNotTranslate
   return next
-}
-
-/** True when a shot row's hand-typed fields are all blank (its anchor is never blank). */
-export function isBlankShotRow(row: Pick<ShotRow, ShotRowField>): boolean {
-  return (
-    row.visual.trim() === '' && row.footageType.trim() === '' &&
-    row.source.trim() === '' && row.notes.trim() === '' &&
-    (row.delivery ?? '').trim() === ''
-  )
 }
 
 export function isBlankShortPlan(plan: ShortPlan): boolean {

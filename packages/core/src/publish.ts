@@ -917,14 +917,6 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
   )
 }
 
-/** Every item that could be ticked right now — declared, known, and not empty. */
-export function publishableItems(
-  recipe: PublishRecipe,
-  context: PublishContext,
-): readonly PublishItem[] {
-  return recipe.items.filter((item) => publishItemHasContent(item, context))
-}
-
 /* ---- the registry the packet engine is handed ----------------------------------- */
 
 /**

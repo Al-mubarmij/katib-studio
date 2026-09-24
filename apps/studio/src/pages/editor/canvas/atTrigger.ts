@@ -402,14 +402,6 @@ export function closeAtMenu(view: EditorView): void {
   view.dispatch(cancelTransaction(view.state))
 }
 
-/** Commit an open menu from the view side; `false` when there was nothing open. */
-export function commitAtMenu(view: EditorView): boolean {
-  const trigger = atMenuTrigger(view.state)
-  if (!trigger) return false
-  view.dispatch(commitTransaction(view.state, trigger))
-  return true
-}
-
 /**
  * The plugin: watch for the trigger, keep the caret's own answer to "is it still live",
  * hand navigation keys to the menu, and isolate the typed text from the paragraph's

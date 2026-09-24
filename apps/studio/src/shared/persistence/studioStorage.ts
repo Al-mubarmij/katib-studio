@@ -47,6 +47,7 @@ import { createContext, useContext } from 'react'
 import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import {
+  documentWordCount,
   unshareProject,
   type CommentAuthor,
   type DocTakes,
@@ -598,11 +599,7 @@ function memoryDocuments(): DocumentRepository {
           formatId: doc.formatId,
           status: doc.status,
           updatedAt: doc.updatedAt,
-          wordCount: doc.sections.reduce(
-            (total, section) =>
-              total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
-            0,
-          ),
+          wordCount: documentWordCount(doc),
           projectId: doc.projectId,
           ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
           ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
@@ -851,11 +848,7 @@ export function createMemoryStorage(): StudioStorage {
             projectId: document.projectId,
             updatedAt: document.updatedAt,
             deletedAt,
-            wordCount: document.sections.reduce(
-              (total, section) =>
-                total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
-              0,
-            ),
+            wordCount: documentWordCount(document),
           }))
       },
       moveToTrash: moveDocumentToTrash,

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { emptyTakes, type DocumentRepository, type DocumentSummary, type StudioDocument } from '@katib/core'
-import { listTrash, moveToTrash, recoverTrash, restoreFromTrash, eraseTrashPermanently } from './trashStore'
+import { documentWordCount, emptyTakes, type DocumentRepository, type DocumentSummary, type StudioDocument } from '@katib/core'
+import { listTrash, moveToTrash, recoverTrash, restoreFromTrash, eraseTrashPermanently, trashSummaries } from './trashStore'
+import { createLocalStorageRepository } from './localStorageRepo'
+import { createMemoryStorage } from './studioStorage'
 import { replaceVersionsVerified, listVersions } from './versionsStore'
 import { replaceCutsVerified, listCuts } from './cutsStore'
 import { writeTakesVerified, readTakes } from './takesStore'
@@ -35,6 +37,27 @@ const document: StudioDocument = {
 }
 
 beforeEach(() => localStorage.clear())
+
+describe('one word count', () => {
+  // Trash used to count section titles too, and the Library only bodies, so one document
+  // read as two different lengths. The fixture's section title is the word that differed.
+  it('gives Trash and the Library the same count for the same document, through either storage', async () => {
+    const words = documentWordCount(document)
+    expect(words).toBe(2)
+
+    const library = createLocalStorageRepository()
+    await library.save(document)
+    expect((await library.list())[0]?.wordCount).toBe(words)
+    await moveToTrash(document, library, '2026-08-13T01:00:00.000Z')
+    expect(trashSummaries()[0]?.wordCount).toBe(words)
+
+    const memory = createMemoryStorage()
+    await memory.documents.save(document)
+    expect((await memory.documents.list())[0]?.wordCount).toBe(words)
+    await memory.trash.moveToTrash(document, memory.documents, '2026-08-13T01:00:00.000Z')
+    expect(memory.trash.trashSummaries()[0]?.wordCount).toBe(words)
+  })
+})
 
 describe('durable Trash', () => {
   it('moves the complete document-owned record, survives reload, and restores it', async () => {

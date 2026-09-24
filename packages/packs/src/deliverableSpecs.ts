@@ -885,14 +885,6 @@ export function deliveryMarkLabel(profile: DeliverablesProfile, id: string): str
   return profile.deliveryMarks?.find((option) => option.id === id)?.label ?? id
 }
 
-/** One language option by code, or undefined — so a surface can name a picked language. */
-export function languageOptionFor(
-  profile: DeliverablesProfile,
-  code: string,
-): LanguageOption | undefined {
-  return profile.languages.find((option) => option.code === code)
-}
-
 /** One Arabic register's writer-facing label (LANG-011), or the raw subtag when unknown. */
 export function registerLabel(profile: DeliverablesProfile, id: string): string {
   return profile.arabicRegisters.find((option) => option.id === id)?.label ?? id

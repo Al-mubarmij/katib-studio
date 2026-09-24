@@ -25,7 +25,7 @@
  *  3. **Nothing is lost silently.** Every passage that was not placed comes back in
  *     `unplaced`, with its heading and its words, for the surface to show.
  */
-import { isBriefEmpty, setBriefField, type Brief } from './brief'
+import { setBriefField, type Brief } from './brief'
 import { normalizeSearchText } from './searchNormalization'
 
 /** The narrow view of a pack's `BriefField` this needs. Core declares no field names. */
@@ -196,9 +196,4 @@ export function briefFromPassages(
     placed.push({ fieldId: field.id, heading: found.heading })
   }
   return { brief, placed, unplaced }
-}
-
-/** True when a file gave the brief nothing at all — what a surface says "no" about. */
-export function briefImportFoundNothing(result: BriefImportResult): boolean {
-  return result.placed.length === 0 && isBriefEmpty(result.brief)
 }

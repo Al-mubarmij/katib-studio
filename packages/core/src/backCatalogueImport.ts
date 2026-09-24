@@ -70,11 +70,6 @@ export function sourceFormatFor(filename: string): BackCatalogueSourceFormat | n
   return null
 }
 
-/** True for a name this route reads at all — the file input's `accept` list, in code. */
-export function isImportableFilename(filename: string): boolean {
-  return sourceFormatFor(filename) !== null
-}
-
 /** The filename is a fallback title only; no filename metadata is inferred. */
 export function backCatalogueTitleFromFilename(filename: string): string {
   const leaf = filename.replace(/^.*[\\/]/, '')

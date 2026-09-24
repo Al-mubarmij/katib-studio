@@ -50,9 +50,6 @@ export const TEXT_MARK_KINDS: readonly TextMarkKind[] = [
   'color',
 ]
 
-/** The two kinds that carry a declared swatch id. The other three carry nothing. */
-export const VALUED_TEXT_MARK_KINDS: readonly TextMarkKind[] = ['highlight', 'color']
-
 export interface TextMark {
   kind: TextMarkKind
   /** UTF-16 offset into the section's own body, inclusive. */
@@ -342,15 +339,6 @@ export function sliceTextMarks(
     out.push({ ...mark, start: from - start, end: to - start })
   }
   return out
-}
-
-/** Shift every mark at or after `at` by `delta`, clipping anything that would go negative. */
-export function shiftTextMarks(marks: readonly TextMark[], at: number, delta: number): TextMark[] {
-  return marks.map((mark) => ({
-    ...mark,
-    start: mark.start >= at ? Math.max(at, mark.start + delta) : mark.start,
-    end: mark.end > at ? Math.max(at, mark.end + delta) : mark.end,
-  }))
 }
 
 /**

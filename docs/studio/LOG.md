@@ -7,14 +7,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-05 | — | records | Keep research/INDEX.md inside its budget by archiving, not thinning | — | e34aa04d |
-| 2026-09-05 | M11 | landed | Both languages leave the studio, and a check that reads the pair | 0203 | 7b7a7751 |
-| 2026-09-05 | M12 | landed | The note goes out in the Word file and the PDF too | 0209 | eaf90114 |
-| 2026-09-05 | — | fixed | The ADR-number guard reads a stacked branch's merged base | 0185 | 913f93bb |
-| 2026-09-05 | — | records | The ad set walked again on the merged base | 0206 | fab188d5 |
-| 2026-09-05 | C2 | landed | The web page is the campaign section stack | 0210 | 9222378e |
-| 2026-09-05 | C6 | landed | The load-bearing line, and its lengths | 0214 | 61009063 |
-| 2026-09-05 | C2 | fixed | The landing page is a campaign asset, and there is nothing honest to draw | 0211 | 17ff976f |
 | 2026-09-05 | — | fixed | The new fixture answers main's StudioDocument timestamps | — | c5a66d34 |
 | 2026-09-05 | — | records | The walkthrough's deck pass, re-run after ADR 0195 landed | 0195 | 0f9cb489 |
 | 2026-09-05 | — | fixed | ADR 0210 §4 describes the landing page that was actually built | 0210 0211 | d5f128e6 |
@@ -126,3 +118,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-25 | T1 | records | sixteen pattern records for ADR 0236's S-12 to S-17, from the products' own help pages, screenshots and published code: one project on the server (seven), link visitors, presence, requests and ownership (five), version history and comment emails (three), suggesting edits (one); the studio's Differences added where its words must differ ("project" for "file", no store name) | 0236 0237 | — |
 | 2026-09-25 | — | research | eight passes on how to improve the studio, kept in reference/ with a ranked plan (improvement-plan-2026-09-25.md): 128 screens checked against published patterns, the inefficiencies measured (the whole studio re-renders on every key; version history can fill browser storage silently), and features from writing, video, design, knowledge, creator and translation tools, each with its source and its Charter fit | 0237 | — |
 | 2026-09-25 | — | fixed | the twelve guards that walk the whole source tree get a 30-second limit each (vi.setConfig in the file), since under load they overran the suite's 5 seconds and failed the gate at random; no other test's limit changed (the inefficiency audit, findings 4 and 5) | — | — |
+| 2026-09-25 | — | fixed | five quick fixes from the inefficiency audit (findings 3, 9 to 12): the account test waits for its asks and passes 10 of 10; typing no longer reads the Cuts store on every key; Save reads the history once; the canvas builds its fingerprint only when it reads it; one word count for a document, fourteen dead exports removed | — | — |
