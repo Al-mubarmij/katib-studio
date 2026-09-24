@@ -738,7 +738,15 @@ export async function assembleProductionPacket(
     registryIssues.push(issue('packet.format-mismatch', `${snapshot.document.formatId}/${snapshot.format.id}`, 'error', 'The document Format does not match the supplied Format definition.'))
   }
   if (!(snapshot.format.deliverableSetIds ?? []).includes(snapshot.definitionId)) {
-    registryIssues.push(issue('registry.definition-not-declared', `${snapshot.format.id}/${snapshot.definitionId}`, 'error', `Format “${snapshot.format.id}” does not declare Deliverable Set “${snapshot.definitionId}”.`))
+    // The writer's own names, never the internal ids (2026-09-25 fix, surface audit
+    // "bugs found in passing") — `publishPreflight` (publish.ts) states the same
+    // refusal ahead of time with "same id, same sentence", so this is the other half
+    // of that one pair. The set's label comes off the registry's own definition
+    // (`matchingDefinitions`, just above) when one was found; if the id is not even
+    // registered, `registry.unknown-definition` already says so and there is no
+    // friendlier name to fall back to but the id itself.
+    const setLabel = matchingDefinitions[0]?.label ?? snapshot.definitionId
+    registryIssues.push(issue('registry.definition-not-declared', `${snapshot.format.id}/${snapshot.definitionId}`, 'error', `Format “${snapshot.format.label}” does not declare Deliverable Set “${setLabel}”.`))
   }
   if (!isValidIsoTimestamp(snapshot.generatedAt)) {
     registryIssues.push(issue('packet.invalid-generated-at', snapshot.generatedAt || '<missing>', 'error', 'The packet timestamp is not a valid ISO timestamp.'))

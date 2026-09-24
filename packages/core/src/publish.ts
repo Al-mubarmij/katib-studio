@@ -2341,7 +2341,11 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
     findings.push({
       id: `refusal:registry.definition-not-declared`,
       kind: 'refusal',
-      message: `Format “${options.format.id}” does not declare Deliverable Set “${options.recipe.id}”.`,
+      // The writer's own name for each thing, the same as every other finding here —
+      // `.id` is an internal key (`format.long-video`, `publish.test`), never something
+      // a writer reading this report chose or recognises (2026-09-25 surface audit,
+      // "bugs found in passing").
+      message: `Format “${options.format.label}” does not declare Deliverable Set “${options.recipe.label}”.`,
     })
   }
   for (const issue of issues) {

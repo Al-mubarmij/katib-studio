@@ -382,6 +382,12 @@ describe('Production Packet validation and fail-closed assembly', () => {
     )
     expect(result).toMatchObject({ ok: false, packet: null })
     expect(result.issues.map(({ code }) => code)).toContain('registry.definition-not-declared')
+    // The writer's own names (Format.label, the definition's own label), never the
+    // internal ids (2026-09-25 fix, surface audit "bugs found in passing") — the same
+    // pair `publish.ts`'s own preflight states ahead of time with "same id, same
+    // sentence" (readAndRecord.test.ts covers that other half).
+    const found = result.issues.find((entry) => entry.code === 'registry.definition-not-declared')
+    expect(found?.message).toBe('Format “Test” does not declare Deliverable Set “Test set”.')
   })
 
   it('rejects a registered Deliverable Set with no artifacts before building', async () => {

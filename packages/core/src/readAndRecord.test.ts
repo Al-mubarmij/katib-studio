@@ -901,6 +901,13 @@ describe('the Hand off preflight report (FR-U059, ADR 0036 §5)', () => {
     expect(out.wouldRefuse).toBe(true)
     const refusal = out.findings.find((finding) => finding.kind === 'refusal')
     expect(refusal?.message).toContain('does not declare Deliverable Set')
+    // The writer's own names (Format.label, PublishRecipe.label) — never the internal
+    // ids the report used to print (2026-09-25 fix, surface audit "bugs found in
+    // passing"): FORMAT.id is 'format.long-video' and RECIPE.id is 'publish.test',
+    // neither of which a writer chose or would recognise.
+    expect(refusal?.message).toBe('Format “Video script” does not declare Deliverable Set “Test handoff”.')
+    expect(refusal?.message).not.toContain(FORMAT.id)
+    expect(refusal?.message).not.toContain(RECIPE.id)
   })
 
   it('says so when nothing is ticked, rather than leaving the engine to say it obscurely', () => {
