@@ -393,10 +393,9 @@ describe('the front door\'s rows (F5, C-076)', () => {
             id: 'doc',
             title: 'Rome’s roads',
             deletedAt: NOW_ISO,
-            projectTitle: 'Rome’s roads',
           }}
           onRestore={() => undefined}
-          onErase={() => undefined}
+          onDeleteForever={() => undefined}
         />
       </ul>,
     )

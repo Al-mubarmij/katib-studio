@@ -357,13 +357,21 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
    * the same fold the Trash page itself applies, for the same reason (restoring it alone
    * would orphan it).
    */
+  // The owner's shared projects in the Trash (S-12), still shared, from their list on the server.
+  const sharedTrash = useMemo(
+    () =>
+      (listings ?? [])
+        .filter((listing) => listing.ownerId === myId && listing.trashedAt !== null)
+        .map((listing) => ({ id: listing.id, name: listing.name, trashedAt: listing.trashedAt! })),
+    [listings, myId],
+  )
   const trashCount = useMemo(() => {
     const inTrashProjects = new Set(trashedProjects.map((record) => record.id))
     const loose = trashedDocuments.filter(
       (document) => !inTrashProjects.has(document.projectId ?? ''),
     ).length
-    return trashedProjects.length + loose
-  }, [trashedDocuments, trashedProjects])
+    return trashedProjects.length + loose + sharedTrash.length
+  }, [trashedDocuments, trashedProjects, sharedTrash])
 
   /**
    * Why a project cannot be deleted, or null when it can be (ADR 0047 — the row is
@@ -455,7 +463,16 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
 
   // The drill-down REPLACES the launcher rather than sitting under it — the way every
   // surveyed trash surface opens, and what keeps exactly one `main` landmark live.
-  if (showTrash) return <TrashPage onBack={() => setShowTrash(false)} />
+  if (showTrash) {
+    return (
+      <TrashPage
+        onBack={() => setShowTrash(false)}
+        sharedTrash={sharedTrash}
+        onRestoreShared={(sharedId) => thenReread(actions.restore(sharedId))}
+        onDeleteSharedForever={(sharedId) => thenReread(actions.deleteForever(sharedId))}
+      />
+    )
+  }
 
   return (
     <main className="library">

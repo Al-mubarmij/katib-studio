@@ -26,6 +26,11 @@
  * exactly one level and NAMES its destination, the same shape and the same markup the
  * project bar's back link uses.
  *
+ * SINCE S-12 the rows, the permanent delete and Empty trash follow the pattern record of a
+ * shared item's Trash, for every project (`TrashCard.tsx`, which cites it): each row's name and
+ * when it went to the Trash, Restore and Delete forever; and the owner's shared projects are here
+ * too, still shared and open to everyone else until they are deleted forever.
+ *
  * A DOCUMENT THAT WENT DOWN WITH ITS PROJECT IS NOT LISTED TWICE. It is in the document
  * Trash — that is how nothing is lost — but its row is folded into its project's, because
  * restoring it on its own would put it back naming a project that does not exist, which
@@ -33,24 +38,32 @@
  * the project and the document comes back with it.
  */
 import { useMemo } from 'react'
-import { groupDocumentsByProject } from '@katib/core'
-import { projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BackControl } from '@/shared/BackControl'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { TrashCard, type TrashEntry } from './TrashCard'
+import { EmptyTrash, TrashCard, type TrashEntry } from './TrashCard'
 import './library.css'
+
+/** A shared project its owner moved to the Trash (S-12), from the owner's list on the server. */
+export interface TrashedSharedProject {
+  id: string
+  name: string
+  trashedAt: number
+}
 
 interface TrashPageProps {
   /** Back to the launcher — the one level up this page has. */
   onBack: () => void
+  /** The owner's shared projects in the Trash (S-12); none when signed out. */
+  sharedTrash?: readonly TrashedSharedProject[]
+  onRestoreShared?: (sharedId: string) => void
+  onDeleteSharedForever?: (sharedId: string) => void
 }
 
-export function TrashPage({ onBack }: TrashPageProps) {
+export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
   const {
     trashedDocuments,
     trashedProjects,
-    projects,
     restoreDocument,
     eraseDocumentPermanently,
     restoreProject,
@@ -59,48 +72,32 @@ export function TrashPage({ onBack }: TrashPageProps) {
     dismissNotice,
   } = useStudio()
 
-  /**
-   * Everything in Trash, newest first, as one flat list.
-   *
-   * `groupDocumentsByProject` resolves the project name the same way the launcher's own
-   * counts do — including the fallback for a stale id — so a document whose project is
-   * long gone still names a real project rather than nothing.
-   */
+  /** Everything in Trash, newest first, as one flat list. */
   const entries = useMemo<TrashEntry[]>(() => {
     const inTrashProjects = new Set(trashedProjects.map((record) => record.id))
-    const projectTitleOf = new Map<string, string>()
-    for (const group of groupDocumentsByProject(trashedDocuments, projects)) {
-      for (const document of group.documents) projectTitleOf.set(document.id, group.project.title)
-    }
-
     const rows: TrashEntry[] = [
-      ...trashedProjects.map(
-        (record): TrashEntry => ({
-          kind: 'project',
-          id: record.id,
-          title: record.title,
-          deletedAt: record.deletedAt,
-          typeLabel: projectTypeFor(record.typeId).label,
-          documentCount: record.documentCount,
-        }),
-      ),
+      ...trashedProjects.map((record): TrashEntry => ({ kind: 'project', id: record.id, title: record.title, deletedAt: record.deletedAt })),
       ...trashedDocuments
         // Folded, not hidden: its project's row accounts for it (see the head comment).
         .filter((document) => !inTrashProjects.has(document.projectId ?? ''))
-        .map(
-          (document): TrashEntry => ({
-            kind: 'document',
-            id: document.id,
-            title: document.title,
-            deletedAt: document.deletedAt,
-            projectTitle: projectTitleOf.get(document.id) ?? '',
-          }),
-        ),
+        .map((document): TrashEntry => ({ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt })),
+      ...sharedTrash.map((project): TrashEntry => ({ kind: 'shared', id: project.id, title: project.name, deletedAt: new Date(project.trashedAt).toISOString() })),
     ]
-    // One order for both kinds — when it was thrown away, most recent first, the same
+    // One order for every kind — when it was thrown away, most recent first, the same
     // sort both Trash stores already apply within themselves.
     return rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
-  }, [trashedDocuments, trashedProjects, projects])
+  }, [trashedDocuments, trashedProjects, sharedTrash])
+
+  const restore = (entry: TrashEntry) => {
+    if (entry.kind === 'project') void restoreProject(entry.id)
+    else if (entry.kind === 'document') void restoreDocument(entry.id)
+    else onRestoreShared?.(entry.id)
+  }
+  const deleteForever = (entry: TrashEntry) => {
+    if (entry.kind === 'project') void eraseProjectPermanently(entry.id)
+    else if (entry.kind === 'document') eraseDocumentPermanently(entry.id)
+    else onDeleteSharedForever?.(entry.id)
+  }
 
   return (
     <main className="library">
@@ -124,24 +121,14 @@ export function TrashPage({ onBack }: TrashPageProps) {
         {entries.length === 0 ? (
           <p className="w-empty library-empty">Nothing in Trash.</p>
         ) : (
-          <ul className="doc-list">
-            {entries.map((entry) => (
-              <TrashCard
-                key={`${entry.kind}-${entry.id}`}
-                entry={entry}
-                onRestore={() =>
-                  entry.kind === 'project'
-                    ? void restoreProject(entry.id)
-                    : void restoreDocument(entry.id)
-                }
-                onErase={() =>
-                  entry.kind === 'project'
-                    ? void eraseProjectPermanently(entry.id)
-                    : eraseDocumentPermanently(entry.id)
-                }
-              />
-            ))}
-          </ul>
+          <>
+            <EmptyTrash onEmpty={() => entries.forEach(deleteForever)} />
+            <ul className="doc-list">
+              {entries.map((entry) => (
+                <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} onRestore={() => restore(entry)} onDeleteForever={() => deleteForever(entry)} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

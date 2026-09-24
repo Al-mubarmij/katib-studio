@@ -225,8 +225,13 @@ describe('the Trash page', () => {
 
     expect(document.querySelector('.library__title')?.textContent).toBe('Trash')
     expect(titles()).toEqual(['Rome’s roads'])
-    // The project's own facts, in the same row shape a document gets.
-    expect(document.querySelector('.project-count')?.textContent).toBe('1 document')
+    // The record's row (S-12, `deleting-a-shared-item.md`): its name and when it went there,
+    // Restore and Delete forever; the Trash's Empty trash above the list.
+    const row = document.querySelector<HTMLElement>('.doc-row')!
+    expect(row.querySelector('.doc-trashed')?.textContent).toMatch(/ago|just now|yesterday/)
+    expect([...row.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Restore', 'Delete forever'])
+    expect(row.textContent).not.toContain('document')
+    expect([...document.querySelectorAll('.trash-empty button')].map((button) => button.textContent)).toEqual(['Empty trash'])
   })
 
   it('folds a document that went down with its project into the project row', async () => {
@@ -276,14 +281,20 @@ describe('the Trash page', () => {
   })
 })
 
-describe('Restore and Erase, from the Trash page', () => {
+/** A row's button, by its words, in the row that holds this name. */
+function rowButton(name: string, words: string): HTMLButtonElement {
+  const row = [...document.querySelectorAll<HTMLElement>('.doc-row')].find((candidate) => candidate.querySelector('.doc-title')?.textContent === name)!
+  return [...row.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === words)!
+}
+
+describe('Restore and Delete forever, from the Trash page', () => {
   it('Restore puts the project and its documents back on the front door', async () => {
     const { projects, documents } = seed()
     await openTheFrontDoor(projects, documents)
     await deleteProjectFromCard('Rome’s roads')
     await openTrash()
 
-    await click(document.querySelector<HTMLButtonElement>('[aria-label="Restore Rome’s roads"]')!)
+    await click(rowButton('Rome’s roads', 'Restore'))
 
     expect(projects.saved.map((project) => project.id)).toEqual(['rome'])
     expect(documents.docs.has('rome-script')).toBe(true)
@@ -293,29 +304,44 @@ describe('Restore and Erase, from the Trash page', () => {
     expect(document.querySelector('.library-empty')?.textContent).toBe('Nothing in Trash.')
   })
 
-  it('Erase permanently takes two clicks and then takes the documents with it', async () => {
+  it('Delete forever asks first, with the record\'s confirmation, and then takes the documents with it', async () => {
     const { projects, documents } = seed()
     await openTheFrontDoor(projects, documents)
     await deleteProjectFromCard('Rome’s roads')
     await openTrash()
 
-    await click(
-      document.querySelector<HTMLButtonElement>('[aria-label="Erase Rome’s roads permanently"]')!,
-    )
-    // First click only asks — and it names the cascade.
+    await click(rowButton('Rome’s roads', 'Delete forever'))
+    // First click only asks, in the record's words for a project.
     expect(listProjectTrash()).toHaveLength(1)
+    expect(document.querySelector('.doc-confirm-heading')?.textContent).toBe('Permanently delete project')
     expect(document.querySelector('.doc-confirm-text')?.textContent).toBe(
-      'Erase Rome’s roads and 1 document forever?',
+      "You're about to delete the project Rome’s roads forever. You won't be able to restore it.",
     )
+    expect([...document.querySelectorAll('.doc-confirm button')].map((button) => button.textContent)).toEqual(['Cancel', 'Permanently delete'])
 
-    await click(
-      [...document.querySelectorAll<HTMLButtonElement>('.doc-actions--confirm button')].find(
-        (b) => b.textContent === 'Erase',
-      )!,
-    )
+    await click(rowButton('Rome’s roads', 'Permanently delete'))
     expect(listProjectTrash()).toEqual([])
     // Its document goes too — a document in Trash naming a project that can never come
     // back is exactly the orphan the front door's old delete guard existed to prevent.
+    expect(listTrash()).toEqual([])
+    // Nothing is said of it: the record says nothing after.
+    expect(document.querySelector('.toast__text')?.textContent ?? '').not.toMatch(/Erased|forever/)
+  })
+
+  it('Empty trash deletes everything there forever, once its "Delete forever" confirms it', async () => {
+    const { projects, documents } = seed()
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'loose', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'a-project-that-was-deleted',
+    })
+    await openTheFrontDoor(projects, documents)
+    await deleteProjectFromCard('Rome’s roads')
+    await openTrash()
+
+    await click([...document.querySelectorAll<HTMLButtonElement>('.trash-empty button')].find((button) => button.textContent === 'Empty trash')!)
+    expect(listProjectTrash()).toHaveLength(1)
+    await click([...document.querySelectorAll<HTMLButtonElement>('.trash-empty button')].find((button) => button.textContent === 'Delete forever')!)
+    expect(listProjectTrash()).toEqual([])
     expect(listTrash()).toEqual([])
   })
 })

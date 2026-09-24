@@ -3022,17 +3022,14 @@ export function StudioProvider({
   }, [repository, refreshLibrary, refreshProjects, restoreFromTrash])
   useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
+  // Delete forever, from the Trash (S-12, `deleting-a-shared-item.md`): the row goes, and nothing
+  // is said, as the record says nothing.
   const eraseDocumentPermanently = useCallback((id: string) => {
     try {
       const record = listTrash().find((item) => item.id === id)
       if (!record) return
       eraseTrashPermanently(id)
       setTrashedDocuments(trashSummaries())
-      setNotice(
-        infoNotice(
-          `Erased "${record.document.title}" permanently. Saved Lines copied to Library memory remain.`,
-        ),
-      )
     } catch {
       setNotice(errorNotice('Sorry, that document could not be erased. It remains in Trash.'))
     }
@@ -3778,23 +3775,16 @@ export function StudioProvider({
   }, [restoreProject])
 
   /**
-   * Erase a trashed project for good — it and every document of its own still in Trash.
-   * The single most destructive act the studio has, which is why the Trash page puts the
-   * same two-step inline confirm in front of it that Erase permanently already has.
+   * Delete a trashed project forever — it and every document of its own still in Trash. The
+   * single most destructive act the studio has, which is why the Trash page puts its record's
+   * confirmation in front of it (S-12, `deleting-a-shared-item.md`); nothing is said after.
    */
   const eraseProjectPermanently = useCallback(
     async (id: string) => {
-      // Read the name BEFORE erasing it — read fresh from the store rather than from
-      // React state, so the notice can never name a stale record.
       const record = projectTrashSummaries().find((candidate) => candidate.id === id)
       if (!record) return
       try {
         eraseProjectFromTrash(id)
-        setNotice(
-          infoNotice(
-            `Erased "${record?.title ?? ''}" permanently. Saved Lines copied to Library memory remain.`,
-          ),
-        )
       } catch {
         setNotice(errorNotice('Sorry, that project could not be erased. It remains in Trash.'))
       }

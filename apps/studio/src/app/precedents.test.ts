@@ -320,6 +320,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/library/SharedProjectCard.tsx',
   // "You need access", for a link without a role and for access that ended while open.
   'pages/share/NoAccessWindow.tsx',
+  // The Trash's rows and Empty trash, outside the suffix net: every project's, the owner's
+  // shared projects among them.
+  'pages/library/TrashCard.tsx',
 ]
 
 interface LegacyRow {
@@ -342,10 +345,11 @@ const LEGACY: readonly LegacyRow[] = [
   // Sharing, rebuilt on the Google Docs model. Each of ADR 0236's units S-12 to S-16 begins
   // with its own pattern records; the row names the unit whose line in ADR 0236 names the surface.
   { file: 'pages/share/ShareWindow.tsx', unit: 'ADR 0236 S-12 to S-16' },
-  // One card in every library with the menus of the person's role, Delete and Leave, and
-  // the owner's deleted shared project in the Trash.
-  { file: 'pages/library/LibraryPage.tsx', unit: 'ADR 0236 S-12' },
-  { file: 'pages/library/TrashPage.tsx', unit: 'ADR 0236 S-12' },
+  // S-12 rebuilt the library's shared cards (`SharedProjectCard.tsx`) and the Trash's rows
+  // (`TrashCard.tsx`) from their records; the launcher's and the Trash page's own chrome (New
+  // project, the imports, search, the way back, the empty state) is not yet recorded.
+  { file: 'pages/library/LibraryPage.tsx', unit: NOT_YET },
+  { file: 'pages/library/TrashPage.tsx', unit: NOT_YET },
   // Version history in Docs' shape.
   { file: 'pages/editor/VersionHistoryPanel.tsx', unit: 'ADR 0236 S-14' },
   { file: 'pages/editor/VersionLens.tsx', unit: 'ADR 0236 S-14' },

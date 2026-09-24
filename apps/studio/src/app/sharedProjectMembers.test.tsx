@@ -10,7 +10,9 @@
  *    project closes, "You need access" shows, and this device's copy of it goes.
  *  - Leaving, from the person's own row in the Share dialog, confirmed by "Remove my access",
  *    closes the open project and this device's copy of it goes; nothing is said.
- *  - The owner's Move to trash, from the library, leaves the project open to everyone else.
+ *  - The owner's Move to trash, from the library, leaves the project open to everyone else; the
+ *    owner's Trash lists it, Restore brings it back, and Delete forever ends it for everyone,
+ *    whose open project closes on "You need access".
  *  - A transfer of ownership waiting for someone opens the Share dialog with the choice when
  *    they open the project, and their answer is sent.
  *
@@ -342,6 +344,51 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
     type(ben, 'd1-s1', ' Still here.')
     await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('Still here.'), "Ben's words on the server")
     expect(ben.latest!.view).toBe('editor')
+    expect(server.store.documentIds()).toEqual(['d1'])
+  }, 30_000)
+
+  it('the owner\'s Trash lists the shared project; Delete forever, confirmed, ends it for everyone', async () => {
+    const server = await projectServer()
+    const sharing = serve(server, 'ana', { projects: [listingFor('ana', Date.parse(AT))] })
+    const ana = await mountStudio(server, 'ana')
+    const ben = await mountStudio(server, 'ben')
+    await openProject(ben)
+    // Ana's library: the project is not among her cards; the Trash counts it.
+    const trashCard = () => ana.host.querySelector<HTMLButtonElement>('.trash-card')
+    await until(() => trashCard()?.getAttribute('aria-label') === 'Trash, 1 item', 'the Trash counting it')
+    await click(trashCard()!, 'the Trash')
+    const row = () => [...ana.host.querySelectorAll<HTMLElement>('.doc-row')].find((candidate) => candidate.querySelector('.doc-title')?.textContent === 'Episode 12') ?? null
+    await until(() => row() !== null, 'its row')
+    await click(buttonIn(row()!, 'Delete forever'), 'Delete forever')
+    expect(row()!.querySelector('.doc-confirm-heading')?.textContent).toBe('Permanently delete project')
+    sharing.projects = []
+    await click(buttonIn(row()!, 'Permanently delete'), 'Permanently delete')
+
+    await until(() => sharing.calls.some((call) => call.method === 'DELETE' && call.path === `/api/projects/${SHARED_ID}`), 'the delete sent')
+    await until(() => row() === null, 'its row gone')
+    expect(server.store.documentIds()).toEqual([])
+    // Ben, who had it open, only loses access.
+    await until(() => ben.latest!.view === 'library', 'Ben back in the library')
+    await until(() => document.querySelector('[role="dialog"][aria-label="You need access"]') !== null, 'You need access')
+    expect(await ana.own.sharedCopies.list('ana')).toEqual([])
+  }, 30_000)
+
+  it('Restore, from the owner\'s Trash, puts the shared project back in her library, shared as it was', async () => {
+    const server = await projectServer()
+    const sharing = serve(server, 'ana', { projects: [listingFor('ana', Date.parse(AT))] })
+    const ana = await mountStudio(server, 'ana')
+    const trashCard = () => ana.host.querySelector<HTMLButtonElement>('.trash-card')
+    await until(() => trashCard()?.getAttribute('aria-label') === 'Trash, 1 item', 'the Trash counting it')
+    await click(trashCard()!, 'the Trash')
+    const row = () => [...ana.host.querySelectorAll<HTMLElement>('.doc-row')].find((candidate) => candidate.querySelector('.doc-title')?.textContent === 'Episode 12') ?? null
+    await until(() => row() !== null, 'its row')
+    sharing.projects = [listingFor('ana')]
+    await click(buttonIn(row()!, 'Restore'), 'Restore')
+    await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/restore`), 'the restore sent')
+    await until(() => row() === null, 'its row gone')
+    await click(ana.host.querySelector<HTMLButtonElement>('.library__back')!, 'back to the library')
+    await until(() => [...ana.host.querySelectorAll('.project-open')].some((button) => button.textContent === 'Episode 12'), 'the card back')
+    // Nothing on the server moved: every document is where it was.
     expect(server.store.documentIds()).toEqual(['d1'])
   }, 30_000)
 

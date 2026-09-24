@@ -1,32 +1,20 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TrashCard, type TrashEntry } from './TrashCard'
+import { EmptyTrash, TrashCard, type TrashEntry } from './TrashCard'
 
 /**
- * Erase permanently: a two-step inline confirm, never a one-click erase and never a
- * modal (F2 follow-up to C-026 — Erase is the single most destructive act in the app,
- * permanent with no undo possible by definition). First click swaps the row's actions
- * to "Erase “X” forever? [Erase] [Cancel]"; Escape, an outside click, or Cancel back
- * out with nothing done.
+ * A Trash row (S-12, rebuilt from `deleting-a-shared-item.md`): its name and when it went to the
+ * Trash, Restore and Delete forever. Delete forever is a two-step inline confirm, never a
+ * one-click delete and never a modal (C-026 — it is permanent, with no undo possible by
+ * definition): for a project, the record's heading and sentence, Cancel and Permanently delete;
+ * for a document, Cancel and Permanently delete. Escape, an outside click, or Cancel back out
+ * with nothing done. Empty trash confirms with Delete forever.
  */
 
-const doc: TrashEntry = {
-  kind: 'document',
-  id: 'd1',
-  title: 'Old Draft',
-  deletedAt: '2026-08-13T00:00:00.000Z',
-  projectTitle: 'Rome’s roads',
-}
-
-const trashedProject: TrashEntry = {
-  kind: 'project',
-  id: 'rome',
-  title: 'Rome’s roads',
-  deletedAt: '2026-08-13T00:00:00.000Z',
-  typeLabel: 'YouTube video',
-  documentCount: 3,
-}
+const doc: TrashEntry = { kind: 'document', id: 'd1', title: 'Old Draft', deletedAt: '2026-08-13T00:00:00.000Z' }
+const trashedProject: TrashEntry = { kind: 'project', id: 'rome', title: 'Rome’s roads', deletedAt: '2026-08-13T00:00:00.000Z' }
+const sharedProject: TrashEntry = { kind: 'shared', id: 'srv-1', title: 'Episode 12', deletedAt: '2026-09-24T00:00:00.000Z' }
 
 let host: HTMLDivElement
 let root: Root | null = null
@@ -45,150 +33,162 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-function render(entry: TrashEntry, onErase: () => void = () => undefined, onRestore: () => void = () => undefined) {
+function render(entry: TrashEntry, onDeleteForever: () => void = () => undefined, onRestore: () => void = () => undefined) {
   act(() => {
-    root!.render(<TrashCard entry={entry} onRestore={onRestore} onErase={onErase} />)
+    root!.render(<TrashCard entry={entry} onRestore={onRestore} onDeleteForever={onDeleteForever} />)
   })
 }
 
-function renderCard(onErase: () => void, onRestore: () => void = () => undefined) {
-  render(doc, onErase, onRestore)
+function buttonNamed(words: string): HTMLButtonElement | undefined {
+  return [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === words)
 }
 
-describe('Erase permanently: two clicks, never one', () => {
-  it('does nothing on the first click — it only opens the confirm step', () => {
-    const onErase = vi.fn()
-    renderCard(onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Old Draft permanently"]')!.click())
-    expect(onErase).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('forever?')
-    expect(host.querySelector('.doc-actions--confirm')).not.toBeNull()
+function press(words: string) {
+  act(() => buttonNamed(words)!.click())
+}
+
+describe('a Trash row, as the record gives it', () => {
+  it('shows its name and when it went to the Trash, then Restore and Delete forever', () => {
+    render(doc)
+    expect(host.querySelector('.doc-title')?.textContent).toBe('Old Draft')
+    expect(host.querySelector('.doc-trashed')?.textContent).not.toBe('')
+    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Restore', 'Delete forever'])
+    // No facts the record does not give.
+    expect(host.textContent).not.toContain('In Trash')
+    expect(host.querySelector('.tag')).toBeNull()
+    expect(host.querySelector('.project-count')).toBeNull()
   })
 
-  it('erases only on the second click, on the confirm step\'s own Erase button', () => {
-    const onErase = vi.fn()
-    renderCard(onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Old Draft permanently"]')!.click())
-    const confirmBtn = [...host.querySelectorAll<HTMLButtonElement>('.doc-actions--confirm button')]
-      .find((b) => b.textContent === 'Erase')!
-    act(() => confirmBtn.click())
-    expect(onErase).toHaveBeenCalledTimes(1)
+  it('tells two rows\' buttons apart by the row\'s name, not by words of its own', () => {
+    render(doc)
+    const name = host.querySelector('.doc-title-wrap')!
+    for (const button of host.querySelectorAll('button')) {
+      expect(button.getAttribute('aria-label')).toBeNull()
+      expect(button.getAttribute('aria-describedby')).toBe(name.id)
+    }
   })
 
-  it('Cancel backs out with nothing erased, and the ordinary row actions return', () => {
-    const onErase = vi.fn()
-    renderCard(onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Old Draft permanently"]')!.click())
-    const cancelBtn = [...host.querySelectorAll<HTMLButtonElement>('.doc-actions--confirm button')]
-      .find((b) => b.textContent === 'Cancel')!
-    act(() => cancelBtn.click())
-    expect(onErase).not.toHaveBeenCalled()
-    expect(host.querySelector('.doc-actions--confirm')).toBeNull()
-    expect(host.querySelector('[aria-label="Erase Old Draft permanently"]')).not.toBeNull()
+  it('isolates the name for bidi, so an Arabic title reads in English chrome', () => {
+    render({ ...doc, title: 'طريق الحرير' })
+    expect(host.querySelector('.doc-title-wrap bdi')?.textContent).toBe('طريق الحرير')
   })
 
-  it('Escape cancels the confirm step exactly like Cancel does', () => {
-    const onErase = vi.fn()
-    renderCard(onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Old Draft permanently"]')!.click())
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
-    expect(onErase).not.toHaveBeenCalled()
-    expect(host.querySelector('.doc-actions--confirm')).toBeNull()
+  it('prints NO time rather than a wrong one for a record written before the field', () => {
+    // The read-forward case: a Trash record can reach the row with no `deletedAt`. Saying
+    // nothing beats inventing a date (ADR 0004).
+    render({ ...doc, deletedAt: '' })
+    expect(host.querySelector('.doc-trashed')).toBeNull()
+    expect(host.querySelector('.doc-title')?.textContent).toBe('Old Draft')
   })
 
-  it('a click outside the row cancels the confirm step, leaving the document intact', () => {
-    const onErase = vi.fn()
-    renderCard(onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Old Draft permanently"]')!.click())
-    act(() => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
-    expect(onErase).not.toHaveBeenCalled()
-    expect(host.querySelector('.doc-actions--confirm')).toBeNull()
-  })
-
-  it('Restore is untouched by the confirm step — it still fires on one click', () => {
+  it('Restore fires on one click', () => {
     const onRestore = vi.fn()
-    renderCard(() => undefined, onRestore)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Restore Old Draft"]')!.click())
+    render(doc, () => undefined, onRestore)
+    press('Restore')
     expect(onRestore).toHaveBeenCalledTimes(1)
   })
 })
 
-/**
- * WHICH ONE AM I ERASING? (acceptance walkthrough, 2026-08-20)
- *
- * Two rows reading "Untitled Short — In Trash", identical in every character, each with
- * its own irreversible Erase beside it. The two-step confirm above is no protection when
- * the writer cannot tell the two apart, so the row carries the facts that separate them.
- */
-describe('what a Trash row says about itself', () => {
-  it('names the project it came out of and when it was thrown away', () => {
-    renderCard(() => undefined)
-    expect(host.querySelector('.doc-project')?.textContent).toContain('Rome’s roads')
-    expect(host.querySelector('.doc-trashed')?.textContent).not.toBe('')
+describe('Delete forever: two clicks, never one', () => {
+  it('does nothing on the first click — it only opens the confirm step', () => {
+    const onDeleteForever = vi.fn()
+    render(doc, onDeleteForever)
+    press('Delete forever')
+    expect(onDeleteForever).not.toHaveBeenCalled()
+    expect([...host.querySelectorAll('.doc-confirm button')].map((button) => button.textContent)).toEqual(['Cancel', 'Permanently delete'])
+    // A document has no heading or sentence of its own in the record.
+    expect(host.querySelector('.doc-confirm-heading')).toBeNull()
   })
 
-  /**
-   * "In Trash" was dropped when the rows moved behind the Trash card (ADR 0141). On a
-   * page whose heading is Trash it repeated what the writer could already see, and the
-   * owner's standing rule is no redundant explainer labels.
-   */
-  it('does not repeat "In Trash" back at a writer standing in the Trash', () => {
-    renderCard(() => undefined)
-    expect(host.textContent).not.toContain('In Trash')
+  it('deletes only on the second click, on Permanently delete', () => {
+    const onDeleteForever = vi.fn()
+    render(doc, onDeleteForever)
+    press('Delete forever')
+    press('Permanently delete')
+    expect(onDeleteForever).toHaveBeenCalledTimes(1)
   })
 
-  it('isolates the project name for bidi, so an Arabic project reads in English chrome', () => {
-    render({ ...doc, projectTitle: 'طريق الحرير' })
-    expect(host.querySelector('.doc-project bdi')?.textContent).toBe('طريق الحرير')
+  it('Cancel backs out with nothing deleted, and the ordinary row actions return', () => {
+    const onDeleteForever = vi.fn()
+    render(doc, onDeleteForever)
+    press('Delete forever')
+    press('Cancel')
+    expect(onDeleteForever).not.toHaveBeenCalled()
+    expect(host.querySelector('.doc-confirm')).toBeNull()
+    expect(buttonNamed('Delete forever')).toBeDefined()
   })
 
-  it('prints NO time rather than a wrong one for a record written before the field', () => {
-    // The read-forward case: `readJsonStrict` validates nothing, so a Trash record can
-    // reach the row with no `deletedAt`. Saying nothing beats inventing a date (ADR 0004).
-    render({ ...doc, deletedAt: '' })
-    expect(host.querySelector('.doc-trashed')).toBeNull()
-    // The project is still named — one missing fact must not take the other with it.
-    expect(host.querySelector('.doc-project')?.textContent).toContain('Rome’s roads')
+  it('Escape cancels the confirm step exactly like Cancel does', () => {
+    const onDeleteForever = vi.fn()
+    render(doc, onDeleteForever)
+    press('Delete forever')
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(onDeleteForever).not.toHaveBeenCalled()
+    expect(host.querySelector('.doc-confirm')).toBeNull()
+  })
+
+  it('a click outside the row cancels the confirm step', () => {
+    const onDeleteForever = vi.fn()
+    render(doc, onDeleteForever)
+    press('Delete forever')
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    expect(onDeleteForever).not.toHaveBeenCalled()
+    expect(host.querySelector('.doc-confirm')).toBeNull()
   })
 })
 
-/**
- * A TRASHED PROJECT WEARS THE SAME ROW (ADR 0141; ADR 0046 — one pattern, one
- * implementation). Only the line of plain facts differs, because a project answers a
- * different question about itself than a document does.
- */
-describe('a project in Trash', () => {
-  it('says what kind it is and how much is in it, in the same row shape', () => {
-    render(trashedProject)
-    expect(host.querySelector('.doc-row')).not.toBeNull()
-    expect(host.querySelector('.tag')?.textContent).toBe('YouTube video')
-    expect(host.querySelector('.project-count')?.textContent).toBe('3 documents')
-    // A project came out of nothing — the document row's "from ⟨project⟩" is absent.
-    expect(host.querySelector('.doc-project')).toBeNull()
+describe('a project in Trash, and a shared one', () => {
+  it('asks with the record\'s heading and sentence, the studio\'s word for the unit', () => {
+    for (const entry of [trashedProject, sharedProject]) {
+      render(entry)
+      press('Delete forever')
+      expect(host.querySelector('.doc-confirm-heading')?.textContent).toBe('Permanently delete project')
+      expect(host.querySelector('.doc-confirm-text')?.textContent).toBe(
+        `You're about to delete the project ${entry.title} forever. You won't be able to restore it.`,
+      )
+      expect(host.querySelector('.doc-confirm-text bdi')?.textContent).toBe(entry.title)
+      press('Cancel')
+    }
   })
 
-  it('names the cascade in the confirm step, so the documents are never a surprise', () => {
-    render(trashedProject)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Rome’s roads permanently"]')!.click())
-    expect(host.querySelector('.doc-confirm-text')?.textContent).toBe(
-      'Erase Rome’s roads and 3 documents forever?',
-    )
+  it('takes the same two-step confirm as a document — a project is never deleted in one click', () => {
+    const onDeleteForever = vi.fn()
+    render(sharedProject, onDeleteForever)
+    press('Delete forever')
+    expect(onDeleteForever).not.toHaveBeenCalled()
+    press('Permanently delete')
+    expect(onDeleteForever).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Empty trash', () => {
+  it('asks with its one "Delete forever", and empties only then', () => {
+    const onEmpty = vi.fn()
+    act(() => {
+      root!.render(<EmptyTrash onEmpty={onEmpty} />)
+    })
+    press('Empty trash')
+    expect(onEmpty).not.toHaveBeenCalled()
+    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Delete forever'])
+    press('Delete forever')
+    expect(onEmpty).toHaveBeenCalledTimes(1)
+    expect(buttonNamed('Empty trash')).toBeDefined()
   })
 
-  it('says only "forever?" for an empty project — no phantom documents', () => {
-    render({ ...trashedProject, documentCount: 0 })
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Rome’s roads permanently"]')!.click())
-    expect(host.querySelector('.doc-confirm-text')?.textContent).toBe('Erase Rome’s roads forever?')
-  })
-
-  it('takes the same two-step confirm as a document — a project is never erased in one click', () => {
-    const onErase = vi.fn()
-    render(trashedProject, onErase)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Erase Rome’s roads permanently"]')!.click())
-    expect(onErase).not.toHaveBeenCalled()
-    const confirmBtn = [...host.querySelectorAll<HTMLButtonElement>('.doc-actions--confirm button')]
-      .find((b) => b.textContent === 'Erase')!
-    act(() => confirmBtn.click())
-    expect(onErase).toHaveBeenCalledTimes(1)
+  it('keeps everything when the confirmation is dismissed', () => {
+    const onEmpty = vi.fn()
+    act(() => {
+      root!.render(<EmptyTrash onEmpty={onEmpty} />)
+    })
+    press('Empty trash')
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(onEmpty).not.toHaveBeenCalled()
+    expect(buttonNamed('Empty trash')).toBeDefined()
   })
 })
