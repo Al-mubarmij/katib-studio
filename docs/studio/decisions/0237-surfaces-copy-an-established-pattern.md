@@ -24,7 +24,7 @@ On 2026-09-24 the owner found "Stop sharing" invented. The audit that followed f
 | # | Unit | State |
 |---|---|---|
 | C-0 | The record format (`reference/patterns/TEMPLATE.md`, one row per record in `reference/INDEX.md` under Pattern) and the guard of point 3 in `precedents.test.ts`: an empty list of surfaces that cite a record, a frozen list of 45 surfaces held at exactly its ceiling, each row naming its unit; proved by breaking it three ways (a word the record lacks, a missing head fact, the list over its ceiling) | landed 2026-09-24 |
-| C-1 | Pattern records for the account setup: sign-in with an emailed code and with Google, the first-time step, the account menu, account settings (name, email, download of data, account deletion), notification settings | planned |
+| C-1 | Pattern records for the account setup, from the pinned brief `reference/patterns-brief-c-1-2026-09-24.md`: seven records in `reference/patterns/` (sign-in with an emailed code, with Google, and when an app works signed out; the first-time name; the account menu; account settings; notification settings), written from GOV.UK's design system and One Login, tldraw's own sign-in (a browser app that works signed out with an emailed code, the studio's own case), Auth0, Clerk, Google's branding rules, Apple's guidelines, NN/g and the products' help pages; the main session's Differences: the studio's name in the heading, "project" for "file", and one notification choice per person | landed 2026-09-24 |
 | C-2 | The account setup rebuilt from C-1's records, each window leaving the frozen list | planned |
 
 ADR 0236's units S-12 to S-17 each begin with their own pattern records under this rule.

@@ -110,6 +110,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Records live between people](live-records-by-id.md) — Figma: ids, the server orders, last value wins per property. 2026-09-23
 - [The team shape in Docs, Figma and Notion](team-sharing-in-docs-figma-notion.md) — Share at the top; only the top role reshares; always a way to ask for access; restore adds a version. 2026-09-23
 - [Sign-in and accounts on Cloudflare](sign-in-on-cloudflare.md) — Better Auth on Workers and D1 (Vercel-owned since July 2026, still MIT); Cloudflare Email Service sends to anyone. 2026-09-23
+- [How real sign-ins behave underneath](sign-in-behaviour-in-real-products.md) — GOV.UK keeps an old code valid; tldraw signs in and up in one flow and clears the device at sign-out. 2026-09-24
 - [A project server on Durable Objects](a-project-server-on-durable-objects.md) — the collab server caps steps at 10,000; a tested move silently overwrote a concurrent edit. 2026-09-23
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)

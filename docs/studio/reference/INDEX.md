@@ -43,6 +43,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-invention-audit-2026-09-24.md](shared-projects-invention-audit-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-no-stop-sharing-2026-09-24.md](shared-projects-brief-no-stop-sharing-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [patterns-brief-c-0-2026-09-24.md](patterns-brief-c-0-2026-09-24.md) | C-0 0237 | 2026-09-24 |
+| [patterns-brief-c-1-2026-09-24.md](patterns-brief-c-1-2026-09-24.md) | C-1 0237 | 2026-09-24 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
@@ -78,13 +79,20 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
-## Capture (1)
+## Pattern (8)
 
-_One screen of a real product, looked at first-hand and written down word for word, in `captures/`. A surface that cites one shows only its words (ADR 0237). Each capture gets its own row here._
+_An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
 | File | Feeds | Date |
 |---|---|---|
 | [TEMPLATE.md](patterns/TEMPLATE.md) | 0237 | 2026-09-24 |
+| [sign-in-with-an-emailed-code.md](patterns/sign-in-with-an-emailed-code.md) | C-1 0237 | 2026-09-24 |
+| [sign-in-with-google.md](patterns/sign-in-with-google.md) | C-1 0237 | 2026-09-24 |
+| [sign-in-when-an-app-works-signed-out.md](patterns/sign-in-when-an-app-works-signed-out.md) | C-1 0237 | 2026-09-24 |
+| [first-time-name.md](patterns/first-time-name.md) | C-1 0237 | 2026-09-24 |
+| [account-menu.md](patterns/account-menu.md) | C-1 0237 | 2026-09-24 |
+| [account-settings.md](patterns/account-settings.md) | C-1 0237 | 2026-09-24 |
+| [notification-settings.md](patterns/notification-settings.md) | C-1 0237 | 2026-09-24 |
 
 ## Walkthrough (43)
 
