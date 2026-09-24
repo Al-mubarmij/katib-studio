@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commentAuthorId, mayWriteCollection, mayWriteRecord } from './collections'
+import { commentAuthorId, commentFromRecord, commentToRecord, mayWriteCollection, mayWriteRecord } from './collections'
 import type { RecordOp } from './records'
 
 /**
@@ -45,6 +45,39 @@ describe('writing a shared project\'s records', () => {
     expect(mayWriteRecord('commenter', 'cam', remove, hers)).toBe(false)
     expect(mayWriteRecord('commenter', 'cam', create({ body: 'Over it', author: cam }), hers)).toBe(false)
     expect(mayWriteRecord('commenter', 'cam', remove, { body: 'No author' })).toBe(false)
+  })
+
+  it('lets a commenter reply to anyone\'s comment in their own name, and change only their own replies (S-9)', () => {
+    const hers = { body: 'Hers', author: ana }
+    const theirs = { body: 'Mine', author: cam }
+    const camReply = { id: 'r1', body: 'Yes', author: cam }
+    const anaReply = { id: 'r2', body: 'No', author: ana }
+    // A reply of theirs on her comment: yes; in her name, or with a change to her comment: no.
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r1': camReply }), hers)).toBe(true)
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r1': { ...camReply, author: ana } }), hers)).toBe(false)
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r1': camReply, state: 'resolved' }), hers)).toBe(false)
+    // Changing and removing a reply of theirs: yes; someone else's: no, on any comment.
+    const withBoth = { ...hers, 'reply:r1': camReply, 'reply:r2': anaReply }
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r1': { ...camReply, body: 'Yes!' } }), withBoth)).toBe(true)
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r1': null }), withBoth)).toBe(true)
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r2': null }), withBoth)).toBe(false)
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r2': null }), { ...theirs, 'reply:r2': anaReply })).toBe(false)
+    // Their own comment with its replies goes whole, as a thread does.
+    expect(mayWriteRecord('commenter', 'cam', remove, { ...theirs, 'reply:r2': anaReply })).toBe(true)
+    // An editor changes any reply.
+    expect(mayWriteRecord('editor', 'ben', set({ 'reply:r2': null }), withBoth)).toBe(true)
+  })
+
+  it('keeps each reply in a property of the comment\'s record, and reads them back in order (S-9)', () => {
+    const early = { id: 'r2', body: 'First', createdAt: '2026-09-24T10:00:00.000Z', updatedAt: '2026-09-24T10:00:00.000Z' }
+    const late = { id: 'r1', body: 'Second', createdAt: '2026-09-24T11:00:00.000Z', updatedAt: '2026-09-24T11:00:00.000Z' }
+    const comment = { id: 'c1', body: 'Hi', replies: [late, early] }
+    const record = commentToRecord(comment)
+    expect(record).toEqual({ id: 'c1', body: 'Hi', 'reply:r1': late, 'reply:r2': early })
+    expect(commentFromRecord(record)).toEqual({ id: 'c1', body: 'Hi', replies: [early, late] })
+    // A removed reply (its property null, or gone) is not read back; a comment with none has no list.
+    expect(commentFromRecord({ id: 'c1', body: 'Hi', 'reply:r1': null })).toEqual({ id: 'c1', body: 'Hi' })
+    expect(commentToRecord({ id: 'c1', body: 'Hi' })).toEqual({ id: 'c1', body: 'Hi' })
   })
 
   it('lets an editor and the owner change any comment, and a viewer none', () => {

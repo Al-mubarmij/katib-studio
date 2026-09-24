@@ -11,7 +11,8 @@
  * `snapshotProse`), as `seed.ts` has the caller build it.
  *
  *  - An element comes back whole: the properties `seed.ts` added (`documentId`, `order`, and a
- *    take's `kind`) are dropped, and a list is in `order`. A record's id is never read for an
+ *    take's `kind`) are dropped, and a list is in `order`. A comment's replies, one property
+ *    each, come back as its list (S-9, `commentFromRecord`). A record's id is never read for an
  *    element: an element's identity is its own `id`, inside it.
  *  - A property holding `null` is one that was removed, and reads as absent: JSON has no
  *    `undefined`, and RFC 7396 (JSON Merge Patch) reads `null` the same way. The exceptions
@@ -40,6 +41,8 @@ import type { MaterialItem, Section, StudioDocument } from '../document'
 import type { Project } from '../project'
 import type { DocTakes, Take, TakeAnchor } from '../takes'
 import {
+  commentFromRecord,
+  commentToRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
@@ -195,7 +198,11 @@ export function readDocument(view: RecordsView, documentId: string, manuscript: 
   out.title = manuscript.title
   out.sections = manuscript.sections.map((section) => readSection(view, documentId, section))
   for (const field of DOCUMENT_ARRAY_COLLECTIONS) {
-    const list = entries(view, field, documentId).map((entry) => present(field, entry.properties, ADDED_TO_ELEMENT))
+    const list = entries(view, field, documentId).map((entry) => {
+      const element = present(field, entry.properties, ADDED_TO_ELEMENT)
+      // A comment's replies, each a property of its record, back in its list (S-9).
+      return field === 'comments' ? commentFromRecord(element) : element
+    })
     if (list.length > 0) out[field] = list
   }
   return out as unknown as StudioDocument
@@ -440,7 +447,7 @@ export function documentChanges(view: RecordsView, document: StudioDocument, new
       ...listChanges(
         field,
         entries(view, field, documentId),
-        elements.map((element) => ({ ...element, documentId })),
+        elements.map((element) => ({ ...(field === 'comments' ? commentToRecord(element as Record<string, unknown>) : element), documentId })),
         () => documentRecordId(documentId, newKey()),
       ),
     )

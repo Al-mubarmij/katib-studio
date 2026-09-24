@@ -161,6 +161,9 @@ import {
   removeHeldBeat as removeHeldBeatPure,
   removeHeldBeatsForSection,
   removeRangeComment as removeRangeCommentPure,
+  addCommentReply as addCommentReplyPure,
+  updateCommentReply as updateCommentReplyPure,
+  removeCommentReply as removeCommentReplyPure,
   removeRangeCommentsForSection,
   removeLinksForSection,
   removePassageLinksForSection,
@@ -230,6 +233,8 @@ import {
   type TermRenameResult,
   type Project,
   type RangeComment,
+  type CommentAuthor,
+  type CommentReply,
   type SavedLine,
   type SceneCard,
   type SearchHit,
@@ -481,6 +486,14 @@ export interface PendingComparison {
   afterVersionId: string | null
 }
 
+/** A comment a link asked to open on (S-9: a comment email's Reply and Open). */
+export interface PendingComment {
+  documentId: string
+  commentId: string
+  /** Reply: the comment's Reply field takes the caret. */
+  reply: boolean
+}
+
 export interface StudioValue {
   // Library
   documents: DocumentSummary[]
@@ -522,6 +535,12 @@ export interface StudioValue {
   /** The comparison a jump has asked for, until the editor page has opened it. */
   pendingComparison: PendingComparison | null
   clearPendingComparison: () => void
+  /** Opens a document on one of its comments (S-9: a comment email's link), which the editor
+   *  page selects once the document is open; `reply` puts the caret in its Reply field. */
+  openComment: (documentId: string, commentId: string, reply?: boolean) => Promise<void>
+  /** The comment a link asked for, until the editor page has selected it. */
+  pendingComment: PendingComment | null
+  clearPendingComment: () => void
   openDocument: (id: string) => Promise<void>
   /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
@@ -730,11 +749,16 @@ export interface StudioValue {
   ) => void
   reorderHeldBeat: (beatId: string, toBeatId: string) => void
   removeHeldBeat: (beatId: string) => void
-  addRangeComment: (sectionId: string, start: number, end: number, body: string) => void
+  /** `mentions`: the members of a shared project the text names with `@` (S-9). */
+  addRangeComment: (sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => void
   editRangeComment: (id: string, body: string) => void
   resolveRangeComment: (id: string) => void
   reopenRangeComment: (id: string) => void
   removeRangeComment: (id: string) => void
+  /** A reply under a comment (S-9), in the signed-in person's name in a shared project. */
+  addCommentReply: (commentId: string, body: string, mentions?: readonly CommentAuthor[]) => void
+  editCommentReply: (commentId: string, replyId: string, body: string) => void
+  removeCommentReply: (commentId: string, replyId: string) => void
   reorderSections: (fromId: string, toId: string) => void
   /**
    * Add a blank section after `afterId` (or at the end), and hand back its id so the
@@ -1091,6 +1115,10 @@ export interface StudioValue {
    * viewer none, as in Google Docs.
    */
   mayChangeComment: (comment: RangeComment) => boolean
+  /** The same for a reply (S-9): a commenter changes only their own, whoever's comment it is under. */
+  mayChangeReply: (reply: CommentReply) => boolean
+  /** The signed-in person in the open shared project (S-9: whom the "@" menu leaves out), or `null`. */
+  liveMe: CommentAuthor | null
   /**
    * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a
    * document-creating act or a crash backup, all of which also move `lastSavedAt`. The
@@ -2816,6 +2844,14 @@ export function StudioProvider({
     setPendingComparison({ documentId, beforeVersionId: versionId, afterVersionId: null })
     if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
   }
+  // A comment a link names (S-9), a pending request for the same reason as the comparison's:
+  // the Inspector that shows it is the editor page's own.
+  const [pendingComment, setPendingComment] = useState<PendingComment | null>(null)
+  const clearPendingComment = useCallback(() => setPendingComment(null), [])
+  const openComment = useCallback(async (documentId: string, commentId: string, reply = false) => {
+    setPendingComment({ documentId, commentId, reply })
+    if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
+  }, [])
 
   const openDocument = useCallback(
     async (id: string) => {
@@ -4332,13 +4368,15 @@ export function StudioProvider({
     [applyEdit],
   )
 
-  const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string) => {
+  const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => {
     const cur = activeDocRef.current
     if (!cur) return
-    // In a shared project a comment carries who wrote it (S-6b, as Google Docs' does).
+    // In a shared project a comment carries who wrote it (S-6b, as Google Docs' does), and
+    // whom it mentions (S-9).
     const author = live.me(cur.id)
     const next = addRangeCommentPure(cur, sectionId, start, end, body, {
       commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
+      ...(author && mentions && mentions.length > 0 ? { mentions } : {}),
     })
     if (next === cur) { setNotice(errorNotice('Select manuscript words in one Section and enter a comment.')); return }
     commitEdit(cur, { ...next, updatedAt: nowIso() })
@@ -4353,13 +4391,24 @@ export function StudioProvider({
     [live],
   )
 
-  const mayChangeComment = useCallback(
-    (comment: RangeComment): boolean => {
+  // A comment's author and a reply's (S-9) are checked the same way.
+  const mayChangeAuthored = useCallback(
+    (author: CommentAuthor | undefined): boolean => {
       if (liveRole === null || may(liveRole, 'edit')) return true
       const me = activeDocRef.current ? live.me(activeDocRef.current.id) : null
-      return may(liveRole, 'comment') && me !== null && comment.author?.id === me.id
+      return may(liveRole, 'comment') && me !== null && author?.id === me.id
     },
     [live, liveRole],
+  )
+  const mayChangeComment = useCallback((comment: RangeComment): boolean => mayChangeAuthored(comment.author), [mayChangeAuthored])
+  const mayChangeReply = useCallback((reply: CommentReply): boolean => mayChangeAuthored(reply.author), [mayChangeAuthored])
+  // Read on every render as `liveRole` is, and kept the same object while the person is the
+  // same, so the value below is not remade for nothing.
+  const meNow = activeDocument ? live.me(activeDocument.id) : null
+  const liveMe = useMemo(
+    () => (meNow ? { id: meNow.id, name: meNow.name } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the person, by their two fields
+    [meNow?.id, meNow?.name],
   )
 
   const editRangeComment = useCallback((id: string, body: string) => {
@@ -4373,6 +4422,23 @@ export function StudioProvider({
   }, [applyEdit])
   const removeRangeComment = useCallback((id: string) => {
     applyEdit((cur) => removeRangeCommentPure(cur, id))
+  }, [applyEdit])
+  // Replies (S-9): in a shared project each carries who wrote it and whom it mentions, as the
+  // comment does; the comment's own fields are left as they are.
+  const addCommentReply = useCallback((commentId: string, body: string, mentions?: readonly CommentAuthor[]) => {
+    applyEdit((cur) => {
+      const author = live.me(cur.id)
+      return addCommentReplyPure(cur, commentId, body, {
+        replyId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
+        ...(author && mentions && mentions.length > 0 ? { mentions } : {}),
+      })
+    })
+  }, [applyEdit, live])
+  const editCommentReply = useCallback((commentId: string, replyId: string, body: string) => {
+    applyEdit((cur) => updateCommentReplyPure(cur, commentId, replyId, body, nowIso()))
+  }, [applyEdit])
+  const removeCommentReply = useCallback((commentId: string, replyId: string) => {
+    applyEdit((cur) => removeCommentReplyPure(cur, commentId, replyId))
   }, [applyEdit])
 
   // ---- Held Beats (writer-authored measured silence) --------------------
@@ -6082,6 +6148,9 @@ export function StudioProvider({
       compareDerivedSource,
       pendingComparison,
       clearPendingComparison,
+      openComment,
+      pendingComment,
+      clearPendingComment,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -6141,6 +6210,9 @@ export function StudioProvider({
       resolveRangeComment,
       reopenRangeComment,
       removeRangeComment,
+      addCommentReply,
+      editCommentReply,
+      removeCommentReply,
       reorderSections,
       addSection,
       splitSection,
@@ -6222,6 +6294,8 @@ export function StudioProvider({
       livePeople,
       goToPerson,
       mayChangeComment,
+      mayChangeReply,
+      liveMe,
       savedTick,
       versions,
       restoreVersion,
@@ -6279,6 +6353,9 @@ export function StudioProvider({
       compareDerivedSource,
       pendingComparison,
       clearPendingComparison,
+      openComment,
+      pendingComment,
+      clearPendingComment,
       openDocument,
       requestDeleteDocument,
       deleteDocument,
@@ -6337,6 +6414,9 @@ export function StudioProvider({
       resolveRangeComment,
       reopenRangeComment,
       removeRangeComment,
+      addCommentReply,
+      editCommentReply,
+      removeCommentReply,
       reorderSections,
       addSection,
       splitSection,
@@ -6417,6 +6497,8 @@ export function StudioProvider({
       livePeople,
       goToPerson,
       mayChangeComment,
+      mayChangeReply,
+      liveMe,
       savedTick,
       versions,
       restoreVersion,

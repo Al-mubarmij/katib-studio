@@ -122,6 +122,22 @@ describe('reading a shared project back', () => {
     expect(read).toEqual(start)
   })
 
+  it('reads a comment\'s replies back as they were seeded (S-9)', () => {
+    const start = content()
+    const replies = [
+      { id: 'r1', body: 'Yes', createdAt: AT, updatedAt: AT, author: { id: 'ben', name: 'Ben' }, mentions: [{ id: 'ana', name: 'Ana' }] },
+      { id: 'r0', body: 'Later', createdAt: '2026-09-23T11:00:00.000Z', updatedAt: '2026-09-23T11:00:00.000Z' },
+    ]
+    const d1 = start.documents[0]!
+    const withReplies: LocalProjectContent = {
+      ...start,
+      documents: [{ ...d1, comments: [{ ...d1.comments![0]!, mentions: [{ id: 'ben', name: 'Ben' }], replies }, d1.comments![1]!] }, ...start.documents.slice(1)],
+    }
+    const view = collectionsView(projectRecords(withReplies))
+    const byId = new Map(withReplies.documents.map((doc) => [doc.id, doc]))
+    expect(readProjectContent(view, (id) => (byId.has(id) ? manuscriptOf(byId.get(id)!) : null), 'server-1')).toEqual(withReplies)
+  })
+
   it('reads a removed property as absent, and keeps a null the studio\'s own type holds', () => {
     const { view, apply } = server(content())
     apply([{ op: 'set', collection: 'document', id: 'd1', properties: { notes: null } }])
@@ -173,6 +189,32 @@ describe('writing the studio\'s changes as record changes', () => {
     expect(restored.find((op) => op.collection === 'comments')).toMatchObject({ op: 'create', id: expect.stringMatching(/^d1:k\d+$/) })
     apply(restored)
     expect(readDocument(view, 'd1', manuscriptOf(before))!.comments!.map((comment) => comment.id)).toEqual(['c1', 'c2'])
+  })
+
+  it('sends a reply as one property of its comment\'s record, so two replies at once both stand (S-9)', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const before = start.documents[0]!
+    const reply = (id: string, who: string) => ({ id, body: `From ${who}`, createdAt: AT, updatedAt: AT, author: { id: who, name: who } })
+    const withReply = (document: StudioDocument, id: string, who: string): StudioDocument => ({
+      ...document,
+      comments: document.comments!.map((comment) => (comment.id === 'c1' ? { ...comment, replies: [...(comment.replies ?? []), reply(id, who)] } : comment)),
+    })
+    // Two people reply to the same comment from the same state; both changes land.
+    const fromAna = documentChanges(view, withReply(before, 'r1', 'ana'), newKey, before)
+    const fromBen = documentChanges(view, withReply(before, 'r2', 'ben'), newKey, before)
+    expect(fromAna).toEqual([{ op: 'set', collection: 'comments', id: expect.any(String), properties: { 'reply:r1': reply('r1', 'ana') } }])
+    apply(fromAna)
+    apply(fromBen)
+    const read = readDocument(view, 'd1', manuscriptOf(before))!
+    expect(read.comments![0]!.replies!.map((one) => one.id)).toEqual(['r1', 'r2'])
+    // Removing one sets its property to null, and the other stays.
+    const both = read
+    const withoutAna: StudioDocument = { ...both, comments: both.comments!.map((comment) => (comment.id === 'c1' ? { ...comment, replies: [comment.replies![1]!] } : comment)) }
+    const removal = documentChanges(view, withoutAna, newKey, both)
+    expect(removal).toEqual([{ op: 'set', collection: 'comments', id: expect.any(String), properties: { 'reply:r1': null } }])
+    apply(removal)
+    expect(readDocument(view, 'd1', manuscriptOf(before))!.comments![0]!.replies!.map((one) => one.id)).toEqual(['r2'])
   })
 
   it('moves an element by changing its order alone', () => {

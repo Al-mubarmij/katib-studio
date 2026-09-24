@@ -23,6 +23,7 @@
       "dist/assets/*.js",
       "!dist/assets/SignInWindow-*.js",
       "!dist/assets/AccountWindow-*.js",
+      "!dist/assets/NotificationsWindow-*.js",
       "!dist/assets/accountClient-*.js",
       "!dist/assets/ShareWindow-*.js",
       "!dist/assets/NoAccessWindow-*.js",
@@ -149,6 +150,12 @@
     "gzip": true
   },
   {
+    "name": "Notifications window chunk (gzip, on demand)",
+    "path": "dist/assets/NotificationsWindow-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
     "name": "Account client chunk (gzip, on demand)",
     "path": "dist/assets/accountClient-*.js",
     "limit": "4 kB",
@@ -195,6 +202,7 @@
     "path": [
       "dist/assets/SignInWindow-*.js",
       "dist/assets/AccountWindow-*.js",
+      "dist/assets/NotificationsWindow-*.js",
       "dist/assets/accountClient-*.js",
       "dist/assets/ShareWindow-*.js",
       "dist/assets/NoAccessWindow-*.js",

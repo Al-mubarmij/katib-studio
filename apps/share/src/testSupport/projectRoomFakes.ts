@@ -19,6 +19,7 @@ import {
   type ProjectSocket,
 } from '../projectRoom'
 import { ProjectRoomStore, type ProjectSql, type SqlValue } from '../projectRoomStore'
+import type { CommentNotice } from '../commentNotices'
 
 type DatabaseSyncClass = typeof import('node:sqlite').DatabaseSync
 
@@ -133,6 +134,11 @@ export class Harness {
   core: ProjectRoomCore
   now = 1_790_000_000_000
   private socketCount = 0
+  /** Each batch of comment notices the object handed on to be emailed (S-9), after `withNotices()`. */
+  readonly noticesSent: { projectId: string; notices: CommentNotice[] }[] = []
+  /** Makes the next hand-off fail, as a database that cannot be read does. */
+  noticesFailing = false
+  private noticesOn = false
 
   constructor(readonly sql: ProjectSql) {
     this.store = new ProjectRoomStore(sql)
@@ -150,7 +156,24 @@ export class Harness {
       touch: async (projectId, at) => {
         this.touched.push({ projectId, at })
       },
+      ...(this.noticesOn
+        ? {
+            notices: {
+              send: async (projectId: string, notices: readonly CommentNotice[]) => {
+                if (this.noticesFailing) throw new Error('D1 is down')
+                this.noticesSent.push({ projectId, notices: [...notices] })
+              },
+            },
+          }
+        : {}),
     })
+  }
+
+  /** Turns comment emails on (S-9): the object keeps notices and hands them to `noticesSent`. */
+  withNotices(): this {
+    this.noticesOn = true
+    this.core = this.buildCore()
+    return this
   }
 
   /** What hibernation does: the object is thrown away and a fresh one built over the same storage. */

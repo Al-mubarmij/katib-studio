@@ -262,7 +262,8 @@ type PropertiesRevealTarget =
   | { kind: 'role'; sectionId: string }
   | { kind: 'lock-draft' }
   | { kind: 'runtime-target' }
-  | { kind: 'comment'; id: string; sectionId: string }
+  // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
+  | { kind: 'comment'; id: string; sectionId: string; reply?: boolean }
   | { kind: 'source-link'; id: string; sectionId: string }
   // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
   // sixth caller of the one reveal seam, landing on the Promises card.
@@ -1091,6 +1092,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // The stale guard's jump, waiting for this page (ADR 0038).
     pendingComparison,
     clearPendingComparison,
+    // A comment a link named (S-9), waiting for this page.
+    pendingComment,
+    clearPendingComment,
     // Which alternative goes in the hand-off, and which are set aside (ADR 0231) —
     // resolved once in the provider, read here by the tree, the hand-off's scope, the
     // job plan and the three File-menu rows.
@@ -2317,7 +2321,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
   const revealComment =
     propertiesReveal?.target.kind === 'comment'
-      ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
+      ? { id: propertiesReveal.target.id, token: propertiesReveal.token, reply: propertiesReveal.target.reply === true }
       : null
   const revealSourceLink =
     propertiesReveal?.target.kind === 'source-link'
@@ -3212,6 +3216,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     clearPendingComparison,
     transitionReadLens,
   ])
+
+  /**
+   * A COMMENT A LINK NAMED (S-9: a comment email's Reply and Open, `?project=…&comment=…`). The
+   * provider opens its document and leaves the request here; this selects the comment the way
+   * a click on its marked words does, its card lit in the Inspector (`revealInProperties`), with
+   * its words selected in the page when they still have their place, as Findings' jump does. Reply
+   * puts the caret in the card's Reply field instead. A comment no longer in the document is
+   * dropped, as a comparison whose version is gone is.
+   */
+  useEffect(() => {
+    if (!pendingComment || pendingComment.documentId !== activeDocId || !activeDocument) return
+    clearPendingComment()
+    const comment = (activeDocument.comments ?? []).find((candidate) => candidate.id === pendingComment.commentId)
+    if (!comment) return
+    transitionReadLens('manuscript')
+    revealInProperties({ kind: 'comment', id: comment.id, sectionId: comment.anchor.sectionId, reply: pendingComment.reply })
+    if (pendingComment.reply) return
+    requestAnimationFrame(() => {
+      if (comment.anchor.state === 'attached') rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
+      else rangeActions.current?.focusSection(comment.anchor.sectionId)
+    })
+  }, [pendingComment, clearPendingComment, activeDocId, activeDocument, revealInProperties, transitionReadLens])
 
   // File ▸ Name this draft… — the same Version history tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.

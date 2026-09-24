@@ -12,6 +12,11 @@
  * memberships, sent invitations and access requests from `deps.projects` (S-2's tables,
  * `projectsStore.ts`).
  *
+ * S-9 adds `GET|PUT /api/account/notifications`: the studio's Notifications window reads and
+ * saves which comment emails the signed-in person gets — "All comments", "Replies and mentions"
+ * (the default) or "None" — and in which language (`noticeSettings.ts`, `commentNotices.ts`).
+ * "Download your data" carries the same choice.
+ *
  * CORS: the studio on `app.katibstudio.com` calls these with `credentials: "include"`, so
  * every answer to an allowed origin names that origin exactly (never `*`) and says
  * `Access-Control-Allow-Credentials: true`; a request from any other origin is refused
@@ -24,7 +29,8 @@
  * `index.ts` calls `handleAccountRequest` first; `null` means "not one of these routes".
  */
 
-import type { AccountExportReader } from './projectsStore'
+import { readNoticeSetting } from './noticeSettings'
+import type { AccountExportReader, NoticeChoiceStore } from './projectsStore'
 import { switchPayload, type SignInSwitch } from './signInSwitch'
 
 /** What `/api/auth/*` proxies need from a built Better Auth — its raw handler — plus what
@@ -49,11 +55,16 @@ export interface AccountRouteDeps {
   googleOffered: boolean
   /** S-4: `/api/account/export`'s own read of a person's shared-project rows. */
   projects: AccountExportReader
+  /** S-9: the person's choice of comment emails; without it, `/api/account/notifications` is not served. */
+  notifications?: NoticeChoiceStore
+  /** S-9: when a choice is saved. */
+  nowMs?: () => number
 }
 
 const AUTH_PATH = /^\/api\/auth(\/|$)/
 const SWITCH_PATH = '/api/switch'
 const EXPORT_PATH = '/api/account/export'
+const NOTIFICATIONS_PATH = '/api/account/notifications'
 
 export const API_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -105,7 +116,8 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
   const isAuth = AUTH_PATH.test(url.pathname)
   const isSwitch = url.pathname === SWITCH_PATH
   const isExport = url.pathname === EXPORT_PATH
-  if (!isAuth && !isSwitch && !isExport) return null
+  const isNotifications = url.pathname === NOTIFICATIONS_PATH && deps.notifications !== undefined
+  if (!isAuth && !isSwitch && !isExport && !isNotifications) return null
 
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
@@ -128,11 +140,38 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
     const session = await auth.api.getSession({ headers: request.headers })
     if (!session) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
     const data = await deps.projects.exportFor(session.user.id)
+    const notifications = deps.notifications ? await deps.notifications.noticeSetting(session.user.id) : null
     return jsonResponse(
-      { account: { id: session.user.id, name: session.user.name, email: session.user.email }, ...data },
+      {
+        account: { id: session.user.id, name: session.user.name, email: session.user.email },
+        ...data,
+        ...(notifications ? { notifications: { comments: notifications.choice, lang: notifications.lang } } : {}),
+      },
       200,
       corsHeaders,
     )
+  }
+
+  if (isNotifications) {
+    const store = deps.notifications!
+    if (request.method !== 'GET' && request.method !== 'PUT') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+    const auth = deps.buildAuth()
+    if (!auth) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
+    const session = await auth.api.getSession({ headers: request.headers })
+    if (!session) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+    if (request.method === 'PUT') {
+      let body: unknown
+      try {
+        body = await request.json()
+      } catch {
+        body = null
+      }
+      const setting = readNoticeSetting(body)
+      if (!setting) return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
+      await store.setNoticeSetting(session.user.id, setting, (deps.nowMs ?? Date.now)())
+    }
+    const setting = await store.noticeSetting(session.user.id)
+    return jsonResponse({ comments: setting.choice, lang: setting.lang }, 200, corsHeaders)
   }
 
   const auth = deps.buildAuth()

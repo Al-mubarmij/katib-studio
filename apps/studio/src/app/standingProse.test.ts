@@ -173,14 +173,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1352,
+    line: 1355,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1968,
+    line: 1971,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -212,7 +212,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 2111,
+    line: 2114,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
@@ -325,6 +325,13 @@ const TABLE: StandingNoteRow[] = [
     classes: 'w-note ad-lens__note',
     reason:
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/NotificationsWindow.tsx',
+    line: 88,
+    classes: 'w-note pw-choice-blurb',
+    reason:
+      'A radio option\'s own one-line caption, which of the comment emails that choice brings (S-9) — the Preferences row above\'s shape, in a settings window, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',

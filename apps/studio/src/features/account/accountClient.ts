@@ -229,3 +229,41 @@ export async function exportAccountData(): Promise<unknown> {
   if (!response.ok) throw new Error(`the server answered ${response.status}`)
   return readJson(response)
 }
+
+/** Which comment emails the person gets (S-9): all comments in the projects they own or edit,
+ *  only replies and mentions (the default), or none. */
+export type CommentEmails = 'all' | 'replies' | 'none'
+
+function isCommentEmails(value: unknown): value is CommentEmails {
+  return value === 'all' || value === 'replies' || value === 'none'
+}
+
+/** `GET /api/account/notifications` — the person's choice, or `null` when it cannot be read. */
+export async function fetchNotifications(): Promise<CommentEmails | null> {
+  try {
+    const response = await fetch(`${SERVER_URL}/api/account/notifications`, { credentials: 'include' })
+    if (!response.ok) return null
+    const body = await readJson(response)
+    const comments = stringField(body, 'comments')
+    return isCommentEmails(comments) ? comments : null
+  } catch {
+    return null
+  }
+}
+
+/** `PUT /api/account/notifications` — the emails come in the studio's language, English today,
+ *  as every email the server sends for it. */
+export async function saveNotifications(comments: CommentEmails): Promise<ActionOutcome> {
+  const failed = 'Your choice could not be saved. Try again.'
+  try {
+    const response = await fetch(`${SERVER_URL}/api/account/notifications`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ comments, lang: 'en' }),
+    })
+    return response.ok ? { ok: true } : { ok: false, message: failed }
+  } catch {
+    return { ok: false, message: failed }
+  }
+}

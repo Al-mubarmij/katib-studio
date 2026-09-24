@@ -8,6 +8,7 @@ import {
 } from './ktbFormat'
 import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import {
+  addCommentReply,
   addRangeComment,
   createDocument,
   createDoNotTranslate,
@@ -199,6 +200,19 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(parsed.documents[0]?.comments?.[0]?.anchor.quote).toBe('مرحبًا')
     // Who wrote it, in a shared project (S-6b), comes back with it.
     expect(parsed.documents[0]?.comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
+    // Its replies and whom it mentions (S-9) come back with it too.
+    const replied = addCommentReply(
+      { ...commented, comments: [{ ...commented.comments![0]!, mentions: [{ id: 'ben', name: 'Ben' }] }] },
+      'comment-1', 'تم', { replyId: 'reply-1', now: NOW, author: { id: 'ben', name: 'Ben' }, mentions: [{ id: 'ana', name: 'Ana' }] },
+    )
+    const withReplies = structuredClone(bundle)
+    withReplies.documents[0] = replied
+    const reread = validateKtbAggregate(parseKtb(serializeKtb(withReplies)))
+    expect(reread.documents[0]?.comments?.[0]?.mentions).toEqual([{ id: 'ben', name: 'Ben' }])
+    expect(reread.documents[0]?.comments?.[0]?.replies).toEqual(replied.comments![0]!.replies)
+    const badReply = structuredClone(withReplies)
+    badReply.documents[0]!.comments![0]!.replies![0]!.body = ''
+    expect(() => validateKtbAggregate(badReply)).toThrow(KtbFormatError)
     const bad = structuredClone(bundle)
     bad.documents[0]!.comments![0]!.anchor.start = 5
     expect(() => validateKtbAggregate(bad)).toThrow(KtbFormatError)

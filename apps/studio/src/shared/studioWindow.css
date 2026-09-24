@@ -76,6 +76,11 @@
   inline-size: min(28rem, 100%);
 }
 
+/* Notifications (S-9) — one group of three choices, each with its line: Account's width. */
+.sw-panel--notifications {
+  inline-size: min(28rem, 100%);
+}
+
 /* Share (S-5) — Google Docs' share dialog: four parts stacked in one column, each a list or
    a row, none needing a rail. Wider than Account for the role menus beside each person;
    capped at the viewport's height, the body scrolling inside it (`sharing.css`). */

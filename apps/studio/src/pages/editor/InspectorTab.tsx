@@ -57,6 +57,7 @@ import {
   type Format,
   type HeldBeat,
   type MaterialPassageLink,
+  type CommentAuthor,
   type RangeComment,
   type Section,
   keptPromisesOf,
@@ -81,6 +82,8 @@ import {
 } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
+import { CommentAction, CommentReplies } from './CommentReplies'
+import { MentionField, mentionsIn } from './MentionField'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { ContextMenu } from './ContextMenu'
 import { KeywordField } from './KeywordField'
@@ -172,7 +175,7 @@ interface InspectorTabProps {
    * Word's anchor→card emphasis, in this studio's own pulse voice. The token makes a
    * repeat click light it again; `onRevealed` reports the card has lit.
    */
-  revealComment?: { id: string; token: number } | null
+  revealComment?: { id: string; token: number; reply?: boolean } | null
   onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
@@ -369,25 +372,6 @@ function useRevealFloor(sectionId: string | undefined, revealIndex: number): num
   return floor.current
 }
 
-/** One comment's button: live, or unavailable with the reason on hover (`ProjectBar.tsx`'s
- *  greyed-with-a-reason idiom: `aria-disabled` and the reason in the tooltip). */
-function CommentAction({ limit, label, subject, run }: { limit: string | null; label: string; subject: string; run: () => void }) {
-  if (limit === null) {
-    return (
-      <button type="button" aria-label={`${label} ${subject}`} onClick={run}>
-        {label}
-      </button>
-    )
-  }
-  return (
-    <Tooltip label={limit}>
-      <button type="button" aria-label={`${label} ${subject}`} aria-disabled onClick={() => {}}>
-        {label}
-      </button>
-    </Tooltip>
-  )
-}
-
 function CommentCard({
   comment,
   index,
@@ -467,6 +451,8 @@ function CommentCard({
         )}
         <CommentAction limit={limit} label="Remove" subject={accessibleSubject} run={onRemove} />
       </div>
+      {/* Its replies and the Reply field (S-9), Google Docs' thread under the comment. */}
+      <CommentReplies comment={comment} subject={accessibleSubject} />
     </article>
   )
 }
@@ -481,8 +467,9 @@ export function CommentsGroup({
   section: Section | null
   selection: CanvasBodySelection | null
   onSelectionChange: (selection: CanvasBodySelection | null) => void
-  /** Light this comment's card — the clicked mark's way in (ADR 0054). */
-  reveal?: { id: string; token: number } | null
+  /** Light this comment's card — the clicked mark's way in (ADR 0054); `reply` (S-9, a comment
+   *  email's Reply) also puts the caret in its Reply field. */
+  reveal?: { id: string; token: number; reply?: boolean } | null
   onRevealed?: () => void
 }) {
   const { activeDocument, addRangeComment, removeRangeComment, liveRole } = useStudio()
@@ -507,6 +494,8 @@ export function CommentsGroup({
    * would need real storage and is a bigger question than this fix.
    */
   const [drafts, setDrafts] = useState<ReadonlyMap<string, string>>(() => new Map())
+  /** The people chosen with `@` while writing each draft (S-9), kept beside it the same way. */
+  const [draftMentions, setDraftMentions] = useState<ReadonlyMap<string, readonly CommentAuthor[]>>(() => new Map())
   const draftKey = selection ? `${selection.sectionId}:${selection.start}:${selection.end}` : null
   const draft = draftKey === null ? '' : (drafts.get(draftKey) ?? '')
   const setDraft = (text: string): void => {
@@ -526,6 +515,16 @@ export function CommentsGroup({
       next.delete(draftKey)
       return next
     })
+    setDraftMentions((previous) => {
+      if (!previous.has(draftKey)) return previous
+      const next = new Map(previous)
+      next.delete(draftKey)
+      return next
+    })
+  }
+  const addDraftMention = (person: CommentAuthor): void => {
+    if (draftKey === null) return
+    setDraftMentions((previous) => new Map(previous).set(draftKey, [...(previous.get(draftKey) ?? []), person]))
   }
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -546,7 +545,7 @@ export function CommentsGroup({
   const commit = (event: FormEvent) => {
     event.preventDefault()
     if (!selection || !draft.trim()) return
-    addRangeComment(selection.sectionId, selection.start, selection.end, draft)
+    addRangeComment(selection.sectionId, selection.start, selection.end, draft, mentionsIn(draft, (draftKey !== null ? draftMentions.get(draftKey) : undefined) ?? []))
     forgetDraft()
     onSelectionChange(null)
   }
@@ -590,6 +589,9 @@ export function CommentsGroup({
     if (!card) return
     card.scrollIntoView({ block: 'nearest' })
     startPulse(card)
+    // A comment email's Reply (S-9): the one reveal that moves the caret, to the card's Reply
+    // field, because that is what the reader pressed for.
+    if (reveal.reply) card.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')?.focus()
     onRevealed?.()
   }, [reveal, comments, onRevealed])
 
@@ -635,8 +637,9 @@ export function CommentsGroup({
           {/* The composer only mounts because the writer just asked for it, and the
               field IS what they asked for. Not focusing it drops a keyboard user onto
               <body> — the exact defect ADR 0044's finding 6 fixed in useInlineConfirm. */}
+          {/* `@` names one of the project's people in a shared project (S-9). */}
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-          <textarea ref={composeFieldRef} className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <MentionField ref={composeFieldRef} className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onValueChange={setDraft} onMention={addDraftMention} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
             {/* Cancel is the writer saying "throw this away", so it does. The routes

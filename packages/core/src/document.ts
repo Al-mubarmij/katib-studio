@@ -388,10 +388,27 @@ export interface RangeAnchor extends DurableTextRange {
   sectionId: string
 }
 
-/** Who wrote a comment in a shared project: their account's id and the name it showed then. */
+/** Who wrote a comment in a shared project: their account's id and the name it showed then.
+ *  A person a comment mentions (S-9) is named the same way. */
 export interface CommentAuthor {
   id: string
   name: string
+}
+
+/**
+ * One reply under a comment (S-9; ADR 0236 §1.10): Google Docs' comments are threads, and
+ * this is the rest of one. Its text, its author when there is one (a shared project), its
+ * time, and the people it mentions. Replies are added in order and resolving the comment
+ * closes it to new ones; a person may change only their own, as with comments.
+ */
+export interface CommentReply {
+  id: string
+  body: string
+  createdAt: string
+  updatedAt: string
+  author?: CommentAuthor
+  /** The members of a shared project this reply mentions by name (`@Name`), in order. */
+  mentions?: CommentAuthor[]
 }
 
 export interface RangeComment {
@@ -407,6 +424,10 @@ export interface RangeComment {
    * project, where there is only one person, and on a comment written before it was shared.
    */
   author?: CommentAuthor
+  /** The members of a shared project this comment mentions by name (S-9), in order. */
+  mentions?: CommentAuthor[]
+  /** The replies under it, oldest first (S-9). Absent until the first one. */
+  replies?: CommentReply[]
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {
@@ -1134,11 +1155,26 @@ export interface RangeCommentStamp {
   now: string
   /** The signed-in person, in a shared project (`RangeComment.author`). */
   author?: CommentAuthor
+  /** The members the text mentions (`RangeComment.mentions`, S-9); none is left out. */
+  mentions?: readonly CommentAuthor[]
 }
 
 export interface RangeCommentIntegrityIssue {
   index: number
-  reason: 'duplicate-comment-id' | 'duplicate-anchor-id' | 'owner' | 'range' | 'quote' | 'context' | 'body' | 'state' | 'timestamp'
+  reason: 'duplicate-comment-id' | 'duplicate-anchor-id' | 'owner' | 'range' | 'quote' | 'context' | 'body' | 'state' | 'timestamp' | 'reply'
+}
+
+/** Only the people named, each once, as `{ id, name }`; `undefined` for none. */
+function mentionList(mentions: readonly CommentAuthor[] | undefined): CommentAuthor[] | undefined {
+  if (!mentions || mentions.length === 0) return undefined
+  const seen = new Set<string>()
+  const out: CommentAuthor[] = []
+  for (const person of mentions) {
+    if (seen.has(person.id)) continue
+    seen.add(person.id)
+    out.push({ id: person.id, name: person.name })
+  }
+  return out
 }
 
 /** Create one body-range comment. Invalid, collapsed, and non-grapheme ranges are rejected. */
@@ -1169,7 +1205,93 @@ export function addRangeComment(
     updatedAt: stamp.now,
     ...(stamp.author ? { author: { id: stamp.author.id, name: stamp.author.name } } : {}),
   }
+  const mentions = mentionList(stamp.mentions)
+  if (mentions) comment.mentions = mentions
   return { ...doc, comments: [...(doc.comments ?? []), comment] }
+}
+
+export interface CommentReplyStamp {
+  replyId: string
+  now: string
+  /** The signed-in person, in a shared project (`CommentReply.author`). */
+  author?: CommentAuthor
+  /** The members the reply mentions (`CommentReply.mentions`). */
+  mentions?: readonly CommentAuthor[]
+}
+
+/** Only the one comment changed by `change`; the same document when nothing changed. */
+function changeComment(doc: StudioDocument, commentId: string, change: (comment: RangeComment) => RangeComment): StudioDocument {
+  let changed = false
+  const comments = (doc.comments ?? []).map((comment) => {
+    if (comment.id !== commentId) return comment
+    const next = change(comment)
+    if (next !== comment) changed = true
+    return next
+  })
+  return changed ? { ...doc, comments } : doc
+}
+
+/**
+ * Add a reply under a comment (S-9). Refused for a blank text, a bad time, a reply id the
+ * comment already has, a comment that does not exist, and a resolved comment: resolving
+ * closes it to replies, as in Google Docs, until it is reopened. The comment's own fields,
+ * its time among them, are left as they are: a reply is the replier's, not the comment's.
+ */
+export function addCommentReply(doc: StudioDocument, commentId: string, body: string, stamp: CommentReplyStamp): StudioDocument {
+  if (!body.trim() || !isValidIsoTimestamp(stamp.now) || !stamp.replyId.trim()) return doc
+  return changeComment(doc, commentId, (comment) => {
+    if (comment.state !== 'open' || (comment.replies ?? []).some((reply) => reply.id === stamp.replyId)) return comment
+    const reply: CommentReply = {
+      id: stamp.replyId,
+      body: body.trim(),
+      createdAt: stamp.now,
+      updatedAt: stamp.now,
+      ...(stamp.author ? { author: { id: stamp.author.id, name: stamp.author.name } } : {}),
+    }
+    const mentions = mentionList(stamp.mentions)
+    if (mentions) reply.mentions = mentions
+    return { ...comment, replies: [...(comment.replies ?? []), reply] }
+  })
+}
+
+/** Change one reply's text. A blank text or an unchanged one changes nothing. */
+export function updateCommentReply(doc: StudioDocument, commentId: string, replyId: string, body: string, now: string): StudioDocument {
+  if (!body.trim() || !isValidIsoTimestamp(now)) return doc
+  return changeComment(doc, commentId, (comment) => {
+    let changed = false
+    const replies = (comment.replies ?? []).map((reply) => {
+      if (reply.id !== replyId || reply.body === body.trim()) return reply
+      changed = true
+      return { ...reply, body: body.trim(), updatedAt: now }
+    })
+    return changed ? { ...comment, replies } : comment
+  })
+}
+
+/** Remove one reply; the comment and every other reply stay. */
+export function removeCommentReply(doc: StudioDocument, commentId: string, replyId: string): StudioDocument {
+  return changeComment(doc, commentId, (comment) => {
+    if (!(comment.replies ?? []).some((reply) => reply.id === replyId)) return comment
+    const replies = (comment.replies ?? []).filter((reply) => reply.id !== replyId)
+    if (replies.length > 0) return { ...comment, replies }
+    const copy = { ...comment }
+    delete copy.replies
+    return copy
+  })
+}
+
+/** Whether a comment's replies are whole: each with its own id, a text and two good times. */
+function repliesAreWhole(replies: unknown): boolean {
+  if (replies === undefined) return true
+  if (!Array.isArray(replies)) return false
+  const ids = new Set<string>()
+  for (const reply of replies as CommentReply[]) {
+    if (typeof reply?.id !== 'string' || !reply.id.trim() || ids.has(reply.id)) return false
+    ids.add(reply.id)
+    if (typeof reply.body !== 'string' || !reply.body.trim()) return false
+    if (!isValidIsoTimestamp(reply.createdAt) || !isValidIsoTimestamp(reply.updatedAt)) return false
+  }
+  return true
 }
 
 export function updateRangeComment(doc: StudioDocument, id: string, body: string, now: string): StudioDocument {
@@ -1247,6 +1369,7 @@ export function rangeCommentIntegrity(doc: StudioDocument): RangeCommentIntegrit
     if (!comment?.body?.trim()) issues.push({ index, reason: 'body' })
     if (comment?.state !== 'open' && comment?.state !== 'resolved') issues.push({ index, reason: 'state' })
     if (!isValidIsoTimestamp(comment?.createdAt) || !isValidIsoTimestamp(comment?.updatedAt)) issues.push({ index, reason: 'timestamp' })
+    if (!repliesAreWhole(comment?.replies)) issues.push({ index, reason: 'reply' })
     if (anchor) for (const issue of durableTextRangeIntegrity(anchor, section?.body)) {
       issues.push({ index, reason: issue === 'id' || issue === 'state' ? 'range' : issue })
     }

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addCommentReply,
   addRangeComment,
   duplicateDocument,
   openRangeComments,
   rangeCommentIntegrity,
   rangeCommentsForSection,
+  removeCommentReply,
   removeRangeComment,
   reopenRangeComment,
   resolveRangeComment,
+  updateCommentReply,
   updateRangeComment,
   updateSection,
   type StudioDocument,
@@ -52,6 +55,47 @@ describe('durable range comments', () => {
     expect(shared.comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
     expect(resolveRangeComment(shared, 'comment', LATER).comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
     expect(rangeCommentIntegrity(shared)).toEqual([])
+  })
+
+  it('takes replies, each with its text, author and time, and closes to them while resolved (S-9)', () => {
+    const ana = { id: 'ana', name: 'Ana' }
+    const ben = { id: 'ben', name: 'Ben' }
+    const commented = addRangeComment(base(), 'section', 7, 13, 'Check @Ben', {
+      commentId: 'comment', anchorId: 'anchor', now: NOW, author: ana, mentions: [ben, ben],
+    })
+    expect(commented.comments?.[0]?.mentions).toEqual([ben])
+    const replied = addCommentReply(commented, 'comment', ' Done. ', { replyId: 'r1', now: LATER, author: ben, mentions: [ana] })
+    expect(replied.comments?.[0]?.replies).toEqual([{ id: 'r1', body: 'Done.', createdAt: LATER, updatedAt: LATER, author: ben, mentions: [ana] }])
+    // The comment's own fields are the comment author's: a reply leaves them as they are.
+    expect(replied.comments?.[0]?.updatedAt).toBe(NOW)
+    expect(rangeCommentIntegrity(replied)).toEqual([])
+    // Refused: a blank text, the same id twice, a comment that is not there.
+    expect(addCommentReply(replied, 'comment', '  ', { replyId: 'r2', now: LATER })).toBe(replied)
+    expect(addCommentReply(replied, 'comment', 'Again', { replyId: 'r1', now: LATER })).toBe(replied)
+    expect(addCommentReply(replied, 'nope', 'Hi', { replyId: 'r2', now: LATER })).toBe(replied)
+    // Resolving closes it to replies until it is reopened; the replies stay.
+    const resolved = resolveRangeComment(replied, 'comment', LATER)
+    expect(addCommentReply(resolved, 'comment', 'Late', { replyId: 'r2', now: LATER })).toBe(resolved)
+    expect(resolved.comments?.[0]?.replies).toHaveLength(1)
+    const reopened = addCommentReply(reopenRangeComment(resolved, 'comment', LATER), 'comment', 'Late', { replyId: 'r2', now: LATER })
+    expect(reopened.comments?.[0]?.replies?.map((reply) => reply.id)).toEqual(['r1', 'r2'])
+
+    const edited = updateCommentReply(reopened, 'comment', 'r1', 'Done now.', '2026-08-13T02:00:00.000Z')
+    expect(edited.comments?.[0]?.replies?.[0]).toMatchObject({ body: 'Done now.', createdAt: LATER, updatedAt: '2026-08-13T02:00:00.000Z' })
+    expect(updateCommentReply(edited, 'comment', 'r1', 'Done now.', LATER)).toBe(edited)
+    const removed = removeCommentReply(removeCommentReply(edited, 'comment', 'r1'), 'comment', 'r2')
+    expect(removed.comments?.[0]).not.toHaveProperty('replies')
+    expect(removed.comments?.[0]?.body).toBe('Check @Ben')
+  })
+
+  it('a comment saved before replies existed opens unchanged, and a broken reply is found (S-9)', () => {
+    const old = add()
+    expect(old.comments?.[0]).not.toHaveProperty('replies')
+    expect(old.comments?.[0]).not.toHaveProperty('mentions')
+    expect(rangeCommentIntegrity(old)).toEqual([])
+    const comment = old.comments![0]!
+    const broken: StudioDocument = { ...old, comments: [{ ...comment, replies: [{ id: 'r1', body: ' ', createdAt: NOW, updatedAt: NOW }] }] }
+    expect(rangeCommentIntegrity(broken).map((issue) => issue.reason)).toEqual(['reply'])
   })
 
   it('requires non-empty body-only ranges on grapheme boundaries', () => {

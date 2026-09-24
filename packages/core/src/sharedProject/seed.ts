@@ -18,7 +18,8 @@
  *    and `documentId`. A section's id, role, title, body, formatting and paragraph directions
  *    are the manuscript.
  *  - each of a document's array fields (`DOCUMENT_ARRAY_COLLECTIONS`): one record per element,
- *    holding the element whole, `documentId` and `order`.
+ *    holding the element whole, `documentId` and `order`; a comment's replies each under a
+ *    property of their own (S-9, `commentToRecord` in `collections.ts`).
  *  - `takes`: one record per take and per take anchor of a document, the element whole, with
  *    `documentId`, `order` and `kind` (`'take'` or `'anchor'`): the studio keeps a document's
  *    takes as the two lists `DocTakes` holds, and both are needed to put a take back where it
@@ -44,6 +45,7 @@ import type { SavedLine } from '../craft'
 import type { StudioDocument } from '../document'
 import type { Project } from '../project'
 import {
+  commentToRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
@@ -172,7 +174,9 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
 
     for (const field of DOCUMENT_ARRAY_COLLECTIONS) {
       const elements = document[field] as readonly object[] | undefined
-      if (elements && elements.length > 0) putList(collections, field, document.id, elements)
+      if (!elements || elements.length === 0) continue
+      // A comment's replies go in its record one property each (S-9, `commentToRecord`).
+      putList(collections, field, document.id, field === 'comments' ? elements.map((element) => commentToRecord(element as Record<string, unknown>)) : elements)
     }
 
     const takes = content.takes[document.id]

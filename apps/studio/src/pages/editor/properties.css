@@ -783,3 +783,28 @@
 .ed-findings-row--static:hover {
   background-color: transparent;
 }
+
+/* ---- a comment's replies (S-9) ------------------------------------------- */
+/* Google Docs' thread shape: the replies under the comment, set in from it with one line at
+   the inline start, each with its author and time; the Reply field below them. A reply's field
+   starts at one line and grows (`useAutoGrow`), rather than the comment's own 4rem well. */
+.ed-comment-replies {
+  display: grid;
+  gap: var(--w-space-2);
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 1px solid var(--w-line-hairline);
+  list-style: none;
+}
+
+.ed-comment-reply,
+.ed-comment-reply-form {
+  display: grid;
+  gap: var(--w-space-1);
+}
+
+.ed-comment .ed-comment-reply textarea,
+.ed-comment .ed-comment-reply-form textarea {
+  min-block-size: 2rem;
+}

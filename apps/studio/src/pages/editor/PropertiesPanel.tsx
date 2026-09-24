@@ -107,7 +107,7 @@ interface PropertiesPanelProps {
    * from the same reveal still standing; `onRevealed` reports the card has lit so the
    * page can put the request down. Threaded, not owned — the dock decides nothing.
    */
-  revealComment?: { id: string; token: number } | null
+  revealComment?: { id: string; token: number; reply?: boolean } | null
   onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void

@@ -32,10 +32,14 @@ export interface AccountState {
   google: boolean
   signInOpen: boolean
   accountOpen: boolean
+  /** The Notifications window (S-9): which comment emails the person gets. */
+  notificationsOpen: boolean
   openSignIn: () => void
   closeSignIn: () => void
   openAccount: () => void
   closeAccount: () => void
+  openNotifications: () => void
+  closeNotifications: () => void
   /** Re-reads the session — after a sign-in succeeds, after the name changes. */
   refresh: () => void
   /** Ends the session and returns the corner to "Sign in". */
@@ -52,15 +56,37 @@ function previewRequested(search: string): boolean {
   return new URLSearchParams(search).get('preview') === 'shared'
 }
 
+/** A comment email's foot links to the Notifications window: `?notifications` (S-9). */
+function notificationsRequested(search: string): boolean {
+  return new URLSearchParams(search).has('notifications')
+}
+
 export function useAccountState({
   search = typeof window !== 'undefined' ? window.location.search : '',
 }: UseAccountStateOptions = {}): AccountState {
   const preview = useRef(previewRequested(search)).current
+  const notificationsLink = useRef(notificationsRequested(search)).current
 
   const [status, setStatus] = useState<AccountStatus>(preview ? { kind: 'loading' } : { kind: 'hidden' })
   const [google, setGoogle] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+
+  // The address named the Notifications window (a comment email's foot): it opens once the
+  // person is signed in, and asks them to sign in first, as a project's link does.
+  const linkAnswered = useRef(false)
+  const linkAskedSignIn = useRef(false)
+  useEffect(() => {
+    if (!notificationsLink || linkAnswered.current) return
+    if (status.kind === 'signed-in') {
+      linkAnswered.current = true
+      setNotificationsOpen(true)
+    } else if (status.kind === 'signed-out' && !linkAskedSignIn.current) {
+      linkAskedSignIn.current = true
+      setSignInOpen(true)
+    }
+  }, [notificationsLink, status.kind])
 
   const loadSession = useCallback(async () => {
     const { fetchSession } = await import('../accountClient')
@@ -106,6 +132,9 @@ export function useAccountState({
     closeSignIn: () => setSignInOpen(false),
     openAccount: () => setAccountOpen(true),
     closeAccount: () => setAccountOpen(false),
+    notificationsOpen,
+    openNotifications: () => setNotificationsOpen(true),
+    closeNotifications: () => setNotificationsOpen(false),
     refresh: () => void loadSession(),
     signOut,
   }

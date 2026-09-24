@@ -84,6 +84,11 @@ const SignInWindow = lazy(() =>
 const AccountWindow = lazy(() =>
   import('@/pages/account/AccountWindow').then((m) => ({ default: m.AccountWindow })),
 )
+/** Notifications (S-9) — which comment emails come; opened from the account menu, and from a
+ *  comment email's foot (`?notifications`), on the same latch. */
+const NotificationsWindow = lazy(() =>
+  import('@/pages/account/NotificationsWindow').then((m) => ({ default: m.NotificationsWindow })),
+)
 /**
  * Share and "You need access" (S-5) — lazy on the same latch. Share opens from the editor
  * (its button and File ▸ Share…); "You need access" can open over the library, when the
@@ -356,6 +361,10 @@ function AppShellInner() {
   useEffect(() => {
     if (account.accountOpen) setAccountEverOpened(true)
   }, [account.accountOpen])
+  const [notificationsEverOpened, setNotificationsEverOpened] = useState(false)
+  useEffect(() => {
+    if (account.notificationsOpen) setNotificationsEverOpened(true)
+  }, [account.notificationsOpen])
   // Share (S-5) — the same latch. Signed out, Share asks for sign-in first (S-4's window) and
   // opens once the person is in: the press is remembered until then, never stored anywhere.
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
@@ -388,7 +397,8 @@ function AppShellInner() {
   // A project's link in the address (S-5): opened through the server when the person has
   // access (S-6a), and "You need access" when the server says they have none.
   const openSharedProject = useOpenSharedProject(account)
-  const projectLink = useProjectLink(account, undefined, openSharedProject)
+  // A comment email's link names a comment as well (S-9): the project opens on it.
+  const projectLink = useProjectLink(account, undefined, (projectId, comment) => openSharedProject(projectId, undefined, comment))
   // Signing out leaves every shared project (S-6a): its connection was this person's, and
   // nothing of it stays open on the screen or on this machine once they are gone.
   const { live } = useStudioStorage()
@@ -821,6 +831,11 @@ function AppShellInner() {
         {accountEverOpened && (
           <Suspense fallback={null}>
             <AccountWindow open={account.accountOpen} onClose={account.closeAccount} />
+          </Suspense>
+        )}
+        {notificationsEverOpened && (
+          <Suspense fallback={null}>
+            <NotificationsWindow open={account.notificationsOpen} onClose={account.closeNotifications} />
           </Suspense>
         )}
         {/* Share and "You need access" (S-5) — the same latch. */}

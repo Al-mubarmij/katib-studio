@@ -18,6 +18,11 @@
 // Members (S-8, ADR 0236): migration 0004 (ownership transfers) is applied by that same command,
 // BEFORE the deploy that carries S-8: the people route reads its table.
 //
+// Comment emails (S-9, ADR 0236): migration 0005 (each person's choice of comment emails) is
+// applied by that same command, BEFORE the deploy that carries S-9: the Notifications route, the
+// project objects' emails and deleting an account all read or write its table. The emails go
+// through the same EMAIL binding and EMAIL_FROM; their links use STUDIO_URL.
+//
 // Shared projects (S-3, ADR 0236): a second Durable Object class, `ProjectRoom`, one per shared
 // project, added by the migration tag "v2" (applied by `wrangler deploy` itself), and the R2
 // bucket `katib-project-history` for its history snapshots, which must exist before the first

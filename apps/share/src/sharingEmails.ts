@@ -18,6 +18,13 @@
  *    [Project]" to each member when the owner stops sharing it, and "[Name] deleted
  *    [Project]" to each member when the owner deletes it; no button, as there is nothing left
  *    to open. Everyone who loses access is told (part A §8). Leaving sends nothing.
+ *  - a comment (S-9): "[Name] commented on [Project]", "[Name] replied on [Project]" or "[Name]
+ *    mentioned you in [Project]", with, for each comment or reply it holds, the passage the
+ *    comment is on, what was written, and Reply and Open to the project's link naming the
+ *    comment; a line at the foot says where to change these emails. Google Docs' comment email
+ *    carries the same (part A §10). Several by one person in a few minutes come as one email;
+ *    its subject is the one that concerns the reader most (a mention, then a reply). In the
+ *    language the reader chose with their Notifications (`commentNotices.ts`).
  *
  * Every name, note and project name is the writer's own text and is escaped; each keeps its
  * own direction (`dir="auto"`), so an Arabic name reads right inside an English email and the
@@ -48,6 +55,12 @@ const CATALOGUE = {
     stoppedLead: (name: string) => `${name} stopped sharing this project:`,
     deleted: (name: string, project: string) => `${name} deleted ${project}`,
     deletedLead: (name: string) => `${name} deleted this project:`,
+    commented: (name: string, project: string) => `${name} commented on ${project}`,
+    replied: (name: string, project: string) => `${name} replied on ${project}`,
+    mentioned: (name: string, project: string) => `${name} mentioned you in ${project}`,
+    reply: 'Reply',
+    changeLead: 'To change which comment emails you get, open',
+    notifications: 'Notifications',
     open: 'Open',
     dir: 'ltr',
     align: 'left',
@@ -69,6 +82,12 @@ const CATALOGUE = {
     stoppedLead: (name: string) => `أوقف ${name} مشاركة هذا المشروع:`,
     deleted: (name: string, project: string) => `حذف ${name} ${project}`,
     deletedLead: (name: string) => `حذف ${name} هذا المشروع:`,
+    commented: (name: string, project: string) => `علّق ${name} على ${project}`,
+    replied: (name: string, project: string) => `ردّ ${name} في ${project}`,
+    mentioned: (name: string, project: string) => `أشار إليك ${name} في ${project}`,
+    reply: 'رد',
+    changeLead: 'لتغيير رسائل التعليقات التي تصلك، افتح',
+    notifications: 'الإشعارات',
     open: 'فتح',
     dir: 'rtl',
     align: 'right',
@@ -84,14 +103,17 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;')
 }
 
+/** The dark button every email's main link is (Open, and a comment's Reply). */
+const BUTTON_STYLE =
+  `display:inline-block;padding:10px 20px;border-radius:4px;background-color:#1a1a1a;color:#ffffff;` +
+  `font-family:Arial,Helvetica,sans-serif;font-size:16px;text-decoration:none;`
+
 /** One email's HTML: a column of paragraphs in the email's language, then the Open button
  *  when there is a project to open (`null`: none). */
 function page(lang: EmailLang, subject: string, paragraphs: readonly string[], link: string | null): string {
   const strings = CATALOGUE[lang]
   const textStyle = `direction:${strings.dir};text-align:${strings.align};font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;`
-  const button =
-    `display:inline-block;padding:10px 20px;border-radius:4px;background-color:#1a1a1a;color:#ffffff;` +
-    `font-family:Arial,Helvetica,sans-serif;font-size:16px;text-decoration:none;`
+  const button = BUTTON_STYLE
   return (
     `<!doctype html>` +
     `<html lang="${lang}" dir="${strings.dir}">` +
@@ -222,5 +244,64 @@ export function buildAccessEndedEmail(input: AccessEndedEmailInput): OutgoingEma
   const first = lead(input.byName)
   const text = [first, input.projectName].join('\n\n') + '\n'
   const html = page(input.lang, subject, [plain(first), ownText(input.projectName, 'font-size:20px;font-weight:bold;')], null)
+  return { from, to: input.to, subject, text, html }
+}
+
+/** Why a comment's email came to its reader, the strongest first (S-9). */
+export type CommentEmailReason = 'mention' | 'reply' | 'comment'
+
+export interface CommentEmailItem {
+  reason: CommentEmailReason
+  /** The passage the comment is on. */
+  quote: string
+  /** What was written: the comment, or the reply. */
+  text: string
+  /** The project's link naming the comment, and the same with its Reply field open. */
+  openLink: string
+  replyLink: string
+}
+
+export interface CommentEmailInput {
+  to: string
+  lang: EmailLang
+  /** Who wrote them, as the others see that person. */
+  authorName: string
+  projectName: string
+  /** One or more comments and replies by that person, oldest first. */
+  items: readonly CommentEmailItem[]
+  /** The studio's Notifications (`?notifications`), for the line at the foot. */
+  notificationsLink: string
+  fromAddress: string
+}
+
+const REASON_ORDER: readonly CommentEmailReason[] = ['mention', 'reply', 'comment']
+
+/** The email about comments and replies in a shared project (S-9; see the file head). */
+export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
+  const strings = CATALOGUE[input.lang]
+  const strongest = REASON_ORDER.find((reason) => input.items.some((item) => item.reason === reason)) ?? 'comment'
+  const said = strongest === 'mention' ? strings.mentioned : strongest === 'reply' ? strings.replied : strings.commented
+  const subject = said(input.authorName, input.projectName)
+  const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
+  const side = input.lang === 'ar' ? 'right' : 'left'
+  const quoteStyle = `border-${side}:3px solid #d0d0d0;padding-${side}:12px;color:#555555;`
+  const linkStyle = 'color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;font-size:16px;'
+  const blocks = input.items.map(
+    (item) =>
+      ownText(`“${item.quote}”`, quoteStyle) +
+      ownText(item.text) +
+      `<p style="margin:0 0 24px 0;"><a href="${escapeHtml(item.replyLink)}" style="${BUTTON_STYLE}">${escapeHtml(strings.reply)}</a>` +
+      `&nbsp;&nbsp;<a href="${escapeHtml(item.openLink)}" style="${linkStyle}">${escapeHtml(strings.open)}</a></p>`,
+  )
+  const foot =
+    `<p style="margin:24px 0 0 0;font-size:13px;color:#555555;">${escapeHtml(strings.changeLead)} ` +
+    `<a href="${escapeHtml(input.notificationsLink)}" style="color:#555555;">${escapeHtml(strings.notifications)}</a>.</p>`
+  const html = page(input.lang, subject, [plain(`${subject}.`), ...blocks, foot], null)
+  const text =
+    [
+      subject,
+      ...input.items.map((item) => [`“${item.quote}”`, item.text, `${strings.reply}: ${item.replyLink}`, `${strings.open}: ${item.openLink}`].join('\n')),
+      `${strings.changeLead} ${strings.notifications}: ${input.notificationsLink}`,
+    ].join('\n\n') + '\n'
   return { from, to: input.to, subject, text, html }
 }

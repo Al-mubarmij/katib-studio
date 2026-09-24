@@ -166,7 +166,8 @@ export function mayWriteCollection(role: ProjectRole | null, collection: string)
   return may(role, 'comment') && COMMENT_COLLECTIONS.includes(collection)
 }
 
-/** The person a comment's record names as its author (`RangeComment.author`), or `null`. */
+/** The person a comment's record names as its author (`RangeComment.author`), or `null`.
+ *  A reply names its author the same way (`CommentReply.author`, S-9). */
 export function commentAuthorId(properties: RecordProperties | undefined): string | null {
   const author = properties?.author
   if (typeof author !== 'object' || author === null) return null
@@ -175,19 +176,84 @@ export function commentAuthorId(properties: RecordProperties | undefined): strin
 }
 
 /**
+ * A comment's replies are part of its record (S-9; ADR 0236 §1.10), one property each: the
+ * reply's id after `reply:`, holding the reply whole. The last value winning per property
+ * (`records.ts`), two people replying to one comment at the same moment both keep their reply,
+ * and removing a reply is setting its property to `null`, as removing any property is
+ * (`read.ts`). In the studio a comment holds its replies as a list (`RangeComment.replies`);
+ * `commentToRecord` and `commentFromRecord` turn one into the other, and nothing else does.
+ */
+export const REPLY_PROPERTY_PREFIX = 'reply:'
+
+export function replyProperty(replyId: string): string {
+  return `${REPLY_PROPERTY_PREFIX}${replyId}`
+}
+
+export function isReplyProperty(key: string): boolean {
+  return key.startsWith(REPLY_PROPERTY_PREFIX)
+}
+
+function isRecordLike(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A comment as its record holds it: every property but its list of replies, and each reply
+ *  under a property of its own. */
+export function commentToRecord(comment: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const { replies, ...rest } = comment
+  const out: Record<string, unknown> = { ...rest }
+  if (Array.isArray(replies)) {
+    for (const reply of replies) {
+      if (isRecordLike(reply) && typeof reply.id === 'string') out[replyProperty(reply.id)] = reply
+    }
+  }
+  return out
+}
+
+/** A comment's record read back: its replies gathered into its list, oldest first. A
+ *  property holding no reply (a removed one) is passed over. */
+export function commentFromRecord(properties: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  const replies: Record<string, unknown>[] = []
+  for (const [key, value] of Object.entries(properties)) {
+    if (!isReplyProperty(key)) out[key] = value
+    else if (isRecordLike(value)) replies.push(value)
+  }
+  if (replies.length > 0) {
+    const at = (reply: Record<string, unknown>) => (typeof reply.createdAt === 'string' ? reply.createdAt : '')
+    const id = (reply: Record<string, unknown>) => (typeof reply.id === 'string' ? reply.id : '')
+    out.replies = replies.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0))
+  }
+  return out
+}
+
+/**
  * May this person make this one change, given the record as it stands (`stored`, `undefined`
  * when there is none)? The collection's rule first (`mayWriteCollection`); then a commenter
  * writes only their own comments, as in Google Docs: a comment they add names them as its
  * author, and a comment someone else wrote they may neither change nor delete. An editor and
  * the owner change any comment (S-6b; ADR 0236 §1.8).
+ *
+ * Replies (S-9): a commenter adds replies to anyone's comment, each in their own name, and
+ * changes or removes only their own; on someone else's comment a change that is not only
+ * replies is refused. Deleting a comment takes its replies with it, and only its author (or an
+ * editor or the owner) may.
  */
 export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined): boolean {
   if (!mayWriteCollection(role, op.collection)) return false
   if (may(role, 'edit')) return true
   // A commenter, on a comment: a new one names them, and one that stands must be theirs.
+  if (op.op === 'delete') return stored !== undefined && commentAuthorId(stored) === userId
+  // Every reply the change writes: one of theirs before, and theirs after (or removed).
+  for (const [key, value] of Object.entries(op.properties)) {
+    if (!isReplyProperty(key)) continue
+    const before = stored?.[key]
+    if (before !== undefined && before !== null && commentAuthorId(before as RecordProperties) !== userId) return false
+    if (value !== null && commentAuthorId(value as RecordProperties) !== userId) return false
+  }
   if (stored === undefined) return op.op === 'create' && commentAuthorId(op.properties) === userId
-  if (commentAuthorId(stored) !== userId) return false
-  return op.op === 'delete' || !('author' in op.properties) || commentAuthorId(op.properties) === userId
+  if (commentAuthorId(stored) !== userId) return op.op === 'set' && Object.keys(op.properties).every(isReplyProperty)
+  return !('author' in op.properties) || commentAuthorId(op.properties) === userId
 }
 
 /** May a person with this role change a manuscript: type, move a section, add a document? */

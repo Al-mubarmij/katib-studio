@@ -1,0 +1,221 @@
+/**
+ * Comment emails (S-9; ADR 0236 §1 point 10, the checkpoint's screen 14) — who is emailed when a
+ * comment or a reply is added in a shared project, and the emails themselves. Google Docs is the
+ * precedent: its comment notifications, its "All comments / Only yours / None" setting and its
+ * `@`-mention of a person in a comment (`reference/shared-projects-grounding-2026-09-23.md`
+ * part A §10).
+ *
+ * THE PATH. The project's object (`projectRoom.ts`) sees each comment and reply as it accepts
+ * the change that adds it (`commentNoticesFor`, below): a new comment in its author's own name,
+ * or a new reply, `reply:<id>` on a comment's record (`@katib/core/sharedProject`'s
+ * `commentToRecord`). It keeps a `CommentNotice` for each in its own storage and, after
+ * `NOTICE_WAIT_MS`, hands them to `CommentNoticeMailer` (`commentNoticeMailer.ts`), which reads
+ * the project's people and their choices from D1, works out who gets what (`recipientsOf`), puts
+ * one person's comments to one reader in one email (`emailsFor`), and sends each through S-2's
+ * `EmailSender`.
+ *
+ * WHO IS EMAILED, for each comment or reply, among the people who have access to the project now:
+ *  - a person it mentions;
+ *  - for a reply, whoever wrote the comment and everyone who replied to it before;
+ *  - for a new comment, the owner and the editors who chose "All comments".
+ * Never the person who wrote it. "None" gets nothing; "Replies and mentions", the default and
+ * Docs' "Only yours", gets only the first two.
+ *
+ * Pure: the object imports this file, and nothing here reaches the database or the network
+ * (the studio's tests run the object too).
+ */
+
+import {
+  commentAuthorId,
+  effectiveRole,
+  isReplyProperty,
+  type GeneralAccess,
+  type ProjectRole,
+  type RecordOp,
+  type RecordProperties,
+  type RecordState,
+} from '@katib/core/sharedProject'
+import type { CommentEmailReason } from './sharingEmails'
+import type { NoticeSetting } from './noticeSettings'
+
+/** How long a comment's email waits: several comments by one person in this time are one email. */
+export const NOTICE_WAIT_MS = 5 * 60 * 1000
+
+/** One comment or reply added, as the project's object keeps it until it is sent. */
+export interface CommentNotice {
+  kind: 'comment' | 'reply'
+  /** The comment's own id (`RangeComment.id`): the link names it, and the studio opens on it. */
+  commentId: string
+  replyId: string | null
+  authorId: string
+  authorName: string
+  /** The passage the comment is on. */
+  quote: string
+  /** What was written: the comment's text, or the reply's. */
+  text: string
+  /** The people it mentions, by account id. */
+  mentions: string[]
+  /** For a reply: who wrote the comment and each reply before it, by account id. */
+  participants: string[]
+  at: number
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+/** A notice read back from the object's storage, checked whole; `null` for anything else. */
+export function readCommentNotice(value: unknown): CommentNotice | null {
+  if (!isPlainObject(value)) return null
+  const { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, at } = value
+  if (kind !== 'comment' && kind !== 'reply') return null
+  if (typeof commentId !== 'string' || (replyId !== null && typeof replyId !== 'string')) return null
+  if (typeof authorId !== 'string' || typeof authorName !== 'string' || typeof quote !== 'string' || typeof text !== 'string') return null
+  if (!isStringList(mentions) || !isStringList(participants) || typeof at !== 'number') return null
+  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, at }
+}
+
+/** The account ids of the people a comment or a reply names in `mentions`. */
+function mentionIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const ids: string[] = []
+  for (const person of value) {
+    if (isPlainObject(person) && typeof person.id === 'string' && !ids.includes(person.id)) ids.push(person.id)
+  }
+  return ids
+}
+
+function quoteOf(properties: RecordProperties): string {
+  const anchor = properties.anchor
+  return isPlainObject(anchor) && typeof anchor.quote === 'string' ? anchor.quote : ''
+}
+
+/**
+ * The comments and replies one accepted change adds, by the person who sent it. `current` is
+ * the record as it stood before this change. A comment counts when it is created in its
+ * sender's own name: a comment that comes back with a document (an import, a document moved in,
+ * Undo) names someone else or nobody, or was there before, and is not new. A reply counts when
+ * its property was empty before and it names its sender.
+ */
+export function commentNoticesFor(
+  op: RecordOp,
+  current: RecordState | undefined,
+  sender: { userId: string; name: string },
+  at: number,
+): CommentNotice[] {
+  if (op.collection !== 'comments' || op.op === 'delete') return []
+  const before = current && !current.deleted ? current.properties : undefined
+  const notices: CommentNotice[] = []
+  if (before === undefined) {
+    if (op.op !== 'create' || current?.deleted || commentAuthorId(op.properties) !== sender.userId) return []
+    const { id, body } = op.properties
+    if (typeof id !== 'string' || typeof body !== 'string') return []
+    notices.push({
+      kind: 'comment',
+      commentId: id,
+      replyId: null,
+      authorId: sender.userId,
+      authorName: sender.name,
+      quote: quoteOf(op.properties),
+      text: body,
+      mentions: mentionIds(op.properties.mentions),
+      participants: [],
+      at,
+    })
+    return notices
+  }
+  const commentId = typeof before.id === 'string' ? before.id : null
+  if (commentId === null) return []
+  for (const [key, value] of Object.entries(op.properties)) {
+    if (!isReplyProperty(key) || !isPlainObject(value)) continue
+    const earlier = before[key]
+    if (earlier !== undefined && earlier !== null) continue
+    if (commentAuthorId(value) !== sender.userId || typeof value.body !== 'string') continue
+    // Whoever wrote the comment, then whoever replied before, each once.
+    const participants: string[] = []
+    const add = (id: string | null) => {
+      if (id !== null && !participants.includes(id)) participants.push(id)
+    }
+    add(commentAuthorId(before))
+    for (const [otherKey, other] of Object.entries(before)) {
+      if (isReplyProperty(otherKey) && isPlainObject(other)) add(commentAuthorId(other))
+    }
+    notices.push({
+      kind: 'reply',
+      commentId,
+      replyId: typeof value.id === 'string' ? value.id : key.slice('reply:'.length),
+      authorId: sender.userId,
+      authorName: sender.name,
+      quote: quoteOf(before),
+      text: value.body,
+      mentions: mentionIds(value.mentions),
+      participants,
+      at,
+    })
+  }
+  return notices
+}
+
+/** Who may be reached, and what each chose. */
+export interface NoticeAudience {
+  /** Each member of the project and their role. */
+  members: ReadonlyMap<string, ProjectRole>
+  generalAccess: GeneralAccess
+  settingOf(userId: string): NoticeSetting
+}
+
+/**
+ * Who gets an email about one comment or reply, and why (see the file head): the strongest
+ * reason for each reader, a mention before a reply before a new comment.
+ */
+export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): Map<string, CommentEmailReason> {
+  const out = new Map<string, CommentEmailReason>()
+  const hasAccess = (userId: string) => effectiveRole(audience.members.get(userId) ?? null, audience.generalAccess) !== null
+  const consider = (userId: string, reason: CommentEmailReason) => {
+    if (userId === notice.authorId || out.has(userId) || !hasAccess(userId)) return
+    const { choice } = audience.settingOf(userId)
+    if (choice === 'none') return
+    if (reason === 'comment' && choice !== 'all') return
+    out.set(userId, reason)
+  }
+  for (const userId of notice.mentions) consider(userId, 'mention')
+  if (notice.kind === 'reply') for (const userId of notice.participants) consider(userId, 'reply')
+  if (notice.kind === 'comment') {
+    for (const [userId, role] of audience.members) if (role === 'owner' || role === 'editor') consider(userId, 'comment')
+  }
+  return out
+}
+
+/** One email to send: to whom, in which language, and what it holds. */
+export interface PlannedEmail {
+  to: string
+  authorId: string
+  items: { reason: CommentEmailReason; notice: CommentNotice }[]
+}
+
+/** One reader's comments by one person, in one email, in the order they were written. */
+export function emailsFor(notices: readonly CommentNotice[], audience: NoticeAudience): PlannedEmail[] {
+  const planned = new Map<string, PlannedEmail>()
+  const ordered = [...notices].sort((a, b) => a.at - b.at)
+  for (const notice of ordered) {
+    for (const [to, reason] of recipientsOf(notice, audience)) {
+      const key = JSON.stringify([to, notice.authorId])
+      const email = planned.get(key) ?? { to, authorId: notice.authorId, items: [] }
+      email.items.push({ reason, notice })
+      planned.set(key, email)
+    }
+  }
+  return [...planned.values()]
+}
+
+/** What the project's object hands its notices to (`ProjectRoomDeps.notices`). */
+export interface CommentNoticeSender {
+  /** Sends the emails these notices make. Throws only when it could not read who gets them,
+   *  so the object keeps them and tries again; an email that fails is not tried again, as
+   *  sharing's are not (`sharingRoutes.ts`, `sendAll`). */
+  send(projectId: string, notices: readonly CommentNotice[]): Promise<void>
+}

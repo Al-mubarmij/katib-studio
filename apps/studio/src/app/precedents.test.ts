@@ -214,6 +214,10 @@ const CENSUS: readonly string[] = [
   // Account (S-4) — the same ruling's second screen: Notion's and Figma's own account
   // settings for the name, data export and deletion. The file head cites the same two.
   'pages/account/AccountWindow.tsx',
+  // Notifications (S-9) — Google Docs' comment notification settings ("All comments", "Only
+  // yours", "None") and Figma's three levels of comment email, as the owner passed them
+  // (ADR 0236 §1 point 10, screen 14). The file head cites the grounding's part A §10.
+  'pages/account/NotificationsWindow.tsx',
   // Share (S-5) — Google Docs' share dialog, its roles, "Remove access" and its request flow,
   // as the owner passed it (ADR 0236 §1 points 2 and 9); the file head cites the grounding's
   // part A.
@@ -234,6 +238,15 @@ const CENSUS: readonly string[] = [
   // Escape conventions and the APG combobox-with-listbox contract the same corpus entry
   // names as the only applicable accessibility pattern.
   'pages/editor/canvas/AtMenu.tsx',
+  // A comment's replies (S-9) — outside the suffix net, declared because it is a new
+  // writer-facing surface: Google Docs' comment thread, replies in order with their author and
+  // time and a Reply field at the foot, resolve closing it (ADR 0236 §1 point 10, the
+  // checkpoint's screen 14). The file head cites the ADR and the grounding's part A §10.
+  'pages/editor/CommentReplies.tsx',
+  // The comment's field with "@" for the project's people (S-9) — Google Docs' `@` in a comment,
+  // with its offer to share with someone who has no access, on the studio's one caret-hung
+  // listbox (`AtMenu`, ADR 0145). The file head cites the grounding's part A §10.
+  'pages/editor/MentionField.tsx',
 ]
 
 /**

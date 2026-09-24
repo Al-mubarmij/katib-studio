@@ -1,6 +1,7 @@
 /**
  * The server, faked at `fetch`, for the studio's sharing tests (S-5): the account routes S-4's
- * tests already fake (`/api/switch`, the session), and the sharing routes of
+ * tests already fake (`/api/switch`, the session, and since S-9 the choice of comment emails),
+ * and the sharing routes of
  * `apps/share/src/sharingRoutes.ts`, answering from plain data a test sets and recording every
  * call it receives, so a test can say what the studio sent. Not a `.test` file: no assertions.
  */
@@ -35,6 +36,8 @@ export interface FakeSharingServer {
   requests: Record<string, AccessRequest[]>
   /** `GET /api/projects/:id`: the status it answers with (200 answers the person's role). */
   linkStatus: Record<string, 200 | 403 | 404>
+  /** The person's choice of comment emails (S-9, `/api/account/notifications`). */
+  notifications: 'all' | 'replies' | 'none'
   calls: { method: string; path: string; body: unknown }[]
 }
 
@@ -48,6 +51,7 @@ export function sharingServer(overrides: Partial<FakeSharingServer> = {}): FakeS
     people: {},
     requests: {},
     linkStatus: {},
+    notifications: 'replies',
     calls: [],
     ...overrides,
   }
@@ -73,6 +77,11 @@ export function fakeSharingFetch(server: FakeSharingServer) {
       if (record.otp !== server.validCode) return Promise.resolve(json({ code: 'INVALID_OTP' }, 400))
       server.person = { id: 'me', name: 'Mona', email: String(record.email) }
       return Promise.resolve(json({ user: server.person }))
+    }
+    if (path === '/api/account/notifications') {
+      if (!server.person) return Promise.resolve(json({ error: 'signed-out' }, 401))
+      if (method === 'PUT') server.notifications = record.comments as FakeSharingServer['notifications']
+      return Promise.resolve(json({ comments: server.notifications, lang: 'en' }))
     }
     if (path === '/api/projects' && method === 'POST') return Promise.resolve(json({ id: server.createdId }, 201))
     if (path === '/api/projects' && method === 'GET') return Promise.resolve(json({ projects: server.projects }))

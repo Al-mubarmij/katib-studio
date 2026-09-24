@@ -1,7 +1,8 @@
 /**
  * THE ACCOUNT CORNER (S-4) — "Sign in" at the top right when signed out, the person's
  * initial in a circle when signed in; clicking the initial opens the account menu (the
- * name and email at the head, then "Account…", then "Sign out"). Mounted twice, once as
+ * name and email at the head, then "Account…", "Notifications…" (S-9, which comment emails
+ * come), then "Sign out"). Mounted twice, once as
  * `MenuBar`'s trailing corner and once in the library's `library__controls` — both read
  * the SAME `useAccountContext()`, so a sign-in on one screen shows on the other the
  * moment the writer navigates there.
@@ -112,6 +113,17 @@ export function AccountCorner() {
             }}
           >
             Account…
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="ed-menuitem acct-menu-item"
+            onClick={() => {
+              setOpen(false)
+              account.openNotifications()
+            }}
+          >
+            Notifications…
           </button>
           <button
             type="button"

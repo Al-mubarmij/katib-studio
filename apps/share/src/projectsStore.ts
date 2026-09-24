@@ -23,6 +23,9 @@ import {
   type ProjectAccessRow,
   type ProjectRole,
 } from './projectRoles'
+import type { NoticeDirectory } from './commentNoticeMailer'
+import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
+import { parseEmailLang } from './signInCodeEmail'
 
 /** `access_request.state`'s three values (`migrations/0003_shared_projects.sql`'s own CHECK). */
 export type AccessRequestState = 'pending' | 'granted' | 'declined'
@@ -53,6 +56,8 @@ export const PROJECTS_SQL = {
   /** S-8: every ownership transfer to or from this person, before their account goes. */
   deleteTransfersOf: `DELETE FROM ownership_transfer WHERE from_user_id = ? OR to_user_id = ?`,
   deleteMemberships: `DELETE FROM project_member WHERE user_id = ?`,
+  /** S-9: which comment emails the person chose, before their account goes. */
+  deleteNoticeChoice: `DELETE FROM notification_choice WHERE user_id = ?`,
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
   /** S-3: a new shared project, general access off, and its owner's `owner` row. */
@@ -182,6 +187,10 @@ export const PROJECTS_SQL = {
   removeAllButOwner: `DELETE FROM project_member WHERE project_id = ? AND role != 'owner'`,
   deleteInvitations: `DELETE FROM invitation WHERE project_id = ?`,
   deleteRequests: `DELETE FROM access_request WHERE project_id = ?`,
+  /** S-9: which comment emails a person chose, and in which language (`0005_notification_choice.sql`). */
+  noticeChoiceOf: `SELECT comments, lang FROM notification_choice WHERE user_id = ?`,
+  putNoticeChoice: `INSERT INTO notification_choice (user_id, comments, lang, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET comments = excluded.comments, lang = excluded.lang, updated_at = excluded.updated_at`,
 } as const
 
 export interface AccessRow {
@@ -255,8 +264,8 @@ export interface ProjectStore extends ProjectAccessReader, ProjectCreator, Accou
   claimPending(userId: string, at: number): Promise<void>
   /**
    * In one batch: deletes the projects this person owns alone, every ownership transfer to or
-   * from them, their memberships and their requests for access, and clears them as the sender
-   * of any invitation.
+   * from them, their memberships, their choice of comment emails (S-9) and their requests for
+   * access, and clears them as the sender of any invitation.
    */
   removePersonFromProjects(userId: string): Promise<void>
 }
@@ -305,6 +314,7 @@ export class D1ProjectStore implements ProjectStore {
       this.db.prepare(PROJECTS_SQL.deleteOwnedAlone).bind(userId, userId),
       this.db.prepare(PROJECTS_SQL.deleteTransfersOf).bind(userId, userId),
       this.db.prepare(PROJECTS_SQL.deleteMemberships).bind(userId),
+      this.db.prepare(PROJECTS_SQL.deleteNoticeChoice).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteAccessRequests).bind(userId),
       this.db.prepare(PROJECTS_SQL.clearInvitedBy).bind(userId),
     ])
@@ -689,6 +699,51 @@ export class D1SharingStore implements SharingStore {
 
   async deleteProject(projectId: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Comment emails (S-9)
+// ---------------------------------------------------------------------------
+
+/** The Notifications window's own read and write (`GET|PUT /api/account/notifications`). */
+export interface NoticeChoiceStore {
+  /** The person's choice, or the default ("Replies and mentions", in English) when they made none. */
+  noticeSetting(userId: string): Promise<NoticeSetting>
+  setNoticeSetting(userId: string, setting: NoticeSetting, at: number): Promise<void>
+}
+
+/**
+ * Everything comment emails read from D1 (`commentNotices.ts`): the project and its people, from
+ * the sharing store's own queries, and each person's choice.
+ */
+export class D1NoticeStore implements NoticeDirectory, NoticeChoiceStore {
+  private readonly sharing: D1SharingStore
+
+  constructor(private readonly db: D1Database) {
+    this.sharing = new D1SharingStore(db)
+  }
+
+  project(projectId: string): Promise<ProjectSummary | null> {
+    return this.sharing.project(projectId)
+  }
+
+  people(projectId: string): Promise<ProjectPersonRow[]> {
+    return this.sharing.people(projectId)
+  }
+
+  person(userId: string): Promise<PersonRow | null> {
+    return this.sharing.person(userId)
+  }
+
+  async noticeSetting(userId: string): Promise<NoticeSetting> {
+    const row = await this.db.prepare(PROJECTS_SQL.noticeChoiceOf).bind(userId).first<{ comments: string; lang: string }>()
+    if (!row || !isNoticeChoice(row.comments)) return DEFAULT_NOTICE_SETTING
+    return { choice: row.comments, lang: parseEmailLang(row.lang) }
+  }
+
+  async setNoticeSetting(userId: string, setting: NoticeSetting, at: number): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.putNoticeChoice).bind(userId, setting.choice, setting.lang, at).run()
   }
 }
 

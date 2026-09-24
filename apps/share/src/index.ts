@@ -50,6 +50,11 @@
  * Version history (S-7, ADR 0236) is `/api/projects/:id/documents/:documentId/versions…`
  * (`historyRoutes.ts`, reached the same way): the object answers its `/history` calls from the
  * `history` table of its own storage and the snapshots in the `HISTORY` bucket.
+ *
+ * Comment emails (S-9, ADR 0236) are sent by each project's object, which keeps a notice for
+ * every comment and reply and emails them a few minutes later (`commentNotices.ts`), reading the
+ * project's people and their choices from `env.DB`; `GET|PUT /api/account/notifications`
+ * (`accountRoutes.ts`) is the studio's Notifications window.
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
@@ -62,7 +67,8 @@ import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
-import { D1ProjectStore, D1SharingStore } from './projectsStore'
+import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
+import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
@@ -221,7 +227,12 @@ export default {
     const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
     if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
 
-    if (url.pathname.startsWith('/api/auth') || url.pathname === '/api/switch' || url.pathname === '/api/account/export') {
+    if (
+      url.pathname.startsWith('/api/auth') ||
+      url.pathname === '/api/switch' ||
+      url.pathname === '/api/account/export' ||
+      url.pathname === '/api/account/notifications'
+    ) {
       const signInSwitch = readSignInSwitch(env)
       const response = await handleAccountRequest(request, url, {
         allowedOrigins: allowedOrigins(env),
@@ -229,6 +240,8 @@ export default {
         buildAuth: () => buildAuthFor(env, signInSwitch, ctx),
         googleOffered: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
         projects: new D1ProjectStore(env.DB),
+        notifications: new D1NoticeStore(env.DB),
+        nowMs: () => Date.now(),
       })
       if (response) return response
     }
@@ -445,6 +458,12 @@ export class ProjectRoom implements DurableObject {
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
       touch: (projectId, at) => new D1SharingStore(env.DB).touch(projectId, at),
+      notices: new CommentNoticeMailer({
+        directory: new D1NoticeStore(env.DB),
+        emailSender: emailSenderFor(env),
+        emailFrom: env.EMAIL_FROM ?? DEFAULT_EMAIL_FROM,
+        studioUrl: env.STUDIO_URL ?? DEFAULT_STUDIO_URL,
+      }),
     })
   }
 

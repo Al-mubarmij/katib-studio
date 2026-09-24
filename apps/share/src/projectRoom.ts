@@ -41,6 +41,13 @@
  * after it (the platform also holds outgoing messages until the writes before them are
  * durable). History snapshots go to R2 every so often, from an alarm, and when the last
  * person leaves (`writeHistory`).
+ *
+ * Comment emails (S-9): a change that adds a comment or a reply keeps a notice for it in the same
+ * transaction (`commentNotices.ts`), due `NOTICE_WAIT_MS` later, or with the notices its author
+ * already has waiting, so a few minutes of one person's comments go in one email. The object
+ * has one alarm, so it is set for whichever is due first, the notices or the history
+ * (`history_due` in `meta`); an alarm with no notice due is the history's, as every alarm was
+ * before S-9.
  */
 
 import type { Node as PMNode } from 'prosemirror-model'
@@ -87,12 +94,16 @@ import {
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
+import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 
 /** How long after a change the history snapshot is written, if nobody leaves first. */
 export const HISTORY_EVERY_MS = 10 * 60 * 1000
 
 /** How soon a failed history write is tried again. */
 export const HISTORY_RETRY_MS = 60 * 1000
+
+/** When the history is next to be written (`meta`), so an alarm set for comment emails leaves it be. */
+const HISTORY_DUE = 'history_due'
 
 // ---------------------------------------------------------------------------
 // The seams
@@ -141,6 +152,8 @@ export interface ProjectRoomDeps {
   /** Tells the list of projects when this one last changed (S-5: "when each changed" in a
    *  person's library); called after history is written. Absent in tests that do not ask. */
   touch?: (projectId: string, at: number) => Promise<void>
+  /** Sends the emails of comments and replies (S-9). Absent, none is kept or sent. */
+  notices?: CommentNoticeSender
 }
 
 /** Who may be in the project now: every member's role, and what the link gives (S-5). */
@@ -315,7 +328,7 @@ export class ProjectRoomCore {
       })
     })
     // The project as it was shared is the first point in its history.
-    await this.deps.alarms.set(at)
+    await this.armHistoryAt(at)
     return 'created'
   }
 
@@ -710,12 +723,16 @@ export class ProjectRoomCore {
     // Work out every row first, so a frame too large for storage is refused whole. Each change
     // is checked against the record as it stands by then: a commenter changes only their own
     // comments (`mayWriteRecord`, S-6b), and a frame with one change they may not make is
-    // refused whole, as every refusal here is.
+    // refused whole, as every refusal here is. The comments and replies it adds are noted as
+    // it goes (S-9), against the record as it stood before each change.
+    const at = this.deps.nowMs()
+    const notices: CommentNotice[] = []
     const next = new Map<string, { collection: string; id: string; state: RecordState | undefined; changed: boolean }>()
     for (const op of frame.ops) {
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
       if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined)) return refuse('not-allowed')
+      if (this.deps.notices) notices.push(...commentNoticesFor(op, current, connection, at))
       const state = nextRecordState(current, op)
       next.set(key, { collection: op.collection, id: op.id, state, changed: (next.get(key)?.changed ?? false) || state !== current })
     }
@@ -731,14 +748,74 @@ export class ProjectRoomCore {
     // holds no tombstone for it, so a create for that id, which changes nothing here, would
     // bring the record into being there; left out, every client stays exactly the server.
     const effective = effectiveOps(frame.ops, (collection, id) => this.store.record(collection, id))
-    const at = this.deps.nowMs()
     const seq = this.store.transaction(() => {
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
+      for (const notice of notices) this.keepNotice(notice)
       return this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: null, body: frame.ops })
     })
     this.broadcast({ t: 'records', seq, by: connection.userId, at, origin: connection.clientId, ref: frame.ref, ops: effective })
+    if (notices.length > 0) {
+      const due = this.store.nextNoticeDue()
+      if (due !== null) await this.alarmNoLaterThan(due)
+    }
     await this.armHistory()
+  }
+
+  // ---- comment emails (S-9) -----------------------------------------------------------------
+
+  /** Keeps a notice until its email goes: with its author's notices already waiting, or due
+   *  `NOTICE_WAIT_MS` from now. The same comment or reply is never waiting twice. */
+  private keepNotice(notice: CommentNotice): void {
+    const due = this.store.noticeDueFor(notice.authorId) ?? notice.at + NOTICE_WAIT_MS
+    const key = JSON.stringify([notice.kind, notice.commentId, notice.replyId])
+    this.store.putNotice(key, due, notice.authorId, JSON.stringify(notice))
+  }
+
+  /**
+   * Sends the notices due by `now` and lets them go; answers whether any was due. When who gets
+   * them cannot be read (the database), they wait `HISTORY_RETRY_MS` and are tried again.
+   */
+  private async sendDueNotices(now: number): Promise<boolean> {
+    const rows = this.store.dueNotices(now)
+    if (rows.length === 0) return false
+    const last = rows[rows.length - 1]!.seq
+    const projectId = this.store.meta('project_id')
+    const sender = this.deps.notices
+    if (projectId !== null && sender) {
+      const notices: CommentNotice[] = []
+      for (const row of rows) {
+        let parsed: unknown = null
+        try {
+          parsed = JSON.parse(row.body)
+        } catch {
+          parsed = null
+        }
+        const notice = readCommentNotice(parsed)
+        if (notice) notices.push(notice)
+      }
+      try {
+        await sender.send(projectId, notices)
+      } catch {
+        this.store.postponeNotices(now, now + HISTORY_RETRY_MS)
+        return true
+      }
+    }
+    this.store.deleteNotices(now, last)
+    return true
+  }
+
+  /** Sets the object's one alarm for `time`, unless it is already set sooner. */
+  private async alarmNoLaterThan(time: number): Promise<void> {
+    const current = await this.deps.alarms.get()
+    if (current === null || current > time) await this.deps.alarms.set(time)
+  }
+
+  /** Sets the alarm for whichever comes first, the next notice or the history; none if neither waits. */
+  private async rearm(): Promise<void> {
+    const history = this.store.meta(HISTORY_DUE)
+    const times = [this.store.nextNoticeDue(), history === null ? null : Number(history)].filter((time): time is number => time !== null)
+    if (times.length > 0) await this.deps.alarms.set(Math.min(...times))
   }
 
   // ---- presence ----------------------------------------------------------------------------
@@ -833,18 +910,38 @@ export class ProjectRoomCore {
     try {
       await this.writeHistory()
     } catch {
-      await this.deps.alarms.set(this.deps.nowMs() + HISTORY_RETRY_MS)
+      await this.armHistoryAt(this.deps.nowMs() + HISTORY_RETRY_MS)
     }
   }
 
   async onAlarm(): Promise<void> {
-    // A failure throws, and the platform tries the alarm again (Cloudflare: at-least-once,
-    // retried with backoff); the next accepted change arms it again if it gives up.
-    await this.writeHistory()
+    const now = this.deps.nowMs()
+    // The comment emails due (S-9). An alarm with no notice due is the history's.
+    const noticesWereDue = await this.sendDueNotices(now)
+    const historyDue = this.store.meta(HISTORY_DUE)
+    if (!noticesWereDue || (historyDue !== null && Number(historyDue) <= now)) {
+      this.store.deleteMeta(HISTORY_DUE)
+      try {
+        await this.writeHistory()
+      } catch (error) {
+        // A failure throws, and the platform tries the alarm again (Cloudflare: at-least-once,
+        // retried with backoff); the next accepted change arms it again if it gives up.
+        this.store.setMeta(HISTORY_DUE, String(now))
+        throw error
+      }
+    }
+    await this.rearm()
   }
 
+  /** The history is written `HISTORY_EVERY_MS` after a change, unless it is already due. */
   private async armHistory(): Promise<void> {
-    if ((await this.deps.alarms.get()) === null) await this.deps.alarms.set(this.deps.nowMs() + HISTORY_EVERY_MS)
+    if (this.store.meta(HISTORY_DUE) !== null) return
+    await this.armHistoryAt(this.deps.nowMs() + HISTORY_EVERY_MS)
+  }
+
+  private async armHistoryAt(time: number): Promise<void> {
+    this.store.setMeta(HISTORY_DUE, String(time))
+    await this.alarmNoLaterThan(time)
   }
 
   /**

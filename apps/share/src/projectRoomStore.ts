@@ -29,6 +29,10 @@
  *    whose changes it holds since the version before (`editors`, user ids in the order of
  *    their first change, JSON), and its name, if someone gave it one. Kept as long as the
  *    project is (ADR 0236 §1 point 7).
+ *  - `notice` (S-9): each comment and reply waiting to be emailed (`commentNotices.ts`), with
+ *    when it is due and who wrote it; each person's notices share the first one's time, so a
+ *    few minutes of their comments go in one email. `key` names the comment or reply, so the
+ *    same one is never waiting twice. A row goes once its email is sent.
  *
  * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
  * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
@@ -94,10 +98,17 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
     name TEXT,
     PRIMARY KEY (document_id, seq)
   )`,
+  `CREATE TABLE IF NOT EXISTS notice (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL UNIQUE,
+    due_at INTEGER NOT NULL,
+    author_id TEXT NOT NULL,
+    body TEXT NOT NULL
+  )`,
 ]
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'history'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'history', 'notice'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -139,6 +150,13 @@ export const PROJECT_ROOM_SQL = {
   getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
   putClientRef: `INSERT INTO client (id, user_id, last_ref) VALUES (?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref)`,
+  // S-9: comment emails waiting.
+  insertNotice: `INSERT INTO notice (key, due_at, author_id, body) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`,
+  noticeDueFor: `SELECT MIN(due_at) AS due_at FROM notice WHERE author_id = ?`,
+  nextNoticeDue: `SELECT MIN(due_at) AS due_at FROM notice`,
+  dueNotices: `SELECT seq, body FROM notice WHERE due_at <= ? ORDER BY seq`,
+  deleteNoticesThrough: `DELETE FROM notice WHERE due_at <= ? AND seq <= ?`,
+  postponeNotices: `UPDATE notice SET due_at = ? WHERE due_at <= ?`,
 } as const
 
 export interface DocumentRow {
@@ -363,6 +381,40 @@ export class ProjectRoomStore {
 
   setHistoryName(documentId: string, seq: number, name: string | null): void {
     this.sql.exec(PROJECT_ROOM_SQL.setHistoryName, name, documentId, seq)
+  }
+
+  // ---- comment emails (S-9) ---------------------------------------------------------------
+
+  /** When this person's waiting notices are due, or `null` when none waits. */
+  noticeDueFor(authorId: string): number | null {
+    const due = this.sql.exec<{ due_at: number | null }>(PROJECT_ROOM_SQL.noticeDueFor, authorId)[0]?.due_at
+    return typeof due === 'number' ? due : null
+  }
+
+  /** Keeps a notice; one already waiting under the same key is left as it is. */
+  putNotice(key: string, dueAt: number, authorId: string, body: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.insertNotice, key, dueAt, authorId, body)
+  }
+
+  /** When the next notice is due, or `null` when none waits. */
+  nextNoticeDue(): number | null {
+    const due = this.sql.exec<{ due_at: number | null }>(PROJECT_ROOM_SQL.nextNoticeDue)[0]?.due_at
+    return typeof due === 'number' ? due : null
+  }
+
+  /** Every notice due by `now`, oldest first. */
+  dueNotices(now: number): { seq: number; body: string }[] {
+    return this.sql.exec<{ seq: number; body: string }>(PROJECT_ROOM_SQL.dueNotices, now)
+  }
+
+  /** The notices due by `now` and kept no later than `seq`: those just sent. */
+  deleteNotices(now: number, seq: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.deleteNoticesThrough, now, seq)
+  }
+
+  /** The notices due by `now` wait until `until` (their emails could not be worked out yet). */
+  postponeNotices(now: number, until: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.postponeNotices, until, now)
   }
 }
 

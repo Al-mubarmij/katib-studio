@@ -8,6 +8,9 @@
  * access, is told "You need access" and can ask for it, Google Docs' own answer. Someone signed
  * out who opens the link is asked to sign in first, as Docs asks; only when accounts are shown
  * at all.
+ *
+ * A comment email's link names a comment too (S-9): `&comment=<id>`, and `&reply=1` for its
+ * Reply. The project then opens on that comment (`onAccess`'s second argument).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -25,12 +28,26 @@ export function readProjectLink(search: string): string | null {
   return value && value.trim() !== '' && value.length <= 200 ? value : null
 }
 
+/** The comment a comment email's link names, and whether it was its Reply (S-9). */
+export interface CommentLink {
+  commentId: string
+  reply: boolean
+}
+
+export function readCommentLink(search: string): CommentLink | null {
+  const params = new URLSearchParams(search)
+  const value = params.get('comment')
+  if (!value || value.trim() === '' || value.length > 200) return null
+  return { commentId: value, reply: params.get('reply') === '1' }
+}
+
 export function useProjectLink(
   account: Pick<AccountState, 'status' | 'openSignIn'>,
   search: string = typeof window !== 'undefined' ? window.location.search : '',
-  onAccess?: (projectId: string) => void,
+  onAccess?: (projectId: string, comment: CommentLink | null) => void,
 ): ProjectLinkState {
   const heldProjectId = useRef(readProjectLink(search)).current
+  const heldComment = useRef(readCommentLink(search)).current
   const [noAccessProjectId, setNoAccessProjectId] = useState<string | null>(null)
   const askedToSignIn = useRef(false)
   const checkedFor = useRef<string | null>(null)
@@ -64,9 +81,9 @@ export function useProjectLink(
       const answer = await fetchLinkAccess(heldProjectId)
       if (!mounted.current) return
       if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
-      else if (answer.kind === 'access') enter.current?.(heldProjectId)
+      else if (answer.kind === 'access') enter.current?.(heldProjectId, heldComment)
     })()
-  }, [heldProjectId, kind, personId])
+  }, [heldProjectId, heldComment, kind, personId])
 
   const closeNoAccess = useCallback(() => setNoAccessProjectId(null), [])
   return { heldProjectId, noAccessProjectId, closeNoAccess }

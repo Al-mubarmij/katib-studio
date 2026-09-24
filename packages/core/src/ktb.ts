@@ -24,6 +24,8 @@ import {
   type MarkedPassage,
   type MaterialPassageLink,
   type MaterialSource,
+  type CommentAuthor,
+  type CommentReply,
   type RangeComment,
   type Section,
   type SectionLink,
@@ -507,6 +509,38 @@ function parseHeldBeats(
   })
 }
 
+/** The people a comment or a reply mentions (S-9): each one kept when it is whole. */
+function parseCommentPeople(value: unknown): CommentAuthor[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const people = value
+    .filter((person): person is { id: string; name: string } => isPlainObject(person) && typeof person.id === 'string' && typeof person.name === 'string')
+    .map((person) => ({ id: person.id, name: person.name }))
+  return people.length > 0 ? people : undefined
+}
+
+/** A comment's replies (S-9), each with its own id, a text and its two times. */
+function parseCommentReplies(value: unknown, path: string): CommentReply[] {
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  return value.map((record, index) => {
+    const replyPath = `${path}[${index}]`
+    if (!isPlainObject(record)) invalidArchiveField(replyPath)
+    const id = requiredString(record.id, `${replyPath}.id`)
+    if (!id.trim() || ids.has(id)) invalidArchiveField(`${replyPath}.id`)
+    ids.add(id)
+    const body = requiredString(record.body, `${replyPath}.body`)
+    if (!body.trim()) invalidArchiveField(`${replyPath}.body`)
+    const createdAt = requiredString(record.createdAt, `${replyPath}.createdAt`)
+    const updatedAt = requiredString(record.updatedAt, `${replyPath}.updatedAt`)
+    if (!isValidIsoTimestamp(createdAt) || !isValidIsoTimestamp(updatedAt)) invalidArchiveField(`${replyPath}.updatedAt`)
+    const author = isPlainObject(record.author) && typeof record.author.id === 'string' && typeof record.author.name === 'string'
+      ? { author: { id: record.author.id, name: record.author.name } }
+      : {}
+    const mentions = parseCommentPeople(record.mentions)
+    return { id, body, createdAt, updatedAt, ...author, ...(mentions ? { mentions } : {}) }
+  })
+}
+
 function parseRangeComments(value: unknown, path: string, sections: readonly Section[]): RangeComment[] | undefined {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) invalidArchiveField(path)
@@ -545,7 +579,15 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
     const author = isPlainObject(record.author) && typeof record.author.id === 'string' && typeof record.author.name === 'string'
       ? { author: { id: record.author.id, name: record.author.name } }
       : {}
-    return { id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author }
+    // Whom it mentions and its replies (S-9): the people kept when each is whole; every reply
+    // checked as the comment is, since a reply is the writing of the person who made it.
+    const mentions = parseCommentPeople(record.mentions)
+    const replies = record.replies === undefined ? undefined : parseCommentReplies(record.replies, `${commentPath}.replies`)
+    return {
+      id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author,
+      ...(mentions ? { mentions } : {}),
+      ...(replies && replies.length > 0 ? { replies } : {}),
+    }
   })
   const validationDoc: StudioDocument = {
     id: 'range-validation', title: '', formatId: '', status: 'draft', sections: [...sections],
