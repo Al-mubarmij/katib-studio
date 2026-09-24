@@ -211,12 +211,20 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-copy-audit-2026-08-30.md](website-copy-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 
-## Research pass (25)
+## Research pass (33)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
 | File | Feeds | Date |
 |---|---|---|
+| [improvement-plan-2026-09-25.md](improvement-plan-2026-09-25.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-surface-audit.md](research-2026-09-25-surface-audit.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-inefficiency-audit.md](research-2026-09-25-inefficiency-audit.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-features.md](research-2026-09-25-features.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-platforms-V.md](research-2026-09-25-platforms-V.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-platforms-D.md](research-2026-09-25-platforms-D.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-platforms-K.md](research-2026-09-25-platforms-K.md) | 0237 T1 | 2026-09-25 |
+| [research-2026-09-25-platforms-C.md](research-2026-09-25-platforms-C.md) | 0237 T1 | 2026-09-25 |
 | [c0-operations-harvest-2026-09-11.md](c0-operations-harvest-2026-09-11.md) | C0 0223 | 2026-09-11 |
 | [ai-written-code-reception.md](assessment-research-2026-08-23/ai-written-code-reception.md) | — | 2026-08-23 |
 | [deployment-and-subscription-costs.md](assessment-research-2026-08-23/deployment-and-subscription-costs.md) | — | 2026-08-23 |

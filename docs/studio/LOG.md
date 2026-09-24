@@ -7,12 +7,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-05 | — | fixed | Renaming a project where one press already opens it | 0204 | 14747e30 |
-| 2026-09-05 | — | landed | The writer writes the change note, and the folder prints it | 0198 | a5eb421a |
-| 2026-09-05 | C5 | landed | Naming and taglines, as a Campaign deliverable | 0207 | aad57e53 |
-| 2026-09-05 | C1 | landed | The ad set is a campaign asset, cut from the Message | 0206 | d6ad62ac |
-| 2026-09-05 | C3 | landed | The email sequence: the order, the gap, and the reason | 0205 | 0bfed8a5 |
-| 2026-09-05 | M5 | landed | The slot and its published cap: one fact in three spellings | 0208 | 9cd86b4c |
 | 2026-09-05 | — | records | Keep research/INDEX.md inside its budget by archiving, not thinning | — | e34aa04d |
 | 2026-09-05 | M11 | landed | Both languages leave the studio, and a check that reads the pair | 0203 | 7b7a7751 |
 | 2026-09-05 | M12 | landed | The note goes out in the Word file and the PDF too | 0209 | eaf90114 |
@@ -130,3 +124,5 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-24 | T1 | landed | ADR 0237 C-2: the account setup rebuilt from its pattern records, every word traced by the guard: Sign in a dialog headed "Sign in to Katib Studio" with Google (and its own mark) above the email path, the code step with Resend after 30 seconds, a full name at first sign-in; the account menu with Manage account and Sign out; one Account window with Profile, Email address (changed by a code to the new address, a server route added), Notifications, Export account data and Delete account; GOV.UK's words for a failure on the service's side; "Sign in to share" signed out; the Notifications window folded in; the privacy, terms, about and help pages made true again, and the studio's gate now runs the site's evidence check (siteEvidence.test.ts) | 0237 | — |
 | 2026-09-25 | — | fixed | the email export stated no direction: an Arabic newsletter opened left-to-right; `toEmailHtml` now gives `<html>` its lang and dir and every block its own dir, by the print route's rule, found by the feature research | — | — |
 | 2026-09-25 | T1 | records | sixteen pattern records for ADR 0236's S-12 to S-17, from the products' own help pages, screenshots and published code: one project on the server (seven), link visitors, presence, requests and ownership (five), version history and comment emails (three), suggesting edits (one); the studio's Differences added where its words must differ ("project" for "file", no store name) | 0236 0237 | — |
+| 2026-09-25 | — | research | eight passes on how to improve the studio, kept in reference/ with a ranked plan (improvement-plan-2026-09-25.md): 128 screens checked against published patterns, the inefficiencies measured (the whole studio re-renders on every key; version history can fill browser storage silently), and features from writing, video, design, knowledge, creator and translation tools, each with its source and its Charter fit | 0237 | — |
+| 2026-09-25 | — | fixed | the twelve guards that walk the whole source tree get a 30-second limit each (vi.setConfig in the file), since under load they overran the suite's 5 seconds and failed the gate at random; no other test's limit changed (the inefficiency audit, findings 4 and 5) | — | — |
