@@ -12,6 +12,20 @@
  * existing rule for a command whose precondition is not yet known (never a flash of the
  * wrong state).
  *
+ * TWO SIZES, one component (`size`, undefined vs `'library'`) — the codebase's own idiom
+ * for a shared surface that varies by host (`ProjectRow.tsx`'s `cn('project-card',
+ * rename.isEditing && …)`). The account is the last item at the far edge of an app's top
+ * bar, apart from the page's own actions, drawn at THE BAR'S OWN SIZE: GitHub's and
+ * Vercel's top bars (the create button, then the avatar at the far right, the same
+ * height), Google Docs' home (the avatar at the far right of its bar). The menu bar's own
+ * corner (no `size`) keeps its small `.ed-control` shape — right there, Google Docs' own
+ * document bar holds Share and the avatar at the bar's smaller size, which the editor's
+ * menu bar already matches. The library's corner (`size="library"`) instead takes the
+ * header row's own `.library__import` look for "Sign in", and a `--w-space-12` (48px)
+ * avatar — closer to the row's own 44px control height than the menu bar's 32px
+ * (`--w-space-8`) ever was (|48-44| = 4px vs |32-44| = 12px) — so it reads as the account
+ * at the header's OWN size, not a small control borrowed from the editor's menu bar.
+ *
  * Precedent: Google Docs' own account control at the top right and its sign-in; Notion's
  * and Figma's own account settings for the name, data export and deletion — the owner's
  * ruling of 2026-09-23 (ADR 0236 §1 point 1, §5; checkpoint screens 1–2,
@@ -21,6 +35,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { cn } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
@@ -46,7 +61,14 @@ function AccountMenuDrop({
 }
 
 
-export function AccountCorner() {
+export interface AccountCornerProps {
+  /** `'library'` for the library's own header-row size (`.library__import`'s look, a
+   *  `--w-space-12` avatar); undefined for the editor menu bar's small `.ed-control`
+   *  shape, unchanged. See this file's own header for why. */
+  size?: 'library'
+}
+
+export function AccountCorner({ size }: AccountCornerProps = {}) {
   const account = useAccountContext()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -72,7 +94,11 @@ export function AccountCorner() {
 
   if (account.status.kind === 'signed-out') {
     return (
-      <button type="button" className="ed-control acct-signin" onClick={account.openSignIn}>
+      <button
+        type="button"
+        className={cn('acct-signin', size === 'library' ? 'library__import' : 'ed-control')}
+        onClick={account.openSignIn}
+      >
         Sign in
       </button>
     )
@@ -86,7 +112,7 @@ export function AccountCorner() {
         <button
           ref={avatarRef}
           type="button"
-          className="acct-avatar"
+          className={cn('acct-avatar', size === 'library' && 'acct-avatar--library')}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label="Account"

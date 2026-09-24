@@ -52,6 +52,17 @@
   outline-offset: 2px;
 }
 
+/* The library's own size (`AccountCorner.tsx`'s `size="library"`): the circle is the
+   studio's control height (`--w-control-height`, 44px; the studio has no density
+   switch, `features/preferences/preferences.ts`), the height of the header row's own
+   controls (`.library__import`, `.library__new`), with their text size, the way GitHub's,
+   Vercel's and Google Docs' top-bar avatars sit at their bar's own height. */
+.acct-avatar--library {
+  inline-size: var(--w-control-height);
+  block-size: var(--w-control-height);
+  font-size: var(--w-text-body);
+}
+
 /* The dropdown itself — the same floating-menu shape `.ed-lanes-menu` carries
    (`pages/editor/ManuscriptMasthead.tsx`), self-contained here for the reason above. */
 .acct-menu {

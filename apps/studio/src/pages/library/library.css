@@ -245,6 +245,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* The account corner (S-4, `AccountCorner.tsx`) is the far item of this row, not a
+     fourth project action — it sits apart by the NEXT space token up from the row's
+     own gap (`.library__actions`'s space-3, 12px), so space-4 (16px), the way a
+     grouped cluster reads apart from an unrelated item beside it. */
+  gap: var(--w-space-4);
+}
+
+/* The three project actions' own group — New project, and the two imports beside it —
+   keeping the row's original space-3 (12px) rhythm between themselves. */
+.library__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--w-space-3);
 }
 

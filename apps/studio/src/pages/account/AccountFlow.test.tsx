@@ -583,3 +583,57 @@ describe('the Account window, in the sign-in window\'s form', () => {
     expect(document.activeElement).toBe(container.querySelector('input[type="text"]'))
   })
 })
+
+/**
+ * THE TWO SIZES (T1): the menu bar's own small `.ed-control` shape, unchanged, against
+ * the library's own header-row size (`size="library"`, `AccountCorner.tsx`'s own header
+ * comment) — `LibraryPage.tsx` passes it, `MenuBar`'s corner does not. Both instances read
+ * the SAME `useAccountContext()`, mounted side by side here rather than through the whole
+ * `AppShell`/`LibraryPage`, so the one thing under test — which size class lands where —
+ * is not entangled with either screen's own layout.
+ */
+describe('the two sizes — the menu bar corner vs. the library corner', () => {
+  function TwoSizes() {
+    return (
+      <>
+        <AccountCorner />
+        <AccountCorner size="library" />
+      </>
+    )
+  }
+
+  async function mountTwoSizes(server: FakeServer) {
+    vi.stubGlobal('fetch', fakeFetch(server))
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <StudioProvider storage={createMemoryStorage()}>
+          <AccountProvider>
+            <TwoSizes />
+          </AccountProvider>
+        </StudioProvider>,
+      )
+    })
+    await settle()
+  }
+
+  it('signed out: "Sign in" carries .library__import in the library, .ed-control in the menu bar — never both', async () => {
+    await mountTwoSizes({ ...OPEN })
+    const signIns = [...container.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Sign in')
+    expect(signIns).toHaveLength(2)
+    const [menuBar, library] = signIns as [HTMLButtonElement, HTMLButtonElement]
+    expect(menuBar.classList.contains('ed-control')).toBe(true)
+    expect(menuBar.classList.contains('library__import')).toBe(false)
+    expect(library.classList.contains('library__import')).toBe(true)
+    expect(library.classList.contains('ed-control')).toBe(false)
+  })
+
+  it('signed in: the avatar carries .acct-avatar--library only in the library', async () => {
+    await mountTwoSizes({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
+    const avatars = [...container.querySelectorAll('.acct-avatar')]
+    expect(avatars).toHaveLength(2)
+    const [menuBar, library] = avatars as [HTMLElement, HTMLElement]
+    expect(menuBar.classList.contains('acct-avatar--library')).toBe(false)
+    expect(library.classList.contains('acct-avatar--library')).toBe(true)
+  })
+})

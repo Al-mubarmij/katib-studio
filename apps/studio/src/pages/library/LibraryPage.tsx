@@ -451,38 +451,46 @@ export function LibraryPage() {
             door's own structural precedent) keeps New Project and Import Project in
             one fixed control row. Both import buttons run the same commands the File
             menu registry ships (ADR 0138 gave them their on-page home when the menu
-            bar left this screen). */}
+            bar left this screen). The account corner (below) is the far item of THIS
+            row, not a fourth project action, so the three project buttons keep their
+            own `library__actions` group and the row's own gap widens by one token
+            before it — see `.library__controls`'s own comment in library.css. */}
         <div className="library__controls">
-          <button type="button" className="library__import" onClick={() => void importProject()}>
-            Add a Project Copy (.ktb)…
-          </button>
-          <button
-            type="button"
-            className="library__import"
-            onClick={openBackCatalogueImport}
-          >
-            Import older writing (.txt, .md, .docx)…
-          </button>
-          <button
-            type="button"
-            className="library__new"
-            ref={newProjectButtonRef}
-            aria-haspopup={hasTypeChoice ? 'menu' : undefined}
-            aria-expanded={hasTypeChoice ? newProjectMenuAt !== null : undefined}
-            onMouseDown={() => {
-              if (hasTypeChoice && newProjectMenuAt !== null) suppressReopenRef.current = true
-            }}
-            onClick={onNewProject}
-          >
-            <PlusIcon size={14} />
-            New project
-          </button>
+          <div className="library__actions">
+            <button type="button" className="library__import" onClick={() => void importProject()}>
+              Add a Project Copy (.ktb)…
+            </button>
+            <button
+              type="button"
+              className="library__import"
+              onClick={openBackCatalogueImport}
+            >
+              Import older writing (.txt, .md, .docx)…
+            </button>
+            <button
+              type="button"
+              className="library__new"
+              ref={newProjectButtonRef}
+              aria-haspopup={hasTypeChoice ? 'menu' : undefined}
+              aria-expanded={hasTypeChoice ? newProjectMenuAt !== null : undefined}
+              onMouseDown={() => {
+                if (hasTypeChoice && newProjectMenuAt !== null) suppressReopenRef.current = true
+              }}
+              onClick={onNewProject}
+            >
+              <PlusIcon size={14} />
+              New project
+            </button>
+          </div>
           {/* The account corner (S-4) — shows nothing at all unless the server's switch
               is open or the address carries `?preview=shared`; the same component as
               the editor's own menu-bar corner, reading the one shared account state
-              (`AccountProvider`, `app/App.tsx`). Precedent: Google Docs' account
-              control at the top right, the far corner past every other control. */}
-          <AccountCorner />
+              (`AccountProvider`, `app/App.tsx`), but at the library's own header size
+              (`size="library"`, `AccountCorner.tsx`'s own header comment) rather than
+              the menu bar's small `.ed-control` shape. Precedent: GitHub's, Vercel's
+              and Google Docs' top bars, the avatar at the far corner drawn at the
+              bar's own size, past every other control. */}
+          <AccountCorner size="library" />
         </div>
       </header>
 

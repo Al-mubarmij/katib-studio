@@ -126,6 +126,13 @@ describe('the library\'s shared projects', () => {
     expect([...container.querySelectorAll('.project-open')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open Their show'])
   })
 
+  it('mounts the account corner at the library\'s own header size (T1)', async () => {
+    const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => container.querySelector('.acct-avatar') !== null, 'the account corner')
+    expect(container.querySelector('.acct-avatar')?.classList.contains('acct-avatar--library')).toBe(true)
+  })
+
   it('shows none of it while accounts are not shown', async () => {
     const server = sharingServer({ signIn: 'allow-list', person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: LISTINGS })
     await mountLibrary(server, '')
