@@ -27,7 +27,7 @@ import type { SessionReader } from './auth'
 import { handleHistoryRequest } from './historyRoutes'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
-import type { ProjectCreator } from './projectsStore'
+import { shownName, type ProjectCreator } from './projectsStore'
 import { handleSharingRequest, type SharingRouteDeps } from './sharingRoutes'
 
 /** The one shape this file needs from the `PROJECT` Durable Object namespace. */
@@ -102,7 +102,9 @@ async function openLive(request: Request, projectId: string, deps: ProjectRouteD
   for (const name of Object.values(PROJECT_HEADERS)) headers.delete(name)
   headers.set(PROJECT_HEADERS.projectId, projectId)
   headers.set(PROJECT_HEADERS.userId, person.id)
-  headers.set(PROJECT_HEADERS.userName, encodeURIComponent(person.name))
+  // The name the others see: the address, for an account not yet named (S-18: an invitation's
+  // Open asks no name, as Google's visitor is never asked one), as every other list shows it.
+  headers.set(PROJECT_HEADERS.userName, encodeURIComponent(shownName(person.name, person.email)))
   headers.set(PROJECT_HEADERS.role, role)
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
   return room.fetch(new Request(request.url, { method: 'GET', headers }))

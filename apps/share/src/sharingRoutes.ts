@@ -26,6 +26,15 @@
  *    requests waiting, and their answers; an approval is a share at the chosen role, with the
  *    share's own email.
  *
+ * The invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`):
+ * the email that `invite` and `approve` send carries, as its Open, a link that signs its one
+ * invitee in and opens the project (`invitationLinks`, `auth.ts`: Better Auth's magic link,
+ * single use, 30 days), landing on the project's link. A link that can no longer sign anyone in
+ * (used already, out of date) lands on the project's link naming the invited address instead
+ * (`invitedProjectLink`), where the studio sends that address a code and opens the code step for
+ * it, never the address field. Without a minter, or when none can be made, the email carries the
+ * project's link as before.
+ *
  * Members (S-8; ADR 0236 §1 point 9, Google Docs' own acts, part A §2 and §8):
  *
  *  - `POST|DELETE /api/projects/:id/transfer`: the owner asks a member to become the owner
@@ -49,9 +58,10 @@
  *    every socket and deletes its storage and its history in R2 (`/purge`), and then the
  *    project's rows go. If the object cannot be reached the rows stay, with only the owner in
  *    them, and the owner can ask again.
- *  - Everyone who loses access is emailed (part A §8): a member removed, "[Name] removed you
- *    from [Project]"; each member when the owner deletes the project, "[Name] deleted
- *    [Project]".
+ *  - No email tells anyone they lost access (ADR 0236 §1 point 10, S-18): a member removed and
+ *    the members of a project deleted forever get none, as Google Docs, Figma, Notion and
+ *    Dropbox send none (`access-ended.md`, the journeys pass's journey 7). They meet "You need
+ *    access" the next time they open it, and an open project closes with it.
  *  - S-12b: a project left in the Trash is deleted forever 30 days after its owner moved it
  *    there (`purgeTrashedProjects`, run by the daily purge in `index.ts`), as Drive and Notion
  *    keep a trashed item 30 days (`deleting-a-shared-item.md` step 5). The same deletion as
@@ -76,11 +86,11 @@ import {
   type ProjectRole,
 } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
-import type { SessionReader, SignedInPerson } from './auth'
+import type { InvitationLinks, SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
-import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
+import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -112,11 +122,28 @@ export interface SharingRouteDeps {
   studioUrl: string
   newId: () => string
   nowMs: () => number
+  /** S-18: mints each invitation's Open (`auth.ts`); absent, the email carries the project's link. */
+  invitationLinks?: InvitationLinks | null
 }
 
 /** A project's link: the studio, holding the project's id (`?project=`, read at start). */
 export function projectLink(studioUrl: string, projectId: string): string {
   return `${studioUrl.replace(/\/+$/, '')}/?project=${encodeURIComponent(projectId)}`
+}
+
+/** A project's link naming the address an invitation went to (S-18): `&invited=`, read once at
+ *  start by the studio (`useProjectLink.ts`), which sends that address a code and opens the code
+ *  step for it. Only an invitation's Open lands here, and only when it could not sign in. */
+export function invitedProjectLink(studioUrl: string, projectId: string, email: string): string {
+  return `${projectLink(studioUrl, projectId)}&invited=${encodeURIComponent(email)}`
+}
+
+/** The invitation email's Open for one address (S-18; see the file head). */
+async function invitationOpen(deps: SharingRouteDeps, projectId: string, email: string): Promise<string> {
+  const link = projectLink(deps.studioUrl, projectId)
+  if (!deps.invitationLinks) return link
+  const minted = await deps.invitationLinks.mint({ email, callbackURL: link, errorCallbackURL: invitedProjectLink(deps.studioUrl, projectId, email) })
+  return minted ?? link
 }
 
 const PROJECTS = '/api/projects'
@@ -313,17 +340,21 @@ async function invite(ctx: RouteContext): Promise<Response> {
 
   if (body.notify) {
     const project = (await deps.store.project(projectId))!
-    await sendAll(deps, [...added, ...invited].map((to) =>
-      buildInvitationEmail({
-        to,
-        lang: langOf(body),
-        sharerName: shownName(person.name, person.email),
-        projectName: project.name,
-        note: body.note as string,
-        link: projectLink(deps.studioUrl, projectId),
-        fromAddress: deps.emailFrom,
-      }),
-    ))
+    const emails: OutgoingEmail[] = []
+    for (const to of [...added, ...invited]) {
+      emails.push(
+        buildInvitationEmail({
+          to,
+          lang: langOf(body),
+          sharerName: shownName(person.name, person.email),
+          projectName: project.name,
+          note: body.note as string,
+          link: await invitationOpen(deps, projectId, to),
+          fromAddress: deps.emailFrom,
+        }),
+      )
+    }
+    await sendAll(deps, emails)
   }
   if (added.length > 0) await tellRoom(deps, projectId)
   return jsonResponse({ added, invited, already }, 200, cors)
@@ -345,30 +376,16 @@ async function changeRole(ctx: RouteContext): Promise<Response> {
 }
 
 async function removeMember(ctx: RouteContext): Promise<Response> {
-  const { deps, person, cors, params } = ctx
+  const { deps, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
   const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
   if ('answer' in allowed) return allowed.answer
   const target = await deps.store.memberRole(projectId, userId)
   if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
   if (!mayManageMember(allowed.role, 'remove-member', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
-  const body = await readBody(ctx.request)
   await deps.store.removeMember(projectId, userId)
   await tellRoom(deps, projectId)
-  // Removal is told (S-8; part A §8): the person removed gets an email.
-  const [project, removed] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
-  if (project && removed && removed.id !== person.id) {
-    await sendAll(deps, [
-      buildAccessEndedEmail({
-        to: removed.email,
-        lang: langOf(body),
-        why: 'removed',
-        byName: shownName(person.name, person.email),
-        projectName: project.name,
-        fromAddress: deps.emailFrom,
-      }),
-    ])
-  }
+  // No email (ADR 0236 §1 point 10): removing someone only ends their access.
   return jsonResponse({ ok: true }, 200, cors)
 }
 
@@ -469,7 +486,7 @@ async function approve(ctx: RouteContext): Promise<Response> {
         sharerName: shownName(person.name, person.email),
         projectName: project.name,
         note: '',
-        link: projectLink(deps.studioUrl, projectId),
+        link: await invitationOpen(deps, projectId, requester.email),
         fromAddress: deps.emailFrom,
       }),
     ])
@@ -598,26 +615,11 @@ async function deleteForEveryone(ctx: RouteContext): Promise<Response> {
 /**
  * Deleting for everyone, on the server (see the file head): everyone but the owner is
  * removed and nobody is let back in, the project's object closes every socket and deletes
- * its storage and its history in R2, and then the project's rows go. Everyone taken out is
- * emailed the moment they lose access, and by whom.
+ * its storage and its history in R2, and then the project's rows go. No email goes to anyone
+ * (ADR 0236 §1 point 10), as none goes from Drive's Delete forever.
  */
-async function takeOffServer({ request, deps, person, cors }: RouteContext, projectId: string): Promise<Response> {
-  const [project, people, body] = await Promise.all([deps.store.project(projectId), deps.store.people(projectId), readBody(request)])
+async function takeOffServer({ deps, cors }: RouteContext, projectId: string): Promise<Response> {
   await deps.store.endSharing(projectId)
-  if (project) {
-    await sendAll(deps, people
-      .filter((row) => row.role !== 'owner')
-      .map((row) =>
-        buildAccessEndedEmail({
-          to: row.email,
-          lang: langOf(body),
-          why: 'deleted',
-          byName: shownName(person.name, person.email),
-          projectName: project.name,
-          fromAddress: deps.emailFrom,
-        }),
-      ))
-  }
   if (!(await purgeRoom(deps.rooms, projectId))) return jsonResponse({ error: 'not-deleted' }, 500, cors)
   await deps.store.deleteProject(projectId)
   return jsonResponse({ ok: true }, 200, cors)

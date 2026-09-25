@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
+import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
 
 const LINK = 'https://app.katibstudio.com/?project=abc'
 
@@ -98,28 +98,5 @@ describe('the ownership email (S-8)', () => {
     expect(ar.subject).toBe('يريد Mona أن يجعلك مالك Episode 12')
     expect(ar.html).toContain('<html lang="ar" dir="rtl">')
     expect(ar.text).toContain('للقبول أو الرفض، افتح المشروع.')
-  })
-})
-
-describe('the email when access ends (S-8)', () => {
-  it('says who removed them and from what, with nothing to open, in both languages', () => {
-    const input = { to: 'sam@example.com', why: 'removed' as const, byName: 'Mona', projectName: '<Episode 12>', fromAddress: 'no-reply@katibstudio.com' }
-    const en = buildAccessEndedEmail({ ...input, lang: 'en' })
-    expect(en.subject).toBe('Mona removed you from <Episode 12>')
-    expect(en.text).toBe('Mona removed you from this project:\n\n<Episode 12>\n')
-    expect(en.html).toContain('&lt;Episode 12&gt;')
-    expect(en.html).not.toContain('<a ')
-    const ar = buildAccessEndedEmail({ ...input, lang: 'ar' })
-    expect(ar.subject).toBe('أزالك Mona من <Episode 12>')
-    expect(ar.html).toContain('<html lang="ar" dir="rtl">')
-  })
-
-  it('says who deleted the project, in both languages', () => {
-    const input = { to: 'sam@example.com', byName: 'Mona', projectName: 'Episode 12', fromAddress: 'no-reply@katibstudio.com' }
-    const deleted = buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'en' })
-    expect(deleted.subject).toBe('Mona deleted Episode 12')
-    expect(deleted.text).toBe('Mona deleted this project:\n\nEpisode 12\n')
-    expect(deleted.html).not.toContain('<a ')
-    expect(buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'ar' }).subject).toBe('حذف Mona Episode 12')
   })
 })

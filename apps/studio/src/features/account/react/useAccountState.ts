@@ -17,6 +17,13 @@
  * the heavier client module (every endpoint the two windows call) must not ride along in
  * the entry chunk for a writer who never sees the corner at all.
  *
+ * WHY THE SIGN-IN OPENED, when that changes it (S-18; `journeys/invited-by-email.md`): an
+ * invitation whose own Open could not sign in opens it at the code step for the invited address
+ * (`useProjectLink.ts`), and Share pressed signed out opens it so that "Continue with Google"
+ * carries the Share back in its return address, `?share=<document>`, read here once, as
+ * `?notifications` is, and opened by `AppShell.tsx` once the person is signed in (tldraw keeps
+ * the page it signs in from; `sign-in-with-google.md` step 3).
+ *
  * WITH NO CONNECTION (S-12; `working-offline-on-a-shared-item.md`: a shared project opens and
  * edits from the device): when the server cannot be reached at all, the studio opens as the
  * person last signed in on this device (`device`, this device's record of them, kept beside
@@ -38,6 +45,15 @@ export type AccountStatus =
   | { kind: 'signed-out' }
   | { kind: 'signed-in'; person: AccountPerson }
 
+/** Why the sign-in window was opened, when the reason changes what it shows (S-18). */
+export type SignInReason =
+  /** An invitation's Open could not sign in (used, out of date, forwarded): a code went to the
+   *  invited address, and the window opens at the code step for it. `codeSent` false: the code
+   *  could not be sent, and the window opens at the address with the service's two lines. */
+  | { kind: 'invited'; email: string; codeSent: boolean }
+  /** Share was pressed signed out, in this document: Google's return opens it again, and Share. */
+  | { kind: 'share'; documentId: string }
+
 export interface AccountState {
   status: AccountStatus
   /** Signed in as the person last seen on this device, with the server out of reach (S-12). */
@@ -50,7 +66,13 @@ export interface AccountState {
    *  linked there (`?notifications`, S-9; `notification-settings.md` step 2, "which opens the
    *  same choice"), otherwise at its top. */
   accountSection: 'notifications' | null
+  /** Why the sign-in window is open, when the reason changes it; `null` for a plain Sign in. */
+  signInReason: SignInReason | null
+  /** The document whose Share Google's return carries (`?share=`, read once), or `null`. */
+  heldShare: string | null
   openSignIn: () => void
+  /** Opens the sign-in window for a reason that changes it (S-18). */
+  openSignInFor: (reason: SignInReason) => void
   closeSignIn: () => void
   openAccount: () => void
   closeAccount: () => void
@@ -87,6 +109,20 @@ function notificationsRequested(search: string): boolean {
   return new URLSearchParams(search).has('notifications')
 }
 
+/** The document a Share pressed before Google's sign-in was pressed in (S-18): `?share=`. */
+export function readShareReturn(search: string): string | null {
+  const value = new URLSearchParams(search).get('share')
+  return value && value.trim() !== '' && value.length <= 200 ? value : null
+}
+
+/** The address Google returns to after a sign-in Share asked for: this page, carrying the
+ *  document it was pressed in (S-18). */
+export function shareReturnAddress(href: string, documentId: string): string {
+  const url = new URL(href)
+  url.searchParams.set('share', documentId)
+  return url.toString()
+}
+
 export function useAccountState({
   search = typeof window !== 'undefined' ? window.location.search : '',
   device = null,
@@ -94,6 +130,7 @@ export function useAccountState({
 }: UseAccountStateOptions = {}): AccountState {
   const preview = useRef(previewRequested(search)).current
   const notificationsLink = useRef(notificationsRequested(search)).current
+  const heldShare = useRef(readShareReturn(search)).current
   const deviceRef = useRef(device)
   deviceRef.current = device
   const unsentRef = useRef(unsentWork)
@@ -103,6 +140,7 @@ export function useAccountState({
   const [offline, setOffline] = useState(false)
   const [google, setGoogle] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
+  const [signInReason, setSignInReason] = useState<SignInReason | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountSection, setAccountSection] = useState<'notifications' | null>(null)
   const [signOutAsked, setSignOutAsked] = useState(false)
@@ -202,8 +240,20 @@ export function useAccountState({
     google,
     signInOpen,
     accountOpen,
-    openSignIn: () => setSignInOpen(true),
-    closeSignIn: () => setSignInOpen(false),
+    signInReason,
+    heldShare,
+    openSignIn: () => {
+      setSignInReason(null)
+      setSignInOpen(true)
+    },
+    openSignInFor: (reason) => {
+      setSignInReason(reason)
+      setSignInOpen(true)
+    },
+    closeSignIn: () => {
+      setSignInOpen(false)
+      setSignInReason(null)
+    },
     accountSection,
     openAccount: () => {
       setAccountSection(null)

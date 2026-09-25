@@ -355,14 +355,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
-    line: 135,
+    line: 140,
     classes: 'w-note',
     reason:
       'The code step\'s line naming the address the code went to, with "Edit email address" beside it (`sign-in-with-an-emailed-code.md` rows 10 and 11, ADR 0237 C-2) — a live status of this step, not an explanation. The whole component is mounted only while its caller is at the code step, the limit this guard names: it cannot see a guard one level up.',
   },
   {
     file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
-    line: 182,
+    line: 187,
     classes: 'w-note acct-resend',
     reason:
       '"Didn’t receive a code?" before its "Resend" (`sign-in-with-an-emailed-code.md` rows 14 and 15, ADR 0237 C-2) — the label of the one control on its line, mounted only with the code step, as the row above.',

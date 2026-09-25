@@ -52,7 +52,7 @@ import { CryptoRandomSource } from './pagesRandom'
 import { handlePagesRequest } from './pagesRoutes'
 import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest } from './accountRoutes'
-import { buildAuth, sessionReader, type Auth } from './auth'
+import { buildAuth, invitationLinks, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
 import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
 import { CommentNoticeMailer } from './commentNoticeMailer'
@@ -196,7 +196,8 @@ export default {
     }
 
     if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
-      const auth = buildAuthFor(env, readSignInSwitch(env), ctx)
+      const signInSwitch = readSignInSwitch(env)
+      const auth = buildAuthFor(env, signInSwitch, ctx)
       const response = await handleProjectRequest(request, url, {
         allowedOrigins: allowedOrigins(env),
         sessions: auth ? sessionReader(auth) : null,
@@ -214,6 +215,8 @@ export default {
           studioUrl: env.STUDIO_URL ?? DEFAULT_STUDIO_URL,
           newId: () => crypto.randomUUID(),
           nowMs: () => Date.now(),
+          // S-18: each invitation's Open signs its invitee in (`auth.ts`).
+          invitationLinks: auth ? invitationLinks(auth, signInSwitch) : null,
         },
       })
       if (response) return response

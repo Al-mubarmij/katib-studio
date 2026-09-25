@@ -32,12 +32,28 @@
  * Every new session (S-5) turns the person's pending invitations into memberships
  * (`claimPending`, `projectsStore.ts`): a project shared with an address that had no account
  * reaches that person the first time they sign in with it, the address proven by the sign-in
- * itself (a code sent to it, or Google's own verified address).
+ * itself (a code sent to it, Google's own verified address, or an invitation's Open).
+ *
+ * The invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`)
+ * is Better Auth's magic link, read in the installed plugin's own code
+ * (`better-auth/dist/plugins/magic-link/index.mjs`, 1.7.5): `GET /magic-link/verify` consumes
+ * the token atomically, so a link signs in once and only the address it was minted for; it
+ * makes the account when the address has none (no name, as Google's visitor is never asked one;
+ * `validateUserInfo` still keeps an address off the allow-list out), then redirects to
+ * `newUserCallbackURL` for a new account and `callbackURL` otherwise, and to `errorCallbackURL`
+ * with `?error=INVALID_TOKEN` for a link used already or out of date. Sign-in itself stays the
+ * code: the plugin's own route that emails a link to any address asked (`/sign-in/magic-link`)
+ * is closed over HTTP (`disabledPaths`, which only the router reads), and a link is minted only
+ * by `invitationLinks` below, for an invitation, through the server's own call. The plugin
+ * hands each link to `sendMagicLink`, which sends nothing: it passes the link back to the mint
+ * that asked for it, by that mint's own random id. Only the token's SHA-256 digest is stored
+ * (`storeToken: 'hashed'`), and no token is ever logged.
  */
 
 import { betterAuth } from 'better-auth'
 import { createAuthMiddleware } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins/email-otp'
+import { magicLink } from 'better-auth/plugins/magic-link'
 import type { EmailSender } from './email'
 import { releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
 import { buildSignInCodeEmail, parseEmailLang, SIGN_IN_CODE_MINUTES } from './signInCodeEmail'
@@ -50,6 +66,23 @@ export const AUTH_BASE_PATH = '/api/auth'
 
 /** Never equal to a stored code: an address off the allow-list types this instead of its own. */
 const NEVER_A_CODE = ''
+
+/** How long an invitation's Open signs its invitee in (S-18): Slack's number, "Invitations and
+ *  invite links will expire after 30 days." After it, the Open lands on the code step instead. */
+export const INVITATION_LINK_DAYS = 30
+
+/** The magic-link plugin's route that emails a link to any address asked: closed (see the head). */
+export const MAGIC_LINK_REQUEST_PATH = '/sign-in/magic-link'
+
+/** The key, in the plugin's `metadata`, that names the mint a link belongs to. */
+const MINT_ID = 'mintId'
+
+/**
+ * Each invitation's Open between the plugin making it and `invitationLinks` taking it back, by
+ * the mint's own random id; an entry lives only for the one awaited call. A link the plugin
+ * makes for any other caller finds no entry here and goes nowhere.
+ */
+const mintedLinks = new Map<string, string>()
 
 export interface GoogleCredentials {
   clientId: string
@@ -124,7 +157,18 @@ export function buildAuth(deps: AuthDeps) {
           await deps.emailSender.send(buildSignInCodeEmail({ to: email, code: otp, lang, fromAddress: deps.emailFrom }))
         },
       }),
+      // The invitation's Open (S-18; see the head): minted only by `invitationLinks`, never sent
+      // from here.
+      magicLink({
+        expiresIn: INVITATION_LINK_DAYS * 24 * 60 * 60,
+        storeToken: 'hashed',
+        sendMagicLink({ url, metadata }) {
+          const id: unknown = metadata?.[MINT_ID]
+          if (typeof id === 'string' && mintedLinks.has(id)) mintedLinks.set(id, url)
+        },
+      }),
     ],
+    disabledPaths: [MAGIC_LINK_REQUEST_PATH],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         // A sign-in, or a change to an address, off the list: the code typed can never match.
@@ -198,6 +242,48 @@ export function sessionReader(auth: Auth): SessionReader {
     async personFor(request) {
       const session = await auth.api.getSession({ headers: request.headers })
       return session ? { id: session.user.id, name: session.user.name, email: session.user.email } : null
+    },
+  }
+}
+
+/** What an invitation's Open is minted for (S-18). */
+export interface InvitationLinkInput {
+  /** The one address the link signs in. */
+  email: string
+  /** Where it lands, for a new account and an existing one alike: the project's link. */
+  callbackURL: string
+  /** Where it lands when it can no longer sign anyone in: the project's link naming the address. */
+  errorCallbackURL: string
+}
+
+export interface InvitationLinks {
+  /** The Open for one address, or `null` when none can be made (the switch keeps the address
+   *  out, or the database refused); the email then carries the project's link as before. */
+  mint(input: InvitationLinkInput): Promise<string | null>
+}
+
+/**
+ * Mints invitations' Opens through Better Auth's own server-side call, `auth.api.signInMagicLink`,
+ * which stores the token's digest with its 30 days and hands the link to `sendMagicLink` (see the
+ * head). An address the switch does not allow gets none, as it gets no code.
+ */
+export function invitationLinks(auth: Auth, signInSwitch: SignInSwitch): InvitationLinks {
+  return {
+    async mint({ email, callbackURL, errorCallbackURL }) {
+      if (!signInSwitch.allows(email)) return null
+      const id = crypto.randomUUID()
+      mintedLinks.set(id, '')
+      try {
+        await auth.api.signInMagicLink({
+          body: { email, callbackURL, newUserCallbackURL: callbackURL, errorCallbackURL, metadata: { [MINT_ID]: id } },
+          headers: new Headers(),
+        })
+        return mintedLinks.get(id) || null
+      } catch {
+        return null
+      } finally {
+        mintedLinks.delete(id)
+      }
     },
   }
 }

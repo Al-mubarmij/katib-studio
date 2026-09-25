@@ -259,8 +259,8 @@ export function changeRole(projectId: string, userId: string, role: ShareRole): 
 }
 
 export function removeAccess(projectId: string, userId: string): Promise<Outcome> {
-  // The person removed gets an email (S-8), in the studio's language.
-  return change('DELETE', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), { lang: 'en' }, 'Access could not be removed. Try again.')
+  // No email goes to the person removed (ADR 0236 §1 point 10), so nothing is worded for one.
+  return change('DELETE', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), undefined, 'Access could not be removed. Try again.')
 }
 
 export function changeWaitingRole(projectId: string, waitingId: string, role: ShareRole): Promise<Outcome> {
@@ -337,9 +337,10 @@ export function restoreSharedProject(projectId: string): Promise<Outcome> {
   return change('POST', projectPath(projectId, '/restore'), {}, 'The project could not be restored. Try again.')
 }
 
-/** `DELETE /api/projects/:id` — Delete forever, from the owner's Trash (S-12): gone for everyone. */
+/** `DELETE /api/projects/:id` — Delete forever, from the owner's Trash (S-12): gone for everyone,
+ *  with no email to anyone (ADR 0236 §1 point 10). */
 export function deleteSharedProject(projectId: string): Promise<Outcome> {
-  return change('DELETE', projectPath(projectId), { lang: 'en' }, 'The project could not be deleted. Try again.')
+  return change('DELETE', projectPath(projectId), undefined, 'The project could not be deleted. Try again.')
 }
 
 // ---------------------------------------------------------------------------

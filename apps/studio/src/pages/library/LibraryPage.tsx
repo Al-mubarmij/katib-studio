@@ -52,6 +52,7 @@ import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { shownName } from '@/features/account/shownName'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -327,7 +328,8 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
     if (linked.length === 0) return
     for (const project of linked) adopting.current.add(project.id)
     void (async () => {
-      for (const project of linked) await storage.live.adopt(project, person.id, person.name)
+      // The name the others see, the address while the account has none (S-18, `shownName.ts`).
+      for (const project of linked) await storage.live.adopt(project, person.id, shownName(person))
       await refreshProjects()
       await refreshLibrary()
     })()

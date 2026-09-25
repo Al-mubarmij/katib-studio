@@ -1,7 +1,8 @@
 /**
  * The account setup end to end, as ADR 0237 C-2 rebuilt it from its pattern records: the
- * corner's visibility; Sign in's three steps (the email step, the code step, the first-time
- * step), each error in its record's words, the 30-second "Resend" countdown, the new code an
+ * corner's visibility; Sign in's two steps (the email step, the code step; since S-18 no name is
+ * asked at the door, and a new account shows its address), each error in its record's words,
+ * "Continue with Google" carrying the Share it was pressed for, the 30-second "Resend" countdown, the new code an
  * out-of-date code brings, Enter in each field, and the caret following each step; the account
  * menu's items; and the Account window's sections — Profile, Email address with its change by
  * a code, Notifications (the removed Notifications window's intent: the choice read and saved,
@@ -169,12 +170,14 @@ declare global {
 let container: HTMLDivElement
 let root: Root | null = null
 let lastNotice: string | null = null
+let latestAccount: ReturnType<typeof useAccountContext> | null = null
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
   document.body.append(container)
   lastNotice = null
+  latestAccount = null
 })
 
 afterEach(() => {
@@ -191,6 +194,7 @@ afterEach(() => {
  *  out), and each window open exactly while the shared account state says so. */
 function Harness() {
   const account = useAccountContext()
+  latestAccount = account
   const { notice } = useStudio()
   if (notice) lastNotice = notice.text
   return (
@@ -625,43 +629,57 @@ describe('Sign in — the code step (rows 9 to 21)', () => {
   })
 })
 
-describe('Sign in — the first-time step (first-time-name.md)', () => {
-  it('asks a new account for its full name, says so when it is empty, then saves it and closes', async () => {
+describe('Sign in — no name at the door (first-time-name.md step 1, S-18)', () => {
+  it('signs a new account in and closes, asking no name; the account shows its address', async () => {
     const server = await reachCodeStep()
     typeInto(field('Enter the code'), '424242')
     await submitForm(field('Enter the code'))
 
-    // Signed in already (the corner shows the avatar), but the window is one step further on.
-    expect(container.querySelector('.acct-avatar')).not.toBeNull()
-    const win = dialog(SIGN_IN)!
-    expect(win.querySelector('h3')?.textContent).toBe('Fill in missing fields')
-    expect(win.textContent).toContain('Please fill in the remaining details to continue.')
-    const name = field('Full name')
-    expect(document.activeElement).toBe(name)
-    expect(windowButton(SIGN_IN, 'Continue').classList.contains('ed-control--primary')).toBe(true)
-
-    await pressEnter(name)
-    expect(alertText()).toBe('Enter your full name')
-    expect(callsTo(server, '/api/auth/update-user')).toBe(0)
-
-    typeInto(field('Full name'), 'Amina')
-    await submitForm(field('Full name'))
-    expect(server.calls!.find((call) => call.path === '/api/auth/update-user')!.body).toEqual({ name: 'Amina' })
     expect(dialog(SIGN_IN)).toBeNull()
-    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
-    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
+    expect(findField('Full name')).toBeNull()
+    expect(document.body.textContent).not.toContain('Fill in missing fields')
+    expect(callsTo(server, '/api/auth/update-user')).toBe(0)
+    // The address's first letter on the avatar; "Account" and the address at the menu's head.
+    const avatar = container.querySelector<HTMLElement>('.acct-avatar')!
+    expect(avatar.textContent).toBe('W')
+    await click(avatar)
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Account')
+    expect(document.querySelector('.acct-menu-email')?.textContent).toBe('writer@example.com')
   })
 
-  it('shows the service problem when the name cannot be saved, and stays on the step', async () => {
-    const server = await reachCodeStep()
+  it('names it later in Manage account, and the avatar takes the name\'s letter', async () => {
+    await reachCodeStep()
     typeInto(field('Enter the code'), '424242')
     await submitForm(field('Enter the code'))
-    server.failUpdateName = true
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    await click(button('Manage account'))
+    await click(windowButton('Account', 'Update profile'))
     typeInto(field('Full name'), 'Amina')
     await submitForm(field('Full name'))
-    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
-    expect(dialog(SIGN_IN)).not.toBeNull()
-    expect(document.activeElement).toBe(field('Full name'))
+    await until(() => container.querySelector('.acct-avatar')?.textContent === 'A', 'the avatar renamed')
+  })
+})
+
+describe('Sign in — "Continue with Google" keeps the Share it was pressed for (S-18)', () => {
+  function socialCall(server: FakeServer) {
+    return server.calls!.find((call) => call.path === '/api/auth/sign-in/social')
+  }
+
+  it('returns to this page carrying the document Share was pressed in, `?share=`', async () => {
+    const server: FakeServer = { ...OPEN, google: true, failGoogle: true }
+    await mount(server)
+    act(() => latestAccount!.openSignInFor({ kind: 'share', documentId: 'd1' }))
+    await settle()
+    await click(windowButton(SIGN_IN, 'Continue with Google'))
+    const back = new URL(String(socialCall(server)!.body.callbackURL))
+    expect(`${back.origin}${back.pathname}`).toBe(`${window.location.origin}${window.location.pathname}`)
+    expect(back.searchParams.get('share')).toBe('d1')
+  })
+
+  it('a plain Sign in returns to the page as it was', async () => {
+    const server = await openSignIn({ ...OPEN, google: true, failGoogle: true })
+    await click(windowButton(SIGN_IN, 'Continue with Google'))
+    expect(socialCall(server)!.body.callbackURL).toBe(window.location.href)
   })
 })
 

@@ -331,7 +331,7 @@ describe('the Share dialog of a shared project', () => {
     await choose(ed, 'viewer')
     expect(server.calls).toContainEqual({ method: 'PUT', path: '/api/projects/srv-1/people/ed-id', body: { role: 'viewer' } })
     await choose(select('Role for Ed'), 'remove')
-    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/people/ed-id', body: { lang: 'en' } })
+    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/people/ed-id', body: undefined })
     await choose(select('Role for new@example.com'), 'remove')
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/pending/w1', body: undefined })
 

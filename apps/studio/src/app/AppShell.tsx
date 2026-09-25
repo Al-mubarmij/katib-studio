@@ -386,13 +386,20 @@ function AppShellInner() {
   const accountRef = useRef(account)
   accountRef.current = account
   const shareAfterSignIn = useRef(false)
+  // The document Share is pressed in, so a sign-in by Google, which leaves the page, can bring
+  // the Share back with it (S-18, below).
+  const shareDocumentId = studio.activeDocument?.id ?? null
+  const shareDocumentRef = useRef(shareDocumentId)
+  shareDocumentRef.current = shareDocumentId
   const requestShare = useCallback(() => {
     const current = accountRef.current
     if (current.status.kind === 'signed-in') {
       setShareOpen(true)
     } else if (current.status.kind === 'signed-out') {
       shareAfterSignIn.current = true
-      current.openSignIn()
+      const documentId = shareDocumentRef.current
+      if (documentId !== null) current.openSignInFor({ kind: 'share', documentId })
+      else current.openSignIn()
     }
   }, [])
   useEffect(() => {
@@ -428,6 +435,25 @@ function AppShellInner() {
   const { live, sharedCopies } = useStudioStorage()
   const studioRef = useRef(studio)
   studioRef.current = studio
+  // Google's return (S-18): "Continue with Google" leaves the page, and the Share it was pressed
+  // for comes back in the address, `?share=<document>` (`useAccountState.ts`, read once). Once
+  // the person is signed in, that document opens again and Share opens on it, as tldraw keeps the
+  // page it signs in from (`sign-in-with-google.md` step 3).
+  const heldShare = account.heldShare
+  const shareReturnAsked = useRef(false)
+  const shareReturnFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (heldShare === null || shareReturnAsked.current || account.status.kind !== 'signed-in') return
+    shareReturnAsked.current = true
+    shareReturnFor.current = heldShare
+    void studioRef.current.openDocument(heldShare)
+  }, [heldShare, account.status.kind])
+  const openDocumentId = studio.view === 'editor' ? (studio.activeDocument?.id ?? null) : null
+  useEffect(() => {
+    if (shareReturnFor.current === null || openDocumentId !== shareReturnFor.current) return
+    shareReturnFor.current = null
+    setShareOpen(true)
+  }, [openDocumentId])
   const signedInAs = account.status.kind === 'signed-in' ? account.status.person.id : null
   const wasSignedInAs = useRef(signedInAs)
   useEffect(() => {

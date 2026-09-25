@@ -51,6 +51,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
 import { initialOf } from '../initialOf'
+import { shownName } from '../shownName'
 
 const FLOAT_CLASS = 'acct-menu--float'
 
@@ -136,7 +137,8 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
           aria-label="Open user menu"
           onClick={() => setOpen((on) => !on)}
         >
-          {initialOf(person.name)}
+          {/* The address's first letter while the account has no name (S-18, `shownName.ts`). */}
+          {initialOf(shownName(person))}
         </button>
       </Tooltip>
       {open && (

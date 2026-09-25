@@ -152,7 +152,9 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     expect(call.headers.get(PROJECT_HEADERS.projectId)).toBe('p1')
     expect(call.headers.get(PROJECT_HEADERS.userId)).toBe(member.userId)
     expect(call.headers.get(PROJECT_HEADERS.role)).toBe('viewer')
-    expect(decodeURIComponent(call.headers.get(PROJECT_HEADERS.userName)!)).toBe(member.name)
+    // The name the others see: an account made by a code has none yet, so its address (S-18).
+    expect(member.name).toBe('')
+    expect(decodeURIComponent(call.headers.get(PROJECT_HEADERS.userName)!)).toBe('member@example.com')
   })
 
   it('does not open a socket for a signed-in person with no role on the project', async () => {

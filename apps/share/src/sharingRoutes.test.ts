@@ -389,16 +389,16 @@ describe.skipIf(!DatabaseSync)('leaving, and being removed (S-8)', () => {
     expect((await call('GET', `/api/projects/${projectId}`, { as: owner })).json).toMatchObject({ role: 'owner' })
   })
 
-  it('a person removed gets an email saying who removed them, and a transfer waiting for them goes', async () => {
+  it('a person removed gets no email (ADR 0236 §1 point 10), and a transfer waiting for them goes', async () => {
     const { share, members, call, mail } = await build()
     const { owner, projectId } = await share()
     const { ed, com } = await members(owner, projectId, { ed: 'editor', com: 'commenter' })
     await call('POST', `/api/projects/${projectId}/transfer`, { as: owner, body: { userId: com.userId, lang: 'en' } })
     mail.sent.length = 0
 
-    expect(await call('DELETE', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { lang: 'en' } })).toMatchObject({ status: 200 })
-    expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('com'), `${email('ed')} removed you from Episode 12`]])
-    expect(mail.sent[0]!.html).not.toContain('<a href=')
+    expect(await call('DELETE', `/api/projects/${projectId}/people/${com.userId}`, { as: ed })).toMatchObject({ status: 200 })
+    expect(mail.sent).toEqual([])
+    expect(await call('GET', `/api/projects/${projectId}`, { as: com })).toMatchObject({ status: 403, json: { error: 'no-access' } })
     expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.transfer).toBeNull()
     expect(await call('POST', `/api/projects/${projectId}/transfer/accept`, { as: com })).toMatchObject({ status: 404 })
   })
@@ -431,17 +431,14 @@ describe.skipIf(!DatabaseSync)('deleting for everyone (S-8)', () => {
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
   })
 
-  it('deleting is the owner\'s alone, for everyone, and goes the same way', async () => {
+  it('deleting is the owner\'s alone, for everyone, goes the same way, and emails no one (ADR 0236 §1 point 10)', async () => {
     const { owner, ed, com, projectId, call, rooms, sqlite, mail } = await busyProject()
     await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 403 })
     expect(await call('DELETE', `/api/projects/${projectId}`, { as: com })).toMatchObject({ status: 403 })
     mail.sent.length = 0
-    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner, body: { lang: 'ar' } })).toMatchObject({ status: 200 })
-    expect(mail.sent.map((sent) => [sent.to, sent.subject]).sort()).toEqual([
-      [email('com'), `حذف ${email('owner')} Episode 12`],
-      [email('ed'), `حذف ${email('owner')} Episode 12`],
-    ])
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 200 })
+    expect(mail.sent).toEqual([])
     expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toHaveLength(1)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(0)

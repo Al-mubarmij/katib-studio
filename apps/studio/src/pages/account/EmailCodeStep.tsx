@@ -24,7 +24,7 @@
  * `docs/studio/reference/patterns/sign-in-with-an-emailed-code.md` rows 9 to 21 and
  * `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
  */
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import type { ActionOutcome } from '@/features/account/accountClient'
 import { submitOnEnter } from './submitOnEnter'
 
@@ -53,21 +53,26 @@ export interface EmailCodeStepProps {
   resend: () => Promise<ActionOutcome>
   /** "Edit email address": back to the step that took the address. */
   onEdit: () => void
+  /** The code field, for a caller whose window opens at this step (S-18) and puts the caret in
+   *  it after the window's own first focus; the step keeps its own otherwise. */
+  fieldRef?: MutableRefObject<HTMLInputElement | null>
 }
 
-export function EmailCodeStep({ email, check, resend, onEdit }: EmailCodeStepProps) {
+export function EmailCodeStep({ email, check, resend, onEdit, fieldRef: callerFieldRef }: EmailCodeStepProps) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<CodeError | null>(null)
   const [busy, setBusy] = useState(false)
   const [resendIn, setResendIn] = useState(0)
   const fieldId = useId()
   const errorId = useId()
-  const fieldRef = useRef<HTMLInputElement | null>(null)
+  const ownFieldRef = useRef<HTMLInputElement | null>(null)
+  const fieldRef = callerFieldRef ?? ownFieldRef
 
   // The step appears after a press whose control leaves the page: the field takes the caret.
+  // (`fieldRef` is one ref for the step's life, the caller's or its own.)
   useEffect(() => {
     fieldRef.current?.focus()
-  }, [])
+  }, [fieldRef])
 
   // "Resend ([seconds])": one second at a time, down to "Resend".
   useEffect(() => {

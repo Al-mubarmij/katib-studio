@@ -4,9 +4,11 @@
  * is (`signInCodeEmail.ts`, whose shape, escaping and inline styles these copy):
  *
  *  - the invitation: "[Name] shared a project with you", the project's name, the sharer's note
- *    if they wrote one, and an Open button to the project's link. Google Docs' own share email
- *    carries the same four things (the checkpoint's screen 5). Sent to each address invited
- *    with "Notify people" on, and to a person whose request for access was approved.
+ *    if they wrote one, and an Open button. Its record is
+ *    `docs/studio/reference/patterns/the-invitation-email.md`, on the journey
+ *    `patterns/journeys/invited-by-email.md` (S-18): the Open is the link that signs the invitee
+ *    in and opens the project (`sharingRoutes.ts`, `invitationOpen`). Sent to each address
+ *    invited with "Notify people" on, and to a person whose request for access was approved.
  *  - the request for access: "[Name] asked for access", to the owner and every editor, with
  *    the project's link; the answer is given in the Share dialog (screen 6). When the person
  *    asking already has a role (a viewer's or a commenter's "Ask to edit", S-6b), it says
@@ -15,9 +17,8 @@
  *  - the ownership transfer (S-8): "[Name] wants to make you the owner of [Project]", with the
  *    project's link, where the answer is given; Google Docs asks a new owner to accept the same
  *    way (part A §2).
- *  - access ended (S-8): "[Name] removed you from [Project]", and "[Name] deleted [Project]"
- *    to each member when the owner deletes it; no button, as there is nothing left to open.
- *    Everyone who loses access is told (part A §8). Leaving sends nothing.
+ *  - No email when access ends (ADR 0236 §1 point 10, S-18): removing someone, deleting a
+ *    project forever and leaving send nothing, as none of the precedents sends one.
  *  - a comment (S-9): "[Name] commented on [Project]", "[Name] replied on [Project]" or "[Name]
  *    mentioned you in [Project]", with, for each comment or reply it holds, the passage the
  *    comment is on, what was written, and Reply and Open to the project's link naming the
@@ -49,10 +50,6 @@ const CATALOGUE = {
     owner: (name: string, project: string) => `${name} wants to make you the owner of ${project}`,
     ownerLead: (name: string) => `${name} wants to make you the owner of this project:`,
     ownerAnswer: 'To accept or decline, open the project.',
-    removed: (name: string, project: string) => `${name} removed you from ${project}`,
-    removedLead: (name: string) => `${name} removed you from this project:`,
-    deleted: (name: string, project: string) => `${name} deleted ${project}`,
-    deletedLead: (name: string) => `${name} deleted this project:`,
     commented: (name: string, project: string) => `${name} commented on ${project}`,
     replied: (name: string, project: string) => `${name} replied on ${project}`,
     mentioned: (name: string, project: string) => `${name} mentioned you in ${project}`,
@@ -74,10 +71,6 @@ const CATALOGUE = {
     owner: (name: string, project: string) => `يريد ${name} أن يجعلك مالك ${project}`,
     ownerLead: (name: string) => `يريد ${name} أن يجعلك مالك هذا المشروع:`,
     ownerAnswer: 'للقبول أو الرفض، افتح المشروع.',
-    removed: (name: string, project: string) => `أزالك ${name} من ${project}`,
-    removedLead: (name: string) => `أزالك ${name} من هذا المشروع:`,
-    deleted: (name: string, project: string) => `حذف ${name} ${project}`,
-    deletedLead: (name: string) => `حذف ${name} هذا المشروع:`,
     commented: (name: string, project: string) => `علّق ${name} على ${project}`,
     replied: (name: string, project: string) => `ردّ ${name} في ${project}`,
     mentioned: (name: string, project: string) => `أشار إليك ${name} في ${project}`,
@@ -213,31 +206,6 @@ export function buildOwnershipEmail(input: OwnershipEmailInput): OutgoingEmail {
     ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
     plain(strings.ownerAnswer),
   ], input.link)
-  return { from, to: input.to, subject, text, html }
-}
-
-/** Why someone's access ended (S-8): they were removed, or the owner deleted the project. */
-export type AccessEnded = 'removed' | 'deleted'
-
-export interface AccessEndedEmailInput {
-  to: string
-  lang: EmailLang
-  why: AccessEnded
-  /** Who ended it, as the others see that person. */
-  byName: string
-  projectName: string
-  fromAddress: string
-}
-
-/** The notice that someone no longer has access to a project, and why (S-8). */
-export function buildAccessEndedEmail(input: AccessEndedEmailInput): OutgoingEmail {
-  const strings = CATALOGUE[input.lang]
-  const [said, lead] = input.why === 'removed' ? [strings.removed, strings.removedLead] : [strings.deleted, strings.deletedLead]
-  const subject = said(input.byName, input.projectName)
-  const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
-  const first = lead(input.byName)
-  const text = [first, input.projectName].join('\n\n') + '\n'
-  const html = page(input.lang, subject, [plain(first), ownText(input.projectName, 'font-size:20px;font-weight:bold;')], null)
   return { from, to: input.to, subject, text, html }
 }
 

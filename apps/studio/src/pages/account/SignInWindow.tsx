@@ -13,23 +13,30 @@
  *     address with "Edit email address" beside it, "Enter the code", "Continue", "Didn’t
  *     receive a code?" and "Resend" with its 30-second countdown, and the errors of rows 17
  *     to 21.
- *   · The first-time step, only after a first sign-in by code that made the account (Better
- *     Auth's email-code sign-up asks for no name; a fresh account's `user.name` is `''`):
- *     "Fill in missing fields", its line, "Full name", "Continue", and the error when it is
- *     empty. Google sign-in never reaches it: it carries a name, and the page goes to Google
- *     and back for it (`continueWithGoogle`).
+ *   · No name step (S-18; `first-time-name.md` step 1): a first sign-in that makes the account
+ *     asks no name at the door, as Google's visitor is never asked one; the account shows its
+ *     address until the person names it in Manage account (`account-menu.md` row 4).
  *
- * The person is signed in the moment the code is right; the window closes itself once nothing
- * more is needed, and the person is where they were. Enter submits each step. Focus moves into
+ * An invitation whose own Open could not sign in (`useProjectLink.ts`) opens this window at the
+ * code step for the invited address, the code already sent, never the address field
+ * (`sign-in-with-an-emailed-code.md` step 7); when that code could not be sent, at the email
+ * step with the address in it and the service's two lines. Share pressed signed out opens it so
+ * that "Continue with Google" returns to this page carrying the document Share was pressed in
+ * (`?share=`, `useAccountState.ts`), and Share opens again once the person is back (tldraw
+ * keeps the page it signs in from; `sign-in-with-google.md` step 3).
+ *
+ * The person is signed in the moment the code is right; the window closes itself, and the
+ * person is where they were. Enter submits each step. Focus moves into
  * each step's field as the step appears, and back to the field after an answer that keeps the
  * step, so the keyboard never falls to <body> out of an open dialog (ADR 0236, row T1). The
- * first step is the window's own to focus (`StudioWindow`).
+ * email step is the window's own to focus (`StudioWindow`); a window that opens at the code step
+ * puts the caret in the code field after it.
  *
  * A failure that is the service's, not the person's (the network, a code that cannot be sent,
- * Google refusing, a name that cannot be saved) shows `a-problem-with-the-service.md`'s two
- * elements where the failed action is, linked to its control by `aria-describedby`: the
- * Google button, the email field (any refusal but a bad address), and the name field. The
- * person's own mistakes keep their own words (an empty field, a bad address).
+ * Google refusing) shows `a-problem-with-the-service.md`'s two elements where the failed action
+ * is, linked to its control by `aria-describedby`: the Google button and the email field (any
+ * refusal but a bad address). The person's own mistakes keep their own words (an empty field, a
+ * bad address).
  *
  * Every endpoint call is a dynamic `import('@/features/account/accountClient')`, the
  * on-demand idiom of ADR 0188: opening this window is the first moment any of that code is
@@ -44,10 +51,10 @@
  * `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { autoDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { GoogleGIcon } from '@/shared/icons'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { shareReturnAddress, type SignInReason } from '@/features/account/react/useAccountState'
 import type { ActionOutcome } from '@/features/account/accountClient'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
@@ -57,7 +64,7 @@ export interface SignInWindowProps {
   onClose: () => void
 }
 
-type Step = { kind: 'email' } | { kind: 'code'; email: string } | { kind: 'name' }
+type Step = { kind: 'email' } | { kind: 'code'; email: string }
 
 /** Which of the record's two errors shows under the email field; 'service' is
  *  `a-problem-with-the-service.md`, any refusal that is not the address's own format. */
@@ -73,42 +80,58 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
 
   const [step, setStep] = useState<Step>({ kind: 'email' })
   const [email, setEmail] = useState('')
-  const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
   const [emailError, setEmailError] = useState<EmailError | null>(null)
-  const [nameMissing, setNameMissing] = useState(false)
-  // `a-problem-with-the-service.md`, at the Google button and the name field — the email
-  // field's own service failure lives in `emailError` (its 'service' case) since it shares
-  // that field's one error slot.
-  const [nameFailed, setNameFailed] = useState(false)
+  // `a-problem-with-the-service.md`, at the Google button — the email field's own service
+  // failure lives in `emailError` (its 'service' case) since it shares that field's one error
+  // slot.
   const [googleFailed, setGoogleFailed] = useState(false)
   const emailFieldId = useId()
-  const nameFieldId = useId()
   const errorId = useId()
   const googleErrorId = useId()
 
-  // Every reopen starts at the same first step — a stale typed code, or a half-typed
-  // name, from a session the writer already gave up on must never greet them again.
+  // Every reopen starts at the same first step — a stale typed code from a session the writer
+  // already gave up on must never greet them again.
   useEffect(() => {
     if (open) return
     setStep({ kind: 'email' })
     setEmail('')
-    setNewName('')
     setBusy(false)
     setEmailError(null)
-    setNameMissing(false)
-    setNameFailed(false)
     setGoogleFailed(false)
   }, [open])
 
+  // An invitation's address (S-18): the window opens at the code step for it, the code already
+  // sent, or at the email step with the address in it when the code could not be sent. Set while
+  // rendering, React's way of adjusting state to a new prop, so the window never shows the
+  // email step first.
+  const reason = open ? account.signInReason : null
+  const [shownReason, setShownReason] = useState<SignInReason | null>(null)
+  if (reason !== shownReason) {
+    setShownReason(reason)
+    if (reason?.kind === 'invited') {
+      // The address stands in its field behind the code step, as it does after Continue, so
+      // "Edit email address" goes back to it.
+      setEmail(reason.email)
+      if (reason.codeSent) {
+        setStep({ kind: 'code', email: reason.email })
+      } else {
+        setStep({ kind: 'email' })
+        setEmailError('service')
+      }
+    }
+  }
+
   // Focus follows the step. Each step has one field, and it takes the caret as its step
-  // appears: the code field after Continue (`EmailCodeStep` focuses its own), the name field
-  // after the code, the email field after "Edit email address". Otherwise the pressed button
-  // leaves the page and the keyboard falls to <body>, out of an open dialog, which the
-  // WAI-ARIA dialog pattern the window follows never allows (found in the browser,
-  // 2026-09-24; ADR 0236, row T1). The first step is the window's own to focus
-  // (`StudioWindow`), so an open leaves it alone. The idiom of Version history's "Name this
-  // draft": a ref, and an effect that focuses it once it is on the page.
+  // appears: the code field after Continue (`EmailCodeStep` focuses its own), the email field
+  // after "Edit email address". Otherwise the pressed button leaves the page and the keyboard
+  // falls to <body>, out of an open dialog, which the WAI-ARIA dialog pattern the window
+  // follows never allows (found in the browser, 2026-09-24; ADR 0236, row T1). The email step
+  // is the window's own to focus (`StudioWindow`), so an open there leaves it alone; an open at
+  // the code step (S-18) puts the caret in the code field after the window's own first focus,
+  // which lands on "Edit email address", that step's first control. This effect runs after
+  // `StudioWindow`'s, its child's. The idiom of Version history's "Name this draft": a ref, and
+  // an effect that focuses it once it is on the page.
   const fieldRef = useRef<HTMLInputElement | null>(null)
   const shownStep = useRef<Step['kind'] | null>(null)
   useEffect(() => {
@@ -116,7 +139,7 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
       shownStep.current = null
       return
     }
-    if (shownStep.current !== null && shownStep.current !== step.kind) fieldRef.current?.focus()
+    if (shownStep.current === null ? step.kind === 'code' : shownStep.current !== step.kind) fieldRef.current?.focus()
     shownStep.current = step.kind
   }, [open, step.kind])
   /** Back to the step's field when the step stays: an error is about what was typed there,
@@ -128,7 +151,8 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
     setBusy(true)
     setGoogleFailed(false)
     const { signInWithGoogle } = await import('@/features/account/accountClient')
-    const outcome = await signInWithGoogle(window.location.href)
+    const returnTo = reason?.kind === 'share' ? shareReturnAddress(window.location.href, reason.documentId) : window.location.href
+    const outcome = await signInWithGoogle(returnTo)
     if (outcome.ok) {
       window.location.href = outcome.url
       return
@@ -159,15 +183,14 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
     refocusField()
   }
 
-  /** The code step's check: a right code signs the person in; a first account goes on to its
-   *  name, anyone else is where they were, the window closed. */
+  /** The code step's check: a right code signs the person in, new account or not, and they are
+   *  where they were, the window closed; nothing more is asked (S-18). */
   const checkCode = async (stepEmail: string, code: string): Promise<ActionOutcome> => {
     const { signInWithCode } = await import('@/features/account/accountClient')
     const outcome = await signInWithCode(stepEmail, code)
     if (!outcome.ok) return outcome
     account.refresh()
-    if (outcome.person.name.trim() === '') setStep({ kind: 'name' })
-    else onClose()
+    onClose()
     return { ok: true }
   }
 
@@ -179,30 +202,6 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
   const editEmail = () => {
     setStep({ kind: 'email' })
     setEmailError(null)
-  }
-
-  const saveName = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (busy) return
-    const trimmed = newName.trim()
-    if (trimmed === '') {
-      setNameMissing(true)
-      refocusField()
-      return
-    }
-    setBusy(true)
-    setNameMissing(false)
-    setNameFailed(false)
-    const { updateName } = await import('@/features/account/accountClient')
-    const outcome = await updateName(trimmed)
-    setBusy(false)
-    if (outcome.ok) {
-      account.refresh()
-      onClose()
-    } else {
-      setNameFailed(true)
-      refocusField()
-    }
   }
 
   return (
@@ -276,48 +275,9 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
             check={(code) => checkCode(step.email, code)}
             resend={() => resendCode(step.email)}
             onEdit={editEmail}
+            fieldRef={fieldRef}
           />
         </div>
-      )}
-      {step.kind === 'name' && (
-        <form noValidate className="acct-form" onSubmit={(event) => void saveName(event)}>
-          <div className="acct-group">
-            <h3 className="w-view-title acct-heading">Fill in missing fields</h3>
-            <p className="w-note">Please fill in the remaining details to continue.</p>
-          </div>
-          <div className="acct-group">
-            <label className="w-label" htmlFor={nameFieldId}>
-              Full name
-            </label>
-            <input
-              ref={fieldRef}
-              id={nameFieldId}
-              className="ed-input ed-input--well acct-field"
-              type="text"
-              {...autoDir(newName)}
-              autoComplete="name"
-              value={newName}
-              aria-describedby={nameMissing || nameFailed ? errorId : undefined}
-              onChange={(event) => setNewName(event.target.value)}
-              onKeyDown={submitOnEnter}
-            />
-            {nameFailed ? (
-              <div id={errorId} className="acct-group" role="alert">
-                <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                <p className="w-note is-error">Try again later.</p>
-              </div>
-            ) : (
-              nameMissing && (
-                <p id={errorId} className="w-note w-note--loud is-error" role="alert">
-                  Enter your full name
-                </p>
-              )
-            )}
-          </div>
-          <button type="submit" className="ed-control ed-control--primary acct-wide">
-            Continue
-          </button>
-        </form>
       )}
     </StudioWindow>
   )

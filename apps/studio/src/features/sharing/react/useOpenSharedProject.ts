@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
+import { shownName } from '@/features/account/shownName'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice } from '@/features/session/notice'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -60,7 +61,8 @@ export function useOpenSharedProject(
 
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const personId = person?.id ?? null
-  const personName = person?.name ?? ''
+  // The name the others see, the address while the account has none (S-18, `shownName.ts`).
+  const personName = person ? shownName(person) : ''
   useEffect(() => {
     const pending = waiting.current
     if (pending === null || personId === null) return
@@ -72,7 +74,7 @@ export function useOpenSharedProject(
     (sharedId: string, documentId?: string, comment?: CommentLink | null) => {
       const { status, openSignIn } = accountRef.current
       if (status.kind === 'signed-in') {
-        void open(sharedId, status.person, documentId, comment)
+        void open(sharedId, { id: status.person.id, name: shownName(status.person) }, documentId, comment)
       } else if (status.kind === 'signed-out') {
         waiting.current = { sharedId, documentId, comment }
         openSignIn()

@@ -18,7 +18,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0237's unit C-1
   - Slack's, Notion's, Linear's and Figma's first screens, seen by the session, 2026-09-24: https://slack.com/signin, https://www.notion.so/login, https://linear.app/login, https://www.figma.com/login
   - Mobbin, Whereby's email verification screen: https://mobbin.com/explore/screens/52510d3e-d2fb-4d14-b215-f8eead00ae12 (the screen is a picture; its caption calls it a "Check your email" page prompting for a six-digit login code)
   - Nielsen Norman Group, "Passwordless Accounts: One-Time Passwords (OTPs) and Passkeys": https://www.nngroup.com/articles/passwordless-accounts/ (what an emailed code costs the person; no screen words)
-- **Date:** 2026-09-24
+  - Google Drive Help, "Share documents with visitors": https://support.google.com/drive/answer/9195194 (a visitor's code sent to the address the invitation already knows, entered with no email step; read 2026-09-25 for `../research-2026-09-25-journeys.md` journey 1)
+- **Date:** 2026-09-24; Google's visitor page and Steps 7, 2026-09-25
 
 ## Elements
 
@@ -56,6 +57,7 @@ _Rows 1 to 8 are the email step; rows 9 to 21 are the code step. Record `sign-in
 4. The person types the code and presses Continue (row 13). GOV.UK accepts the code with spaces, hyphens and dashes in it; tldraw keeps only the digits. An empty field shows row 17; a code that is not six digits shows row 18; a wrong code shows row 19 and tldraw empties the field; a code out of date shows row 20 and a new code is sent. After too many wrong codes, One Login shows row 21 as the heading of a page that says "You need to wait 15 minutes." and "You can then get a new code and try again."; Auth0's own words for the same state are "Too many failed codes. Wait for some minutes before retrying."
 5. The person presses Resend (row 15). A new code is sent and the code step stays; tldraw shows row 16 for the next 30 seconds.
 6. The code is right. The person is signed in and goes on to where they were going; tldraw closes its dialog. No source shows a message for this. A first sign-in that makes the account is `first-time-name.md`.
+7. The address is already known, because the link the person opened carries it: the code step opens first. The code goes to that address and the code step shows rows 9 to 15, row 10 naming it, with no email step before it; Edit email address (row 11) is the only way to the email step. Google's visitor path, whose visitor never types their address because the invitation's link carries it (`../research-2026-09-25-journeys.md` journey 1, 1d): "In your email inbox, open the verification code email from Google.", "Copy the verification code.", "Return to the 'Verification' browser tab.", "In the box provided, enter the verification code.", "Select Next." The studio's case is an invitation whose own sign-in cannot be used (`journeys/invited-by-email.md`, variants 5 and 6).
 
 ## Differences
 

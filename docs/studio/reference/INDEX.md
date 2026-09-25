@@ -90,7 +90,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (30)
+## Pattern (32)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -126,6 +126,8 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [comments-in-a-document.md](patterns/comments-in-a-document.md) | C-4 0237 | 2026-09-25 |
 | [journeys/TEMPLATE.md](patterns/journeys/TEMPLATE.md) | 0237 | 2026-09-25 |
 | [notices-that-pass.md](patterns/notices-that-pass.md) | C-4 0237 | 2026-09-25 |
+| [the-invitation-email.md](patterns/the-invitation-email.md) | S-18 0236 | 2026-09-25 |
+| [journeys/invited-by-email.md](patterns/journeys/invited-by-email.md) | S-18 0236 | 2026-09-25 |
 
 ## Walkthrough (43)
 

@@ -11,6 +11,15 @@
  *
  * A comment email's link names a comment too (S-9): `&comment=<id>`, and `&reply=1` for its
  * Reply. The project then opens on that comment (`onAccess`'s second argument).
+ *
+ * An invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`)
+ * signs its invitee in on the server and lands here signed in, so the project opens with
+ * nothing asked. When it could not sign in (used already, out of date, or forwarded), it lands
+ * on the project's link naming the invited address, `&invited=<address>`: someone signed out is
+ * then sent a code at that address and the sign-in opens at the code step for it
+ * (`sign-in-with-an-emailed-code.md` step 7, Google's visitor path), never the address field,
+ * so only the invited inbox gets in. Someone signed in as another person meets "You need
+ * access", as before.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -41,13 +50,21 @@ export function readCommentLink(search: string): CommentLink | null {
   return { commentId: value, reply: params.get('reply') === '1' }
 }
 
+/** The address an invitation went to, when its Open could not sign in (S-18): `&invited=`, a
+ *  plain address or nothing. */
+export function readInvitedAddress(search: string): string | null {
+  const value = new URLSearchParams(search).get('invited')?.trim() ?? ''
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null
+}
+
 export function useProjectLink(
-  account: Pick<AccountState, 'status' | 'openSignIn'>,
+  account: Pick<AccountState, 'status' | 'openSignIn' | 'openSignInFor'>,
   search: string = typeof window !== 'undefined' ? window.location.search : '',
   onAccess?: (projectId: string, comment: CommentLink | null) => void,
 ): ProjectLinkState {
   const heldProjectId = useRef(readProjectLink(search)).current
   const heldComment = useRef(readCommentLink(search)).current
+  const invited = useRef(heldProjectId === null ? null : readInvitedAddress(search)).current
   const [noAccessProjectId, setNoAccessProjectId] = useState<string | null>(null)
   const askedToSignIn = useRef(false)
   const checkedFor = useRef<string | null>(null)
@@ -55,6 +72,8 @@ export function useProjectLink(
   // so that it runs only when the person changes, never again mid-question.
   const openSignIn = useRef(account.openSignIn)
   openSignIn.current = account.openSignIn
+  const openSignInFor = useRef(account.openSignInFor)
+  openSignInFor.current = account.openSignInFor
   const enter = useRef(onAccess)
   enter.current = onAccess
   const kind = account.status.kind
@@ -71,7 +90,18 @@ export function useProjectLink(
     if (heldProjectId === null) return
     if (kind === 'signed-out' && !askedToSignIn.current) {
       askedToSignIn.current = true
-      openSignIn.current()
+      if (invited === null) {
+        openSignIn.current()
+        return
+      }
+      // The code goes to the invited address first, so the window opens on a sentence that is
+      // already true ("We’ve sent an email with your code to [address]").
+      void (async () => {
+        const { sendSignInCode } = await import('@/features/account/accountClient')
+        const sent = await sendSignInCode(invited)
+        if (!mounted.current) return
+        openSignInFor.current({ kind: 'invited', email: invited, codeSent: sent.ok })
+      })()
       return
     }
     if (personId === null || checkedFor.current === personId) return
@@ -83,7 +113,7 @@ export function useProjectLink(
       if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
       else if (answer.kind === 'access') enter.current?.(heldProjectId, heldComment)
     })()
-  }, [heldProjectId, heldComment, kind, personId])
+  }, [heldProjectId, heldComment, invited, kind, personId])
 
   const closeNoAccess = useCallback(() => setNoAccessProjectId(null), [])
   return { heldProjectId, noAccessProjectId, closeNoAccess }
