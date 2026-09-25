@@ -1,0 +1,49 @@
+# ADR 0240 — Running the service: told when it fails, a restore that has been tried, a version on the wire, limits on use, and every passage in its language
+
+- **Status:** Accepted (2026-09-25). The owner's go, "continue do all of what you said", on fixing the unmapped pass's first five findings as one unit before S-11's walk. The three numbers the design leaves to the owner (point 4) are decided as recommended, under ADR 0223 §3: the owner overturns any by a line.
+- **Date:** 2026-09-25
+- **Numbering:** 0240, claimed on the `adr-numbers` ledger from the branch `unit/running-the-service` before this ADR was written (ADR 0185).
+- **Builds on:** ADR 0236 (shared projects on the server; §5 sign-in open to everyone), ADR 0235 (the relay and its L-1 pages), ADR 0113 (the update prompt), ADR 0164 (the hand-off page's `lang`), ADR 0237 (every surface copies a pattern record), ADR 0046 (one pattern, one guard).
+- **Answers:** the unmapped pass's RS-1, RS-2, D-1, RS-3 and J-3 (`reference/research-2026-09-25-unmapped-untapped.md`).
+- **Evidence:** `reference/service-gaps-design-2026-09-25.md`, a grounding pass on the five, with every number and word from a named source and what it could not settle marked "not found"; its brief beside it.
+
+## Context
+
+Since 2026-09-24 anyone can sign in, and the server holds other people's writing. The unmapped pass found five things a running service needs and nothing records. Nobody is told when the server fails. Nothing is backed up by the studio, and no restore has been tried. The shared-project wire and its stored checkpoints carry no version, so the first change to the document model would break open projects. Nothing limits how many invitations one person sends from the studio's address, or how much a person stores. And the page never says an Arabic passage is Arabic, a WCAG Level A miss that ADR 0164 fixed on the hand-off page only.
+
+## Decision
+
+1. **D-1, a version on the wire and on what is stored.** `CANVAS_SCHEMA_VERSION` and `SHARED_PROJECT_PROTOCOL` in core, guarded by a snapshot test. The socket address carries `?protocol=`. The server closes a tab that is too old with code 4426, and that code runs the service worker's update and the existing "A new version of Katib Studio is ready." notice (ADR 0113). A tab newer than the server gets 4503. Stored checkpoints, history snapshots and device copies carry the schema version and are upgraded as they are read. The server deploys before the app. The refusal `storage-full` joins `REFUSAL_REASONS` in this step, so the limits of point 4 need no second raise.
+2. **RS-1, told when it fails.** Workers Logs on for `apps/share` and `apps/web`, kept 7 days on the Workers Paid plan. `/health` behind a key checks a D1 read and write, one Durable Object round trip and both R2 buckets. A new `apps/monitor` Worker runs every 5 minutes on a Cron Trigger and emails `hello@katibstudio.com` once when the server goes down and once when it comes back, through the Email Service binding `apps/share` already uses. The owner adds Cloudflare's Incident Alerts in the dashboard. No status page now.
+3. **RS-2, a restore that has been tried.** D1 Time Travel and the Durable Objects' point-in-time recovery, 30 days each, stay the backups of those stores. R2 has no point-in-time recovery, so history snapshots gain a copy bucket, cleared 30 days after a purge, with an owner-only restore route. A runbook in `reference/` holds two rehearsals, a D1 restore into a scratch copy and one shared project restored. S-11's stop line gains the rehearsal. The privacy and terms pages say deleted data stays in backups for up to 30 days. The D1 export holds Google sign-in tokens, so the runbook deletes it after the rehearsal.
+4. **RS-3, limits on use, never on who may sign up.**
+   - **Invitations:** a person may send 50 in any 24 hours while their account is under a month old, and 500 after that, GitHub's own numbers. An access request and an ownership offer each count as one. There are 50 addresses per Send.
+   - **Projects:** a project holds up to 100 people and 100 waiting invitations, Better Auth's defaults. A person may share 20 projects in an hour, the studio's own cap for the reader's link.
+   - **Storage:** 15 GB across the projects a person owns, Google's free figure.
+   - **Version history:** every version is kept for 30 days. After that, unnamed versions are merged until 100 older ones are left per document. Named versions are never merged. This follows Docs' merge and its exemption for named versions, and Drive's 30 days and 100 versions, and it replaces S-7's "the history kept as long as the project exists".
+   - **When a limit is reached,** the words come from Drive and Notion through a pattern record, `reference/patterns/a-limit-on-use.md`. The terms page gains a Limits section. Typing in an existing document is never refused for storage.
+   - **Not counted:** comment emails go only to people already in a project, who can turn them off.
+5. **J-3, every passage in its language.** ADR 0164's script rule moves into core as `languageOfText`. The canvas marks each paragraph, the title and each heading's text with `lang` through ProseMirror decorations, so nothing is stored and nothing crosses the wire. `<Bidi>` and a new `autoDir()` bring the same rule to every other surface that shows the writer's words. A translation's cells use its own language code. A guard fails on any bare `dir="auto"` on writer text.
+
+## Units
+
+| # | Unit | State |
+|---|---|---|
+| G-1 | D-1, with `storage-full` in the refusals | planned (after S-12b, which shares the sharing client) |
+| G-2 | RS-3, the limits, the record for their words, the terms page | planned |
+| G-3 | RS-1, the logs, the deep `/health`, `apps/monitor` | planned |
+| G-4 | RS-2, the history copy, the restore route, the runbook, the two page sentences | planned |
+| G-5 | J-3, `lang` on every passage | planned (shares no file with G-1 to G-4; runs beside them) |
+
+Each unit is built in its own worktree and checked before it lands. The deploy steps (migrations `--remote`, the bucket, the secrets `HEALTH_KEY` and `ADMIN_KEY`, the monitor's namespace and deploy) are the main session's. The dashboard's Incident Alerts and the rehearsal's sign-off are the owner's.
+
+## Stated limits
+
+- No test opens a real screen reader; the evidence for J-3 is the attribute in the page, which is what WCAG 3.1.2 asks. Spell check follows `lang` in Firefox for a text field. Inside the canvas's one editing host, and in Chrome and Safari, that is not confirmed.
+- Whether a Durable Object's storage stays recoverable for 30 days after it is deleted is not documented by Cloudflare. The rehearsal settles it for this account.
+- Email Service's daily quota for this account is not published.
+- The alert reaches `hello@` only if that mailbox receives mail. The first forced alert proves it.
+
+## Consequences
+
+The server can be watched, restored and changed without breaking an open project, and nobody can use the studio's address to send spam. The terms and privacy pages say what the server keeps and for how long. S-11's walk gains the restore rehearsal. The history merge changes S-7's promise; S-14 carries it into version history's own words.

@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (44)
+## Grounding (45)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -85,6 +85,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 | [podcast-grounding-brief-2026-09-25.md](podcast-grounding-brief-2026-09-25.md) | 0238 | 2026-09-25 |
+| [service-gaps-brief-2026-09-25.md](service-gaps-brief-2026-09-25.md) | 0240 | 2026-09-25 |
 | [podcast-grounding-work-2026-09-25.md](podcast-grounding-work-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
@@ -263,7 +264,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [research-2026-09-25-studio-lens-brief.md](research-2026-09-25-studio-lens-brief.md) | 0239 0238 | 2026-09-25 |
 | [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
 
-## Plan as evidence (28)
+## Plan as evidence (29)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -297,6 +298,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [working-together-recommendation-2026-09-17.md](working-together-recommendation-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
 | [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
+| [service-gaps-design-2026-09-25.md](service-gaps-design-2026-09-25.md) | 0240 G | 2026-09-25 |
 
 ## Archive (7)
 
