@@ -1408,9 +1408,8 @@ const REGISTRY: CommandEntry[] = [
    * LibreOffice or InDesign. A chord invented here would be one more thing to collide
    * with (`shortcuts.test.ts`) and nothing to point at as its source.
    *
-   * DELIBERATELY NOT ON THE RIGHT-CLICK MENU. That menu opens on a selection and already
-   * carries fifteen rows; six more that grey out for every writer working in English is
-   * noise where the studio's answer to "what can I do with THIS?" needs to stay short.
+   * NOT ON THE RIGHT-CLICK MENU, which holds only its pattern record's rows
+   * (`reference/patterns/the-text-context-menu.md`, ADR 0237 C-4).
    * The palette lists all six, because every row here has a menu path.
    */
   ...ARABIC_OPERATION_IDS.map(
@@ -1781,8 +1780,9 @@ const REGISTRY: CommandEntry[] = [
   {
     // On-screen text and quote cards start from the same gesture a comment does — a
     // selected line — so they sit beside it and share its enabled state (ADR 0025). This
-    // row and the right-click menu's own fenced group are the two standing routes now
-    // that the floating selection bar, which once carried a third, is gone (ADR 0055).
+    // row and the toolbar's own button are the two standing routes now that the floating
+    // selection bar (ADR 0055) and the right-click row (ADR 0237 C-4: the text menu's
+    // pattern record holds none of these acts) are gone.
     id: 'edit.addOnScreenText',
     needs: 'edit',
     label: 'Add on-screen text',

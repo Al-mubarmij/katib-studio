@@ -182,7 +182,7 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     // the menu bar. A path row is reachable BY CONSTRUCTION, because the path IS the
     // menu-bar home, so it contributes no id for the parity guard to chase.
     const spec = CONTEXT_MENUS['tree-document']
-    const paths = spec.rows.filter((row) => typeof row !== 'string')
+    const paths = spec.rows.flatMap((row) => (typeof row !== 'string' && 'menuPath' in row ? [row] : []))
     expect(paths).toHaveLength(1)
     // The path is RESOLVED from the live context since ADR 0167 — its last segment is the
     // open document's own source role — so what is pinned here is that it resolves to the

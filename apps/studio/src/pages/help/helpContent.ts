@@ -281,7 +281,7 @@ const WRITING: HelpPage = {
       // "A small bar appears over them" named the floating selection bar ADR 0055
       // removed; corrected to the standing routes rather than left stale.
       kind: 'para',
-      text: 'Select any words, then use the Insert menu or right-click: either offers the three things that attach to a range — a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break greys all three, with one line saying why — none of the three can span two sections. Typing @ or / reaches many of the same actions from the keyboard, without leaving the line — see “The ‘@’ and ‘/’ menus”.',
+      text: 'Select any words to attach something to them. Add comment, Add on-screen text and Add quote card are on the toolbar and in the Insert menu; Link source passage is on the toolbar and in the Edit menu. Right-click the words for Add comment and Link source passage too. None of them can span two sections, so on a selection that crosses a section break the toolbar and the menus grey them, with one line saying why. Typing @ or / reaches many of the same actions from the keyboard, without leaving the line — see “The ‘@’ and ‘/’ menus”.',
     },
     {
       kind: 'para',
@@ -806,7 +806,7 @@ function shotListPage(): HelpPage {
         // duplicated the shot-list blurb's own second sentence and named "the selection
         // bar" — a route ADR 0055 removed. Corrected here rather than left stale.
         kind: 'para',
-        text: 'Select the words in the script a shot goes over, then add it — from the Insert menu or right-click. Mark as many passages as the piece needs, or none.',
+        text: 'Select the words in the script a shot goes over, then add it — from the Insert menu or the toolbar. Mark as many passages as the piece needs, or none.',
       },
       {
         kind: 'para',
@@ -936,7 +936,7 @@ function pronunciationPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'To place a guide where it is read, select the word at its first mention in the script and add a pronunciation from the Insert or right-click menu. The respelling then stands in small print right after the word, and shows in the teleprompter too — the broadcaster’s own habit of putting the pronouncer in parentheses at first mention. Rewrite that word and the inline guide lets go, but the term stays in this list.',
+        text: 'To place a guide where it is read, select the word at its first mention in the script and add a pronunciation from the Insert menu or the toolbar. The respelling then stands in small print right after the word, and shows in the teleprompter too — the broadcaster’s own habit of putting the pronouncer in parentheses at first mention. Rewrite that word and the inline guide lets go, but the term stays in this list.',
       },
     ],
   }
@@ -1176,7 +1176,7 @@ const MENUS_AND_KEYS: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Right-click over selected words in the manuscript opens the studio’s own menu. Right-click a plain caret and the browser’s menu appears instead, so spelling suggestions and “Add to dictionary” still work — a page cannot recreate those. Preferences > Editor can turn the studio’s menu off in the writing altogether if you would rather always have the browser’s.',
+      text: 'Right-click over selected words in the manuscript opens the studio’s own menu: Bold, Italic and Underline, Cut, Copy and Paste, Undo and Select all, then Add comment and Link source passage. The studio’s other acts on chosen words are in the Edit, Insert and Markers menus, and many are on the toolbar too. Right-click a plain caret and the browser’s menu appears instead, so spelling suggestions and “Add to dictionary” still work — a page cannot recreate those. Preferences > Editor can turn the studio’s menu off in the writing altogether if you would rather always have the browser’s.',
     },
     {
       kind: 'para',
@@ -1479,7 +1479,7 @@ const TRANSLATIONS: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'To keep a phrase as-is — a brand, a legal name, a quotation — select it in the script and choose “Keep as-is (do not translate)” from Insert or the right-click menu. It gets a dashed underline in the script, and the phrase is listed beside its paragraph here as “keep verbatim”, so a translator knows to leave it exactly as written. It travels into the hand-off page marked “[kept as-is]”.',
+      text: 'To keep a phrase as-is — a brand, a legal name, a quotation — select it in the script and choose “Keep as-is (do not translate)” from Insert or the toolbar. It gets a dashed underline in the script, and the phrase is listed beside its paragraph here as “keep verbatim”, so a translator knows to leave it exactly as written. It travels into the hand-off page marked “[kept as-is]”.',
     },
     {
       kind: 'para',

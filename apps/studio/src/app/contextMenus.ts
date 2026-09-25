@@ -20,10 +20,10 @@
  * the studio menu appears only on a NON-COLLAPSED SELECTION.** A plain caret
  * right-click stays native. That is not a compromise between A and B — it is the only
  * option where each menu appears exactly when it is the more useful one. A selection is
- * when the studio has something better to offer ("On-screen text", "Quote card", "Mark
- * as a Short"); a caret sitting in a misspelled word is when the browser does. The
- * check lives in `EditorPage`'s one delegated handler; this file only says what the
- * menus hold.
+ * when the studio's menu has rows that act (`reference/patterns/the-text-context-menu.md`:
+ * formatting, Cut, Copy and Paste, a comment and a link); a caret sitting in a misspelled
+ * word is when the browser's does (that record's Differences, ADR 0033 §2). The check
+ * lives in `EditorPage`'s one delegated handler; this file only says what the menus hold.
  *
  * ── THE RULE THAT MUST HOLD, AND HOW IT IS ENFORCED ───────────────────────────────
  *
@@ -33,8 +33,9 @@
  *
  * It is not enough to intend that. Every row below is a command ID resolved out of the
  * ONE registry (`commands.ts`) at render time — this file cannot express a row that is
- * not already a command, so a context-menu item necessarily carries the same label, the
- * same greyed-out state and the same behaviour as its menu-bar row. And because the
+ * not already a command, so a context-menu item necessarily carries the same greyed-out
+ * state and the same behaviour as its menu-bar row, and the same label unless the menu's
+ * pattern record gives the row its own words (`RecordedRow` below). And because the
  * palette lists every command that has a menu path, a command with a menu-bar home has
  * a palette entry too. `contextMenus.test.ts` asserts exactly that for every id here:
  * it resolves, and its `menu` is non-empty. A row that ever became context-menu-only
@@ -85,7 +86,20 @@ const SEPARATOR = 'separator'
  * states as the menu bar, and they are by construction reachable from the menu bar,
  * because the path IS their menu-bar home.
  */
-type SpecRow = string | { readonly menuPath: MenuPathSpec }
+type SpecRow = string | { readonly menuPath: MenuPathSpec } | RecordedRow
+
+/**
+ * A registry command shown in the words its menu's pattern record gives it, where those
+ * differ from the menu bar's (ADR 0237 §2: the surface copies its record's words). One
+ * row uses it: the text menu's "Select all", which is Microsoft's text-menu word
+ * (`the-text-context-menu.md` row 9), where the Edit menu's "Select All" takes Apple's
+ * capitals (`the-edit-menu.md` row 8, whose head says why). Same command, same run, same
+ * greyed state; only the words follow the record the surface copies.
+ */
+interface RecordedRow {
+  readonly id: string
+  readonly words: string
+}
 
 /**
  * A menu path, or a function of the live context that returns one.
@@ -102,75 +116,62 @@ interface ContextMenuSpec {
   /** Names the menu for screen readers — what it acts on, not what it is called. */
   label: string
   rows: readonly SpecRow[]
+  /**
+   * Set on a menu built from its pattern record (ADR 0237). Its rows print no shortcut
+   * (Apple: "Show keyboard shortcuts in your app's main menus, not in context menus";
+   * Microsoft: "Context menus don't display the shortcut key assignments"), and a row
+   * whose command cannot act is left out (Apple: "Hide unavailable menu items, don't dim
+   * them"; Microsoft: "Remove rather than disable"), except the rows named in
+   * `keepGreyed`, which stay greyed with their reason because the record's Differences
+   * say so (ADR 0236 §2a).
+   */
+  record?: { readonly keepGreyed: readonly string[] }
 }
 
 export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   /**
-   * THE SELECTION MENU (D2). The five things the studio can do with words the writer
-   * has just chosen, in the order the phase brief names them. Grouped to mirror the
-   * menu bar's own new shape, so the right-click menu teaches where these rows live
-   * permanently rather than being a separate vocabulary: the two screen-note kinds
-   * (Insert ▸ notes), the Short mark (Markers), then the two that attach something to
-   * the selection without changing it.
+   * THE TEXT MENU, over selected words (ADR 0237 C-4), row for row from its pattern
+   * record, `reference/patterns/the-text-context-menu.md`. Nothing else is in it.
    *
-   * **The formatting marks joined this menu in F5 (C-053), and there are seven now** — "the right-click
-   * menu carries no formatting at all" was the exact finding — in the same order the
-   * persistent toolbar uses, ahead of everything else, since "make this bold" is the
-   * most reached-for thing a selection is for. Emphasis (ADR 0091) joined at the same
-   * spot the toolbar puts it — greyed here exactly as it is there when the open
-   * document has no spoken read to deliver, never hidden.
+   * The rows keep the record's order, Microsoft's TextCommandBarFlyout table: Bold,
+   * Italic, Underline (rows 1-3), Cut, Copy, Paste (rows 5-7), Undo and Select all
+   * (rows 8-9), then the document's own two acts on chosen words (rows 10-11), in
+   * the Differences' words "Add comment" and "Link source passage". Three groups, as
+   * the record's Steps 4 gives them: Microsoft's primary row, its secondary group laid
+   * out in the same list rather than behind "see more" (the Differences' row 17), and
+   * the comment and the link. Proofing (row 4) is never here: the page cannot read the
+   * browser's spelling, and a caret keeps the browser's own menu, which has it.
+   *
+   * No row prints a shortcut, and a row whose command cannot act is left out, except
+   * Cut, Copy and Paste, which stay greyed with their reason (`record` below; the
+   * Differences' row 1, ADR 0236 §2a).
+   *
+   * THE STUDIO'S OTHER ACTS ON CHOSEN WORDS LEFT THIS MENU (the Differences' last row;
+   * the owner, 2026-09-25: "the right click menu looks and behaves like highly
+   * invented"). Strikethrough, Emphasis mark, Highlight and Text colour are in the Edit
+   * menu and on the toolbar; Add on-screen text, Add quote card, Add to shot list,
+   * Keep as-is and Add pronunciation guide are in the Insert menu and on the toolbar;
+   * Add breath mark is in the Insert menu; the Short mark is in the Markers menu; all
+   * of them are in the "@" or "/" menus too. `contextMenus.test.ts` checks that each
+   * still has its menu-bar home.
    */
   manuscript: {
     label: 'Selection',
     rows: [
-      // CUT, COPY, PASTE, UNDO, SELECT ALL (ADR 0237) — the surface audit's row 10
-      // ("no Cut, Copy or Paste"), transcribed from `reference/patterns/the-
-      // text-context-menu.md`: Microsoft's own TextCommandBarFlyout table, the one
-      // source with an itemized order for exactly this menu. Its own primary row
-      // (shown at once: Bold, Italic, Underline, Cut, Copy, Paste) and secondary group
-      // (behind "see more": Undo, Select all) become, in this flat vertical menu, two
-      // groups at the TOP, above the studio's own rows below — Cut/Copy/Paste first,
-      // then Undo and Select all. No shortcuts print on any of the five (Apple's own
-      // rule the record quotes: "Show keyboard shortcuts in your app's main menus, not
-      // in context menus") — Cut/Copy/Paste/Select all carry no claimed shortcut to
-      // print at all (`displayShortcut` on the `Command` type, `commands.ts`), and
-      // `edit.undo`'s real ⌘Z is named in `NO_SHORTCUT_IN_CONTEXT_MENU` below so this
-      // ONE row prints without it here while its Edit-menu row keeps it.
+      'edit.mark.bold',
+      'edit.mark.italic',
+      'edit.mark.underline',
       'edit.cut',
       'edit.copy',
       'edit.paste',
       SEPARATOR,
       'edit.undo',
-      'edit.selectAll',
-      SEPARATOR,
-      'edit.mark.bold',
-      'edit.mark.italic',
-      'edit.mark.underline',
-      'edit.mark.strikethrough',
-      'edit.mark.emphasis',
-      'edit.mark.highlight',
-      'edit.mark.color',
-      SEPARATOR,
-      'edit.addOnScreenText',
-      'edit.addQuoteCard',
-      'edit.addShotRow',
-      SEPARATOR,
-      'edit.toggleReel',
+      { id: 'edit.selectAll', words: 'Select all' },
       SEPARATOR,
       'edit.addComment',
       'edit.linkSourcePassage',
-      // Keep as-is (do not translate) attaches to the selection without changing it, the
-      // same as the two above it (LEX-037, ADR 0072).
-      'edit.addDoNotTranslate',
-      // A pronunciation guide likewise attaches to the selected word without changing it,
-      // placing the respelling at its first mention (ADR 0073).
-      'edit.addPronunciation',
-      // A breath mark is a POINT, not a selection (ADR 0091 piece 2) — this menu only
-      // opens over a real selection (D2's own rule keeps the browser's native menu on a
-      // bare caret), so a right-click here places it at the selection's END, the honest
-      // "here" a right-click over words can offer.
-      'edit.addBreathMark',
     ],
+    record: { keepGreyed: ['edit.cut', 'edit.copy', 'edit.paste'] },
   },
 
   /**
@@ -306,12 +307,12 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
  * PatternFly's Toolbar/Overflow pattern (`research/icon-systems.md`, G12 section;
  * `research/toolbars-and-formatting-controls.md`, seventh pass).
  *
- * The rows are LITERALLY the same five command ids the manuscript right-click menu
- * above already resolves — the three object-creation acts, then the two that attach
- * something to the selection without changing it — read through the one registry,
- * never a second hand-kept list. `contextMenus.test.ts` pins that: every id here must
- * also sit in the manuscript menu AND carry a menu-bar home, so the toolbar can
- * never become a route of its own or drift from the right-click.
+ * The rows are registry command ids — the three object-creation acts, then the two that
+ * attach something to the selection without changing it — read through the one
+ * registry, never a second hand-kept list. They left the right-click menu with ADR 0237
+ * C-4 (its pattern record holds none of them), so this bar and the Insert menu are
+ * their standing homes. `contextMenus.test.ts` pins that every id here carries a
+ * menu-bar home, so the toolbar can never become a route of its own.
  *
  * What is deliberately NOT here, per the same evidence: the breath mark (a POINT
  * insert — menu row + ⌥⌘R is every surveyed tool's home for it, sixth pass), and the
@@ -362,7 +363,7 @@ export function buildToolbarOverflowMenu(ctx: CommandContext): BuiltContextMenu 
  *
  *  · **The MARKING ACTS** — literally `TOOLBAR_OVERFLOW_ROWS`, spread rather than
  *    re-listed, plus the breath mark. The toolbar carries those five as icons and the
- *    right-click menu carries them as rows; `@` is the third route to the SAME five, for
+ *    Insert menu carries them as rows; `@` is the third route to the SAME five, for
  *    a writer whose hands are on the keys. The breath mark joins them here (and not on
  *    the toolbar, where ADR 0136's survey found no precedent for it) because it is the
  *    one act in the family that works from a plain caret — which is exactly the state a
@@ -494,6 +495,12 @@ export function buildSlashMenu(ctx: CommandContext): BuiltContextMenu {
   return { label: 'Commands', items: buildRows(SLASH_MENU_ROWS, ctx) }
 }
 
+/** The command id a named row resolves, or null for a separator or a path row. */
+function rowId(row: SpecRow): string | null {
+  if (typeof row === 'string') return row === SEPARATOR ? null : row
+  return 'id' in row ? row.id : null
+}
+
 /** Every command id a context menu names. The parity guard test reads this. */
 export function contextMenuCommandIds(): string[] {
   const ids = new Set<string>()
@@ -501,25 +508,20 @@ export function contextMenuCommandIds(): string[] {
     for (const row of spec.rows) {
       // A path row names no id: its rows are whatever the registry puts under that menu
       // path at render time, and they carry that path by construction.
-      if (typeof row !== 'string' || row === SEPARATOR) continue
-      ids.add(row)
+      const id = rowId(row)
+      if (id !== null) ids.add(id)
     }
   }
   return [...ids]
 }
 
-/**
- * Ids whose shortcut is claimed elsewhere but must not PRINT in this menu — Apple's own
- * context-menu rule the record quotes, "Show keyboard shortcuts in your app's main
- * menus, not in context menus" (`the-text-context-menu.md`). Narrower than suppressing
- * every row's shortcut here: `edit.undo` is the one row this unit newly places in a
- * context menu (`CONTEXT_MENUS.manuscript`) that also carries a real, claimed shortcut
- * (`edit.addComment`'s own pre-existing one in this same menu is a different row's
- * behaviour, out of this unit's reach — "do not remove or reword the studio's own
- * rows"). `edit.cut`/`edit.copy`/`edit.paste`/`edit.selectAll` need no entry here: none
- * of the four carries a claimed `shortcut` at all (see `displayShortcut`, `commands.ts`).
- */
-const NO_SHORTCUT_IN_CONTEXT_MENU = new Set<string>(['edit.undo'])
+/** How one row is shown, where a menu built from its pattern record says so. */
+interface Shown {
+  /** The record's own words for the row (`RecordedRow`), in place of the menu bar's. */
+  words?: string
+  /** A menu built from its record prints no shortcut (`ContextMenuSpec.record`). */
+  noShortcut?: boolean
+}
 
 /**
  * One registry command as the row both surfaces render. Shared by the id form and the
@@ -528,12 +530,13 @@ const NO_SHORTCUT_IN_CONTEXT_MENU = new Set<string>(['edit.undo'])
 function toAction(
   command: ReturnType<typeof resolveCommands>[number],
   ctx: CommandContext,
+  shown: Shown = {},
 ): MenuBarAction {
-  const printShortcut = command.shortcut && !NO_SHORTCUT_IN_CONTEXT_MENU.has(command.id)
+  const printShortcut = command.shortcut && !shown.noShortcut
   return {
     kind: 'action',
     id: command.id,
-    label: commandLabel(command, ctx),
+    label: shown.words ?? commandLabel(command, ctx),
     shortcut: printShortcut ? formatShortcut(command.shortcut!) : undefined,
     disabled: !commandEnabled(command, ctx),
     disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
@@ -559,21 +562,33 @@ export function buildContextMenu(
   ctx: CommandContext,
 ): BuiltContextMenu {
   const spec = CONTEXT_MENUS[kind]
-  return { label: spec.label, items: buildRows(spec.rows, ctx) }
+  return { label: spec.label, items: buildRows(spec.rows, ctx, spec.record) }
 }
 
 /**
  * The one row-resolution loop, shared by every context menu AND the toolbar's
  * overflow menu — extracted (ADR 0136) so a third surface reading the registry could
  * not grow a second copy of the separator and drop-a-dead-id rules.
+ *
+ * `record` is set for a menu built from its pattern record: then a row whose command
+ * cannot act is left out unless the record keeps it greyed, and no row prints a
+ * shortcut (`ContextMenuSpec.record`). Every other surface keeps its rows greyed with
+ * their reason, as it always has.
  */
-function buildRows(rows: readonly SpecRow[], ctx: CommandContext): MenuBarItem[] {
+function buildRows(
+  rows: readonly SpecRow[],
+  ctx: CommandContext,
+  record?: ContextMenuSpec['record'],
+): MenuBarItem[] {
   const byId = new Map(resolveCommands(ctx).map((command) => [command.id, command]))
   const items: MenuBarItem[] = []
+  const shows = (command: ReturnType<typeof resolveCommands>[number]) =>
+    !record || commandEnabled(command, ctx) || record.keepGreyed.includes(command.id)
+  const noShortcut = record !== undefined
 
   const commands = resolveCommands(ctx)
   for (const row of rows) {
-    if (typeof row !== 'string') {
+    if (typeof row !== 'string' && 'menuPath' in row) {
       // Every command whose menu path is exactly this one, in registry order — the same
       // rows, in the same order, as the menu bar's own submenu.
       const path = typeof row.menuPath === 'function' ? row.menuPath(ctx) : row.menuPath
@@ -581,7 +596,7 @@ function buildRows(rows: readonly SpecRow[], ctx: CommandContext): MenuBarItem[]
         const menu = command.menu ?? []
         if (menu.length !== path.length) continue
         if (!menu.every((part, i) => part === path[i])) continue
-        items.push(toAction(command, ctx))
+        if (shows(command)) items.push(toAction(command, ctx, { noShortcut }))
       }
       continue
     }
@@ -593,9 +608,9 @@ function buildRows(rows: readonly SpecRow[], ctx: CommandContext): MenuBarItem[]
       }
       continue
     }
-    const command = byId.get(row)
-    if (!command) continue
-    items.push(toAction(command, ctx))
+    const command = byId.get(typeof row === 'string' ? row : row.id)
+    if (!command || !shows(command)) continue
+    items.push(toAction(command, ctx, { words: typeof row === 'string' ? undefined : row.words, noShortcut }))
   }
 
   // A trailing rule is the same defect as a leading one.

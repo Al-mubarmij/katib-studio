@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { TEXT_MARK_KINDS } from '@katib/core'
 import {
   CONTEXT_MENUS,
   ENTRY_ACT_IDS,
@@ -188,16 +192,21 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('carries the SAME label and greyed-out state the menu bar would show', () => {
+  it('carries the SAME label and greyed-out state the menu bar would show, or the words its pattern record gives the row', () => {
     const ctx = contextWithEditor()
     const byId = new Map(resolveCommands(ctx).map((c) => [c.id, c]))
     for (const kind of KINDS) {
+      // A row a menu's pattern record words differently (the text menu's "Select all").
+      const recordWords = new Map<string, string>()
+      for (const row of CONTEXT_MENUS[kind].rows) {
+        if (typeof row === 'object' && 'words' in row) recordWords.set(row.id, row.words)
+      }
       for (const item of buildContextMenu(kind, ctx).items) {
         if (item.kind !== 'action') continue
         const command = byId.get(item.id)!
         const menuLabel =
           typeof command.label === 'function' ? command.label(ctx) : command.label
-        expect(item.label).toBe(menuLabel)
+        expect(item.label).toBe(recordWords.get(item.id) ?? menuLabel)
         expect(item.disabled).toBe(!(command.enabled?.(ctx) ?? true))
       }
     }
@@ -216,13 +225,9 @@ describe('context menus are accelerators, never the only route', () => {
     ])
   })
 
-  it('every toolbar-overflow row is also a manuscript right-click row AND has a menu-bar home — the overflow is an accelerator, never a route of its own (ADR 0136)', () => {
-    const manuscriptIds = new Set(
-      CONTEXT_MENUS.manuscript.rows.filter((row): row is string => typeof row === 'string'),
-    )
+  it('every toolbar-overflow row has a menu-bar home — the overflow is an accelerator, never a route of its own (ADR 0136)', () => {
     const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
     for (const id of toolbarOverflowCommandIds()) {
-      expect(manuscriptIds.has(id), `${id} must be one of the manuscript menu's own rows`).toBe(true)
       const command = byId.get(id)
       expect(command, `${id} must resolve in the registry`).toBeTruthy()
       expect(command!.menu.length, `${id} must keep a menu-bar home`).toBeGreaterThan(0)
@@ -243,75 +248,6 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the selection commands D2 names, in that order, ahead of the seven formatting/delivery marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073, ADR 0091) — with Cut, Copy, Paste, Undo and Select all now first (ADR 0237, the-text-context-menu.md)', () => {
-    const built = buildContextMenu('manuscript', contextWithEditor())
-    expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
-      'edit.cut',
-      'edit.copy',
-      'edit.paste',
-      'edit.undo',
-      'edit.selectAll',
-      'edit.mark.bold',
-      'edit.mark.italic',
-      'edit.mark.underline',
-      'edit.mark.strikethrough',
-      'edit.mark.emphasis',
-      'edit.mark.highlight',
-      'edit.mark.color',
-      'edit.addOnScreenText',
-      'edit.addQuoteCard',
-      'edit.addShotRow',
-      'edit.toggleReel',
-      'edit.addComment',
-      'edit.linkSourcePassage',
-      // Keep as-is (do not translate) attaches to the selection without changing it (LEX-037).
-      'edit.addDoNotTranslate',
-      // A pronunciation guide likewise attaches to the selected word without changing it (ADR 0073).
-      'edit.addPronunciation',
-      // A breath mark is a POINT (ADR 0091 piece 2) — placed at the selection's end.
-      'edit.addBreathMark',
-    ])
-  })
-
-  it('Cut, Copy, Paste, Undo and Select all print NO shortcut here (Apple\'s own rule the record quotes: "Show keyboard shortcuts in your app\'s main menus, not in context menus") even though Undo carries a real ⌘Z on its own Edit-menu row', () => {
-    const built = buildContextMenu('manuscript', contextWithEditor())
-    for (const id of ['edit.cut', 'edit.copy', 'edit.paste', 'edit.undo', 'edit.selectAll']) {
-      const item = built.items.find((i) => i.kind === 'action' && i.id === id)
-      expect(item?.kind === 'action' ? item.shortcut : 'missing', id).toBeUndefined()
-    }
-  })
-
-  it('carries the record\'s own words: "Cut", "Copy", "Paste", "Select All" — capitalised as the Edit menu\'s own record states it, since one command carries one label across every surface (the-text-context-menu.md\'s own "Select all" is the one word this unit could not also show — see the report)', () => {
-    const ctx = contextWithEditor()
-    const built = buildContextMenu('manuscript', ctx)
-    const labelOf = (id: string) => built.items.find((i) => i.kind === 'action' && i.id === id)
-    expect((labelOf('edit.cut') as { label: string }).label).toBe('Cut')
-    expect((labelOf('edit.copy') as { label: string }).label).toBe('Copy')
-    expect((labelOf('edit.paste') as { label: string }).label).toBe('Paste')
-    expect((labelOf('edit.selectAll') as { label: string }).label).toBe('Select All')
-  })
-
-  it('Cut, Copy and Paste grey with their own reason inside this menu too (ADR 0236 §2a), through the SAME registry the Edit menu reads', () => {
-    const ctx = contextWithEditor()
-    ctx.editor!.hasSelection = false
-    ctx.editor!.canPaste = false
-    const built = buildContextMenu('manuscript', ctx)
-    for (const id of ['edit.cut', 'edit.copy']) {
-      const item = built.items.find((i) => i.kind === 'action' && i.id === id)
-      expect(item?.kind === 'action' ? item.disabled : undefined, id).toBe(true)
-      expect(item?.kind === 'action' ? item.disabledReason : undefined, id).toBe('Select some words first.')
-    }
-    const paste = built.items.find((i) => i.kind === 'action' && i.id === 'edit.paste')
-    expect(paste?.kind === 'action' ? paste.disabled : undefined).toBe(true)
-
-    ctx.editor!.hasSelection = true
-    ctx.editor!.canPaste = true
-    const liveBuilt = buildContextMenu('manuscript', ctx)
-    for (const id of ['edit.cut', 'edit.copy', 'edit.paste']) {
-      const item = liveBuilt.items.find((i) => i.kind === 'action' && i.id === id)
-      expect(item?.kind === 'action' ? item.disabled : undefined, id).toBe(false)
-    }
-  })
   /**
    * THE "@" MENU (ADR 0145) — the fourth surface reading the one registry, and the
    * first one a writer reaches without taking their hands off the keys. Its two halves
@@ -497,5 +433,178 @@ describe('the inline entry acts', () => {
       'edit.addOnScreenText',
       'edit.addPronunciation',
     ])
+  })
+})
+
+/**
+ * THE TEXT MENU OVER SELECTED WORDS, FROM ITS PATTERN RECORD (ADR 0237 C-4).
+ *
+ * The record is `reference/patterns/the-text-context-menu.md`. Every row the menu shows
+ * is one of its rows, in its order, in its words or its Differences' words; nothing else
+ * is in the menu; no row prints a shortcut; a row that cannot act is left out, except
+ * Cut, Copy and Paste, which stay greyed with their reason. The acts that used to crowd
+ * this menu keep their homes in the menu bar and on the toolbar. `precedents.test.ts`
+ * cannot read these words (they are the registry's), so this file checks them against
+ * the record itself.
+ */
+describe('the text menu over selected words, from its pattern record', () => {
+  const RECORD = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../../docs/studio/reference/patterns/the-text-context-menu.md',
+  )
+
+  /** One column of the table under a `## heading` of the record, cell by cell. */
+  function column(heading: string, name: string): string[] {
+    const lines = readFileSync(RECORD, 'utf8').split('\n')
+    const start = lines.findIndex((line) => line.trim() === `## ${heading}`)
+    if (start < 0) return []
+    const rows: string[][] = []
+    for (const line of lines.slice(start + 1)) {
+      if (line.startsWith('## ')) break
+      const trimmed = line.trim()
+      if (!trimmed.startsWith('|') || /^\|[\s:|-]+\|$/.test(trimmed)) continue
+      rows.push(trimmed.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()))
+    }
+    const [head, ...body] = rows
+    const at = (head ?? []).map((cell) => cell.toLowerCase().replace(/’/g, "'")).indexOf(name)
+    return at < 0 ? [] : body.map((row) => row[at] ?? '')
+  }
+
+  /** The record's Words, and its Differences' Studio's words, as written. */
+  const recordWords = () =>
+    new Set([...column('Elements', 'words'), ...column('Differences', "studio's words")])
+
+  /** Words in hand in one section, a clipboard the menu can read, and a change to undo. */
+  function overSelection(): CommandContext {
+    const ctx = contextWithEditor()
+    ctx.canUndo = true
+    ctx.editor!.canFormat = true
+    ctx.editor!.hasSelection = true
+    ctx.editor!.canPaste = true
+    return ctx
+  }
+
+  const rowsOf = (ctx: CommandContext) =>
+    buildContextMenu('manuscript', ctx).items.map((item) =>
+      item.kind === 'action' ? item.label : item.kind,
+    )
+
+  it("holds the record's rows, in the record's order, in three groups, and nothing else", () => {
+    expect(rowsOf(overSelection())).toEqual([
+      // Rows 1-3 and 5-7: Microsoft's primary row. Proofing (row 4) is the browser's.
+      'Bold',
+      'Italic',
+      'Underline',
+      'Cut',
+      'Copy',
+      'Paste',
+      'separator',
+      // Rows 8-9: the secondary group, in the same list rather than behind "see more".
+      'Undo',
+      'Select all',
+      'separator',
+      // Rows 10-11 in the Differences' words.
+      'Add comment',
+      'Link source passage',
+    ])
+  })
+
+  it("shows only the record's words: its Elements' Words or its Differences' Studio's words", () => {
+    const words = recordWords()
+    // The reader found both tables; an empty set would pass nothing, a partial one too little.
+    expect(words.has('Select all')).toBe(true)
+    expect(words.has('Add comment')).toBe(true)
+    for (const label of rowsOf(overSelection()).filter((row) => row !== 'separator')) {
+      expect(words.has(label), `"${label}" is not a word of the-text-context-menu.md`).toBe(true)
+    }
+  })
+
+  it('prints no shortcut on any row, though the menu bar prints them for Bold, Undo and Add comment', () => {
+    const ctx = overSelection()
+    const byId = new Map(resolveCommands(ctx).map((c) => [c.id, c]))
+    // The control: these three carry a real shortcut on their menu-bar rows.
+    for (const id of ['edit.mark.bold', 'edit.undo', 'edit.addComment']) {
+      expect(byId.get(id)?.shortcut, `${id} has a shortcut in the menu bar`).toBeTruthy()
+    }
+    const actions = buildContextMenu('manuscript', ctx).items.filter((item) => item.kind === 'action')
+    expect(actions.length).toBeGreaterThan(0)
+    for (const item of actions) expect(item.shortcut, item.id).toBeUndefined()
+  })
+
+  it('leaves out a row that cannot act, and leaves no rule behind it', () => {
+    const ctx = overSelection()
+    // Nothing to undo (row 8: "shown whenever there is one to reverse").
+    ctx.canUndo = false
+    // A selection across a section break: a comment and a link need one section.
+    ctx.editor!.canAddComment = false
+    ctx.editor!.canLinkSourcePassage = false
+    expect(rowsOf(ctx)).toEqual(['Bold', 'Italic', 'Underline', 'Cut', 'Copy', 'Paste', 'separator', 'Select all'])
+  })
+
+  it('keeps Cut, Copy and Paste greyed with their reason when they cannot act (the Differences, ADR 0236 §2a)', () => {
+    const ctx = overSelection()
+    ctx.editor!.hasSelection = false
+    ctx.editor!.canPaste = false
+    const built = buildContextMenu('manuscript', ctx)
+    const row = (id: string) => built.items.find((i) => i.kind === 'action' && i.id === id)
+    for (const id of ['edit.cut', 'edit.copy']) {
+      const item = row(id)
+      expect(item?.kind === 'action' ? item.disabled : undefined, id).toBe(true)
+      expect(item?.kind === 'action' ? item.disabledReason : undefined, id).toBe('Select some words first.')
+    }
+    const paste = row('edit.paste')
+    expect(paste?.kind === 'action' ? paste.disabled : undefined).toBe(true)
+    expect(paste?.kind === 'action' ? paste.disabledReason : undefined).toBeTruthy()
+    // No other row is greyed: any other row that cannot act has left the menu.
+    const greyed = built.items.flatMap((i) => (i.kind === 'action' && i.disabled ? [i.id] : []))
+    expect(greyed).toEqual(['edit.cut', 'edit.copy', 'edit.paste'])
+  })
+
+  it("for someone who may only comment, keeps Cut and Paste greyed with the role's reason and leaves out what they cannot do", () => {
+    const ctx = overSelection()
+    ctx.projectRole = 'commenter'
+    expect(rowsOf(ctx)).toEqual(['Cut', 'Copy', 'Paste', 'separator', 'Select all', 'separator', 'Add comment'])
+    const cut = buildContextMenu('manuscript', ctx).items.find((i) => i.kind === 'action' && i.id === 'edit.cut')
+    expect(cut?.kind === 'action' ? cut.disabledReason : undefined).toBe(
+      'You can comment on this project but not change it.',
+    )
+  })
+
+  it('every act that left the menu is still reachable from the menu bar, most from the toolbar, and all from "@" or "/"', () => {
+    const ctx = overSelection()
+    const byId = new Map(resolveCommands(ctx).map((c) => [c.id, c]))
+    const inMenu = new Set(
+      buildContextMenu('manuscript', ctx).items.flatMap((i) => (i.kind === 'action' ? [i.id] : [])),
+    )
+    // Each act, the menu-bar menu that holds it, and whether the toolbar carries it too:
+    // the four marks through the toolbar's formatting controls (every `TEXT_MARK_KINDS`
+    // kind, `FormatMarkControls.tsx`), five acts through its trailing buttons
+    // (`TOOLBAR_OVERFLOW_ROWS`).
+    const LEFT: readonly (readonly [string, string, boolean])[] = [
+      ['edit.mark.strikethrough', 'Edit', true],
+      ['edit.mark.emphasis', 'Edit', true],
+      ['edit.mark.highlight', 'Edit', true],
+      ['edit.mark.color', 'Edit', true],
+      ['edit.addOnScreenText', 'Insert', true],
+      ['edit.addQuoteCard', 'Insert', true],
+      ['edit.addShotRow', 'Insert', true],
+      ['edit.addDoNotTranslate', 'Insert', true],
+      ['edit.addPronunciation', 'Insert', true],
+      ['edit.addBreathMark', 'Insert', false],
+      ['edit.toggleReel', 'Markers', false],
+    ]
+    const onToolbar = new Set([
+      ...TEXT_MARK_KINDS.map((kind) => `edit.mark.${kind}`),
+      ...toolbarOverflowCommandIds(),
+    ])
+    const inTriggers = new Set([...atMenuCommandIds(), ...slashMenuCommandIds()])
+    for (const [id, menu, toolbar] of LEFT) {
+      expect(inMenu.has(id), `${id} has left the right-click menu`).toBe(false)
+      const command = byId.get(id)
+      expect(command, `${id} resolves in the registry`).toBeTruthy()
+      expect(command!.menu[0], `${id} keeps its ${menu} menu row`).toBe(menu)
+      expect(onToolbar.has(id), `${id} ${toolbar ? 'is' : 'is not'} on the toolbar`).toBe(toolbar)
+      expect(inTriggers.has(id), `${id} is in the "@" or "/" menu`).toBe(true)
+    }
   })
 })

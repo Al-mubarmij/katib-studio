@@ -329,6 +329,10 @@ const FROM_PATTERN: readonly string[] = [
   'features/sharing/offlineNotice.ts',
   // A project's deleted documents, from File ▸ Show deleted documents, each with Restore.
   'pages/share/DeletedDocumentsWindow.tsx',
+  // The right-click menu over selected words, rebuilt whole from its record by ADR 0237
+  // C-4, outside the suffix net. Its rows' words are the registry's, which this guard
+  // cannot read; `contextMenus.test.ts` checks them against the same record.
+  'pages/editor/ContextMenu.tsx',
 ]
 
 interface LegacyRow {

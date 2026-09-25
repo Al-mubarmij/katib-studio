@@ -67,6 +67,21 @@ export interface MenuBarAction {
 }
 
 /**
+ * The tick column of a checkable row: a ✓ when it is on, empty when it is off. One
+ * implementation for the menu bar's drops and the small menus `ContextMenu` draws (the
+ * panel menu's view toggles, a material's Read beside), so a toggle row looks the same
+ * in both. The text menu over selected words, which `ContextMenu` copies from its
+ * pattern record, has no toggle row, and so no tick.
+ */
+export function MenuCheck({ checked }: { checked: boolean | undefined }) {
+  return (
+    <span className="ed-menu-check" aria-hidden="true">
+      {checked ? '✓' : ''}
+    </span>
+  )
+}
+
+/**
  * A row that opens a flyout of further rows (New ▸, Export ▸).
  *
  * `items` is `MenuBarItem[]`, not `MenuBarAction[]` — ADR 0135's 2026-08-27 addendum
@@ -635,11 +650,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
           onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
           onMouseEnter={() => truncateOpenPath(path)}
         >
-          {checkable ? (
-            <span className="ed-menu-check" aria-hidden="true">
-              {item.checked ? '✓' : ''}
-            </span>
-          ) : null}
+          {checkable ? <MenuCheck checked={item.checked} /> : null}
           <span className="ed-menu-label">{item.label}</span>
           {/* The accelerator column. Rows without a shortcut simply leave it empty —
               the label takes the space, so nothing shifts. */}

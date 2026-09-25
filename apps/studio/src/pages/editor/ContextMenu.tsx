@@ -8,25 +8,41 @@ import {
 } from 'react'
 import { floatingMenuStyle } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
-import { type MenuBarAction, type MenuBarItem } from './MenuBar'
+import { MenuCheck, type MenuBarAction, type MenuBarItem } from './MenuBar'
 import './menubar.css'
 
 /**
- * The right-click menu — the SAME menu the bar drops, opened at the pointer.
+ * The right-click menu, opened at the pointer.
+ *
+ * Precedent: the menu that opens on a right-click over selected text, copied from
+ * `reference/patterns/the-text-context-menu.md` (Apple's HIG and Microsoft's
+ * TextCommandBarFlyout table, with Docs and Word; ADR 0237 C-4). Its rows are that
+ * record's rows, in its order, in its words, none of them carrying a shortcut
+ * (`app/contextMenus.ts`, `manuscript`). What this file does is the record's Steps: it
+ * opens where the pointer is and flips to the other side of it near an edge of the
+ * window (Steps 2), shows no title (Steps 5), and closes on a choice, on Escape, which
+ * gives the keyboard back to where the menu was opened from, and on a click outside it
+ * (Steps 7). It also closes when the window scrolls or resizes under it, the studio's
+ * own addition (`research/keyboard-and-popover-contracts.md`), so it never points at
+ * words that have moved.
  *
  * It renders `MenuBarItem`s and wears `.ed-menu-drop` / `.ed-menuitem` / `.ed-menu-sep`,
- * the menu bar's own classes, on purpose: a context menu that looked like a second kind
- * of menu would be a second thing to learn. What the writer sees on right-click is
- * literally the rows they would find under Insert, Markers or View — same label, same
- * accelerator column, same greyed-out state — because `buildContextMenu` builds them
- * from the one command registry (`app/contextMenus.ts` says why that matters).
+ * the menu bar's own classes, on purpose: the record's Differences lay the menu out as
+ * one vertical list in the menu bar's own row style (ADR 0033), rather than Microsoft's
+ * row of icons. `buildContextMenu` builds the rows from the one command registry
+ * (`app/contextMenus.ts` says why that matters).
+ *
+ * The same component draws the studio's other small menus: the tree, panel and
+ * deliverable right-click menus, the toolbar's "More actions", the library's project
+ * and new-project menus, the Inspector's menus and the stacked-marks chooser. Their rows
+ * are not this record's; they keep the shortcuts and the ticks their own data hands in,
+ * until each is recorded. Only a menu opened at the pointer flips (`opensAtPointer`); a
+ * menu dropped from a button keeps sliding back inside the window, beside its button.
  *
  * Like `MenuBar`, this file RENDERS and decides nothing. It does not know what a
  * command is; it is handed rows and a point.
  *
- * NO SUBMENUS. Deliberate: the menu bar has them because a menu bar has to hold
- * everything, and a context menu should hold the few things that apply HERE. A flyout
- * inside a menu that is itself a shortcut is a second level of aiming for no gain.
+ * NO SUBMENUS (the record's Steps 5: Microsoft, "Avoid using submenus").
  *
  * WHY THE POSITION IS PHYSICAL, in a codebase whose law is logical properties only:
  * this menu is anchored to a POINTER, and a pointer's position is physical — it does
@@ -113,10 +129,31 @@ export interface ContextMenuProps {
   x: number
   y: number
   onClose: () => void
+  /**
+   * True for a menu a right-click opened at the pointer: near an edge of the window it
+   * opens on the pointer's other side, above it or before it, the way the record's
+   * Steps 2 gives it ("a context menu might open above or below it", Apple). False, the
+   * default, for a menu dropped from a button, which is slid back inside the window so
+   * it stays beside its button.
+   */
+  opensAtPointer?: boolean
 }
 
-/** Keep the whole menu on screen: flip back from an edge rather than hang off it. */
+/** Keep the whole menu on screen: never closer to an edge of the window than this. */
 const VIEWPORT_MARGIN = 8
+
+/**
+ * Where a menu `size` long starts along one axis of a window `room` long, opened from
+ * `at`. At the pointer when it fits after it; flipped to end at the pointer when it does
+ * not and `flip` is set; and in either case kept at least `VIEWPORT_MARGIN` inside the
+ * window, so a menu longer than the room on both sides starts at the margin and its own
+ * scroll takes the rest (`.ed-menu-drop`'s `max-block-size`).
+ */
+export function placeAlong(at: number, size: number, room: number, flip: boolean): number {
+  const fitsAfter = at + size <= room - VIEWPORT_MARGIN
+  const start = fitsAfter || !flip ? at : at - size
+  return Math.max(VIEWPORT_MARGIN, Math.min(start, room - size - VIEWPORT_MARGIN))
+}
 
 /**
  * Focus `el`, then reveal it — the same `scrollIntoView({ block: 'nearest' })` reveal
@@ -133,7 +170,7 @@ function focusAndReveal(el: HTMLElement | null | undefined): void {
   el.scrollIntoView({ block: 'nearest' })
 }
 
-export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
+export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = false }: ContextMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
@@ -149,7 +186,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
    * near the bottom or the trailing edge has to come back inside the viewport, and no
    * arithmetic on the click point alone can know how tall the rows came out.
    *
-   * The dependency list is the POINT and nothing else, deliberately. `items` is rebuilt
+   * The dependency list is the POINT (and whether it flips) and nothing else, deliberately. `items` is rebuilt
    * from the command registry on every render, so it is a new array identity every
    * time; depending on it here meant this effect re-ran, called `setPlaced` with a
    * fresh object, re-rendered, and ran again — "Maximum update depth exceeded", found
@@ -157,20 +194,23 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
    * was opened, so a new point (or a fresh mount — the caller keys it) is the only
    * thing that can move it. `setPlaced` still compares before writing, so even an
    * unexpected re-run cannot start the loop again.
+   *
+   * A MENU OPENED AT THE POINTER FLIPS (the record's Steps 2). Near the bottom of the
+   * window it opens above the pointer, and near the inline-end edge it opens before it,
+   * rather than sliding along the edge to wherever it fits. Sliding is what made the
+   * old 22-row menu jump: taller than the window, it was pinned to the top of it.
    */
   useLayoutEffect(() => {
     const el = rootRef.current
     if (!el) return
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
     const { width, height } = el.getBoundingClientRect()
-    const maxBlock = window.innerHeight - height - VIEWPORT_MARGIN
 
     // The pointer's distance from the INLINE-START edge, which is the right-hand edge
     // when the document runs right-to-left.
     const rawInline = rtl ? window.innerWidth - x : x
-    const maxInline = window.innerWidth - width - VIEWPORT_MARGIN
-    const inlineStart = `${Math.max(VIEWPORT_MARGIN, Math.min(rawInline, maxInline))}px`
-    const blockStart = `${Math.max(VIEWPORT_MARGIN, Math.min(y, maxBlock))}px`
+    const inlineStart = `${placeAlong(rawInline, width, window.innerWidth, opensAtPointer)}px`
+    const blockStart = `${placeAlong(y, height, window.innerHeight, opensAtPointer)}px`
 
     setPlaced((previous) => {
       const current = previous as Record<string, string> | null
@@ -185,7 +225,7 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
         '--ctx-block-start': blockStart,
       } as CSSProperties
     })
-  }, [x, y])
+  }, [x, y, opensAtPointer])
 
   /**
    * The keyboard lands on the first runnable row, the way opening a menu from the bar
@@ -382,11 +422,9 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
             onClick={() => activate(item)}
             onKeyDown={(e) => onItemKeyDown(item, e)}
           >
-            {checkable ? (
-              <span className="ed-menu-check" aria-hidden="true">
-                {item.checked ? '✓' : ''}
-              </span>
-            ) : null}
+            {/* The menu bar's own tick, for the other menus' toggle rows; the text
+                menu has none (`MenuCheck`). */}
+            {checkable ? <MenuCheck checked={item.checked} /> : null}
             {item.icon ? (
               // Decorative reinforcement beside the row's own text (Material's menu-row
               // form) — the NAME stays the label, so the glyph is hidden from readers.

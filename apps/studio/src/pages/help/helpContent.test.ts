@@ -465,9 +465,11 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
       expect(text).not.toMatch(/small bar appears/i)
       expect(text).not.toMatch(/\bthe selection bar\b/i)
     }
-    expect(textOf('writing')).toMatch(/insert menu or right-click/i)
+    // Since ADR 0237 C-4 the right-click menu holds only its pattern record's rows, so a
+    // shot, on-screen text or a quote card is added from the toolbar or the Insert menu.
+    expect(textOf('writing')).toMatch(/on the toolbar and in the insert menu/i)
     expect(textOf('formatting')).toMatch(/toolbar above the page/i)
-    expect(textOf('deliverable.shot-list')).toMatch(/insert menu or right-click/i)
+    expect(textOf('deliverable.shot-list')).toMatch(/insert menu or the toolbar/i)
   })
 })
 

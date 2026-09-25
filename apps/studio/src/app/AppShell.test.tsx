@@ -254,8 +254,9 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
    *    1's "immediately discoverable Comment action", Google Docs' own shape (a fixed
    *    toolbar, nothing that only appears on selection) — plus the right-click menu.
    *  · On-screen text / Quote card / Shot list — the Insert menu (covered directly by
-   *    `wayBackAndMarking.integration.test.tsx`'s C-046 suite) and the right-click
-   *    menu's own fenced group, asserted here.
+   *    `wayBackAndMarking.integration.test.tsx`'s C-046 suite) and the toolbar's own
+   *    trailing buttons, asserted here. They left the right-click menu with ADR 0237
+   *    C-4: its pattern record (`the-text-context-menu.md`) holds none of them.
    */
   it('no floating bar renders over a real selection, and both standing routes for every action it carried stay reachable', async () => {
     mount()
@@ -290,21 +291,86 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(toolbarComment, 'the persistent toolbar carries an Add comment button').not.toBeNull()
     expect(toolbarComment?.getAttribute('aria-disabled')).toBeNull()
 
-    // 3. Route two for all four: the right-click menu, resolved from the SAME command
-    //    registry the Insert menu and the toolbar read (`contextMenus.ts`) — so finding
-    //    these rows here, live, is finding the second standing route for each action.
-    act(() => {
-      paragraph.dispatchEvent(
-        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }),
-      )
-    })
-    for (const label of ['Add comment', 'Add on-screen text', 'Add quote card', 'Add to shot list']) {
-      const row = [...document.querySelectorAll<HTMLElement>('.ed-menu-drop .ed-menu-item')].find(
-        (el) => el.querySelector('.ed-menu-label')?.textContent?.startsWith(label),
-      )
-      expect(row, `no "${label}" row in the right-click menu`).not.toBeUndefined()
-      expect(row?.getAttribute('aria-disabled')).toBeNull()
+    // 3. Route two for the other three: the toolbar's own trailing buttons, resolved
+    //    from the SAME command registry the Insert menu reads (`contextMenus.ts`).
+    for (const label of ['Add on-screen text', 'Add quote card', 'Add to shot list']) {
+      const button = host!.querySelector<HTMLButtonElement>(`.pc-toolbar-btn[aria-label="${label}"]`)
+      expect(button, `no "${label}" button on the toolbar`).not.toBeNull()
+      expect(button?.getAttribute('aria-disabled')).toBeNull()
     }
+
+    // 4. The right-click menu over these words: its pattern record's rows, in its order,
+    //    in its words, with no shortcut printed, and route two for Add comment.
+    const opened = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+    act(() => {
+      paragraph.dispatchEvent(opened)
+    })
+    expect(opened.defaultPrevented, 'the studio menu took the right-click').toBe(true)
+    const menu = document.querySelector<HTMLElement>('.ed-context-menu[role="menu"]')
+    expect(menu, 'the right-click menu opened').not.toBeNull()
+    const labels = [...menu!.querySelectorAll<HTMLElement>('.ed-menu-item .ed-menu-label')].map(
+      (el) => el.textContent,
+    )
+    // Undo shows only when there is a change to reverse (the record's row 8).
+    expect(labels.filter((label) => label !== 'Undo')).toEqual([
+      'Bold',
+      'Italic',
+      'Underline',
+      'Cut',
+      'Copy',
+      'Paste',
+      'Select all',
+      'Add comment',
+      'Link source passage',
+    ])
+    if (labels.includes('Undo')) expect(labels.indexOf('Undo')).toBe(6)
+    expect(menu!.querySelectorAll('.ed-menu-shortcut')).toHaveLength(0)
+    expect(menu!.querySelector('[aria-keyshortcuts]')).toBeNull()
+    const comment = [...menu!.querySelectorAll<HTMLElement>('.ed-menu-item')].find(
+      (el) => el.querySelector('.ed-menu-label')?.textContent === 'Add comment',
+    )
+    expect(comment?.getAttribute('aria-disabled')).toBeNull()
+
+    // 5. Escape closes it.
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(document.querySelector('.ed-context-menu')).toBeNull()
+  })
+
+  /**
+   * OVER A PLAIN CARET, THE BROWSER'S OWN MENU (`the-text-context-menu.md`'s
+   * Differences, ADR 0033 §2): the studio's menu opens only over selected words, so a
+   * caret in a misspelled word keeps the browser's spelling suggestions.
+   */
+  it('a right-click on a plain caret leaves the browser its own menu', async () => {
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'The reactor was already unstable that night.' }))
+    await act(async () => { await Promise.resolve() })
+
+    const paragraph = [...host!.querySelectorAll<HTMLElement>('.pc-para')].find((p) =>
+      p.textContent?.includes('reactor'),
+    )
+    if (!paragraph?.firstChild) throw new Error('no manuscript paragraph holding "reactor"')
+    host!.querySelector<HTMLElement>('.ProseMirror')!.focus()
+    const range = document.createRange()
+    range.setStart(paragraph.firstChild, 6)
+    range.collapse(true)
+    const selection = document.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    act(() => {
+      document.dispatchEvent(new Event('selectionchange'))
+    })
+
+    const click = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+    act(() => {
+      paragraph.dispatchEvent(click)
+    })
+    expect(click.defaultPrevented, 'the browser keeps its own menu on a caret').toBe(false)
+    expect(document.querySelector('.ed-context-menu')).toBeNull()
   })
 
   it('a locator row is a treeitem that never takes currency from the document', async () => {

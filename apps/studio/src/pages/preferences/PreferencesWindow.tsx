@@ -428,7 +428,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                     id: 'selection',
                     label: 'The studio’s menu over a selection',
                     blurb:
-                      'Select words and right-click for the studio’s actions. A plain caret keeps the browser’s own menu, so a misspelled word still has its suggestions and “Add to dictionary”.',
+                      'Select words and right-click for the studio’s menu: formatting, Cut, Copy and Paste, a comment and a source link. A plain caret keeps the browser’s own menu, so a misspelled word still has its suggestions and “Add to dictionary”.',
                   },
                   {
                     id: 'browser',

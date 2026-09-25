@@ -4626,13 +4626,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
          * all. Gating on the DOM would mean the studio menu never appeared for the
          * exact gesture it exists for.
          *
-         * `canAddComment` is ProseMirror's own answer to "are there words in hand", fed
-         * by the canvas's `onBodySelectionChange`, and it survives the right-click. It
+         * `hasSelection` is ProseMirror's own answer to "are there words in hand" (a
+         * real range, in one section or across a break), fed by the canvas from the
+         * same selection `canAddComment` reads, and it survives the right-click. It
          * also makes the rule honest in the other direction: the menu appears exactly
-         * when its rows are live. On a caret — or on a heading, where all the studio
-         * could offer is greyed — nothing is prevented and the browser's own menu
-         * appears, so the spellcheck suggestions, "Add to dictionary" and "Look up"
-         * survive on the surface where they matter most.
+         * when its rows are live. The text menu's record (`reference/patterns/the-text-
+         * context-menu.md`) opens over selected words, wherever they run: Bold, Cut and
+         * Copy act across a section break, and Add comment and Link source passage,
+         * which need one section, are left out of the menu there. It used to gate on
+         * `canAddComment`, when every row the menu held was an act anchored in one
+         * section. On a caret — or on a heading — nothing is prevented and the
+         * browser's own menu appears, so the spellcheck suggestions, "Add to
+         * dictionary" and "Look up" survive on the surface where they matter most (the
+         * record's Differences, ADR 0033 §2).
          */
         // A writer may turn this off (Preferences ▸ Editor). The probe raised the
         // trade-off and refused to settle it for everyone: overriding right-click over
@@ -4640,7 +4646,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // loss to a caret-only click rather than removing it. Someone who leans on
         // those suggestions can have them everywhere, and loses nothing — every row in
         // the studio menu also lives on the menu bar, in the palette and on a key (N6).
-        if (canAddComment && preferences.rightClick === 'selection') open('manuscript')
+        if (hasSelection && preferences.rightClick === 'selection') open('manuscript')
         return
       }
 
@@ -4698,7 +4704,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
       if (target.closest('.dl-overview__row')) open('deliverable')
     },
-    [contextMenu, canAddComment, preferences.rightClick, activeDocId],
+    [contextMenu, hasSelection, preferences.rightClick, activeDocId],
   )
 
   /**
@@ -5980,6 +5986,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           x={contextMenuAt.x}
           y={contextMenuAt.y}
           onClose={closeContextMenu}
+          // A right-click menu flips to the pointer's other side near an edge of the
+          // window (`the-text-context-menu.md`, Steps 2), whichever surface it opened on.
+          opensAtPointer
         />
       ) : null}
 
