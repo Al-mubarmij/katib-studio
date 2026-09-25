@@ -53,12 +53,14 @@ export interface CommentsTabProps {
   pickedId: string | null
   /** A row was picked: go to its words on the page (row 35). */
   onPick: (id: string) => void
+  /** Let go of the picked row's comment: its Reply field's Cancel. */
+  onRelease?: () => void
   /** Whether the picked row holds the comment's Reply field; false while its card in the margin does. */
   replyHere?: boolean
   linkTo?: (commentId: string) => string | null
 }
 
-export function CommentsTab({ comments, pickedId, onPick, replyHere = true, linkTo }: CommentsTabProps) {
+export function CommentsTab({ comments, pickedId, onPick, onRelease, replyHere = true, linkTo }: CommentsTabProps) {
   const { liveRole, liveMe } = useStudio()
   const [who, setWho] = useState<Who>('all')
   const [kind, setKind] = useState<Kind>('all')
@@ -77,6 +79,7 @@ export function CommentsTab({ comments, pickedId, onPick, replyHere = true, link
             comment={comment}
             picked={pickedId === comment.id}
             onPick={onPick}
+            onRelease={onRelease}
             replyHere={replyHere}
             linkTo={linkTo?.(comment.id) ?? null}
             showQuote={comment.anchor.state !== 'attached'}

@@ -70,6 +70,41 @@ export function spanTopIn(span: Element, scroller: HTMLElement): number {
   return span.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
 }
 
+/** The lane's width when the stylesheet cannot be asked (`comments.css`, `--ed-comment-lane`). */
+export const LANE_WIDTH = 300
+
+/**
+ * The width the writing's column asks for, read off the column itself: its cap, which is the
+ * writer's View ▸ Editor width (`--ed-column` over `--w-reading-column`, `editor.css`), and its
+ * own padding. A cap that is not a length (Full is the whole pane; the prompter has none) asks
+ * for all the room there is, so no lane fits beside it. Undefined where no stylesheet answers,
+ * as in a test's page, so the caller keeps its studied default.
+ */
+export function columnWidthWanted(column: Element): number | undefined {
+  const style = getComputedStyle(column)
+  const cap = style.maxInlineSize || style.maxWidth
+  if (!cap) return undefined
+  if (cap === 'none' || cap.endsWith('%')) return Number.POSITIVE_INFINITY
+  const width = Number.parseFloat(cap)
+  if (!Number.isFinite(width)) return undefined
+  const padding = (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.paddingInlineEnd) || 0)
+  return width + padding
+}
+
+/** The lane's width, read off the scroller that keeps room for it. */
+export function laneWidthOf(scroller: Element): number {
+  const width = Number.parseFloat(getComputedStyle(scroller).getPropertyValue('--ed-comment-lane'))
+  return Number.isFinite(width) && width > 0 ? width : LANE_WIDTH
+}
+
+/**
+ * Whether the cards fit beside the column: the centre holds the column at the width the writer
+ * chose and the lane beside it. A centre not laid out yet (0 wide) is given the benefit.
+ */
+export function cardsFit(centreWidth: number, columnWidth: number, laneWidth: number): boolean {
+  return centreWidth === 0 || centreWidth >= columnWidth + laneWidth
+}
+
 /** Where a comment's words stand in the scroller's content: the top of their first line, the bottom of their last. */
 export interface WordsBox {
   top: number

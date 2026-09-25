@@ -128,8 +128,10 @@ interface ProseCanvasProps {
   margin?: ReactNode
   /** The comment whose card is picked in the margin: its words draw stronger (the comments record, row 10). */
   pickedCommentId?: string | null
-  /** A plain click landed on commented words: pick that comment, so its card lights (row 9). */
+  /** A plain click landed on commented words, or the caret moved into them: pick that comment, so its card lights (row 9). */
   onPickComment?: (id: string) => void
+  /** The caret moved out of the picked comment's words: let go of it (ADR 0237 C-4). */
+  onReleaseComment?: () => void
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
    * menu reach the same engine call the persistent toolbar's own buttons make (ADR
@@ -383,6 +385,7 @@ export function ProseCanvas({
   margin,
   pickedCommentId,
   onPickComment,
+  onReleaseComment,
   marks,
   onRemove,
   threads,
@@ -682,10 +685,11 @@ export function ProseCanvas({
       // The Held Beat badges' canvas trace (register row 49), folded above.
       heldBeats: heldBeatTrace,
       onOpenAnchoredRecords,
-      // The picked comment's words draw stronger, and a plain click on commented words
-      // picks (ADR 0237 C-4).
+      // The picked comment's words draw stronger; a plain click on commented words, or the
+      // caret moved into them, picks, and the caret moved out lets go (ADR 0237 C-4).
       pickedCommentId: pickedCommentId ?? null,
       onPickComment,
+      onReleaseComment,
     }),
     [
       find,
@@ -697,6 +701,7 @@ export function ProseCanvas({
       onOpenAnchoredRecords,
       pickedCommentId,
       onPickComment,
+      onReleaseComment,
       deliveryLabels,
       promiseTrace,
       heldBeatTrace,
@@ -992,21 +997,25 @@ export function ProseCanvas({
    * as separate inert blocks rather than one document. Now the nearest place in the
    * writing takes the caret, which is what Word and Google Docs do with the same click.
    *
-   * This half answers the clicks that never reach the editor at all: the scroller, the
-   * reading column's own padding, the run of page under the last section. Clicks INSIDE
-   * the editor — the gap between two sections is a section's margin, and still inside
-   * it — are the drawing plugin's, because ProseMirror settles its own mouse selection
-   * on mouse-UP and would otherwise overwrite anything decided out here (see chrome.ts).
-   * A click on real text, a button, a chip or a field is left exactly as it was.
+   * This half answers the clicks that never reach the editor at all, and only those: a
+   * press on the page's own empty areas, the scroller itself, the reading column's
+   * padding and the editor's host around the writing (the run of page under the last
+   * section). Named rather than excluded (C-4 round 5): the rule used to take every press
+   * that was not the writing or a control, so a press on a comment's card in the margin
+   * put the caret in the writing and kept the focus from the card. Whatever else stands
+   * inside or beside the page (the masthead, the lineage line, a lens, the comments'
+   * lane, its cards, the box for a new comment, the icons) is left exactly as it was.
+   * Clicks INSIDE the editor — the gap between two sections is a section's margin, and
+   * still inside it — are the drawing plugin's, because ProseMirror settles its own mouse
+   * selection on mouse-UP and would otherwise overwrite anything decided out here (see
+   * chrome.ts).
    */
   const handlePageMouseDown = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
       if (event.button !== 0 || lensOn) return
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest('.pc-editor')) return
-      if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return
-      if (target.closest('.ed-ms-head')) return
+      if (target !== event.currentTarget && !target.matches('.ed-column, .pc-mount')) return
       if (placeCaretNear(event.clientX, event.clientY)) event.preventDefault()
     },
     [lensOn, placeCaretNear],

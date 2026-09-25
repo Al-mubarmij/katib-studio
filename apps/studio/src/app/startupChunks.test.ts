@@ -304,14 +304,17 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const total = budget.find((entry) => entry.name === 'every JS chunk (gzip)')
     const paths = Array.isArray(total?.path) ? total.path : [total?.path]
     expect(paths[0], 'the total row must sum every built chunk').toBe('dist/assets/*.js')
-    // The one family it leaves out, the shared projects' on-demand chunks (S-6a, ADR 0129's
-    // 2026-09-05 addendum), is summed on a row of its own, glob for glob, so nothing it
-    // excludes goes unmeasured (`sharedProjectsBudget.test.ts` pins each glob to its module).
+    // What it leaves out is measured elsewhere, glob for glob, so nothing it excludes goes
+    // unmeasured: the shared projects' on-demand chunks, summed on the family's row (S-6a,
+    // ADR 0129's 2026-09-05 addendum; `sharedProjectsBudget.test.ts` pins each glob to its
+    // module), and a surface of this table on its own row (the comment card and box, the
+    // Comments tab and Find and replace; C-4, ADR 0129), which the checks above pin.
     const family = budget.find((entry) => entry.name === 'Shared projects, all on-demand chunks (gzip)')
-    const summed = Array.isArray(family?.path) ? family.path : [family?.path]
+    const ownRows = ON_DEMAND.map(({ row }) => budget.find((entry) => entry.name === row))
+    const measured = [family, ...ownRows].flatMap((entry) => (Array.isArray(entry?.path) ? entry.path : [entry?.path]))
     for (const excluded of paths.slice(1)) {
       expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)
-      expect(summed, `${String(excluded)} is left out of the total and summed nowhere`).toContain(String(excluded).slice(1))
+      expect(measured, `${String(excluded)} is left out of the total and measured nowhere`).toContain(String(excluded).slice(1))
     }
   })
 

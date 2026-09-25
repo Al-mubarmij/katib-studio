@@ -11,8 +11,10 @@
  * picture. The field's name is the act's word, Comment: no source read gives a placeholder
  * (row 5), so there is none.
  *
- * The draft is not this box's: it belongs to the words it was typed about and is held by the
- * margin, so a route out that is not Comment or Cancel keeps the typing (F4, C-038).
+ * The draft is not this box's: it belongs to the words it was typed about and is held in the
+ * page's drafts (`commentDrafts.ts`), so a route out that is not Comment or Cancel keeps the
+ * typing (F4, C-038). Escape closes an empty box and leaves one holding words open, words and
+ * all (the record's Differences row for rows 5, 8, 20 and 21).
  */
 import { useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CommentAuthor } from '@katib/core'
@@ -21,6 +23,7 @@ import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MentionField, mentionsIn } from '../MentionField'
+import { holdsWords } from './commentDrafts'
 
 export interface CommentComposerProps {
   draft: string
@@ -49,8 +52,11 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
       event.preventDefault()
       post()
     } else if (event.key === 'Escape') {
+      // An empty box closes on Escape; one holding typed words stays, words and all, until
+      // Comment or Cancel (the record's Differences row for rows 5, 8, 20 and 21). The key is
+      // the box's either way, so nothing behind it closes instead.
       event.preventDefault()
-      onCancel()
+      if (!holdsWords({ text: draft, mentions: chosen })) onCancel()
     }
   }
   return (

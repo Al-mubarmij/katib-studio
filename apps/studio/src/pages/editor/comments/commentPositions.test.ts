@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardWantsTop, sectionsTouched, spanTopIn, stackCards, wordsBoxIn } from './commentPositions'
+import { cardWantsTop, cardsFit, columnWidthWanted, sectionsTouched, spanTopIn, stackCards, wordsBoxIn } from './commentPositions'
 
 describe('stackCards — the cards stand beside their words and give way to each other', () => {
   it('leaves a card at its words when nothing is in the way', () => {
@@ -107,6 +107,33 @@ describe('cardWantsTop — level with the words in the lane, under them over the
 
   it('stands a floating card under the last line of its words, with the gap, so it hides none of them', () => {
     expect(cardWantsTop({ top: 443, bottom: 491 }, true, 8)).toBe(499)
+  })
+})
+
+describe('cardsFit and columnWidthWanted — the cards stand beside the column the writer chose', () => {
+  it('fits when the centre holds the column and the lane, and not a pixel short', () => {
+    expect(cardsFit(1100, 659, 300)).toBe(true)
+    expect(cardsFit(958, 659, 300)).toBe(false)
+    expect(cardsFit(959, 659, 300)).toBe(true)
+    // A centre not laid out yet is given the benefit, as before.
+    expect(cardsFit(0, 659, 300)).toBe(true)
+    // A column that asks for the whole pane leaves no room for the lane.
+    expect(cardsFit(4000, Number.POSITIVE_INFINITY, 300)).toBe(false)
+  })
+
+  it('reads the column’s cap: a length is its width, a share of the pane or none is all of it', () => {
+    const column = document.createElement('div')
+    document.body.append(column)
+    column.style.maxWidth = '600px'
+    expect(columnWidthWanted(column)).toBe(600)
+    column.style.maxWidth = '100%'
+    expect(columnWidthWanted(column)).toBe(Number.POSITIVE_INFINITY)
+    column.style.maxWidth = 'none'
+    expect(columnWidthWanted(column)).toBe(Number.POSITIVE_INFINITY)
+    // No stylesheet to ask: no answer, and the caller keeps its studied default.
+    column.style.maxWidth = ''
+    expect(columnWidthWanted(column)).toBeUndefined()
+    column.remove()
   })
 })
 

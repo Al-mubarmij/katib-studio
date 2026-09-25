@@ -285,6 +285,18 @@ export function FormattingToolbar({
     })
   })
 
+  // A control the writer reaches by any route becomes the bar's current item: the keyboard
+  // landing on it, and a press, which moves no focus (every button here keeps the writer's
+  // selection). So Escape from a menu opened by a press returns to that button as the
+  // bar's one tab stop, and Tab back into the bar finds the control last used (APG
+  // Toolbar: re-entry may restore the control that last had focus).
+  const makeCurrent = (target: EventTarget) => {
+    if (!(target instanceof Element)) return
+    const button = target.closest('button')
+    const index = button ? toolbarItems(rootRef.current).indexOf(button) : -1
+    if (index >= 0) setTabStop(index)
+  }
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const target = event.target
     if (target instanceof Element && target.closest('[role="menu"]')) return
@@ -314,6 +326,8 @@ export function FormattingToolbar({
       aria-label="Formatting"
       ref={rootRef}
       onKeyDown={onKeyDown}
+      onFocus={(event) => makeCurrent(event.target)}
+      onMouseDown={(event) => makeCurrent(event.target)}
     >
       <FormatMarkControls
         activeMarks={activeMarks}

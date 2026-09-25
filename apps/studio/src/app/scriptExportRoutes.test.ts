@@ -182,9 +182,10 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
         .not.toContain(String(chunk.path))
       expect(chunk.limit, `${chunk.name} has no limit — excluded is not unwatched`).toBeDefined()
     }
-    // The sum of every chunk starts from every chunk; the one family it leaves out, the
-    // shared projects' on-demand chunks, is summed and gated on a row of its own (S-6a,
-    // `sharedProjectsBudget.test.ts` pins that family).
+    // The sum of every chunk starts from every chunk; what it leaves out, the shared
+    // projects' on-demand family (S-6a, `sharedProjectsBudget.test.ts`) and the comments'
+    // and Find's on-demand chunks (C-4), is gated on rows of its own
+    // (`startupChunks.test.ts`).
     const every = row('every JS chunk (gzip)')?.path
     expect(Array.isArray(every) ? every[0] : every).toBe('dist/assets/*.js')
   })

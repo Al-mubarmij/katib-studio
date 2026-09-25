@@ -36,16 +36,19 @@ import type { CanvasBodySelection } from '../canvas/useProseCanvas'
 import { startPulse } from '../pulse'
 import type { CommentCard } from './CommentCard'
 import type { CommentComposer } from './CommentComposer'
+import { composeDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
 import { commentTime } from './commentTime'
-import { cardWantsTop, sectionsTouched, spanTopIn, stackCards, wordsBoxIn, type WordsBox } from './commentPositions'
+import { cardWantsTop, cardsFit, columnWidthWanted, laneWidthOf, sectionsTouched, spanTopIn, stackCards, wordsBoxIn, type WordsBox } from './commentPositions'
 import './comments.css'
 
 export type CommentsView = 'expand' | 'minimize'
 
 /**
- * The centre's width below which the cards minimize on their own: the reading column at its
- * studied default (`--w-reading-column`, 70ch) beside the lane (`--ed-comment-lane`, 300px),
- * with the column's own padding.
+ * The centre's width below which the cards minimize on their own, where the column cannot be
+ * asked what it wants (a page with no stylesheet): the reading column at its studied default
+ * (`--w-reading-column`, 70ch) beside the lane (`--ed-comment-lane`, 300px), with the column's
+ * own padding. In the studio the column answers for itself (`columnWidthWanted`), so the
+ * writer's View ▸ Editor width decides.
  */
 export const EXPANDED_MIN_WIDTH = 960
 
@@ -60,9 +63,15 @@ export interface CommentMarginProps {
   scrollRef: RefObject<HTMLDivElement | null>
   comments: readonly RangeComment[]
   view: CommentsView
-  /** The picked comment; a new token scrolls its card into view and pulses it. */
-  picked: { id: string; token: number; reply?: boolean } | null
-  onPick: (id: string) => void
+  /**
+   * The picked comment; a new token scrolls its card into view and pulses it. `from: 'icon'`
+   * when it was opened from its icon in the minimized lane: the keyboard goes into the card,
+   * since the icon it was on gives way to it.
+   */
+  picked: { id: string; token: number; reply?: boolean; from?: 'icon' } | null
+  onPick: (id: string, from?: 'icon') => void
+  /** Let go of the picked comment: its Reply field's Cancel (`CommentCard.tsx`). */
+  onRelease?: () => void
   /**
    * Whether the picked card holds its Reply field: false while the Comments tab does, the
    * writer having picked the comment there last (one field on screen for one comment).
@@ -76,6 +85,11 @@ export interface CommentMarginProps {
   measureRange?: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null
   onCompose?: (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => void
   onCancelCompose?: (selection: CanvasBodySelection) => void
+  /**
+   * The writer's View ▸ Editor width. The column is measured for it, not read from it; it is
+   * here so a new choice asks again whether the cards fit, where no resize would.
+   */
+  editorWidth?: string
 }
 
 type MeasureRequest = { all: true } | { all: false; sectionIds: Set<string> }
@@ -105,23 +119,20 @@ function sameWords(a: WordsBox | undefined, b: WordsBox | undefined): boolean {
   return a === b || (a !== undefined && b !== undefined && a.top === b.top && a.bottom === b.bottom)
 }
 
-interface Draft {
-  text: string
-  mentions: readonly CommentAuthor[]
-}
-
 export const CommentMargin = memo(function CommentMargin({
   scrollRef,
   comments,
   view,
   picked,
   onPick,
+  onRelease,
   replyHere = true,
   linkTo,
   composing = null,
   measureRange,
   onCompose,
   onCancelCompose,
+  editorWidth,
 }: CommentMarginProps) {
   // Only an open comment with words on the page stands in the margin: a resolved one leaves
   // it (row 15), and one whose words were deleted has nothing to stand beside; both are in
@@ -131,7 +142,7 @@ export const CommentMargin = memo(function CommentMargin({
   shownRef.current = shown
   const composingRef = useRef(composing)
   composingRef.current = composing
-  const composeKey = composing ? `${composing.sectionId}:${composing.start}:${composing.end}` : null
+  const composeKey = composing ? composeDraftKey(composing) : null
 
   // The card and the box arrive the first time there is one to show; the icons do not wait.
   const [parts, setParts] = useState<CardParts | null>(() => cardParts)
@@ -149,33 +160,23 @@ export const CommentMargin = memo(function CommentMargin({
   const partsReady = parts !== null
 
   // THE DRAFT BELONGS TO THE WORDS, NOT TO THE BOX (F4, C-038): keyed by the selection it
-  // was typed about, so a route out that is not Comment or Cancel keeps the typing, and the
-  // same words picked again bring it back. Cancel is the writer saying to throw it away.
-  const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(() => new Map())
-  const draft = composeKey === null ? undefined : drafts.get(composeKey)
-  const setDraftText = useCallback((key: string, text: string) => {
-    setDrafts((previous) => {
-      const next = new Map(previous)
-      const current = next.get(key)
-      if (text || current?.mentions.length) next.set(key, { text, mentions: current?.mentions ?? [] })
-      else next.delete(key)
-      return next
-    })
-  }, [])
-  const addDraftMention = useCallback((key: string, person: CommentAuthor) => {
-    setDrafts((previous) => {
-      const current = previous.get(key) ?? { text: '', mentions: [] }
-      return new Map(previous).set(key, { ...current, mentions: [...current.mentions, person] })
-    })
-  }, [])
-  const forgetDraft = useCallback((key: string) => {
-    setDrafts((previous) => {
-      if (!previous.has(key)) return previous
-      const next = new Map(previous)
-      next.delete(key)
-      return next
-    })
-  }, [])
+  // was typed about, in the page's drafts (`commentDrafts.ts`), so a route out that is not
+  // Comment or Cancel keeps the typing, and the same words picked again bring it back.
+  // Cancel is the writer saying to throw it away.
+  const drafts = useCommentDrafts()
+  const draft = useDraft(drafts, composeKey)
+  const setDraftText = useCallback(
+    (key: string, text: string) => drafts.set(key, { text, mentions: drafts.get(key)?.mentions ?? [] }),
+    [drafts],
+  )
+  const addDraftMention = useCallback(
+    (key: string, person: CommentAuthor) => {
+      const current = drafts.get(key) ?? { text: '', mentions: [] }
+      drafts.set(key, { ...current, mentions: [...current.mentions, person] })
+    },
+    [drafts],
+  )
+  const forgetDraft = useCallback((key: string) => drafts.set(key, null), [drafts])
 
   const anchors = useRef(new Map<string, WordsBox>())
   const composeWords = useRef<WordsBox | undefined>(undefined)
@@ -339,21 +340,27 @@ export const CommentMargin = memo(function CommentMargin({
     return () => observer.disconnect()
   }, [scrollRef, schedule])
 
-  // The centre's width decides whether the cards fit beside the column; any resize of the
-  // scroller (a dock dragged, the editor width changed) moves the words, so measure all.
+  // Whether the cards fit beside the column: the centre's width against the column at the
+  // width the writer chose (View ▸ Editor width) and the lane. Any resize of the scroller (a
+  // dock dragged) or of the column (a new editor width or text size) moves the words, so
+  // measure all.
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    const column = scroller.querySelector('.ed-column')
     const read = () => {
-      setFits(scroller.clientWidth === 0 || scroller.clientWidth >= EXPANDED_MIN_WIDTH)
+      const wanted = column ? columnWidthWanted(column) : undefined
+      const lane = laneWidthOf(scroller)
+      setFits(wanted === undefined ? scroller.clientWidth === 0 || scroller.clientWidth >= EXPANDED_MIN_WIDTH : cardsFit(scroller.clientWidth, wanted, lane))
       schedule({ all: true })
     }
     read()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(read)
     observer.observe(scroller)
+    if (column) observer.observe(column)
     return () => observer.disconnect()
-  }, [scrollRef, schedule])
+  }, [scrollRef, schedule, editorWidth])
 
   // The fonts arriving reflow every line.
   useEffect(() => {
@@ -404,6 +411,9 @@ export const CommentMargin = memo(function CommentMargin({
     // A comment email's Reply (S-9): the one pick that moves the caret, to the card's
     // Reply field, because that is what the reader pressed for.
     if (picked.reply) card.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')?.focus()
+    // A card opened from its icon takes the keyboard the icon had: the icon gives way to it,
+    // and Escape hands the keyboard back to the icon (`commentRelease.ts`).
+    else if (picked.from === 'icon') card.focus({ preventScroll: true })
     // The card's code arriving is the first time a card picked before it can be reached.
   }, [picked, partsReady])
 
@@ -482,12 +492,21 @@ export const CommentMargin = memo(function CommentMargin({
               // The icon says who is commenting when the pointer is on it (row 38), and a
               // press opens that one card (Notion: "click on a comment icon to open").
               <Tooltip label={who}>
-                <button type="button" className="acct-avatar ed-comment-icon" aria-label={who} onClick={() => onPick(comment.id)}>
+                <button type="button" className="acct-avatar ed-comment-icon" data-comment-id={comment.id} aria-label={who} onClick={() => onPick(comment.id, 'icon')}>
                   {comment.author ? initialOf(comment.author.name) : <CommentIcon size={14} />}
                 </button>
               </Tooltip>
             ) : (
-              parts && <parts.CommentCard comment={comment} picked={picked?.id === comment.id} onPick={onPick} replyHere={replyHere} linkTo={linkTo?.(comment.id) ?? null} />
+              parts && (
+                <parts.CommentCard
+                  comment={comment}
+                  picked={picked?.id === comment.id}
+                  onPick={onPick}
+                  onRelease={onRelease}
+                  replyHere={replyHere}
+                  linkTo={linkTo?.(comment.id) ?? null}
+                />
+              )
             )}
           </div>
         )

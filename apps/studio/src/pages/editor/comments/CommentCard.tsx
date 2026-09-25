@@ -17,7 +17,9 @@
  *
  * PICKING. The card is picked when the writer's focus lands in it — a click anywhere on it, or
  * the keyboard reaching one of its controls — and the page lights its words (row 10). `tabIndex`
- * -1 is what lets a click on the card's own text focus it without adding a tab stop.
+ * -1 is what lets a click on the card's own text focus it without adding a tab stop. It is let
+ * go by a press away from it and its words, by Escape, and by its Reply field's Cancel; one
+ * holding a typed reply is kept until Reply or Cancel (`commentRelease.ts`).
  *
  * EDITING. Edit (row 17) opens the text in a field with the caret at its end; ⌘/Ctrl+Enter or
  * leaving the field keeps the change, Escape or Cancel throws it away, and the focus returns to
@@ -38,7 +40,10 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import { MentionField, mentionsIn } from '../MentionField'
+import { replyDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
 import { commentTime } from './commentTime'
+
+const NO_ONE: readonly CommentAuthor[] = []
 
 export { commentTime }
 
@@ -226,23 +231,36 @@ function ReplyItem({ commentId, reply }: { commentId: string; reply: CommentRepl
   )
 }
 
-/** The Reply field and its button (rows 20 and 21), under the thread of a picked open comment. */
-function ReplyForm({ comment }: { comment: RangeComment }) {
+/**
+ * The Reply field and its button (rows 20 and 21), under the thread of a picked open comment.
+ * What is typed is the page's (`commentDrafts.ts`), keyed by the comment: it moves with the
+ * pick to the comment's other home, and waits for it when the card closes. Cancel (row 8, as
+ * the box has it) throws the typed reply away and lets go of the comment (the record's
+ * Differences row for rows 5, 8, 20 and 21).
+ */
+function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: () => void }) {
   const { addCommentReply } = useStudio()
-  const [draft, setDraft] = useState('')
-  const [chosen, setChosen] = useState<CommentAuthor[]>([])
+  const drafts = useCommentDrafts()
+  const key = replyDraftKey(comment.id)
+  const saved = useDraft(drafts, key)
+  const draft = saved?.text ?? ''
+  const chosen = saved?.mentions ?? NO_ONE
+  const setDraft = (text: string) => drafts.set(key, { text, mentions: chosen })
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
   const post = () => {
     const text = draft.trim()
     if (!text) return
     addCommentReply(comment.id, text, mentionsIn(text, chosen))
-    setDraft('')
-    setChosen([])
+    drafts.set(key, null)
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     post()
+  }
+  const cancel = () => {
+    drafts.set(key, null)
+    onCancel?.()
   }
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -259,12 +277,15 @@ function ReplyForm({ comment }: { comment: RangeComment }) {
         aria-label="Reply"
         value={draft}
         onValueChange={setDraft}
-        onMention={(person) => setChosen((previous) => [...previous, person])}
+        onMention={(person) => drafts.set(key, { text: drafts.get(key)?.text ?? '', mentions: [...(drafts.get(key)?.mentions ?? []), person] })}
         onKeyDown={onKeyDown}
       />
       <div className="ed-comment-buttons">
         <button type="submit" className="ed-control" disabled={!draft.trim()}>
           Reply
+        </button>
+        <button type="button" className="ed-control" onClick={cancel}>
+          Cancel
         </button>
       </div>
     </form>
@@ -275,6 +296,11 @@ export interface CommentCardProps {
   comment: RangeComment
   picked: boolean
   onPick: (id: string) => void
+  /**
+   * Let go of the comment: its Reply field's Cancel. A press away and Escape let go too, read
+   * by the page for every home at once (`commentRelease.ts`).
+   */
+  onRelease?: () => void
   /**
    * Whether this card holds the Reply field once picked. The comment has two homes, its card
    * in the margin and its row in the Comments tab, and one Reply field on screen: it stands in
@@ -291,7 +317,7 @@ export interface CommentCardProps {
   showQuote?: boolean
 }
 
-export function CommentCard({ comment, picked, onPick, replyHere = true, linkTo = null, showQuote = false }: CommentCardProps) {
+export function CommentCard({ comment, picked, onPick, onRelease, replyHere = true, linkTo = null, showQuote = false }: CommentCardProps) {
   const { editRangeComment, resolveRangeComment, reopenRangeComment, removeRangeComment, mayChangeComment, liveRole } = useStudio()
   // A commenter changes only their own comments and a viewer none (ADR 0236 §1.8): the
   // controls stay, unavailable, with the reason on hover.
@@ -348,7 +374,7 @@ export function CommentCard({ comment, picked, onPick, replyHere = true, linkTo 
       {/* The Reply field opens once the card is picked (row 20: "Click the comment. Click
           Reply and type your reply."), in the one home that holds it (`replyHere`); a
           resolved thread is closed to replies (Steps 7). */}
-      {picked && replyHere && comment.state === 'open' && (replyLimit === null ? <ReplyForm comment={comment} /> : <CommentAction limit={replyLimit} label="Reply" run={() => {}} />)}
+      {picked && replyHere && comment.state === 'open' && (replyLimit === null ? <ReplyForm comment={comment} onCancel={onRelease} /> : <CommentAction limit={replyLimit} label="Reply" run={() => {}} />)}
     </article>
   )
 }

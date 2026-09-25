@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import { cn, autoDir } from '@katib/ui'
+import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 
@@ -57,15 +58,6 @@ export function FindReplaceBar({
   // writer doing a run of replacements only asks for the row once.
   const [showReplace, setShowReplace] = useState(false)
 
-  // Escape closes the bar from anywhere — not only when the cursor happens to be in
-  // one of these two fields. Once the bar is open the writer is usually typing in the
-  // manuscript, and the key that got them here has to get them back out. A
-  // document-level listener while open, mirroring the Lanes menu's dismissal.
-  //
-  // One Escape should undo one thing, though: the small in-place editors (naming a
-  // thread, renaming a version) claim the key by calling preventDefault, so when one
-  // of them has just cancelled itself we leave the bar alone — the innermost thing
-  // closes first, the way it does everywhere else.
   // The bar is fetched the first time Find opens (`EditorPage.tsx`), after the shell's own
   // focus on opening has run with nothing to reach: so the bar takes the caret itself as it
   // appears, the query selected, as the shell does on every later opening.
@@ -76,9 +68,22 @@ export function FindReplaceBar({
     el.select()
   }, [inputRef])
 
+  // Escape closes the bar from anywhere — not only when the cursor happens to be in
+  // one of these two fields. Once the bar is open the writer is usually typing in the
+  // manuscript, and the key that got them here has to get them back out. A
+  // document-level listener while open, mirroring the Lanes menu's dismissal.
+  //
+  // One Escape should undo one thing, though: the small in-place editors (naming a
+  // thread, renaming a version) answer the key by calling preventDefault, and so do the
+  // "@" menu and a picked comment as it lets go, so when one of them has just answered it
+  // we leave the bar alone — the innermost thing closes first, the way it does everywhere
+  // else. Asked through `keyAnswered`, not `defaultPrevented`: in the writing ProseMirror
+  // prevents every Escape's default, answered or not (`shared/answeredKeys.ts`).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
+      if (e.key !== 'Escape' || keyAnswered(e)) return
+      answerKey(e)
+      onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

@@ -463,6 +463,49 @@ describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
     expect(labels).not.toContain('More actions')
   })
 
+  it('a press on More actions makes it the current item, and Escape from its menu hands the keyboard back to it (APG Menu Button)', () => {
+    mount({ overflowMenu: actionsStub().built })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
+    // The keyboard was last on another button of the bar.
+    const colour = named('Choose a text colour')
+    act(() => colour.focus())
+    expect(colour.tabIndex).toBe(0)
+
+    // A press, as the pointer gives it: mousedown (which moves no focus here) then click.
+    const more = named('More actions')
+    act(() => {
+      more.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    })
+    act(() => more.click())
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeTruthy()
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
+    expect(document.activeElement).toBe(more)
+    const inBar = buttons().filter((b) => b.closest('[role="menu"]') === null)
+    expect(inBar.filter((b) => b.tabIndex === 0)).toEqual([more])
+  })
+
+  it('a press on a colour list’s button makes it the current item too, and Escape returns there', () => {
+    mount({})
+    const bold = buttons()[0]!
+    act(() => bold.focus())
+    const caret = named('Choose a text colour')
+    act(() => {
+      caret.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    })
+    expect(caret.tabIndex).toBe(0)
+    act(() => caret.click())
+    expect(host!.querySelector('[role="menu"][aria-label]')).toBeTruthy()
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(caret)
+    expect(buttons().filter((b) => b.closest('[role="menu"]') === null && b.tabIndex === 0)).toEqual([caret])
+  })
+
   it('the kebab joins the roving arrow order, and its menu rows stay out of it', () => {
     mount({
       onLinkSourcePassage: () => undefined,

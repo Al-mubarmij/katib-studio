@@ -24,7 +24,8 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from '../EditorPage'
-import { matchRanges } from '../canvas/find'
+import type { ContextMenuSeam } from '../ContextMenu'
+import { bodyPointPosition, matchRanges } from '../canvas/find'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -143,8 +144,11 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-/** The page over a real provider; `strict` mounts it under Strict Mode, as `main.tsx` does. */
-function mount(repository: Documents, options: { strict?: boolean } = {}) {
+/**
+ * The page over a real provider; `strict` mounts it under Strict Mode, as `main.tsx` does, and
+ * `contextMenu` hands it the shell's menus (the "@" menu's rows among them).
+ */
+function mount(repository: Documents, options: { strict?: boolean; contextMenu?: ContextMenuSeam } = {}) {
   function Probe() {
     latest = useStudio()
     return null
@@ -161,6 +165,7 @@ function mount(repository: Documents, options: { strict?: boolean } = {}) {
           onCommandBridge={(next) => {
             bridge = next
           }}
+          contextMenu={options.contextMenu}
         />
       </StudioProvider>
     </PreferencesProvider>
@@ -171,8 +176,8 @@ function mount(repository: Documents, options: { strict?: boolean } = {}) {
 }
 
 /** A script with two sections, a comment on the first's words, the cards placed. */
-async function openTwoSectionsWithAComment(): Promise<{ first: string; second: string; commentId: string }> {
-  mount(new Documents())
+async function openTwoSectionsWithAComment(options: { contextMenu?: ContextMenuSeam } = {}): Promise<{ first: string; second: string; commentId: string }> {
+  mount(new Documents(), options)
   const format = listFormats()[0]
   if (!format) throw new Error('A format is required')
   await act(async () => {
@@ -242,6 +247,18 @@ function typeInto(field: HTMLTextAreaElement, value: string) {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value)
     field.setSelectionRange(value.length, value.length)
     field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
+  })
+}
+
+/**
+ * Escape as a browser sends it: `keyCode` 27 as well as the key's name. ProseMirror reads the
+ * code, and prevents the default of every Escape pressed in the writing (`captureKeyDown`), so
+ * an event without it would miss what the page really hears.
+ */
+function pressEscape(el: Element | null | undefined) {
+  if (!el) throw new Error('nothing to press Escape in')
+  act(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }))
   })
 }
 
@@ -488,6 +505,92 @@ describe('a centre too narrow for the cards (487px, both docks open)', () => {
   })
 })
 
+/**
+ * THE CARDS FIT BESIDE THE COLUMN THE WRITER CHOSE (View ▸ Editor width), not beside a fixed
+ * 960px. A centre of 1100px holds the Standard column (70ch, here 595px, and 32px of padding
+ * each side) beside the 300px lane, but not the Wide one (90ch, 765px) and never Full (the
+ * whole pane). jsdom has no stylesheet, so the column's computed cap is stubbed from the
+ * `--ed-column` the page sets (`EDITOR_WIDTHS`), and the column's width from the room the lane
+ * leaves it, as in the narrow centre above.
+ */
+describe('the cards fit beside the column the writer chose (View ▸ Editor width)', () => {
+  const CENTRE = 1100
+  const LANE_ROOM: Record<string, number> = { expand: 300, minimize: 48 }
+  const CAP: Record<string, string> = { 'var(--w-reading-column)': '595px', '90ch': '765px', '100%': '100%' }
+  const capOf = (el: Element) => CAP[(el.closest<HTMLElement>('[style*="--ed-column"]')?.style.getPropertyValue('--ed-column') ?? '').trim()] ?? ''
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.classList.contains('ed-ms-scroll')) return CENTRE
+        if (this.classList.contains('ProseMirror')) {
+          const scroller = this.closest<HTMLElement>('.ed-ms-scroll')
+          const lane = scroller?.dataset.commentLane
+          const room = CENTRE - (lane ? (LANE_ROOM[lane] ?? 0) : 0) - 2 * 32
+          const cap = Number.parseFloat(capOf(this))
+          return Number.isFinite(cap) ? Math.min(cap, room) : room
+        }
+        return 0
+      },
+    })
+    const computed = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+      const real = computed(el, pseudo)
+      const overrides: Record<string, string> = el.classList.contains('ed-column')
+        ? { maxInlineSize: capOf(el), paddingInlineStart: '32px', paddingInlineEnd: '32px' }
+        : {}
+      return new Proxy(real, {
+        get(target, property) {
+          if (typeof property === 'string' && property in overrides) return overrides[property]
+          if (property === 'getPropertyValue') {
+            return (name: string) => (name === '--ed-comment-lane' && el.classList.contains('ed-ms-scroll') ? '300px' : target.getPropertyValue(name))
+          }
+          const value: unknown = Reflect.get(target, property, target)
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value
+        },
+      })
+    })
+  })
+  afterEach(() => {
+    delete (HTMLElement.prototype as { clientWidth?: unknown }).clientWidth
+  })
+  const lane = () => host?.querySelector<HTMLElement>('.ed-ms-scroll')?.dataset.commentLane
+
+  it('stands the cards beside a Standard column, and minimizes them beside a Wide or a Full one', async () => {
+    await openTwoSectionsWithAComment()
+    expect(bridge?.editorWidth).toBe('standard')
+    expect(lane()).toBe('expand')
+
+    act(() => bridge?.setEditorWidth('wide'))
+    await settle()
+    expect(lane()).toBe('minimize')
+    expect(host?.querySelector('.ed-comment-margin .ed-comment-icon')).not.toBeNull()
+
+    act(() => bridge?.setEditorWidth('full'))
+    await settle()
+    expect(lane()).toBe('minimize')
+
+    act(() => bridge?.setEditorWidth('standard'))
+    await settle()
+    expect(lane()).toBe('expand')
+  })
+
+  it('opens the box for a new comment beside a Wide column with the lane and the column as they were', async () => {
+    const { second } = await openTwoSectionsWithAComment()
+    act(() => bridge?.setEditorWidth('wide'))
+    await settle()
+    const column = host?.querySelector<HTMLElement>('.ProseMirror')
+    expect(column?.clientWidth).toBe(765)
+
+    selectWords(second, 2, 8)
+    act(() => bridge?.addComment?.())
+    await cardPartsArrive()
+    expect(composerField()).not.toBeNull()
+    expect(lane()).toBe('minimize')
+    expect(column?.clientWidth).toBe(765)
+  })
+})
+
 describe('View ▸ Comments', () => {
   it('starts expanded, minimizes to icons, hides with the fill, and comes back', async () => {
     const { commentId } = await openTwoSectionsWithAComment()
@@ -616,6 +719,448 @@ describe('one Reply field for one comment (rows 20, 21 and 35)', () => {
     act(() => propertiesTab('Inspector')?.click())
     expect(host?.querySelector('.ed-comments-tab')).toBeNull()
     expect(replyFields()).toEqual(['margin'])
+  })
+})
+
+/**
+ * TYPED WORDS ARE NEVER LOST (the record's Differences row for rows 5, 8, 20 and 21). What the
+ * writer typed into the box for a new comment or a Reply field is the page's to keep: it moves
+ * with the pick to the comment's other home, waits for the card when the card closes, and
+ * Escape does not throw it away. Only Cancel, or posting, does.
+ */
+describe('typed words are never lost (rows 5, 8, 20 and 21)', () => {
+  const propertiesTab = (name: string) =>
+    [...(host?.querySelectorAll<HTMLButtonElement>('[aria-label="Properties"] [role="tab"]') ?? [])].find((button) => button.textContent === name) ?? null
+  const replyField = (home: '.ed-comment-margin' | '.ed-comments-tab') => host?.querySelector<HTMLTextAreaElement>(`${home} .ed-comment-reply-form textarea`) ?? null
+
+  it('moves a half-typed reply with the pick from the Comments tab to the card beside the words, and back', async () => {
+    const { commentId } = await openTwoSectionsWithAComment()
+    act(() => propertiesTab('Comments')?.click())
+    await lazyViewReady(() => host, `.ed-comments-rows .ed-comment[data-comment-id="${commentId}"]`)
+    const row = host?.querySelector<HTMLElement>(`.ed-comments-rows .ed-comment[data-comment-id="${commentId}"]`)
+    const card = host?.querySelector<HTMLElement>(`.ed-comment-margin .ed-comment[data-comment-id="${commentId}"]`)
+
+    act(() => row?.focus())
+    typeInto(replyField('.ed-comments-tab')!, 'Half a reply')
+    act(() => card?.focus())
+    expect(replyField('.ed-comments-tab')).toBeNull()
+    expect(replyField('.ed-comment-margin')?.value).toBe('Half a reply')
+    act(() => row?.focus())
+    expect(replyField('.ed-comments-tab')?.value).toBe('Half a reply')
+  })
+
+  it('keeps a half-typed reply for its card while another is picked, and gives it back', async () => {
+    const { second, commentId } = await openTwoSectionsWithAComment()
+    act(() => studio().addRangeComment(second, 2, 8, 'second'))
+    await settle()
+    const other = studio().activeDocument!.comments![1]!.id
+    const cardOf = (id: string) => host?.querySelector<HTMLElement>(`.ed-comment-margin .ed-comment[data-comment-id="${id}"]`)
+
+    act(() => cardOf(commentId)?.focus())
+    typeInto(replyField('.ed-comment-margin')!, 'Not lost')
+    act(() => cardOf(other)?.focus())
+    expect(cardOf(other)?.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')?.value).toBe('')
+    act(() => cardOf(commentId)?.focus())
+    expect(cardOf(commentId)?.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')?.value).toBe('Not lost')
+  })
+
+  it('keeps the box for a new comment, and its words, on Escape; an empty box closes on it', async () => {
+    const { second } = await openTwoSectionsWithAComment()
+    selectWords(second, 2, 8)
+    act(() => bridge?.addComment?.())
+    await settle()
+    typeInto(composerField()!, 'Worth keeping')
+    pressEscape(composerField())
+    await settle()
+    expect(composerField()?.value).toBe('Worth keeping')
+
+    // Emptied, the box closes on Escape as before.
+    typeInto(composerField()!, '')
+    pressEscape(composerField())
+    await settle()
+    expect(composerField()).toBeNull()
+  })
+})
+
+/**
+ * A PICKED COMMENT LETS GO (the record's Differences row for rows 9, 10, 35 and 38). One rule for
+ * every home a comment has: a press anywhere that is not its words or its card, the caret moved
+ * out of its words, or Escape from the writing, the card or its row in the Comments tab. A card
+ * opened from its icon closes back to it; Escape hands the keyboard back to the icon, the row or
+ * the writing it came from. A caret moved into a comment's words picks it. A Reply field holding
+ * typed words keeps its card until Reply or Cancel, and an empty box for a new comment closes on
+ * a press away (the Differences row for rows 5, 8, 20 and 21).
+ */
+describe('a picked comment lets go (rows 9, 10, 35 and 38)', () => {
+  // jsdom lays nothing out and has no `elementFromPoint`: the engine's own mouse-down asks
+  // where the pointer is and is told nowhere, so a press in the writing moves no caret here,
+  // and the press alone is what is checked.
+  beforeEach(() => {
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => null })
+  })
+  afterEach(() => {
+    delete (document as { elementFromPoint?: unknown }).elementFromPoint
+  })
+  const propertiesTab = (name: string) =>
+    [...(host?.querySelectorAll<HTMLButtonElement>('[aria-label="Properties"] [role="tab"]') ?? [])].find((button) => button.textContent === name) ?? null
+  const cardOf = (id: string) => host?.querySelector<HTMLElement>(`.ed-comment-margin .ed-comment[data-comment-id="${id}"]`) ?? null
+  const iconOf = (id: string) => host?.querySelector<HTMLElement>(`.ed-comment-margin .ed-comment-icon[data-comment-id="${id}"]`) ?? null
+  const rowOf = (id: string) => host?.querySelector<HTMLElement>(`.ed-comments-rows .ed-comment[data-comment-id="${id}"]`) ?? null
+  const wordsOf = (id: string) => host?.querySelector<HTMLElement>(`.ProseMirror [data-comment-id="${id}"]`) ?? null
+  const writing = () => host?.querySelector<HTMLElement>('.ProseMirror') ?? null
+  const picked = () => [...(host?.querySelectorAll<HTMLElement>('.ed-comment.is-picked') ?? [])].map((el) => el.getAttribute('data-comment-id'))
+  const replyField = () => host?.querySelector<HTMLTextAreaElement>('.ed-comment-margin .ed-comment-reply-form textarea') ?? null
+  const replyButton = (name: string) =>
+    [...(host?.querySelectorAll<HTMLButtonElement>('.ed-comment-margin .ed-comment-reply-form button') ?? [])].find((button) => button.textContent === name) ?? null
+  const press = (el: Element | null | undefined) => {
+    if (!el) throw new Error('nothing to press')
+    act(() => {
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    })
+  }
+  const escape = pressEscape
+  /** The writer's caret, put at a body offset with the keyboard in the writing, as an arrow key does. */
+  function caretAt(sectionId: string, offset: number) {
+    const view = views.filter((one) => !one.isDestroyed).at(-1)
+    if (!view) throw new Error('the page built no view')
+    const at = bodyPointPosition(view.state.doc, sectionId, offset)
+    if (at === null) throw new Error('no such place')
+    act(() => {
+      view.focus()
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at)))
+    })
+  }
+
+  it('closes a card opened from its icon back to it on a press away, and keeps it for a press on itself or its words', async () => {
+    const { second, commentId } = await openTwoSectionsWithAComment()
+    act(() => bridge?.setCommentsView?.('minimize'))
+    act(() => iconOf(commentId)?.click())
+    await settle()
+    expect(cardOf(commentId)).not.toBeNull()
+
+    press(cardOf(commentId)?.querySelector('.ed-comment-text'))
+    press(wordsOf(commentId))
+    expect(cardOf(commentId)).not.toBeNull()
+
+    press(host?.querySelector(`.ProseMirror [data-section-id="${second}"] .pc-para`))
+    expect(cardOf(commentId)).toBeNull()
+    expect(iconOf(commentId)).not.toBeNull()
+  })
+
+  it('picks a comment when the caret moves into its words, and lets go when it moves out', async () => {
+    const { first, commentId } = await openTwoSectionsWithAComment()
+    caretAt(first, 4)
+    expect(picked()).toEqual([commentId])
+    expect(host?.querySelector('.ProseMirror .pc-comment.is-picked')).not.toBeNull()
+    // Along the words, the pick holds.
+    caretAt(first, 5)
+    expect(picked()).toEqual([commentId])
+
+    caretAt(first, 12)
+    expect(picked()).toEqual([])
+    expect(host?.querySelector('.ProseMirror .pc-comment.is-picked')).toBeNull()
+  })
+
+  it('lets go on Escape in the writing, and the caret stays where it was', async () => {
+    const { first, commentId } = await openTwoSectionsWithAComment()
+    // The caret put in the words, and the words clicked, as a press on them does: the engine's
+    // own click prop is handed the live click (the idiom of 'a click on the words picks the card').
+    caretAt(first, 4)
+    const view = views.filter((one) => !one.isDestroyed).at(-1)!
+    const span = wordsOf(commentId)!
+    span.addEventListener('click', (event) => view.someProp('handleClick', (f) => f(view, 0, event)), { once: true })
+    act(() => span.click())
+    expect(picked()).toEqual([commentId])
+    escape(writing())
+    expect(picked()).toEqual([])
+    expect(document.activeElement).toBe(writing())
+  })
+
+  it('lets go on Escape in a card, and hands the keyboard back to the icon it was opened from', async () => {
+    const { commentId } = await openTwoSectionsWithAComment()
+    act(() => bridge?.setCommentsView?.('minimize'))
+    act(() => iconOf(commentId)?.click())
+    await settle()
+    // The icon gives way to the card, and the keyboard goes into it.
+    expect(document.activeElement).toBe(cardOf(commentId))
+    escape(document.activeElement)
+    expect(cardOf(commentId)).toBeNull()
+    expect(document.activeElement).toBe(iconOf(commentId))
+  })
+
+  it('lets go on Escape in a card picked from the writing, and hands the keyboard back to the writing', async () => {
+    const { first, commentId } = await openTwoSectionsWithAComment()
+    caretAt(first, 4)
+    act(() => cardOf(commentId)?.focus())
+    escape(cardOf(commentId))
+    expect(picked()).toEqual([])
+    expect(document.activeElement).toBe(writing())
+  })
+
+  it('lets go on Escape in a row of the Comments tab, and leaves the keyboard on the row', async () => {
+    const { commentId } = await openTwoSectionsWithAComment()
+    act(() => propertiesTab('Comments')?.click())
+    await lazyViewReady(() => host, `.ed-comments-rows .ed-comment[data-comment-id="${commentId}"]`)
+    act(() => rowOf(commentId)?.focus())
+    expect(rowOf(commentId)?.classList.contains('is-picked')).toBe(true)
+
+    escape(rowOf(commentId))
+    expect(rowOf(commentId)?.classList.contains('is-picked')).toBe(false)
+    expect(cardOf(commentId)?.classList.contains('is-picked')).toBe(false)
+    expect(document.activeElement).toBe(rowOf(commentId))
+  })
+
+  it('keeps a card whose Reply field holds typed words through a press away, a caret move and Escape; Cancel throws them away and lets go', async () => {
+    const { second, commentId } = await openTwoSectionsWithAComment()
+    act(() => cardOf(commentId)?.focus())
+    typeInto(replyField()!, 'Half a reply')
+
+    press(document.body)
+    caretAt(second, 3)
+    escape(replyField())
+    expect(picked()).toEqual([commentId])
+    expect(replyField()?.value).toBe('Half a reply')
+
+    act(() => replyButton('Cancel')?.click())
+    expect(picked()).toEqual([])
+    expect(replyField()).toBeNull()
+    // Nothing of it waits for the card.
+    act(() => cardOf(commentId)?.focus())
+    expect(replyField()?.value).toBe('')
+  })
+
+  it('closes an empty box for a new comment on a press away; one holding words stays', async () => {
+    const { second } = await openTwoSectionsWithAComment()
+    selectWords(second, 2, 8)
+    act(() => bridge?.addComment?.())
+    await settle()
+    press(composerField())
+    expect(composerField()).not.toBeNull()
+    press(document.body)
+    expect(composerField()).toBeNull()
+
+    selectWords(second, 2, 8)
+    act(() => bridge?.addComment?.())
+    await settle()
+    typeInto(composerField()!, 'Worth keeping')
+    press(document.body)
+    expect(composerField()?.value).toBe('Worth keeping')
+  })
+  /**
+   * ESCAPE IN THE WRITING, AS A BROWSER SENDS IT (C-4 round 5). ProseMirror prevents the default
+   * of every Escape pressed in the writing, answered or not, so the page's listeners ask
+   * `keyAnswered` (`shared/answeredKeys.ts`) and the canvas marks the Escape none of its props
+   * answered. Every key here goes through the page's own view with `keyCode` 27.
+   */
+  describe('Escape in the writing, as a browser sends it', () => {
+    const findBar = () => host?.querySelector('.ed-find') ?? null
+    const atMenu = () => document.body.querySelector('.at-menu')
+    async function openFind() {
+      act(() => bridge?.findReplace())
+      await lazyViewReady(() => host, '.ed-find')
+    }
+    // `coordsAtPos` reads a range's rectangles, which jsdom does not draw; the "@" menu opens
+    // only where it has a caret to hang from.
+    beforeEach(() => {
+      const rect = { top: 443, bottom: 467, left: 100, right: 101, width: 1, height: 24, x: 100, y: 443, toJSON: () => ({}) }
+      Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [rect] })
+      Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => rect })
+    })
+    afterEach(() => {
+      delete (Range.prototype as { getClientRects?: unknown }).getClientRects
+      delete (Range.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect
+    })
+
+    it('lets go of a picked comment, and the caret stays in the writing', async () => {
+      const { first, commentId } = await openTwoSectionsWithAComment()
+      caretAt(first, 4)
+      expect(picked()).toEqual([commentId])
+      escape(writing())
+      expect(picked()).toEqual([])
+      expect(document.activeElement).toBe(writing())
+    })
+
+    it('closes the Find bar', async () => {
+      const { second } = await openTwoSectionsWithAComment()
+      await openFind()
+      caretAt(second, 3)
+      escape(writing())
+      expect(findBar()).toBeNull()
+    })
+
+    it('with a comment picked and Find open, lets go of the comment first and closes the bar second', async () => {
+      const { first, commentId } = await openTwoSectionsWithAComment()
+      await openFind()
+      caretAt(first, 4)
+      expect(picked()).toEqual([commentId])
+
+      escape(writing())
+      expect(picked()).toEqual([])
+      expect(findBar()).not.toBeNull()
+      escape(writing())
+      expect(findBar()).toBeNull()
+    })
+
+    it('with the "@" menu open, closes the menu and nothing else', async () => {
+      const menus = { label: 'Sources and actions', items: [{ kind: 'action' as const, id: 'edit.addBreathMark', label: 'Add breath mark', run: () => {} }] }
+      const contextMenu: ContextMenuSeam = {
+        build: () => menus,
+        buildToolbarOverflow: () => menus,
+        buildAtMenu: () => menus,
+        buildSlashMenu: () => menus,
+        entryActIds: [],
+        selectedSectionId: null,
+        selectedMaterialId: null,
+      }
+      const { first, commentId } = await openTwoSectionsWithAComment({ contextMenu })
+      await openFind()
+      caretAt(first, 4)
+      // At the words' first edge, still in them, where "@" opens a menu (a word start).
+      caretAt(first, 2)
+      expect(picked()).toEqual([commentId])
+      const view = views.filter((one) => !one.isDestroyed).at(-1)!
+      act(() => {
+        const { from, to } = view.state.selection
+        view.someProp('handleTextInput', (f) => f(view, from, to, '@', () => view.state.tr.insertText('@', from, to)))
+      })
+      expect(atMenu()).not.toBeNull()
+
+      escape(writing())
+      expect(atMenu()).toBeNull()
+      expect(picked()).toEqual([commentId])
+      expect(findBar()).not.toBeNull()
+    })
+
+    it('keeps a card whose Reply field holds typed words, and the key goes on to close the Find bar', async () => {
+      const { commentId } = await openTwoSectionsWithAComment()
+      await openFind()
+      act(() => cardOf(commentId)?.focus())
+      typeInto(replyField()!, 'Half a reply')
+      const view = views.filter((one) => !one.isDestroyed).at(-1)!
+      act(() => view.focus())
+
+      escape(writing())
+      expect(picked()).toEqual([commentId])
+      expect(replyField()?.value).toBe('Half a reply')
+      expect(findBar()).toBeNull()
+    })
+  })
+  /**
+   * A PRESS LANDS WHERE IT IS PRESSED (C-4 round 5). Each press here is sent as a browser sends
+   * it, mousedown, mouseup, click, with the browser's own default in between: focus to what
+   * the press landed in, unless the page prevented it, and in the writing the browser's caret
+   * at the point, which the engine reads from a `selectionchange` that can arrive after the
+   * click. jsdom has no layout, so the engine's `posAtCoords` answers with the point.
+   */
+  describe('a press lands where it is pressed', () => {
+    const focusable = '[tabindex], button, a[href], input, textarea, select, [contenteditable="true"]'
+    const pageView = () => views.filter((one) => !one.isDestroyed).at(-1)!
+    /** A browser's click on `el`; `caret` is where the browser puts its own caret, in the writing. */
+    function browserClick(el: Element | null | undefined, options: { caret?: number; metaKey?: boolean } = {}) {
+      if (!el) throw new Error('nothing to click')
+      const init = { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: 120, clientY: 450, metaKey: options.metaKey ?? false }
+      const view = pageView()
+      const posAtCoords = view.posAtCoords.bind(view)
+      if (options.caret !== undefined) {
+        const pos = options.caret
+        view.posAtCoords = () => ({ pos, inside: -1 })
+      }
+      const down = new MouseEvent('mousedown', init)
+      act(() => {
+        el.dispatchEvent(down)
+      })
+      if (!down.defaultPrevented) {
+        act(() => {
+          el.closest<HTMLElement>(focusable)?.focus()
+          if (options.caret !== undefined) {
+            const at = view.domAtPos(options.caret)
+            document.getSelection()?.collapse(at.node, at.offset)
+          }
+        })
+      }
+      act(() => {
+        el.dispatchEvent(new MouseEvent('mouseup', init))
+        el.dispatchEvent(new MouseEvent('click', init))
+      })
+      // The browser's word on its own caret, after the click.
+      act(() => {
+        document.dispatchEvent(new Event('selectionchange'))
+      })
+      view.posAtCoords = posAtCoords
+      return down
+    }
+    const bodyPos = (sectionId: string, offset: number) => bodyPointPosition(pageView().state.doc, sectionId, offset)!
+
+    it.each([
+      ['in the expanded lane', 'expand'],
+      ['in the minimized lane', 'minimize'],
+      ['with the Comments tab open', 'tab'],
+      ['on a ⌘-click, which opens the comment', 'open'],
+    ] as const)('puts the caret where a click on a comment’s words lands, %s', async (_name, how) => {
+      const { first, second, commentId } = await openTwoSectionsWithAComment()
+      if (how === 'minimize') act(() => bridge?.setCommentsView?.('minimize'))
+      if (how === 'tab') {
+        act(() => propertiesTab('Comments')?.click())
+        await lazyViewReady(() => host, `.ed-comments-rows .ed-comment[data-comment-id="${commentId}"]`)
+      }
+      caretAt(second, 3)
+      const at = bodyPos(first, 4)
+      browserClick(wordsOf(commentId), { caret: at, metaKey: how === 'open' })
+      await settle()
+
+      const view = pageView()
+      expect(view.state.selection.empty).toBe(true)
+      expect(view.state.selection.head).toBe(at)
+      const dom = document.getSelection()!
+      expect(view.posAtDOM(dom.focusNode!, dom.focusOffset)).toBe(at)
+      // And the click still did what it asks for: the comment is picked.
+      expect(host?.querySelector('.ProseMirror .pc-comment.is-picked')).not.toBeNull()
+    })
+
+    it('puts the caret where a click on plain words lands — the control', async () => {
+      const { second } = await openTwoSectionsWithAComment()
+      caretAt(second, 3)
+      const at = bodyPos(second, 10)
+      browserClick(host?.querySelector(`.ProseMirror [data-section-id="${second}"] .pc-para`), { caret: at })
+      expect(pageView().state.selection.head).toBe(at)
+    })
+
+    it('picks a card in the lane at a press on its text, with its Reply field, and leaves the caret alone', async () => {
+      const { second, commentId } = await openTwoSectionsWithAComment()
+      caretAt(second, 3)
+      const caret = pageView().state.selection.head
+      const down = browserClick(cardOf(commentId)?.querySelector('.ed-comment-text'))
+      expect(down.defaultPrevented).toBe(false)
+      expect(picked()).toEqual([commentId])
+      expect(replyField()).not.toBeNull()
+      expect(cardOf(commentId)?.contains(document.activeElement)).toBe(true)
+      expect(pageView().state.selection.head).toBe(caret)
+    })
+
+    it('keeps a card opened from its icon at a press on its text, with its Reply field', async () => {
+      const { commentId } = await openTwoSectionsWithAComment()
+      act(() => bridge?.setCommentsView?.('minimize'))
+      browserClick(iconOf(commentId))
+      await settle()
+      expect(cardOf(commentId)).not.toBeNull()
+
+      const down = browserClick(cardOf(commentId)?.querySelector('.ed-comment-text'))
+      expect(down.defaultPrevented).toBe(false)
+      expect(cardOf(commentId)).not.toBeNull()
+      expect(picked()).toEqual([commentId])
+      expect(replyField()).not.toBeNull()
+      expect(cardOf(commentId)?.contains(document.activeElement)).toBe(true)
+    })
+
+    it('still gives the caret to a press on the page’s own empty areas', async () => {
+      await openTwoSectionsWithAComment()
+      for (const gap of [host?.querySelector('.ed-column'), host?.querySelector('.ed-ms-scroll')]) {
+        act(() => (document.activeElement as HTMLElement | null)?.blur())
+        const down = browserClick(gap)
+        expect(down.defaultPrevented).toBe(true)
+        expect(document.activeElement).toBe(writing())
+      }
+    })
   })
 })
 

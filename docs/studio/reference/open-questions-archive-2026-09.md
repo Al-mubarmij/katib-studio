@@ -840,3 +840,9 @@ go to the same lawyer.
 The plan is ADR 0238: a podcast project is one show, its episodes inside it, with its own tools and hand-off. Unit P-1 waits on your go. Its "Waits on the owner" list has six calls, each with a recommendation: a transcript from the script (yes, as a draft); marking moments while recording (not now); never writing "original" or "dubbed"; the run of show as a full-width lens; the sponsor read as part of the episode; a show is one project.
 
 **Answered 2026-09-25:** the owner, "continue do all of what you said": the go on P-1, and the six calls as recommended. The answer's home is ADR 0238.
+
+### A29. Commits wait to go live (ADR 0236, ADR 0240; NEW, 2026-09-25)
+
+S-12b, S-18, G-3, G-1 and the records since are on the local `main`, gate green, not pushed: the auto-mode check refused the remote steps. Allow them or run them, in order: `cd apps/share && pnpm exec wrangler d1 migrations apply katib-share --remote`; `npx wrangler secret put HEALTH_KEY` in `apps/share` and `apps/monitor`, one value; `cd apps/share && npx wrangler deploy`, then `smoke.mjs` and `smoke-pages.mjs`; `cd apps/monitor && npx wrangler deploy`; the site's gate and `cd apps/web && npx wrangler deploy`; `git push origin main`. Then Incident Alerts to hello@ in the Cloudflare dashboard.
+
+**Answered 2026-09-25, all but the last step:** the owner left auto mode ("try now"), and the session ran each remote step in order: both migrations, the key, share with its smoke checks, monitor, the site, and the push. The alert stays in A29. The answer's home is ADR 0240.

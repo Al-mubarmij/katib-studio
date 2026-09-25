@@ -236,6 +236,9 @@ import './sequence/sequence.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { CommentMargin, type CommentsView } from './comments/CommentMargin'
+import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords, replyDraftKey } from './comments/commentDrafts'
+import { escapeFrom, inCommentHome } from './comments/commentRelease'
+import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarItem } from './MenuBar'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -3263,9 +3266,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * is lit in the margin and whose words draw stronger. A click on the words picks it, and so
    * does the writer's focus landing in its card (`comments/CommentMargin.tsx`); the two light
    * each other, and neither moves the caret. The token makes a jump to an already-picked
-   * comment scroll and pulse again; a plain re-pick of the same card changes nothing.
+   * comment scroll and pulse again; a plain re-pick of the same card changes nothing. `from`
+   * says a card was opened from its icon in the minimized lane, where Escape hands the
+   * keyboard back.
    */
-  const [pickedComment, setPickedComment] = useState<{ id: string; token: number; reply?: boolean } | null>(null)
+  const [pickedComment, setPickedComment] = useState<{ id: string; token: number; reply?: boolean; from?: 'icon' } | null>(null)
   const pickToken = useRef(0)
   /**
    * WHERE THE WRITER LAST PICKED A COMMENT: on the page (its words, or its card in the
@@ -3275,15 +3280,112 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * homes neither scrolls nor pulses the card again.
    */
   const [pickedIn, setPickedIn] = useState<'page' | 'list'>('page')
-  const pickCommentIn = useCallback((id: string, home: 'page' | 'list') => {
-    setPickedComment((current) => (current?.id === id ? current : { id, token: (pickToken.current += 1) }))
+  /** The words typed into the box for a new comment or a Reply field, whichever home shows it. */
+  const [commentDrafts] = useState(createCommentDrafts)
+  const pickCommentIn = useCallback((id: string, home: 'page' | 'list', from?: 'icon') => {
+    setPickedComment((current) => (current?.id === id ? current : { id, token: (pickToken.current += 1), ...(from ? { from } : {}) }))
     setPickedIn(home)
   }, [])
-  const pickComment = useCallback((id: string) => pickCommentIn(id, 'page'), [pickCommentIn])
+  const pickComment = useCallback((id: string, from?: 'icon') => pickCommentIn(id, 'page', from), [pickCommentIn])
   // The tab holds the field only while it is on screen, and holds it too while the page
   // shows no cards to hold it (View ▸ Comments ▸ Hide comments).
   const commentsTabShown = (isCompact ? mobileArea === 'inspector' : showProperties) && propertiesTab === 'comments'
   const replyInCommentsTab = commentsTabShown && (pickedIn === 'list' || !marks.comments)
+  /**
+   * LETTING GO OF THE PICKED COMMENT (the comments record's Differences row for rows 9, 10, 35
+   * and 38; `comments/commentRelease.ts`). One rule for all its homes: a press anywhere that is
+   * not its words or its card, the caret moved out of its words (`canvas/chrome.ts`), or Escape
+   * from the writing, the card or the row. Let go, a card opened from its icon closes back to
+   * it, and a card in the lane and a row in the Comments tab lose their light. Escape from the
+   * card or the row hands the keyboard back where the pick came from: the row, the icon, or
+   * the writing at its caret; Escape in the writing leaves it there. A card whose Reply field
+   * holds typed words is kept (the Differences row for rows 5, 8, 20 and 21) until Reply or
+   * Cancel. Read through refs, so the page's two listeners are set once.
+   */
+  const pickedNow = useRef(pickedComment)
+  pickedNow.current = pickedComment
+  const pickedInNow = useRef(pickedIn)
+  pickedInNow.current = pickedIn
+  const composingNow = useRef(commentSelection)
+  composingNow.current = commentSelection
+  const focusBack = useRef<{ id: string; to: 'writing' | 'icon' | 'row' } | null>(null)
+  // A row given the keyboard back as it is let go; focus landing in a row otherwise picks it.
+  const quietRow = useRef<string | null>(null)
+  const releaseComment = useCallback(
+    (returnFocus: boolean): boolean => {
+      const current = pickedNow.current
+      if (!current || holdsWords(commentDrafts.get(replyDraftKey(current.id)))) return false
+      pickedNow.current = null
+      if (returnFocus) focusBack.current = { id: current.id, to: pickedInNow.current === 'list' ? 'row' : current.from === 'icon' ? 'icon' : 'writing' }
+      setPickedComment(null)
+      return true
+    },
+    [commentDrafts],
+  )
+  const releaseInWriting = useCallback(() => {
+    releaseComment(false)
+  }, [releaseComment])
+  const releaseFromCard = useCallback(() => {
+    releaseComment(true)
+  }, [releaseComment])
+  useEffect(() => {
+    const back = focusBack.current
+    if (!back || pickedComment) return
+    focusBack.current = null
+    if (back.to === 'row') {
+      const row = document.querySelector<HTMLElement>(`.ed-comments-rows .ed-comment[data-comment-id="${back.id}"]`)
+      if (row) {
+        quietRow.current = back.id
+        row.focus({ preventScroll: true })
+        quietRow.current = null
+        return
+      }
+    }
+    const scroller = scrollRef.current
+    const icon = back.to === 'icon' ? scroller?.querySelector<HTMLElement>(`.ed-comment-icon[data-comment-id="${back.id}"]`) : null
+    const to = icon ?? scroller?.querySelector<HTMLElement>('.ProseMirror')
+    to?.focus({ preventScroll: true })
+  }, [pickedComment])
+  useEffect(() => {
+    // `mousedown`, as the menus' own dismissal (`ContextMenu.tsx`): let go before whatever
+    // sits underneath reacts. The box for a new comment closes on it too while it is empty;
+    // holding typed words, it stays.
+    const onDown = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const selection = composingNow.current
+      if (selection && !target.closest('.ed-comment-compose')) {
+        const key = composeDraftKey(selection)
+        if (!holdsWords(commentDrafts.get(key))) {
+          commentDrafts.set(key, null)
+          setCommentSelection(null)
+        }
+      }
+      const picked = pickedNow.current
+      if (picked && !inCommentHome(target, picked.id)) releaseComment(false)
+    }
+    // After the page's own keys: a field that answers Escape (an edit, the "@" list, the box)
+    // closes first and alone (`shared/answeredKeys.ts`: in the writing, ProseMirror prevents
+    // every Escape's default, so that is not the question). Set once, before any Find bar
+    // opens, so the comment is let go before the bar would close on the same key.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || keyAnswered(event) || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return
+      const picked = pickedNow.current
+      const target = event.target
+      if (!picked || !(target instanceof Element)) return
+      const from = escapeFrom(target, picked.id, scrollRef.current?.querySelector('.ProseMirror') ?? null)
+      if (from === null) return
+      // The card's key either way: one kept for its typed reply still takes it, so nothing
+      // behind it closes instead.
+      if (releaseComment(from === 'card') || from === 'card') answerKey(event)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [commentDrafts, releaseComment])
   /**
    * GO TO A COMMENT — a row of the Comments tab, or a comment email's link (S-9): leave any
    * read lens or project view, select its words (its section, when the words are gone), and
@@ -3320,6 +3422,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const goToCommentRow = useCallback(
     (id: string) => {
+      if (quietRow.current === id) return
       const comment = activeDocument?.comments?.find((candidate) => candidate.id === id)
       if (!comment) return
       if (isCompact) setMobileArea('stage')
@@ -5245,7 +5348,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   ) : null
 
   return (
-    <>
+    // The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`).
+    <CommentDraftsContext.Provider value={commentDrafts}>
       {/* `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor
           drives (ADR 0057): `editor.css` overrides `--w-reading-size` under this
           attribute, which every reading surface already reads (`canvas.css`'s
@@ -5410,17 +5514,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 view={commentsView}
                 picked={pickedComment}
                 onPick={pickComment}
+                onRelease={releaseFromCard}
                 replyHere={!replyInCommentsTab}
                 linkTo={commentLinkTo}
                 composing={commentSelection}
                 measureRange={measureBodyRange}
                 onCompose={composeComment}
                 onCancelCompose={cancelCompose}
+                editorWidth={editorWidth}
               />
             ) : null
           }
           pickedCommentId={pickedComment?.id ?? null}
           onPickComment={pickComment}
+          onReleaseComment={releaseInWriting}
           marks={marks}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -5791,6 +5898,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             comments={activeDocument.comments ?? NO_COMMENTS}
             pickedCommentId={pickedComment?.id ?? null}
             onPickComment={goToCommentRow}
+            onReleaseComment={releaseFromCard}
             commentReplyHere={replyInCommentsTab}
             commentLinkTo={commentLinkTo}
             onJumpPassage={(link) => {
@@ -6263,6 +6371,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </span>
       </footer>
       </div>
-    </>
+    </CommentDraftsContext.Provider>
   )
 }

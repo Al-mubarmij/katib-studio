@@ -172,6 +172,22 @@ export function useKebabMenu(kebabNeeded: boolean): KebabMenu {
     if (!kebabNeeded) setAt(null)
   }, [kebabNeeded])
 
+  // ESCAPE HANDS THE KEYBOARD BACK TO THE BUTTON THAT OPENED THE MENU, however it was
+  // opened (APG Menu Button; `research/keyboard-and-popover-contracts.md` §1). A press
+  // opens the menu without moving focus, since the rows act on the writer's selection, so
+  // the menu's own return to "where focus was" (`ContextMenu`) would land on whatever held
+  // it before the press: the writing, or another button of the bar. The menu's own
+  // Escape closes it; this puts the keyboard on the button, and the menu, finding focus
+  // somewhere real as it goes, leaves it there.
+  useEffect(() => {
+    if (at === null) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') buttonRef.current?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [at])
+
   const onKebabMouseDown = (event: { preventDefault(): void }) => {
     // Keep the keyboard's place — the rows may act on a selection the click would
     // otherwise dissolve; and latch an already-open menu (see the ref above).

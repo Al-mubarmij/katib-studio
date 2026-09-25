@@ -7,13 +7,31 @@
  * this file used to export directly is re-exported below, so nothing else in this folder
  * or its tests changed.
  */
-import { type Plugin } from 'prosemirror-state'
+import { Plugin } from 'prosemirror-state'
+import { leaveUnanswered } from '@/shared/answeredKeys'
 import { baseCanvasPlugins } from '@/shared/canvas/keymap'
 import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
 import { passageLanguagePlugin } from './passageLanguage'
 
 export * from '@/shared/canvas/keymap'
+
+/**
+ * AN ESCAPE NOTHING ON THE PAGE ANSWERED. ProseMirror prevents the default of every Escape
+ * pressed in the writing, answered or not, so the page's own listeners could not tell the
+ * "@" menu closing from nothing at all happening, and never heard the key (C-4 round 5). The
+ * last plugin of the stack sees only an Escape that no prop above it answered, and marks it
+ * unanswered for them (`shared/answeredKeys.ts`). A shared project's page lays its markers,
+ * carets and collab plugins after this one; none of them takes a key.
+ */
+export const escapeLeftUnanswered = new Plugin({
+  props: {
+    handleKeyDown: (_view, event) => {
+      if (event.key === 'Escape') leaveUnanswered(event)
+      return false
+    },
+  },
+})
 
 /**
  * The canvas's plugin stack, freshly built each time a page is (re)mounted so a new
@@ -36,5 +54,7 @@ export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] 
     // project's page gets it through the same list.
     passageLanguagePlugin(),
     ...baseCanvasPlugins(),
+    // LAST, deliberately: it must see only the keys every plugin above left alone.
+    escapeLeftUnanswered,
   ]
 }

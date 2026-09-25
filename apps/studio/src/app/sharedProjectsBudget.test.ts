@@ -66,7 +66,7 @@ describe("the shared projects' on-demand chunks (S-6a)", () => {
     }
   })
 
-  it('are summed on one row, and left out of the every-chunk total and nothing else', () => {
+  it('are summed on one row, and left out of the every-chunk total', () => {
     const globs = FAMILY.map((chunk) => chunk.glob)
     const family = row('Shared projects, all on-demand chunks (gzip)')
     expect(family?.limit).toBeDefined()
@@ -74,7 +74,10 @@ describe("the shared projects' on-demand chunks (S-6a)", () => {
     expect([...paths(family)].sort()).toEqual([...globs].sort())
     const every = paths(row('every JS chunk (gzip)'))
     expect(every[0]).toBe('dist/assets/*.js')
-    expect(every.slice(1).sort()).toEqual(globs.map((glob) => `!${glob}`).sort())
+    // The total leaves out other on-demand chunks with rows of their own too (C-4's comment
+    // card and box, its Comments tab and Find and replace); `startupChunks.test.ts` holds
+    // that each exclusion is measured somewhere.
+    for (const glob of globs) expect(every, `${glob} is left out of the total`).toContain(`!${glob}`)
     const writerLoads = paths(row('all JS a writer loads (gzip)'))
     for (const glob of globs) expect(writerLoads, `${glob} is on demand`).not.toContain(glob)
   })

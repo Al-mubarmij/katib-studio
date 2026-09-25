@@ -133,6 +133,8 @@ interface PropertiesPanelProps {
   comments: readonly RangeComment[]
   pickedCommentId: string | null
   onPickComment: (id: string) => void
+  /** Let go of the picked comment: its Reply field's Cancel. */
+  onReleaseComment?: () => void
   /** Whether the tab holds the picked comment's Reply field, not its card in the margin. */
   commentReplyHere?: boolean
   commentLinkTo?: (commentId: string) => string | null
@@ -179,6 +181,7 @@ export function PropertiesPanel({
   comments,
   pickedCommentId,
   onPickComment,
+  onReleaseComment,
   commentReplyHere = true,
   commentLinkTo,
 }: PropertiesPanelProps) {
@@ -241,7 +244,7 @@ export function PropertiesPanel({
         )}
         {activeTab === 'comments' && (
           <Suspense fallback={null}>
-            <CommentsTab comments={comments} pickedId={pickedCommentId} onPick={onPickComment} replyHere={commentReplyHere} linkTo={commentLinkTo} />
+            <CommentsTab comments={comments} pickedId={pickedCommentId} onPick={onPickComment} onRelease={onReleaseComment} replyHere={commentReplyHere} linkTo={commentLinkTo} />
           </Suspense>
         )}
         {/* Craft reads everything else it needs straight off `useStudio()` (the same

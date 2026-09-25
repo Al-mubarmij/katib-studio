@@ -18,8 +18,8 @@
  * both tested. This file only assembles.
  */
 import { type Node as PMNode } from 'prosemirror-model'
-import { Plugin } from 'prosemirror-state'
-import { Decoration, DecorationSet } from 'prosemirror-view'
+import { Plugin, Selection } from 'prosemirror-state'
+import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 import { onMac } from '@/shared/shortcutLabel'
 import { placeCaretNear } from './caret'
 import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
@@ -184,11 +184,18 @@ export interface CanvasChrome {
    */
   pickedCommentId?: string | null
   /**
-   * A plain click landed on commented words: pick that comment, so its card lights beside
-   * them (the record's row 9). Only observed, never claimed — the caret still lands where
-   * the click put it (ADR 0139); nothing opens, and no focus moves.
+   * A plain click landed on commented words, or the writer moved the caret into them: pick
+   * that comment, so its card lights beside them (the record's row 9). Only observed, never
+   * claimed — the caret still lands where the click put it (ADR 0139); nothing opens, and no
+   * focus moves.
    */
   onPickComment?: (id: string) => void
+  /**
+   * The writer moved the caret or the selection out of the picked comment's words: let go of
+   * it (the record's Differences row for rows 9, 10, 35 and 38). The page may keep it, when
+   * its Reply field holds typed words. No focus moves.
+   */
+  onReleaseComment?: () => void
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -365,6 +372,40 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
   return decorations
 }
 
+/** The first and the last range of a comment's words as the page draws them, or null. */
+function drawnWords(doc: PMNode, chrome: CanvasChrome, comment: { sectionId: string; start: number; end: number; state: string; attached: boolean }): { from: number; to: number } | null {
+  if (!(chrome.marks ?? ALL_MARKS_SHOWN).comments || !comment.attached || comment.state !== 'open') return null
+  const ranges = matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })
+  const first = ranges[0]
+  const last = ranges.at(-1)
+  return first && last ? { from: first.from, to: last.to } : null
+}
+
+/**
+ * The comment whose drawn words hold a caret at `pos` strictly inside them, or null: the one a
+ * caret moved into picks (ADR 0237 C-4). Only the comments of the caret's own section are
+ * asked, so a move costs one section's worth of lookups.
+ */
+export function commentAtCaret(doc: PMNode, chrome: CanvasChrome, pos: number): string | null {
+  const at = caretSectionPos(doc, pos)
+  const section = at >= 0 ? doc.nodeAt(at) : null
+  const sectionId = section ? attrString(section, 'id') : ''
+  if (!sectionId) return null
+  for (const comment of chrome.comments ?? []) {
+    if (comment.sectionId !== sectionId) continue
+    const words = drawnWords(doc, chrome, comment)
+    if (words && words.from < pos && pos < words.to) return comment.id
+  }
+  return null
+}
+
+/** Whether a comment's drawn words hold the whole of a selection, either edge included. */
+export function commentHolds(doc: PMNode, chrome: CanvasChrome, id: string, from: number, to: number): boolean {
+  const comment = (chrome.comments ?? []).find((candidate) => candidate.id === id)
+  const words = comment ? drawnWords(doc, chrome, comment) : null
+  return words !== null && words.from <= from && to <= words.to
+}
+
 /**
  * Every anchored record whose drawn mark covers this document position — what a click
  * on marked words means (ADR 0054). Pure, so the answer is testable without a browser
@@ -396,8 +437,37 @@ export function anchoredRecordsAt(set: DecorationSet, pos: number): AnchoredReco
   return records
 }
 
+/** The caret at a click the engine resolved (`handleClick`). */
+function landCaret(view: EditorView, pos: number): void {
+  view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(pos))))
+}
+
 export function chromePlugin(box: ChromeBox): Plugin {
   return new Plugin({
+    /**
+     * THE CARET AND THE PICKED COMMENT (ADR 0237 C-4). A caret the writer moves into a
+     * comment's words picks it, as a click on them does; a caret or a selection moved out of
+     * the picked comment's words lets go of it (the record's Differences row for rows 9, 10,
+     * 35 and 38). Only a move the writer made in the writing counts: typing carries the caret
+     * with the words (their anchors catch up after), and a move made while the page is not
+     * focused (Find walking its matches, a jump to a comment) is not the writer turning away.
+     * A caret already inside the words it stays in picks nothing again.
+     */
+    view: () => ({
+      update: (view, previous) => {
+        const { doc, selection } = view.state
+        if (doc !== previous.doc || selection.eq(previous.selection) || !view.hasFocus()) return
+        const chrome = box.current
+        const picked = chrome.pickedCommentId ?? null
+        const entered = selection.empty ? commentAtCaret(doc, chrome, selection.head) : null
+        const was = previous.selection.empty ? commentAtCaret(doc, chrome, previous.selection.head) : null
+        if (entered !== null && entered !== picked && entered !== was) {
+          chrome.onPickComment?.(entered)
+          return
+        }
+        if (picked !== null && !commentHolds(doc, chrome, picked, selection.from, selection.to)) chrome.onReleaseComment?.()
+      },
+    }),
     props: {
       /**
        * TWO THINGS A PRESS ON THE PAGE MEANS, both claimed here because the editor's own
@@ -461,6 +531,14 @@ export function chromePlugin(box: ChromeBox): Plugin {
        * a drag, and here is the resolved position", delivered after the caret has been
        * placed. Nothing is prevented and `false` is always returned: this handler only
        * OBSERVES — claiming the event is what would fight the caret (ADR 0003).
+       *
+       * THE CARET FIRST, WHERE THE ENGINE RESOLVED THE CLICK, whenever the click then asks
+       * for something (C-4 round 5). The engine leaves a plain click's caret to the browser
+       * and reads it from the `selectionchange` that follows, which can arrive after this
+       * mouse-up. What the click asks for redraws the page (a picked comment's words draw
+       * stronger); a redraw before the engine has read the browser's caret writes the old
+       * one back over it, and the caret stayed where it was. ProseMirror's own mouse-up
+       * does the same where it cannot trust the browser (`updateSelection`).
        */
       handleClick: (view, pos, event) => {
         // Only the follow-the-link chord asks for the record: Cmd (Mac) or Ctrl
@@ -470,12 +548,15 @@ export function chromePlugin(box: ChromeBox): Plugin {
         if (!event.metaKey && !event.ctrlKey) {
           // A plain click on commented words PICKS the comment (ADR 0237 C-4; the comments
           // record, row 9: "A click on them opens or lights the card"): its card lights in
-          // the margin beside them. The caret still lands, nothing opens and no focus
-          // moves, so ADR 0139's rule holds; the record's own home is one glance away.
+          // the margin beside them. The caret lands where the click put it, nothing opens
+          // and no focus moves, so ADR 0139's rule holds; the record's own home is one
+          // glance away.
           const pick = box.current.onPickComment
           const span = event.target instanceof Element ? event.target.closest('[data-comment-id]') : null
           const id = span?.getAttribute('data-comment-id')
-          if (pick && id && view.dom.contains(span)) pick(id)
+          if (!pick || !id || !view.dom.contains(span)) return false
+          landCaret(view, pos)
+          pick(id)
           return false
         }
         const open = box.current.onOpenAnchoredRecords
@@ -487,6 +568,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           pos,
         )
         if (records.length === 0) return false
+        landCaret(view, pos)
         open(records, { x: event.clientX, y: event.clientY })
         return false
       },

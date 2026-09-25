@@ -32,7 +32,11 @@
       "!dist/assets/sharingClient-*.js",
       "!dist/assets/moveProjectToServer-*.js",
       "!dist/assets/seed-*.js",
-      "!dist/assets/sharedManuscript-*.js"
+      "!dist/assets/sharedManuscript-*.js",
+      "!dist/assets/commentParts-*.js",
+      "!dist/assets/CommentCard-*.js",
+      "!dist/assets/CommentsTab-*.js",
+      "!dist/assets/FindReplaceBar-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
