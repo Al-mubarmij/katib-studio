@@ -36,13 +36,12 @@ Until then the session keeps building; the walk (S-11) needs both.
 
 ### A26. CLAUDE.md's agent line still names Opus 4.8 (ADR 0222 §9; NEW, 2026-09-23)
 
-On 2026-09-25 you said to use Fable 5.1 for the hard things, Opus 5.5 for harder units and
-Sonnet for easier ones. The harness refused the session's edit to CLAUDE.md as an instruction
+Your latest word, the night of 2026-09-25: no new Fable agents; every task Fable would take
+goes to Opus 5.5, and Fable agents already running finish. The harness refused the session's edit to CLAUDE.md as an instruction
 change, so CLAUDE.md's "Agents:" line and ADR 0222 §9 still say "Opus 4.8 (never Opus 5)".
-The session works to your word meanwhile. Proposed line: **"Agents: Fable 5.1 takes the hard
-units, Opus 5.5 the harder bounded ones, Sonnet the easier ones and the muscle, each from a
-pinned brief; the main session orchestrates, writes law and ADRs, runs the gate, commits,
-deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line also lacks `pnpm --filter @katib/monitor test`, after the share test, for the server's monitor (ADR 0240 G-3); the session runs it meanwhile.
+The session works to your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the hard
+units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
+orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line also lacks `pnpm --filter @katib/monitor test`, after the share test, for the server's monitor (ADR 0240 G-3); the session runs it meanwhile.
 
 ### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
 

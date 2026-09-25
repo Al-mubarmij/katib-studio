@@ -81,7 +81,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (41)
+## Pattern (44)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -120,6 +120,9 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [the-invitation-email.md](patterns/the-invitation-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/invited-by-email.md](patterns/journeys/invited-by-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/receiving-and-working-from-a-brief.md](patterns/journeys/receiving-and-working-from-a-brief.md) | 0237 0026 | 2026-09-25 |
+| [journeys/the-library.md](patterns/journeys/the-library.md) | 0237 | 2026-09-25 |
+| [journeys/importing-older-writing.md](patterns/journeys/importing-older-writing.md) | 0237 | 2026-09-25 |
+| [journeys/takes.md](patterns/journeys/takes.md) | 0237 | 2026-09-25 |
 | [a-document-in-the-project-tree.md](patterns/a-document-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-section-in-the-project-tree.md](patterns/a-section-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-material-in-the-project-tree.md](patterns/a-material-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
@@ -227,13 +230,14 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [other-menus-audit-2026-09-25.md](other-menus-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [acts-a-menu-would-lose-2026-09-25.md](acts-a-menu-would-lose-2026-09-25.md) | C-4 0237 | 2026-09-25 |
 
-## Research pass (37)
+## Research pass (38)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
 | File | Feeds | Date |
 |---|---|---|
 | [brief-journey-2026-09-25.md](brief-journey-2026-09-25.md) | 0237 0026 0182 | 2026-09-25 |
+| [own-journeys-2026-09-25.md](own-journeys-2026-09-25.md) | 0237 | 2026-09-25 |
 | [improvement-plan-2026-09-25.md](improvement-plan-2026-09-25.md) | 0237 T1 | 2026-09-25 |
 | [research-2026-09-25-surface-audit.md](research-2026-09-25-surface-audit.md) | 0237 T1 | 2026-09-25 |
 | [research-2026-09-25-inefficiency-audit.md](research-2026-09-25-inefficiency-audit.md) | 0237 T1 | 2026-09-25 |
