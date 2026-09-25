@@ -55,6 +55,7 @@ import { createAuthMiddleware } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins/email-otp'
 import { magicLink } from 'better-auth/plugins/magic-link'
 import type { EmailSender } from './email'
+import { logBetterAuth, logFailure } from './failureLog'
 import { releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
 import { buildSignInCodeEmail, parseEmailLang, SIGN_IN_CODE_MINUTES } from './signInCodeEmail'
 import type { SignInSwitch } from './signInSwitch'
@@ -154,7 +155,10 @@ export function buildAuth(deps: AuthDeps) {
           if (type !== 'sign-in' && type !== 'change-email') return
           if (!deps.signInSwitch.allows(email)) return
           const lang = parseEmailLang(ctx?.request ? new URL(ctx.request.url).searchParams.get('lang') : null)
-          await deps.emailSender.send(buildSignInCodeEmail({ to: email, code: otp, lang, fromAddress: deps.emailFrom }))
+          await deps.emailSender.send(buildSignInCodeEmail({ to: email, code: otp, lang, fromAddress: deps.emailFrom })).catch((error: unknown) => {
+            logFailure('sign-in-code-email', error)
+            throw error
+          })
         },
       }),
       // The invitation's Open (S-18; see the head): minted only by `invitationLinks`, never sent
@@ -214,6 +218,8 @@ export function buildAuth(deps: AuthDeps) {
       ...(deps.runInBackground ? { backgroundTasks: { handler: deps.runInBackground } } : {}),
     },
     telemetry: { enabled: false },
+    // G-3 (ADR 0240 §2): Better Auth's own lines reach Workers Logs without an error's message.
+    logger: { log: logBetterAuth },
   })
 }
 

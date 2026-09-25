@@ -7,7 +7,7 @@
  * Skips itself where `node:sqlite` is missing.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ACCESS_ENDED_CLOSE_CODE } from '@katib/core/sharedProject'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
@@ -16,6 +16,7 @@ import { handleProjectRequest, PROJECT_CREATE_URL, type ProjectRouteDeps, type P
 import { D1ProjectStore, D1SharingStore } from './projectsStore'
 import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL, purgeTrashedProjects } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
+import { loggedText } from './testSupport/loggedText'
 import { count } from './testSupport/projectFixtures'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
@@ -622,6 +623,57 @@ describe.skipIf(!DatabaseSync)('the studio\'s origin', () => {
     expect(preflight.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PUT, DELETE, OPTIONS')
     expect(preflight.headers.get('Access-Control-Allow-Credentials')).toBe('true')
     expect((await call('GET', '/api/projects', { origin: 'https://evil.example' })).status).toBe(403)
+  })
+})
+
+/**
+ * G-3 (ADR 0240 §2): a failure these routes swallow leaves one line in Workers Logs, with the
+ * project's id and the error's name and code, and never an address, a note or the error's own
+ * message, which here holds an address on purpose.
+ */
+describe.skipIf(!DatabaseSync)('a failure the routes swallow, in the log', () => {
+  const unreachable = () => Object.assign(new Error('could not reach newbie@example.com'), { code: 'E_RATE_LIMIT_EXCEEDED' })
+
+  it('an invitation email that does not go: one line for it, and the share still stands', async () => {
+    const { share, call, mail } = await build()
+    const { owner, projectId } = await share()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const send = vi.spyOn(mail, 'send').mockRejectedValue(unreachable())
+    try {
+      const invited = await call('POST', `/api/projects/${projectId}/people`, {
+        as: owner,
+        body: { emails: [email('newbie')], role: 'editor', notify: true, note: 'A private note.', lang: 'en' },
+      })
+      expect(invited).toMatchObject({ status: 200, json: { invited: [email('newbie')] } })
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalledWith({ failure: 'sharing-email', projectId: null, name: 'Error', code: 'E_RATE_LIMIT_EXCEEDED' })
+      const logged = loggedText(log.mock.calls)
+      expect(logged).not.toContain('@')
+      expect(logged).not.toContain('A private note.')
+    } finally {
+      send.mockRestore()
+      log.mockRestore()
+    }
+  })
+
+  it('a project\'s object that cannot be told who may be in it, or cannot be deleted', async () => {
+    const { share, signIn, call, rooms } = await build()
+    const { owner, projectId } = await share()
+    await signIn('ed')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const get = vi.spyOn(rooms, 'get').mockReturnValue({ fetch: async () => { throw unreachable() } })
+    try {
+      const invited = await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('ed')], role: 'editor', notify: false, note: '', lang: 'en' } })
+      expect(invited).toMatchObject({ status: 200, json: { added: [email('ed')] } })
+      expect(log).toHaveBeenLastCalledWith({ failure: 'project-access', projectId, name: 'Error', code: 'E_RATE_LIMIT_EXCEEDED' })
+      await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
+      expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 500, json: { error: 'not-deleted' } })
+      expect(log).toHaveBeenCalledWith({ failure: 'project-purge', projectId, name: 'Error', code: 'E_RATE_LIMIT_EXCEEDED' })
+      expect(loggedText(log.mock.calls)).not.toContain('@')
+    } finally {
+      get.mockRestore()
+      log.mockRestore()
+    }
   })
 })
 

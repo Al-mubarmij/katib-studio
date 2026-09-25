@@ -1,0 +1,51 @@
+// Deploy config for "katib-monitor" (G-3, ADR 0240 §2): a Worker on a Cron Trigger that checks
+// the server, the app and the site every 5 minutes, and emails hello@katibstudio.com once when
+// one of them goes down and once when it comes back (src/index.ts, src/monitor.ts).
+//
+// Deploy, in this order, from this directory (the `cd` matters: this file is read relative to it):
+//   (the KV namespace MONITOR_STATE exists; its id is below)
+//   cd apps/monitor && npx wrangler secret put HEALTH_KEY               (the same value as apps/share's)
+//   cd apps/monitor && npx wrangler deploy
+// The server's migration 0008 and its own HEALTH_KEY come first (apps/share/wrangler.jsonc).
+{
+  "name": "katib-monitor",
+  // The studio's, the site's and the server's own already-proven value (ADR 0120, ADR 0150).
+  "compatibility_date": "2026-08-29",
+  "main": "src/index.ts",
+
+  // Every 5 minutes, UptimeRobot's free interval and the open-source monitors' (the design's
+  // "How often, from the market"). A run is one request, well inside Workers Paid.
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+
+  // Workers Logs, as the server's: a check that failed, and an alert that could not be sent, are
+  // one line each. Dashboard: Workers, katib-monitor, Logs; and its Cron Events list.
+  "observability": { "enabled": true },
+
+  // Email Service's send binding, bound to one address: "can only send to the single destination
+  // address configured here" (developers.cloudflare.com/email-service/configuration/send-bindings/,
+  // read 2026-09-25), so this Worker can never mail anyone else. Sent from no-reply@katibstudio.com,
+  // the server's own sender, already onboarded.
+  "send_email": [
+    { "name": "ALERT", "destination_address": "hello@katibstudio.com" }
+  ],
+
+  // The one key the monitor keeps: each target's state (up or down, the failures in a row, since
+  // when, which parts). The namespace was made on 2026-09-25 with
+  // `wrangler kv namespace create MONITOR_STATE`, which printed this id.
+  "kv_namespaces": [
+    { "binding": "MONITOR_STATE", "id": "e078a62c09e1452d98632e72d43bb853" }
+  ],
+
+  // The server's deep check. The key is the secret HEALTH_KEY, added to this address when it is
+  // fetched and never written here. The alert's rehearsal sets this to an address that answers
+  // 404 on a one-off deploy (`--var TARGET:…`), waits ten minutes for the email, and deploys again.
+  "vars": {
+    "TARGET": "https://share.katibstudio.com/health"
+  },
+
+  // No `routes`, and no workers.dev address: nothing reaches this Worker from outside. It has no
+  // fetch handler; the Cron Trigger is its only way in.
+  "workers_dev": false
+}

@@ -27,6 +27,12 @@
   // for what is and is not verified about that bundling.
   "main": "./deploy/language-gate-worker.mjs",
 
+  // Workers Logs (G-3, ADR 0240 §2), the same key as apps/share/wrangler.jsonc: kept 7 days on
+  // Workers Paid (developers.cloudflare.com/workers/observability/logs/workers-logs/, read
+  // 2026-09-25). The script runs on `/` alone, so it logs little and costs nothing, and a broken
+  // language gate shows. Dashboard: Workers, katib-web, Logs.
+  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
+
   "assets": {
     // Astro's static build output (astro.config.ts: output: 'static').
     "directory": "./dist",

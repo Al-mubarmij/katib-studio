@@ -1,5 +1,6 @@
 /**
- * The deploy configuration never carries the sign-in allow-list (ADR 0236 §5).
+ * The deploy configuration never carries the sign-in allow-list (ADR 0236 §5), and keeps
+ * Workers Logs on (ADR 0240 §2).
  *
  * `SIGN_IN_ALLOW` is a secret, set with `npx wrangler secret put SIGN_IN_ALLOW`. As a var in
  * `wrangler.jsonc` it was reset to empty by every deploy that forgot `--var`, which locked
@@ -25,5 +26,13 @@ describe('wrangler.jsonc', () => {
   // it again is a ruling too, so it changes here and in the ADR together.
   it('keeps sign-in open to everyone', () => {
     expect(config).toContain('"SIGN_IN": "open"')
+  })
+
+  // G-3 (ADR 0240 §2): the server's failures are kept in Workers Logs, and no request's query
+  // (the monitor's `/health?key=`, Google's `?code=`) is kept with them.
+  it('turns Workers Logs on, for every request, with the query left out', () => {
+    const observability = /"observability":\s*(\{[^}]*\})/.exec(config)?.[1]
+    expect(observability).toBeDefined()
+    expect(JSON.parse(observability!)).toEqual({ enabled: true, head_sampling_rate: 1, redact_query_string: true })
   })
 })

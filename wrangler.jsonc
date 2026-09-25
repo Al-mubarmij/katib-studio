@@ -10,6 +10,13 @@
 // developers.cloudflare.com/workers/static-assets/headers, 2026-08-29).
 // When the public site (apps/web) lands at v1.0, this file becomes
 // wrangler.studio.jsonc beside a wrangler.web.jsonc, per the launch plan.
+//
+// No `observability` key here, on purpose (G-3, ADR 0240 §2): this Worker is static assets
+// with no script, and "Requests to static assets are free and unlimited"
+// (developers.cloudflare.com/workers/static-assets/billing-and-limitations/, read 2026-09-25).
+// Whether requests served as assets alone show in Workers Logs at all is not written on that
+// page or the Logs page. The server and the site have logs on (apps/share, apps/web), and the
+// monitor (apps/monitor) checks every 5 minutes that this app answers with its title.
 {
   "name": "katib-studio-app",
   "compatibility_date": "2026-08-29",

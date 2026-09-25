@@ -31,7 +31,7 @@ Since 2026-09-24 anyone can sign in, and the server holds other people's writing
 |---|---|---|
 | G-1 | D-1, with `storage-full` in the refusals | planned (after S-12b, which shares the sharing client) |
 | G-2 | RS-3, the limits, the record for their words, the terms page | planned |
-| G-3 | RS-1, the logs, the deep `/health`, `apps/monitor` | planned |
+| G-3 | RS-1, the logs, the deep `/health`, `apps/monitor` | landed 2026-09-25 |
 | G-4 | RS-2, the history copy, the restore route, the runbook, the two page sentences | planned |
 | G-5 | J-3, `lang` on every passage | landed 2026-09-25 |
 

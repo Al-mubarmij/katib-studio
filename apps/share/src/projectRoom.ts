@@ -95,6 +95,7 @@ import {
 } from '@katib/core/sharedProject'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
+import { logFailure } from './failureLog'
 
 /** How long after a change the history snapshot is written, if nobody leaves first. */
 export const HISTORY_EVERY_MS = 10 * 60 * 1000
@@ -962,6 +963,7 @@ export class ProjectRoomCore {
       } catch (error) {
         // A failure throws, and the platform tries the alarm again (Cloudflare: at-least-once,
         // retried with backoff); the next accepted change arms it again if it gives up.
+        logFailure('history-snapshot', error, this.store.meta('project_id'))
         this.store.setMeta(HISTORY_DUE, String(now))
         throw error
       }

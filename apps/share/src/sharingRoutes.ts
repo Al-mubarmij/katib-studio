@@ -88,6 +88,7 @@ import {
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { InvitationLinks, SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
+import { logFailure, logRejections } from './failureLog'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
@@ -668,7 +669,8 @@ export async function purgeRoom(rooms: SharingRooms, projectId: string): Promise
     const room = rooms.get(rooms.idFromName(projectId))
     const response = await room.fetch(new Request(PROJECT_PURGE_URL, { method: 'POST' }))
     return response.ok
-  } catch {
+  } catch (error) {
+    logFailure('project-purge', error, projectId)
     return false
   }
 }
@@ -676,7 +678,7 @@ export async function purgeRoom(rooms: SharingRooms, projectId: string): Promise
 /** Every email, each on its own: one address that fails never stops the others, and never
  *  takes back the share that was made. */
 async function sendAll(deps: SharingRouteDeps, emails: readonly OutgoingEmail[]): Promise<void> {
-  await Promise.allSettled(emails.map((email) => deps.emailSender.send(email)))
+  logRejections('sharing-email', await Promise.allSettled(emails.map((email) => deps.emailSender.send(email))))
 }
 
 /** Tells the project's object who may be in it now (`ProjectRoom`'s `updateAccess`). The
@@ -694,7 +696,8 @@ async function tellRoom(deps: SharingRouteDeps, projectId: string): Promise<void
         body: JSON.stringify({ generalAccess: project.generalAccess, members }),
       }),
     )
-  } catch {
+  } catch (error) {
+    logFailure('project-access', error, projectId)
     // See above: the next connection is checked against the database.
   }
 }

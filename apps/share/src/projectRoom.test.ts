@@ -6,11 +6,12 @@
  * other SQLite suites do.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
 import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
+import { loggedText } from './testSupport/loggedText'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import {
   deleteSection,
@@ -476,6 +477,22 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     harness.bucket.failing = false
     await harness.core.onAlarm()
     expect(harness.bucket.objects.has(`${PROJECT}/documents/d1/000000000001.json`)).toBe(true)
+  })
+
+  // G-3 (ADR 0240 §2): the alarm's failure is one line in Workers Logs before it is thrown on
+  // for the platform to retry, with the project's id and the error's name, never its message.
+  it('logs the alarm\'s history failure, with the project and never the error\'s message, then throws it on', async () => {
+    const { harness } = await setup()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      harness.bucket.failing = true
+      await expect(harness.core.onAlarm()).rejects.toThrow('R2 is down')
+      expect(log).toHaveBeenCalledWith({ failure: 'history-snapshot', projectId: PROJECT, name: 'Error', code: null })
+      expect(loggedText(log.mock.calls)).not.toContain('R2 is down')
+    } finally {
+      harness.bucket.failing = false
+      log.mockRestore()
+    }
   })
 
   it('carries on after the object is thrown away between two messages, as hibernation does', async () => {

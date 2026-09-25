@@ -6,7 +6,7 @@
  * after the wait) is in `projectNotices.test.ts`.
  */
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ProjectRole, RecordOp, RecordState } from '@katib/core/sharedProject'
 import { commentNoticesFor, emailsFor, readCommentNotice, recipientsOf, type CommentNotice, type NoticeAudience } from './commentNotices'
 import { commentLink, CommentNoticeMailer, notificationsLink } from './commentNoticeMailer'
@@ -14,6 +14,7 @@ import { RecordingEmailSender } from './email'
 import { DEFAULT_NOTICE_SETTING, readNoticeSetting, type NoticeChoice, type NoticeSetting } from './noticeSettings'
 import { D1NoticeStore } from './projectsStore'
 import { buildCommentEmail } from './sharingEmails'
+import { loggedText } from './testSupport/loggedText'
 import { insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -258,5 +259,24 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
     const { sender, mailer } = build()
     await mailer.send('gone', [notice({ mentions: ['ben'] })])
     expect(sender.sent).toEqual([])
+  })
+
+  // G-3 (ADR 0240 §2): an email that does not go is one line in Workers Logs, with the project's
+  // id, and never the address, the comment or the error's own message.
+  it('logs each email that does not go, with the project and the error\'s code only', async () => {
+    const { store, sender, mailer } = build()
+    await store.setNoticeSetting('ed', { choice: 'all', lang: 'en' }, AT)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const send = vi.spyOn(sender, 'send').mockRejectedValue(Object.assign(new Error('refused ed@example.com'), { code: 'E_SENDER_NOT_VERIFIED' }))
+    try {
+      await mailer.send('p1', [notice({ authorId: 'ben', authorName: 'ben', text: 'A private comment' })])
+      expect(log).toHaveBeenCalledWith({ failure: 'comment-email', projectId: 'p1', name: 'Error', code: 'E_SENDER_NOT_VERIFIED' })
+      const logged = loggedText(log.mock.calls)
+      expect(logged).not.toContain('@')
+      expect(logged).not.toContain('A private comment')
+    } finally {
+      send.mockRestore()
+      log.mockRestore()
+    }
   })
 })

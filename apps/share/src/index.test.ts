@@ -43,6 +43,45 @@ describe('GET / and /health', () => {
   })
 })
 
+/**
+ * G-3 (ADR 0240 §2): `/health?key=` reaches `healthRoutes.ts` over the real bindings; a wrong
+ * or empty key, or no `HEALTH_KEY`, is this Worker's 404, and touches no binding (each one
+ * here throws if it is called).
+ */
+const Sqlite = await loadDatabaseSync()
+
+describe('GET /health?key=, the deep check', () => {
+  const KEY = 'health-key-for-tests-5d1c'
+
+  it('answers the Worker\'s own 404 to a wrong or empty key, and to any key without HEALTH_KEY', async () => {
+    const asks: [string, Partial<Env>][] = [['?key=wrong', { HEALTH_KEY: KEY }], ['?key=', { HEALTH_KEY: KEY }], [`?key=${KEY}`, {}]]
+    for (const [query, overrides] of asks) {
+      const response = await worker.fetch(new Request(`https://share.katibstudio.com/health${query}`), env(overrides))
+      expect(response.status, query).toBe(404)
+      expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+      expect(await response.text()).toContain('Not found')
+    }
+  })
+
+  it.skipIf(!Sqlite)('checks D1, the service-check object and both buckets with the right key', async () => {
+    const heads: string[] = []
+    const bucket = (name: string) => ({ head: async (key: string) => void heads.push(`${name}:${key}`) }) as unknown as R2Bucket
+    const objects: string[] = []
+    const project = {
+      idFromName: (name: string) => name,
+      get: (id: unknown) => ({ fetch: async (request: Request) => (objects.push(`${String(id)} ${request.url}`), new Response('ok')) }),
+    }
+    const response = await worker.fetch(
+      new Request(`https://share.katibstudio.com/health?key=${KEY}`),
+      env({ HEALTH_KEY: KEY, DB: d1OverSqlite(migratedSqlite(Sqlite!)), PROJECT: project, HISTORY: bucket('history'), PAGES: bucket('pages') }),
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ ok: true, checks: { d1: 'ok', object: 'ok', history: 'ok', pages: 'ok' } })
+    expect(objects).toEqual(['service-check https://project-room.internal/health'])
+    expect(heads.sort()).toEqual(['history:service-check', 'pages:service-check'])
+  })
+})
+
 describe('everything else', () => {
   it('answers 404 in plain text', async () => {
     const response = await worker.fetch(new Request('https://share.katibstudio.com/nothing-here'), env())

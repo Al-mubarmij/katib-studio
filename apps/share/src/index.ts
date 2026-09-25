@@ -44,6 +44,11 @@
  * every comment and reply and emails them a few minutes later (`commentNotices.ts`), reading the
  * project's people and their choices from `env.DB`; `GET|PUT /api/account/notifications`
  * (`accountRoutes.ts`) is the studio's Notifications window.
+ *
+ * Told when it fails (G-3, ADR 0240 §2): `GET /health?key=<HEALTH_KEY>` checks D1, one
+ * `ProjectRoom` and both buckets (`healthRoutes.ts`) for the monitor (`apps/monitor`); a bare
+ * `/health` checks nothing, as before. A failure the server swallows is one line in Workers
+ * Logs (`failureLog.ts`).
  */
 
 import { PagesCore } from './pagesCore'
@@ -58,6 +63,7 @@ import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
 import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
+import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
@@ -130,6 +136,8 @@ export interface Env {
   /** Shared projects (S-3): one Durable Object per project, and the bucket its history goes to. */
   PROJECT: ProjectRoomNamespace
   HISTORY: R2Bucket
+  /** G-3: the deep `/health`'s key, a secret the monitor holds too. Unset: no deep check. */
+  HEALTH_KEY?: string
 }
 
 function buildPagesCore(env: Env): PagesCore {
@@ -171,6 +179,17 @@ function buildAuthFor(env: Env, signInSwitch: SignInSwitch, ctx: ExecutionContex
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+
+    // G-3: `/health?key=` runs the checks when the key is right, and is the Worker's own 404
+    // when it is not. A bare `/health` still answers the line below and checks nothing.
+    if (url.pathname === '/health' && url.searchParams.has('key')) {
+      const health = await handleHealthRequest(request, url, {
+        secret: env.HEALTH_KEY,
+        checks: bindingHealthChecks({ db: env.DB, rooms: env.PROJECT, history: env.HISTORY, pages: env.PAGES }, () => Date.now()),
+        nowMs: () => Date.now(),
+      })
+      return health ?? textResponse('Not found.', 404)
+    }
 
     if (url.pathname === '/' || url.pathname === '/health') {
       return textResponse('Katib Studio\'s server: shared projects, sign-in, and pages a writer sends someone to read and comment on.')
@@ -348,6 +367,13 @@ export class ProjectRoom implements DurableObject {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
+    // G-3: the deep `/health`'s round trip (`healthRoutes.ts`), answered after a query on this
+    // object's own storage, so a broken class or storage fails the check. Only the object
+    // named `service-check` is asked; its tables stay empty.
+    if (request.method === 'GET' && url.pathname === '/health') {
+      this.ctx.storage.sql.exec('SELECT 1').toArray()
+      return textResponse('ok', 200)
+    }
     // S-8: the project leaves the server. The core closes everyone out and empties its tables
     // and its history; then the storage itself goes (`deleteAll`, which on a SQLite-backed
     // object removes the whole database; the alarm was deleted first), and a fresh core is

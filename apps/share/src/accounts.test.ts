@@ -13,6 +13,7 @@ import { buildAuth, cookieDomainFor, type GoogleCredentials } from './auth'
 import { RecordingEmailSender } from './email'
 import { D1ProjectStore } from './projectsStore'
 import { readSignInSwitch } from './signInSwitch'
+import { loggedText } from './testSupport/loggedText'
 import { count, insertAccessRequest, insertInvitation, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -209,6 +210,27 @@ describe.skipIf(!DatabaseSync)('sign-in by an emailed code', () => {
     const fourth = await typeCode(LISTED, right, { ip: '198.51.100.9' })
     expect(fourth.status).toBe(403)
     expect(fourth.json.code).toBe('TOO_MANY_ATTEMPTS')
+  })
+
+  // G-3 (ADR 0240 §2): a code email that does not go is one line in Workers Logs before the
+  // failure goes on to Better Auth, with the error's code and never the address or the code.
+  it('logs a code email that does not go, without the address or the code', async () => {
+    const { sender, sendCode } = build()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const send = vi.spyOn(sender, 'send').mockRejectedValue(Object.assign(new Error(`could not send to ${LISTED}`), { code: 'E_SENDER_NOT_VERIFIED' }))
+    try {
+      await sendCode(LISTED)
+      await vi.waitFor(() => expect(log).toHaveBeenCalledWith({ failure: 'sign-in-code-email', projectId: null, name: 'Error', code: 'E_SENDER_NOT_VERIFIED' }))
+      // Better Auth's own line for the same failure, through `logBetterAuth`.
+      expect(log).toHaveBeenCalledWith({ betterAuth: 'Failed to run background task:', errors: [{ name: 'Error', code: 'E_SENDER_NOT_VERIFIED' }] })
+      const code = String(send.mock.calls[0]![0].text.match(/\b(\d{6})\b/)![1])
+      const logged = loggedText(log.mock.calls)
+      expect(logged).not.toContain('@')
+      expect(logged).not.toContain(code)
+    } finally {
+      send.mockRestore()
+      log.mockRestore()
+    }
   })
 })
 

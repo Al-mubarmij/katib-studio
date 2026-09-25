@@ -25,6 +25,12 @@
 // A project's type in each list (S-12b): migration 0007 (`shared_project.project_type`), the same
 // way, BEFORE the deploy that carries S-12b: sharing a project writes it and each list reads it.
 //
+// Told when it fails (G-3, ADR 0240 §2): migration 0008 (`service_check`, the one row the deep
+// `/health` writes) is applied by that same command, BEFORE the deploy that carries G-3. The
+// secret HEALTH_KEY (`npx wrangler secret put HEALTH_KEY`, the same value as apps/monitor's)
+// turns on `GET /health?key=…`; without it that address answers 404 and a bare `/health` is as
+// before.
+//
 // Comment emails (S-9, ADR 0236): migration 0005 (each person's choice of comment emails) is
 // applied by that same command, BEFORE the deploy that carries S-9: the Notifications route, the
 // project objects' emails and deleting an account all read or write its table. The emails go
@@ -49,6 +55,15 @@
   // condition, and its own warning points Workers at this flag (read in the installed
   // better-auth 1.7.5, 2026-09-23).
   "compatibility_flags": ["nodejs_compat"],
+
+  // Workers Logs (G-3, ADR 0240 §2): every request, and every `console.error` a swallowed
+  // failure writes (`src/failureLog.ts`), kept 7 days on Workers Paid. "1 indicates every request
+  // is logged" (developers.cloudflare.com/workers/observability/logs/workers-logs/, read
+  // 2026-09-25). Dashboard: Workers, katib-share, Logs. `redact_query_string` keeps the query
+  // out of each request's log: the monitor's `/health?key=` and Google's `?code=` would otherwise
+  // be kept there (wrangler 4.133's own config schema: "Whether query strings are removed from
+  // request URLs in logs and traces").
+  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
 
   // The comments layer (`src/client/comments.ts`) is bundled to
   // `public/assets/comments.js` by `scripts/build-client.mjs` (esbuild — already a

@@ -11,6 +11,7 @@
 import type { GeneralAccess, ProjectRole } from '@katib/core/sharedProject'
 import { emailsFor, type CommentNotice, type CommentNoticeSender, type NoticeAudience } from './commentNotices'
 import type { EmailSender, OutgoingEmail } from './email'
+import { logRejections } from './failureLog'
 import { DEFAULT_NOTICE_SETTING, type NoticeSetting } from './noticeSettings'
 import { buildCommentEmail, type CommentEmailItem } from './sharingEmails'
 import { projectLink } from './sharingRoutes'
@@ -89,6 +90,6 @@ export class CommentNoticeMailer implements CommentNoticeSender {
         }),
       )
     }
-    await Promise.allSettled(emails.map((email) => this.deps.emailSender.send(email)))
+    logRejections('comment-email', await Promise.allSettled(emails.map((email) => this.deps.emailSender.send(email))), projectId)
   }
 }

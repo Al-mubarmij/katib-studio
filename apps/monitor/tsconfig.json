@@ -1,0 +1,9 @@
+{
+  "//": "apps/share's own tsconfig, for the same reason: the DOM lib is dropped, because @cloudflare/workers-types declares its own Request/Response/Headers globals for the Workers runtime and the two sets collide if both are loaded.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["src"]
+}
