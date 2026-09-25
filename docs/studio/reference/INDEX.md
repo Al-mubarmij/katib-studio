@@ -130,7 +130,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (45)
+## Assessment (49)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -179,10 +179,14 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [arabic-audit-2026-09-25.md](arabic-audit-2026-09-25.md) | 0237 0183 | 2026-09-25 |
 | [sections-audit-2026-09-25.md](sections-audit-2026-09-25.md) | 0237 0242 | 2026-09-25 |
 | [annotation-edges-audit-2026-09-25.md](annotation-edges-audit-2026-09-25.md) | 0139 0019 | 2026-09-25 |
+| [mobile-a-shape-audit-2026-09-25.md](mobile-a-shape-audit-2026-09-25.md) | 0110 0150 | 2026-09-25 |
+| [mobile-page-audit-2026-09-25.md](mobile-page-audit-2026-09-25.md) | 0110 0150 | 2026-09-25 |
+| [mobile-instruments-audit-2026-09-25.md](mobile-instruments-audit-2026-09-25.md) | 0110 0150 | 2026-09-25 |
 | [first-hand-arabic-walk-2026-09-25.md](first-hand-arabic-walk-2026-09-25.md) | 0242 0243 | 2026-09-25 |
+| [first-hand-phone-walk-2026-09-25.md](first-hand-phone-walk-2026-09-25.md) | 0110 0150 | 2026-09-25 |
 | [feature-reconciliation-2026-08-12.md](feature-reconciliation-2026-08-12.md) | — | 2026-08-12 |
 
-## Research pass (48)
+## Research pass (58)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -200,6 +204,16 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [arabic-project-journey-2026-09-25.md](arabic-project-journey-2026-09-25.md) | 0237 0183 | 2026-09-25 |
 | [sections-journey-2026-09-25.md](sections-journey-2026-09-25.md) | 0237 0242 | 2026-09-25 |
 | [annotation-edges-2026-09-25.md](annotation-edges-2026-09-25.md) | 0139 0019 0035 | 2026-09-25 |
+| [mobile-a-shape-journey-2026-09-25.md](mobile-a-shape-journey-2026-09-25.md) | 0110 0150 | 2026-09-25 |
+| [mobile-page-journey-2026-09-25.md](mobile-page-journey-2026-09-25.md) | 0110 0150 | 2026-09-25 |
+| [mobile-instruments-journey-2026-09-25.md](mobile-instruments-journey-2026-09-25.md) | 0110 0150 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/choosing-files.md](mobile-instruments-evidence-2026-09-25/choosing-files.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/export-and-share.md](mobile-instruments-evidence-2026-09-25/export-and-share.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/production-tools-on-phones.md](mobile-instruments-evidence-2026-09-25/production-tools-on-phones.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/prompter.md](mobile-instruments-evidence-2026-09-25/prompter.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/review-history-trash-properties.md](mobile-instruments-evidence-2026-09-25/review-history-trash-properties.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/second-document-beside.md](mobile-instruments-evidence-2026-09-25/second-document-beside.md) | 0110 | 2026-09-25 |
+| [mobile-instruments-evidence-2026-09-25/tables-and-boards.md](mobile-instruments-evidence-2026-09-25/tables-and-boards.md) | 0110 | 2026-09-25 |
 | [brief-journey-2026-09-25.md](brief-journey-2026-09-25.md) | 0237 0026 0182 | 2026-09-25 |
 | [own-journeys-2026-09-25.md](own-journeys-2026-09-25.md) | 0237 | 2026-09-25 |
 | [improvement-plan-2026-09-25.md](improvement-plan-2026-09-25.md) | 0237 T1 | 2026-09-25 |

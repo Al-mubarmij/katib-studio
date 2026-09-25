@@ -1,0 +1,47 @@
+# A sheet and its heights
+
+_A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Provenance: Opus 5.5 · subagent · 2026-09-25._
+
+- **Pattern:** a panel rises from the bottom edge over part of the screen. It stops at a set height, and the person drags it taller, drags it shorter, or swipes it away. On a phone this is where a panel that sits beside the page on a desk goes: the Inspector, the Shelf, a status card, a menu of choices, a window such as Preferences.
+- **Sources:**
+  - Apple HIG, Sheets, https://developer.apple.com/design/human-interface-guidelines/sheets (change log March 24, 2026): a sheet on iOS and iPadOS can be modal or nonmodal; "Notes on iPhone and iPad uses a nonmodal sheet to let people format various text selections"; the system detents are large and medium; "Include a grabber… tap it to cycle through the detents… works with VoiceOver"; "Support swiping to dismiss"; "Display only one sheet at a time"; iPadOS: "Prefer using the page or form sheet presentation styles"; Cancel at the leading edge, Done at the trailing edge.
+  - Apple HIG, Popovers, https://developer.apple.com/design/human-interface-guidelines/popovers: "Avoid displaying popovers in compact views… use… a sheet instead."
+  - Apple HIG, Designing for iPadOS, https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados: "minimizing modal interfaces and full-screen transitions".
+  - Material 3, Bottom sheets, https://m3.material.io/components/bottom-sheets/guidelines: standard and modal sheets; a modal sheet is "used in mobile apps only"; the initial height is "capped at 50% of the screen height"; it is dismissed by an item, the scrim, a swipe down or a close control; the drag handle cycles the preset heights, with a single-pointer alternative; "On larger expanded breakpoints… a bottom sheet can be swapped for a side sheet"; "A predictive back swipe on a bottom sheet goes back to the previous screen" (M3 Gestures).
+  - Material 3, Supporting pane, https://m3.material.io/foundations/layout/canonical-layouts/supporting-pane: its use cases include "Document editing and commenting"; at compact "A bottom sheet can be useful"; at expanded a fixed 360dp pane at the side.
+  - Where they differ: Apple's medium detent is about half the screen; Material caps the first height at 50%. They agree. Apple lets a sheet be nonmodal, so the page stays usable above it; Material's standard sheet does the same. This record follows the nonmodal form for the Inspector and the Shelf (ADR 0003: non-modal; ADR 0110 §2 decided the same) and the modal form for a menu of choices and for a window.
+- **Date:** 2026-09-25
+
+## Elements
+
+| # | Kind | Words | Does |
+|---|---|---|---|
+| 1 | other control | — (the grabber, centred at the top edge) | drag to change height; tap to cycle the heights; a button to a screen reader |
+| 2 | heading | [the sheet's title: "Inspector", "Preferences"] | names the sheet |
+| 3 | button | "Done" (trailing), or a close glyph | closes the sheet |
+| 4 | button | "Cancel" (leading, only where the sheet holds an unsaved change) | closes and drops the change |
+| 5 | other control | — (the sheet's content, scrolling inside it once it is at its tallest) | the panel itself |
+| 6 | other control | — (the scrim, on a modal sheet only) | closes the sheet |
+
+## Steps
+
+1. The person taps the control that opens the sheet. The sheet rises to its medium height; on a nonmodal sheet the page above stays live, with the selection still showing.
+2. The person drags the grabber up. The sheet grows to its large height and its content scrolls inside it.
+3. The person drags down or swipes down. The sheet returns to medium, then closes. Done, the scrim (modal only), or the system back also close it.
+
+## Sizes, states and gestures
+
+- Heights: medium, about half the screen (Apple's medium detent; Material's 50% cap); large, the full height below the top safe area. A menu-of-choices sheet is as tall as its rows, up to large.
+- The grabber: its hit region at least 44×44 pt (HIG Accessibility), though it is drawn as a short bar.
+- The sheet's bottom padding includes `env(safe-area-inset-bottom)`.
+- One sheet at a time (HIG). A second sheet replaces the first.
+- Gestures: drag the grabber; swipe down to shrink or close; the system back closes it (M3 predictive back).
+- On a tablet at medium width the sheet keeps a maximum width and centres (M3); at expanded width the Inspector is a side pane instead (see `the-tablet-sidebar-and-split-layouts.md`).
+
+## Differences
+
+| Element | Studio's words | Reason | Ruling |
+|---|---|---|---|
+| 1 | the built Menu sheet draws a grabber that does nothing ("presentational… not yet wired", `MobileMenu.tsx:185`) | a grabber that does not drag or cycle is a control that lies | wire it, or remove it |
+| 5 | the built Inspector and Shelf are not sheets: each replaces the page at full height and keeps its desktop header and collapse chevron (`EditorPage.tsx:5763`, `:5839`; `reference/first-hand-phone-walk-2026-09-25.md`) | ADR 0110 §2 and AC-2.3 decided nonmodal sheets; the build did not follow them | the sheet this record describes |
+| 3 | the built Menu sheet closes with "Close menu" (`MobileMenu.tsx:165`, `:191`) | the words are the studio's accessible name for the glyph; the glyph is Apple's close control | kept, for any sheet that has no Done |
