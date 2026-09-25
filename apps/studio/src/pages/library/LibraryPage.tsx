@@ -40,6 +40,7 @@ import {
   type SearchHit,
 } from '@katib/core'
 import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
+import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
@@ -583,7 +584,7 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
             className="ed-input library-search__input"
             aria-label="Search all your writing"
             placeholder="Search all your writing…"
-            dir="auto"
+            {...autoDir(searchInput)}
             // Virtual-keyboard hints (ADR 0110 Phase 6a, AC-4.5): request the search
             // keyboard variant and label its Enter key "search". Both affect on-screen
             // keyboards only, so desktop physical typing is unchanged.

@@ -67,7 +67,7 @@ import {
   type Take,
 } from '@katib/core'
 import { ladderFor, projectTypeFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { useAutoGrow } from '@/shared/autoGrow'
@@ -280,7 +280,7 @@ export function ThreadsCard({
                 <button
                   type="button"
                   className="ed-thread-label"
-                  dir="auto"
+                  {...autoDir(thread)}
                   aria-haspopup="menu"
                   aria-expanded={threadMenu?.thread === thread}
                   onClick={(event) => setThreadMenu({ thread, x: event.clientX, y: event.clientY })}
@@ -436,7 +436,7 @@ function CommentCard({
       <textarea
         ref={fieldRef}
         className="ed-input"
-        dir="auto"
+        {...autoDir(editBody)}
         aria-label={`Edit ${accessibleSubject}`}
         readOnly={limit !== null}
         value={editBody}
@@ -639,7 +639,7 @@ export function CommentsGroup({
               <body> — the exact defect ADR 0044's finding 6 fixed in useInlineConfirm. */}
           {/* `@` names one of the project's people in a shared project (S-9). */}
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-          <MentionField ref={composeFieldRef} className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onValueChange={setDraft} onMention={addDraftMention} />
+          <MentionField ref={composeFieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onValueChange={setDraft} onMention={addDraftMention} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
             {/* Cancel is the writer saying "throw this away", so it does. The routes
@@ -861,7 +861,7 @@ function OptionField({
       aria-label={label}
       placeholder={placeholder}
       value={draft}
-      dir="auto"
+      {...autoDir(draft)}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => onCommit(draft)}
       onKeyDown={(e) => {
@@ -1130,7 +1130,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                 render={(take) => (
                   <li key={take.id} className="ed-takes-item">
                     <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
-                    <span className="w-prose ed-takes-preview is-muted" dir="auto">
+                    <span className="w-prose ed-takes-preview is-muted" {...autoDir(take.name || take.preview || '—')}>
                       {take.name || take.preview || '—'}
                     </span>
                     {/* A killed line is exactly the one whose reason goes missing
@@ -1213,7 +1213,7 @@ function LostTakeRow({
 }) {
   return (
     <li className="ed-takes-item">
-      <span className="w-prose ed-takes-preview" dir="auto">
+      <span className="w-prose ed-takes-preview" {...autoDir(take.preview || '—')}>
         {take.preview || '—'}
       </span>
       <button
@@ -1358,7 +1358,7 @@ export function HandoffNoteGroup({
           <textarea
             className="ed-input ed-insp-note-input"
             rows={3}
-            dir="auto"
+            {...autoDir(handoffNoteOf(section))}
             aria-label={`${spec.label} for ${section.title.trim() || 'this section'}`}
             value={handoffNoteOf(section)}
             placeholder={spec.hint}
@@ -1450,7 +1450,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text" dir="auto">
+                <span className="w-prose ed-promise-text" {...autoDir(promise.setupText || 'Untitled setup')}>
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
@@ -1490,7 +1490,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" dir="auto">
+                <span className="w-prose ed-promise-text is-muted" {...autoDir(promise.setupText || 'Untitled setup')}>
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
@@ -1521,7 +1521,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={`${promise.sourceDocumentId}:${promise.promiseId}`} className="ed-promise-item">
-                <span className="w-prose ed-promise-text" dir="auto">
+                <span className="w-prose ed-promise-text" {...autoDir(promise.setupText || 'Untitled setup')}>
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">Set up in {promise.sourceTitle}</span>
@@ -1551,7 +1551,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(row: KeptPromise) => (
               <li key={row.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" dir="auto">
+                <span className="w-prose ed-promise-text is-muted" {...autoDir(row.setupText || 'Untitled setup')}>
                   {row.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
@@ -1582,7 +1582,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" dir="auto">
+                <span className="w-prose ed-promise-text is-muted" {...autoDir(promise.setupText || 'Untitled setup')}>
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
@@ -1670,7 +1670,7 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
         <span className="w-label">Playable intention (optional)</span>
         <textarea
           className="ed-input"
-          dir="auto"
+          {...autoDir(intention)}
           rows={2}
           value={intention}
           onChange={(event) => setIntention(event.target.value)}

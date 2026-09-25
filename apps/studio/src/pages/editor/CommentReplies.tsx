@@ -15,7 +15,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { useAutoGrow } from '@/shared/autoGrow'
@@ -79,7 +79,7 @@ function ReplyItem({ commentId, reply, subject }: { commentId: string; reply: Co
       <textarea
         ref={fieldRef}
         className="ed-input"
-        dir="auto"
+        {...autoDir(editBody)}
         aria-label={`Edit ${subject}`}
         readOnly={limit !== null}
         value={editBody}
@@ -125,7 +125,7 @@ export function CommentReplies({ comment, subject }: { comment: RangeComment; su
           <MentionField
             ref={fieldRef}
             className="ed-input"
-            dir="auto"
+            {...autoDir(draft)}
             aria-label={`Reply to ${subject}`}
             value={draft}
             onValueChange={setDraft}

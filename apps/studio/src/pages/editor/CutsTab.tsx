@@ -21,6 +21,7 @@
  */
 import { useMemo, useState } from 'react'
 import { type DocTakes, type Section, type Take } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
@@ -93,7 +94,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
           value={query}
           aria-label="Search cuts"
           placeholder="Search cuts"
-          dir="auto"
+          {...autoDir(query)}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
@@ -111,11 +112,11 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
               <ul className="ed-cuts-list">
                 {filtered.map((cut) => (
                   <li key={cut.id} className="ed-cuts-item">
-                    <div className="w-row-title ed-cuts-title" dir="auto">
+                    <div className="w-row-title ed-cuts-title" {...autoDir(cut.title.trim() || 'Untitled section')}>
                       {cut.title.trim() || 'Untitled section'}
                     </div>
                     {cut.preview && (
-                      <p className="w-prose ed-cuts-preview" dir="auto">
+                      <p className="w-prose ed-cuts-preview" {...autoDir(cut.preview)}>
                         {cut.preview}
                       </p>
                     )}
@@ -141,7 +142,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
                   const whereFrom = takeSectionLabel(take, takes, sections)
                   return (
                     <li key={take.id} className="ed-cuts-item">
-                      <p className="w-prose ed-cuts-preview" dir="auto">
+                      <p className="w-prose ed-cuts-preview" {...autoDir(take.preview || '—')}>
                         {take.preview || '—'}
                       </p>
                       <div className="w-meta ed-cuts-when">

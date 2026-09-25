@@ -33,7 +33,7 @@ Since 2026-09-24 anyone can sign in, and the server holds other people's writing
 | G-2 | RS-3, the limits, the record for their words, the terms page | planned |
 | G-3 | RS-1, the logs, the deep `/health`, `apps/monitor` | planned |
 | G-4 | RS-2, the history copy, the restore route, the runbook, the two page sentences | planned |
-| G-5 | J-3, `lang` on every passage | planned (shares no file with G-1 to G-4; runs beside them) |
+| G-5 | J-3, `lang` on every passage | landed 2026-09-25 |
 
 Each unit is built in its own worktree and checked before it lands. The deploy steps (migrations `--remote`, the bucket, the secrets `HEALTH_KEY` and `ADMIN_KEY`, the monitor's namespace and deploy) are the main session's. The dashboard's Incident Alerts and the rehearsal's sign-off are the owner's.
 

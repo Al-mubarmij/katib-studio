@@ -32,7 +32,7 @@ import {
   type PackagingOptionKind,
   type StudioDocument,
 } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
@@ -277,7 +277,7 @@ export function PackagingView({
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea pk-textarea--tall"
-              dir="auto"
+              {...autoDir(packaging.description)}
               value={packaging.description}
               aria-labelledby="pk-description-label"
               aria-describedby="pk-description-count"
@@ -318,7 +318,7 @@ export function PackagingView({
                     id={inputId}
                     className="ed-input ed-input--well pk-input"
                     type="text"
-                    dir="auto"
+                    {...autoDir(sponsorField(packaging, field.id))}
                     value={sponsorField(packaging, field.id)}
                     placeholder={field.placeholder}
                     aria-labelledby={labelId}
@@ -482,7 +482,7 @@ export function PackagingView({
                     <span className="w-meta pk-chapter__stamp">{chapter.stamp}</span>
                     <input
                       className="ed-input ed-input--well pk-input pk-chapter__label"
-                      dir="auto"
+                      {...autoDir(chapter.label)}
                       value={chapter.label}
                       aria-label={`Chapter at ${chapter.stamp}`}
                       onChange={(event) =>
@@ -521,7 +521,7 @@ export function PackagingView({
             <p className="w-meta pk-field__meta">Separated by commas.</p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
-              dir="auto"
+              {...autoDir(packaging.tags)}
               value={packaging.tags}
               aria-labelledby="pk-tags-label"
               aria-describedby="pk-tags-count"
@@ -551,7 +551,7 @@ export function PackagingView({
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
-              dir="auto"
+              {...autoDir(packaging.pinnedComment)}
               value={packaging.pinnedComment}
               aria-labelledby="pk-pinned-label"
               onChange={(event) =>
@@ -636,7 +636,7 @@ export function PackagingView({
               {spine.map((row) => (
                 <div className="pk-spine__row" key={row.id}>
                   <dt className="w-label pk-spine__label">{row.label}</dt>
-                  <dd className="pk-spine__text" dir="auto">
+                  <dd className="pk-spine__text" {...autoDir(row.text)}>
                     {row.text ? (
                       <Bidi>{row.text}</Bidi>
                     ) : (
@@ -786,7 +786,7 @@ function OptionsField({
               <div className="pk-option__field">
                 <input
                   className="ed-input ed-input--well pk-input"
-                  dir="auto"
+                  {...autoDir(option.text)}
                   value={option.text}
                   aria-label={`${config.title} ${index + 1}`}
                   aria-describedby={isTitle ? countId : undefined}

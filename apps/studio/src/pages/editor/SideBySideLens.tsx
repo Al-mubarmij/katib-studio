@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
@@ -209,7 +209,7 @@ export function SideBySideLens() {
                 checked={column.id === liveDocument.id}
                 onChange={() => putInHandoff(column.id)}
               />
-              <span className="w-label ed-sbs-head__title" dir="auto">
+              <span className="w-label ed-sbs-head__title" {...autoDir(column.title.trim() || 'Untitled')}>
                 <Bidi>{column.title.trim() || 'Untitled'}</Bidi>
               </span>
             </label>
@@ -229,7 +229,7 @@ export function SideBySideLens() {
                 <input
                   type="text"
                   className="ed-input ed-input--well ed-sbs-why__field"
-                  dir="auto"
+                  {...autoDir(reasonFor(liveDocument.reasons, column.id))}
                   aria-label={`Why this one, ${title}`}
                   value={reasonFor(liveDocument.reasons, column.id)}
                   onChange={(event) => setDocumentReason(column.id, event.target.value)}
@@ -260,13 +260,13 @@ export function SideBySideLens() {
                       does not reach. */}
                   {sections.map((section) => (
                     <div className="ed-sbs-section" key={section.id}>
-                      <h3 className="w-label ed-sbs-section__title" dir="auto">
+                      <h3 className="w-label ed-sbs-section__title" {...autoDir(section.title.trim() || 'Untitled section')}>
                         <Bidi>{section.title.trim() || 'Untitled section'}</Bidi>
                       </h3>
                       {splitBody(section.body)
                         .filter((chunk) => chunk.text.trim() !== '')
                         .map((chunk, index) => (
-                          <p className="w-prose ed-sbs-para" key={index} dir="auto">
+                          <p className="w-prose ed-sbs-para" key={index} {...autoDir(chunk.text)}>
                             <Bidi>{chunk.text}</Bidi>
                           </p>
                         ))}
@@ -283,8 +283,8 @@ export function SideBySideLens() {
           File menu's row and the tree's right-click (ADR 0231), which is where it
           already lives. */}
       {asideTitles.length > 0 && (
-        <p className="w-meta ed-sbs-aside" dir="auto">
-          Set aside: {asideTitles.join(', ')}.
+        <p className="w-meta ed-sbs-aside">
+          Set aside: <Bidi>{asideTitles.join(', ')}</Bidi>.
         </p>
       )}
 

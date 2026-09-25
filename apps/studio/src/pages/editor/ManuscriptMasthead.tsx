@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@katib/ui'
+import { cn, autoDir } from '@katib/ui'
 import { CheckIcon, LanesIcon } from '@/shared/icons'
 import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 
@@ -201,7 +201,7 @@ export function ManuscriptMasthead({
                     <span className="ed-lanes-check" aria-hidden="true">
                       {solo === thread ? <CheckIcon /> : null}
                     </span>
-                    <span className="ed-lanes-label" dir="auto">
+                    <span className="ed-lanes-label" {...autoDir(thread)}>
                       {thread}
                     </span>
                   </button>

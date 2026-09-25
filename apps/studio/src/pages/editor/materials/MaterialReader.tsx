@@ -162,7 +162,7 @@ import {
   type MaterialPassageLink,
   type MaterialSource,
 } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi, cn, autoDir } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
 import {
   ChevronDownIcon,
@@ -408,7 +408,7 @@ function MaterialBody({
         id={idPrefix ? `${idPrefix}-body` : undefined}
         className="w-prose mr-text"
         aria-label={`${materialName(material)} — the source’s text`}
-        dir="auto"
+        {...autoDir(material.body)}
         value={material.body}
         // Only an EMPTY body gets a placeholder — a walkthrough found the hint still
         // sitting on the attribute at 15,000 characters, which a browser never shows
@@ -615,7 +615,7 @@ function MarkedPassages({
       </h3>
       {groups.map(([keyword, rows]) => (
         <div key={keyword} className="mr-marks__group">
-          <h4 className="w-label mr-marks__keyword" dir="auto">
+          <h4 className="w-label mr-marks__keyword" {...autoDir(keyword)}>
             {keyword}
           </h4>
           <ul className="mr-marks__list" aria-label={`Passages marked ${keyword} in ${label}`}>
@@ -830,7 +830,7 @@ function MaterialSourceRow({
         id={`${idPrefix}-source-${source.id}`}
         className="w-meta mr-source__input"
         value={source.text}
-        dir="auto"
+        {...autoDir(source.text)}
         placeholder="Link or citation"
         aria-label={`Source ${position}`}
         onChange={(event) => onEditSource(material.id, source.id, event.target.value)}
@@ -1032,7 +1032,7 @@ function MaterialFieldStack({
             id={titleId}
             className={cn('mr-field__input', titleClassName)}
             value={material.title}
-            dir="auto"
+            {...autoDir(material.title)}
             placeholder="e.g. a report or interview"
             onChange={(event) => onEdit(material.id, { title: event.target.value })}
           />
@@ -1246,7 +1246,7 @@ export function MaterialView({
                 <button
                   type="button"
                   className="mr-section-link__open"
-                  dir="auto"
+                  {...autoDir(link.title)}
                   onClick={() => onJumpSection?.(link.sectionId)}
                 >
                   <Bidi>{link.title}</Bidi>
@@ -1351,7 +1351,7 @@ function PaneSection({
             ref={rename.inputRef}
             id={nameId}
             className="w-card-title mr-pane-section__name-input"
-            dir="auto"
+            {...autoDir(rename.draft)}
             value={rename.draft}
             aria-label="Title"
             placeholder="e.g. a report or interview"

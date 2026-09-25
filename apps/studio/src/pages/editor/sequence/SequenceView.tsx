@@ -1,6 +1,6 @@
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 
 /**
  * The SEQUENCE node's view (ADR 0205) — the order a job's emails are meant to be read
@@ -110,7 +110,7 @@ export function SequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: S
                       id={reasonId}
                       className="ed-input ed-input--well sq-field__reason"
                       type="text"
-                      dir="auto"
+                      {...autoDir(row.reason)}
                       value={row.reason}
                       onChange={(event) => onSetReason(row.id, event.target.value)}
                     />

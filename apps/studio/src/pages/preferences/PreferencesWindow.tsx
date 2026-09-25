@@ -44,6 +44,7 @@ import {
   SPEAKING_WPM,
   normalisePace,
 } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -505,7 +506,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                           <tr key={row.id}>
                             {/* The label can name the open document, so it is the
                                 writer's own words and is isolated as such. */}
-                            <td className="w-value pw-keys-label" dir="auto">
+                            <td className="w-value pw-keys-label" {...autoDir(row.label)}>
                               {row.label}
                             </td>
                             <td className="w-meta pw-keys-key">{row.keys}</td>

@@ -14,6 +14,18 @@
  * marks themselves are drawn by the shared chip (`ed-chip`, editor.css).
  */
 
+/**
+ * Furniture standing INSIDE the writing speaks the interface's language, not the
+ * passage's. A paragraph may carry `lang="ar"` (`passageLanguage.ts`, ADR 0240 §5), and a
+ * button inside it inherits that: its English name would then be read with Arabic rules,
+ * the very defect that plugin closes. So each marker and badge says the page's own
+ * language outright.
+ */
+function speaksTheInterface(element: HTMLElement): void {
+  const lang = document.documentElement.lang
+  if (lang) element.lang = lang
+}
+
 /** What the row needs to know about one section. All of it comes from the provider. */
 export interface SectionToolsInfo {
   /** The section's title, or "Untitled section" — used for the spoken labels. */
@@ -137,6 +149,7 @@ export function buildDeliveryMarker(
   button.type = 'button'
   button.className = 'ed-delivery-marker'
   button.tabIndex = -1
+  speaksTheInterface(button)
   button.dir = 'auto'
   button.textContent = delivery
   const label = `${delivery} — open the shot list row for this passage`
@@ -183,6 +196,7 @@ export function buildPronunciationMarker(
   button.type = 'button'
   button.className = 'ed-pronunciation-marker'
   button.tabIndex = -1
+  speaksTheInterface(button)
   button.dir = 'auto'
   button.textContent = `(${respelling})`
   const variety = variant?.trim() ? ` [${variant.trim()}]` : ''
@@ -219,6 +233,7 @@ export function buildBreathMarkMarker(id: string, onRemove?: (id: string) => voi
   button.type = 'button'
   button.className = 'ed-breath-marker'
   button.tabIndex = -1
+  speaksTheInterface(button)
   button.textContent = '/'
   const label = 'Breath mark — click to remove'
   button.title = label
@@ -267,6 +282,7 @@ export function buildPromiseBadge(
   button.type = 'button'
   button.className = `pc-promise pc-promise--${kind}`
   button.tabIndex = -1
+  speaksTheInterface(button)
   button.dir = 'ltr'
   const word = kind === 'setup' ? 'Setup' : 'Payoff'
   button.textContent = word
@@ -324,6 +340,7 @@ export function buildHeldBeatBadge(
   button.type = 'button'
   button.className = 'pc-held-beat'
   button.tabIndex = -1
+  speaksTheInterface(button)
   button.dir = 'ltr'
   const word = count === 1 ? 'Held Beat' : `Held Beats · ${count}`
   button.textContent = word

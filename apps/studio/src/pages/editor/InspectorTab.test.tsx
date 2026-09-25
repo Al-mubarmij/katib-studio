@@ -16,8 +16,9 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
@@ -1608,5 +1609,85 @@ describe('Carried in — what the job already carries this lane (ADR 0224)', () 
     await settle()
     expect(studio().activeDocument?.id).toBe('script')
     expect(card(host)).toBeNull()
+  })
+})
+
+/**
+ * The writer's words in the Inspector say which language they are in (ADR 0240 §5): the
+ * section's title, and a field holding the writer's text, whose `lang` follows what is
+ * typed into it.
+ */
+describe('the Inspector marks the language of the writer’s words (ADR 0240 §5)', () => {
+  let savedLang = ''
+  beforeEach(() => {
+    savedLang = document.documentElement.lang
+    document.documentElement.lang = 'en'
+  })
+  afterEach(() => {
+    document.documentElement.lang = savedLang
+  })
+
+  function mountInspector() {
+    let latest: StudioValue | null = null
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      return (
+        <InspectorTab
+          section={studio.activeDocument?.sections[0] ?? null}
+          format={studio.activeFormat}
+          status="draft"
+          statuses={['draft', 'revised', 'final']}
+          onSetStatus={() => undefined}
+          readout=""
+          createdAt={new Date(0).toISOString()}
+          updatedAt={new Date(0).toISOString()}
+          tempo={150}
+          sectionNote={{ label: 'Note for the editor', blurb: 'What the editor should know.', hint: 'A note' }}
+        />
+      )
+    }
+    const storage = createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <PreferencesProvider storage={storage}>
+        <StudioProvider storage={storage}>
+          <Harness />
+        </StudioProvider>
+      </PreferencesProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    return { studio, host: container }
+  }
+
+  it('marks an Arabic section title, and leaves an English one to the page', async () => {
+    const { studio, host } = mountInspector()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+
+    act(() => studio().editSection(sectionId, { title: 'المقدمة' }))
+    expect(host.querySelector('.ed-insp-section-name bdi')?.getAttribute('lang')).toBe('ar')
+
+    act(() => studio().editSection(sectionId, { title: 'The opening' }))
+    expect(host.querySelector('.ed-insp-section-name bdi')?.hasAttribute('lang')).toBe(false)
+  })
+
+  it('a field’s lang follows what the writer types into it', async () => {
+    const { studio, host } = mountInspector()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const field = host.querySelector<HTMLTextAreaElement>('.ed-insp-note-input')!
+    expect(field.getAttribute('dir')).toBe('auto')
+    expect(field.hasAttribute('lang')).toBe(false)
+
+    act(() => setTextareaValue(field, 'لقطة قريبة على الوجه'))
+    expect(field.getAttribute('lang')).toBe('ar')
+
+    act(() => setTextareaValue(field, 'A close shot on the face'))
+    expect(field.hasAttribute('lang')).toBe(false)
   })
 })

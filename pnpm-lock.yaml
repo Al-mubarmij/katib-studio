@@ -249,6 +249,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@katib/core':
+        specifier: workspace:*
+        version: link:../core
       clsx:
         specifier: ^2.1.1
         version: 2.1.1

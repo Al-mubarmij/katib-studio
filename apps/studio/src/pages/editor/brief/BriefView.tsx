@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
@@ -172,7 +172,7 @@ export function BriefView({
                   id={id}
                   className="ed-input ed-input--well br-input"
                   type="text"
-                  dir="auto"
+                  {...autoDir(value)}
                   value={value}
                   placeholder={field.placeholder}
                   aria-describedby={`${id}-help`}
@@ -187,7 +187,7 @@ export function BriefView({
                 <textarea
                   id={id}
                   className="ed-input ed-input--well br-textarea"
-                  dir="auto"
+                  {...autoDir(value)}
                   rows={3}
                   value={value}
                   placeholder={field.placeholder}
@@ -394,7 +394,7 @@ function BriefFileImport({
                       <li key={`${row.heading}-${index}`}>
                         <b><Bidi>{row.heading}</Bidi></b>
                         {row.reason === 'field-already-written' ? ' — you have already written this field' : ''}
-                        <p dir="auto"><Bidi>{row.text}</Bidi></p>
+                        <p {...autoDir(row.text)}><Bidi>{row.text}</Bidi></p>
                       </li>
                     ))}
                   </ul>

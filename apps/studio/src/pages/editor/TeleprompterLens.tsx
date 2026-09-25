@@ -23,7 +23,7 @@ import {
   type AutocueLine,
   type TextRun,
 } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi, cn, autoDir, passageLang } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type ControlAvailability } from '@/shared/commandFacts'
@@ -1118,7 +1118,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           {blocks.map((block, blockIndex) => (
             <section className="tp-block" key={block.sectionId} data-section-index={blockIndex}>
               {block.header ? (
-                <h2 className="tp-cue" dir="auto">
+                <h2 className="tp-cue" {...autoDir(block.header)}>
                   <button
                     type="button"
                     className="tp-cue-open"
@@ -1139,6 +1139,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 <p
                   className="tp-line"
                   dir={line.dir ?? 'auto'}
+                  lang={passageLang(line.text)}
                   key={index}
                   data-tp-words={countWords(line.text)}
                 >
@@ -1154,7 +1155,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 <p
                   className="tp-line tp-cue-line"
                   key={`cue-${index}`}
-                  dir="auto"
+                  {...autoDir(shown(cue, diacritics))}
                   data-tp-words={countWords(cue)}
                 >
                   {shown(cue, diacritics)}

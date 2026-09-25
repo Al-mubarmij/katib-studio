@@ -4,7 +4,9 @@ import type { HistoryPerson } from '@katib/core/sharedProject'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
+import { Bidi, autoDir } from '@katib/ui'
 import { canvasSchema } from '@/shared/canvas/schema'
+import { passageLanguagePlugin } from './canvas/passageLanguage'
 import { docToProse } from './canvas/sync'
 import { NO_CHANGES, versionChanges, type VersionChanges } from './versionChanges'
 import { colorIndex, personName, whenLabel, type HistoryEntry, type SavedEntry } from './versionHistoryModel'
@@ -153,7 +155,8 @@ function PageView({ doc, changes, people }: Loaded) {
       ),
     ])
     const view = new EditorView(mount, {
-      state: EditorState.create({ doc }),
+      // Each passage's `lang`, as on the live page (ADR 0240 §5).
+      state: EditorState.create({ doc, plugins: [passageLanguagePlugin()] }),
       editable: () => false,
       decorations: () => decorations,
       attributes: { class: 'pc-editor vh-page' },
@@ -172,7 +175,7 @@ export function VersionLens({ view, documentId, sharedId, page, onReturn }: Vers
       <header className="ed-version-compare-header">
         <div>
           <p className="ed-version-compare-kicker">Read-only</p>
-          <h2 dir="auto">{labelOf(entry)}</h2>
+          <h2 {...autoDir(labelOf(entry))}>{labelOf(entry)}</h2>
           {entry.name !== null && <time className="vh-lens-when" dateTime={new Date(entry.at).toISOString()}>{whenLabel(entry.at)}</time>}
         </div>
         <button type="button" className="ed-version-compare-return" onClick={onReturn}>
@@ -194,8 +197,14 @@ export function VersionLens({ view, documentId, sharedId, page, onReturn }: Vers
       {loading.state === 'ready' && (
         <>
           {loading.since !== null && (
-            <p className="w-meta vh-lens-note" dir="auto">
-              {loading.since.kind === 'page' ? 'Compared with the page as it is now.' : `Changes since ${loading.since.label}.`}
+            <p className="w-meta vh-lens-note">
+              {loading.since.kind === 'page' ? (
+                'Compared with the page as it is now.'
+              ) : (
+                <>
+                  Changes since <Bidi>{loading.since.label}</Bidi>.
+                </>
+              )}
             </p>
           )}
           {entry.kind === 'server' && loading.since !== null && !loading.changes.attributed && (

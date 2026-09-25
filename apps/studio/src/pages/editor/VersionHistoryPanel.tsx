@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
-import { cn } from '@katib/ui'
+import { cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import type * as SharingClient from '@/features/sharing/sharingClient'
@@ -104,7 +104,7 @@ function NameDraftBar({ onName, inputRef }: { onName: (label: string) => void; i
         value={name}
         aria-label="Name this draft"
         placeholder="Name this draft"
-        dir="auto"
+        {...autoDir(name)}
         onChange={(event) => setName(event.target.value)}
       />
       <button type="submit" className="ed-control ed-control--accent ed-versions-lock-btn">
@@ -157,7 +157,7 @@ function VersionNote({ version, limit, onDescribe }: { version: DocumentVersion;
           className="ed-input ed-versions-note-field"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the writer asked for this field; see above
           autoFocus
-          dir="auto"
+          {...autoDir(draft)}
           aria-label="What changed in this version"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -221,7 +221,7 @@ function EntryRow({ entry, picked, limit, underDay, onPick, onName, onRestore, o
           className="w-row-title ed-versions-name-input"
           value={rename.draft}
           aria-label="Version name"
-          dir="auto"
+          {...autoDir(rename.draft)}
           onChange={(event) => rename.setDraft(event.target.value)}
           onKeyDown={rename.onKeyDown}
           onBlur={rename.commit}
@@ -229,7 +229,7 @@ function EntryRow({ entry, picked, limit, underDay, onPick, onName, onRestore, o
       ) : (
         <button type="button" className="vh-pick" aria-pressed={picked} onClick={onPick}>
           {entry.name !== null && (
-            <span className="w-row-title vh-pick-name" dir="auto">
+            <span className="w-row-title vh-pick-name" {...autoDir(entry.name)}>
               {entry.name}
             </span>
           )}
@@ -250,7 +250,7 @@ function EntryRow({ entry, picked, limit, underDay, onPick, onName, onRestore, o
         <div className="w-meta ed-versions-meta">{entry.version.wordCount.toLocaleString()} words</div>
       )}
       {note && (
-        <p className="w-prose ed-versions-note-text" dir="auto">
+        <p className="w-prose ed-versions-note-text" {...autoDir(note)}>
           {note}
         </p>
       )}

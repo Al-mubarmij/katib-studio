@@ -6,7 +6,7 @@ import {
   type LexiconEntry,
   type TermRenamePlace,
 } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 
@@ -182,7 +182,7 @@ export function TermsView({
                     languages types both into the same list. */}
                 <input
                   className="ed-input ed-input--well tm-input tm-input--word"
-                  dir="auto"
+                  {...autoDir(entry.word)}
                   value={entry.word}
                   placeholder="Word or name"
                   aria-label="Word or name"
@@ -201,7 +201,7 @@ export function TermsView({
                 />
                 <input
                   className="ed-input ed-input--well tm-input"
-                  dir="auto"
+                  {...autoDir(entry.note ?? '')}
                   value={entry.note ?? ''}
                   placeholder="What it is (optional)"
                   aria-label="What it is"

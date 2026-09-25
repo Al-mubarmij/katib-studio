@@ -11,6 +11,7 @@ import {
   type ReactElement,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { autoDir } from '@katib/ui'
 import { floatingMenuStyle, useTooltipPosition } from './floatingMenu'
 import './tooltip.css'
 
@@ -358,7 +359,7 @@ export function Tooltip({ label, children }: TooltipProps) {
               // The label can be the writer's own words (a section title, a marked
               // sentence), so the bubble reads its own direction the way every other
               // content-bearing surface in this studio does.
-              dir="auto"
+              {...autoDir(text)}
               style={floatingMenuStyle(placed)}
             >
               {text}

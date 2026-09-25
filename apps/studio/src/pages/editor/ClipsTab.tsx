@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { countWords, type Section } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import './clips.css'
 
 /**
@@ -90,11 +91,11 @@ export function ClipsTab({ sections, onNavigate, durationFor }: ClipsTabProps) {
               aria-label={`Open ${clip.title}`}
               onClick={() => onNavigate(clip.id)}
             >
-              <span className="w-row-title ed-clips-title" dir="auto">
+              <span className="w-row-title ed-clips-title" {...autoDir(clip.title)}>
                 {clip.title}
               </span>
               {clip.words > 0 ? (
-                <span className="w-meta ed-clips-line" dir="auto">
+                <span className="w-meta ed-clips-line" {...autoDir(clip.line)}>
                   {clip.line}
                 </span>
               ) : (

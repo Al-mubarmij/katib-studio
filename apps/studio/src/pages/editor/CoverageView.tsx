@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { coverageForDocument } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLabel } from './InspectorTab'
 import './coverage.css'
@@ -97,12 +98,12 @@ export function CoverageView({ onPick }: CoverageViewProps) {
           >
             <span className="ed-cov-head-line">
               {showRole ? <span className="ed-section-marker">{role}</span> : null}
-              <span className="w-view-title ed-cov-title" dir="auto">
+              <span className="w-view-title ed-cov-title" {...autoDir(label)}>
                 {label}
               </span>
             </span>
             {entry.linked ? (
-              <span className="w-meta ed-cov-sources" dir="auto">
+              <span className="w-meta ed-cov-sources" {...autoDir(sources.join(' · '))}>
                 {sources.join(' · ')}
               </span>
             ) : (

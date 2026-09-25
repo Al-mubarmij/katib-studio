@@ -37,14 +37,13 @@ import {
   type PublishLanguage,
 } from './publishChrome'
 import {
-  PREDOMINANTLY_ARABIC_SHARE,
   materialAttribution,
   sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
   type StudioDocument,
 } from './document'
-import { arabicLetterCounts } from './searchNormalization'
+import { languageOfText } from './passageLanguage'
 import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
 import { type HandoffSpans } from './derivedSpans'
 import { formatFrontTime } from './packaging'
@@ -310,52 +309,22 @@ export function shotListCsv(
 
 /**
  * `dir="auto"` and, when the run's own script disagrees with the page's language,
- * `lang` as well.
+ * `lang` as well (ADR 0164).
  *
  * THE DEFECT THIS CLOSES: every packet page sets `lang` ONCE, on `<html>`, from the
  * delivery language, and never again. `dir="auto"` on the cells and quotes below
  * fixes DIRECTION, which is what a reader SEES — but a screen reader picks its
  * pronunciation rules from `lang`, so an Arabic quote inside an English packet is
- * read out with English phonetics and is unintelligible. That is WCAG 2.2 SC 3.1.2
- * (Language of Parts), an A-level criterion, failed on every bilingual hand-off the
- * studio has ever produced.
+ * read out with English phonetics. That is WCAG 2.2 SC 3.1.2 (Language of Parts), an
+ * A-level criterion.
  *
- * WHY THIS AND NOT LANGUAGE DETECTION: nothing in a `.ktb` records a language —
- * `document.ts` says so in as many words ("No language is stored anywhere") and that
- * is deliberate. What the studio already computes, honestly and everywhere, is
- * SCRIPT: `arabicLetterCounts` is the same mechanical codepoint fact the pace basis,
- * the checks and the search normalisation all read, and `PREDOMINANTLY_ARABIC_SHARE`
- * is the one threshold that says how much of it counts. So this reuses both rather
- * than adding a second notion of "what language is this".
- *
- * THE ASYMMETRY IS DELIBERATE, and it is where the honesty sits. Arabic script
- * settles the language inside this studio, whose content languages are Arabic and
- * English (Charter principle 7; `packages/ui`'s own `ContentDirection` already types
- * a content run's language as exactly `'ar' | 'en'`). Latin script settles nothing on
- * its own — it writes English, French, transliterations, product names — so a Latin
- * run is called English ONLY when the page itself is Arabic, where the studio's other
- * content language is the only thing it can be. On a page in any other language a
- * Latin run is left unmarked and inherits the page, which is right.
- *
- * STATED LIMITS. The mark is per ELEMENT, from the majority of its letters: a cell
- * genuinely mixing the two scripts is called by its majority, and marking each run
- * INSIDE a cell would need tokenisation this file does not have. And a Latin proper
- * name inside an Arabic page is marked `lang="en"` where WCAG would have exempted it
- * (SC 3.1.2 excuses proper names and technical terms) — that is over-marking, which
- * the criterion permits, and it still beats an Arabic reader sounding out Latin
- * letters.
+ * The rule, its deliberate asymmetry and its stated limits are `languageOfText`'s, in
+ * `passageLanguage.ts`: one rule for this page, the canvas and every surface of the
+ * studio that shows the writer's words (ADR 0240 §5).
  */
 export function autoDirAttrs(text: string, language: PublishLanguage): string {
-  const code = runLanguageCode(text, language.code)
+  const code = languageOfText(text, language.code)
   return code ? ` dir="auto" lang="${code}"` : ' dir="auto"'
-}
-
-/** The run's own language when it differs from the page's, else null. See above. */
-function runLanguageCode(text: string, pageCode: string): 'ar' | 'en' | null {
-  const { letters, arabicLetters } = arabicLetterCounts(text)
-  if (letters === 0) return null
-  if (arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE) return pageCode === 'ar' ? null : 'ar'
-  return pageCode === 'ar' ? 'en' : null
 }
 
 const PAGE_STYLE = [

@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
-import { cn } from '@katib/ui'
+import { cn, autoDir } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 
@@ -115,7 +115,7 @@ export function FindReplaceBar({
               className="ed-input ed-find-input"
               aria-label="Find in document"
               placeholder="Find in document"
-              dir="auto"
+              {...autoDir(query)}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={onFindKeyDown}
@@ -181,7 +181,7 @@ export function FindReplaceBar({
                 className="ed-input ed-find-input"
                 aria-label="Replace with"
                 placeholder="Replace with"
-                dir="auto"
+                {...autoDir(replacement)}
                 value={replacement}
                 onChange={(e) => onReplacementChange(e.target.value)}
               />

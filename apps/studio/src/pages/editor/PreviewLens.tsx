@@ -19,6 +19,7 @@ import {
   type StudioDocument,
   type TextRun,
 } from '@katib/core'
+import { autoDir, passageLang, translationDir } from '@katib/ui'
 import { footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
@@ -395,7 +396,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
             {blocks.map((block) => (
               <section className="pv-block" key={block.sectionId}>
                 {block.header ? (
-                  <h2 className="pv-cue" dir="auto">
+                  <h2 className="pv-cue" {...autoDir(block.header)}>
                     {/* The section label IS the jump-to-script affordance (ADR 0076) — the
                         studio's own `tp-cue-open` pattern (TeleprompterLens), not a bar button. */}
                     <button
@@ -410,7 +411,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                 {/* The writer's own paragraph direction where they set one (ADR 0175),
                     `dir="auto"` where they did not. */}
                 {block.lines.map((line, index) => (
-                  <p className="pv-line" key={index} dir={line.dir ?? 'auto'}>
+                  <p className="pv-line" key={index} dir={line.dir ?? 'auto'} lang={passageLang(line.text)}>
                     <Runs runs={line.runs} />
                   </p>
                 ))}
@@ -454,7 +455,13 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           {visible.captions && captionCues.length > 0 ? (
             <div className="pv-caption" data-testid="pv-caption">
               {captionCues.map((cue) => (
-                <span className="pv-caption__box" key={cue.index} dir="auto">
+                <span
+                  className="pv-caption__box"
+                  key={cue.index}
+                  {...(shownTranslation
+                    ? translationDir(shownTranslation, cue.lines.join(' '))
+                    : autoDir(cue.lines.join(' ')))}
+                >
                   {cue.lines.map((line, index) => (
                     <span className="pv-caption__line" key={index}>
                       {line}

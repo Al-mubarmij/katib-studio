@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { type Format, type Section, countWords } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -94,13 +95,13 @@ export function SkimView({ sections, format, onPick }: SkimViewProps) {
               {section.role ? (
                 <span className="ed-section-marker">{roleLabel(section.role, format)}</span>
               ) : null}
-              <span className="w-view-title ed-skim-title" dir="auto">
+              <span className="w-view-title ed-skim-title" {...autoDir(label)}>
                 {label}
               </span>
             </span>
             <span className="w-sub ed-skim-sub">
               {words > 0 ? (
-                <span className="w-prose ed-skim-line" dir="auto">
+                <span className="w-prose ed-skim-line" {...autoDir(line)}>
                   {line}
                 </span>
               ) : (

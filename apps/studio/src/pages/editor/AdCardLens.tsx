@@ -1,6 +1,6 @@
 import { type Format, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import './adCards.css'
 
 /**
@@ -164,6 +164,8 @@ function SearchResultCard({
         <span className="ad-card__plate ad-card__plate--favicon" />
         <span className="ad-card__bar ad-card__bar--site" />
       </div>
+      {/* The line takes its direction from its words; each path carries its own `lang`
+          in its slot's <Bidi>, so the line itself says none (languageOfParts.test.ts). */}
       <p className="w-meta ad-card__url" dir="auto">
         <Bar kind="domain" />
         <PathLine paths={paths} frame={frame} onPick={onPick} />
@@ -219,7 +221,7 @@ function FeedCard({
         </span>
       </div>
       {primary ? (
-        <p className="w-prose ad-card__primary" dir="auto">
+        <p className="w-prose ad-card__primary" {...autoDir(lineOf(primary))}>
           <Slot section={primary} onPick={onPick} className="ad-card__slot--clamped" />
         </p>
       ) : (
@@ -231,14 +233,14 @@ function FeedCard({
         <div className="ad-card__link-words">
           <Bar kind="domain" />
           {headline ? (
-            <p className="w-row-title ad-card__feed-headline" dir="auto">
+            <p className="w-row-title ad-card__feed-headline" {...autoDir(lineOf(headline))}>
               <Slot section={headline} onPick={onPick} />
             </p>
           ) : (
             <p className="w-empty ad-card__feed-headline">No headline yet</p>
           )}
           {description ? (
-            <p className="w-meta ad-card__feed-description" dir="auto">
+            <p className="w-meta ad-card__feed-description" {...autoDir(lineOf(description))}>
               <Slot section={description} onPick={onPick} />
             </p>
           ) : (

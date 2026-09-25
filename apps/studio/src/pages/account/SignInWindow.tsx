@@ -44,6 +44,7 @@
  * `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { autoDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { GoogleGIcon } from '@/shared/icons'
 import { useAccountContext } from '@/features/account/react/AccountContext'
@@ -293,7 +294,7 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
               id={nameFieldId}
               className="ed-input ed-input--well acct-field"
               type="text"
-              dir="auto"
+              {...autoDir(newName)}
               autoComplete="name"
               value={newName}
               aria-describedby={nameMissing || nameFailed ? errorId : undefined}

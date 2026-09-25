@@ -18,7 +18,7 @@ import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
 } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
 import { type DeliverablesViewProps } from './DeliverablesView'
 
@@ -125,14 +125,14 @@ export function HandoffView(props: HandoffViewProps) {
         ) : (
           rows.map(({ section, shots, lowerThirds, quoteCards }) => (
             <article className="dl-handoff__section" key={section.id}>
-              <h3 className="w-row-title dl-handoff__section-title" dir="auto">
+              <h3 className="w-row-title dl-handoff__section-title" {...autoDir(section.title || 'Untitled section')}>
                 {section.title || 'Untitled section'}
               </h3>
               {section.body.trim() ? (
                 /* The writer's own formatting, drawn exactly as the exported
                    `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
                    disagreed with the file it previews would be worse than none. */
-                <p className="dl-handoff__body" dir="auto">
+                <p className="dl-handoff__body" {...autoDir(section.body)}>
                   <MarkedText text={section.body} marks={marksOf(section)} />
                 </p>
               ) : (
@@ -147,6 +147,8 @@ export function HandoffView(props: HandoffViewProps) {
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
                       <dt>{shotColumns.passage}</dt>
+                      {/* The passage carries its own `lang` in its <Bidi>; the note after
+                          it is the page's own words, so the cell itself says none. */}
                       <dd dir="auto">
                         <Bidi>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</Bidi>
                         {/* The same words as the packet's own `detachedCheckLine`
@@ -163,7 +165,7 @@ export function HandoffView(props: HandoffViewProps) {
                     {shot.row.visual && (
                       <div>
                         <dt>{shotColumns.visual}</dt>
-                        <dd dir="auto">{shot.row.visual}</dd>
+                        <dd {...autoDir(shot.row.visual)}>{shot.row.visual}</dd>
                       </div>
                     )}
                     {shot.row.footageType && (
@@ -175,13 +177,13 @@ export function HandoffView(props: HandoffViewProps) {
                     {shot.row.source && (
                       <div>
                         <dt>{shotColumns.source}</dt>
-                        <dd dir="auto">{shot.row.source}</dd>
+                        <dd {...autoDir(shot.row.source)}>{shot.row.source}</dd>
                       </div>
                     )}
                     {shot.row.notes && (
                       <div>
                         <dt>{shotColumns.notes}</dt>
-                        <dd dir="auto">{shot.row.notes}</dd>
+                        <dd {...autoDir(shot.row.notes)}>{shot.row.notes}</dd>
                       </div>
                     )}
                   </dl>
@@ -192,9 +194,17 @@ export function HandoffView(props: HandoffViewProps) {
                   That is how a super is written in a script, and it is what an editor
                   reading this page already recognises. */}
               {lowerThirds.map((note) => (
-                <p className="w-meta dl-handoff__cue" key={note.id} dir="auto">
-                  {lowerThirdCue}: “{note.primary}
-                  {note.secondary ? ` — ${note.secondary}` : ''}”
+                <p className="w-meta dl-handoff__cue" key={note.id}>
+                  {/* The cue is the page's own word; each of the writer's runs carries its
+                      own direction and language, as the exported page's `<bdi>` runs do. */}
+                  {lowerThirdCue}: “<Bidi>{note.primary}</Bidi>
+                  {note.secondary ? (
+                    <>
+                      {' — '}
+                      <Bidi>{note.secondary}</Bidi>
+                    </>
+                  ) : null}
+                  ”
                 </p>
               ))}
               {quoteCards.map((note) => {
@@ -207,10 +217,21 @@ export function HandoffView(props: HandoffViewProps) {
                 // has to show the same words (2026-09-25 surface audit, "bugs found in
                 // passing": this page was printing the anchored script words instead).
                 return (
-                  <p className="w-meta dl-handoff__cue" key={note.id} dir="auto">
-                    {quoteCue}: “{note.quoteText ?? ''}”
-                    {note.primary.trim() ? ` — ${note.primary.trim()}` : ''}
-                    {source.text ? ` (${source.text})` : ''}
+                  <p className="w-meta dl-handoff__cue" key={note.id}>
+                    {quoteCue}: “<Bidi>{note.quoteText ?? ''}</Bidi>”
+                    {note.primary.trim() ? (
+                      <>
+                        {' — '}
+                        <Bidi>{note.primary.trim()}</Bidi>
+                      </>
+                    ) : null}
+                    {source.text ? (
+                      <>
+                        {' ('}
+                        <Bidi>{source.text}</Bidi>
+                        {')'}
+                      </>
+                    ) : null}
                   </p>
                 )
               })}
@@ -230,7 +251,7 @@ export function HandoffView(props: HandoffViewProps) {
           <h2 className="w-view-title dl-handoff__title">Names and terms</h2>
           <ul className="w-value dl-handoff__list">
             {ownWords.map((entry) => (
-              <li key={entry.id} dir="auto">
+              <li key={entry.id} {...autoDir(`${entry.word} ${entry.note ?? ''}`)}>
                 <strong>{entry.word}</strong>
                 {entry.note ? ` — ${entry.note}` : ''}
               </li>
@@ -244,7 +265,7 @@ export function HandoffView(props: HandoffViewProps) {
           <h2 className="w-view-title dl-handoff__title">How to say it</h2>
           <ul className="w-value dl-handoff__list">
             {terms.map((term) => (
-              <li key={term.id} dir="auto">
+              <li key={term.id} {...autoDir(`${term.term} ${term.respelling} ${term.ipa ?? ''}`)}>
                 <strong>{term.term}</strong> — {term.respelling}
                 {term.ipa ? ` · ${term.ipa}` : ''}
               </li>
@@ -258,7 +279,7 @@ export function HandoffView(props: HandoffViewProps) {
           <h2 className="w-view-title dl-handoff__title">Shorts to cut</h2>
           <ul className="w-value dl-handoff__list">
             {shorts.map((short) => (
-              <li key={short.sectionId} dir="auto">
+              <li key={short.sectionId} {...autoDir(`${short.sectionTitle} ${short.plan.hook} ${short.plan.caption}`)}>
                 <strong>{short.sectionTitle}</strong>
                 {short.plan.hook ? ` · hook: ${short.plan.hook}` : ''}
                 {short.plan.caption ? ` · caption: ${short.plan.caption}` : ''}

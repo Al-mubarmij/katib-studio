@@ -56,6 +56,7 @@
  * `docs/studio/reference/patterns/deleting-an-account-that-owns-shared-items.md` (ADR 0237).
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { autoDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
@@ -407,7 +408,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
                   id={nameFieldId}
                   className="ed-input ed-input--well acct-field"
                   type="text"
-                  dir="auto"
+                  {...autoDir(draftName)}
                   autoComplete="name"
                   value={draftName}
                   aria-describedby={nameMissing || nameFailed ? nameErrorId : undefined}
@@ -438,7 +439,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
             </form>
           ) : (
             <>
-              <p className="w-value acct-value" dir="auto">
+              <p className="w-value acct-value" {...autoDir(person.name)}>
                 {person.name}
               </p>
               <button ref={updateProfileRef} type="button" className="ed-control" onClick={openProfile}>
@@ -621,7 +622,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
               </p>
               <ul className="acct-list">
                 {withOthers.map((project) => (
-                  <li key={project.id} className="w-value" dir="auto">
+                  <li key={project.id} className="w-value" {...autoDir(project.name)}>
                     {project.name}
                   </li>
                 ))}
@@ -646,7 +647,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
                   <p className="w-note">This will permanently delete:</p>
                   <ul className="acct-list">
                     {ownedList.map((project) => (
-                      <li key={project.id} className="w-value" dir="auto">
+                      <li key={project.id} className="w-value" {...autoDir(project.name)}>
                         {project.name}
                       </li>
                     ))}

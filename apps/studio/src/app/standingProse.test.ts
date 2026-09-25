@@ -159,7 +159,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1470,
+    line: 1473,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
@@ -295,60 +295,60 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 138,
+    line: 139,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 205,
+    line: 206,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 206,
+    line: 207,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 619,
+    line: 626,
     classes: 'w-note pv-estimate',
     reason:
       'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 271,
+    line: 273,
     classes: 'w-note ad-lens__note',
     reason:
       'The mock frame’s own line — rule 3 of the packaging preview (ADR 0024): every frame says it is a mock, and this one says what the card is drawn from and who really chooses what shows. It qualifies the drawing directly above it and is meaningless anywhere else, which is the class-(a) test; the general explanation of the lens is Help’s Preview row (ADR 0233).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 272,
+    line: 274,
     classes: 'w-note ad-lens__note',
     reason:
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 550,
+    line: 551,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, which comment emails "All comments" brings, in the words of `notification-settings.md` row 4 (ADR 0237 C-2) — the Preferences choice row\'s shape, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 566,
+    line: 567,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "Comments for you" means, in the words of `notification-settings.md` row 6\'s Differences (ADR 0237 C-2, the C-2 second pass) — the same shape as the row above, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 582,
+    line: 583,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "None" means, in the words of `notification-settings.md` row 8\'s Differences (ADR 0237 C-2) — the same shape as the row above, beside the choice it names.',

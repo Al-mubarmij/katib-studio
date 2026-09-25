@@ -11,6 +11,7 @@ import { type Plugin } from 'prosemirror-state'
 import { baseCanvasPlugins } from '@/shared/canvas/keymap'
 import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
+import { passageLanguagePlugin } from './passageLanguage'
 
 export * from '@/shared/canvas/keymap'
 
@@ -30,6 +31,10 @@ export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] 
     // menu answers before the keymaps below get the chance (ADR 0145).
     atMenuPlugin(atMenu),
     ...(chrome ? [chromePlugin(chrome)] : []),
+    // Each passage's `lang`, drawn and never stored (ADR 0240 §5). Here, not in the
+    // chrome, because it is about the writing rather than over it, and a shared
+    // project's page gets it through the same list.
+    passageLanguagePlugin(),
     ...baseCanvasPlugins(),
   ]
 }

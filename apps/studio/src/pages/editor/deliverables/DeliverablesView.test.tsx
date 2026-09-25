@@ -1094,6 +1094,49 @@ describe('translations of the script, aligned by section and paragraph', () => {
     })
   })
 
+  // A translation's cells are in the translation's language, and the studio knows which:
+  // the writer picked its code (ADR 0240 §5). The script rule is only the fallback, for a
+  // translation from before the picker.
+  describe('each cell says the translation’s own language (ADR 0240 §5)', () => {
+    let savedLang = ''
+    beforeEach(() => {
+      savedLang = document.documentElement.lang
+      document.documentElement.lang = 'en'
+    })
+    afterEach(() => {
+      document.documentElement.lang = savedLang
+    })
+    const fieldLangs = () =>
+      [...host.querySelectorAll<HTMLTextAreaElement>('.dl-tr-field')].map((field) => field.getAttribute('lang'))
+
+    it('takes the code the writer picked, before a word is typed and whatever the script', () => {
+      render(doc({ translations: [{ ...arabic, sections: {} }] }), 'deliverable.translations')
+      expect(fieldLangs().length).toBeGreaterThan(0)
+      expect(new Set(fieldLangs())).toEqual(new Set(['ar']))
+    })
+
+    it('marks a French translation French, which the script alone could never say', () => {
+      render(doc({ translations: [french] }), 'deliverable.translations')
+      expect(fieldLangs()[0]).toBe('fr')
+    })
+
+    it('uses only the primary subtag of a regional code', () => {
+      render(doc({ translations: [{ ...arabic, code: 'ar-EG' }] }), 'deliverable.translations')
+      expect(fieldLangs()[0]).toBe('ar')
+    })
+
+    it('falls back to the script for a translation with no code', () => {
+      render(
+        doc({
+          sections: [{ id: 's1', title: 'Hook', body: 'One.\n\nTwo.' }],
+          translations: [{ id: 't1', language: 'Arabic', sections: { s1: 'كان المفاعل غير مستقر.\n\nDos.' } }],
+        }),
+        'deliverable.translations',
+      )
+      expect(fieldLangs()).toEqual(['ar', null])
+    })
+  })
+
   // Source-change staleness (LEX-035) — the shot list's own detached-warning span, reused
   // verbatim, plus a plain "Mark reviewed" button. No jargon, no colour, no dot.
   describe('source-change staleness: "Source changed — re-check"', () => {

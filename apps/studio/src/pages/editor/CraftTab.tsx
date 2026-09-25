@@ -59,7 +59,7 @@ import {
   type LadderChoice,
 } from '@katib/core/copyScaffolds'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { Bidi, cn } from '@katib/ui'
+import { Bidi, cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { selectedText } from '@/shared/selection'
@@ -579,7 +579,7 @@ function SceneCardView({ section }: { section: Section | null }) {
             <textarea
               className="ed-input ed-craft-input"
               rows={2}
-              dir="auto"
+              {...autoDir(sceneCard(section).intention)}
               value={sceneCard(section).intention}
               placeholder="She wants the letter back."
               onChange={(e) => setSceneCard(section.id, { intention: e.target.value })}
@@ -590,7 +590,7 @@ function SceneCardView({ section }: { section: Section | null }) {
             <textarea
               className="ed-input ed-craft-input"
               rows={2}
-              dir="auto"
+              {...autoDir(sceneCard(section).obstacle)}
               value={sceneCard(section).obstacle}
               placeholder="Her brother burned it."
               onChange={(e) => setSceneCard(section.id, { obstacle: e.target.value })}
@@ -777,7 +777,7 @@ function ConstraintRack() {
                     <textarea
                       className="ed-control ed-craft-constraint-words"
                       rows={3}
-                      dir="auto"
+                      {...autoDir((active?.words ?? []).join('\n'))}
                       value={(active?.words ?? []).join('\n')}
                       onChange={(e) => set(spec, { words: e.target.value.split('\n') })}
                     />
@@ -858,7 +858,7 @@ function WordingRules({
               <textarea
                 className="ed-control ed-craft-constraint-words"
                 rows={2}
-                dir="auto"
+                {...autoDir(rule.avoid.join('\n'))}
                 value={rule.avoid.join('\n')}
                 onChange={(e) => edit(i, { avoid: e.target.value.split('\n') })}
               />
@@ -867,7 +867,7 @@ function WordingRules({
               <span>Say instead</span>
               <input
                 className="ed-control ed-craft-constraint-words"
-                dir="auto"
+                {...autoDir(rule.instead ?? '')}
                 value={rule.instead ?? ''}
                 onChange={(e) => edit(i, { instead: e.target.value })}
               />
@@ -876,7 +876,7 @@ function WordingRules({
               <span>Why</span>
               <input
                 className="ed-control ed-craft-constraint-words"
-                dir="auto"
+                {...autoDir(rule.reason ?? '')}
                 value={rule.reason ?? ''}
                 onChange={(e) => edit(i, { reason: e.target.value })}
               />
@@ -937,7 +937,7 @@ function SparkCard() {
       <textarea
         className="ed-control ed-craft-spark"
         rows={3}
-        dir="auto"
+        {...autoDir(spark?.text ?? '')}
         aria-label={spec.name}
         placeholder={spec.summary}
         value={spark?.text ?? ''}
@@ -1006,7 +1006,7 @@ function WorriesCard({
           ref={field}
           type="text"
           className="ed-control ed-craft-park-field"
-          dir="auto"
+          {...autoDir(draft)}
           aria-label={spec.name}
           placeholder="What is nagging you?"
           value={draft}
@@ -1034,7 +1034,7 @@ function WorriesCard({
                 />
                 <span
                   className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
-                  dir="auto"
+                  {...autoDir(worry.text)}
                 >
                   <Bidi>{worry.text}</Bidi>
                 </span>
@@ -1123,7 +1123,7 @@ function MemoryPanel({
 
       {fromSlot && (
         <CraftCardBox title={`From what you have written for ${slot}`}>
-          <blockquote className="w-prose ed-craft-quote" dir="auto">
+          <blockquote className="w-prose ed-craft-quote" {...autoDir(fromSlot.text)}>
             <Bidi>{fromSlot.text}</Bidi>
           </blockquote>
           <p className="w-meta ed-craft-from">
@@ -1137,7 +1137,7 @@ function MemoryPanel({
 
       {surfaced && (
         <CraftCardBox title="From something you wrote before">
-          <blockquote className="w-prose ed-craft-quote" dir="auto">
+          <blockquote className="w-prose ed-craft-quote" {...autoDir(surfaced.text)}>
             <Bidi>{surfaced.text}</Bidi>
           </blockquote>
           <p className="w-meta ed-craft-from">
@@ -1160,7 +1160,7 @@ function MemoryPanel({
         <ul className="ed-craft-lines">
           {savedLines.map((line) => (
             <li key={line.id} className="ed-craft-line">
-              <span className="w-prose ed-craft-line-text" dir="auto">
+              <span className="w-prose ed-craft-line-text" {...autoDir(line.text)}>
                 <Bidi>{takePreview(line.text)}</Bidi>
               </span>
               <span className="w-meta ed-craft-line-from">

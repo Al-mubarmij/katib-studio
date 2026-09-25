@@ -15,6 +15,7 @@ import {
 } from '@katib/core'
 import { deliverablesProfileFor, projectTypeFor } from '@katib/packs'
 import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
+import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { MarkedText } from '@/shared/MarkedText'
@@ -142,7 +143,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
               {section.role ? (
                 <span className="ed-section-marker">{roleLabel(section.role, activeFormat)}</span>
               ) : null}
-              <h2 className="w-view-title ed-reels-title" dir="auto">
+              <h2 className="w-view-title ed-reels-title" {...autoDir(label)}>
                 {label}
               </h2>
               {/* THIS clip's estimated length, so four marked moments can be compared
@@ -194,7 +195,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
             {section.body.trim() ? (
               /* A read view of the writer's own words shows the writer's own formatting
                  (ADR 0035 §6) — the same rule the prompter and the handoff preview keep. */
-              <p className="ed-reels-body" dir="auto">
+              <p className="ed-reels-body" {...autoDir(section.body)}>
                 <MarkedText text={section.body} marks={marksOf(section)} />
               </p>
             ) : (

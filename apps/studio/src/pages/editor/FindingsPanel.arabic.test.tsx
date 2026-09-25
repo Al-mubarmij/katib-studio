@@ -72,4 +72,24 @@ describe('Findings on an Arabic manuscript', () => {
     expect(host.textContent).toContain('tatweel')
     expect(host.textContent).toContain('الكـــتاب')
   })
+
+  it('says which language each run is in: the excerpt Arabic, the sentence about it the page’s own (ADR 0240 §5)', () => {
+    const saved = document.documentElement.lang
+    document.documentElement.lang = 'en'
+    try {
+      const host = render({
+        findings: [arabicFinding],
+        arabicManuscript: true,
+        onRun: () => undefined,
+        onJump: () => undefined,
+      })
+      expect(host.querySelector('.ed-findings-snippet')?.getAttribute('lang')).toBe('ar')
+      expect(host.querySelector('.ed-findings-where')?.getAttribute('lang')).toBe('ar')
+      // The message is the studio's English sentence, quoting one Arabic word: by the
+      // majority of its letters it is English, and says nothing.
+      expect(host.querySelector('.ed-findings-msg')?.hasAttribute('lang')).toBe(false)
+    } finally {
+      document.documentElement.lang = saved
+    }
+  })
 })

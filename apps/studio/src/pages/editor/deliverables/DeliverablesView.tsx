@@ -133,7 +133,7 @@ import {
   type DeliverablesProfile,
   type PackagingProfile,
 } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir, passageLang, translationDir } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
@@ -552,7 +552,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        dir="auto"
+                        {...autoDir(entry.row.visual)}
                         value={entry.row.visual}
                         aria-label={`${columns.visual} for this shot`}
                         onChange={(event) => onEditShotRow(entry.id, 'visual', event.target.value)}
@@ -574,7 +574,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        dir="auto"
+                        {...autoDir(entry.row.source)}
                         value={entry.row.source}
                         aria-label={`${columns.source} for this shot`}
                         onChange={(event) => onEditShotRow(entry.id, 'source', event.target.value)}
@@ -583,7 +583,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        dir="auto"
+                        {...autoDir(entry.row.notes)}
                         value={entry.row.notes}
                         aria-label={`${columns.notes} for this shot`}
                         onChange={(event) => onEditShotRow(entry.id, 'notes', event.target.value)}
@@ -746,7 +746,10 @@ function Captions({ document: doc, format, profile, node, documentWord }: NodePr
               <span className="w-meta dl-cue__num">{cue.index}</span>
               {/* Each LINE resolves its own direction: WebVTT does the same, and it is
                   what stops an Arabic caption dragging a Latin line around with it. */}
-              <p className="w-prose dl-cue__lines">
+              <p
+                className="w-prose dl-cue__lines"
+                lang={shown ? translationDir(shown, cue.lines.join(' ')).lang : passageLang(cue.lines.join(' '))}
+              >
                 {cue.lines.map((line, index) => (
                   <span className="dl-cue__line" key={index}>
                     {numeralSystem ? toNumerals(line, numeralSystem) : line}
@@ -818,7 +821,7 @@ function TranslationSectionRows({
         <div className="dl-tr-cell">
           <textarea
             className="ed-input ed-input--well dl-input dl-tr-field"
-            dir="auto"
+            {...translationDir(translation, translation.sections[section.id] ?? '')}
             rows={3}
             aria-label={`${label}, in this language`}
             value={translation.sections[section.id] ?? ''}
@@ -901,7 +904,7 @@ function TranslationSectionRows({
             <div className="dl-tr-cell">
               <textarea
                 className="ed-input ed-input--well dl-input dl-tr-field"
-                dir="auto"
+                {...translationDir(translation, target?.text ?? '')}
                 rows={2}
                 aria-label={`${label}, paragraph ${i + 1}, in this language`}
                 value={target?.text ?? ''}
@@ -1207,7 +1210,7 @@ function Translations({
                           <span className="w-label">Note for the translator</span>
                           <textarea
                             className="ed-input ed-input--well dl-input dl-tr-note-field"
-                            dir="auto"
+                            {...autoDir(note)}
                             rows={2}
                             aria-label={`Note for the translator, ${label}`}
                             value={note}
@@ -1232,7 +1235,7 @@ function Translations({
                           <span className="w-label">Note on the {languageName}</span>
                           <textarea
                             className="ed-input ed-input--well dl-input dl-tr-note-field dl-tr-lang-note-field"
-                            dir="auto"
+                            {...autoDir(languageNote)}
                             rows={2}
                             aria-label={`Note on the ${languageName}, ${label}`}
                             value={languageNote}
@@ -1304,7 +1307,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
             <li className="dl-term" key={term.id}>
               <input
                 className="ed-input ed-input--well dl-input"
-                dir="auto"
+                {...autoDir(term.term)}
                 value={term.term}
                 placeholder="Term"
                 aria-label="Term"
@@ -1317,7 +1320,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                dir="auto"
+                {...autoDir(term.respelling)}
                 value={term.respelling}
                 // Caps-for-stress is the broadcast trade's own convention (BBC/AP;
                 // research/pronunciation-guides.md §A1/§A3). The placeholder TEACHES it by
@@ -1334,7 +1337,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                dir="auto"
+                {...autoDir(term.transliteration ?? '')}
                 value={term.transliteration ?? ''}
                 placeholder="Transliteration (optional)"
                 aria-label="Transliteration"
@@ -1348,7 +1351,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                dir="auto"
+                {...autoDir(term.ipa ?? '')}
                 value={term.ipa ?? ''}
                 placeholder="IPA (optional)"
                 aria-label="IPA"
@@ -1365,7 +1368,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
                   labels grow; research/pronunciation-guides.md §C3) — never a closed enum. */}
               <input
                 className="ed-input ed-input--well dl-input"
-                dir="auto"
+                {...autoDir(term.variant ?? '')}
                 value={term.variant ?? ''}
                 placeholder="Variant (optional)"
                 aria-label="Variant"
@@ -1492,7 +1495,7 @@ function Shorts({
                   <span className="w-label">{entry.label}</span>
                   <input
                     className="ed-input ed-input--well dl-input"
-                    dir="auto"
+                    {...autoDir(row.plan[entry.field])}
                     value={row.plan[entry.field]}
                     title={entry.help}
                     onChange={(event) =>
@@ -1535,7 +1538,7 @@ function Shorts({
                     </span>
                   </div>
                   {/* The short's own words, then its opening line: both are the SCRIPT. */}
-                  <p className="w-prose dl-short__text" dir="auto">
+                  <p className="w-prose dl-short__text" {...autoDir(row.text || 'Nothing written in this section yet.')}>
                     {row.text || 'Nothing written in this section yet.'}
                   </p>
                   {SHORT_SCRIPT_FIELDS.map(field)}
@@ -1616,7 +1619,7 @@ function Teaser({
             <span className="w-label">Picture</span>
             <input
               className="ed-input ed-input--well dl-input"
-              dir="auto"
+              {...autoDir(plan.picture)}
               value={plan.picture}
               onChange={(event) =>
                 onEdit(
@@ -1630,7 +1633,7 @@ function Teaser({
             <span className="w-label">Caption</span>
             <textarea
               className="ed-input ed-input--well dl-input"
-              dir="auto"
+              {...autoDir(plan.caption)}
               rows={5}
               value={plan.caption}
               onChange={(event) =>

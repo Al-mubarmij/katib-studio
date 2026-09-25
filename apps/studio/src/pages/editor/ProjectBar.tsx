@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
 import { Tooltip } from '@/shared/Tooltip'
@@ -210,7 +210,7 @@ export function ProjectBar({
         <input
           ref={rename.inputRef}
           className="ed-project-name-input"
-          dir="auto"
+          {...autoDir(rename.draft)}
           value={rename.draft}
           aria-label="Project name"
           onChange={(event) => rename.setDraft(event.target.value)}
