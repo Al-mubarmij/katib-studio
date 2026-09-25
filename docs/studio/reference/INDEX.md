@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (72)
+## Grounding (64)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -38,18 +38,10 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-brief-s-12-2026-09-25.md](shared-projects-brief-s-12-2026-09-25.md) | S-12 0236 0237 | 2026-09-25 |
 | [shared-projects-brief-remains-2026-09-24.md](shared-projects-brief-remains-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-windows-fix-2026-09-24.md](shared-projects-brief-windows-fix-2026-09-24.md) | T1 0236 | 2026-09-24 |
-| [shared-projects-brief-windows-fix-2-2026-09-24.md](shared-projects-brief-windows-fix-2-2026-09-24.md) | T1 0236 | 2026-09-24 |
-| [shared-projects-brief-windows-fix-3-2026-09-24.md](shared-projects-brief-windows-fix-3-2026-09-24.md) | T1 0236 | 2026-09-24 |
-| [shared-projects-brief-account-corner-2026-09-24.md](shared-projects-brief-account-corner-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-invention-audit-2026-09-24.md](shared-projects-invention-audit-2026-09-24.md) | T1 0236 | 2026-09-24 |
-| [shared-projects-brief-no-stop-sharing-2026-09-24.md](shared-projects-brief-no-stop-sharing-2026-09-24.md) | T1 0236 | 2026-09-24 |
-| [patterns-brief-c-0-2026-09-24.md](patterns-brief-c-0-2026-09-24.md) | C-0 0237 | 2026-09-24 |
 | [patterns-brief-c-1-2026-09-24.md](patterns-brief-c-1-2026-09-24.md) | C-1 0237 | 2026-09-24 |
 | [patterns-brief-c-2-2026-09-24.md](patterns-brief-c-2-2026-09-24.md) | C-2 0237 | 2026-09-24 |
-| [patterns-brief-c-2b-2026-09-24.md](patterns-brief-c-2b-2026-09-24.md) | C-2 0237 | 2026-09-24 |
-| [patterns-brief-c-2-site-2026-09-24.md](patterns-brief-c-2-site-2026-09-24.md) | C-2 0237 | 2026-09-24 |
 | [patterns-brief-s-12-2026-09-24.md](patterns-brief-s-12-2026-09-24.md) | S-12 0236 0237 | 2026-09-24 |
-| [patterns-brief-s-13-to-s-17-2026-09-24.md](patterns-brief-s-13-to-s-17-2026-09-24.md) | S-13 S-14 S-15 S-16 S-17 0236 0237 | 2026-09-24 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
@@ -89,7 +81,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (37)
+## Pattern (41)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -127,13 +119,17 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [notices-that-pass.md](patterns/notices-that-pass.md) | C-4 0237 | 2026-09-25 |
 | [the-invitation-email.md](patterns/the-invitation-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/invited-by-email.md](patterns/journeys/invited-by-email.md) | S-18 0236 | 2026-09-25 |
+| [journeys/receiving-and-working-from-a-brief.md](patterns/journeys/receiving-and-working-from-a-brief.md) | 0237 0026 | 2026-09-25 |
 | [a-document-in-the-project-tree.md](patterns/a-document-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-section-in-the-project-tree.md](patterns/a-section-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-material-in-the-project-tree.md](patterns/a-material-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-panel-header.md](patterns/a-panel-header.md) | C-4 0237 | 2026-09-25 |
 | [a-deliverable-in-the-list.md](patterns/a-deliverable-in-the-list.md) | C-4 0237 | 2026-09-25 |
+| [the-brief-page.md](patterns/the-brief-page.md) | 0237 0026 | 2026-09-25 |
+| [attaching-a-file.md](patterns/attaching-a-file.md) | 0237 0182 | 2026-09-25 |
+| [an-attached-file-in-a-list.md](patterns/an-attached-file-in-a-list.md) | 0237 0182 | 2026-09-25 |
 
-## Walkthrough (39)
+## Walkthrough (37)
 
 _A browser run of a unit after it was built, step by step, with what it actually did._
 
@@ -153,7 +149,6 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [handoff-ticks-walkthrough-2026-09-05.md](handoff-ticks-walkthrough-2026-09-05.md) | 0218 | 2026-09-05 |
 | [handoff-unsaved-documents-walkthrough-2026-09-05.md](handoff-unsaved-documents-walkthrough-2026-09-05.md) | 0217 | 2026-09-05 |
 | [help-and-preferences-walkthrough-2026-08-17.md](help-and-preferences-walkthrough-2026-08-17.md) | register | 2026-08-17 |
-| [house-rule-walkthrough-2026-09-11.md](house-rule-walkthrough-2026-09-11.md) | 0227 | 2026-09-11 |
 | [insert-source-passage-walkthrough-2026-09-11.md](insert-source-passage-walkthrough-2026-09-11.md) | C0 0230 | 2026-09-11 |
 | [interaction-qa-2026-08-17.md](interaction-qa-2026-08-17.md) | 0023 0034 | 2026-08-17 |
 | [job-findings-walkthrough-2026-09-04.md](job-findings-walkthrough-2026-09-04.md) | 0193 | 2026-09-04 |
@@ -171,7 +166,6 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [read-and-record-walkthrough-2026-08-18.md](read-and-record-walkthrough-2026-08-18.md) | register | 2026-08-18 |
 | [reader-awareness-walkthrough-2026-09-04.md](reader-awareness-walkthrough-2026-09-04.md) | 0192 | 2026-09-04 |
 | [reading-estimate-walkthrough-2026-09-05.md](reading-estimate-walkthrough-2026-09-05.md) | 0215 | 2026-09-05 |
-| [rename-across-the-job-walkthrough-2026-09-11.md](rename-across-the-job-walkthrough-2026-09-11.md) | 0225 | 2026-09-11 |
 | [sales-page-walkthrough-2026-09-05.md](sales-page-walkthrough-2026-09-05.md) | 0216 | 2026-09-05 |
 | [side-by-side-walkthrough-2026-09-11.md](side-by-side-walkthrough-2026-09-11.md) | C0 0232 | 2026-09-11 |
 | [strings-sheet-walkthrough-2026-09-05.md](strings-sheet-walkthrough-2026-09-05.md) | 0212 | 2026-09-05 |
@@ -187,6 +181,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 |---|---|---|
 | [arabic-strings-review-2026-08-24.md](arabic-strings-review-2026-08-24.md) | §A | 2026-08-24 |
 | [audit-2026-08-12.md](audit-2026-08-12.md) | 0013 | 2026-08-12 |
+| [brief-audit-2026-09-25.md](brief-audit-2026-09-25.md) | 0237 0026 | 2026-09-25 |
 | [dependency-majors-2026-09-04.md](dependency-majors-2026-09-04.md) | 0178 | 2026-09-04 |
 | [deployment-and-potential-assessment-2026-08-23.md](deployment-and-potential-assessment-2026-08-23.md) | 0111 0116 0202 | 2026-08-23 |
 | [design-audit-56watt-2026-08-17.md](design-audit-56watt-2026-08-17.md) | 0033 | 2026-08-17 |
@@ -225,7 +220,6 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
 | [comments-menu-history-brief-2026-09-25.md](comments-menu-history-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
 | [comments-menu-history-audit-2026-09-25.md](comments-menu-history-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
-| [notices-brief-2026-09-25.md](notices-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
 | [notices-audit-2026-09-25.md](notices-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [contrast-brief-2026-09-25.md](contrast-brief-2026-09-25.md) | 0046 | 2026-09-25 |
 | [contrast-audit-2026-09-25.md](contrast-audit-2026-09-25.md) | 0046 0087 | 2026-09-25 |
@@ -233,12 +227,13 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [other-menus-audit-2026-09-25.md](other-menus-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [acts-a-menu-would-lose-2026-09-25.md](acts-a-menu-would-lose-2026-09-25.md) | C-4 0237 | 2026-09-25 |
 
-## Research pass (38)
+## Research pass (37)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
 | File | Feeds | Date |
 |---|---|---|
+| [brief-journey-2026-09-25.md](brief-journey-2026-09-25.md) | 0237 0026 0182 | 2026-09-25 |
 | [improvement-plan-2026-09-25.md](improvement-plan-2026-09-25.md) | 0237 T1 | 2026-09-25 |
 | [research-2026-09-25-surface-audit.md](research-2026-09-25-surface-audit.md) | 0237 T1 | 2026-09-25 |
 | [research-2026-09-25-inefficiency-audit.md](research-2026-09-25-inefficiency-audit.md) | 0237 T1 | 2026-09-25 |
@@ -273,9 +268,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
 | [research-2026-09-25-unmapped-untapped-brief.md](research-2026-09-25-unmapped-untapped-brief.md) | T1 0236 0238 | 2026-09-25 |
 | [research-2026-09-25-unmapped-untapped.md](research-2026-09-25-unmapped-untapped.md) | T1 0236 0238 | 2026-09-25 |
-| [research-2026-09-25-studio-lens-brief.md](research-2026-09-25-studio-lens-brief.md) | 0239 0238 | 2026-09-25 |
 | [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
-| [research-2026-09-25-journeys-brief.md](research-2026-09-25-journeys-brief.md) | 0237 0236 | 2026-09-25 |
 | [research-2026-09-25-journeys.md](research-2026-09-25-journeys.md) | 0237 0236 S-18 | 2026-09-25 |
 
 ## Plan as evidence (29)
