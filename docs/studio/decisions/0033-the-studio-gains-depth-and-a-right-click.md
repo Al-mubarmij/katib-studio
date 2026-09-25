@@ -1,6 +1,6 @@
 # ADR 0033 — The studio gains depth, and a right-click
 
-- **Status:** Accepted
+- **Status:** Accepted. Its last Consequence rewritten 2026-09-25 for ADR 0237's C-4: a right-click row that cannot act is left out.
 - **Date:** 2026-08-17
 - **Phase:** N5 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N5, decisions **D2** and **D4**)
 - **Builds on:** ADR 0003 (non-modal, one continuous page), ADR 0004 (honest labelled values, never a verdict), ADR 0013 (**the containers and their budgets — menus ≤6, status bar ≤6 slots, shelf ≤2 tabs**), ADR 0017 (Held Beats as declared silence), ADR 0024 (**the mock-frame drawing law, whose deferred list this revisits**), ADR 0030 (Shorts speak one language)
@@ -172,7 +172,7 @@ The **manuscript is included**, against the researched recommendation to exclude
 - **`.no-shelf` joins `.no-navigator` and `.no-properties`.** The right dock leaves its block-end gap to the shelf, so with no shelf it must take that edge back or touch the window frame. Stated as a class rather than inferred from the DOM, so the rule says what it depends on.
 - **`ContextMenuKind` lives beside the renderer, not beside the specs.** The editor page must name a kind when it reports a right-click, and ADR 0002's layering forbids it importing from `app/` — the same direction `commands.ts` already reaches for `MenuBarMenu`.
 - **`TimelineLane` gains `'takes'`; `'sections'` and `'reels'` stay in the union.** A Format may still declare them and a document on disk may carry them; no first-party Format asks for them any more.
-- **Every context-menu row is greyed, never hidden, on the same rule as its menu-bar row** — including "Add quote card" on a deliverable row with nothing selected, which is how a writer learns where quote cards come from.
+- **A right-click menu leaves out a row that cannot act, as Apple's and Microsoft's context-menu rules say; Cut, Copy and Paste, a standard Delete or Rename, and a control a role cannot use stay greyed with their reason** (ADR 0237's C-4 and ADR 0236 §2a). The page's menu follows it since 2026-09-25; the project tree's, the panel headers', the deliverables' and the library cards' menus follow their records in `reference/patterns/` when they are rebuilt, and until then keep the old rule, greyed and never hidden.
 
 ## Evidence
 

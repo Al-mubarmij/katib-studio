@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (45)
+## Grounding (72)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -79,7 +79,6 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [teleprompter-options-grounding-2026-08-23.md](teleprompter-options-grounding-2026-08-23.md) | 0083-0084 | 2026-08-23 |
 | [time-model-grounding-2026-08-23.md](time-model-grounding-2026-08-23.md) | 0078 0172 | 2026-08-23 |
 | [translations-manage-languages-grounding-2026-08-22.md](translations-manage-languages-grounding-2026-08-22.md) | 0075 | 2026-08-22 |
-| [tutorial-full-capacity-grounding-2026-08-29.md](tutorial-full-capacity-grounding-2026-08-29.md) | — | 2026-08-29 |
 | [website-implementation-grounding-2026-08-30.md](website-implementation-grounding-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-spec-pages-2026-08-30.md](website-spec-pages-2026-08-30.md) | — | 2026-08-30 |
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
@@ -90,7 +89,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (32)
+## Pattern (37)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -128,8 +127,13 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [notices-that-pass.md](patterns/notices-that-pass.md) | C-4 0237 | 2026-09-25 |
 | [the-invitation-email.md](patterns/the-invitation-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/invited-by-email.md](patterns/journeys/invited-by-email.md) | S-18 0236 | 2026-09-25 |
+| [a-document-in-the-project-tree.md](patterns/a-document-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
+| [a-section-in-the-project-tree.md](patterns/a-section-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
+| [a-material-in-the-project-tree.md](patterns/a-material-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
+| [a-panel-header.md](patterns/a-panel-header.md) | C-4 0237 | 2026-09-25 |
+| [a-deliverable-in-the-list.md](patterns/a-deliverable-in-the-list.md) | C-4 0237 | 2026-09-25 |
 
-## Walkthrough (43)
+## Walkthrough (39)
 
 _A browser run of a unit after it was built, step by step, with what it actually did._
 
@@ -161,9 +165,6 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [long-video-walkthrough-2026-08-16.md](long-video-walkthrough-2026-08-16.md) | 0023 | 2026-08-16 |
 | [names-and-terms-walkthrough-2026-09-04.md](names-and-terms-walkthrough-2026-09-04.md) | 0186 | 2026-09-04 |
 | [naming-sheet-walkthrough-2026-09-05.md](naming-sheet-walkthrough-2026-09-05.md) | 0207 | 2026-09-05 |
-| [one-job-many-documents-walkthrough-2026-08-18.md](one-job-many-documents-walkthrough-2026-08-18.md) | — | 2026-08-18 |
-| [one-script-many-outputs-walkthrough-2026-08-18.md](one-script-many-outputs-walkthrough-2026-08-18.md) | — | 2026-08-18 |
-| [p13-end-to-end-acceptance-2026-08-23.md](p13-end-to-end-acceptance-2026-08-23.md) | — | 2026-08-23 |
 | [passage-keyword-walkthrough-2026-09-11.md](passage-keyword-walkthrough-2026-09-11.md) | 0228 | 2026-09-11 |
 | [pillars-reach-walkthrough-2026-09-11.md](pillars-reach-walkthrough-2026-09-11.md) | C0 0224 | 2026-09-11 |
 | [project-first-shell-walkthrough-2026-08-20.md](project-first-shell-walkthrough-2026-08-20.md) | 0049 | 2026-08-20 |
@@ -172,15 +173,13 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [reading-estimate-walkthrough-2026-09-05.md](reading-estimate-walkthrough-2026-09-05.md) | 0215 | 2026-09-05 |
 | [rename-across-the-job-walkthrough-2026-09-11.md](rename-across-the-job-walkthrough-2026-09-11.md) | 0225 | 2026-09-11 |
 | [sales-page-walkthrough-2026-09-05.md](sales-page-walkthrough-2026-09-05.md) | 0216 | 2026-09-05 |
-| [shorts-walkthrough-2026-08-17.md](shorts-walkthrough-2026-08-17.md) | — | 2026-08-17 |
 | [side-by-side-walkthrough-2026-09-11.md](side-by-side-walkthrough-2026-09-11.md) | C0 0232 | 2026-09-11 |
-| [smooth-page-walkthrough-2026-08-17.md](smooth-page-walkthrough-2026-08-17.md) | — | 2026-08-17 |
 | [strings-sheet-walkthrough-2026-09-05.md](strings-sheet-walkthrough-2026-09-05.md) | 0212 | 2026-09-05 |
 | [studio-chrome-walkthrough-2026-08-17.md](studio-chrome-walkthrough-2026-08-17.md) | 0033 | 2026-08-17 |
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (44)
+## Assessment (47)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -230,8 +229,11 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [notices-audit-2026-09-25.md](notices-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [contrast-brief-2026-09-25.md](contrast-brief-2026-09-25.md) | 0046 | 2026-09-25 |
 | [contrast-audit-2026-09-25.md](contrast-audit-2026-09-25.md) | 0046 0087 | 2026-09-25 |
+| [other-menus-brief-2026-09-25.md](other-menus-brief-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
+| [other-menus-audit-2026-09-25.md](other-menus-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
+| [acts-a-menu-would-lose-2026-09-25.md](acts-a-menu-would-lose-2026-09-25.md) | C-4 0237 | 2026-09-25 |
 
-## Research pass (39)
+## Research pass (38)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -257,7 +259,6 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [creator-needs-positioning-2026-08-17.md](creator-needs-positioning-2026-08-17.md) | 0034 | 2026-08-17 |
 | [menus-terminology-research-2026-08-17.md](menus-terminology-research-2026-08-17.md) | 0023 0033-0035 | 2026-08-17 |
 | [repurposing-research-2026-08-17.md](repurposing-research-2026-08-17.md) | 0038 | 2026-08-17 |
-| [research-dock-walkthrough-2026-08-17.md](research-dock-walkthrough-2026-08-17.md) | — | 2026-08-17 |
 | [studio-borrowing-research-2026-08-13-02.md](studio-borrowing-research-2026-08-13-02.md) | atlas docs/README | 2026-08-13 |
 | [studio-borrowing-research-2026-08-13-03.md](studio-borrowing-research-2026-08-13-03.md) | atlas docs/README | 2026-08-13 |
 | [studio-borrowing-research-2026-08-13-04.md](studio-borrowing-research-2026-08-13-04.md) | atlas docs/README | 2026-08-13 |
@@ -313,7 +314,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
 | [service-gaps-design-2026-09-25.md](service-gaps-design-2026-09-25.md) | 0240 G | 2026-09-25 |
 
-## Archive (7)
+## Archive (9)
 
 _Text that left a live record verbatim when that record passed its byte budget (ADR 0221 rule 4)._
 
