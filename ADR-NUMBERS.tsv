@@ -60,3 +60,4 @@ number	slug	branch	claimed	status
 0240	running-the-service	unit/running-the-service	2026-09-25	claimed
 0241	pattern-records-keep-their-own-index	unit/pattern-records-index	2026-09-25	claimed
 0242	sections-work-like-the-manuscript-tools	unit/sections-rebuild	2026-09-25	claimed
+0243	an-arabic-project-reads-as-arabic	unit/arabic-project	2026-09-25	claimed
