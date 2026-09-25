@@ -157,7 +157,8 @@ describe('a shared document\'s version, from the server', () => {
 
   function serve(body: unknown) {
     const fetch = vi.fn((input: string) => {
-      expect(input).toMatch(/\/api\/projects\/srv-1\/documents\/d1\/versions\/9$/)
+      // One version carries a document, so the studio says its protocol (G-1).
+      expect(input).toMatch(/\/api\/projects\/srv-1\/documents\/d1\/versions\/9\?protocol=1$/)
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
     })
     vi.stubGlobal('fetch', fetch)

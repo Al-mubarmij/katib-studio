@@ -58,6 +58,51 @@ export const SHARED_PROJECT_LIMITS = {
  */
 export const ACCESS_ENDED_CLOSE_CODE = 4403
 
+/**
+ * The version of this wire and of the manuscript's shape together (G-1; ADR 0240 §1, D-1). A
+ * studio says it in the socket's address (`…/live?protocol=1`) and on the routes that carry a
+ * document; a missing one is 1, every studio before G-1.
+ *
+ * The rule: any change to `canvasSchema` or to a frame that the other side's strict parser
+ * would refuse raises the protocol (`protocol.test.ts` fails until it is), and the server
+ * deploys first. A breaking change (a node, mark or attribute removed or renamed, a content
+ * expression narrowed) is Fowler's expand and contract, in two deploys: the first raises the
+ * protocol and compacts every document to a checkpoint at its current version on wake, with
+ * the old schema still in code; the second ships the new schema and an upgrade function over
+ * checkpoints and snapshots only. It needs its own ADR section in the unit that proposes it.
+ */
+export const SHARED_PROJECT_PROTOCOL = 1
+
+/** The oldest protocol the server still serves. A studio below it is refused with
+ *  `UPDATE_REQUIRED_CLOSE_CODE`. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 1
+
+/**
+ * The close code the server ends a socket with when the studio is older than the server serves
+ * (below `MIN_SHARED_PROJECT_PROTOCOL`): 4426, after HTTP's 426 "Upgrade Required", in
+ * `ACCESS_ENDED_CLOSE_CODE`'s idiom. The studio does not reconnect; it looks for the new app,
+ * and its changes wait in the device's copy for the reload.
+ */
+export const UPDATE_REQUIRED_CLOSE_CODE = 4426
+
+/** The close code for a studio newer than the server (above `SHARED_PROJECT_PROTOCOL`): 4503,
+ *  after HTTP's 503. The server has not been updated to this studio yet; the studio tries again
+ *  in a minute. */
+export const SERVER_BEHIND_CLOSE_CODE = 4503
+
+/**
+ * What a server running this code does for a studio that says `said` (the `protocol` query
+ * parameter, `null` when there is none): `serve` it, refuse it as too old (`update-required`) or
+ * too new (`server-behind`), or `bad`, a value no studio sends.
+ */
+export function protocolAnswer(said: string | null): 'serve' | 'update-required' | 'server-behind' | 'bad' {
+  const protocol = said === null ? 1 : /^\d{1,9}$/.test(said) ? Number(said) : null
+  if (protocol === null) return 'bad'
+  if (protocol < MIN_SHARED_PROJECT_PROTOCOL) return 'update-required'
+  if (protocol > SHARED_PROJECT_PROTOCOL) return 'server-behind'
+  return 'serve'
+}
+
 /** The client id the server stamps on the steps of a move it performed itself. No client may
  *  use it: a client's id always starts with its person's id and a colon. */
 export const SERVER_CLIENT_ID = 'server'
@@ -240,14 +285,16 @@ export interface RoleFrame {
   readonly role: ProjectRole
 }
 
-export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project'] as const
+export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project', 'storage-full'] as const
 export type RefusalReason = (typeof REFUSAL_REASONS)[number]
 
 /**
  * A change the server did not accept, and why: `bad-frame` (malformed, or steps that do not
  * apply), `not-allowed` (the sender's role), `gone` (a move whose section or target no longer
  * exists), `exists` (a document id already in the project), `too-large` (more than storage
- * holds in one row), `no-project` (the project has not been created on the server). `ref`
+ * holds in one row), `no-project` (the project has not been created on the server),
+ * `storage-full` (the project's owner has reached their storage limit; ADR 0240 §4, sent from
+ * G-2, and in protocol 1 from the start so that the limit needs no raise). `ref`
  * names the refused frame; `documentId` the document. Refused steps are followed by the
  * document whole, so the sender starts again from what is there.
  */

@@ -15,9 +15,18 @@
  *
  * Nothing here is written to the browser's storage: every answer is held by its caller, in
  * memory, for as long as its window or page is open.
+ *
+ * The two routes that carry a document, `POST /api/projects` and one version of a document's
+ * history, say the protocol this studio speaks (G-1; ADR 0240 §1, D-1), so a server that cannot
+ * serve it answers 426 or 503 instead of a document it cannot read. A 426 is the socket's 4426
+ * by another road: this studio asks for the new app at once.
  */
 
 import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent } from '@katib/core/sharedProject'
+// The frames' own entry, not the whole shared project's: this chunk loads on demand and
+// needs only the number (the size row "Sharing client chunk").
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
+import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 
 /** The studio's server, from the same configuration the account corner reads. */
 export const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
@@ -133,6 +142,14 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   })
 }
 
+/** `send` on a route that carries a document, with the protocol this studio speaks (G-1). The
+ *  server's 426 (this studio is older than it serves) has it ask for the new app at once. */
+async function sendDocument(method: string, path: string, body?: unknown): Promise<Response> {
+  const response = await send(method, `${path}${path.includes('?') ? '&' : '?'}protocol=${SHARED_PROJECT_PROTOCOL}`, body)
+  if (response.status === 426) checkForAppUpdate()
+  return response
+}
+
 /** A change that answers `{ ok: true }` or an error; one plain sentence for any failure. */
 async function change(method: string, path: string, body: unknown, failed: string): Promise<Outcome> {
   try {
@@ -196,7 +213,7 @@ export async function fetchLinkAccess(projectId: string): Promise<LinkAnswer> {
 export async function createSharedProject(seed: unknown): Promise<Outcome<string>> {
   const failed = 'The project could not be shared. Try again.'
   try {
-    const response = await send('POST', '/api/projects', seed)
+    const response = await sendDocument('POST', '/api/projects', seed)
     const body = await readJson(response)
     if (response.ok && isRecord(body) && isString(body.id)) return { ok: true, value: body.id }
     if (response.status === 413) return { ok: false, message: 'This project is too large to share.' }
@@ -389,7 +406,7 @@ export async function fetchVersions(projectId: string, documentId: string, befor
 /** `GET …/versions/:id`: one version whole, or `null` when it could not be had. */
 export async function fetchVersion(projectId: string, documentId: string, versionId: number): Promise<HistoryVersionContent | null> {
   try {
-    const response = await send('GET', versionsPath(projectId, documentId, `/${versionId}`))
+    const response = await sendDocument('GET', versionsPath(projectId, documentId, `/${versionId}`))
     if (!response.ok) return null
     const body = await readJson(response)
     if (!isRecord(body) || !isHistoryVersion(body.version) || !isRecord(body.doc) || !isRecord(body.records)) return null

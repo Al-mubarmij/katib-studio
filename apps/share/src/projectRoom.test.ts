@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { canvasSchema } from '@katib/core/canvasSchema'
-import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
+import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '@katib/core/canvasSchema'
+import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, newClientId, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
 import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
 import { loggedText } from './testSupport/loggedText'
@@ -678,5 +678,125 @@ describe.skipIf(!DatabaseSync)('the project leaving the server (S-8)', () => {
     await harness.core.purge()
     expect(harness.bucket.objects.size).toBe(0)
     expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(0)
+  })
+})
+
+/**
+ * A version on what is stored (G-1; ADR 0240 §1, D-1). The canvas schema is at version 1, so a
+ * raised one is the test's own: version 2 writes every paragraph right to left, a change a
+ * reader can see, over the real canvas schema.
+ */
+describe.skipIf(!DatabaseSync)('the project server keeps the schema version of what it stores (G-1)', () => {
+  function versionTwo() {
+    const froms: number[] = []
+    const upgrades: Record<number, CanvasUpgrade> = {
+      2: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), dir: 'rtl' } } : json) },
+    }
+    const canvas = {
+      version: 2,
+      upgrade: (json: unknown, from: number) => {
+        froms.push(from)
+        return upgradeCanvasJSONThrough(json, from, 2, upgrades)
+      },
+    }
+    return { canvas, froms }
+  }
+
+  /** Each paragraph's direction in a manuscript, in order. */
+  function directions(json: unknown): string[] {
+    const out: string[] = []
+    canvasSchema.nodeFromJSON(json).descendants((node) => {
+      if (node.type.name === 'paragraph') out.push(String(node.attrs.dir))
+      return true
+    })
+    return out
+  }
+
+  it('writes the version it stores in when the project is created, and into each snapshot', async () => {
+    const { harness } = await setup()
+    expect(harness.store.meta('schema_version')).toBe(String(CANVAS_SCHEMA_VERSION))
+    await harness.core.onAlarm()
+    expect(harness.bucket.objects.size).toBe(3)
+    for (const [key, { body, customMetadata }] of harness.bucket.objects) {
+      expect(JSON.parse(body), key).toMatchObject({ schemaVersion: CANVAS_SCHEMA_VERSION })
+      expect(customMetadata.schemaVersion, key).toBe(String(CANVAS_SCHEMA_VERSION))
+    }
+  })
+
+  it('reads a snapshot written before G-1 as version 1, for a version shown and one restored', async () => {
+    const { harness } = await setup()
+    await harness.core.onAlarm()
+    const key = `${PROJECT}/documents/d1/000000000000.json`
+    const stored = harness.bucket.objects.get(key)!
+    const { schemaVersion: _written, ...older } = JSON.parse(stored.body) as Record<string, unknown>
+    harness.bucket.objects.set(key, { ...stored, body: JSON.stringify(older) })
+
+    const { canvas, froms } = versionTwo()
+    harness.withCanvas(canvas)
+    const [first] = harness.core.listHistory('d1', null, 50).versions
+    const reading = (await harness.core.historyVersion('d1', first!.id))!
+    expect(froms).toContain(1)
+    expect(directions(reading.doc)).toEqual(['rtl', 'rtl', 'rtl'])
+
+    const outcome = await harness.core.restoreVersion('d1', first!.id, { userId: 'owner', role: 'owner' }, 'Restored')
+    expect(outcome.ok).toBe(true)
+    expect(directions(harness.core.currentDocument('d1')!.doc.toJSON())).toEqual(['rtl', 'rtl', 'rtl'])
+  })
+
+  it('writes a project stored at an older version again at the new one on its first read, its step log emptied', async () => {
+    const { harness } = await setup()
+    // Ben holds the project at version 0 and goes; Ana types three steps and goes.
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    await harness.drop(ben)
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    type(ana, 'd1', 's1', 'b')
+    await harness.settle()
+    type(ana, 'd1', 's1', 'c')
+    await harness.settle()
+    await harness.drop(ana)
+    expect(harness.store.stepsFrom('d1', 0).length).toBeGreaterThan(0)
+
+    // A schema at version 2 is deployed, the server first: the next object reads everything
+    // through its upgrade. Ben's studio is the new one too, opened from his device's copy, which
+    // it upgrades the same way as it reads it.
+    const { canvas, froms } = versionTwo()
+    harness.withCanvas(canvas)
+    const copy = ben.client.snapshot()!
+    expect(copy.schemaVersion).toBe(1)
+    const studio = new SharedProjectClient({ clientId: newClientId('ben'), versioning: canvas })
+    studio.restore(JSON.parse(JSON.stringify(copy)) as typeof copy)
+    const benAgain = harness.open('ben', 'ben', 'editor', studio)
+    await harness.settle()
+    expect(benAgain.client.status()).toBe('live')
+    expect(froms.length).toBeGreaterThan(0)
+    expect(froms.every((from) => from === 1)).toBe(true)
+    expect(harness.store.meta('schema_version')).toBe('2')
+    for (const documentId of ['d1', 'd2']) {
+      const row = harness.store.document(documentId)!
+      expect(row.checkpoint_version, documentId).toBe(row.version)
+      expect(harness.store.stepsFrom(documentId, 0), documentId).toEqual([])
+      expect(directions(JSON.parse(row.checkpoint)).every((dir) => dir === 'rtl'), documentId).toBe(true)
+    }
+    // Ben was behind on d1 and there are no steps to catch him up with: he has it whole. He held
+    // d2 at its version, and his copy's upgrade is the server's own, so the two are the same.
+    expect(sectionText(benAgain.client.documentState('d1')!.doc, 's1')).toBe('Oneabc')
+    expect(directions(benAgain.client.documentState('d1')!.doc.toJSON())).toEqual(['rtl', 'rtl', 'rtl'])
+    expectConverged(harness, [benAgain])
+
+    // Once written, nothing is upgraded again: the next object reads version 2 as it is.
+    froms.length = 0
+    harness.rebuildCore()
+    harness.core.currentDocument('d1')
+    expect(froms.length).toBeGreaterThan(0)
+    expect(froms.every((from) => from === 2)).toBe(true)
+  })
+
+  it('will not read what a newer schema stored', async () => {
+    const { harness } = await setup()
+    harness.store.setMeta('schema_version', String(CANVAS_SCHEMA_VERSION + 1))
+    harness.rebuildCore()
+    expect(() => harness.core.currentDocument('d1')).toThrow(/newer/)
   })
 })

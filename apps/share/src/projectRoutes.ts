@@ -19,14 +19,21 @@
  *
  * Every other `/api/projects` route is version history (S-7, `historyRoutes.ts`) or sharing (S-5,
  * `sharingRoutes.ts`), reached from here.
+ *
+ * G-1 (ADR 0240 §1, D-1): both routes read the protocol the studio says (`?protocol=`, 1 when
+ * it says none). A socket for a studio too old or too new for this server is opened and closed
+ * at once, with 4426 or 4503, before the session is read: a refused handshake reaches a page
+ * only as 1006, which it cannot tell from a dropped network (MDN, `CloseEvent.code`). `POST`
+ * answers 426 or 503 (`protocolRefusal.ts`). The project's object never sees such a studio.
  */
 
-import { isId } from '@katib/core/sharedProject'
+import { isId, protocolAnswer, SERVER_BEHIND_CLOSE_CODE, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
 import { handleHistoryRequest } from './historyRoutes'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
+import { protocolRefusal } from './protocolRefusal'
 import { shownName, type ProjectCreator } from './projectsStore'
 import { handleSharingRequest, type SharingRouteDeps } from './sharingRoutes'
 
@@ -57,6 +64,11 @@ export interface ProjectRouteDeps {
   rooms: ProjectRoomNamespace
   newProjectId: () => string
   nowMs: () => number
+  /**
+   * A WebSocket opened and closed at once with `code` (G-1): the Worker's `WebSocketPair`
+   * (`index.ts`). A 101 cannot be built outside the Workers runtime, so the tests pass their own.
+   */
+  closedSocket: (code: number, reason: string) => Response
   /** S-5: the sharing routes; absent in the tests that exercise only S-3's two. */
   sharing?: SharingRouteDeps
 }
@@ -73,15 +85,15 @@ function textResponse(body: string, status: number): Response {
 export async function handleProjectRequest(request: Request, url: URL, deps: ProjectRouteDeps): Promise<Response | null> {
   if (url.pathname !== PROJECTS_PATH && !url.pathname.startsWith(`${PROJECTS_PATH}/`)) return null
   const live = LIVE_PATH.exec(url.pathname)
-  if (live) return openLive(request, decodeURIComponent(live[1]!), deps)
-  if (url.pathname === PROJECTS_PATH && request.method !== 'GET') return createProject(request, deps)
+  if (live) return openLive(request, url, decodeURIComponent(live[1]!), deps)
+  if (url.pathname === PROJECTS_PATH && request.method !== 'GET') return createProject(request, url, deps)
   const history = deps.sharing ? await handleHistoryRequest(request, url, deps.sharing) : null
   if (history) return history
   const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
   return shared ?? textResponse('Not found.', 404)
 }
 
-async function openLive(request: Request, projectId: string, deps: ProjectRouteDeps): Promise<Response> {
+async function openLive(request: Request, url: URL, projectId: string, deps: ProjectRouteDeps): Promise<Response> {
   if (request.headers.get('Upgrade') !== 'websocket') {
     return textResponse('This address only accepts a connection that is opening a shared project.', 426)
   }
@@ -91,6 +103,11 @@ async function openLive(request: Request, projectId: string, deps: ProjectRouteD
   if (!origin || !deps.allowedOrigins.includes(origin)) {
     return textResponse('This site is not allowed to open a shared project here.', 403)
   }
+  // G-1: a studio this server cannot serve hears why in a close code it reads (see the file head).
+  const protocol = protocolAnswer(url.searchParams.get('protocol'))
+  if (protocol === 'bad') return textResponse('This address names a protocol no studio speaks.', 400)
+  if (protocol === 'update-required') return deps.closedSocket(UPDATE_REQUIRED_CLOSE_CODE, 'Update required')
+  if (protocol === 'server-behind') return deps.closedSocket(SERVER_BEHIND_CLOSE_CODE, 'Server not updated yet')
   if (!isId(projectId)) return textResponse('This project address is not valid.', 400)
   if (!deps.sessions) return textResponse('Sign-in is not configured on this server.', 503)
   const person = await deps.sessions.personFor(request)
@@ -125,7 +142,7 @@ export function typeOfSeed(seed: ProjectSeed): string | null {
   return null
 }
 
-async function createProject(request: Request, deps: ProjectRouteDeps): Promise<Response> {
+async function createProject(request: Request, url: URL, deps: ProjectRouteDeps): Promise<Response> {
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
   if (origin && !cors) return new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
@@ -134,6 +151,10 @@ async function createProject(request: Request, deps: ProjectRouteDeps): Promise<
     return cors ? preflightResponse(cors) : new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
   }
   if (request.method !== 'POST') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+  // G-1: the seed is written in the studio's schema, so a studio this server cannot serve is
+  // refused before anything is read.
+  const refused = protocolRefusal(url, corsHeaders)
+  if (refused) return refused
   if (!deps.sessions) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
   const person = await deps.sessions.personFor(request)
   if (!person) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)

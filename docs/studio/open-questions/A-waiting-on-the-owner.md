@@ -12,9 +12,9 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
-### A29. Five commits wait to go live (ADR 0236, ADR 0240; NEW, 2026-09-25)
+### A29. Commits wait to go live (ADR 0236, ADR 0240; NEW, 2026-09-25)
 
-S-12b, S-18, G-3, the other menus' records and a two-line fix are on the local `main`, gate green, not pushed: the auto-mode check refused the remote migration. Allow the steps or run them, in this order: `cd apps/share && pnpm exec wrangler d1 migrations apply katib-share --remote`; `npx wrangler secret put HEALTH_KEY` in `apps/share` and `apps/monitor`, one value; `cd apps/share && npx wrangler deploy` and `smoke.mjs`; `cd apps/monitor && npx wrangler deploy`; the site's gate and `cd apps/web && npx wrangler deploy`; `git push origin main`. Then turn on Incident Alerts to hello@ in the Cloudflare dashboard.
+S-12b, S-18, G-3, G-1 and the records since are on the local `main`, gate green, not pushed: the auto-mode check refused the remote steps. Allow them or run them, in order: `cd apps/share && pnpm exec wrangler d1 migrations apply katib-share --remote`; `npx wrangler secret put HEALTH_KEY` in `apps/share` and `apps/monitor`, one value; `cd apps/share && npx wrangler deploy`, then `smoke.mjs` and `smoke-pages.mjs`; `cd apps/monitor && npx wrangler deploy`; the site's gate and `cd apps/web && npx wrangler deploy`; `git push origin main`. Then Incident Alerts to hello@ in the Cloudflare dashboard.
 
 ### A27. Two things only you can do before anyone can sign in (ADR 0236 S-2; NEW, 2026-09-23)
 
@@ -41,7 +41,7 @@ goes to Opus 5.5, and Fable agents already running finish. The harness refused t
 change, so CLAUDE.md's "Agents:" line and ADR 0222 §9 still say "Opus 4.8 (never Opus 5)".
 The session works to your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the hard
 units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
-orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line also lacks `pnpm --filter @katib/monitor test`, after the share test, for the server's monitor (ADR 0240 G-3); the session runs it meanwhile.
+orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line lacks `pnpm --filter @katib/monitor test` after the share test (ADR 0240 G-3), and its Deploy section ADR 0240 §1's order: a unit that raises the protocol deploys the server first.
 
 ### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
 

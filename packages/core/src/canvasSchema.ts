@@ -258,3 +258,100 @@ export const CANVAS_MARK_NAMES: readonly CanvasMarkName[] = TEXT_MARK_KINDS
  * Replace, the concordance and every count still read exactly what they always read.
  */
 export const canvasSchema = new Schema<CanvasNodeName, CanvasMarkName>({ nodes, marks })
+
+// ---------------------------------------------------------------------------
+// The schema's version, and the upgrade of what was stored under an older one (G-1; ADR 0240
+// §1, D-1). ProseMirror's own guidance: "store schema versions with your documents, and
+// automatically upgrade them as they are read" (Marijn Haverbeke, discuss.prosemirror.net
+// thread 321). A shared project's checkpoints and steps on the server, its history snapshots
+// and each device's copy carry the version they were written at, and are read through
+// `upgradeCanvasJSON`.
+// ---------------------------------------------------------------------------
+
+/**
+ * The version of `nodes` and `marks` above. Raised with any change to them, together with
+ * `SHARED_PROJECT_PROTOCOL` (`sharedProject/frames.ts`); `sharedProject/protocol.test.ts`
+ * fails until both are. A change that only adds nodes, marks or attributes with defaults reads
+ * every older document as it is (ProseMirror fills a missing attribute from its `default`), so
+ * its upgrade below is the identity.
+ */
+export const CANVAS_SCHEMA_VERSION = 1
+
+/** One version's upgrade from the version before it, over JSON: each node, and each mark. */
+export interface CanvasUpgrade {
+  /** One node, as `Node.toJSON()` gives it; its content is upgraded after it. */
+  readonly node?: (json: Record<string, unknown>) => Record<string, unknown>
+  /** One mark, on a text node or in a step that adds or removes it. */
+  readonly mark?: (json: Record<string, unknown>) => Record<string, unknown>
+}
+
+/** Each version's upgrade, by the version it reaches: `2` takes version-1 JSON to version 2.
+ *  Empty at version 1. */
+const CANVAS_UPGRADES: Readonly<Record<number, CanvasUpgrade>> = {}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function upgradeMark(upgrade: CanvasUpgrade, json: unknown): unknown {
+  return isJsonObject(json) && upgrade.mark ? upgrade.mark(json) : json
+}
+
+function upgradeNode(upgrade: CanvasUpgrade, json: unknown): unknown {
+  if (!isJsonObject(json) || typeof json.type !== 'string') return json
+  const node = upgrade.node ? upgrade.node(json) : json
+  const out: Record<string, unknown> = { ...node }
+  if (Array.isArray(node.content)) out.content = node.content.map((child: unknown) => upgradeNode(upgrade, child))
+  if (Array.isArray(node.marks)) out.marks = node.marks.map((mark: unknown) => upgradeMark(upgrade, mark))
+  return out
+}
+
+/** A document's JSON or a step's (`Step.toJSON()`: a slice's nodes, a mark added or removed). */
+function upgradeOne(upgrade: CanvasUpgrade, json: unknown): unknown {
+  if (!isJsonObject(json) || typeof json.stepType !== 'string') return upgradeNode(upgrade, json)
+  const out: Record<string, unknown> = { ...json }
+  const slice = json.slice
+  if (isJsonObject(slice) && Array.isArray(slice.content)) {
+    out.slice = { ...slice, content: slice.content.map((node: unknown) => upgradeNode(upgrade, node)) }
+  }
+  if ('mark' in json) out.mark = upgradeMark(upgrade, json.mark)
+  return out
+}
+
+/**
+ * `json` (a document or a step) written at version `from`, brought to version `to` through
+ * `upgrades`, one version at a time. At `to` itself it is the very value given. A version above
+ * `to`, or one that is not a version, throws: this code cannot read what a newer one wrote.
+ * `upgradeCanvasJSON` is this over the schema's own chain; the tests give one of their own.
+ */
+export function upgradeCanvasJSONThrough(
+  json: unknown,
+  from: number,
+  to: number,
+  upgrades: Readonly<Record<number, CanvasUpgrade>>,
+): unknown {
+  if (!Number.isSafeInteger(from) || from < 1) throw new RangeError(`Not a canvas schema version: ${String(from)}`)
+  if (from > to) throw new RangeError(`Written at canvas schema ${from}, newer than this code's ${to}`)
+  let upgraded = json
+  for (let version = from + 1; version <= to; version += 1) {
+    const upgrade = upgrades[version]
+    if (!upgrade) throw new RangeError(`No upgrade to canvas schema ${version}`)
+    upgraded = upgradeOne(upgrade, upgraded)
+  }
+  return upgraded
+}
+
+/** A document's or a step's JSON written at canvas schema `from`, as this schema reads it. */
+export function upgradeCanvasJSON(json: unknown, from: number): unknown {
+  return upgradeCanvasJSONThrough(json, from, CANVAS_SCHEMA_VERSION, CANVAS_UPGRADES)
+}
+
+/** What code that stores canvas JSON reads it back with: the version it writes, and the
+ *  upgrade from an older one. The server's project object and the client's device copy take
+ *  this one; a test gives a test schema's own. */
+export interface CanvasVersioning {
+  readonly version: number
+  readonly upgrade: (json: unknown, from: number) => unknown
+}
+
+export const CANVAS_VERSIONING: CanvasVersioning = { version: CANVAS_SCHEMA_VERSION, upgrade: upgradeCanvasJSON }

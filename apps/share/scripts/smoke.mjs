@@ -17,6 +17,8 @@
  *    refuses a site that is not on the list;
  *  - a socket to a shared project is refused to someone who is not signed in, and the
  *    relay's old address answers as any unknown one does;
+ *  - a studio too old for the server (`?protocol=0`) gets a socket closed at once with 4426
+ *    (G-1, ADR 0240 §1), before any sign-in is read;
  *  - the reader's link's routes still answer.
  * Nothing here signs in, creates a project or leaves anything on the server.
  *
@@ -85,6 +87,55 @@ function upgradeStatus(url, headers) {
   })
 }
 
+/**
+ * The close code a socket gets straight after its upgrade, read from the raw exchange: the first
+ * frame the server sends, a close frame (opcode 8) whose first two bytes are the code (RFC 6455
+ * §5.5.1). `null` when the server did not upgrade, or sent anything else first.
+ */
+function closeCodeAfterUpgrade(url, headers) {
+  const target = new URL(url)
+  const client = target.protocol === 'https:' ? https : http
+  return new Promise((resolve, reject) => {
+    const request = client.request(target, {
+      method: 'GET',
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': Buffer.from(randomUUID().slice(0, 16)).toString('base64'),
+        ...headers,
+      },
+      timeout: 10_000,
+    })
+    request.on('upgrade', (_response, socket, head) => {
+      let bytes = head
+      const read = () => {
+        if (bytes.length < 2) return false
+        const opcode = bytes[0] & 0x0f
+        socket.destroy()
+        resolve(opcode === 8 && bytes.length >= 4 ? bytes.readUInt16BE(2) : null)
+        return true
+      }
+      if (read()) return
+      socket.on('data', (chunk) => {
+        bytes = Buffer.concat([bytes, chunk])
+        read()
+      })
+      socket.setTimeout(10_000, () => {
+        socket.destroy()
+        resolve(null)
+      })
+    })
+    request.on('response', (response) => {
+      response.resume()
+      resolve(null)
+    })
+    request.on('timeout', () => request.destroy(new Error('timed out waiting for an answer')))
+    request.on('error', reject)
+    request.end()
+  })
+}
+
 async function main() {
   // 0. The server answers at all.
   const health = await fetch(`${baseUrl}/health`)
@@ -119,6 +170,9 @@ async function main() {
   check('a socket to a project is refused without a sign-in (401)', projectSocket === 401, `status ${projectSocket}`)
   const unlistedSocket = await upgradeStatus(`${baseUrl}/api/projects/${randomUUID()}/live`, { Origin: UNLISTED_ORIGIN })
   check('a socket to a project is refused to a site not on the list (403)', unlistedSocket === 403, `status ${unlistedSocket}`)
+  // G-1: a studio older than the server serves is let in only to hear why, as a close code.
+  const tooOld = await closeCodeAfterUpgrade(`${baseUrl}/api/projects/${randomUUID()}/live?protocol=0`, { Origin: origin })
+  check('a socket from a studio too old for the server closes at once with 4426', tooOld === 4426, `close code ${tooOld}`)
   const oldRelay = await upgradeStatus(`${baseUrl}/live/${'A'.repeat(22)}`, { Origin: origin })
   check("the co-writing relay's old address answers as any unknown address (404)", oldRelay === 404, `status ${oldRelay}`)
 

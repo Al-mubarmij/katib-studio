@@ -33,6 +33,11 @@ describe('scripts/smoke.mjs', () => {
     expect(script).toContain('projectSocket === 401')
   })
 
+  it('checks that a studio too old for the server gets a socket closed with 4426 (G-1)', () => {
+    expect(script).toContain('/live?protocol=0')
+    expect(script).toContain('tooOld === 4426')
+  })
+
   it("checks that the reader's link's routes still answer", () => {
     expect(script).toContain('`${baseUrl}/api/pages`')
     expect(script).toContain('preflight.status === 204')

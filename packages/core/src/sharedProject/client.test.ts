@@ -8,11 +8,11 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import type { Node as PMNode } from 'prosemirror-model'
+import { Schema, type Node as PMNode, type NodeSpec } from 'prosemirror-model'
 import { Transform } from 'prosemirror-transform'
-import { canvasSchema } from '../canvasSchema'
-import { SharedProjectClient, newClientId, snapshotHasUnsent, type SharedProjectEvent } from './client'
-import { decodeClientFrame, encodeFrame, type ClientFrame, type ServerFrame } from './frames'
+import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '../canvasSchema'
+import { SharedProjectClient, newClientId, snapshotHasUnsent, type ClientSnapshot, type SharedProjectEvent } from './client'
+import { decodeClientFrame, encodeFrame, type AddDocumentFrame, type ClientFrame, type ServerFrame } from './frames'
 
 const s = canvasSchema
 
@@ -309,5 +309,98 @@ describe("SharedProjectClient — the device's copy (S-12)", () => {
   it('restores only into a fresh client', () => {
     const { client } = setup()
     expect(() => client.restore(client.snapshot()!)).toThrow(/fresh/)
+  })
+})
+
+describe("SharedProjectClient — the device's copy carries its schema version (G-1)", () => {
+  /** The canvas schema with an `align` on each paragraph, and version 2's upgrade that sets it:
+   *  what a schema change and its upgrade would be, for a copy written at version 1. */
+  function versionTwo() {
+    const paragraph = s.spec.nodes.get('paragraph') as NodeSpec
+    const schema = new Schema({
+      nodes: s.spec.nodes.update('paragraph', { ...paragraph, attrs: { ...paragraph.attrs, align: { default: 'start' } } }),
+      marks: s.spec.marks,
+    })
+    const upgrades: Record<number, CanvasUpgrade> = {
+      2: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), align: 'end' } } : json) },
+    }
+    const froms: number[] = []
+    const versioning = {
+      version: 2,
+      upgrade: (json: unknown, from: number) => {
+        froms.push(from)
+        return upgradeCanvasJSONThrough(json, from, 2, upgrades)
+      },
+    }
+    return { schema, versioning, froms }
+  }
+
+  /** Typing and a new document made with the connection down, the copy as a device keeps it. */
+  function offlineCopy(): ClientSnapshot {
+    const { client } = setup()
+    client.disconnect()
+    const state = client.documentState('d1')!
+    // A new paragraph: a step whose slice carries paragraph nodes.
+    client.dispatch('d1', state.tr.split(endOfParagraph(state.doc, 's1')))
+    client.addDocument('d2', makeDoc([{ id: 't1', text: 'New' }]))
+    return JSON.parse(JSON.stringify(client.snapshot())) as ClientSnapshot
+  }
+
+  it('writes the schema version it holds its documents in', () => {
+    expect(offlineCopy().schemaVersion).toBe(CANVAS_SCHEMA_VERSION)
+  })
+
+  it('reads a copy written before the version was kept as version 1', () => {
+    const { schemaVersion: _written, ...older } = offlineCopy()
+    const { schema, versioning, froms } = versionTwo()
+    const again = new SharedProjectClient({ clientId: older.clientId, schema, versioning })
+    again.restore(older)
+    expect(froms.length).toBeGreaterThan(0)
+    expect(froms.every((from) => from === 1)).toBe(true)
+    // With the schema's own version, a copy with no version reads as it was written.
+    const plain = new SharedProjectClient({ clientId: older.clientId })
+    plain.restore(older)
+    expect(plain.unconfirmedSteps('d1')).toBe(1)
+  })
+
+  it('upgrades each document, each step not yet confirmed and each new document still to send', () => {
+    const copy = offlineCopy()
+    const { schema, versioning } = versionTwo()
+    const again = new SharedProjectClient({ clientId: copy.clientId, schema, versioning })
+    again.restore(copy)
+    const section = again.documentState('d1')!.doc.child(1)
+    // The confirmed paragraph and the one the offline step made, both upgraded.
+    expect(section.childCount).toBe(3)
+    expect([section.child(1).attrs.align, section.child(2).attrs.align]).toEqual(['end', 'end'])
+    expect(again.unconfirmedSteps('d1')).toBe(1)
+    const sent: ClientFrame[] = []
+    again.connect((text) => sent.push(decodeClientFrame(text)!))
+    again.receive(encodeFrame({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
+    const add = sent.find((frame): frame is AddDocumentFrame => frame.t === 'add-document')!
+    expect(schema.nodeFromJSON(add.doc).child(1).child(1).attrs.align).toBe('end')
+    // What it writes now is at the version it reads.
+    expect(again.snapshot()!.schemaVersion).toBe(2)
+  })
+
+  it('takes nothing from a copy a newer studio wrote, so the project comes whole from the server', () => {
+    const copy = { ...offlineCopy(), schemaVersion: CANVAS_SCHEMA_VERSION + 1 }
+    const again = new SharedProjectClient({ clientId: copy.clientId })
+    expect(() => again.restore(copy)).toThrow(/newer/)
+    expect(again.documentIds()).toEqual([])
+    expect(again.unconfirmed()).toBe(0)
+    expect(again.role()).toBeNull()
+  })
+
+  it('keeps a document whose steps no longer apply, with the steps that did, counting the rest', () => {
+    const copy = offlineCopy()
+    const broken: ClientSnapshot = {
+      ...copy,
+      documents: copy.documents.map((entry) => ({ ...entry, steps: [...entry.steps, { stepType: 'replace', from: 9_999, to: 9_999 }] })),
+    }
+    const again = new SharedProjectClient({ clientId: copy.clientId })
+    again.restore(broken)
+    expect(again.documentState('d1')!.doc.child(1).childCount).toBe(3)
+    expect(again.unconfirmedSteps('d1')).toBe(1)
+    expect(again.droppedSteps('d1')).toBe(1)
   })
 })

@@ -89,6 +89,10 @@ async function build() {
     rooms,
     newProjectId: () => `shared-${(ids += 1)}`,
     nowMs: () => AT,
+    // G-1: no test here says a protocol the server cannot serve (`projectRoutes.test.ts` does).
+    closedSocket: () => {
+      throw new Error('no socket is closed at once in these tests')
+    },
     sharing: {
       allowedOrigins: [STUDIO],
       sessions,

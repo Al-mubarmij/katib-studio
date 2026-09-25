@@ -49,6 +49,11 @@
  * `ProjectRoom` and both buckets (`healthRoutes.ts`) for the monitor (`apps/monitor`); a bare
  * `/health` checks nothing, as before. A failure the server swallows is one line in Workers
  * Logs (`failureLog.ts`).
+ *
+ * A version on the wire (G-1, ADR 0240 §1): a studio says its protocol in its address; one too
+ * old or too new for this server gets a socket closed at once with 4426 or 4503
+ * (`closedSocket` below, `projectRoutes.ts`). The project's object keeps the schema version its
+ * documents are stored in, and upgrades them as it reads them (`projectRoom.ts`).
  */
 
 import { PagesCore } from './pagesCore'
@@ -224,6 +229,7 @@ export default {
         rooms: env.PROJECT,
         newProjectId: () => crypto.randomUUID(),
         nowMs: () => Date.now(),
+        closedSocket,
         sharing: {
           allowedOrigins: allowedOrigins(env),
           sessions: auth ? sessionReader(auth) : null,
@@ -267,6 +273,21 @@ export default {
     ])
     for (const part of parts) if (part.status === 'rejected') console.error('[scheduled purge]', part.reason)
   },
+}
+
+/**
+ * A socket opened and closed at once with `code` (G-1; ADR 0240 §1): how the Worker tells a
+ * studio it cannot serve why, in a close code the studio reads (4426, 4503), where a refused
+ * handshake would reach the page only as 1006. Cloudflare's Workers WebSockets API: accept the
+ * server end, close it, and answer 101 with the client end.
+ */
+function closedSocket(code: number, reason: string): Response {
+  const pair = new WebSocketPair()
+  const client = pair[0]
+  const server = pair[1]
+  server.accept()
+  server.close(code, reason)
+  return new Response(null, { status: 101, webSocket: client })
 }
 
 // ---------------------------------------------------------------------------

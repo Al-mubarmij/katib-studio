@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { registerPreloadErrorRecovery, registerStudioSw } from './registerStudioSw'
+import { checkForAppUpdate, registerPreloadErrorRecovery, registerStudioSw } from './registerStudioSw'
 
 // `virtual:pwa-register` is a Vite virtual module — it does not exist as a real
 // file, so it is mocked by its specifier rather than a file path. Every other test
@@ -13,6 +13,7 @@ vi.mock('virtual:pwa-register', () => ({
 
 interface CapturedOptions {
   onNeedRefresh: () => void
+  onRegisteredSW: (swUrl: string, registration: ServiceWorkerRegistration | undefined) => void
   onRegisterError: (error: unknown) => void
 }
 
@@ -54,6 +55,40 @@ describe('registerStudioSw — the one bridge to virtual:pwa-register (ADR 0113)
     const error = new Error('registration failed')
     expect(() => options.onRegisterError(error)).not.toThrow()
     expect(onRegisterError).toHaveBeenCalledWith(error)
+  })
+})
+
+describe('checkForAppUpdate — the studio asks for the new app at once (G-1, ADR 0240)', () => {
+  /** Registers, and has the plugin hand back `registration` as it does once registered. */
+  function registered(registration: ServiceWorkerRegistration | undefined): void {
+    registerSWMock.mockReturnValue(vi.fn())
+    registerStudioSw({ onNeedRefresh: vi.fn(), onRegisterError: vi.fn() })
+    const options = registerSWMock.mock.calls.at(-1)![0] as CapturedOptions
+    options.onRegisteredSW('/sw.js', registration)
+  }
+
+  it('asks the kept registration to look for a new service worker, each time it is called', () => {
+    const update = vi.fn(() => Promise.resolve({} as ServiceWorkerRegistration))
+    registered({ update } as unknown as ServiceWorkerRegistration)
+    checkForAppUpdate()
+    checkForAppUpdate()
+    expect(update).toHaveBeenCalledTimes(2)
+  })
+
+  it('does nothing with no registration: no service worker, or none yet', () => {
+    const before = vi.fn(() => Promise.resolve({} as ServiceWorkerRegistration))
+    registered({ update: before } as unknown as ServiceWorkerRegistration)
+    registered(undefined)
+    expect(() => checkForAppUpdate()).not.toThrow()
+    expect(before).not.toHaveBeenCalled()
+  })
+
+  it('lets a check that fails go, with nothing thrown and no rejection left unhandled', async () => {
+    const update = vi.fn(() => Promise.reject(new Error('offline')))
+    registered({ update } as unknown as ServiceWorkerRegistration)
+    expect(() => checkForAppUpdate()).not.toThrow()
+    await Promise.resolve()
+    expect(update).toHaveBeenCalledTimes(1)
   })
 })
 

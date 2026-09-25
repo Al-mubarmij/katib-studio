@@ -53,7 +53,7 @@ import { type Node as PMNode, type Schema } from 'prosemirror-model'
 import { EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { collab, getVersion, receiveTransaction, sendableSteps } from 'prosemirror-collab'
 import { Step, Transform } from 'prosemirror-transform'
-import { canvasSchema } from '../canvasSchema'
+import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '../canvasSchema'
 import {
   decodeServerFrame,
   SHARED_PROJECT_LIMITS,
@@ -122,6 +122,9 @@ export interface SharedProjectClientOptions {
   readonly plugins?: (documentId: string) => readonly Plugin[]
   /** The manuscript schema; the canvas's by default. */
   readonly schema?: Schema
+  /** The schema's version and the upgrade to it (G-1), for the device's copy; the canvas's by
+   *  default, a test schema's own in a test. */
+  readonly versioning?: CanvasVersioning
   /** One message's ceiling; the shared project limit by default. */
   readonly maxWireFrameBytes?: number
 }
@@ -146,6 +149,12 @@ export interface SnapshotDocument {
 
 /** Everything a client holds, as a device keeps it (see the file head). */
 export interface ClientSnapshot {
+  /**
+   * The canvas schema its documents, steps and new documents were written in (G-1; ADR 0240
+   * §1), `CANVAS_SCHEMA_VERSION` when it was written. A copy written before G-1 has none, and is
+   * version 1. `restore` upgrades what it holds from it.
+   */
+  readonly schemaVersion?: number
   readonly clientId: string
   readonly lastRef: number
   readonly lastSeq: number
@@ -185,6 +194,7 @@ interface PresencePlace {
 export class SharedProjectClient {
   readonly clientId: string
   private readonly schema: Schema
+  private readonly versioning: CanvasVersioning
   private readonly extraPlugins: (documentId: string) => readonly Plugin[]
   private readonly maxWireFrameBytes: number
   private readonly records: ClientRecords
@@ -213,6 +223,7 @@ export class SharedProjectClient {
   constructor(options: SharedProjectClientOptions) {
     this.clientId = options.clientId
     this.schema = options.schema ?? canvasSchema
+    this.versioning = options.versioning ?? CANVAS_VERSIONING
     this.extraPlugins = options.plugins ?? (() => [])
     this.maxWireFrameBytes = options.maxWireFrameBytes ?? SHARED_PROJECT_LIMITS.maxWireFrameBytes
     this.records = new ClientRecords(options.clientId)
@@ -398,6 +409,7 @@ export class SharedProjectClient {
       })
     }
     return {
+      schemaVersion: this.versioning.version,
       clientId: this.clientId,
       lastRef: this.lastRef,
       lastSeq: this.lastSeq,
@@ -413,9 +425,17 @@ export class SharedProjectClient {
    * Under this client's own id the changes not yet confirmed come back too, and go out on the
    * next `connect`; under another id only the content does. A document whose text this schema
    * cannot read is left out, and the server sends it whole when this client joins.
+   *
+   * Each document, each step not yet confirmed and each new document still to be sent is
+   * upgraded from the copy's `schemaVersion` (1 when it has none) before it is read (G-1). A
+   * copy written by a newer studio than this one throws before anything is taken, so the
+   * project comes whole from the server and the copy is left as it was.
    */
   restore(snapshot: ClientSnapshot): void {
     if (this.states.size > 0 || this.outbox.length > 0) throw new Error('restore needs a fresh client')
+    const from = snapshot.schemaVersion ?? 1
+    if (from > this.versioning.version) throw new Error(`This copy was written at canvas schema ${from}, newer than this studio's`)
+    const upgrade = (json: unknown): unknown => this.versioning.upgrade(json, from)
     const own = snapshot.clientId === this.clientId
     this.currentRole = snapshot.role
     this.lastSeq = snapshot.lastSeq
@@ -426,22 +446,36 @@ export class SharedProjectClient {
         if (frame.t === 'records') for (const op of frame.ops) this.records.applyLocal(op, frame.ref)
         else if (frame.t === 'move') this.moves.set(frame.ref, { ref: frame.ref, documentId: frame.documentId, sectionId: frame.sectionId, before: frame.before })
         else this.adds.set(frame.documentId, frame.ref)
-        this.outbox.push(frame)
+        this.outbox.push(frame.t === 'add-document' ? { ...frame, doc: upgrade(frame.doc) } : frame)
       }
     }
     for (const entry of snapshot.documents) {
       let state: EditorState
       try {
-        const doc = this.schema.nodeFromJSON(entry.doc)
+        const doc = this.schema.nodeFromJSON(upgrade(entry.doc))
         doc.check()
         state = this.buildState(entry.documentId, doc, entry.version)
-        if (own && entry.steps.length > 0) {
-          const tr = state.tr
-          for (const json of entry.steps) tr.step(Step.fromJSON(this.schema, json))
-          state = state.apply(tr)
-        }
       } catch {
         continue
+      }
+      if (own && entry.steps.length > 0) {
+        // The steps as far as they apply: a copy whose steps no longer apply keeps its content,
+        // and those that did not are counted as dropped, never the document with them.
+        const tr = state.tr
+        let applied = 0
+        for (const json of entry.steps) {
+          let failed: string | null
+          try {
+            // A step whose positions are outside the document throws rather than fails.
+            failed = tr.maybeStep(Step.fromJSON(this.schema, upgrade(json))).failed
+          } catch {
+            failed = 'unreadable'
+          }
+          if (failed !== null) break
+          applied += 1
+        }
+        state = state.apply(tr)
+        this.addDropped(entry.documentId, entry.steps.length - applied)
       }
       this.states.set(entry.documentId, state)
     }

@@ -21,6 +21,10 @@
  * adds each person's name from the database. The same CORS and session handling as every
  * other `/api/projects` route (`sharingRoutes.ts`). Plain fetch-API types only, so it runs
  * under plain Node `vitest`. `null`: not one of these routes.
+ *
+ * G-1 (ADR 0240 §1, D-1): one version whole carries a document, in the server's schema, so a
+ * studio that says a protocol this server cannot serve is answered 426 or 503 there
+ * (`protocolRefusal.ts`). The other three carry none.
  */
 
 import { isId, isProjectRole, may, MAX_VERSION_NAME_LENGTH, type HistoryPerson, type ProjectRole } from '@katib/core/sharedProject'
@@ -29,6 +33,7 @@ import type { SessionReader } from './auth'
 import { roleOn } from './projectRoles'
 import type { ProjectRoomCore } from './projectRoom'
 import { shownName, type SharingStore } from './projectsStore'
+import { protocolRefusal } from './protocolRefusal'
 import type { SharingRooms } from './sharingRoutes'
 
 /** Where the Worker asks a project's object about its history (only the binding reaches it). */
@@ -97,6 +102,8 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
     return cors ? preflightResponse(cors) : new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
   }
   if (request.method !== route.method) return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+  const refused = route.kind === 'version' ? protocolRefusal(url, corsHeaders) : null
+  if (refused) return refused
   if (!deps.sessions) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
   const person = await deps.sessions.personFor(request)
   if (!person) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)

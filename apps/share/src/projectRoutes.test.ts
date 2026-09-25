@@ -4,14 +4,17 @@
  * Real Better Auth over a D1-shaped SQLite database with every migration applied, as
  * `accounts.test.ts` runs it, so the session a route reads is a real one from a real sign-in;
  * the project's Durable Object is a fake that records what it is handed (a Worker cannot build
- * a 101 response outside the Workers runtime, as `index.test.ts` notes). Skips itself where
- * `node:sqlite` is missing.
+ * a 101 response outside the Workers runtime, as `index.test.ts` notes), and so is the socket
+ * closed at once for a studio the server cannot serve (G-1): it records its close code, and the
+ * live smoke run (`scripts/smoke.mjs`) checks the real one. Skips itself where `node:sqlite` is
+ * missing.
  */
 
 import { describe, expect, it } from 'vitest'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
+import { SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
 import { handleProjectRequest, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
 import { D1ProjectStore } from './projectsStore'
 import { readSignInSwitch } from './signInSwitch'
@@ -70,6 +73,8 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     })
   const rooms = fakeRooms(options.roomAnswer ?? ((call) => new Response(call.url === PROJECT_CREATE_URL ? 'created' : 'upgraded', { status: call.url === PROJECT_CREATE_URL ? 201 : 200 })))
   let ids = 0
+  /** Each socket opened and closed at once (G-1), by its close code and reason. */
+  const closed: { code: number; reason: string }[] = []
   const deps: ProjectRouteDeps = {
     allowedOrigins: [STUDIO],
     sessions: options.signInConfigured === false ? null : sessionReader(makeAuth()),
@@ -77,6 +82,10 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     rooms,
     newProjectId: () => `shared-${(ids += 1)}`,
     nowMs: () => 1_790_000_000_000,
+    closedSocket: (code, reason) => {
+      closed.push({ code, reason })
+      return new Response(`closed ${code}`, { status: 200 })
+    },
   }
 
   async function signIn(email: string): Promise<{ cookie: string; userId: string; name: string }> {
@@ -106,26 +115,29 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     return { cookie: setCookie.split(';')[0]!, userId: json.user.id, name: json.user.name }
   }
 
-  function live(projectId: string, options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string> } = {}) {
+  function live(
+    projectId: string,
+    options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string>; protocol?: string } = {},
+  ) {
     const headers = new Headers(options.extraHeaders)
     if (options.upgrade !== false) headers.set('Upgrade', 'websocket')
     const origin = options.origin === undefined ? STUDIO : options.origin
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
-    const url = new URL(`${SERVER}/api/projects/${projectId}/live`)
+    const url = new URL(`${SERVER}/api/projects/${projectId}/live${options.protocol === undefined ? '' : `?protocol=${options.protocol}`}`)
     return handleProjectRequest(new Request(url, { headers }), url, deps)
   }
 
-  function create(body: unknown, options: { cookie?: string; origin?: string | null } = {}) {
+  function create(body: unknown, options: { cookie?: string; origin?: string | null; protocol?: string } = {}) {
     const headers = new Headers({ 'Content-Type': 'application/json' })
     const origin = options.origin === undefined ? STUDIO : options.origin
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
-    const url = new URL(`${SERVER}/api/projects`)
+    const url = new URL(`${SERVER}/api/projects${options.protocol === undefined ? '' : `?protocol=${options.protocol}`}`)
     return handleProjectRequest(new Request(url, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }), url, deps)
   }
 
-  return { sqlite, rooms, deps, signIn, live, create }
+  return { sqlite, rooms, deps, closed, signIn, live, create }
 }
 
 const PROJECT_BODY = {
@@ -257,5 +269,53 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
     expect((await handleProjectRequest(new Request(other), other, deps))!.status).toBe(404)
     const elsewhere = new URL(`${SERVER}/api/projectsx`)
     expect(await handleProjectRequest(new Request(elsewhere), elsewhere, deps)).toBeNull()
+  })
+})
+
+/**
+ * A version on the wire (G-1; ADR 0240 §1, D-1): a studio says its protocol in the address; one
+ * that says none speaks 1, as every studio before G-1 does.
+ */
+describe.skipIf(!DatabaseSync)('the protocol a studio says (G-1)', () => {
+  it('lets in a studio that says no protocol, or the current one', async () => {
+    const { sqlite, rooms, closed, signIn, live } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId)
+    expect((await live('p1', { cookie: owner.cookie }))!.status).toBe(200)
+    expect((await live('p1', { cookie: owner.cookie, protocol: String(SHARED_PROJECT_PROTOCOL) }))!.status).toBe(200)
+    expect(rooms.calls).toHaveLength(2)
+    expect(closed).toEqual([])
+  })
+
+  it('closes a socket at once for a studio too old (4426) or too new (4503), before anyone is signed in, and never reaches the object', async () => {
+    const { rooms, closed, live } = await build()
+    expect((await live('p1', { protocol: '0' }))!.status).toBe(200)
+    expect((await live('p1', { protocol: String(SHARED_PROJECT_PROTOCOL + 1) }))!.status).toBe(200)
+    expect(closed).toEqual([
+      { code: UPDATE_REQUIRED_CLOSE_CODE, reason: 'Update required' },
+      { code: SERVER_BEHIND_CLOSE_CODE, reason: 'Server not updated yet' },
+    ])
+    expect([UPDATE_REQUIRED_CLOSE_CODE, SERVER_BEHIND_CLOSE_CODE]).toEqual([4426, 4503])
+    expect(rooms.calls).toHaveLength(0)
+    // The origin is checked first, as for every socket; a value no studio sends is refused.
+    expect((await live('p1', { protocol: '0', origin: 'https://evil.example' }))!.status).toBe(403)
+    expect((await live('p1', { protocol: 'one' }))!.status).toBe(400)
+    expect(closed).toHaveLength(2)
+  })
+
+  it('refuses to create a project for a studio too old (426) or too new (503), and stores nothing', async () => {
+    const { sqlite, rooms, signIn, create } = await build()
+    const owner = await signIn('owner@example.com')
+    const old = (await create(PROJECT_BODY, { cookie: owner.cookie, protocol: '0' }))!
+    expect(old.status).toBe(426)
+    expect(await old.json()).toEqual({ error: 'update-required' })
+    expect(old.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+    const ahead = (await create(PROJECT_BODY, { cookie: owner.cookie, protocol: String(SHARED_PROJECT_PROTOCOL + 1) }))!
+    expect(ahead.status).toBe(503)
+    expect(await ahead.json()).toEqual({ error: 'server-behind' })
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie, protocol: 'x' }))!.status).toBe(400)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(0)
+    expect(rooms.calls).toHaveLength(0)
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie, protocol: String(SHARED_PROJECT_PROTOCOL) }))!.status).toBe(201)
   })
 })

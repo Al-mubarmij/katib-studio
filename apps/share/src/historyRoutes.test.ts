@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
@@ -99,6 +100,10 @@ async function build() {
     rooms,
     newProjectId: () => `shared-${(ids += 1)}`,
     nowMs: () => AT,
+    // G-1: no test here says a protocol the server cannot serve (`projectRoutes.test.ts` does).
+    closedSocket: () => {
+      throw new Error('no socket is closed at once in these tests')
+    },
     sharing: {
       allowedOrigins: [STUDIO],
       sessions,
@@ -210,6 +215,18 @@ describe.skipIf(!DatabaseSync)('version history, over the routes', () => {
     const second = await call('GET', `${versions}?before=${page.versions[0]!.id}&limit=1`, { as: view })
     expect((second.json as { versions: { id: number }[]; named: unknown }).versions.map((version) => version.id)).toEqual([page.versions[1]!.id])
     expect((second.json as { named: unknown }).named).toBeNull()
+  })
+
+  it('answers one version, which carries a document, only to a studio that speaks this protocol (G-1)', async () => {
+    const { call, shared } = await build()
+    const { view, versions } = await shared()
+    const page = (await call('GET', versions, { as: view })).json as { versions: { id: number }[] }
+    const one = `${versions}/${page.versions[0]!.id}`
+    expect(await call('GET', `${one}?protocol=${SHARED_PROJECT_PROTOCOL}`, { as: view })).toMatchObject({ status: 200 })
+    expect(await call('GET', `${one}?protocol=0`, { as: view })).toMatchObject({ status: 426, json: { error: 'update-required' } })
+    expect(await call('GET', `${one}?protocol=${SHARED_PROJECT_PROTOCOL + 1}`, { as: view })).toMatchObject({ status: 503, json: { error: 'server-behind' } })
+    // The list carries no document: it answers whatever the studio says.
+    expect(await call('GET', `${versions}?protocol=0`, { as: view })).toMatchObject({ status: 200 })
   })
 
   it('keeps the history from someone with no role, and from someone signed out', async () => {

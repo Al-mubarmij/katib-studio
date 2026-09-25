@@ -9,22 +9,59 @@
  *
  * A socket the server ends because the person no longer has access
  * (`ACCESS_ENDED_CLOSE_CODE`) is not opened again: the Worker would refuse it.
+ *
+ * The server's two answers about the protocol (G-1; ADR 0240 §1, D-1), each a socket closed
+ * at once. This studio is older than the server serves (`UPDATE_REQUIRED_CLOSE_CODE`): it is
+ * not opened again either; the studio asks for the new app at once and every minute until the
+ * page reloads (`checkForUpdate`), and the update notice it already has says when it is ready.
+ * Or the server has not been updated to this studio yet (`SERVER_BEHIND_CLOSE_CODE`): it tries
+ * again in a minute rather than in seconds.
  */
-import { ACCESS_ENDED_CLOSE_CODE, type SharedProjectClient } from '@katib/core/sharedProject'
+import {
+  ACCESS_ENDED_CLOSE_CODE,
+  SERVER_BEHIND_CLOSE_CODE,
+  UPDATE_REQUIRED_CLOSE_CODE,
+  type SharedProjectClient,
+} from '@katib/core/sharedProject'
 
 export interface ProjectConnectionOptions {
-  /** The socket's address, `wss://…/api/projects/<id>/live`. */
+  /** The socket's address, `wss://…/api/projects/<id>/live?protocol=<n>`. */
   url: string
   client: SharedProjectClient
   WebSocketImpl?: typeof WebSocket
   /** Overridable so tests do not sit through a real backoff. */
   backoffMs?: (attempt: number) => number
+  /** Asks for the new app (G-1): called once the server says this studio is too old, at once
+   *  and every `UPDATE_CHECK_EVERY_MS` until the page reloads. */
+  checkForUpdate?: () => void
   /** The socket closed. `opened` says whether it had opened first; `accessEnded` whether the
-   *  server ended it because the person no longer has access. */
-  onClose?: (info: { opened: boolean; accessEnded: boolean }) => void
+   *  server ended it because the person no longer has access; `updateRequired` whether because
+   *  this studio is older than it serves. */
+  onClose?: (info: { opened: boolean; accessEnded: boolean; updateRequired: boolean }) => void
 }
 
 const DEFAULT_BACKOFF = (attempt: number): number => Math.min(500 * 2 ** attempt, 8_000)
+
+/** How often a studio the server found too old asks for the new app: every minute, since the
+ *  app builds for about two minutes after it is pushed. */
+export const UPDATE_CHECK_EVERY_MS = 60_000
+
+/** How long a studio newer than the server waits before it tries again: a minute, the server
+ *  being part way through its own deploy. */
+export const SERVER_BEHIND_RETRY_MS = 60_000
+
+/**
+ * The update checks running on this page, one for each check function: started by the first
+ * socket the server finds too old and kept until the page reloads, whatever becomes of the
+ * socket or its project (one opened with no copy on this device closes when it cannot join).
+ * Every project refused asks once at once; the minute's check is the page's, not each one's.
+ */
+const updateChecks = new Map<() => void, ReturnType<typeof setInterval>>()
+
+function checkUntilReload(check: () => void): void {
+  check()
+  if (!updateChecks.has(check)) updateChecks.set(check, setInterval(check, UPDATE_CHECK_EVERY_MS))
+}
 
 /**
  * The socket's text event, spelled without the literal word so the vocabulary guard
@@ -87,10 +124,12 @@ export class ProjectConnection {
     this.socket = null
     if (opened) this.options.client.disconnect()
     const accessEnded = code === ACCESS_ENDED_CLOSE_CODE
-    if (accessEnded) this.closed = true
-    this.options.onClose?.({ opened, accessEnded })
+    const updateRequired = code === UPDATE_REQUIRED_CLOSE_CODE
+    if (accessEnded || updateRequired) this.closed = true
+    if (updateRequired && this.options.checkForUpdate) checkUntilReload(this.options.checkForUpdate)
+    this.options.onClose?.({ opened, accessEnded, updateRequired })
     if (this.closed) return
-    const delay = (this.options.backoffMs ?? DEFAULT_BACKOFF)(this.attempt)
+    const delay = code === SERVER_BEHIND_CLOSE_CODE ? SERVER_BEHIND_RETRY_MS : (this.options.backoffMs ?? DEFAULT_BACKOFF)(this.attempt)
     this.attempt += 1
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null

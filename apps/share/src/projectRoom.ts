@@ -48,11 +48,18 @@
  * has one alarm, so it is set for whichever is due first, the notices or the history
  * (`history_due` in `meta`); an alarm with no notice due is the history's, as every alarm was
  * before S-9.
+ *
+ * A version on what is stored (G-1; ADR 0240 §1, D-1): the object keeps the canvas schema its
+ * checkpoints and steps are in (`schema_version` in `meta`, written by `create`; 1 when there is
+ * none), and each history snapshot carries its own (`schemaVersion`, 1 when there is none).
+ * Everything is upgraded as it is read (`upgradeCanvasJSON`), and the first read after a schema
+ * change writes every document again at the new version (`upgradeStored`). Nothing in R2 is
+ * rewritten.
  */
 
 import type { Node as PMNode } from 'prosemirror-model'
 import { Step, Transform } from 'prosemirror-transform'
-import { canvasSchema } from '@katib/core/canvasSchema'
+import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
 import {
   ACCESS_ENDED_CLOSE_CODE,
   decodeClientFrame,
@@ -116,6 +123,9 @@ export const CLIENT_STALE_MS = 30 * 24 * 60 * 60 * 1000
 /** When the history is next to be written (`meta`), so an alarm set for comment emails leaves it be. */
 const HISTORY_DUE = 'history_due'
 
+/** The canvas schema the stored checkpoints and steps are in (`meta`, G-1); none is 1. */
+const SCHEMA_VERSION = 'schema_version'
+
 // ---------------------------------------------------------------------------
 // The seams
 // ---------------------------------------------------------------------------
@@ -168,6 +178,8 @@ export interface ProjectRoomDeps {
   rename?: (projectId: string, name: string) => Promise<void>
   /** Sends the emails of comments and replies (S-9). Absent, none is kept or sent. */
   notices?: CommentNoticeSender
+  /** The canvas schema's version and its upgrade (G-1): the schema's own unless a test raises it. */
+  canvas?: CanvasVersioning
 }
 
 /** Who may be in the project now: every member's role, and what the link gives (S-5). */
@@ -312,11 +324,17 @@ export class ProjectRoomCore {
   /** Each open document, rebuilt from storage whenever it is missing (see the header). */
   private readonly documents = new Map<string, LoadedDocument>()
   private readonly joiners = new Map<string, PieceJoiner>()
+  /** Whether what is stored has been brought up to this code's schema since the object woke. */
+  private schemaChecked = false
 
   constructor(private readonly deps: ProjectRoomDeps) {}
 
   private get store(): ProjectRoomStore {
     return this.deps.store
+  }
+
+  private get canvas(): CanvasVersioning {
+    return this.deps.canvas ?? CANVAS_VERSIONING
   }
 
   // ---- creating the project ------------------------------------------------------------
@@ -328,6 +346,7 @@ export class ProjectRoomCore {
     this.store.transaction(() => {
       this.store.setMeta('project_id', projectId)
       this.store.setMeta('created_at', String(at))
+      this.store.setMeta(SCHEMA_VERSION, String(this.canvas.version))
       for (const { documentId, doc } of seed.documents) this.store.insertDocument(documentId, 0, JSON.stringify(doc.toJSON()))
       for (const [collection, records] of Object.entries(seed.collections)) {
         for (const [id, properties] of Object.entries(records)) this.store.putRecord(collection, id, JSON.stringify(properties))
@@ -418,6 +437,9 @@ export class ProjectRoomCore {
       this.refuse(socket, 'bad-frame')
       return
     }
+    // What is stored is brought up to this code's schema before any frame reads or adds to it:
+    // steps go out from the log as they are stored, and a new document is written in this schema.
+    this.upgradeStored()
     let joiner = this.joiners.get(connection.socketId)
     if (!joiner) {
       joiner = new PieceJoiner()
@@ -485,7 +507,6 @@ export class ProjectRoomCore {
       this.shut(socket, 1000, 'No project here')
       return
     }
-
     const held = new Map(frame.documents.map(({ documentId, version }) => [documentId, version]))
     const documents: ProjectDocument[] = []
     const catchUp: { documentId: string; from: number }[] = []
@@ -545,22 +566,75 @@ export class ProjectRoomCore {
 
   /** A document from the cache, or rebuilt from its checkpoint and the steps since. */
   private load(documentId: string): LoadedDocument | null {
+    this.upgradeStored()
     const cached = this.documents.get(documentId)
     if (cached) return cached
+    const loaded = this.readStored(documentId, this.storedSchemaVersion())
+    if (loaded) this.documents.set(documentId, loaded)
+    return loaded
+  }
+
+  /** A document rebuilt from its stored checkpoint and the steps since, each upgraded from
+   *  schema version `from` as it is read (G-1). */
+  private readStored(documentId: string, from: number): LoadedDocument | null {
     const row = this.store.document(documentId)
     if (!row) return null
-    let doc = canvasSchema.nodeFromJSON(JSON.parse(row.checkpoint))
+    const read = (text: string): unknown => this.canvas.upgrade(JSON.parse(text), from)
+    let doc = canvasSchema.nodeFromJSON(read(row.checkpoint))
     if (row.version > row.checkpoint_version) {
       for (const stepRow of this.store.stepsFrom(documentId, row.checkpoint_version)) {
         if (stepRow.version >= row.version) break
-        const result = Step.fromJSON(canvasSchema, JSON.parse(stepRow.step)).apply(doc)
+        const result = Step.fromJSON(canvasSchema, read(stepRow.step)).apply(doc)
         if (!result.doc) throw new Error(`Stored step ${stepRow.version} of ${documentId} does not apply: ${result.failed}`)
         doc = result.doc
       }
     }
-    const loaded = { version: row.version, doc, checkpointVersion: row.checkpoint_version }
-    this.documents.set(documentId, loaded)
-    return loaded
+    return { version: row.version, doc, checkpointVersion: row.checkpoint_version }
+  }
+
+  /** The canvas schema the stored checkpoints and steps are in; 1 for a project stored before G-1. */
+  private storedSchemaVersion(): number {
+    const text = this.store.meta(SCHEMA_VERSION)
+    return text === null ? 1 : Number(text)
+  }
+
+  /**
+   * Brings what is stored up to this code's schema, once each time the object wakes (G-1; ADR
+   * 0240 §1, D-1). Stored at an older version, every document is read, upgraded as it is
+   * (`readStored`); then one transaction writes each document's checkpoint at its current
+   * version, empties its step log below it, and sets `schema_version`. Studios then catch up by
+   * the whole document (`canCatchUp` finds no steps), and a past version shows without colours
+   * where its steps are gone, S-7's own stated limit. Stored at a newer version, the upgrade
+   * throws: this code cannot read what a newer one wrote.
+   *
+   * A document too large for one row cannot be written whole, so then nothing is written: the
+   * stored version stays, and what is stored is upgraded as it is read on every wake. For an
+   * additive change the upgrade is the identity, so what is written meanwhile reads the same.
+   */
+  private upgradeStored(): void {
+    if (this.schemaChecked) return
+    const stored = this.storedSchemaVersion()
+    // An object that holds no project yet has nothing to bring up; `create` writes the version.
+    if (stored === this.canvas.version || this.store.meta('project_id') === null) {
+      this.schemaChecked = true
+      return
+    }
+    const documents: { documentId: string; loaded: LoadedDocument; checkpoint: string }[] = []
+    for (const documentId of this.store.documentIds()) {
+      const loaded = this.readStored(documentId, stored)
+      if (loaded) documents.push({ documentId, loaded, checkpoint: JSON.stringify(loaded.doc.toJSON()) })
+    }
+    this.schemaChecked = true
+    for (const { documentId, loaded } of documents) this.documents.set(documentId, loaded)
+    if (!documents.every(({ checkpoint }) => fitsInARow(checkpoint))) return
+    this.store.transaction(() => {
+      for (const { documentId, loaded, checkpoint } of documents) {
+        this.store.setCheckpoint(documentId, checkpoint, loaded.version)
+        this.store.trimSteps(documentId, loaded.version, loaded.version)
+      }
+      this.store.setMeta(SCHEMA_VERSION, String(this.canvas.version))
+    })
+    for (const { loaded } of documents) loaded.checkpointVersion = loaded.version
   }
 
   /** A document as this object holds it now (S-7's history reads it; so do the tests). */
@@ -1035,6 +1109,8 @@ export class ProjectRoomCore {
     // brief): the same periodic housekeeping moment as the history itself.
     this.store.trimStaleClients(at - CLIENT_STALE_MS)
     const iso = new Date(at).toISOString()
+    // Each snapshot says the schema it is in (G-1), so it is upgraded as it is read back.
+    const schemaVersion = this.canvas.version
     const seq = this.store.lastChangeSeq()
     const recordsSeq = this.store.lastRecordsSeq()
     const recordsWritten = Number(this.store.meta('records_snapshot_seq') ?? '-1')
@@ -1075,12 +1151,16 @@ export class ProjectRoomCore {
 
     for (const plan of plans) {
       if (!plan.doc) continue
-      const body = JSON.stringify({ projectId, documentId: plan.documentId, version: plan.version, at: iso, doc: plan.doc.toJSON() })
-      await this.deps.history.put(documentSnapshotKey(projectId, plan.documentId, plan.version), body, { at: iso, version: String(plan.version) })
+      const body = JSON.stringify({ projectId, documentId: plan.documentId, version: plan.version, at: iso, schemaVersion, doc: plan.doc.toJSON() })
+      await this.deps.history.put(documentSnapshotKey(projectId, plan.documentId, plan.version), body, {
+        at: iso,
+        version: String(plan.version),
+        schemaVersion: String(schemaVersion),
+      })
     }
     if (records !== null) {
-      const body = JSON.stringify({ projectId, seq: recordsSeq, at: iso, collections: records })
-      await this.deps.history.put(recordsSnapshotKey(projectId, recordsSeq), body, { at: iso, seq: String(recordsSeq) })
+      const body = JSON.stringify({ projectId, seq: recordsSeq, at: iso, schemaVersion, collections: records })
+      await this.deps.history.put(recordsSnapshotKey(projectId, recordsSeq), body, { at: iso, seq: String(recordsSeq), schemaVersion: String(schemaVersion) })
     }
 
     this.store.transaction(() => {
@@ -1155,6 +1235,8 @@ export class ProjectRoomCore {
     const projectId = this.store.meta('project_id')
     const row = projectId === null ? null : this.store.historyRow(documentId, id)
     if (projectId === null || !row) return null
+    // The steps between two versions are sent from the log: first bring it up to this schema.
+    this.upgradeStored()
     const previous = this.store.previousHistory(documentId, id)
     const docText = await this.deps.history.get(documentSnapshotKey(projectId, documentId, row.version))
     const recordsText = await this.deps.history.get(recordsSnapshotKey(projectId, row.records_seq))
@@ -1165,9 +1247,9 @@ export class ProjectRoomCore {
     const people = new Set([...version.editors, ...(steps?.authors ?? []).filter((author): author is string => author !== null)])
     return {
       version,
-      doc: (JSON.parse(docText) as { doc: unknown }).doc,
+      doc: this.snapshotDoc(docText),
       records: versionRecords((JSON.parse(recordsText) as { collections: RecordsCollections }).collections, documentId),
-      previous: previous && previousText !== null ? { id: previous.seq, at: previous.at, doc: (JSON.parse(previousText) as { doc: unknown }).doc } : null,
+      previous: previous && previousText !== null ? { id: previous.seq, at: previous.at, doc: this.snapshotDoc(previousText) } : null,
       steps,
       colors: this.colorsFor(people),
     }
@@ -1196,7 +1278,7 @@ export class ProjectRoomCore {
     await this.writeHistory()
     const docText = await this.deps.history.get(documentSnapshotKey(projectId, documentId, row.version))
     const recordsText = await this.deps.history.get(recordsSnapshotKey(projectId, row.records_seq))
-    const target = docText === null ? null : readDoc((JSON.parse(docText) as { doc: unknown }).doc)
+    const target = docText === null ? null : readDoc(this.snapshotDoc(docText))
     const loaded = this.load(documentId)
     if (!target || recordsText === null || !loaded) return { ok: false, reason: 'gone' }
 
@@ -1262,6 +1344,13 @@ export class ProjectRoomCore {
     }
     const written = this.store.lastHistory(documentId)
     return { ok: true, id: written && written.seq >= seq ? written.seq : null }
+  }
+
+  /** A document snapshot's manuscript from R2, upgraded from the schema it was written in: its
+   *  `schemaVersion`, or 1 for a snapshot written before G-1. */
+  private snapshotDoc(text: string): unknown {
+    const body = JSON.parse(text) as { schemaVersion?: unknown; doc: unknown }
+    return this.canvas.upgrade(body.doc, typeof body.schemaVersion === 'number' ? body.schemaVersion : 1)
   }
 
   /** The steps from one version to the next, each with whose it is, or `null` when the step log

@@ -11,6 +11,12 @@
  * generated service worker never activates a waiting update on its own — it calls
  * `onNeedRefresh` and waits for something else to decide. This module only bridges
  * that callback shape to a plain function the caller can hand to its own notice.
+ *
+ * G-1 (ADR 0240 §1): it also keeps the registration the plugin hands back
+ * (`onRegisteredSW`, the plugin's hook for it) so the studio can ask for the new app at
+ * once (`checkForAppUpdate`) when the server says this one is too old (a shared
+ * project's socket closed with 4426). What it finds reaches the writer the one way a new
+ * version ever does: `onNeedRefresh` and its notice.
  */
 import { registerSW } from 'virtual:pwa-register'
 
@@ -30,11 +36,29 @@ export interface RegisterStudioSwHandlers {
   onRegisterError: (error: unknown) => void
 }
 
+/** The service worker's registration, once the plugin has made it; none before, or with no
+ *  service worker at all. */
+let registration: ServiceWorkerRegistration | undefined
+
 export function registerStudioSw(handlers: RegisterStudioSwHandlers): void {
   const updateSW = registerSW({
     onNeedRefresh: () => handlers.onNeedRefresh(() => void updateSW(true)),
+    onRegisteredSW: (_swUrl, registered) => {
+      registration = registered
+    },
     onRegisterError: (error) => handlers.onRegisterError(error),
   })
+}
+
+/**
+ * Asks the server for the app's service worker now, rather than when the browser next
+ * does (`ServiceWorkerRegistration.update()`: it fetches the worker's script and installs
+ * it when it is not byte-for-byte the same; `/sw.js` is served `max-age=0`, so the fetch
+ * always reaches the server). A new one found calls `onNeedRefresh`. With no registration
+ * it does nothing, and a check that fails is let go: the next one tries again.
+ */
+export function checkForAppUpdate(): void {
+  void registration?.update().catch(() => {})
 }
 
 /**

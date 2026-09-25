@@ -9,7 +9,7 @@
 
 import type { DatabaseSync } from 'node:sqlite'
 import type { Node as PMNode } from 'prosemirror-model'
-import { canvasSchema } from '@katib/core/canvasSchema'
+import { canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
 import { SharedProjectClient, type ProjectRole } from '@katib/core/sharedProject'
 import {
   ProjectRoomCore,
@@ -141,6 +141,9 @@ export class Harness {
   /** Makes the next hand-off fail, as a database that cannot be read does. */
   noticesFailing = false
   private noticesOn = false
+  /** The canvas schema's version and upgrade the object is built with (G-1); the schema's own
+   *  unless `withCanvas` raises it, as a deploy of a new schema does. */
+  private canvas: CanvasVersioning | null = null
 
   constructor(readonly sql: ProjectSql) {
     this.store = new ProjectRoomStore(sql)
@@ -161,6 +164,7 @@ export class Harness {
       rename: async (projectId, name) => {
         this.renamed.push({ projectId, name })
       },
+      ...(this.canvas ? { canvas: this.canvas } : {}),
       ...(this.noticesOn
         ? {
             notices: {
@@ -177,6 +181,14 @@ export class Harness {
   /** Turns comment emails on (S-9): the object keeps notices and hands them to `noticesSent`. */
   withNotices(): this {
     this.noticesOn = true
+    this.core = this.buildCore()
+    return this
+  }
+
+  /** A new schema deployed (G-1): the object is built again over the same storage, reading it
+   *  with this version and upgrade. */
+  withCanvas(canvas: CanvasVersioning): this {
+    this.canvas = canvas
     this.core = this.buildCore()
     return this
   }

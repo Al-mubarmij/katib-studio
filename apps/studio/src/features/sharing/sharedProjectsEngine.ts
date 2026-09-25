@@ -93,6 +93,7 @@ import {
   removeDocumentChanges,
   savedLinesChanges,
   sharedProjectRecordId,
+  SHARED_PROJECT_PROTOCOL,
   SharedProjectClient,
   snapshotHasUnsent,
   takesChanges,
@@ -115,6 +116,7 @@ import type {
   SharedProjectCopy,
   StudioStorage,
 } from '@/shared/persistence/studioStorage'
+import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
 
@@ -1035,12 +1037,16 @@ export function createSharedProjectsDoor(
       userId,
       client,
       connection: new ProjectConnection({
-        url: `${socketBase}/api/projects/${encodeURIComponent(sharedId)}/live`,
+        // The protocol this studio speaks (G-1): a server that cannot serve it says why.
+        url: `${socketBase}/api/projects/${encodeURIComponent(sharedId)}/live?protocol=${SHARED_PROJECT_PROTOCOL}`,
         client,
         WebSocketImpl: options.WebSocketImpl,
         backoffMs: options.backoffMs,
+        checkForUpdate: checkForAppUpdate,
         onClose: ({ accessEnded }) => {
           if (!held.live) held.resolveJoined(false)
+          // A studio too old for the server (`updateRequired`) stays open, offline: its changes
+          // wait in this device's copy and go out after the reload (S-12).
           emit({ kind: 'saveState' })
           if (accessEnded) ended(held)
         },

@@ -70,6 +70,7 @@ const SERVER_FRAMES: ServerFrame[] = [
   { t: 'refused', reason: 'not-allowed', ref: 1 },
   { t: 'refused', reason: 'bad-frame', documentId: 'd1' },
   { t: 'refused', reason: 'no-project' },
+  { t: 'refused', reason: 'storage-full', ref: 2 },
   { t: 'piece', batch: 'b1', index: 1, count: 2, chunk: '"x"}' },
 ]
 
