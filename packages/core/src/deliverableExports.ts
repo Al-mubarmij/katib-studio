@@ -59,7 +59,15 @@ import {
   shotListRows,
   type Deliverables,
 } from './documentDeliverables'
-import { escapeHtml, runsToHtml, slugify, type ExportedFile } from './export'
+import {
+  MARK_HIGHLIGHT_HEX,
+  MARK_HIGHLIGHT_INK_HEX,
+  MARK_TEXT_COLOR_HEX,
+  escapeHtml,
+  runsToHtml,
+  slugify,
+  type ExportedFile,
+} from './export'
 import { marksOf, textRuns } from './textMarks'
 import {
   bodyParagraphRanges,
@@ -1262,23 +1270,18 @@ export function editorHandoffHtml(
     // The writer's six formatting marks (ADR 0035 + addendum). <strong>/<em>/<u>/<s> style
     // themselves; only the two valued kinds need a rule, and they carry the same names the
     // studio uses so a reader comparing the page with the canvas sees the same colour.
-    // The studio's own dedicated `--w-mark-*` palette (ADR 0087), at the tints the canvas
-    // draws it in, written literally because a handed-off page has no design tokens
-    // (`--w-mark-green` reaches a recipient's browser as nothing at all). Yellow and red
-    // are new to Highlight here — both were added/completed by ADR 0087; every other row
-    // is unchanged (additive only, same values as before).
-    '.w-mark-highlight-red{background:#e4c2bf}',
-    '.w-mark-highlight-yellow{background:#f9efb3}',
-    '.w-mark-highlight-green{background:#d5e2d9}',
-    '.w-mark-highlight-blue{background:#d5deef}',
-    '.w-mark-highlight-teal{background:#cfe0e1}',
-    '.w-mark-highlight-purple{background:#dedaee}',
-    '.w-mark-color-red{color:#A6342A}',
-    '.w-mark-color-yellow{color:#6D6100}',
-    '.w-mark-color-teal{color:#0E5F63}',
-    '.w-mark-color-blue{color:#2E5AA8}',
-    '.w-mark-color-green{color:#2E6B3F}',
-    '.w-mark-color-purple{color:#6B5CA8}',
+    // The studio's own dedicated `--w-mark-*` palette (ADR 0087), written literally
+    // because a handed-off page has no design tokens (`--w-mark-green` reaches a
+    // recipient's browser as nothing at all). Read from the SAME two maps the email and
+    // print exports and the Word file use (`export.ts`), so the four cannot drift. A
+    // highlight is a solid fill with white words, and a Text colour word inside one takes
+    // the white too, as on the canvas (ADR 0087, 2026-09-25 addendum): the old pale tints
+    // stood 1.17–1.64:1 off this white page, under WCAG 1.4.11's 3:1.
+    ...Object.entries(MARK_HIGHLIGHT_HEX).map(
+      ([id, fill]) => `.w-mark-highlight-${id}{background:${fill};color:${MARK_HIGHLIGHT_INK_HEX}}`,
+    ),
+    ...Object.entries(MARK_TEXT_COLOR_HEX).map(([id, ink]) => `.w-mark-color-${id}{color:${ink}}`),
+    `[class*="w-mark-highlight-"] [class*="w-mark-color-"]{color:${MARK_HIGHLIGHT_INK_HEX}}`,
     'table.facts{width:auto;margin:0 0 1rem}',
     'table.facts th{width:12rem;text-align:start}',
     'p.cue{margin:0 0 .5rem}',

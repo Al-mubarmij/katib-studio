@@ -19,10 +19,12 @@ const teleprompter = read('src/pages/editor/teleprompter.css')
 const warraq = read('../../packages/ui/src/tokens/warraq.css')
 
 describe('the teleprompter routes its transitions through the central motion tokens', () => {
-  it('.tp-line fades opacity via the app-wide duration/easing tokens, not a hardcoded value', () => {
+  it('.tp-line fades its ink via the app-wide duration/easing tokens, not a hardcoded value', () => {
+    // The focus dim is the reading theme's quiet ink, not an opacity (contrast audit
+    // 2026-09-25, §3.9: at 32% a line read 2.68:1), so the line fades its colour.
     const rule = /\.tp-line\s*\{[^}]*\}/.exec(teleprompter)?.[0] ?? ''
-    expect(rule).toContain('transition: opacity var(--w-motion-overlay) var(--w-motion-easing);')
-    expect(rule).not.toMatch(/transition:\s*opacity\s*\d+ms/)
+    expect(rule).toContain('transition: color var(--w-motion-overlay) var(--w-motion-easing);')
+    expect(rule).not.toMatch(/transition:\s*(?:opacity|color)\s*\d+ms/)
   })
 
   it('.tp-head--reading fades opacity via the same tokens, not a hardcoded value', () => {

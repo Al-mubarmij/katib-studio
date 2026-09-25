@@ -84,8 +84,10 @@
    chrome, not a hero form input. */
 
 /* Flat — no bordered box (the app's flat-field law; mirrors the editor's find
-   input, .ed-find-input in editor.css). The sunken tinted well is the only
-   affordance; the input itself carries the focus-visible ring, not the well. */
+   input, .ed-find-input in editor.css). The sunken tinted well and the control line
+   under it are the affordance, the same pair `.ed-input--well` wears (app/controls.css):
+   the well alone reads 1.03–1.14:1 on the page, under SC 1.4.11's 3:1. The input itself
+   carries the focus-visible ring, not the well. */
 .library-search {
   display: flex;
   align-items: center;
@@ -93,6 +95,7 @@
   margin-block-end: var(--w-space-8);
   padding-inline: var(--w-space-3);
   background-color: var(--w-surface-sunken);
+  border-block-end: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
 }
 
@@ -691,8 +694,11 @@
   border-color: var(--w-line-strong);
 }
 
+/* Pressed: the accent edge the studio's pressed chips wear (editor.css `.ed-chip`),
+   5.21–7.45:1 in both themes. The strong line and sunken fill it replaces read 1.22–1.83:1,
+   under WCAG 1.4.11's 3:1 (contrast audit 2026-09-25, §3.8). */
 .library__filter[aria-pressed='true'] {
-  border-color: var(--w-line-strong);
+  border-color: var(--w-accent-nile);
   background-color: var(--w-surface-sunken);
   color: var(--w-ink-primary);
 }

@@ -656,16 +656,33 @@ export function toEmailHtml(doc: StudioDocument): string {
  * The inline colours the two valued marks need OUTSIDE the app — in an email, on a
  * printed page, inside a `.docx`. Deliberately literal rather than a token: a
  * `var(--w-mark-green)` reaches an inbox, a printer and Word as nothing at all. These
- * are the studio's own dedicated highlight/text-colour palette (ADR 0087), at the tints
- * the canvas draws it in — and the names are the colours the tokens really are. Yellow
- * and red-for-highlight are new rows added by ADR 0087; every other row keeps its old
- * value.
+ * are the studio's own dedicated highlight/text-colour palette (ADR 0087), and the names
+ * are the colours the tokens really are.
+ *
+ * The highlight fills are Paper's own (`warraq.css`), Apple's system colours at
+ * Increased contrast (light), with white words on them (`MARK_HIGHLIGHT_INK_HEX`). A
+ * handed-off page is white, and the pale tints it used to carry stood 1.17–1.64:1 off it,
+ * under WCAG 1.4.11's 3:1; these stand 4.54–5.21:1, and white on them reads the same
+ * (contrast audit 2026-09-25, §3.2 and Appendix A2; ADR 0087, 2026-09-25 addendum).
  *
  * Exported since ADR 0143 so the print sheet and the Word serializer read the SAME two
  * maps the email export always has — one palette, three destinations, never a second
  * copy that can drift from what "Yellow" means on the canvas.
  */
 export const MARK_HIGHLIGHT_HEX: Record<string, string> = {
+  red: '#E9152D', // Apple systemRed, Increased contrast (light)
+  yellow: '#A16A00', // Apple systemYellow, Increased contrast (light)
+  green: '#008932', // Apple systemGreen, Increased contrast (light)
+  blue: '#1E6EF4', // Apple systemBlue, Increased contrast (light)
+  teal: '#008198', // Apple systemTeal, Increased contrast (light)
+  purple: '#B02FC2', // Apple systemPurple, Increased contrast (light)
+}
+/**
+ * The highlight fills this map held before 2026-09-25: pale tints under the body ink. Kept
+ * so a Word file exported before then still reads its highlights back to the same swatch
+ * (`importDocx.ts`); nothing draws them any more.
+ */
+export const EARLIER_MARK_HIGHLIGHT_HEX: Record<string, string> = {
   red: '#e4c2bf',
   yellow: '#f9efb3',
   green: '#d5e2d9',
@@ -673,6 +690,12 @@ export const MARK_HIGHLIGHT_HEX: Record<string, string> = {
   teal: '#cfe0e1',
   purple: '#dedaee',
 }
+/**
+ * The words on a highlight, and a Text colour word inside one: Paper's `--w-ink-on-mark`.
+ * White reads 4.54–5.21:1 on every fill above; a word in its own swatch colour on a fill
+ * would not (1.04–2.67:1, contrast audit 2026-09-25, §3.1).
+ */
+export const MARK_HIGHLIGHT_INK_HEX = '#FFFFFF'
 /** The text-colour half of the same palette. See `MARK_HIGHLIGHT_HEX` above. */
 export const MARK_TEXT_COLOR_HEX: Record<string, string> = {
   red: '#A6342A',
@@ -687,12 +710,17 @@ export const MARK_TEXT_COLOR_HEX: Record<string, string> = {
  * The two valued marks as an inline `style=""` string. The email export has always used
  * it; since ADR 0143 the PRINT sheet uses the very same function, so a highlight prints
  * in the colour it was written in and the two surfaces cannot disagree.
+ *
+ * `marks` is every mark on the same run. A Text colour word inside a highlight takes the
+ * highlight's text ink, as it does on the canvas (`marks.css`); an inline colour on the
+ * inner span would otherwise win over the highlight's own.
  */
-export function inlineMarkStyle(mark: TextMark): string {
+export function inlineMarkStyle(mark: TextMark, marks: readonly TextMark[] = []): string {
   if (mark.kind === 'highlight') {
-    return `background-color:${MARK_HIGHLIGHT_HEX[mark.value ?? ''] ?? MARK_HIGHLIGHT_HEX.yellow};`
+    return `background-color:${MARK_HIGHLIGHT_HEX[mark.value ?? ''] ?? MARK_HIGHLIGHT_HEX.yellow};color:${MARK_HIGHLIGHT_INK_HEX};`
   }
   if (mark.kind === 'color') {
+    if (marks.some((other) => other.kind === 'highlight')) return `color:${MARK_HIGHLIGHT_INK_HEX};`
     return `color:${MARK_TEXT_COLOR_HEX[mark.value ?? ''] ?? MARK_TEXT_COLOR_HEX.red};`
   }
   return ''
@@ -718,14 +746,17 @@ export function inlineMarkStyle(mark: TextMark): string {
  * markup a body ever gains, and only in the HTML outputs — never in a `.txt`, a `.md`,
  * a caption or a CSV cell.
  */
-export function runsToHtml(runs: readonly TextRun[], markStyle?: (mark: TextMark) => string): string {
+export function runsToHtml(
+  runs: readonly TextRun[],
+  markStyle?: (mark: TextMark, marks: readonly TextMark[]) => string,
+): string {
   return runs
     .map((run) => {
       let html = escapeHtml(run.text)
       // Innermost first, so the declaration order of the kinds reads outermost-last and
       // two runs with the same marks always produce the same bytes.
       for (const mark of [...run.marks].reverse()) {
-        const style = markStyle?.(mark)
+        const style = markStyle?.(mark, run.marks)
         const attr = style ? ` style="${style}"` : ''
         const tag = markSemanticTag(mark.kind)
         html = tag ? `<${tag}${attr}>${html}</${tag}>` : `<span class="${markClassName(mark)}"${attr}>${html}</span>`

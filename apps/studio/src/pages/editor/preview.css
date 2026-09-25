@@ -178,8 +178,11 @@
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 
+/* The label recedes in its ink, never an opacity: at 50% the label and its plate read
+   2.19:1 (Paper) and 2.92:1 (Ink), under WCAG 1.4.3's 4.5:1. The faint ink on the full
+   card plate reads 5.51 and 6.30:1 (contrast audit 2026-09-25, §3.9). */
 .pv-frame--receded .pv-frame__label {
-  opacity: 0.5;
+  color: var(--w-ink-faint);
 }
 
 /* THE TWO MOTION FRAMES (ADR 0090) — the narrow, evidenced exception to ADR 0025's
@@ -423,12 +426,14 @@
   white-space: nowrap;
 }
 
+/* Pressed: the format bar's pressed key (canvas.css `.pc-format-btn`), a sunken fill with
+   the accent edge; the strong line read under WCAG 1.4.11's 3:1 in both themes. */
 .pv-play[aria-pressed='true'],
 .pv-cc[aria-pressed='true'],
 .pv-full[aria-pressed='true'],
 .pv-layer[aria-pressed='true'] {
   background-color: var(--w-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 
 /* The settings gear's submenu — the YouTube-gear form of the per-layer toggles (§9). */

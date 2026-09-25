@@ -182,10 +182,24 @@
 
 /* SELECTED is "where the tree's cursor is". CURRENT is "whose view is on screen".
    They are different facts, so they get different marks — and both must stay legible
-   while focus is in the manuscript, which is the normal state in a writing app. */
+   while focus is in the manuscript, which is the normal state in a writing app.
+   SELECTED is the accent fill with the ink made for it, Apple's "selected content
+   background" with its alternate selected text: 5.74:1 against the Paper dock and
+   6.79:1 against Ink's, text 6.37 and 7.24:1. The sunken fill it replaces read 1.10:1,
+   under WCAG 1.4.11's 3:1 (reference/contrast-audit-2026-09-25.md §3.8). */
 .pt-row.is-selected {
-  background-color: var(--w-surface-sunken);
-  color: var(--w-ink-primary);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+/* The row's quieter parts take the selected ink too: faint ink on the accent fill reads
+   under 4.5:1. So does the focus ring, which is the accent itself and would vanish on it. */
+.pt-row.is-selected .pt-twisty,
+.pt-row.is-selected .w-meta,
+.pt-row.is-selected .w-empty {
+  color: inherit;
+}
+.pt-row.is-selected:focus-visible {
+  outline-color: var(--w-ink-on-accent);
 }
 .pt-row.is-current {
   font-weight: var(--w-weight-semibold);
@@ -193,16 +207,27 @@
   /* A leading accent bar, so "current" is never carried by colour alone (WCAG 1.4.1). */
   box-shadow: inset 2px 0 0 var(--w-accent-nile);
 }
+/* On the accent fill the bar is drawn in the selected ink, or it would be accent on accent. */
+.pt-row.is-current.is-selected {
+  color: var(--w-ink-on-accent);
+  box-shadow: inset 2px 0 0 var(--w-ink-on-accent);
+}
 
 /* LOCATION is "the section the manuscript viewport is showing now" — the scroll-spy's
    answer (Word Navigation Pane's convention; research: tracking-position-in-long-
    documents). It echoes the current row's own leading-bar shape at a quieter strength,
    so the studio keeps one visual language for "you are here" — and because it is a
    shape, it is never carried by colour alone (the same WCAG 1.4.1 reasoning as above).
-   No weight change: a location is a lighter fact than an open view. */
+   No weight change: a location is a lighter fact than an open view. The bar is the
+   faint ink, 4.97:1 on the Paper dock and 6.78:1 on Ink's; the strong line it replaces
+   read 1.80 and 2.70:1, under WCAG 1.4.11's 3:1 (contrast audit 2026-09-25, §3.8). */
 .pt-row.is-location {
   color: var(--w-ink-secondary);
-  box-shadow: inset 2px 0 0 var(--w-line-strong);
+  box-shadow: inset 2px 0 0 var(--w-ink-faint);
+}
+.pt-row.is-location.is-selected {
+  color: var(--w-ink-on-accent);
+  box-shadow: inset 2px 0 0 var(--w-ink-on-accent);
 }
 
 /* A LOCATOR row goes to a place instead of opening a view, so it reads lighter: it is
@@ -210,8 +235,10 @@
 .pt-row.is-locator {
   color: var(--w-ink-faint);
 }
-.pt-row.is-locator:hover,
 .pt-row.is-locator.is-selected {
+  color: var(--w-ink-on-accent);
+}
+.pt-row.is-locator:hover:not(.is-selected) {
   color: var(--w-ink-secondary);
 }
 
@@ -426,6 +453,11 @@
  * shared down-stroke. The empty-branch row is not a control, so it does not press. */
 .pt-row:active:not(.is-empty) {
   background-color: var(--w-press-surface);
+}
+/* A selected row presses to the accent's own deeper step, so its selected ink stays on
+   a ground it can be read on (7.99:1 Paper, 5.45:1 Ink) instead of the pale tint. */
+.pt-row.is-selected:active:not(.is-empty) {
+  background-color: var(--w-press-line);
 }
 .pt-move-btn:active:not(:disabled),
 .pt-add-btn:active {

@@ -48,16 +48,27 @@
    (QA 6). A comment is a fill and nothing else — no underline — so it cannot be
    confused with the two link-shaped rungs below it.
    Detached comments draw nothing here: their range no longer exists on the page. They
-   stay visible in Findings, which is where a lost anchor is answered. */
+   stay visible in Findings, which is where a lost anchor is answered.
+   THE EDGE. The tint alone stands 1.24:1 (Paper) and 1.36:1 (Ink) off the manuscript,
+   under WCAG 1.4.11's 3:1, so an open comment also draws a 2px bar along the foot of its
+   wash in the same amber at full strength (`--w-comment-edge`, base.css): 5.52 and
+   7.78:1. It is a box-shadow on the run, not an underline, so it sits flush under the
+   wash like a marker's edge and never reads as one of the underline rungs below; VS
+   Code's high-contrast themes mark a find match the same way, with an edge
+   (reference/contrast-audit-2026-09-25.md §3.4). */
 .pc-comment {
-  background-color: color-mix(in srgb, var(--w-chart-4) 16%, transparent);
+  background-color: var(--w-comment-wash);
   border-radius: 2px;
+}
+.pc-comment--open {
+  box-shadow: inset 0 -2px 0 var(--w-comment-edge);
 }
 /* RESOLVED is the same voice, quieter — the state changes the strength, never the
    shape. Docs and Word drop the highlight altogether when a comment is resolved; the
-   record is kept here, so it keeps the faintest trace of itself instead. */
+   record is kept here, so it keeps the faintest trace of itself instead, and no edge:
+   the edge belongs to the open state's own rule above. */
 .pc-comment--resolved {
-  background-color: color-mix(in srgb, var(--w-chart-4) 7%, transparent);
+  background-color: var(--w-comment-wash-resolved);
 }
 
 /* ---- rung 2 — exact source-passage endpoints (ADR 0020) ------------------- */
@@ -98,9 +109,10 @@
    underline: the third underline treatment, told apart from its two siblings without
    colour at all (solid = source link, dotted = screen note, dashed = shot).
    The token is `--w-chart-3`, chosen from the three categorical tokens no anchored
-   rung had claimed: `--w-chart-1` is refused because it is literally the accent's own
-   value (`--w-accent-nile`, the same hex), which the current find hit already wears;
-   `--w-chart-5` is refused because a red line under text reads as a verdict however
+   rung had claimed: `--w-chart-1` was refused because it was then the accent's own
+   value; the accent has been terracotta since 2026-08-29 (base.css), and `--w-chart-1`
+   is still the teal that the Text colour teal (`--w-mark-teal`) also is, so a line in it
+   would read as a coloured word; `--w-chart-5` is refused because a red line under text reads as a verdict however
    categorical the palette says it is (ADR 0004). Same detached rule as rungs 2 and 3,
    for the same reason: `chrome.ts` holds the gate. */
 .pc-shot-passage {
@@ -115,18 +127,22 @@
 /* The FIFTH member of the anchored family: a passage the writer marks "keep as-is (do not
    translate)". The three CSS underline styles are already spent — solid = source link,
    dotted = screen note, dashed = shot passage — and wavy is refused (the browser's error
-   language), so a fifth underline rung MUST share a style and be told apart by COLOUR. It
-   is DASHED (owner decision, grounding spec) in `--w-chart-4`, the one categorical token no
-   UNDERLINE rung had claimed: `--w-chart-1` is the accent the find hit wears, `--w-chart-3`
-   is the shot passage, and `--w-chart-5` is a red that reads as a verdict under text
-   (ADR 0004). `--w-chart-4` is the comment's FILL, a different treatment entirely, so a
-   dashed underline in it collides with no other underline's colour. The "kept as-is" look is
+   language), so a fifth underline rung shares the shot passage's DASHED style (owner
+   decision, grounding spec). Colour alone does not tell the two apart for a writer who
+   cannot see amber from green (WCAG 1.4.1), so this line is also THICKER: 2px to the
+   shot's 1px, the same step that tells the writer's own 2px underline from the 1px anchor
+   rungs (contrast audit 2026-09-25, §1.3 and §3.11). Its colour is `--w-chart-4`, the one
+   categorical token no UNDERLINE rung had claimed: `--w-chart-1` is the Text colour teal,
+   `--w-chart-3` is the shot passage, and `--w-chart-5` is a red that reads as a verdict
+   under text (ADR 0004). `--w-chart-4` is also the comment's fill and the solid bar at the
+   foot of that fill, a different treatment, so a dashed line set below the words in it
+   collides with no other underline. The "kept as-is" look is
    this labelled dashed line plus the plain "keep verbatim" reference in the grid — never a
    padlock or a warning colour (ADR 0004). Same detached rule as the rungs above. */
 .pc-do-not-translate {
   text-decoration-line: underline;
   text-decoration-style: dashed;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
   text-decoration-color: var(--w-chart-4);
 }
@@ -135,16 +151,20 @@
 /* Every hit at once — the thing N separate text boxes could never do. The quiet
    highlight is the browser/VS Code "all matches" wash; the current one is the stronger,
    unmistakable "you are here". Both are tinted backgrounds, never a colour that means
-   something (ADR 0004): a match is a match. These two are unchanged from the shipped
-   canvas; what changed is that they now sit on a ladder with a stated order. */
+   something (ADR 0004): a match is a match. They sit on a ladder with a stated order.
+   THE RINGS carry them, since neither fill stands 3:1 off the manuscript (WCAG 1.4.11).
+   Every match takes a 1px ring in the faint ink (`--w-find-hit-edge`, base.css), 5.51:1
+   Paper and 6.30:1 Ink, where the hairline ring read 1.27 and 1.55:1; the current match
+   keeps the accent and takes a 2px ring, so the two differ by the weight of the line as
+   well as by its colour (reference/contrast-audit-2026-09-25.md §3.6). */
 .pc-find-hit {
   border-radius: 2px;
   background-color: var(--w-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--w-line-hairline);
+  box-shadow: inset 0 0 0 1px var(--w-find-hit-edge);
 }
 .pc-find-current {
   background-color: var(--w-accent-nile-tint);
-  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
+  box-shadow: inset 0 0 0 2px var(--w-accent-nile);
 }
 
 /* ---- THE PRIORITY TABLE -------------------------------------------------- */
@@ -260,7 +280,7 @@
 .pc-find-current.pc-screen-note.pc-shot-passage.pc-do-not-translate,
 .pc-find-current.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate {
   background-color: var(--w-accent-nile-tint);
-  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
+  box-shadow: inset 0 0 0 2px var(--w-accent-nile);
   text-decoration-line: none;
 }
 
@@ -383,14 +403,16 @@
  * marks their own token family instead of sharing the chart palette's amber).
  *
  * Highlight and Text colour share the SAME six ids (Google Docs' pattern, ADR 0087):
- * a wash for Highlight, full-strength ink for Text colour. The wash is its OWN token
- * per id (`--w-mark-*-wash`, register row 48 / ADR 0087 addendum), no longer a
- * translucent mix of the ink token computed here: the ink values are tuned per theme
- * for legibility AS TEXT, and on the dark theme a 26–30% mix of those lightened inks
- * over a near-black page left the highlight barely visible. The light themes' wash
- * tokens keep the original translucent formula; the dark theme's are independently
- * authored dark tints (Notion's practice — see warraq.css and
- * research/highlight-colors-in-dark-mode.md).
+ * a fill for Highlight, full-strength ink for Text colour. The fill is its OWN token per
+ * id (`--w-mark-*-wash`, warraq.css), authored per theme, and the text on it is its own
+ * token too (`--w-ink-on-mark`). A highlight is a mark a person must see, so WCAG asks
+ * its fill to stand 3:1 off the manuscript (SC 1.4.11) and its words to read 4.5:1
+ * (SC 1.4.3). No pale or dark tint under the body ink can do both on the dark theme
+ * (reference/contrast-audit-2026-09-25.md §3.1), so the words take the ink made for the
+ * fill, and the writer's own text colour gives way to it: this reverses the 2026-08-27
+ * `color: inherit` (ADR 0087, 2026-09-25 addendum, the owner's ruling that day). Each
+ * highlight can also draw a bar along its foot, `--w-mark-edge-width` thick in the mark's
+ * own ink; the width is 0px, so no bar is drawn.
  */
 .w-mark-highlight-red,
 .w-mark-highlight-yellow,
@@ -398,28 +420,34 @@
 .w-mark-highlight-teal,
 .w-mark-highlight-blue,
 .w-mark-highlight-purple {
-  color: inherit;
+  color: var(--w-ink-on-mark);
   border-radius: 2px;
   /* A highlight sits UNDER a find hit's own wash without either being lost. */
   padding: 0 0.05em;
 }
 .w-mark-highlight-red {
   background-color: var(--w-mark-red-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-red-edge);
 }
 .w-mark-highlight-yellow {
   background-color: var(--w-mark-yellow-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-yellow-edge);
 }
 .w-mark-highlight-green {
   background-color: var(--w-mark-green-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-green-edge);
 }
 .w-mark-highlight-blue {
   background-color: var(--w-mark-blue-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-blue-edge);
 }
 .w-mark-highlight-teal {
   background-color: var(--w-mark-teal-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-teal-edge);
 }
 .w-mark-highlight-purple {
   background-color: var(--w-mark-purple-wash);
+  box-shadow: inset 0 calc(-1 * var(--w-mark-edge-width)) 0 var(--w-mark-purple-edge);
 }
 .w-mark-color-red {
   color: var(--w-mark-red);
@@ -438,6 +466,18 @@
 }
 .w-mark-color-purple {
   color: var(--w-mark-purple);
+}
+/*
+ * A TEXT COLOUR WORD INSIDE A HIGHLIGHT takes the highlight's text colour, the way VS
+ * Code's high-contrast selection lets `editor.selectionForeground` win over the code's
+ * own colours. On the new fills a word in its own swatch colour reads 1.04–2.67:1
+ * (contrast audit 2026-09-25, §3.1). Both shapes are listed: a colour element nested
+ * inside a highlight element (the canvas and the exports), and one element carrying both
+ * classes (the preview and prompter lenses join a run's classes on one span).
+ */
+[class*='w-mark-highlight-'] [class*='w-mark-color-'],
+[class*='w-mark-highlight-'][class*='w-mark-color-'] {
+  color: var(--w-ink-on-mark);
 }
 
 /* ---- rung 7 — the delivery mark beside the passage (FR-U264; ADR 0058) ----- */

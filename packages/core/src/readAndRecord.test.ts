@@ -9,6 +9,8 @@ import {
   deliverablesOf,
   documentRuntimeMinutes,
   editorHandoffHtml,
+  MARK_HIGHLIGHT_HEX,
+  MARK_HIGHLIGHT_INK_HEX,
   derivedCaptions,
   findMatches,
   isArabicCode,
@@ -281,6 +283,10 @@ describe('formatting marks ride over the plain string', () => {
     // The page carries its own rule for the class, because a handed-off file has no
     // design tokens: `var(--w-chart-2)` reaches a recipient's browser as nothing.
     expect(page).toContain('.w-mark-highlight-blue{background:')
+    // A solid fill with its own text ink, from the same map the other exports read
+    // (ADR 0087, 2026-09-25 addendum).
+    expect(page).toContain(`.w-mark-highlight-blue{background:${MARK_HIGHLIGHT_HEX.blue};color:${MARK_HIGHLIGHT_INK_HEX}}`)
+    expect(page).toContain(`[class*="w-mark-highlight-"] [class*="w-mark-color-"]{color:${MARK_HIGHLIGHT_INK_HEX}}`)
     expect(page).not.toContain('var(--w-chart')
   })
 

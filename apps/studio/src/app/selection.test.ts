@@ -18,34 +18,44 @@ const base = read('../../packages/ui/src/base.css')
 const teleprompter = read('src/pages/editor/teleprompter.css')
 
 describe('text selection wears the studio\'s own ink, not the OS default', () => {
-  it('the app-wide ::selection rule reaches for the accent-tint family, not a raw/new colour', () => {
+  it('the app-wide ::selection rule paints its own fill AND its own ink, both tokens', () => {
     const rule = /(?<!\*)::selection\s*\{[^}]*\}/.exec(base)?.[0] ?? ''
-    expect(rule).toContain('background-color: var(--w-accent-nile-tint);')
-    // No text-colour override — the ink tokens already clear contrast against the tint by
-    // a wide margin (colorContrast.test.ts), so overriding `color` would fix nothing real
-    // and MDN/CSS-Tricks both warn against restyling selected text without a reason.
-    // (Strip `background-color:` first so its own `color:` tail cannot false-match.)
-    expect(rule.replace(/background-color\s*:[^;]*;/g, '')).not.toMatch(/\bcolor\s*:/)
+    expect(rule).toContain('background-color: var(--w-selection-bg);')
+    // The selection is a solid fill now, a mark a person must see (WCAG 1.4.11, 3:1 —
+    // the old accent tint read 1.20:1), so it carries the text colour made for that fill
+    // (contrast audit 2026-09-25, §3.5 and §5 item 5); the inks' own colours would not
+    // read on it.
+    expect(rule).toContain('color: var(--w-selection-ink);')
+    expect(base).toMatch(/--w-selection-bg:\s*var\(--w-accent-nile\);/)
+    expect(base).toMatch(/--w-selection-ink:\s*var\(--w-ink-on-accent\);/)
   })
 
   it('the reading-theme tokens the teleprompter carve-out depends on are declared, per reading theme', () => {
-    expect(base).toMatch(
-      /--w-tp-dark-selection-bg:\s*color-mix\(in oklab, var\(--w-tp-dark-ink\) 20%, var\(--w-tp-dark-surface\)\);/,
-    )
-    expect(base).toMatch(
-      /--w-tp-light-selection-bg:\s*color-mix\(in oklab, var\(--w-tp-light-ink\) 20%, var\(--w-tp-light-surface\)\);/,
-    )
+    for (const theme of ['dark', 'light']) {
+      expect(base).toMatch(new RegExp(`--w-tp-${theme}-selection-bg:\\s*#[0-9A-Fa-f]{6};`))
+      expect(base).toMatch(new RegExp(`--w-tp-${theme}-selection-ink:\\s*#[0-9A-Fa-f]{6};`))
+    }
   })
 
   it('the teleprompter stage overrides selection per reading theme, never the app accent', () => {
-    const darkRule = /\.tp-stage\[data-tp-theme='dark'\] \.tp-scroll::selection\s*\{[^}]*\}/.exec(teleprompter)?.[0] ?? ''
-    const lightRule = /\.tp-stage\[data-tp-theme='light'\] \.tp-scroll::selection\s*\{[^}]*\}/.exec(teleprompter)?.[0] ?? ''
+    // The rule must reach the lines INSIDE the scroll, not only the scroll element: the
+    // app-wide rule is `*::selection`, so it matches every line on its own.
+    const ruleFor = (theme: string): string =>
+      new RegExp(
+        `\\.tp-stage\\[data-tp-theme='${theme}'\\] \\.tp-scroll::selection,\\s*\\.tp-stage\\[data-tp-theme='${theme}'\\] \\.tp-scroll \\*::selection\\s*\\{[^}]*\\}`,
+      ).exec(teleprompter)?.[0] ?? ''
+    const darkRule = ruleFor('dark')
+    const lightRule = ruleFor('light')
     expect(darkRule).toContain('background-color: var(--w-tp-dark-selection-bg);')
+    expect(darkRule).toContain('color: var(--w-tp-dark-selection-ink);')
     expect(lightRule).toContain('background-color: var(--w-tp-light-selection-bg);')
-    // Neither carve-out reaches for the app-theme-keyed accent tint — that is the exact
-    // mismatch (or, worst case, near-unreadable pairing) this carve-out exists to avoid.
-    expect(darkRule).not.toContain('--w-accent-nile-tint')
-    expect(lightRule).not.toContain('--w-accent-nile-tint')
+    expect(lightRule).toContain('color: var(--w-tp-light-selection-ink);')
+    // Neither carve-out reaches for the app-theme-keyed selection or accent — that is the
+    // exact mismatch this carve-out exists to avoid.
+    for (const rule of [darkRule, lightRule]) {
+      expect(rule).not.toContain('--w-selection-')
+      expect(rule).not.toContain('--w-accent-nile')
+    }
   })
 
   it('the ProseMirror node-selection hide rule is untouched by this fix (canvas.css owns it)', () => {

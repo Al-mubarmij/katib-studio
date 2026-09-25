@@ -1,6 +1,8 @@
 # ADR 0087 — A familiar highlight/text-colour palette, with yellow
 
-- Status: accepted
+- Status: accepted. The 2026-09-25 addendum below, the owner's ruling of that day, reverses
+  the 2026-08-27 addendum's `color: inherit` and its dark tints: a highlight is a fill that
+  stands 3:1 off the page, with its own text ink.
 - Date: 2026-08-23
 - Phase: P9, Half 2 (roadmap item #8, adopted 2026-08-21). Built standalone in its own
   worktree, file-disjoint from P9 Half 1 (seed structure) per
@@ -311,3 +313,69 @@ a chip standing for the colour); the literal-hex export mirrors
 onto white); `--w-mark-*` themselves (their text job was always tuned correctly).
 No e2e test: every claim here is token arithmetic the jsdom-free guard computes
 itself; nothing rests on real-browser layout, timing or keys.
+
+---
+
+## Addendum (2026-09-25): the highlight stands 3:1 off the page, with its own text ink
+
+**The owner, 2026-09-25:** "the highlight color for dark mode is pretty messed up, its
+highly not visibly especially for people who have vision issues". Grounded in
+`reference/contrast-audit-2026-09-25.md` (§2, §3.1, §3.2, §4, Appendix A1 and A2).
+
+**This reverses the 2026-08-27 addendum's `color: inherit`, and why.** That addendum kept
+the body ink on every highlight, Notion's model, so the fill alone had to show that the
+words are highlighted. WCAG 2.2 asks two things of that fill. It is the only sign of the
+highlight, so it must stand 3:1 against the page it marks (SC 1.4.11). The words on it
+must read 4.5:1 (SC 1.4.3). With Ink's body ink `#ECEDF0` on top, a fill does both only
+inside a band of relative luminance 0.1412 to 0.1493 over Ink's manuscript, and no
+published six-colour set sits in that band. The 2026-08-27 tints stood 2.60–2.68:1 off
+the manuscript; the guard passed them with a 2.4:1 budget written for that purpose.
+Paper's pale mixes stood 1.15–1.64:1, and the guard exempted Paper. The audit found no
+product in Notion's model, on either theme, that meets 3:1 with 4.5:1 text (§2).
+
+**The owner's ruling, 2026-09-25.** Option B on Ink, and option A on Paper and the
+hand-off page, the audit's recommendation (§3.1, §3.2), in the owner's words: "go with
+what you recommend".
+
+**What ships.** The words on a highlight take their own token, `--w-ink-on-mark`. A Text
+colour word inside a highlight takes it too, the way VS Code's High Contrast theme lets
+the selection's text colour (`editor.selectionForeground`) win over the code's own
+colours; a word in its own swatch colour on the new fills would read 1.04–2.67:1. The
+fills are Apple's system colours (HIG Color, data JSON updated 2025-06-09, read
+2026-09-25):
+
+| Ground | Fills (red, yellow, green, teal, blue, purple) | Text | Fill vs page | Text on fill |
+|---|---|---|---|---|
+| Ink | Default (dark): `#FF4245` `#FFD600` `#30D158` `#00D2E0` `#0091FF` `#DB34F2` | `#0B1214` (`--w-ink-on-accent`) | 4.54–11.66:1 | 5.21–13.39:1 |
+| Paper | Increased contrast (light): `#E9152D` `#A16A00` `#008932` `#008198` `#1E6EF4` `#B02FC2` | `#FFFFFF` | 4.39–5.04:1 | 4.54–5.21:1 |
+| The hand-off page | Paper's six | `#FFFFFF` | 4.54–5.21:1 on white | 4.54–5.21:1 |
+
+On Ink a highlight is a bright fill with dark words, as in VS Code's High Contrast Dark,
+Material's primary role and Apple's dark appearance. On Paper and the hand-off page it
+is a strong fill with white words; before, it was a pale wash.
+
+**Each value has one home, a set named for its ground.** `packages/ui/src/tokens/warraq.css`
+names the light set (`--w-mark-light-*`, `--w-mark-light-*-wash`, `--w-ink-on-mark-light`:
+Paper's Text colour inks and the fills above) and the dark set (`--w-mark-dark-*`, Ink's).
+Paper's blocks read the light set and Ink's blocks the dark set. The prompter's stage keeps
+its own light or dark ground whatever the app theme, so it reads the set for its ground
+(`teleprompter.css`). Drawn on the other ground's set, Paper's Text colours read 2.66–3.49:1
+on the dark stage (the default one), Ink's 1.60–3.07:1 on the light stage, and Ink's
+yellow, green and teal fills stood 1.32–1.88:1 off it; with each stage on its own set,
+every pair clears its floor.
+
+**Carried with it.** The picker's highlight chips show the fill the mark paints, and the
+picker's buttons no longer take a mark's paint. Another person's selection and name
+flag, and version history's author-coloured additions, take `--w-ink-on-mark`. The
+email, print, hand-off page and Word exports read one pair of maps in `export.ts`, and
+the hand-off page's CSS is drawn from them. A Word file writes white on a highlighted run
+and reads it back as no text colour; a file written before today reads its pale fills
+back to the same swatch. Word keeps one colour per run, so a writer's own text colour
+inside a highlight is not carried into a Word file. `--w-mark-edge-width` and
+`--w-mark-*-edge` can draw a bar along a highlight's foot in its own ink; the width is
+0px, so no bar shows.
+
+**The guard.** `colorContrast.test.ts` holds all six fills against the manuscript in both
+themes at 3:1 and the text on them at 4.5:1, and each stage's set against its stage. The
+2.4:1 budget and Paper's exemption are gone, a test pins the floors at 4.5 and 3, and the
+retired tints are its positive control.

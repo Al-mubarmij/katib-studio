@@ -1,5 +1,7 @@
 import {
+  EARLIER_MARK_HIGHLIGHT_HEX,
   MARK_HIGHLIGHT_HEX,
+  MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
   prepareBackCatalogueWordFile,
   type BackCataloguePreparation,
@@ -198,6 +200,12 @@ function kindForStyle(styleId: string | null, names: Map<string, string>): Impor
 
 /* ---- the runs ------------------------------------------------------------- */
 
+/** True when two hex colours are the same, whatever their case or leading `#`. */
+function hexEquals(a: string | null, b: string): boolean {
+  if (!a) return false
+  return a.replace(/^#/u, '').toLowerCase() === b.replace(/^#/u, '').toLowerCase()
+}
+
 /** A hex fill or colour matched back to the studio's own swatch id, or null. */
 function swatchFor(palette: Record<string, string>, value: string | null): string | null {
   if (!value) return null
@@ -248,10 +256,15 @@ function marksOfRun(properties: Element | undefined, left: Set<string>): TextMar
 
   const shading = child(properties, 'shd')
   const fill = attr(shading, 'fill')
+  let highlighted = false
   if (fill && fill !== 'auto' && !/^f{6}$/iu.test(fill)) {
-    const swatch = swatchFor(MARK_HIGHLIGHT_HEX, fill)
-    if (swatch) add('highlight', swatch)
-    else left.add('a highlight colour this studio does not have')
+    // A file exported before 2026-09-25 carries the earlier pale fills; it reads back to
+    // the same swatch.
+    const swatch = swatchFor(MARK_HIGHLIGHT_HEX, fill) ?? swatchFor(EARLIER_MARK_HIGHLIGHT_HEX, fill)
+    if (swatch) {
+      add('highlight', swatch)
+      highlighted = true
+    } else left.add('a highlight colour this studio does not have')
   }
   const highlight = attr(child(properties, 'highlight'), 'val')
   if (highlight && highlight !== 'none') {
@@ -260,7 +273,10 @@ function marksOfRun(properties: Element | undefined, left: Set<string>): TextMar
     else left.add('a highlight colour this studio does not have')
   }
   const colour = attr(child(properties, 'color'), 'val')
-  if (colour && colour !== 'auto' && !/^0{6}$/u.test(colour)) {
+  // White on one of the studio's own fills is the highlight's text ink, which
+  // `exportDocx.ts` writes on every highlighted run; it is not a text colour.
+  const highlightInk = highlighted && hexEquals(colour, MARK_HIGHLIGHT_INK_HEX)
+  if (colour && colour !== 'auto' && !/^0{6}$/u.test(colour) && !highlightInk) {
     const swatch = swatchFor(MARK_TEXT_COLOR_HEX, colour)
     if (swatch) add('color', swatch)
     else left.add('a text colour this studio does not have')

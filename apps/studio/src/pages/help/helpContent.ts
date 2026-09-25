@@ -509,7 +509,7 @@ const CRAFT: HelpPage = {
         {
           term: 'Comments',
           swatch: '--w-chart-4',
-          note: 'A quiet fill behind the words, never an underline — so it cannot be confused with the three link-shaped kinds below, which carry no fill at all. Resolving a comment fades the fill further; the comment itself is never deleted by hiding it.',
+          note: 'A quiet fill behind the words, with a solid bar along the bottom of the fill. The kinds below are lines with no fill, so the two cannot be confused. Resolving a comment fades the fill and removes the bar; hiding comments never deletes one.',
         },
         {
           term: 'Source links',
@@ -524,12 +524,12 @@ const CRAFT: HelpPage = {
         {
           term: 'Shot list',
           swatch: '--w-chart-3',
-          note: 'A dashed underline — this passage is also a row in the shot list.',
+          note: 'A thin dashed underline — this passage is also a row in the shot list.',
         },
         {
           term: 'Kept as-is',
           swatch: '--w-chart-4',
-          note: 'A dashed underline, sharing Comments’ colour but never its fill — the two treatments never collide. Kept exactly as written in every translation.',
+          note: 'A thick dashed underline in Comments’ colour, with no fill. The shot list’s dashed line is thinner. Kept exactly as written in every translation.',
         },
       ],
     },

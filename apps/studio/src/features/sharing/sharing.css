@@ -122,7 +122,7 @@
   border-color: var(--w-mark-red);
 }
 .people-face[data-color-index='1'] {
-  border-color: var(--w-mark-yellow);
+  border-color: var(--w-mark-yellow-ink);
 }
 .people-face[data-color-index='2'] {
   border-color: var(--w-mark-green);
@@ -137,9 +137,13 @@
 /* ---- the other people's carets and selections on the page (`carets.ts`) ------------------ */
 /* Moved here from the old co-writing link's stylesheet when S-10 removed that link (ADR 0236
    §3). Every colour is one of the existing `--w-mark-*` tokens (`marks.css`), already tuned per
-   theme (`research/highlight-colors-in-dark-mode.md`), never a new value. Five are used;
-   `teal` is left out because it is the same colour as `--w-accent` in both themes
-   (`warraq.css`), which would read as the app's own accent, not a person. */
+   theme (`research/highlight-colors-in-dark-mode.md`), never a new value. Yellow draws its
+   caret and its face's ring in `--w-mark-yellow-ink`, the yellow made for lines and text:
+   Paper's bright `--w-mark-yellow` is a highlight's source colour and stands 1.56:1 off the
+   manuscript, under WCAG 1.4.11's 3:1, where the ink stands 6.04:1 (contrast audit
+   2026-09-25, §3.10). Ink's two yellows are one value. Five are used; `teal` was
+   left out when it was the accent's colour, and the accent has been terracotta since
+   2026-08-29 (base.css), so that reason no longer holds. */
 
 .people-caret {
   position: relative;
@@ -153,7 +157,7 @@
   color: var(--w-mark-red);
 }
 .people-caret[data-color-index='1'] {
-  color: var(--w-mark-yellow);
+  color: var(--w-mark-yellow-ink);
 }
 .people-caret[data-color-index='2'] {
   color: var(--w-mark-green);
@@ -165,9 +169,10 @@
   color: var(--w-mark-purple);
 }
 
-/* The name flag: the PALE wash token as its background (theme-tuned to sit under ordinary
-   text, the idiom `.w-mark-highlight-*` already uses in `marks.css`), and the page's own ink
-   for the letters, never the saturated colour behind text. */
+/* The name flag: the person's highlight fill (`--w-mark-*-wash`) as its background, and the
+   fill's own text ink (`--w-ink-on-mark`) for the letters, the pair `.w-mark-highlight-*`
+   uses in `marks.css` (ADR 0087, 2026-09-25 addendum). The page's ink on the new fills
+   would read under WCAG 1.4.3's 4.5:1. */
 .people-caret-name {
   position: absolute;
   inset-block-end: 100%;
@@ -177,7 +182,7 @@
   line-height: 1.6;
   padding-inline: 0.35em;
   border-radius: 2px;
-  color: var(--w-ink-primary);
+  color: var(--w-ink-on-mark);
   pointer-events: none;
 }
 .people-caret[data-color-index='0'] .people-caret-name {
@@ -196,8 +201,10 @@
   background-color: var(--w-mark-purple-wash);
 }
 
+/* Another person's selection is drawn as a highlight is: their fill, and the fill's own
+   text ink over the words. */
 .people-selection {
-  color: inherit;
+  color: var(--w-ink-on-mark);
   border-radius: 2px;
 }
 .people-selection[data-color-index='0'] {

@@ -10,6 +10,8 @@ import {
   manuscriptBlocks,
   manuscriptPrintHtml,
   MARK_HIGHLIGHT_HEX,
+  MARK_HIGHLIGHT_INK_HEX,
+  MARK_TEXT_COLOR_HEX,
   toAutocue,
   toEmailHtml,
   toMarkdown,
@@ -905,6 +907,33 @@ describe('manuscriptPrintHtml — the print sheet’s own body (ADR 0143)', () =
     const html = manuscriptPrintHtml(doc)
     expect(html).toContain('<strong>Loud</strong>')
     expect(html).toContain(`background-color:${MARK_HIGHLIGHT_HEX.yellow};`)
+  })
+
+  it('writes a highlight with its own text ink, and a Text colour word inside it takes that ink', () => {
+    // ADR 0087, 2026-09-25 addendum: the fill is solid, so the words on it are drawn in
+    // the ink made for it. An inline colour on the inner span would otherwise win.
+    const doc = makeDoc({
+      title: '',
+      sections: [
+        {
+          id: 's1',
+          title: '',
+          body: 'Lit red, plain red.',
+          marks: [
+            { kind: 'highlight', start: 0, end: 7, value: 'green' },
+            { kind: 'color', start: 4, end: 7, value: 'red' },
+            { kind: 'color', start: 15, end: 18, value: 'red' },
+          ],
+        },
+      ],
+    })
+    const html = manuscriptPrintHtml(doc)
+    expect(html).toContain(`background-color:${MARK_HIGHLIGHT_HEX.green};color:${MARK_HIGHLIGHT_INK_HEX};`)
+    // Inside the highlight the colour mark keeps its class and takes the highlight's ink…
+    expect(html).toContain(`<span class="w-mark-color-red" style="color:${MARK_HIGHLIGHT_INK_HEX};">red</span>`)
+    // …and outside one it keeps the writer's own colour.
+    expect(html).toContain(`<span class="w-mark-color-red" style="color:${MARK_TEXT_COLOR_HEX.red};">red</span>`)
+    expect(toEmailHtml(doc)).toContain(`style="color:${MARK_HIGHLIGHT_INK_HEX};">red</span>`)
   })
 
   it('keeps a soft line break inside a paragraph as a <br>, as the email export does', () => {

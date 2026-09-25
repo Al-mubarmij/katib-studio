@@ -131,34 +131,87 @@
    * rungs `marks.priority.test.ts` pins), and a highlighter/ink control is a different
    * design object with different needs (bright, marker-pen colour, led by yellow).
    * Five ids keep the SAME values the chart tokens carried (no visual change; only the
-   * token identity moves) — --w-mark-yellow/-ink are new. Read TWICE, same as the old
-   * chart mirror: full strength for Text colour, `color-mix(..., 30%, transparent)` for
-   * Highlight's wash (see marks.css). Yellow alone needs a second, darker "ink" value:
+   * token identity moves) — --w-mark-yellow/-ink are new. These are the Text colour inks;
+   * the highlight's fill is its own token per id (`--w-mark-*-wash`, below), since
+   * 2026-08-27 on Ink and 2026-09-25 on Paper. Yellow alone needs a second, darker "ink" value:
    * true yellow's peak chroma sits at HIGH lightness, so one value cannot be both a
    * bright marker-pen wash and legible full-strength text on paper — every other hue's
    * peak chroma sits at a usable mid lightness, so one token still serves both roles.
    */
-  --w-mark-red: #A6342A;
+  --w-mark-red: var(--w-mark-light-red);
   --w-mark-yellow: #EACB00;
-  --w-mark-yellow-ink: #6D6100;
-  --w-mark-green: #2E6B3F;
-  --w-mark-teal: #0E5F63;
-  --w-mark-blue: #2E5AA8;
-  --w-mark-purple: #6B5CA8;
+  --w-mark-yellow-ink: var(--w-mark-light-yellow-ink);
+  --w-mark-green: var(--w-mark-light-green);
+  --w-mark-teal: var(--w-mark-light-teal);
+  --w-mark-blue: var(--w-mark-light-blue);
+  --w-mark-purple: var(--w-mark-light-purple);
   /*
-   * The wash tokens — the highlight BACKGROUND reading of the same six ids (register
-   * row 48, ADR 0087 addendum). In the light themes the wash stays what marks.css
-   * always computed: a 26–30% translucent mix of the mark ink over whatever it sits
-   * on. In the dark theme that formula is NOT reused — see `[data-theme='ink']`'s own
-   * comment — so the wash is a token each theme authors, not a formula fixed in
-   * marks.css.
+   * THE HIGHLIGHT (ADR 0087 and its 2026-09-25 addendum, the owner's ruling that day: "go
+   * with what you recommend"). Three kinds of token:
+   *   --w-mark-*-wash    the highlight's fill, one per swatch id, from the set for the ground.
+   *   --w-ink-on-mark    the text on a highlight (marks.css; a Text colour word inside a
+   *                      highlight takes it too, as VS Code's high-contrast selection lets
+   *                      its own text colour win).
+   *   --w-mark-edge-width and --w-mark-*-edge   a bar along the foot of the highlight in
+   *                      the mark's own ink; 0px, so no bar is drawn.
+   * WCAG 2.2 asks the fill to stand 3:1 off the manuscript (SC 1.4.11) and the text on it
+   * to read 4.5:1 (SC 1.4.3). Measured in reference/contrast-audit-2026-09-25.md §3.
+   *
+   * Paper (this block and `[data-theme='paper']`) takes the light set below: Apple's
+   * system colours, Increased contrast (light), with white text (HIG Color, data JSON
+   * updated 2025-06-09, read 2026-09-25): 4.39–5.04:1 off the manuscript, text
+   * 4.54–5.21:1. The 26–30% translucent mixes they replace stood 1.15–1.64:1 off it. Ink
+   * takes the dark set (see `[data-theme='ink']`).
    */
-  --w-mark-red-wash: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
-  --w-mark-yellow-wash: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
-  --w-mark-green-wash: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
-  --w-mark-blue-wash: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
-  --w-mark-teal-wash: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
-  --w-mark-purple-wash: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
+  --w-mark-red-wash: var(--w-mark-light-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-light-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-light-green-wash);
+  --w-mark-blue-wash: var(--w-mark-light-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-light-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-light-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-light);
+  --w-mark-edge-width: 0px;
+  --w-mark-red-edge: var(--w-mark-red);
+  --w-mark-yellow-edge: var(--w-mark-yellow-ink);
+  --w-mark-green-edge: var(--w-mark-green);
+  --w-mark-blue-edge: var(--w-mark-blue);
+  --w-mark-teal-edge: var(--w-mark-teal);
+  --w-mark-purple-edge: var(--w-mark-purple);
+  /*
+   * THE WRITER'S MARKS BY GROUND: each value's one home. A set is named for the ground it
+   * is made for. Paper's blocks read the light set and Ink's the dark set; the
+   * prompter's stage keeps its own light or dark ground whatever the app theme, so it
+   * reads the set for its ground (teleprompter.css). On the wrong ground they fail:
+   * Paper's Text colour inks read 2.66–3.49:1 on the dark stage and Ink's 1.60–3.07:1 on
+   * the light one (SC 1.4.3 asks 4.5:1), and Ink's yellow, green and teal fills stand
+   * 1.32–1.88:1 off the light stage (SC 1.4.11 asks 3:1).
+   */
+  --w-mark-light-red: #A6342A;
+  --w-mark-light-yellow-ink: #6D6100;
+  --w-mark-light-green: #2E6B3F;
+  --w-mark-light-teal: #0E5F63;
+  --w-mark-light-blue: #2E5AA8;
+  --w-mark-light-purple: #6B5CA8;
+  --w-mark-dark-red: #E06A5C;
+  --w-mark-dark-yellow-ink: #D9C750;
+  --w-mark-dark-green: #66B27A;
+  --w-mark-dark-teal: #4FB3B8;
+  --w-mark-dark-blue: #7DA2E8;
+  --w-mark-dark-purple: #A99BE0;
+  --w-mark-light-red-wash: #E9152D; /* Apple Red, Increased contrast (light) */
+  --w-mark-light-yellow-wash: #A16A00; /* Apple Yellow, Increased contrast (light) */
+  --w-mark-light-green-wash: #008932; /* Apple Green, Increased contrast (light) */
+  --w-mark-light-blue-wash: #1E6EF4; /* Apple Blue, Increased contrast (light) */
+  --w-mark-light-teal-wash: #008198; /* Apple Teal, Increased contrast (light) */
+  --w-mark-light-purple-wash: #B02FC2; /* Apple Purple, Increased contrast (light) */
+  --w-mark-dark-red-wash: #FF4245; /* Apple Red, Default (dark) */
+  --w-mark-dark-yellow-wash: #FFD600; /* Apple Yellow, Default (dark) */
+  --w-mark-dark-green-wash: #30D158; /* Apple Green, Default (dark) */
+  --w-mark-dark-blue-wash: #0091FF; /* Apple Blue, Default (dark) */
+  --w-mark-dark-teal-wash: #00D2E0; /* Apple Teal, Default (dark) */
+  --w-mark-dark-purple-wash: #DB34F2; /* Apple Purple, Default (dark) */
+  --w-ink-on-mark-light: #FFFFFF; /* white on Apple's increased-contrast fills */
+  --w-ink-on-mark-dark: #0B1214; /* Ink's --w-ink-on-accent, the studio's own dark ink */
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -209,20 +262,22 @@
   --w-chart-6: #6B5CA8;
   --w-chart-grid: rgb(28 27 26 / 0.10);
   --w-chart-band: rgb(14 95 99 / 0.08);
-  /* Rung-6 mark tokens (ADR 0087) — see the `:root` block's own comment. */
-  --w-mark-red: #A6342A;
+  /* Rung-6 mark tokens (ADR 0087) — the light set; see the `:root` block's own comment. */
+  --w-mark-red: var(--w-mark-light-red);
   --w-mark-yellow: #EACB00;
-  --w-mark-yellow-ink: #6D6100;
-  --w-mark-green: #2E6B3F;
-  --w-mark-teal: #0E5F63;
-  --w-mark-blue: #2E5AA8;
-  --w-mark-purple: #6B5CA8;
-  --w-mark-red-wash: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
-  --w-mark-yellow-wash: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
-  --w-mark-green-wash: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
-  --w-mark-blue-wash: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
-  --w-mark-teal-wash: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
-  --w-mark-purple-wash: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
+  --w-mark-yellow-ink: var(--w-mark-light-yellow-ink);
+  --w-mark-green: var(--w-mark-light-green);
+  --w-mark-teal: var(--w-mark-light-teal);
+  --w-mark-blue: var(--w-mark-light-blue);
+  --w-mark-purple: var(--w-mark-light-purple);
+  /* The highlight — the light set; see the `:root` block's own comment. */
+  --w-mark-red-wash: var(--w-mark-light-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-light-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-light-green-wash);
+  --w-mark-blue-wash: var(--w-mark-light-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-light-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-light-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-light);
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -267,36 +322,39 @@
   --w-chart-band: rgb(79 179 184 / 0.12);
   /*
    * Rung-6 mark tokens (ADR 0087). Dark theme has enough contrast headroom that a
-   * single bright gold works as BOTH the highlight wash source and full-strength text
-   * ink for yellow (unlike the light/paper theme, where the readable-text-ink value has
-   * to be darker than the wash source) — so `--w-mark-yellow-ink` repeats
-   * `--w-mark-yellow`'s own value here rather than needing a second one.
+   * single bright gold works as BOTH the bright yellow and full-strength text ink for
+   * yellow (unlike the light/paper theme, where the readable-text-ink value has to be
+   * darker than the bright one) — so `--w-mark-yellow-ink` repeats `--w-mark-yellow`'s
+   * own value here rather than needing a second one. The highlight's fill is its own
+   * token (`--w-mark-yellow-wash`, below).
    */
-  --w-mark-red: #E06A5C;
+  --w-mark-red: var(--w-mark-dark-red);
   --w-mark-yellow: #D9C750;
-  --w-mark-yellow-ink: #D9C750;
-  --w-mark-green: #66B27A;
-  --w-mark-teal: #4FB3B8;
-  --w-mark-blue: #7DA2E8;
-  --w-mark-purple: #A99BE0;
+  --w-mark-yellow-ink: var(--w-mark-dark-yellow-ink);
+  --w-mark-green: var(--w-mark-dark-green);
+  --w-mark-teal: var(--w-mark-dark-teal);
+  --w-mark-blue: var(--w-mark-dark-blue);
+  --w-mark-purple: var(--w-mark-dark-purple);
   /*
-   * The wash tokens are AUTHORED here, not computed (register row 48, ADR 0087
-   * addendum). The mark tokens above are lightened for their TEXT job; a 26–30%
-   * translucent mix of them over this theme's near-black manuscript ground read at
-   * 1.56–2.07:1 against it — a highlight the owner reported as barely visible. Notion
-   * ships its dark-mode highlight backgrounds the same way these are shipped now: a
-   * different colour authored per theme, never a percentage of the light value
-   * (research/highlight-colors-in-dark-mode.md). Each value is the mark hue held at a
-   * uniform presence over `--w-surface-card`: body ink reads 5.0–5.2:1 on every one,
-   * and every one stands >= 2.6:1 off the manuscript ground — both floors guarded in
-   * colorContrast.test.ts.
+   * The highlight on Ink (ADR 0087, 2026-09-25 addendum): Apple's system colours in the
+   * dark appearance, bright fills with the studio's own dark ink on them, the way VS
+   * Code's High Contrast Dark and Material's "on" colours put dark text on a light fill
+   * (HIG Color, data JSON updated 2025-06-09, read 2026-09-25). 4.54–11.66:1 off the
+   * manuscript (SC 1.4.11 asks 3:1), text 5.21–13.39:1 (SC 1.4.3 asks 4.5:1). The dark
+   * tints they replace (2026-08-27, register row 48) stood only 2.60–2.68:1 off it; the
+   * owner, 2026-09-25: "its highly not visibly especially for people who have vision
+   * issues". While the text kept the body ink #ECEDF0 no published set could reach both
+   * floors (the window is 0.1412–0.1493 in luminance; reference/contrast-audit-2026-09-25
+   * §3.1). The owner ruled for these the same day: "go with what you recommend". The
+   * values are the dark set in the `:root` block.
    */
-  --w-mark-red-wash: #924C46;
-  --w-mark-yellow-wash: #686236;
-  --w-mark-green-wash: #41684F;
-  --w-mark-blue-wash: #4D6086;
-  --w-mark-teal-wash: #36696E;
-  --w-mark-purple-wash: #635D82;
+  --w-mark-red-wash: var(--w-mark-dark-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-dark-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-dark-green-wash);
+  --w-mark-blue-wash: var(--w-mark-dark-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-dark-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-dark-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-dark);
   --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
   --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -341,19 +399,21 @@
     --w-chart-grid: rgb(255 255 255 / 0.10);
     --w-chart-band: rgb(79 179 184 / 0.12);
     /* Rung-6 mark tokens (ADR 0087) — see the `:root`/`[data-theme='ink']` comments. */
-    --w-mark-red: #E06A5C;
+    --w-mark-red: var(--w-mark-dark-red);
     --w-mark-yellow: #D9C750;
-    --w-mark-yellow-ink: #D9C750;
-    --w-mark-green: #66B27A;
-    --w-mark-teal: #4FB3B8;
-    --w-mark-blue: #7DA2E8;
-    --w-mark-purple: #A99BE0;
-    --w-mark-red-wash: #924C46;
-    --w-mark-yellow-wash: #686236;
-    --w-mark-green-wash: #41684F;
-    --w-mark-blue-wash: #4D6086;
-    --w-mark-teal-wash: #36696E;
-    --w-mark-purple-wash: #635D82;
+    --w-mark-yellow-ink: var(--w-mark-dark-yellow-ink);
+    --w-mark-green: var(--w-mark-dark-green);
+    --w-mark-teal: var(--w-mark-dark-teal);
+    --w-mark-blue: var(--w-mark-dark-blue);
+    --w-mark-purple: var(--w-mark-dark-purple);
+    /* The highlight — the dark set, as `[data-theme='ink']`, whose comment says why. */
+    --w-mark-red-wash: var(--w-mark-dark-red-wash);
+    --w-mark-yellow-wash: var(--w-mark-dark-yellow-wash);
+    --w-mark-green-wash: var(--w-mark-dark-green-wash);
+    --w-mark-blue-wash: var(--w-mark-dark-blue-wash);
+    --w-mark-teal-wash: var(--w-mark-dark-teal-wash);
+    --w-mark-purple-wash: var(--w-mark-dark-purple-wash);
+    --w-ink-on-mark: var(--w-ink-on-mark-dark);
     --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
     --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
     --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));

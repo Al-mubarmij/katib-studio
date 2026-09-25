@@ -140,7 +140,7 @@
   inline-size: 100%;
   min-inline-size: 0;
   padding: var(--w-space-2);
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
@@ -365,9 +365,11 @@
   min-inline-size: 0;
 }
 /* The one the frame is drawing. A quiet edge, not a highlight: it says which row the
-   drawing belongs to, and nothing about whether the row is good. */
+   drawing belongs to, and nothing about whether the row is good. The faint ink, the
+   project tree's own "you are here" bar (`.pt-row.is-location`): 4.97–7.22:1, where the
+   strong line read 1.8–2.7:1, under WCAG 1.4.11's 3:1. */
 .dl-short[aria-current='true'] {
-  border-color: var(--w-line-strong);
+  border-color: var(--w-ink-faint);
 }
 .dl-short__head {
   display: flex;
@@ -595,9 +597,10 @@
 }
 /* The entry the preview is showing. A quiet inline-start rule, not a fill: it says
    which row the frame belongs to without turning the row into a selected object
-   (nothing here is selected in the ADR 0016 sense — it is just where you are). */
+   (nothing here is selected in the ADR 0016 sense — it is just where you are). The
+   faint ink, as `.dl-short[aria-current]` above; the strong line read under 3:1. */
 .dl-note-card.is-shown {
-  border-inline-start: 3px solid var(--w-line-strong, var(--w-ink-faint));
+  border-inline-start: 3px solid var(--w-ink-faint);
 }
 .dl-note-card__fields {
   display: flex;

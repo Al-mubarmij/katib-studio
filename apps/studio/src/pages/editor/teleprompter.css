@@ -56,9 +56,11 @@
   color: var(--w-ink-secondary);
 }
 
+/* Pressed: the format bar's pressed key (canvas.css `.pc-format-btn`), a sunken fill with
+   the accent edge; the strong line read under WCAG 1.4.11's 3:1 in both themes. */
 .tp-play[aria-pressed='true'] {
   background-color: var(--w-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 
 /* The countdown numeral on the Play button's face (ADR 0132 addendum 2, audit G4(i)) —
@@ -180,17 +182,20 @@
      compliant transition in this app uses — so `prefers-reduced-motion` zeroes this
      automatically via the ONE central mechanism (warraq.css:324-331), with no local media
      query needed here (G23/B5 fix). */
-  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
+  transition: color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
 /* Focus current line (§3): CSS dims EVERY line when the mode is on, and only the one line
    JS has marked current is exempted — so passed and upcoming lines dim identically, and
-   the per-frame work JS does is a single class on one element, never a re-render. */
-.tp-scroll.tp-focus-on .tp-line {
-  opacity: 0.32;
+   the per-frame work JS does is a single class on one element, never a re-render.
+   The dim is the reading theme's own quiet ink, never an opacity: at 32% a line read
+   2.68:1 on the dark stage, under WCAG 1.4.3's 4.5:1; the quiet inks read 7.17:1 (dark)
+   and 4.76:1 (light), as the cues already do (contrast audit 2026-09-25, §3.9). */
+.tp-stage[data-tp-theme='dark'] .tp-scroll.tp-focus-on .tp-line:not(.tp-line--current) {
+  color: var(--w-tp-dark-ink-quiet);
 }
-.tp-scroll.tp-focus-on .tp-line--current {
-  opacity: 1;
+.tp-stage[data-tp-theme='light'] .tp-scroll.tp-focus-on .tp-line:not(.tp-line--current) {
+  color: var(--w-tp-light-ink-quiet);
 }
 
 /* A held-beat pause cue. It IS in the prompter feed on purpose — a pause the presenter
@@ -280,19 +285,71 @@
   border-color: var(--w-tp-light-line);
 }
 
-/* Selecting text on the stage (G23/E1, owner register row 44): the app-wide
-   ::selection rule (base.css) reaches for the accent-tint family, which is keyed to
-   the APP theme (data-theme) — but this reading theme is deliberately independent of
-   it (the comment above this block), so that rule would paint the wrong wash here, or
-   in the worst real case (a Paper app theme under a Dark reading theme) a nearly
-   unreadable pale wash under near-white text. The stage gets its own wash instead,
-   built the same way every other themed rule in this file already is: the reading
-   theme's own ink mixed into its own surface (base.css), never the app accent. */
-.tp-stage[data-tp-theme='dark'] .tp-scroll::selection {
-  background-color: var(--w-tp-dark-selection-bg);
+/* The writer's marks on the stage (ADR 0087, 2026-09-25 addendum): a highlight and a
+   Text colour take the set made for the stage's own ground, never the app theme's. The
+   stage keeps its ground whatever the app theme, and a mark drawn in the other ground's
+   set fails there: Paper's Text colours read 2.66–3.49:1 on the dark stage, Ink's
+   1.60–3.07:1 on the light one, and Ink's yellow, green and teal fills stand 1.32–1.88:1
+   off the light stage. Both sets are tokens in warraq.css; the bars re-read the inks. */
+.tp-stage[data-tp-theme='dark'] {
+  --w-mark-red: var(--w-mark-dark-red);
+  --w-mark-yellow-ink: var(--w-mark-dark-yellow-ink);
+  --w-mark-green: var(--w-mark-dark-green);
+  --w-mark-teal: var(--w-mark-dark-teal);
+  --w-mark-blue: var(--w-mark-dark-blue);
+  --w-mark-purple: var(--w-mark-dark-purple);
+  --w-mark-red-wash: var(--w-mark-dark-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-dark-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-dark-green-wash);
+  --w-mark-blue-wash: var(--w-mark-dark-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-dark-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-dark-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-dark);
+  --w-mark-red-edge: var(--w-mark-red);
+  --w-mark-green-edge: var(--w-mark-green);
+  --w-mark-blue-edge: var(--w-mark-blue);
+  --w-mark-teal-edge: var(--w-mark-teal);
+  --w-mark-purple-edge: var(--w-mark-purple);
+  --w-mark-yellow-edge: var(--w-mark-yellow-ink);
 }
-.tp-stage[data-tp-theme='light'] .tp-scroll::selection {
+.tp-stage[data-tp-theme='light'] {
+  --w-mark-red: var(--w-mark-light-red);
+  --w-mark-yellow-ink: var(--w-mark-light-yellow-ink);
+  --w-mark-green: var(--w-mark-light-green);
+  --w-mark-teal: var(--w-mark-light-teal);
+  --w-mark-blue: var(--w-mark-light-blue);
+  --w-mark-purple: var(--w-mark-light-purple);
+  --w-mark-red-wash: var(--w-mark-light-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-light-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-light-green-wash);
+  --w-mark-blue-wash: var(--w-mark-light-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-light-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-light-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-light);
+  --w-mark-red-edge: var(--w-mark-red);
+  --w-mark-green-edge: var(--w-mark-green);
+  --w-mark-blue-edge: var(--w-mark-blue);
+  --w-mark-teal-edge: var(--w-mark-teal);
+  --w-mark-purple-edge: var(--w-mark-purple);
+  --w-mark-yellow-edge: var(--w-mark-yellow-ink);
+}
+
+/* Selecting text on the stage (G23/E1, owner register row 44): the app-wide
+   ::selection rule (base.css) is keyed to the APP theme (data-theme) — but this
+   reading theme is deliberately independent of it (the comment above this block), so
+   the stage gets its own pair, fill and ink, from the reading theme's own tokens
+   (base.css), never the app accent. The rule reaches the lines INSIDE the scroll as
+   well as the scroll itself: the app-wide rule is `*::selection`, so it matches every
+   line element, and a rule on `.tp-scroll::selection` alone never reached them. */
+.tp-stage[data-tp-theme='dark'] .tp-scroll::selection,
+.tp-stage[data-tp-theme='dark'] .tp-scroll *::selection {
+  background-color: var(--w-tp-dark-selection-bg);
+  color: var(--w-tp-dark-selection-ink);
+}
+.tp-stage[data-tp-theme='light'] .tp-scroll::selection,
+.tp-stage[data-tp-theme='light'] .tp-scroll *::selection {
   background-color: var(--w-tp-light-selection-bg);
+  color: var(--w-tp-light-selection-ink);
 }
 
 /* The bracketed cue header, the held-beat cue line and the pronouncer read in the
@@ -413,7 +470,7 @@
 }
 .tp-layer[aria-pressed='true'] {
   background-color: var(--w-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 /* The flat divider between the on/off toggles and the named-step rows. Decorative. */
 .tp-settings__sep {

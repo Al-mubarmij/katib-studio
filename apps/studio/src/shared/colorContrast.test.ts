@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * THE TOKENS' OWN CONTRAST CONTRACT — a text token painted on a background token must
- * clear WCAG 2.1's 4.5:1 (text) or 3:1 (`--w-focus-ring`, a non-text UI indicator).
+ * clear WCAG 2.2's 4.5:1 (SC 1.4.3, `TEXT_MIN`), and a mark, an edge, a state line or
+ * the focus ring a person must see must clear 3:1 against what it sits on (SC 1.4.11,
+ * `NON_TEXT_MIN`). The two floors are the standard's own numbers, named once below and
+ * pinned by a test, so neither can be lowered quietly.
  *
  * ── WHY THIS TEST EXISTS (see `designTokens.test.ts` for the sibling reasoning) ──────
  *
@@ -58,12 +61,22 @@ import { describe, expect, it } from 'vitest'
  *
  * ── SELECTION (G23/E1, owner register row 44, added 2026-08-27) ─────────────────────
  *
- * `::selection` (`base.css`) is a real, app-wide pair too: the ink roles painted on
- * `--w-accent-nile-tint` — already the pattern above (ink × TINTS), so no new entry was
- * needed for it. The teleprompter's own reading stage overrides that default with two
- * fixed, theme-independent washes (`teleprompter.css`'s `.tp-scroll::selection`); those
- * two ARE new entries, since `--w-tp-*` tokens are outside the paper/ink surface model
- * this file otherwise tests.
+ * `::selection` (`base.css`) is a real, app-wide pair too: since 2026-09-25 its own fill
+ * and ink (`--w-selection-bg` / `--w-selection-ink`). The teleprompter's own reading
+ * stage overrides that default with two fixed, theme-independent pairs
+ * (`teleprompter.css`'s `.tp-scroll::selection`), since `--w-tp-*` tokens are outside
+ * the paper/ink surface model this file otherwise tests.
+ *
+ * ── WHAT JOINED ON 2026-09-25 (reference/contrast-audit-2026-09-25.md §4) ──────────────
+ *
+ * The audit found 46 failing pairs on Paper and 41 on Ink that this file could not see:
+ * every line token (the resolver threw on `rgb(… / a)`), the dock surface, the six
+ * highlights against the page (held to a 2.4:1 budget on Ink and exempt on Paper), and
+ * every mark and state drawn as a literal in a component sheet. The floors are now the
+ * standard's own for every pair; `rgb(r g b / a)` is composited over the pair's own
+ * background; the dock joins `SURFACES`; and `NON_TEXT_PAIRS` holds the highlights,
+ * the edges, the anchored marks and the state lines, each a token in `base.css` or
+ * `warraq.css`.
  */
 
 const REPO = resolve(__dirname, '../../../..')
@@ -229,27 +242,41 @@ const COLOR_MIX_OKLAB =
 
 /**
  * `color-mix(in srgb, X P%, transparent)` — the second mix form the token files carry:
- * the light themes' highlight-wash tokens (`--w-mark-*-wash`, ADR 0087 addendum). CSS
+ * the comment's fills (`--w-comment-wash`, `--w-comment-wash-resolved`, base.css). CSS
  * resolves it to X at alpha P/100, and what a reader actually sees is that translucent
- * colour COMPOSITED over whatever sits underneath — for these six tokens, always the
+ * colour COMPOSITED over whatever sits underneath — for these tokens, always the
  * manuscript (`.ed-manuscript`, editor.css: `--w-surface-card`). Both the `in srgb`
  * interpolation and browser alpha compositing are per-channel linear blends of the
  * GAMMA-ENCODED sRGB channels, so one blend computes the visible result exactly:
  * P% of X plus (100−P)% of the card, channel by channel, no colour-space round trip.
- * This branch hard-codes the card as the backdrop because the wash tokens are the only
- * srgb/transparent mixes in the token files (grep-checked) and the manuscript is the
- * one place the highlight classes paint; a new translucent token painted somewhere
- * else must extend this, not reuse it silently.
+ * This branch hard-codes the card as the backdrop because the comment's fills are the
+ * only srgb/transparent mixes in the token files (grep-checked) and the manuscript is
+ * the one place they paint; a new translucent token painted somewhere else must extend
+ * this, not reuse it silently.
  */
 const COLOR_MIX_SRGB_TRANSPARENT =
   /^color-mix\(in srgb,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s+(\d+(?:\.\d+)?)%,\s*transparent\s*\)$/
 
 function colorMixSrgbOverCard(theme: Theme, hexA: string, pctA: number): string {
-  const a = hex255(hexA)
-  const card = hex255(tokenHex(theme, '--w-surface-card'))
-  const t = pctA / 100
-  return rgbHex([0, 1, 2].map((i) => a[i]! * t + card[i]! * (1 - t)) as [number, number, number])
+  return compositeOver(hexA, pctA / 100, tokenHex(theme, '--w-surface-card'))
 }
+
+/** One colour at alpha `alpha` laid over an opaque backdrop, the way a browser draws it:
+ *  a per-channel blend of the gamma-encoded sRGB channels. */
+function compositeOver(hexA: string, alpha: number, backdropHex: string): string {
+  const a = hex255(hexA)
+  const under = hex255(backdropHex)
+  return rgbHex([0, 1, 2].map((i) => a[i]! * alpha + under[i]! * (1 - alpha)) as [number, number, number])
+}
+
+/**
+ * `rgb(r g b / a)` — the form every line token (`--w-line-*`) and the teleprompter's quiet
+ * inks are written in. Composited over the PAIR'S OWN background (§4.2 of the contrast
+ * audit), never over a fixed surface: the same edge reads 4.13:1 on one surface and
+ * 5.06:1 on another, and the line is drawn on each. Until 2026-09-25 this form threw,
+ * which is why no edge was ever guarded.
+ */
+const RGB_ALPHA = /^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*(\d*\.?\d+)\s*\)$/
 
 /**
  * Resolves a raw value that may be a live `var(--w-other-token)` reference (e.g.
@@ -260,7 +287,13 @@ function colorMixSrgbOverCard(theme: Theme, hexA: string, pctA: number): string 
  * override appears in the file, and why a tint correctly picks up whichever theme's
  * accent/status/card colours are live.
  */
-function resolveValue(raw: string, theme: Theme, seen: Set<string> = new Set()): string {
+function resolveValue(raw: string, theme: Theme, seen: Set<string> = new Set(), over?: string): string {
+  const translucent = raw.match(RGB_ALPHA)
+  if (translucent) {
+    const [, r = '0', g = '0', b = '0', a = '1'] = translucent
+    if (over === undefined) throw new Error(`${theme} theme: "${raw}" is translucent and has no background to sit on`)
+    return compositeOver(rgbHex([Number(r), Number(g), Number(b)]), Number(a), over)
+  }
   const mix = raw.match(COLOR_MIX_OKLAB)
   if (mix) {
     const [, refA = '', pct = '0', refB = ''] = mix
@@ -280,19 +313,21 @@ function resolveValue(raw: string, theme: Theme, seen: Set<string> = new Set()):
   const next = rawMaps[theme].get(ref)
   if (next === undefined) throw new Error(`${theme} theme: var() reference to undeclared token ${ref}`)
   seen.add(ref)
-  return resolveValue(next, theme, seen)
+  return resolveValue(next, theme, seen, over)
 }
 
-function tokenHex(theme: Theme, name: string): string {
+/** A token's final `#RRGGBB`. `over` is the opaque background a translucent token is
+ *  drawn on; a pair passes its own background here. */
+function tokenHex(theme: Theme, name: string, over?: string): string {
   const raw = rawMaps[theme].get(name)
   if (raw === undefined) throw new Error(`${theme} theme: --w-* token not declared anywhere: ${name}`)
-  const resolved = resolveValue(raw, theme)
+  const resolved = resolveValue(raw, theme, new Set(), over)
   const match = resolved.match(/^#[0-9a-fA-F]{6}$/)
   if (!match) throw new Error(`${theme} theme: ${name} resolved to "${resolved}", expected a #RRGGBB colour`)
   return resolved
 }
 
-// ── WCAG 2.1 relative-luminance contrast (the spec's own formula, §1.4.3 / §1.4.11) ──
+// ── WCAG 2.2 relative-luminance contrast (the spec's own formula, §1.4.3 / §1.4.11) ──
 
 function srgbToLinear(channel255: number): number {
   const c = channel255 / 255
@@ -315,9 +350,26 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
+// ── The floors: WCAG 2.2's own, for every pair, pinned by the first test below ─────────
+
+const TEXT_MIN = 4.5 // WCAG 2.2 SC 1.4.3, text and images of text
+const NON_TEXT_MIN = 3 // WCAG 2.2 SC 1.4.11, a mark, an edge, a state or the focus ring
+
 // ── The real pairs (see the header comment for how these were found) ────────────────
 
-const SURFACES = ['--w-surface-page', '--w-surface-card', '--w-surface-sunken', '--w-surface-overlay']
+/** The five surfaces the ink roles are painted on with no regard for which: the page,
+ *  the manuscript card, the sunken wells and hover rows, the overlay (menus, windows,
+ *  tooltips) and, since 2026-09-25, the docks (`--w-surface-panel`, the project tree and
+ *  the inspector), which were the one surface this file had never checked. */
+const SURFACES = [
+  '--w-surface-page',
+  '--w-surface-card',
+  '--w-surface-sunken',
+  '--w-surface-overlay',
+  '--w-surface-panel',
+]
+/** The manuscript: the ground every mark on the writer's words is drawn over. */
+const CARD = '--w-surface-card'
 
 /**
  * The three `color-mix(in oklab, …, --w-surface-card)` TINT backgrounds actually used
@@ -327,14 +379,12 @@ const SURFACES = ['--w-surface-page', '--w-surface-card', '--w-surface-sunken', 
  * tint` (Packaging's own warn card). `--w-status-pass-tint` / `-info-tint` / `-hold-
  * tint` are never painted as a background anywhere in `apps/studio/src`, so — same
  * "real pairs, not a full cross-product" rule the surfaces above already follow — they
- * are not tested. Kept apart from `SURFACES` rather than folded in: `--w-focus-ring`'s
- * own pairs (below) are never actually drawn against a tint (every tinted control's
- * focus ring uses `outline-offset`, landing on whatever is BEHIND the control, not the
- * tint itself) — a real pair for text, not yet a verified one for the ring.
+ * are not tested. Kept apart from `SURFACES` rather than folded in: of the three, only
+ * `--w-accent-nile-tint` also meets the focus ring, where a row draws its ring inset.
  */
 const TINTS = ['--w-accent-nile-tint', '--w-status-block-tint', '--w-status-warn-tint']
 
-/** The six highlight-wash backgrounds (register row 48, ADR 0087 addendum) — the
+/** The six highlight fills (ADR 0087 and its 2026-09-25 addendum) — the
  *  `--w-mark-*-wash` tokens `marks.css`'s `.w-mark-highlight-*` rules paint. */
 const WASHES = [
   '--w-mark-red-wash',
@@ -345,10 +395,44 @@ const WASHES = [
   '--w-mark-purple-wash',
 ]
 
+/** A highlight's bar, drawn along its foot when `--w-mark-edge-width` is above 0px (it is
+ *  0px, so no bar is drawn). Guarded so a bar, if one is ever drawn, is already measured. */
+const MARK_EDGES = [
+  '--w-mark-red-edge',
+  '--w-mark-yellow-edge',
+  '--w-mark-green-edge',
+  '--w-mark-teal-edge',
+  '--w-mark-blue-edge',
+  '--w-mark-purple-edge',
+]
+
+/** The six Text colours as the writer's words are drawn in them (`marks.css`'s
+ *  `.w-mark-color-*`). Yellow's text reading is its own darker ink. */
+const TEXT_COLOURS = [
+  '--w-mark-red',
+  '--w-mark-yellow-ink',
+  '--w-mark-green',
+  '--w-mark-teal',
+  '--w-mark-blue',
+  '--w-mark-purple',
+]
+
+/** A person's colour as a line: their caret on the manuscript, their face's ring in the
+ *  tree and the toolbar, and version history's dot and strike line (`sharing.css`,
+ *  `versionHistory.css`). Five of the six; teal is not a person's colour. */
+const PERSON_LINES = ['--w-mark-red', '--w-mark-yellow-ink', '--w-mark-green', '--w-mark-blue', '--w-mark-purple']
+
 interface Pair {
   fg: string
   bg: string
 }
+
+/** The prompter's two stages keep their own ground whatever the app theme, and each reads
+ *  the mark set named for its ground (`--w-mark-light-*` / `--w-mark-dark-*`, warraq.css;
+ *  teleprompter.css). */
+const STAGES = ['light', 'dark'] as const
+const SET_TEXT_IDS = ['red', 'yellow-ink', 'green', 'teal', 'blue', 'purple']
+const SET_FILL_IDS = ['red', 'yellow', 'green', 'teal', 'blue', 'purple']
 
 const TEXT_PAIRS: Pair[] = [
   ...['--w-ink-primary', '--w-ink-secondary', '--w-ink-faint'].flatMap((fg) =>
@@ -363,17 +447,18 @@ const TEXT_PAIRS: Pair[] = [
   // canvas, which sits on the page surfaces like the ink roles do. Same blanket as the
   // ink pairs above rather than one guessed surface.
   ...SURFACES.map((bg) => ({ fg: '--w-chart-2', bg })),
-  // Selection washes (G23/E1, owner register row 44). The app-wide `::selection`
-  // background is `--w-accent-nile-tint` (`base.css`) — already a real pair above,
-  // via the ink-role × TINTS blanket. The teleprompter's own reading stage overrides
-  // it with two FIXED, theme-independent washes instead
-  // (`teleprompter.css`'s `.tp-scroll::selection`), tested here against the ink
-  // colour they actually sit under. `--w-tp-*` tokens are declared once, shared by
-  // both `paper` and `ink` (`base.css`), so each pair resolves identically whichever
-  // THEME this `it.each` iteration is currently checking — a real duplicate check,
-  // not a mistake.
-  { fg: '--w-tp-dark-ink', bg: '--w-tp-dark-selection-bg' },
-  { fg: '--w-tp-light-ink', bg: '--w-tp-light-selection-bg' },
+  // Selection (G23/E1, owner register row 44). The app-wide `::selection` is its own
+  // pair, fill and ink (`--w-selection-*`, `base.css`), and the held range and a
+  // version's unattributed additions wear the same kind of pair. The teleprompter's own
+  // reading stage overrides it with two FIXED, theme-independent pairs instead
+  // (`teleprompter.css`'s `.tp-scroll ::selection`). `--w-tp-*` tokens are declared
+  // once, shared by both `paper` and `ink` (`base.css`), so each pair resolves
+  // identically whichever THEME this `it.each` iteration is currently checking — a real
+  // duplicate check, not a mistake.
+  { fg: '--w-selection-ink', bg: '--w-selection-bg' },
+  { fg: '--w-version-added-ink', bg: '--w-version-added-bg' },
+  { fg: '--w-tp-dark-selection-ink', bg: '--w-tp-dark-selection-bg' },
+  { fg: '--w-tp-light-selection-ink', bg: '--w-tp-light-selection-bg' },
   // The pressed ground (ADR 0146): `--w-press-surface` sits under a pressed row
   // whose ink stays whatever the row already painted, so all three ink roles really
   // meet it mid-press. It aliases `--w-accent-nile-tint` today — pairs already green
@@ -384,55 +469,83 @@ const TEXT_PAIRS: Pair[] = [
     fg,
     bg: '--w-press-surface',
   })),
-  // The highlight washes (register row 48, ADR 0087 addendum): running text keeps its
-  // own ink over a highlight (`color: inherit`, marks.css — Notion's model, the body
-  // ink is never recoloured to match the swatch), so `--w-ink-primary` really sits on
-  // every one of the six `--w-mark-*-wash` backgrounds. The light themes' washes are
-  // translucent and resolve through the srgb branch above, composited over the
-  // manuscript card; the dark theme's are authored opaque values. NOTE, recorded
-  // because the grounding spec expected otherwise: these pairs were GREEN against the
-  // shipped bug too (a too-faint dark wash has excellent text contrast — 6.6–8.7:1 —
-  // precisely because it is barely different from the dark page). The assertion that
-  // actually catches row 48's failure shape is the distinctness floor below.
-  ...WASHES.map((bg) => ({ fg: '--w-ink-primary', bg })),
+  // The highlight fills (ADR 0087, 2026-09-25 addendum): the words on a highlight, and
+  // a Text colour word inside one, are drawn in `--w-ink-on-mark` (marks.css), the ink
+  // made for the fills, so that is the ink that really sits on each of the six
+  // `--w-mark-*-wash` backgrounds. It replaced `color: inherit`, the body ink, which
+  // no fill can carry at 4.5:1 while also standing 3:1 off Ink's manuscript (contrast
+  // audit 2026-09-25, §3.1).
+  ...WASHES.map((bg) => ({ fg: '--w-ink-on-mark', bg })),
+  // The writer's words in a Text colour, on the manuscript.
+  ...TEXT_COLOURS.map((fg) => ({ fg, bg: CARD })),
+  // The body ink over a comment's fill: the fill is a translucent amber over the card,
+  // resolved through the srgb branch above.
+  { fg: '--w-ink-primary', bg: '--w-comment-wash' },
+  { fg: '--w-ink-primary', bg: '--w-comment-wash-resolved' },
+  // Dimmed text is drawn in an ink, never at an opacity the guard cannot read (contrast
+  // audit 2026-09-25, §3.9): focus mode, the thread filter and a receded preview label
+  // take `--w-ink-faint` (above); the prompter's focus takes each stage's quiet ink,
+  // written `rgb(… / a)` and composited over its own stage.
+  { fg: '--w-tp-dark-ink-quiet', bg: '--w-tp-dark-surface' },
+  { fg: '--w-tp-light-ink-quiet', bg: '--w-tp-light-surface' },
+  // The writer's marks on each prompter stage: a Text colour on the stage, and the words
+  // on a highlight.
+  ...STAGES.flatMap((ground) => [
+    ...SET_TEXT_IDS.map((id) => ({ fg: `--w-mark-${ground}-${id}`, bg: `--w-tp-${ground}-surface` })),
+    ...SET_FILL_IDS.map((id) => ({ fg: `--w-ink-on-mark-${ground}`, bg: `--w-mark-${ground}-${id}-wash` })),
+  ]),
 ]
 
-const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))
+/** The focus ring lands on every surface, on the ground behind the docks, and on the
+ *  accent tint where a row draws its ring inset. */
+const FOCUS_RING_PAIRS: Pair[] = [...SURFACES, '--w-surface-ground', '--w-accent-nile-tint'].map((bg) => ({
+  fg: '--w-focus-ring',
+  bg,
+}))
 
 /**
- * THE ROW-48 FLOOR — a dark-theme highlight must STAND OFF the manuscript it marks.
- *
- * The shipped bug (owner register row 48): Ink's washes were computed as 26–30%
- * translucent mixes of the mark tokens — values tuned for a DIFFERENT job, legibility
- * as text — so over the near-black manuscript they resolved to 1.56–2.07:1 against the
- * card: a highlight the owner reported as barely visible. No text pair could see that
- * (see the note on the wash TEXT_PAIRS above): the failure is the wash against its
- * GROUND, not the ink against the wash.
- *
- * The floor is 2.4:1, ink theme only, and both halves of that are deliberate:
- *
- * · 2.4 is a pinned regression budget in the bundle-budget's sense (ADR 0129), not a
- *   claimed WCAG number: the authored values land at 2.63–2.71:1 (a uniform family)
- *   and the floor sits under them with headroom, while every one of the six failing
- *   shipped values (1.56–2.07:1) is comfortably below it. WCAG's own 3:1 non-text bar
- *   is arithmetically out of reach here: a wash light enough for 3:1 against Ink's
- *   card leaves `--w-ink-primary` less than ~4.7:1 on top of it — a window too thin
- *   to pin — and Notion's own dark swatches sit at ~1.3:1, so 3:1 is not the
- *   convention's bar either.
- * · Paper is exempt BY MECHANISM, not oversight: on a light ground a highlighter wash
- *   is carried by chroma, not luminance — Paper's owner-accepted washes measure
- *   1.15–1.64:1 by this formula yet read plainly as marker strokes (real highlighters
- *   do the same: pure yellow on white is 1.07:1). Luminance ratio under-reads chroma
- *   on light grounds; on dark grounds the eye loses chroma and lightness has to carry
- *   the mark, which is exactly what this floor holds in place.
+ * Everything a person must see that is not text (SC 1.4.11), each against the ground it is
+ * really drawn on. Every entry is a token; a colour written as a literal in a component
+ * sheet cannot be measured here, which is why the marks and states below became tokens.
  */
-const WASH_DISTINCTNESS_MIN = 2.4
-const WASH_GROUND = '--w-surface-card'
+const NON_TEXT_PAIRS: Pair[] = [
+  // The highlight: its fill against the manuscript, in both themes. The pale and dark
+  // tints it replaced stood 1.15–1.64:1 (Paper) and 2.60–2.68:1 (Ink); see the positive
+  // control at the end of this file.
+  ...WASHES.map((fg) => ({ fg, bg: CARD })),
+  ...MARK_EDGES.map((fg) => ({ fg, bg: CARD })),
+  // Control and field edges on every surface a control sits on (`--w-line-control`).
+  // `--w-line-hairline` and `--w-line-seam` are separators and stay out on purpose.
+  ...SURFACES.map((bg) => ({ fg: '--w-line-control', bg })),
+  // The anchored underlines on the manuscript (`marks.css` rungs 2–3c) and the bar at the
+  // foot of an open comment.
+  ...['--w-chart-2', '--w-chart-3', '--w-chart-4', '--w-chart-6', '--w-comment-edge'].map((fg) => ({ fg, bg: CARD })),
+  // Every find match's ring, the selection and a version's unattributed additions.
+  { fg: '--w-find-hit-edge', bg: CARD },
+  { fg: '--w-selection-bg', bg: CARD },
+  { fg: '--w-version-added-bg', bg: CARD },
+  // A person's colour, as a line on the manuscript and as a ring on the dock.
+  ...PERSON_LINES.flatMap((fg) => [CARD, '--w-surface-panel'].map((bg) => ({ fg, bg }))),
+  // States a person must see. The accent is the pressed and checked ring, the current
+  // find match's ring, the selected row's fill and the menu's keyboard row, on every
+  // surface; the faint ink is the current-location bar and a shown item's bar, on the
+  // dock and the card.
+  ...SURFACES.map((bg) => ({ fg: '--w-accent-nile', bg })),
+  ...[CARD, '--w-surface-panel'].map((bg) => ({ fg: '--w-ink-faint', bg })),
+  // The prompter's selection against its own stage, and a highlight's fill against it.
+  { fg: '--w-tp-dark-selection-bg', bg: '--w-tp-dark-surface' },
+  { fg: '--w-tp-light-selection-bg', bg: '--w-tp-light-surface' },
+  ...STAGES.flatMap((ground) =>
+    SET_FILL_IDS.map((id) => ({ fg: `--w-mark-${ground}-${id}-wash`, bg: `--w-tp-${ground}-surface` })),
+  ),
+]
+
 
 /*
  * Empty since 2026-08-26 (the phase's closing pass lifted the one entry it ever held:
  * Ink's `--w-ink-faint` on `--w-status-warn-tint`, 4.48:1, fixed at the token —
- * base.css #97938C → #99958E). The mechanism stays: a KNOWN failure gets a NAMED,
+ * base.css #97938C → #99958E; Ink's faint ink has been #9DA0A9 since 2026-08-28,
+ * ADR 0148 addendum). The mechanism stays: a KNOWN failure gets a NAMED,
  * dated entry here rather than a silent skip, and an empty set is the healthy state.
  */
 const KNOWN_UNFIXED_TEXT_FAILURES = new Set<string>([])
@@ -445,8 +558,8 @@ function failingPairs(
 ): string[] {
   return pairs
     .map((pair) => {
-      const fgHex = tokenHex(theme, pair.fg)
       const bgHex = tokenHex(theme, pair.bg)
+      const fgHex = tokenHex(theme, pair.fg, bgHex)
       return { ...pair, fgHex, bgHex, ratio: contrastRatio(fgHex, bgHex) }
     })
     .filter((r) => r.ratio < minRatio)
@@ -459,6 +572,12 @@ function failingPairs(
 }
 
 describe('Paper and Ink meet WCAG contrast minimums', () => {
+  it('holds the floors at the standard’s own numbers', () => {
+    // Lowering either one is a change to this line, and it fails here first. A 2.4:1
+    // budget stood in for 3:1 on Ink's highlights until 2026-09-25.
+    expect([TEXT_MIN, NON_TEXT_MIN]).toEqual([4.5, 3])
+  })
+
   it('finds both themes’ tokens at all, so a silent empty-map pass cannot look green', () => {
     // A guard over nothing passes everything. This is the guard's own guard.
     for (const theme of THEMES) {
@@ -466,26 +585,41 @@ describe('Paper and Ink meet WCAG contrast minimums', () => {
     }
   })
 
-  it.each(THEMES)('text tokens clear 4.5:1 against every surface/background they are actually painted on (%s)', (theme) => {
-    expect(failingPairs(theme, TEXT_PAIRS, 4.5, KNOWN_UNFIXED_TEXT_FAILURES)).toEqual([])
+  it.each(THEMES)('text clears 4.5:1 on every background it is painted on (%s)', (theme) => {
+    expect(failingPairs(theme, TEXT_PAIRS, TEXT_MIN, KNOWN_UNFIXED_TEXT_FAILURES)).toEqual([])
   })
 
-  it.each(THEMES)('--w-focus-ring clears 3:1 against every surface (%s)', (theme) => {
-    expect(failingPairs(theme, FOCUS_RING_PAIRS, 3)).toEqual([])
+  it.each(THEMES)('marks, edges, states and the focus ring clear 3:1 against what they sit on (%s)', (theme) => {
+    expect(failingPairs(theme, [...FOCUS_RING_PAIRS, ...NON_TEXT_PAIRS], NON_TEXT_MIN)).toEqual([])
   })
 
-  it('ink highlight washes stand off the manuscript ground (row 48 floor)', () => {
-    // See WASH_DISTINCTNESS_MIN's own comment for the bar and the paper exemption.
-    const groundHex = tokenHex('ink', WASH_GROUND)
-    const failures = WASHES.map((wash) => {
-      const washHex = tokenHex('ink', wash)
-      return { wash, washHex, ratio: contrastRatio(washHex, groundHex) }
-    })
-      .filter((r) => r.ratio < WASH_DISTINCTNESS_MIN)
-      .map(
-        (r) =>
-          `ink: ${r.wash} (${r.washHex}) on ${WASH_GROUND} (${groundHex}) = ${r.ratio.toFixed(2)}:1, needs ${WASH_DISTINCTNESS_MIN}:1`,
+  it('would have failed the values this guard let through (the positive control)', () => {
+    // Run against what shipped before 2026-09-25, the non-text check is red. Ink's dark
+    // highlight tints (2026-08-27) against Ink's manuscript:
+    const inkCard = tokenHex('ink', CARD)
+    // eslint-disable-next-line no-restricted-syntax -- the retired values, kept as the control's own evidence
+    for (const tint of ['#924C46', '#686236', '#41684F', '#36696E', '#4D6086', '#635D82']) {
+      expect(contrastRatio(tint, inkCard)).toBeLessThan(NON_TEXT_MIN)
+    }
+    // Paper's translucent mixes of the Text colour inks, over Paper's manuscript:
+    const paperMixes: [string, number][] = [
+      ['--w-mark-red', 30],
+      ['--w-mark-yellow', 30],
+      ['--w-mark-green', 30],
+      ['--w-mark-blue', 28],
+      ['--w-mark-teal', 26],
+      ['--w-mark-purple', 26],
+    ]
+    const paperCard = tokenHex('paper', CARD)
+    for (const [ink, pct] of paperMixes) {
+      expect(contrastRatio(colorMixSrgbOverCard('paper', tokenHex('paper', ink), pct), paperCard)).toBeLessThan(
+        NON_TEXT_MIN,
       )
-    expect(failures).toEqual([])
+    }
+    // And Paper's old control edge, `rgb(28 27 26 / 0.42)`, through the translucent branch
+    // on the sunken well, where it read 2.51:1:
+    const sunken = tokenHex('paper', '--w-surface-sunken')
+    const oldEdge = resolveValue('rgb(28 27 26 / 0.42)', 'paper', new Set(), sunken)
+    expect(contrastRatio(oldEdge, sunken)).toBeLessThan(NON_TEXT_MIN)
   })
 })

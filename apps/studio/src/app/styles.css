@@ -163,13 +163,14 @@ code {
   font-size: var(--w-text-body);
   color: var(--w-ink-primary);
   background: transparent;
-  /* Flat field — no border on the input (house rule). The hairline below it is a
-     section divider between the search box and the list, not a control outline.
+  /* Flat field — no border on the input (house rule). The line below it divides the
+     search box from the list and is also the one edge that shows the field, so it is
+     the control line (base.css), which meets SC 1.4.11's 3:1; a hairline read 1.27:1.
      This one field keeps its own 16px rather than the studio's field size: a
      command palette's box is the thing you look at first, which is the shape
      VS Code's Quick Open and Raycast both use. */
   border: none;
-  border-block-end: 1px solid var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-line-control);
   padding-block: var(--w-space-4);
   padding-inline: var(--w-space-4);
   outline: none;
@@ -211,8 +212,19 @@ code {
   padding-inline: var(--w-space-4);
   cursor: pointer;
 }
+/* Where the keyboard is: the accent fill with the ink made for it, as VS Code's menus
+   fill the row under the keyboard (`menu.selectionBackground` with a white foreground).
+   5.56:1 against Ink's overlay and 6.37:1 against Paper's, text 7.24 and 6.37:1; the
+   sunken fill it replaces read 1.22–1.34:1, under WCAG 1.4.11's 3:1 (contrast audit
+   2026-09-25, §3.8 and A6). The row's shortcut takes the same ink, since faint ink on
+   the accent fill reads under 4.5:1. */
 .cmdk-row.is-active {
-  background-color: var(--w-surface-sunken);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+.cmdk-row.is-active .w-value,
+.cmdk-row.is-active .w-meta {
+  color: inherit;
 }
 
 .cmdk-row-label {
@@ -283,6 +295,10 @@ code {
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
 .cmdk-row:active {
   background-color: var(--w-press-surface);
+}
+/* The row under the keyboard presses to the accent's deeper step, keeping its ink legible. */
+.cmdk-row.is-active:active {
+  background-color: var(--w-press-line);
 }
 .studio-crash__reload:active {
   transform: translateY(var(--w-press-shift));

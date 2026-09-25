@@ -12,6 +12,7 @@ import {
 } from 'docx'
 import {
   MARK_HIGHLIGHT_HEX,
+  MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
   manuscriptBlocks,
   type ManuscriptBlock,
@@ -140,6 +141,11 @@ function runOptions(run: MarkedRun, rtl: boolean): IRunOptions {
   // paragraph (`w:bidi`). Word writes both for Arabic text and so do we.
   if (rtl) options.rightToLeft = true
   for (const mark of run.marks) applyMark(options, mark)
+  // A highlight is a solid fill, and the words on it take the ink made for it, a Text
+  // colour word included: the canvas draws it so (`marks.css`) and so do the email and
+  // print exports (`inlineMarkStyle`). Word has one colour per run, so a writer's own
+  // text colour inside a highlight is not carried into the file.
+  if (run.marks.some((mark) => mark.kind === 'highlight')) options.color = hex(MARK_HIGHLIGHT_INK_HEX)
   return options
 }
 
@@ -151,7 +157,7 @@ function applyMark(options: { -readonly [K in keyof IRunOptions]: IRunOptions[K]
   else if (mark.kind === 'highlight') {
     // `shading`, not `highlight`: Word's own `highlight` field takes a fixed
     // sixteen-colour palette that has no teal and no purple, so two of the studio's
-    // six tints would have to be snapped to something they are not. Solid shading
+    // six fills would have to be snapped to something they are not. Solid shading
     // takes the exact hex the canvas and the email export already use.
     // `w:shd w:val="clear" w:color="auto" w:fill="…"` — the exact shape Word itself
     // writes for a shaded run: no pattern, one background colour.

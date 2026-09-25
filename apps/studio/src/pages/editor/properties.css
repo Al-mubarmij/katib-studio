@@ -666,7 +666,7 @@
   resize: vertical;
   overflow: hidden;
   border: 0;
-  border-block-end: 1px solid var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-line-control);
   background: transparent;
 }
 
@@ -694,10 +694,13 @@
 /* ---- the note that goes out with a section (ADR 0195) -------------------- */
 /* Flat field, the same shape the craft drawer's card fields take (`.ed-craft-input`,
    craft.css): the boundary lives on the card, never around the caret (R-D4). Type,
-   placeholder ink and focus come from `.ed-input` (app/controls.css). */
+   placeholder ink and focus come from `.ed-input` (app/controls.css). Like that field it
+   carries the control line along its block-end edge, because its page fill reads only
+   1.04–1.15:1 against the card or dock around it (SC 1.4.11 asks 3:1). */
 .ed-insp-note-input {
   inline-size: 100%;
   background-color: var(--w-surface-page);
+  border-block-end: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);

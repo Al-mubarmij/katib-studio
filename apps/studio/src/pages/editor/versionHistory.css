@@ -136,11 +136,13 @@
   border-radius: 50%;
   background: var(--w-ink-faint);
 }
+/* Yellow's dot and strike line take `--w-mark-yellow-ink`, as a caret does (sharing.css):
+   Paper's bright yellow reads 1.27–1.40:1 as a line, under WCAG 1.4.11's 3:1. */
 .vh-dot[data-color-index='0'] {
   background: var(--w-mark-red);
 }
 .vh-dot[data-color-index='1'] {
-  background: var(--w-mark-yellow);
+  background: var(--w-mark-yellow-ink);
 }
 .vh-dot[data-color-index='2'] {
   background: var(--w-mark-green);
@@ -252,13 +254,21 @@
 }
 
 /* What changed since the version before: added text on a wash of its author's colour,
-   removed text struck through in it; an author not known takes the neutral pair. */
-.vh-added {
-  background: color-mix(in srgb, var(--w-accent-nile) 16%, transparent);
+   removed text struck through in it; an author not known takes the neutral pair, the
+   selection's own fill and ink (`--w-version-added-*`, base.css). The accent at 16% it
+   replaces stood 1.28:1 (Paper) and 1.30:1 (Ink) off the page, under WCAG 1.4.11's 3:1. */
+.vh-added:not([data-color-index]) {
+  background: var(--w-version-added-bg);
+  color: var(--w-version-added-ink);
 }
 .vh-removed {
   text-decoration: line-through;
   background: var(--w-surface-sunken);
+}
+/* An author's colour is a highlight fill (`--w-mark-*-wash`), so the words on it take
+   the fill's own text ink, as a highlight's do (`marks.css`, ADR 0087 addendum). */
+.vh-added[data-color-index] {
+  color: var(--w-ink-on-mark);
 }
 .vh-added[data-color-index='0'] {
   background: var(--w-mark-red-wash);
@@ -279,7 +289,7 @@
   text-decoration-color: var(--w-mark-red);
 }
 .vh-removed[data-color-index='1'] {
-  text-decoration-color: var(--w-mark-yellow);
+  text-decoration-color: var(--w-mark-yellow-ink);
 }
 .vh-removed[data-color-index='2'] {
   text-decoration-color: var(--w-mark-green);

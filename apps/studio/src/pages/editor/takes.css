@@ -109,7 +109,7 @@
   font-size: inherit;
   color: inherit;
   background: transparent;
-  border: 1px solid var(--w-line-hairline);
+  border: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);

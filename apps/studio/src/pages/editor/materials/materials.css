@@ -78,7 +78,7 @@
 .mr-field__area {
   inline-size: 100%;
   border: 0;
-  border-block-end: 1px solid var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-line-control);
   background: transparent;
   color: inherit;
   padding-block: var(--w-space-1);
@@ -207,13 +207,13 @@
   gap: var(--w-space-1);
   min-inline-size: 0;
 }
-/* The row's own line — the same hairline-underline field the rest of this stack wears
+/* The row's own line — the same underlined field the rest of this stack wears
    (`.mr-field__input`), so a source row reads as a field and not as a chip. */
 .mr-source__input {
   flex: 1;
   min-inline-size: 0;
   border: 0;
-  border-block-end: 1px solid var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-line-control);
   background: transparent;
   color: inherit;
   padding-block: var(--w-space-1);

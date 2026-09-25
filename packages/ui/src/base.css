@@ -14,12 +14,12 @@
 @import './type.css';
 
 /*
- * Studio accent — the 2026-08-12 terracotta override and its ADR 0043 ink repair
- * were RETIRED 2026-08-28 (ADR 0148 addendum): the owner rejected the warm dark
- * theme ("this doesn't feel good... an old decision that we don't have to stick
- * to"), so the override is gone and the studio's own vendored Nile teal in
- * warraq.css (#0E5F63 / #0B4E51 Paper, #4FB3B8 / #6BC4C8 Ink) stands again in
- * both themes. `colorContrast.test.ts` is the live authority on ratios.
+ * Studio accent — terracotta in both themes: `--w-accent-nile` below for Paper and in
+ * the `[data-theme='ink']` block for Ink (ADR 0148 addendum 3, owner ruling
+ * 2026-08-29). The 2026-08-12 terracotta override and its ADR 0043 ink repair were
+ * retired on 2026-08-28 (ADR 0148 addendum) and the vendored Nile teal in warraq.css
+ * (#0E5F63 / #0B4E51 Paper, #4FB3B8 / #6BC4C8 Ink) stood for one day; these
+ * declarations override it. `colorContrast.test.ts` is the live authority on ratios.
  */
 :root,
 :root[data-theme='paper'],
@@ -63,20 +63,24 @@
    * 4.65 — colorContrast.test.ts asserts all seven). #6C675E would already clear the
    * bare 4.5:1 minimum (4.52 on the block tint); two hex steps further gives headroom
    * that reads as imperceptibly different. This is Paper-only: it sits in the block
-   * BOTH themes share, but Ink re-declares its own `--w-ink-faint` (#97938C, ADR 0043)
-   * later in this file, in the ink-only block below, so the later declaration still
+   * BOTH themes share, but Ink re-declares its own `--w-ink-faint` (#9DA0A9, ADR 0148
+   * addendum) later in this file, in the ink-only block below, so the later declaration still
    * wins there and Ink's own already-passing value is untouched.
    */
   --w-ink-faint: #6B665D;
 
   /*
-   * A control-boundary line, distinct from --w-line-hairline. The hairline
-   * (~1.24:1 against the card surface) is intentionally near-invisible and must
-   * stay separator-only (dividers between rows, panel edges); it is too faint to
-   * mark an interactive control's edge. This line composites to >=3:1 against the
-   * card surface, the WCAG boundary for a control that must read as clickable.
+   * A control-boundary line, distinct from --w-line-hairline. The hairline (1.27:1
+   * against the card) is a separator only: dividers between rows, panel edges. This
+   * line is the edge of every button, and of every field whose edge is what shows
+   * where it is, so it meets WCAG 2.2 SC 1.4.11's 3:1 on every surface it sits on.
+   * Paper's value is Apple's systemGray, Increased contrast (light), #6C6C70 (HIG
+   * Color, read 2026-09-25): 4.13:1 on sunken, 4.56 on the dock, 4.72 on the page,
+   * 5.06 on the card and overlay. The rgb(28 27 26 / 0.42) it replaces composited to
+   * 2.51–2.62:1 and did not meet 3:1 (reference/contrast-audit-2026-09-25.md §3.7).
+   * Ink's white line below is 4.04–4.39:1. colorContrast.test.ts guards both.
    */
-  --w-line-control: rgb(28 27 26 / 0.42);
+  --w-line-control: #6C6C70;
 
   /*
    * THE SEAM — the boundary stroke between a docked panel and the canvas beside it
@@ -114,18 +118,48 @@
 
   /*
    * SELECTION INSIDE THE READING THEME (G23/E1, owner register row 44). The default
-   * `::selection` rule below (see this file's own closing section) reaches for the
-   * accent-tint family — but the reading theme just above is deliberately independent
-   * of the app theme, so an app-theme-keyed wash would come out mismatched here, or in
-   * the worst real case (Paper app theme + Dark reading theme) a pale peach wash under
-   * near-white text — nearly unreadable. Two matching tokens instead, built the SAME way
-   * every other themed rule in this pair already is: the reading theme's OWN ink mixed
-   * into its OWN surface (`teleprompter.css`'s `.tp-cue`/`.tp-guide` rules do the same),
-   * never the app accent. `colorContrast.test.ts` checks both against the ink colour
-   * they actually sit under.
+   * `::selection` rule below (see this file's own closing section) is keyed to the app
+   * theme — but the reading theme just above is deliberately independent of it, so the
+   * stage takes its own pair, and each pair sets the selected text's ink with its fill.
+   * The values are VS Code's own High Contrast selection (`editor.selectionBackground`
+   * and `editor.selectionForeground`, hcDark and hcLight, microsoft/vscode main at
+   * 0af7cd09, read 2026-09-25): 16.76:1 against the dark stage with 17.89:1 text, and
+   * 8.37:1 against the light stage with 8.98:1 text. The 20% mix of the stage's own ink
+   * they replace read 1.51 and 1.64:1 against the stage, under WCAG 1.4.11's 3:1
+   * (reference/contrast-audit-2026-09-25.md §3.5). `colorContrast.test.ts` guards both.
    */
-  --w-tp-dark-selection-bg: color-mix(in oklab, var(--w-tp-dark-ink) 20%, var(--w-tp-dark-surface));
-  --w-tp-light-selection-bg: color-mix(in oklab, var(--w-tp-light-ink) 20%, var(--w-tp-light-surface));
+  --w-tp-dark-selection-bg: #F3F518;
+  --w-tp-dark-selection-ink: #000000;
+  --w-tp-light-selection-bg: #0F4A85;
+  --w-tp-light-selection-ink: #FFFFFF;
+
+  /*
+   * THE MARKS THE STUDIO DRAWS OVER THE WRITING, named here so `colorContrast.test.ts`
+   * can measure each one where it sits (contrast audit 2026-09-25, §4.3 item 11). Every
+   * value is a token the studio already ships.
+   *
+   * SELECTION is the accent with the ink made for it: Apple's HIG says an app's accent
+   * colour customises its selection highlighting. 6.37:1 against the Paper manuscript
+   * and 6.31:1 against Ink's, the text on it 6.37 and 7.24:1. The accent tint it replaces
+   * read 1.20 and 1.19:1, under WCAG 1.4.11's 3:1 (§3.5). The held range (canvas.css)
+   * wears the same pair on purpose, so held words keep reading as the writer's selection.
+   */
+  --w-selection-bg: var(--w-accent-nile);
+  --w-selection-ink: var(--w-ink-on-accent);
+  /* A version's added words whose author is not known: the same pair, on purpose (§3.5).
+     The accent at 16% read 1.28 and 1.30:1. Known authors take their highlight colour. */
+  --w-version-added-bg: var(--w-accent-nile);
+  --w-version-added-ink: var(--w-ink-on-accent);
+  /* Every find match but the current one: a ring in the faint ink, 5.51:1 on the Paper
+     manuscript and 6.30:1 on Ink's; the hairline ring read 1.27 and 1.55:1 (§3.6). */
+  --w-find-hit-edge: var(--w-ink-faint);
+  /* An open comment keeps its quiet amber wash and gains an edge in the same amber at
+     full strength, 5.52:1 Paper and 7.78:1 Ink; the wash alone read 1.24 and 1.36:1
+     (§3.4). A resolved comment keeps only the fainter wash: a trace of the record, not a
+     sign a reader must find. */
+  --w-comment-wash: color-mix(in srgb, var(--w-chart-4) 16%, transparent);
+  --w-comment-wash-resolved: color-mix(in srgb, var(--w-chart-4) 7%, transparent);
+  --w-comment-edge: var(--w-chart-4);
 
   /*
    * The missing half-step in the Warraq space scale (0, 4, 8, 12, 16…) — a few
@@ -244,9 +278,10 @@
 }
 
 /*
- * The control line above is ink-on-paper; on the ink (dark) theme the hairline
- * family flips to white-based, so the control line must too or it vanishes
- * against dark surfaces.
+ * The control line above is a dark grey for paper; on the ink (dark) theme the
+ * hairline family flips to white-based, so the control line must too or it
+ * vanishes against dark surfaces. It composites to 4.04:1 on the overlay and up
+ * to 4.39:1 on the page, above SC 1.4.11's 3:1.
  */
 :root[data-theme='ink'] {
   --w-line-control: rgb(255 255 255 / 0.44);
@@ -270,8 +305,9 @@
    * ACCESSIBILITY FIX (ADR 0043, 2026-08-19) RETIRED 2026-08-28 (ADR 0148 addendum):
    * the terracotta override (2026-08-12) and its ADR 0043 ink repair are gone — the
    * owner released the terracotta ("an old decision that we don't have to stick
-   * to"). The vendored Nile teal in warraq.css (#4FB3B8 / #6BC4C8) stands again for
-   * Ink; colorContrast.test.ts is the live authority on ratios.
+   * to"). The vendored Nile teal in warraq.css (#4FB3B8 / #6BC4C8) stood for Ink for
+   * one day; the terracotta returned on 2026-08-29 and is the accent below (ADR 0148
+   * addendum 3). colorContrast.test.ts is the live authority on ratios.
    */
 
   /*
@@ -404,22 +440,21 @@
  * MDN's and CSS-Tricks' own cautions on this pseudo-element apply directly: keep the
  * 4.5:1 text-contrast minimum, define the colour separately per theme rather than
  * assuming one value reads in both, and do not restyle selected text for aesthetic
- * reasons alone. The choice here follows all three by REUSE rather than invention:
- * `--w-accent-nile-tint` is already the accent-tint wash this app reaches for
- * everywhere else (hover/pressed backgrounds), it is already per-theme (a live
- * `color-mix()` over `--w-accent-nile`/`--w-surface-card`, both re-declared above per
- * theme), and it is already covered by `colorContrast.test.ts`'s real-pairs guard
- * (`--w-ink-primary`/`-secondary`/`-faint` against every TINT, this one included) —
- * clearing 9.5:1 or better in both themes, real headroom above the 4.5:1 floor. `color`
- * is left untouched on purpose: the existing ink tokens already clear contrast against
- * the tint by that wide a margin, so a text-colour override would fix nothing real.
+ * reasons alone. The selection is the accent with the ink made for it
+ * (`--w-selection-bg` and `--w-selection-ink`, above), because the selected words are
+ * a mark a person must see: WCAG 1.4.11 asks 3:1 against the manuscript, which the pale
+ * accent tint this rule used to paint missed at 1.20:1 (Paper) and 1.19:1 (Ink). A fill
+ * that strong needs its own text colour, so this rule now sets `color` as well, the way
+ * VS Code's high-contrast selection sets `editor.selectionForeground` over every
+ * token's own colour (reference/contrast-audit-2026-09-25.md §3.5 and §5 item 5).
  *
  * The teleprompter's own reading stage overrides this — see `teleprompter.css`'s
- * `.tp-scroll::selection` rules, which reach for the two `--w-tp-*-selection-bg` tokens
+ * `.tp-scroll ::selection` rules, which reach for the `--w-tp-*-selection-*` tokens
  * above instead. That carve-out is real, not decorative: the stage's ink/surface pair
  * is deliberately independent of `data-theme` (the reading-theme comment above), so
- * this app-theme-keyed rule would otherwise paint the wrong wash there.
+ * this app-theme-keyed rule would otherwise paint the wrong pair there.
  */
 ::selection {
-  background-color: var(--w-accent-nile-tint);
+  background-color: var(--w-selection-bg);
+  color: var(--w-selection-ink);
 }

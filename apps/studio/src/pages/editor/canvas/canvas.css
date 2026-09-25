@@ -25,9 +25,13 @@
 .pc-editor:focus-visible {
   outline: none;
 }
-/* While ProseMirror is showing a node selection it hides the native one. */
+/* While ProseMirror is showing a node selection it hides the native one. The app-wide
+   selection (base.css) sets the text's ink as well as its fill, so the hidden one puts
+   the body ink back; without it the words of a selected section would take the pale
+   selected ink on the pale manuscript and vanish until the selection moved. */
 .ProseMirror-hideselection *::selection {
   background: transparent;
+  color: var(--w-ink-primary);
 }
 .ProseMirror-hideselection {
   caret-color: transparent;
@@ -311,29 +315,37 @@
 /* ---- the Focus lens, at paragraph grain --------------------------------- */
 /* The iA Writer / Ulysses convention, finally possible: dim the page and let the ONE
    block holding the caret stay lit. The class only appears when a lit block was
-   actually resolved, so the page can never go all-dim (see focus.ts). */
+   actually resolved, so the page can never go all-dim (see focus.ts).
+   DIM IS THE FAINT INK, never an opacity. At 32% the words read 2.02:1 on Paper and
+   2.66:1 on Ink, and WCAG 1.4.3 makes no exception for a mode the writer turns on; the
+   faint ink reads 5.51 and 6.30:1 (reference/contrast-audit-2026-09-25.md §3.9). The
+   page looks less dim than it did, which is what the standard costs. A word the writer
+   coloured, a highlight or a marker keeps its own colour. */
 .pc-editor.pc-focus .pc-title,
-.pc-editor.pc-focus .pc-heading,
+.pc-editor.pc-focus .pc-heading-text,
 .pc-editor.pc-focus .pc-para {
-  opacity: 0.32;
-  transition: opacity var(--w-motion-drawer) var(--w-motion-easing);
+  color: var(--w-ink-faint);
+  transition: color var(--w-motion-drawer) var(--w-motion-easing);
 }
-.pc-editor.pc-focus .pc-lit,
-.pc-editor.pc-focus .pc-heading.pc-lit,
+.pc-editor.pc-focus .pc-title.pc-lit,
+.pc-editor.pc-focus .pc-heading.pc-lit .pc-heading-text,
 .pc-editor.pc-focus .pc-para.pc-lit {
-  opacity: 1;
+  color: var(--w-ink-primary);
 }
 
 /* ---- lane solo ----------------------------------------------------------- */
 /* The per-section tool row's reveal rule moved to `marks.css` with the rest of what the
    canvas draws over the page. */
-/* Soloing a lane dims every section that isn't in it. */
-.pc-section.is-off-lane {
-  opacity: 0.2;
-  transition: opacity var(--w-motion-drawer) var(--w-motion-easing);
+/* Soloing a lane dims every section that isn't in it, in the faint ink as the Focus
+   lens above does: at 20% the words read 1.52:1 on Paper and 1.80:1 on Ink. */
+.pc-section.is-off-lane .pc-heading-text,
+.pc-section.is-off-lane .pc-para {
+  color: var(--w-ink-faint);
+  transition: color var(--w-motion-drawer) var(--w-motion-easing);
 }
-.pc-section.is-off-lane.is-caret {
-  opacity: 1;
+.pc-section.is-off-lane.is-caret .pc-heading-text,
+.pc-section.is-off-lane.is-caret .pc-para {
+  color: var(--w-ink-primary);
 }
 
 /* ---- the persistent formatting toolbar (F5; C-053) ------------------------ */
@@ -439,10 +451,15 @@
   cursor: default;
 }
 /* Pressed reads as a filled key, not as a colour: the row has to be legible with no
-   colour perception at all (Warraq law 12 §2.3, the same rule the marks ladder keeps). */
+   colour perception at all (Warraq law 12 §2.3, the same rule the marks ladder keeps).
+   The key's edge is the accent, the edge the studio's pressed chips and toggles already
+   wear (editor.css `.ed-chip[aria-pressed]`): 5.21–6.37:1 in Paper and 6.31–7.45:1 in
+   Ink, against the sunken fill inside it and the bar outside it. The strong line it
+   replaces read 1.79 and 2.64:1 on the sunken fill, under WCAG 1.4.11's 3:1 (contrast
+   audit 2026-09-25, §3.8). */
 .pc-format-btn[aria-pressed='true'] {
   background-color: var(--w-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 /* Each button wears the thing it does. The five plain kinds only. */
 .pc-format-btn--bold {
@@ -556,6 +573,18 @@
   border-radius: var(--w-radius-control);
   cursor: pointer;
 }
+/* The button wears its swatch's `.w-mark-{kind}-{id}` class so the chip inside can read
+   the id's token (the table below), and `marks.css` loads after this file. Without this
+   rule the button itself would take the mark's paint: a highlight's full fill, bar and
+   text ink across the whole 28px cell. The chip is the only coloured part; the bar's
+   width is set to nothing here, whichever width warraq.css gives a highlight. */
+.pc-swatch[class*='w-mark-'],
+.pc-format-swatch-preview[class*='w-mark-'] {
+  --w-mark-edge-width: 0px;
+
+  background-color: transparent;
+  color: inherit;
+}
 .pc-swatch:hover {
   background-color: var(--w-surface-sunken);
 }
@@ -563,8 +592,10 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 1px;
 }
+/* The checked swatch takes the pressed key's accent edge (`.pc-format-btn` above); the
+   strong line read 1.83 and 2.70:1, under WCAG 1.4.11's 3:1. */
 .pc-swatch[aria-checked='true'] {
-  box-shadow: inset 0 0 0 1px var(--w-line-strong);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
 }
 /* THE CHIP ITSELF — a small filled square, the coloured half of "chip AND name" (ADR
    0004). Its NAME lives on the button wearing it (`aria-label`/`title` on `.pc-swatch`;
@@ -599,34 +630,32 @@
      carries the same fine outline the grid's own chips do. */
 }
 /* ONE token per swatch id, read twice: `marks.css`'s own `.w-mark-{kind}-{id}` rules
-   paint the mark on the writer's words; these mirror the SAME `--w-mark-*` choice (ADR
+   paint the mark on the writer's words; these read the SAME `--w-mark-*` token (ADR
    0087 — the studio's own dedicated highlight/text-colour tokens, not `--w-chart-*`) for
    the picker's own chip, so the swatch you pick and the mark it paints are always the one
-   fact, never two numbers that can drift apart. Solid here rather than the highlight
-   mark's own wash (the `--w-mark-*-wash` tokens, ADR 0087 addendum),
-   because a picker chip shows the ink at full strength — the same trade Word's and
-   TinyMCE's own swatch grids make; the wash is right for text sitting UNDER it, not for a
-   small square standing for the colour on its own. Yellow's highlight chip reads
-   `--w-mark-yellow` (the bright wash source) while its text-colour chip reads
-   `--w-mark-yellow-ink` (the readable ink) — the one id whose two roles need two values,
-   see `warraq.css`'s own comment on why. */
+   fact, never two numbers that can drift apart. A highlight chip shows the highlight's
+   own fill (`--w-mark-*-wash`) and a text-colour chip the text ink (`--w-mark-*`, and
+   `--w-mark-yellow-ink` for yellow), the way Google Docs' two grids show what each one
+   paints. Since 2026-09-25 the fill is its own colour per theme, no longer a tint of the
+   ink (ADR 0087 addendum), so a chip drawn from the ink would name a colour the mark
+   does not paint. */
 .w-mark-highlight-red .pc-swatch-chip {
-  background-color: var(--w-mark-red);
+  background-color: var(--w-mark-red-wash);
 }
 .w-mark-highlight-yellow .pc-swatch-chip {
-  background-color: var(--w-mark-yellow);
+  background-color: var(--w-mark-yellow-wash);
 }
 .w-mark-highlight-green .pc-swatch-chip {
-  background-color: var(--w-mark-green);
+  background-color: var(--w-mark-green-wash);
 }
 .w-mark-highlight-blue .pc-swatch-chip {
-  background-color: var(--w-mark-blue);
+  background-color: var(--w-mark-blue-wash);
 }
 .w-mark-highlight-teal .pc-swatch-chip {
-  background-color: var(--w-mark-teal);
+  background-color: var(--w-mark-teal-wash);
 }
 .w-mark-highlight-purple .pc-swatch-chip {
-  background-color: var(--w-mark-purple);
+  background-color: var(--w-mark-purple-wash);
 }
 .w-mark-color-red .pc-swatch-chip {
   background-color: var(--w-mark-red);
@@ -683,15 +712,26 @@
   padding-inline: var(--w-space-3);
   cursor: pointer;
 }
-/* The highlight is the SAME "where the keyboard is" wash the command palette's own
-   active row uses — one idea, one colour, whichever list you are reading. */
+/* The highlight is the SAME "where the keyboard is" fill the command palette's own
+   active row uses — one idea, one colour, whichever list you are reading: the accent
+   with the ink made for it (app/styles.css `.cmdk-row.is-active` gives the measures). */
 .at-menu__row.is-active {
-  background-color: var(--w-surface-sunken);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
 }
-/* Greyed, never hidden (ADR 0047): the row still reads, and still says why. */
+.at-menu__row.is-active .w-value,
+.at-menu__row.is-active .w-meta {
+  color: inherit;
+}
+/* Greyed, never hidden (ADR 0047): the row still reads, and still says why. Under the
+   keyboard a greyed row takes the selected ink as well, since faint ink on the accent
+   reads under 4.5:1; its reason beside it still says why. */
 .at-menu__row[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
+}
+.at-menu__row.is-active[aria-disabled='true'] {
+  color: var(--w-ink-on-accent);
 }
 
 .at-menu__label {
@@ -735,11 +775,14 @@
   background-color: var(--w-surface-sunken);
 }
 
-/* THE HELD WORDS, while a menu is open over them (ADR 0145 addendum 2). The same tint
-   `::selection` already paints, so the range keeps reading as the writer's own selection
-   even where a browser dims its native paint. */
-.pc-held-range {
-  background-color: var(--w-accent-nile-tint);
+/* THE HELD WORDS, while a menu is open over them (ADR 0145 addendum 2). The same fill
+   and ink `::selection` already paints (`--w-selection-*`, base.css), so the range keeps
+   reading as the writer's own selection even where a browser dims its native paint. The
+   ink reaches the words' own marks too, as a real selection's does. */
+.pc-held-range,
+.pc-held-range * {
+  background-color: var(--w-selection-bg);
+  color: var(--w-selection-ink);
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------

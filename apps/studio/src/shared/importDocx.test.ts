@@ -115,6 +115,16 @@ describe('reading a Word file', () => {
     expect(reading.left).toContain('a highlight colour this studio does not have')
   })
 
+  it('reads the studio’s own fill back with its white words as a highlight, not a text colour', async () => {
+    // What `exportDocx.ts` writes since 2026-09-25: the teal fill and the fill's own ink.
+    const bytes = wordFile(
+      '<w:p><w:r><w:rPr><w:color w:val="FFFFFF"/><w:shd w:val="clear" w:color="auto" w:fill="008198"/></w:rPr><w:t>lit</w:t></w:r></w:p>',
+    )
+    const reading = await readWordFile(bytes)
+    expect(reading.blocks[0]?.runs[0]?.marks).toEqual([{ kind: 'highlight', start: 0, end: 0, value: 'teal' }])
+    expect(reading.left).not.toContain('a text colour this studio does not have')
+  })
+
   it('maps the highlight names that are literally the same word', async () => {
     const bytes = wordFile('<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>lit</w:t></w:r></w:p>')
     expect((await readWordFile(bytes)).blocks[0]?.runs[0]?.marks).toEqual([{ kind: 'highlight', start: 0, end: 0, value: 'yellow' }])

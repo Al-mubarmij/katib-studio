@@ -147,7 +147,7 @@
   color: var(--w-ink-primary);
   background: transparent;
   border: none;
-  border-block-end: 1px solid var(--w-line-hairline);
+  border-block-end: 1px solid var(--w-line-control);
   padding: 0;
 }
 .ed-project-name-input:focus-visible {
@@ -1467,11 +1467,13 @@ body.ed-resizing-rows {
 .promise-strip + .ed-handoff {
   margin-inline-start: var(--w-space-2);
 }
-/* You are looking at it. A quiet edge over the control's own hover ground — the pair
-   `.dl-short[aria-current]` already uses for the row a preview belongs to, and never a
-   colour that could read as a verdict (ADR 0004). */
+/* You are looking at it. The pressed edge over the control's own hover ground — the
+   accent the studio's pressed chips wear (`.ed-chip[aria-pressed]` below), never a colour
+   that could read as a verdict (ADR 0004). The strong line it replaces read 1.8:1 in Paper
+   and 2.7:1 in Ink, and now that the resting edge is the control line it would have read
+   lighter than the button at rest; the accent reads 5.95–7.24:1 (WCAG 1.4.11 asks 3:1). */
 .ed-handoff[aria-current='page'] {
-  border-color: var(--w-line-strong);
+  border-color: var(--w-accent-nile);
   background-color: var(--w-surface-sunken);
 }
 /* Greyed the honest way: `aria-disabled`, never the attribute, so the reason living in

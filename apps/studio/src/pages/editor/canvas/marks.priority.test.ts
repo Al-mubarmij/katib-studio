@@ -94,15 +94,19 @@ describe('the marks ladder', () => {
     expect(rung).not.toContain('currentcolor')
   })
 
-  it('draws the do-not-translate rung dashed in a token no other underline claims (ADR 0072)', () => {
+  it('draws the do-not-translate rung dashed and thicker than the shot, in a token no other underline claims (ADR 0072)', () => {
     // The fifth anchored rung shares the shot passage's dashed STYLE — the three underline
-    // styles are spent — so it is told apart by COLOUR: `--w-chart-4`, the comment's fill
-    // token, which no UNDERLINE uses. Never the find ring's `--w-chart-1`, never the shot's
-    // `--w-chart-3`, never the verdict red `--w-chart-5`.
+    // styles are spent. Colour alone is not enough to tell the two apart (WCAG 1.4.1,
+    // contrast audit 2026-09-25 §3.11), so it is 2px to the shot's 1px, and its colour is
+    // `--w-chart-4`, the comment's token, which no UNDERLINE uses. Never the Text colour
+    // teal `--w-chart-1`, never the shot's `--w-chart-3`, never the verdict red `--w-chart-5`.
     const rung = marks.match(/\.pc-do-not-translate\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(rung).toContain('text-decoration-style: dashed')
     expect(rung).toContain('text-decoration-color: var(--w-chart-4)')
-    expect(rung).toContain('text-decoration-thickness: 1px')
+    expect(rung).toContain('text-decoration-thickness: 2px')
+    const shot = marks.match(/\.pc-shot-passage\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(shot).toContain('text-decoration-style: dashed')
+    expect(shot).toContain('text-decoration-thickness: 1px')
     expect(rung).not.toContain('var(--w-chart-1)')
     expect(rung).not.toContain('var(--w-chart-3)')
     expect(rung).not.toContain('var(--w-chart-5)')

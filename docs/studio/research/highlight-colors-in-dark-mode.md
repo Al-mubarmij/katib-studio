@@ -116,6 +116,11 @@ and saturated enough (per the fix above) that the theme's ordinary running-text 
 (`--w-ink-primary`) still clears contrast against it. That contrast is exactly what is
 currently unverified — see the guard obligation below.
 
+**2026-09-25:** `reference/contrast-audit-2026-09-25.md` (§2, §3.1) measured this model
+against WCAG 2.2 and found no published example of it that meets 3:1 for the fill with
+4.5:1 text on top. The studio now draws bright fills with their own text ink, and
+`color: inherit` is gone (ADR 0087, 2026-09-25 addendum).
+
 ## The `colorContrast.test.ts` guard obligation
 
 `apps/studio/src/shared/colorContrast.test.ts` does not see this bug at all today, for

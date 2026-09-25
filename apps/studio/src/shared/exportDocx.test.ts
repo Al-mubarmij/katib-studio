@@ -146,7 +146,7 @@ describe('the Word export carries the writer’s own formatting (ADR 0035 §6)',
     expect(xml).toContain('<w:strike/>')
   })
 
-  it('writes a highlight as shading in the studio’s own tint, not a nearest Word colour', async () => {
+  it('writes a highlight as shading in the studio’s own fill, not a nearest Word colour', async () => {
     const xml = await documentXml(
       makeDoc('', [
         {
@@ -157,12 +157,33 @@ describe('the Word export carries the writer’s own formatting (ADR 0035 §6)',
         },
       ]),
     )
-    // CFE0E1 is the studio's own teal tint — Word's fixed highlight palette has no teal
-    // at all, which is why this is shading with a real hex. Matched case-insensitively
-    // because the `docx` package lower-cases a shading fill on its way out (it leaves a
-    // run colour's case alone); OOXML hex is case-insensitive, so both are correct.
-    expect(xml).toMatch(/w:fill="cfe0e1"/i)
+    // 008198 is the studio's own teal fill (Apple systemTeal, Increased contrast (light))
+    // — Word's fixed highlight palette has no teal at all, which is why this is shading
+    // with a real hex. Matched case-insensitively because the `docx` package lower-cases
+    // a shading fill on its way out (it leaves a run colour's case alone); OOXML hex is
+    // case-insensitive, so both are correct.
+    expect(xml).toMatch(/w:fill="008198"/i)
     expect(xml).toContain('w:val="clear"')
+    // The words on the fill take its own ink (ADR 0087, 2026-09-25 addendum).
+    expect(xml).toContain('w:color w:val="FFFFFF"')
+  })
+
+  it('draws a Text colour word inside a highlight in the highlight’s ink, as the canvas does', async () => {
+    const xml = await documentXml(
+      makeDoc('', [
+        {
+          id: 's1',
+          title: '',
+          body: 'A red word.',
+          marks: [
+            { kind: 'highlight', start: 2, end: 5, value: 'green' },
+            { kind: 'color', start: 2, end: 5, value: 'red' },
+          ],
+        },
+      ]),
+    )
+    expect(xml).toContain('w:color w:val="FFFFFF"')
+    expect(xml).not.toContain('w:color w:val="A6342A"')
   })
 
   it('writes a text colour as the same hex the canvas and the email export use', async () => {

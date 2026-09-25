@@ -259,10 +259,13 @@
 }
 /* Flat field — the boundary lives on the card, never around the caret (R-D4). Type,
    placeholder ink and focus come from `.ed-input` (app/controls.css); the fill is the card's
-   own page surface rather than the sunken well a standalone field gets. */
+   own page surface rather than the sunken well a standalone field gets. The page fill on
+   the card reads 1.07–1.15:1, under SC 1.4.11's 3:1, so the field carries the control
+   line along its block-end edge, as `.ed-input--well` does. */
 .ed-craft-input {
   inline-size: 100%;
   background-color: var(--w-surface-page);
+  border-block-end: 1px solid var(--w-line-control);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);
