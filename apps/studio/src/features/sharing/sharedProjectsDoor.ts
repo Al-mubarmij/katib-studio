@@ -118,7 +118,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       },
       keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
       role: (documentId) => shared?.live.role(documentId) ?? null,
-      me: (documentId) => shared?.live.me(documentId) ?? null,
+      // In the writer's own project, the person signed in here (the writer's door keeps them).
+      me: (documentId) => shared?.live.me(documentId) ?? own.live.me(documentId),
       people: (documentId) => shared?.live.people(documentId) ?? [],
       goTo: (personId) => shared?.live.goTo(personId) ?? null,
       content: (sharedId) => shared?.live.content(sharedId) ?? null,

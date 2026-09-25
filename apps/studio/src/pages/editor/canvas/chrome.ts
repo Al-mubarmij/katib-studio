@@ -177,6 +177,18 @@ export interface CanvasChrome {
    * canvas never decides; a canvas mounted without the page simply has inert marks.
    */
   onOpenAnchoredRecords?: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
+  /**
+   * The comment whose card the writer has picked in the margin (ADR 0237 C-4;
+   * `reference/patterns/comments-in-a-document.md` row 10: picking the card lights the
+   * words). Its fill draws stronger than the others'.
+   */
+  pickedCommentId?: string | null
+  /**
+   * A plain click landed on commented words: pick that comment, so its card lights beside
+   * them (the record's row 9). Only observed, never claimed — the caret still lands where
+   * the click put it (ADR 0139); nothing opens, and no focus moves.
+   */
+  onPickComment?: (id: string) => void
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -233,7 +245,10 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
   const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}`
+  // The picked comment rides the fingerprint (ADR 0237 C-4): picking a card must redraw
+  // its words stronger, and picking another must take that back.
+  const picked = chrome.pickedCommentId ?? ''
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -295,9 +310,23 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
   const title = markOpenHint()
   if (marks.comments) {
     for (const comment of chrome.comments ?? []) {
-      if (!comment.attached) continue
+      // A resolved comment's card leaves the margin and its words lose their fill (the
+      // comments record, row 15 and Steps 7: Docs and Word drop the highlight); it is found
+      // in the Comments tab under Resolved. A detached one has no words to draw on.
+      if (!comment.attached || comment.state !== 'open') continue
+      const picked = comment.id === chrome.pickedCommentId
       for (const range of matchRanges(doc, { sectionId: comment.sectionId, field: 'body', start: comment.start, end: comment.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: `pc-comment pc-comment--${comment.state}`, title }, { comment: comment.id }))
+        decorations.push(
+          Decoration.inline(
+            range.from,
+            range.to,
+            // `data-comment-id` is how the margin finds the words a card stands beside
+            // (`comments/CommentMargin.tsx`); `is-picked` is the stronger fill of the
+            // picked one (row 10).
+            { class: picked ? 'pc-comment is-picked' : 'pc-comment', title, 'data-comment-id': comment.id },
+            { comment: comment.id },
+          ),
+        )
       }
     }
   }
@@ -438,7 +467,17 @@ export function chromePlugin(box: ChromeBox): Plugin {
         // (Windows/Linux) held, nothing else. A plain click falls through to the caret
         // the engine already placed; Shift and Alt keep meaning something else.
         if (event.button !== 0 || event.shiftKey || event.altKey) return false
-        if (!event.metaKey && !event.ctrlKey) return false
+        if (!event.metaKey && !event.ctrlKey) {
+          // A plain click on commented words PICKS the comment (ADR 0237 C-4; the comments
+          // record, row 9: "A click on them opens or lights the card"): its card lights in
+          // the margin beside them. The caret still lands, nothing opens and no focus
+          // moves, so ADR 0139's rule holds; the record's own home is one glance away.
+          const pick = box.current.onPickComment
+          const span = event.target instanceof Element ? event.target.closest('[data-comment-id]') : null
+          const id = span?.getAttribute('data-comment-id')
+          if (pick && id && view.dom.contains(span)) pick(id)
+          return false
+        }
         const open = box.current.onOpenAnchoredRecords
         if (!open) return false
         // The same builder the `decorations` prop draws from, so the click can never

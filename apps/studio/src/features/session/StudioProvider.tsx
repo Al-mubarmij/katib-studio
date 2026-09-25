@@ -4442,8 +4442,9 @@ export function StudioProvider({
   const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => {
     const cur = activeDocRef.current
     if (!cur) return
-    // In a shared project a comment carries who wrote it (S-6b, as Google Docs' does), and
-    // whom it mentions (S-9).
+    // A comment carries who wrote it (S-6b, as Google Docs' does): the project's person in a
+    // shared project, the account signed in here in the writer's own (`live.me`), no one signed
+    // out; and whom it mentions (S-9).
     const author = live.me(cur.id)
     const next = addRangeCommentPure(cur, sectionId, start, end, body, {
       commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
@@ -4496,8 +4497,8 @@ export function StudioProvider({
   const removeRangeComment = useCallback((id: string) => {
     applyEdit((cur) => removeRangeCommentPure(cur, id))
   }, [applyEdit])
-  // Replies (S-9): in a shared project each carries who wrote it and whom it mentions, as the
-  // comment does; the comment's own fields are left as they are.
+  // Replies (S-9): each carries who wrote it and whom it mentions, as the comment does; the
+  // comment's own fields are left as they are.
   const addCommentReply = useCallback((commentId: string, body: string, mentions?: readonly CommentAuthor[]) => {
     applyEdit((cur) => {
       const author = live.me(cur.id)

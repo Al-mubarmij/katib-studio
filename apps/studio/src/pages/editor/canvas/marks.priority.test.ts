@@ -31,7 +31,7 @@ const marks = rulesOf(read('marks.css'))
 const canvas = rulesOf(read('canvas.css'))
 
 /** Every rung the current find hit has to beat where they land on the same words. */
-const LOWER_RUNGS = ['.pc-comment', '.pc-comment--resolved', '.pc-source-passage', '.pc-screen-note', '.pc-shot-passage', '.pc-do-not-translate']
+const LOWER_RUNGS = ['.pc-comment', '.pc-comment.is-picked', '.pc-source-passage', '.pc-screen-note', '.pc-shot-passage', '.pc-do-not-translate']
 
 describe('the marks ladder', () => {
   it('states an explicit priority rule for every rung the find hit must beat', () => {

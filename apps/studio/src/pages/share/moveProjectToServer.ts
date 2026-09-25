@@ -13,13 +13,17 @@
  * The document is built with no scene markers: a marker is display, drawn from the pack when a
  * page is shown, and never part of the stored text.
  *
+ * A comment or reply written signed out carries no author; here, once, each is given the
+ * sharer's name (`fillCommentAuthors`), so that in the shared project everyone knows who wrote
+ * it, as Google Docs shows on every comment.
+ *
  * S-8's way back (the owner's Delete copying the project home and deleting the server's) went
  * with S-12: a shared project the owner deletes goes to their Trash still shared, and Delete
  * forever ends it for everyone (`useSharedProjectActions.ts`).
  *
  * Loaded on demand, the first time a writer shares a project (`ShareWindow.tsx`).
  */
-import type { Project, StudioDocument } from '@katib/core'
+import { fillCommentAuthors, type CommentAuthor, type Project, type StudioDocument } from '@katib/core'
 import { buildProjectSeed, type ProjectSeedBody } from '@katib/core/sharedProject'
 import type { StudioStorage } from '@/shared/persistence/studioStorage'
 import { createSharedProject, type Outcome } from '@/features/sharing/sharingClient'
@@ -30,11 +34,12 @@ export async function buildSeedFor(
   project: Project,
   documentIds: readonly string[],
   storage: Pick<StudioStorage, 'documents' | 'takes' | 'cuts' | 'savedLines'>,
+  sharer?: CommentAuthor,
 ): Promise<ProjectSeedBody> {
   const documents: StudioDocument[] = []
   for (const id of documentIds) {
     const document = await storage.documents.get(id)
-    if (document) documents.push(document)
+    if (document) documents.push(sharer ? fillCommentAuthors(document, sharer) : document)
   }
   return buildProjectSeed(
     {
@@ -53,6 +58,7 @@ export async function moveProjectToServer(
   project: Project,
   documentIds: readonly string[],
   storage: Pick<StudioStorage, 'documents' | 'takes' | 'cuts' | 'savedLines'>,
+  sharer?: CommentAuthor,
 ): Promise<Outcome<string>> {
-  return createSharedProject(await buildSeedFor(project, documentIds, storage))
+  return createSharedProject(await buildSeedFor(project, documentIds, storage, sharer))
 }

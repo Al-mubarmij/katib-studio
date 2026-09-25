@@ -131,18 +131,20 @@ describe('Version history acceptance', () => {
     act(() => bridge?.toggleReelsLens())
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
 
-    // Open it again, then an attached comment jump must reveal and select the live manuscript.
+    // Open it again, then a row of the Comments tab must reveal the live manuscript and pick
+    // the comment's words on it (ADR 0237 C-4; the comments record's row 35).
     await showOldest()
-    act(() => bridge?.review())
-    // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
-    await lazyViewReady(() => host, '.ed-shelf')
-    const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
-      .find((button) => button.textContent?.includes('Review this exact line'))
-    act(() => commentJump?.click())
+    const commentsTab = [...(host?.querySelectorAll<HTMLButtonElement>('[aria-label="Properties"] [role="tab"]') ?? [])]
+      .find((button) => button.textContent === 'Comments')
+    act(() => commentsTab?.click())
+    await lazyViewReady(() => host, '.ed-comments-rows')
+    const commentRow = [...(host?.querySelectorAll<HTMLElement>('.ed-comments-rows .ed-comment') ?? [])]
+      .find((card) => card.textContent?.includes('Review this exact line'))
+    act(() => commentRow?.focus())
     expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
-    expect(bridge?.canAddComment).toBe(true)
+    expect(commentRow?.classList.contains('is-picked')).toBe(true)
+    expect(host?.querySelector('.pc-mount .pc-comment.is-picked')).not.toBeNull()
 
     // Return to manuscript uses that same transition seam.
     act(() => bridge?.versionHistory())
@@ -180,10 +182,13 @@ describe('Version history acceptance', () => {
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)) })
     }
     expect(document.activeElement).toBe(host?.querySelector('.ed-versions-lock-input'))
-    expect(host?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Version history')
+    // Version history is not a tab of the dock (ADR 0237 C-4; its record's Differences
+    // row 6): it shows under the strip with no tab lit.
+    expect(host?.querySelector('[role="tab"][aria-selected="true"]')).toBeNull()
+    expect(host?.querySelector('[aria-label="Version history"] .ed-versions-lock-input')).not.toBeNull()
   })
 
-  it('leaves Skim and focuses the owning Section when a detached comment is opened', async () => {
+  it('leaves Skim and picks the comment when a row of the Comments tab is opened, its words deleted', async () => {
     const repository = new CountingDocuments()
     mount(repository)
     const format = listFormats()[0]
@@ -202,17 +207,20 @@ describe('Version history acceptance', () => {
     // Skim is a read lens, fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.ed-skim')
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
-    act(() => bridge?.review())
-    // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
-    await lazyViewReady(() => host, '.ed-shelf')
-    const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
-      .find((button) => button.textContent?.includes('Detached note'))
-    expect(commentJump?.textContent).toContain('Detached comment')
-    act(() => commentJump?.click())
+    // The Comments tab of the Properties dock (ADR 0237 C-4): the comment's row keeps the
+    // words it was left on, quoted, and no label (its record's Differences row 6).
+    const tab = [...(host?.querySelectorAll<HTMLButtonElement>('[aria-label="Properties"] [role="tab"]') ?? [])]
+      .find((button) => button.textContent === 'Comments')
+    act(() => tab?.click())
+    await lazyViewReady(() => host, '.ed-comments-rows')
+    const row = host?.querySelector<HTMLElement>('.ed-comments-rows .ed-comment') ?? null
+    expect(row?.textContent).toContain('Detached note')
+    expect(row?.querySelector('q')?.textContent).toBe('alpha')
+    expect(row?.textContent).not.toMatch(/Detached (comment|—)/)
+    act(() => row?.focus())
 
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
-    expect(host?.textContent).toContain('Detached — the original words no longer have one clear place')
+    expect(row?.classList.contains('is-picked')).toBe(true)
     expect(bridge?.canAddComment).toBe(false)
   })
 })

@@ -51,7 +51,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
 import { initialOf } from '../initialOf'
-import { shownName } from '../shownName'
+import { shownName } from '@/shared/shownName'
 
 const FLOAT_CLASS = 'acct-menu--float'
 

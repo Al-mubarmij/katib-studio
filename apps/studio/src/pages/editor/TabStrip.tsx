@@ -76,8 +76,11 @@ export function TabStrip<T extends string>({
 
   return (
     <div className="ed-tabs" role="tablist" aria-label={container}>
-      {tabs.map((t) => {
+      {tabs.map((t, index) => {
         const selected = t.id === active
+        // A strip showing something that is not one of its tabs (the Properties dock's
+        // Version history) still needs one tab the keyboard can reach: the first.
+        const reachable = selected || (index === 0 && !tabs.some((tab) => tab.id === active))
         return (
           <button
             key={t.id}
@@ -86,7 +89,7 @@ export function TabStrip<T extends string>({
             id={tabButtonId(container, t.id)}
             aria-selected={selected}
             aria-controls={tabPanelId(container, t.id)}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={reachable ? 0 : -1}
             className={cn('ed-tab', selected && 'is-active')}
             ref={(el) => {
               tabRefs.current.set(t.id, el)

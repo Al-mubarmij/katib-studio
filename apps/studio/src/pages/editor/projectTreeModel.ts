@@ -29,7 +29,7 @@
  *
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
-import { type DocumentMaterialUsage, type RangeComment, type Section } from '@katib/core'
+import { type DocumentMaterialUsage, type Section } from '@katib/core'
 import { type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 
@@ -95,8 +95,6 @@ export type TreeAction =
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
   | { kind: 'locate-section'; sectionId: string }
-  /** Jump to a comment's range (or its section when the anchor detached) and pulse it. */
-  | { kind: 'locate-comment'; commentId: string }
   /** Restore a cut section, in place, from its row. */
   | { kind: 'restore-cut'; cutId: string }
 
@@ -171,8 +169,7 @@ export interface TreeRow {
    */
   standing?: string
   /**
-   * A short, factual qualifier — a document's format, or "detached" on a comment whose
-   * anchor no longer matches. Never a judgement.
+   * A short, factual qualifier — a document's format. Never a judgement.
    */
   note?: string
   /** True for the row the writer is currently in (the open document, the open view). */
@@ -247,8 +244,6 @@ export interface ProjectTreeInput {
    * a raw id.
    */
   roleLabels: Readonly<Record<string, string>>
-  /** The open document's comments (both states — the tree shows what exists). */
-  comments: readonly RangeComment[]
   /** The open document's cuts. */
   cuts: readonly Cut[]
   /** How many saved versions the open document has. */
@@ -327,7 +322,6 @@ export const deliverablesNodeId = (docId: string): string => groupId(docId, 'del
 /** UI wording for the per-document groups. `reel` stays the code id; the label doesn't. */
 const GROUP_LABELS = {
   sections: 'Sections',
-  comments: 'Comments',
   reels: 'Shorts to cut',
   packaging: 'Packaging',
   deliverables: 'Deliverables',
@@ -369,7 +363,6 @@ function countOf(n: number): number | undefined {
 const EMPTY_NOTES = {
   documents: 'No documents yet — File > Add document starts one.',
   sections: 'No sections yet — “Add section” at the end of the page starts one.',
-  comments: 'No comments yet — select some writing and add one.',
   reels: 'Nothing marked as a Short yet — mark a moment from the Inspector.',
 } as const
 
@@ -658,35 +651,6 @@ function pushDocumentGroups(
           : {}),
         // The outline is the one list you rearrange by hand, exactly as the binder did.
         reorder: { group: sectionsId, id: section.id },
-      })
-    }
-  }
-
-  // Comments — every comment the document owns, open or resolved. A detached anchor
-  // says so plainly instead of pretending it still points somewhere (ADR 0019).
-  const commentsId = groupId(docId, 'comments')
-  push({
-    id: commentsId,
-    label: GROUP_LABELS.comments,
-    depth: 2,
-    action: { kind: 'branch' },
-    expandable: true,
-    count: countOf(input.comments.length),
-  })
-  if (isOpen(commentsId)) {
-    if (input.comments.length === 0) push(emptyRow(commentsId, 3, EMPTY_NOTES.comments))
-    for (const comment of input.comments) {
-      const detached = comment.anchor.state !== 'attached'
-      const resolved = comment.state === 'resolved'
-      const notes = [detached ? 'detached' : null, resolved ? 'resolved' : null].filter(
-        (value): value is string => value !== null,
-      )
-      push({
-        id: `${commentsId}/${comment.id}`,
-        label: comment.anchor.quote || comment.body || 'Comment',
-        depth: 3,
-        action: { kind: 'locate-comment', commentId: comment.id },
-        note: notes.length > 0 ? notes.join(' · ') : undefined,
       })
     }
   }

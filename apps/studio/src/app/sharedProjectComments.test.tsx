@@ -9,10 +9,16 @@
  *    reply is the commenter's to read, not to remove.
  *  - The "@" menu offers the project's members by name, never the person typing; choosing one
  *    puts the name in the text and records the person on the reply, on the server.
- *  - An address that is nobody in the project is offered a share at Commenter, through the Share
- *    dialog's own route, to someone who may share; unavailable, with the reason, to a commenter.
+ *  - An address that is nobody in the project is offered nothing and stays in the text as typed
+ *    (`mentioning-someone-without-access.md`, Steps 3: the ask would come when the comment is
+ *    posted, and no source gives its words).
  *  - An address naming a comment (a comment email's Reply) opens the project on that comment's
  *    document, its card lit and its Reply field ready.
+ *  - Roles on the card (`comments-in-a-document.md`, Differences row 2; ADR 0236 §2a): a viewer
+ *    sees Resolve, Edit, Delete and Reply greyed, each with its reason; a commenter changes only
+ *    their own and replies to any; an editor changes any.
+ *  - Who wrote it (the owner, 2026-09-25): a card and a reply each show the face, the name,
+ *    then the time, as Google Docs shows them.
  *
  * Skips itself where this Node has no `node:sqlite`.
  */
@@ -28,6 +34,7 @@ import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { createDoor, manuscriptCodec } from '@/pages/share/sharedManuscript'
+import { commentTime } from '@/pages/editor/comments/CommentCard'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
@@ -173,14 +180,39 @@ async function openOnComment(server: FakeProjectServer, name: string, userId: st
   return studio
 }
 
+/** The comment's card in the margin beside its words (ADR 0237 C-4). */
 function card(studio: Studio, commentId: string): HTMLElement | null {
-  return studio.host.querySelector<HTMLElement>(`[data-comment-id="${commentId}"]`)
+  return studio.host.querySelector<HTMLElement>(`.ed-comment-margin [data-comment-id="${commentId}"]`)
 }
 
+/** The card's Reply field, which opens once the card is picked (the record's row 20). */
 function replyField(studio: Studio, commentId = 'c1'): HTMLTextAreaElement {
-  const field = card(studio, commentId)?.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')
+  const own = card(studio, commentId)
+  let field = own?.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea') ?? null
+  if (!field && own) {
+    act(() => own.focus())
+    field = own.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')
+  }
   if (!field) throw new Error(`no Reply field in ${studio.name}'s card`)
   return field
+}
+
+/** Opens a card's or a reply's More and reads its rows as a screen reader hears each. */
+function moreRows(owner: HTMLElement): { label: string; disabled: boolean }[] {
+  const more = owner.querySelector<HTMLButtonElement>(':scope > .ed-comment-head button[aria-label="More"]')
+  if (!more) throw new Error('no More on this card')
+  act(() => {
+    more.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    more.click()
+  })
+  const rows = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].map((row) => ({
+    label: row.textContent?.trim() ?? '',
+    disabled: row.getAttribute('aria-disabled') === 'true',
+  }))
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  return rows
 }
 
 /** Types into a field as the writer does: the text, and the caret at its end. */
@@ -243,12 +275,18 @@ describe.skipIf(!hasSqlite)('replies in a shared project (S-9)', () => {
     submit(replyField(ana))
     await until(() => cam.latest!.activeDocument?.comments?.[0]?.replies?.length === 2, "Ana's reply in Cam's studio")
     await until(() => card(cam, 'c1')!.querySelectorAll('.ed-comment-reply').length === 2, "both replies on Cam's card")
-    const removeHers = card(cam, 'c1')!.querySelector<HTMLButtonElement>('[aria-label^="Remove reply 2"]')!
-    const removeMine = card(cam, 'c1')!.querySelector<HTMLButtonElement>('[aria-label^="Remove reply 1"]')!
-    expect(removeHers.getAttribute('aria-disabled')).toBe('true')
-    expect(removeMine.getAttribute('aria-disabled')).toBeNull()
+    const [mine, hers] = [...card(cam, 'c1')!.querySelectorAll<HTMLElement>('.ed-comment-reply')]
+    expect(moreRows(hers!)).toEqual([
+      { label: 'Edit', disabled: true },
+      { label: 'Delete', disabled: true },
+    ])
+    expect(moreRows(mine!)).toEqual([
+      { label: 'Edit', disabled: false },
+      { label: 'Delete', disabled: false },
+    ])
     // Her comment's own controls stay Ana's too (S-6b), while the Reply field is his.
-    expect(card(cam, 'c1')!.querySelector('[aria-label^="Resolve comment"]')!.getAttribute('aria-disabled')).toBe('true')
+    const resolve = [...card(cam, 'c1')!.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Resolve')
+    expect(resolve?.getAttribute('aria-disabled')).toBe('true')
     expect(() => replyField(cam)).not.toThrow()
   }, 60_000)
 })
@@ -282,34 +320,19 @@ describe.skipIf(!hasSqlite)('"@" in a comment of a shared project (S-9)', () => 
     expect(askedForPeople()).toBe(before + 1)
   }, 60_000)
 
-  it('offers to share with an address that is nobody in the project, at Commenter, and mentions them', async () => {
+  it('lists nobody for an address that is not in the project, and leaves it in the text as typed', async () => {
+    // `mentioning-someone-without-access.md`, Steps 3: the ask to share comes when the comment
+    // is posted, and no source read gives its words — so the list offers nothing for the
+    // address, and nothing is shared from here.
     const server = await projectServer()
     const ana = await openOnComment(server, 'Ana', 'ana', 'owner')
-
     typeInto(replyField(ana), '@dana@example.com')
-    await until(() => menuRows().length === 1, 'the offer to share')
-    expect(menuRows()[0]).toEqual({ label: 'Share with dana@example.com', disabled: false, why: '' })
-    // Once shared, Dana has an account and is in the project.
-    sharing.people[SHARED_ID]!.people.push(person('dana', 'Dana', 'commenter'))
-    press(replyField(ana), 'Enter')
-    await until(() => replyField(ana).value === '@Dana ', "Dana's name in the text")
-    const added = sharing.calls.find((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/people`)
-    expect(added?.body).toEqual({ emails: ['dana@example.com'], role: 'commenter', notify: true, note: '', lang: 'en' })
-    expect(ana.latest!.notice?.text).toBe('Shared with Dana. They can comment.')
+    await flush()
+    expect(menuRows()).toEqual([])
     submit(replyField(ana))
     await until(() => serverReplies(server).length === 1, "Ana's reply on the server")
-    expect(serverReplies(server)[0]).toMatchObject({ mentions: [{ id: 'dana', name: 'Dana' }] })
-  }, 60_000)
-
-  it('keeps the offer to share unavailable, with its reason, for a commenter', async () => {
-    const server = await projectServer()
-    sharing.person = { id: 'cam', name: 'Cam', email: 'cam@example.com' }
-    const cam = await openOnComment(server, 'Cam', 'cam', 'commenter')
-    typeInto(replyField(cam), '@dana@example.com')
-    await until(() => menuRows().length === 1, 'the offer to share')
-    expect(menuRows()[0]).toEqual({ label: 'Share with dana@example.com', disabled: true, why: 'Only an editor or the owner can share this project.' })
-    press(replyField(cam), 'Enter')
-    await flush()
+    expect(serverReplies(server)[0]).toMatchObject({ body: '@dana@example.com' })
+    expect(serverReplies(server)[0]?.mentions ?? []).toEqual([])
     expect(sharing.calls.some((call) => call.method === 'POST' && call.path.endsWith('/people'))).toBe(false)
   }, 60_000)
 })
@@ -325,5 +348,118 @@ describe.skipIf(!hasSqlite)('an address naming a comment (S-9)', () => {
     await until(() => card(ana, 'c2') !== null, 'the comment\'s card')
     await until(() => document.activeElement === replyField(ana, 'c2'), 'the caret in its Reply field')
     expect(ana.latest!.pendingComment).toBeNull()
+  }, 60_000)
+})
+
+/** One of the card's own buttons, by its words; null until the card shows it. */
+function cardButton(own: HTMLElement, label: string): HTMLButtonElement | null {
+  return [...own.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === label) ?? null
+}
+
+/** The reason a greyed control gives when the keyboard lands on it, as its tooltip reads (ADR 0236 §2a). */
+async function reasonOf(control: HTMLElement): Promise<string> {
+  const bubble = () =>
+    (control.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id))
+      .find((el) => el?.getAttribute('role') === 'tooltip') ?? null
+  act(() => control.focus())
+  await until(() => bubble() !== null, 'the reason on focus')
+  return bubble()?.textContent ?? ''
+}
+
+/** Opens a card's More, reads the reason one greyed row gives, and closes the menu. */
+async function moreRowReason(owner: HTMLElement, label: string): Promise<string> {
+  const more = owner.querySelector<HTMLButtonElement>(':scope > .ed-comment-head button[aria-label="More"]')
+  if (!more) throw new Error('no More on this card')
+  act(() => {
+    more.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    more.click()
+  })
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((item) => item.textContent?.trim() === label)
+  if (!row) throw new Error(`no ${label} row`)
+  const why = await reasonOf(row)
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  return why
+}
+
+describe.skipIf(!hasSqlite)('the card for each role (the record’s Differences row 2; ADR 0236 §2a)', () => {
+  it('a viewer reads: Resolve, Edit, Delete and Reply stay, greyed, each with its reason; Link to comment is theirs', async () => {
+    const server = await projectServer()
+    const dee = await openOnComment(server, 'Dee', 'dee', 'viewer')
+    const own = card(dee, 'c1')!
+    const why = 'You can view this project but not comment on it.'
+    const resolve = cardButton(own, 'Resolve')
+    expect(resolve?.getAttribute('aria-disabled')).toBe('true')
+    expect(await reasonOf(resolve!)).toBe(why)
+    await until(() => cardButton(own, 'Reply') !== null, "the viewer's Reply, greyed")
+    expect(own.querySelector('.ed-comment-reply-form')).toBeNull()
+    const reply = cardButton(own, 'Reply')
+    expect(reply?.getAttribute('aria-disabled')).toBe('true')
+    expect(await reasonOf(reply!)).toBe(why)
+    expect(moreRows(own)).toEqual([
+      { label: 'Edit', disabled: true },
+      { label: 'Delete', disabled: true },
+      { label: 'Link to comment', disabled: false },
+    ])
+    expect(await moreRowReason(own, 'Edit')).toBe(why)
+  }, 60_000)
+
+  it("a commenter changes only their own: on the owner's comment Resolve, Edit and Delete say so, and Reply is theirs", async () => {
+    const server = await projectServer()
+    const cam = await openOnComment(server, 'Cam', 'cam', 'commenter')
+    const own = card(cam, 'c1')!
+    const why = 'You can change only your own comments.'
+    const resolve = cardButton(own, 'Resolve')
+    expect(resolve?.getAttribute('aria-disabled')).toBe('true')
+    expect(await reasonOf(resolve!)).toBe(why)
+    expect(moreRows(own)).toEqual([
+      { label: 'Edit', disabled: true },
+      { label: 'Delete', disabled: true },
+      { label: 'Link to comment', disabled: false },
+    ])
+    expect(await moreRowReason(own, 'Delete')).toBe(why)
+    expect(() => replyField(cam)).not.toThrow()
+  }, 60_000)
+
+  it("an editor changes any comment: Resolve, Edit and Delete live on the owner's, and Reply is theirs", async () => {
+    const server = await projectServer()
+    const ben = await openOnComment(server, 'Ben', 'ben', 'editor')
+    const own = card(ben, 'c1')!
+    expect(cardButton(own, 'Resolve')?.hasAttribute('aria-disabled')).toBe(false)
+    expect(moreRows(own)).toEqual([
+      { label: 'Edit', disabled: false },
+      { label: 'Delete', disabled: false },
+      { label: 'Link to comment', disabled: false },
+    ])
+    expect(() => replyField(ben)).not.toThrow()
+  }, 60_000)
+})
+
+/** A head's parts as the eye meets them: the face, the name, the time. */
+function headParts(head: Element | null): string[] {
+  return [...(head?.querySelectorAll('.ed-comment-face, .ed-comment-name, .ed-comment-time') ?? [])].map(
+    (part) => `${part.classList.contains('ed-comment-face') ? 'face' : part.classList.contains('ed-comment-name') ? 'name' : 'time'} ${part.textContent}`,
+  )
+}
+
+describe.skipIf(!hasSqlite)('who wrote it (the owner, 2026-09-25: as Google Docs shows it)', () => {
+  it("a card and a reply each show the face, the name, then the time, on the other person's screen", async () => {
+    const server = await projectServer()
+    const cam = await openOnComment(server, 'Cam', 'cam', 'commenter')
+    typeInto(replyField(cam), 'Yes, will do.')
+    submit(replyField(cam))
+    await until(() => card(cam, 'c1')?.querySelector('.ed-comment-reply') !== null, "Cam's reply on his card")
+    const own = card(cam, 'c1')!
+    expect(headParts(own.querySelector(':scope > .ed-comment-head'))).toEqual(['face A', 'name Ana', `time ${commentTime(AT)}`])
+    expect(headParts(own.querySelector('.ed-comment-reply .ed-comment-head'))).toEqual(['face C', 'name Cam', expect.stringMatching(/^time \S/)])
+
+    const ana = await openOnComment(server, 'Ana', 'ana', 'owner')
+    await until(() => card(ana, 'c1')?.querySelector('.ed-comment-reply') !== null, "Cam's reply on Ana's card")
+    const hers = card(ana, 'c1')!
+    expect(headParts(hers.querySelector(':scope > .ed-comment-head'))).toEqual(['face A', 'name Ana', `time ${commentTime(AT)}`])
+    expect(headParts(hers.querySelector('.ed-comment-reply .ed-comment-head'))).toEqual(['face C', 'name Cam', expect.stringMatching(/^time \S/)])
   }, 60_000)
 })

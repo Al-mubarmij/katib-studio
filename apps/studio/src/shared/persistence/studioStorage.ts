@@ -61,7 +61,8 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { createRepository } from './index'
-import { createBrowserSharedCopies, createMemorySharedCopies, type SharedCopies } from './sharedCopiesStore'
+import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies } from './sharedCopiesStore'
+import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
 import { createProjectRepository } from './projectsStore'
 import { type Cut } from './cutsStore'
@@ -461,8 +462,39 @@ export interface StudioStorage {
   }
 }
 
-/** The `live` member of a door that holds no shared project. */
-export function noSharedProjects(): StudioStorage['live'] {
+/**
+ * THE PERSON SIGNED IN HERE, as a comment's author in the writer's own project. The account
+ * tells this device who signed in and who signed out (`sharedCopies.rememberPerson` and
+ * `forgetPerson`, S-12; `lastPerson` when the studio opens with no connection), and the door
+ * keeps that answer at hand for `live.me`: a comment carries its account wherever it is written
+ * (Google Docs), so when the project is shared later, everyone knows who wrote it. Signed out,
+ * a comment carries no one, as before.
+ */
+function personAtHand(copies: SharedCopies): { copies: SharedCopies; me: () => CommentAuthor | null } {
+  let person: DevicePerson | null = null
+  return {
+    copies: {
+      ...copies,
+      rememberPerson(next) {
+        person = next
+        return copies.rememberPerson(next)
+      },
+      async lastPerson() {
+        const last = await copies.lastPerson()
+        if (last) person = last
+        return last
+      },
+      forgetPerson(userId) {
+        if (person?.id === userId) person = null
+        return copies.forgetPerson(userId)
+      },
+    },
+    me: () => (person ? { id: person.id, name: shownName(person) } : null),
+  }
+}
+
+/** The `live` member of a door that holds no shared project; `me` is the person signed in here. */
+export function noSharedProjects(signedIn: () => CommentAuthor | null = () => null): StudioStorage['live'] {
   return {
     saveState: () => null,
     saveDetail: () => null,
@@ -475,7 +507,7 @@ export function noSharedProjects(): StudioStorage['live'] {
     open: () => Promise.resolve({ ok: false, reason: 'failed' }),
     keepOnly: () => {},
     role: () => null,
-    me: () => null,
+    me: () => signedIn(),
     people: () => [],
     goTo: () => null,
     content: () => null,
@@ -533,6 +565,7 @@ export function createBrowserStorage(overrides?: {
   projects?: ProjectRepository
 }): StudioStorage {
   const projects = overrides?.projects ?? createProjectRepository()
+  const here = personAtHand(typeof indexedDB !== 'undefined' && indexedDB !== null ? createBrowserSharedCopies() : createMemorySharedCopies())
   return {
     documents: overrides?.documents ?? createRepository(),
     projects,
@@ -611,8 +644,8 @@ export function createBrowserStorage(overrides?: {
       },
     },
     viewState: browserViewState(),
-    sharedCopies: typeof indexedDB !== 'undefined' && indexedDB !== null ? createBrowserSharedCopies() : createMemorySharedCopies(),
-    live: noSharedProjects(),
+    sharedCopies: here.copies,
+    live: noSharedProjects(here.me),
   }
 }
 
@@ -693,6 +726,7 @@ function memoryKeyValueStore(): KeyValueStore {
  * keeps nothing). Not used in production yet: T1-10 boots the guest's studio on it.
  */
 export function createMemoryStorage(): StudioStorage {
+  const here = personAtHand(createMemorySharedCopies())
   const takesById = new Map<string, DocTakes>()
   const cutsById = new Map<string, Cut[]>()
   const versionsById = new Map<string, DocumentVersion[]>()
@@ -1061,8 +1095,8 @@ export function createMemoryStorage(): StudioStorage {
       },
     },
     viewState: memoryKeyValueStore(),
-    sharedCopies: createMemorySharedCopies(),
-    live: noSharedProjects(),
+    sharedCopies: here.copies,
+    live: noSharedProjects(here.me),
   }
 }
 

@@ -165,7 +165,7 @@ const PROJECT_TREE: HelpPage = {
         },
         {
           term: 'Documents',
-          note: 'Your script, and anything cut from it. Each document opens out into its Sections, Comments, Shorts to cut, Cuts and Versions.',
+          note: 'Your script, and anything cut from it. Each document opens out into its Sections, Shorts to cut, Cuts and Versions.',
         },
         {
           term: 'Materials',
@@ -177,7 +177,7 @@ const PROJECT_TREE: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Rows behave in one of two ways, and it is worth knowing which. A row that names a place — a document, Packaging, a deliverable — takes you there. A row that points AT something in the writing — a section, a comment, a marked short — jumps to it and pulses it, leaving you where you are. Nothing is ever hidden by going somewhere: the writing stays loaded, so your caret, your find bar and your undo history are exactly where you left them.',
+      text: 'Rows behave in one of two ways, and it is worth knowing which. A row that names a place — a document, Packaging, a deliverable — takes you there. A row that points AT something in the writing — a section, a marked short — jumps to it and pulses it, leaving you where you are. Nothing is ever hidden by going somewhere: the writing stays loaded, so your caret, your find bar and your undo history are exactly where you left them.',
     },
     {
       kind: 'para',
@@ -427,7 +427,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Review writing (View > Review writing)',
-          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a comment or a link whose anchor has come loose shows up.',
+          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a link whose anchor has come loose shows up; a comment whose words were deleted stays in the Comments tab.',
         },
         {
           term: 'Rhythm (Shelf > Rhythm)',
@@ -459,7 +459,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Comments',
-          note: 'Select words and add a note. It sticks to those words as you edit, and says so plainly if it comes loose. Reply under a comment to answer it; resolving it closes the thread.',
+          note: 'Select words and press Add comment: the card stands beside them in the margin and sticks to them as you edit. Reply under a comment to answer it; Resolve closes the thread and takes the card off the page. The Comments tab of the Properties dock lists every comment, and keeps one whose words were deleted with the words it was left on.',
         },
         {
           term: 'Cue (a directorial note)',
@@ -489,7 +489,7 @@ const CRAFT: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'View > Marks controls what the page DRAWS over your words — comment tints, source-link underlines, screen-note anchors. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in Findings.',
+      text: 'View > Marks controls what the page DRAWS over your words — source-link underlines, screen-note anchors — and View > Comments does the same for comments: every card beside its words, each an icon, or none. Hiding a mark never touches the record under it: a hidden comment is still open, still counted, still in the Comments tab.',
     },
     /**
      * THE MARKS LEGEND (ADR 0079, MAP-008) — a published colour key beside the toggle
@@ -509,7 +509,7 @@ const CRAFT: HelpPage = {
         {
           term: 'Comments',
           swatch: '--w-chart-4',
-          note: 'A quiet fill behind the words, with a solid bar along the bottom of the fill. The kinds below are lines with no fill, so the two cannot be confused. Resolving a comment fades the fill and removes the bar; hiding comments never deletes one.',
+          note: 'A quiet fill behind the words, with a solid bar along the bottom of the fill. The kinds below are lines with no fill, so the two cannot be confused. The picked comment’s fill is stronger; a resolved comment loses its fill and its bar and keeps its place in the Comments tab. Hiding comments never deletes one.',
         },
         {
           term: 'Source links',

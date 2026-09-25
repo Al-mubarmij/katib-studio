@@ -7,7 +7,6 @@ import {
   type FindingDismissalGrain,
   type Format,
   type MaterialPassageLink,
-  type RangeComment,
   type ScreenNote,
   type ShotListRow,
 } from '@katib/core'
@@ -202,7 +201,6 @@ export interface OpenPromiseRow {
 
 /** The Promises category id — a sibling of the check ids, never one of them. */
 const PROMISES = 'promises' as const
-const COMMENTS = 'comments' as const
 const SOURCE_LINKS = 'source-links' as const
 const SCREEN_NOTES = 'screen-notes' as const
 const SHOT_ROWS = 'shot-rows' as const
@@ -219,7 +217,7 @@ const IGNORED = 'ignored' as const
 
 /** What the filter chips select: one check, the promises, or everything. */
 type FindingCategory =
-  | CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES | typeof SHOT_ROWS | typeof IGNORED
+  | CheckId | typeof PROMISES | typeof SOURCE_LINKS | typeof SCREEN_NOTES | typeof SHOT_ROWS | typeof IGNORED
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -278,7 +276,7 @@ const ENGLISH_ONLY_NOTE = `${andList(ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABEL
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
-const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER, IGNORED]
+const CATEGORY_ORDER: FindingCategory[] = [SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER, IGNORED]
 
 const categoryLabel = (category: FindingCategory, findings?: readonly CheckFinding[]): string =>
   PACK_NAMED_CHECKS.includes(category as CheckId)
@@ -287,9 +285,7 @@ const categoryLabel = (category: FindingCategory, findings?: readonly CheckFindi
     ? 'Ignored'
     : category === PROMISES
     ? 'Promises'
-    : category === COMMENTS
-      ? 'Comments'
-      : category === SCREEN_NOTES
+    : category === SCREEN_NOTES
         ? 'Screen notes'
         : category === SHOT_ROWS
           ? 'Shot list'
@@ -321,7 +317,6 @@ interface FindingsPanelProps {
    * listed, even before the checks have ever been run. Defaults to none.
    */
   promises?: OpenPromiseRow[]
-  comments?: RangeComment[]
   onRun: () => void
   onJump: (sectionId: string) => void
   /**
@@ -354,7 +349,6 @@ interface FindingsPanelProps {
   dismissals?: readonly FindingDismissal[]
   /** Take one judgement back, named by `dismissalKey`. The finding returns at the next run. */
   onRestoreDismissal?: (key: string) => void
-  onJumpComment?: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
   /**
@@ -504,20 +498,19 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, documentWord, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
     const tally = new Map<FindingCategory, number>()
     if (promises.length > 0) tally.set(PROMISES, promises.length)
-    if (comments.length > 0) tally.set(COMMENTS, comments.length)
     if (sourceLinks.length > 0) tally.set(SOURCE_LINKS, sourceLinks.length)
     if (screenNotes.length > 0) tally.set(SCREEN_NOTES, screenNotes.length)
     if (shotRows.length > 0) tally.set(SHOT_ROWS, shotRows.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
     if (dismissals.length > 0) tally.set(IGNORED, dismissals.length)
     return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
-  }, [findings, promises, comments, sourceLinks, screenNotes, shotRows, dismissals])
+  }, [findings, promises, sourceLinks, screenNotes, shotRows, dismissals])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
@@ -528,8 +521,6 @@ export function FindingsPanel({ findings, documentWord, promises = [], comments 
         ? (findings ?? [])
         : active === PROMISES
           ? []
-          : active === COMMENTS
-            ? []
           : active === SOURCE_LINKS
             ? []
           : active === SCREEN_NOTES
@@ -542,7 +533,6 @@ export function FindingsPanel({ findings, documentWord, promises = [], comments 
     [findings, active],
   )
   const shownPromises = active === 'all' || active === PROMISES ? promises : []
-  const shownComments = active === 'all' || active === COMMENTS ? comments : []
   const shownSourceLinks = active === 'all' || active === SOURCE_LINKS ? sourceLinks : []
   const shownScreenNotes = active === 'all' || active === SCREEN_NOTES ? screenNotes : []
   const shownShotRows = active === 'all' || active === SHOT_ROWS ? shotRows : []
@@ -554,14 +544,14 @@ export function FindingsPanel({ findings, documentWord, promises = [], comments 
    */
   const shownDismissals = active === IGNORED ? dismissals : []
 
-  const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length + screenNotes.length + shotRows.length
-  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length + shownShotRows.length + shownDismissals.length
+  const total = (findings?.length ?? 0) + promises.length + sourceLinks.length + screenNotes.length + shotRows.length
+  const shownCount = shownChecks.length + shownPromises.length + shownSourceLinks.length + shownScreenNotes.length + shownShotRows.length + shownDismissals.length
 
   return (
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="w-meta ed-findings-count">
-          {findings === null && promises.length === 0 && comments.length === 0 && sourceLinks.length === 0 && screenNotes.length === 0 && shotRows.length === 0
+          {findings === null && promises.length === 0 && sourceLinks.length === 0 && screenNotes.length === 0 && shotRows.length === 0
             ? 'Not run yet'
             : total === 0
               ? 'Nothing flagged'
@@ -630,16 +620,6 @@ export function FindingsPanel({ findings, documentWord, promises = [], comments 
         <ul className="ed-findings-list">
           {/* The writer's own open promises come first: they are the only rows here
               that are not the app's observation but the writer's own note to self. */}
-          {shownComments.map((comment) => (
-            <li key={`comment-${comment.id}`}>
-              <button type="button" className="ed-findings-row" onClick={() => onJumpComment?.(comment)}>
-                <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(COMMENTS)}</span>
-                <Bidi className="w-value ed-findings-msg">{comment.body}</Bidi>
-                <Bidi className="w-meta ed-findings-snippet">“{comment.anchor.quote}”</Bidi>
-                <span className="w-meta ed-findings-where">{comment.anchor.state === 'attached' ? 'Open comment' : 'Detached comment'}</span>
-              </button>
-            </li>
-          ))}
           {shownSourceLinks.map((link) => {
             const detached = [
               link.material.state === 'detached' ? 'source' : '',

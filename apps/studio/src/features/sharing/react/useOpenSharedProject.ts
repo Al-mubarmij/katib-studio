@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
-import { shownName } from '@/features/account/shownName'
+import { shownName } from '@/shared/shownName'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice } from '@/features/session/notice'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'

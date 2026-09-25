@@ -210,7 +210,6 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
     await openProject()
     expect(labelsAtLevel('3')).toEqual([
       'Sections',
-      'Comments',
       'Shorts to cut',
       'Packaging',
       'Deliverables',

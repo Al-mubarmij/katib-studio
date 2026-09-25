@@ -118,7 +118,18 @@ interface ProseCanvasProps {
    * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
-  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void } | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null) => void
+  /**
+   * The margin beside the words — the comments' cards (ADR 0237 C-4, `comments/CommentMargin.tsx`),
+   * rendered inside the manuscript's own scroller so the cards move with the page. A node
+   * rather than the cards themselves, for the reason `lineage` and `banner` are: the canvas
+   * has no business knowing what a comment is.
+   */
+  margin?: ReactNode
+  /** The comment whose card is picked in the margin: its words draw stronger (the comments record, row 10). */
+  pickedCommentId?: string | null
+  /** A plain click landed on commented words: pick that comment, so its card lights (row 9). */
+  onPickComment?: (id: string) => void
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
    * menu reach the same engine call the persistent toolbar's own buttons make (ADR
@@ -369,6 +380,9 @@ export function ProseCanvas({
   onOpenPromises,
   onOpenHeldBeats,
   onOpenAnchoredRecords,
+  margin,
+  pickedCommentId,
+  onPickComment,
   marks,
   onRemove,
   threads,
@@ -668,6 +682,10 @@ export function ProseCanvas({
       // The Held Beat badges' canvas trace (register row 49), folded above.
       heldBeats: heldBeatTrace,
       onOpenAnchoredRecords,
+      // The picked comment's words draw stronger, and a plain click on commented words
+      // picks (ADR 0237 C-4).
+      pickedCommentId: pickedCommentId ?? null,
+      onPickComment,
     }),
     [
       find,
@@ -677,6 +695,8 @@ export function ProseCanvas({
       handlers,
       marks,
       onOpenAnchoredRecords,
+      pickedCommentId,
+      onPickComment,
       deliveryLabels,
       promiseTrace,
       heldBeatTrace,
@@ -793,6 +813,7 @@ export function ProseCanvas({
     readBodySelection,
     readInsertPoint,
     focusBodyRange,
+    measureBodyRange,
     placeCaretNear,
     toggleMark,
     setParagraphDirection,
@@ -958,9 +979,10 @@ export function ProseCanvas({
       readCaret: readInsertPoint,
       focus: focusBodyRange,
       focusSection,
+      measure: measureBodyRange,
     })
     return () => registerRangeActions(null)
-  }, [registerRangeActions, readBodySelection, readInsertPoint, focusBodyRange, focusSection])
+  }, [registerRangeActions, readBodySelection, readInsertPoint, focusBodyRange, focusSection, measureBodyRange])
 
   /**
    * ONE CONTINUOUS PAGE TO CLICK AT (ADR 0003, QA 9).
@@ -1176,6 +1198,11 @@ export function ProseCanvas({
             </button>
           )}
         </div>
+        {/* THE MARGIN (ADR 0237 C-4) — the comments' cards beside their words, a child of the
+            scroller and not of the column, so it stands at the page's inline end whatever the
+            column's width, and scrolls with the words. Not under a read lens or a project view:
+            there are no words on screen to stand beside. */}
+        {!lensOn && !manuscriptHidden && source ? margin : null}
       </div>
     </main>
   )

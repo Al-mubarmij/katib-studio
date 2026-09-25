@@ -194,11 +194,16 @@ function serverText(server: FakeProjectServer): string {
   return server.core.currentDocument('d1')!.doc.textContent
 }
 
-/** Opens the Properties dock's Version history tab and waits for its list. */
+/** Opens File ▸ Version history and waits for its list: history is no tab of the dock
+ *  (ADR 0237 C-4; the version-history record's Differences row 6). */
 async function openHistory(studio: Studio) {
   caller = studio.userId
-  const tab = [...studio.host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((candidate) => candidate.textContent === 'Version history')!
-  act(() => tab.click())
+  const file = [...studio.host.querySelectorAll<HTMLButtonElement>('[role="menubar"] [role="menuitem"]')].find((candidate) => candidate.textContent === 'File')
+  if (!file) throw new Error('no File menu')
+  act(() => file.click())
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((candidate) => candidate.textContent?.includes('Version history'))
+  if (!row) throw new Error('no Version history row')
+  act(() => row.click())
   await lazyViewReady(() => studio.host, '.vh-pick')
 }
 

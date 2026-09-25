@@ -1,0 +1,212 @@
+/*
+ * COMMENTS BESIDE THEIR WORDS (ADR 0237 C-4; `reference/patterns/comments-in-a-document.md`).
+ *
+ * The lane hangs at the inline end of the manuscript's scroller (`.ed-ms-scroll`, editor.css),
+ * absolutely placed so it scrolls with the words; the scroller keeps room for it at its inline
+ * end, so the reading column is centred in what is left and never covered. Each card is placed
+ * on the block axis by the lane (`CommentMargin.tsx`), beside the words it was left on.
+ *
+ * One card, two places: the same `.ed-comment` stands in the lane and in the Comments tab's
+ * list, where it is in normal flow. The card's measurements are the Inspector card's
+ * (`properties.css`): the card radius, the panel's spacing, the chrome face for the head and
+ * the reading face for the writer's own words.
+ */
+
+.ed-ms-scroll {
+  --ed-comment-lane: 300px;
+  --ed-comment-icon-lane: 48px;
+}
+.ed-ms-scroll[data-comment-lane='expand'] {
+  padding-inline-end: var(--ed-comment-lane);
+}
+.ed-ms-scroll[data-comment-lane='minimize'] {
+  padding-inline-end: var(--ed-comment-icon-lane);
+}
+
+.ed-comment-margin {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: var(--ed-comment-lane);
+  /* The lane itself takes no pointer: the page under it stays clickable between cards. */
+  pointer-events: none;
+}
+.ed-comment-margin[data-view='minimize'] {
+  inline-size: var(--ed-comment-icon-lane);
+}
+.ed-comment-slot {
+  position: absolute;
+  inset-inline-start: var(--w-space-2);
+  inset-inline-end: var(--w-space-2);
+  pointer-events: auto;
+  transition: inset-block-start 120ms ease-out;
+}
+.ed-comment-slot.is-minimized {
+  inset-inline-start: var(--w-space-2);
+  inset-inline-end: auto;
+}
+/* Unseen until its words have been measured, for the one frame that takes. Opacity and not
+   visibility: the card stays in the accessibility tree and takes focus as it always does. */
+.ed-comment-slot.is-unplaced {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The held slot — the picked card, or the box for a new comment — stands over its
+   neighbours while they give way around it. */
+.ed-comment-slot.is-held {
+  z-index: 1;
+}
+/* In the minimized lane the one card shown in full, or the box for a new comment, takes its
+   full width over the page's end edge, as the card Docs opens from a minimized icon does, and
+   the lane places it under the line that holds its words, so it never hides them
+   (`cardWantsTop`). The lane and the column keep their width: nothing held here narrows the
+   page. */
+.ed-comment-margin[data-view='minimize'] .ed-comment-slot.is-held:not(.is-minimized) {
+  inset-inline-start: auto;
+  inline-size: calc(var(--ed-comment-lane) - 2 * var(--w-space-2));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-comment-slot {
+    transition: none;
+  }
+}
+
+/* ---- the Comments tab ---------------------------------------------------- */
+/* The list of every comment (rows 29 to 35): the bar with All comments / For you and the
+   filter, then the rows, each the same card as the margin's, in normal flow. */
+.ed-comments-tab {
+  display: grid;
+  gap: var(--w-space-3);
+}
+.ed-comments-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+}
+.ed-comments-rows {
+  display: grid;
+  gap: var(--w-space-3);
+}
+
+/* ---- the card ---------------------------------------------------------- */
+.ed-comment {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
+}
+.ed-comment.is-picked {
+  border-color: var(--w-line-strong);
+  box-shadow: var(--w-shadow-popover);
+}
+.ed-comment:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-comment-head {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ed-comment-who {
+  display: grid;
+  min-inline-size: 0;
+  flex: 1;
+}
+.ed-comment-face {
+  cursor: default;
+}
+.ed-comment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ed-comment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ed-comment-text > span:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-comment-quote {
+  color: var(--w-ink-secondary);
+}
+.ed-comment-edit {
+  display: grid;
+  gap: var(--w-space-2);
+}
+/* The box for a new comment: a card with a field in it, flat, one line under the field. */
+.ed-comment-compose textarea,
+.ed-comment-edit textarea {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  resize: vertical;
+  overflow: hidden;
+  background: transparent;
+  border-block-end: 1px solid var(--w-line-control);
+}
+.ed-comment-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+/* The replies under the thread (rows 20 and 21), each set off by one hairline. */
+.ed-comment-replies {
+  display: grid;
+  gap: var(--w-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ed-comment-reply {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-comment-reply-form {
+  display: grid;
+  gap: var(--w-space-2);
+  padding-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-comment-reply-form textarea {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  resize: vertical;
+  overflow: hidden;
+  background: transparent;
+  border-block-end: 1px solid var(--w-line-control);
+}
+
+/* The three dots: an icon-only button, the family the toolbar's own icon buttons are in. */
+.ed-comment-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-8);
+  block-size: var(--w-space-8);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  background: transparent;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.ed-comment-more:hover,
+.ed-comment-more[aria-expanded='true'] {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-comment-more:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

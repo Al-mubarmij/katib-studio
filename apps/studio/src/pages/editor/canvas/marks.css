@@ -48,9 +48,12 @@
    (QA 6). A comment is a fill and nothing else — no underline — so it cannot be
    confused with the two link-shaped rungs below it.
    Detached comments draw nothing here: their range no longer exists on the page. They
-   stay visible in Findings, which is where a lost anchor is answered.
+   stay in the Comments tab with their quoted words (ADR 0237 C-4). Resolved comments
+   draw nothing either: Docs and Word drop the highlight when a comment is resolved
+   (the comments record, Steps 7), and the Comments tab lists them under Resolved. So
+   every comment drawn here is open.
    THE EDGE. The tint alone stands 1.24:1 (Paper) and 1.36:1 (Ink) off the manuscript,
-   under WCAG 1.4.11's 3:1, so an open comment also draws a 2px bar along the foot of its
+   under WCAG 1.4.11's 3:1, so the comment also draws a 2px bar along the foot of its
    wash in the same amber at full strength (`--w-comment-edge`, base.css): 5.52 and
    7.78:1. It is a box-shadow on the run, not an underline, so it sits flush under the
    wash like a marker's edge and never reads as one of the underline rungs below; VS
@@ -59,16 +62,14 @@
 .pc-comment {
   background-color: var(--w-comment-wash);
   border-radius: 2px;
-}
-.pc-comment--open {
   box-shadow: inset 0 -2px 0 var(--w-comment-edge);
 }
-/* RESOLVED is the same voice, quieter — the state changes the strength, never the
-   shape. Docs and Word drop the highlight altogether when a comment is resolved; the
-   record is kept here, so it keeps the faintest trace of itself instead, and no edge:
-   the edge belongs to the open state's own rule above. */
-.pc-comment--resolved {
-  background-color: var(--w-comment-wash-resolved);
+/* THE PICKED comment's words, while its card is the one the writer is on — the same
+   voice, stronger (the comments record, row 10: Word's "added emphasis to the relevant
+   anchor highlight"): the wash at twice its strength, in the edge's own amber. A compound
+   selector, so it beats the plain rung above wherever either is written. */
+.pc-comment.is-picked {
+  background-color: color-mix(in srgb, var(--w-comment-edge) 34%, transparent);
 }
 
 /* ---- rung 2 — exact source-passage endpoints (ADR 0020) ------------------- */
@@ -263,7 +264,7 @@
  * to be written. `marks.priority.test.ts` asserts every one of these exists.
  */
 .pc-find-current.pc-comment,
-.pc-find-current.pc-comment--resolved,
+.pc-find-current.pc-comment.is-picked,
 .pc-find-current.pc-source-passage,
 .pc-find-current.pc-screen-note,
 .pc-find-current.pc-shot-passage,

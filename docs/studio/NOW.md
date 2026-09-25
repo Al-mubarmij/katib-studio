@@ -81,7 +81,7 @@ and record live, history restores, a commenter and a viewer meet their limits, w
 deployed app with screenshots of both sides to the owner.
 §1's "The work stays on the writer's own machine" is untrue for a shared project and waits on the owner's wording (A21).
 
-**Where the session of 2026-09-25 stands.** The commits on the local `main` since 4b161865 wait to go live (A29), G-1's server first. Building: comments, C-4a, round 3 (`.claude/worktrees/agent-a2c1ab51e7aaed192`, brief `BRIEF.md` there), and the materials rebuild from the materials pass. Next: sections and an Arabic project from their passes, then the Brief, S-14, G-2, G-4 and the other menus rebuilt from their records.
+**Where the session of 2026-09-25 stands.** The commits on the local `main` since 4b161865 wait to go live (A29), G-1's server first. Comments (C-4) landed; building: a floating comment card that closes on a click away and Escape (`.claude/worktrees/agent-a2c1ab51e7aaed192`), and the materials rebuild from the materials pass. Next: sections and an Arabic project from their passes, then the Brief, S-14, G-2, G-4 and the other menus rebuilt from their records. After the current builds, the owner's next priority is the studio on a phone and a tablet, designed from the phone apps of known software; three grounding passes are running for it.
 
 **Paused behind both links: C2, the web page, the Section-Stack (roadmap rank 12, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the

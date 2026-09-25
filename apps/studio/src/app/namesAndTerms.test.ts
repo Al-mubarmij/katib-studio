@@ -17,7 +17,6 @@ const treeInput: ProjectTreeInput = {
   activeDocumentId: TREE_DOC_ID,
   sections: [{ id: 's1', title: 'Hook', body: '' }],
   roleLabels: {},
-  comments: [],
   cuts: [],
   versionCount: 0,
   materials: [],

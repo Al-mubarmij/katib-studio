@@ -1,0 +1,354 @@
+/**
+ * A COMMENT'S CARD (ADR 0237 C-4): beside its words in the margin (`CommentMargin.tsx`) and as
+ * a row of the Comments tab (`CommentsTab.tsx`). One card, two places, so the two cannot drift.
+ *
+ * Precedent: `reference/patterns/comments-in-a-document.md`, rows 10 to 21 and 26 — the card
+ * beside the words (row 10); the writer's picture and name (rows 6 and 11), the time under it
+ * (row 12), the text read, never an open field (row 13); Resolve in the top corner (row 15),
+ * Re-open on a resolved one (row 26); More (row 16) holding Edit, Delete and Link to comment
+ * (rows 17 to 19); Cancel (row 8) closes an edit and keeps nothing; the replies under the
+ * thread, each with its own More, and the Reply field with its Reply button once the card is
+ * picked (rows 20 and 21; Steps 5: `@` names one of the project's people through the field's
+ * list, `MentionField.tsx`). Its Differences: row 2, a control a role cannot use stays greyed
+ * with `roleLimits.ts`' reason (ADR 0236 §2a); row 4, a comment written signed out has no
+ * account behind it, so its card shows no name or picture, only the time; row 6, a comment whose words were
+ * deleted shows the words it was left on. The picture is the studio's face for a person with
+ * no photo: their initial in a circle (`faces-of-who-is-here.md` row 3; `initialOf`).
+ *
+ * PICKING. The card is picked when the writer's focus lands in it — a click anywhere on it, or
+ * the keyboard reaching one of its controls — and the page lights its words (row 10). `tabIndex`
+ * -1 is what lets a click on the card's own text focus it without adding a tab stop.
+ *
+ * EDITING. Edit (row 17) opens the text in a field with the caret at its end; ⌘/Ctrl+Enter or
+ * leaving the field keeps the change, Escape or Cancel throws it away, and the focus returns to
+ * the text (Google Accessibility Help, row 17's source). No source gives a Save button's word,
+ * so there is none. A reply edits the same way (row 16: Word's "More comment actions" on a
+ * reply). Resolving closes the thread to replies until Re-open (row 15, Steps 7).
+ */
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
+import { Bidi, autoDir, cn } from '@katib/ui'
+import { initialOf } from '@/features/account/initialOf'
+import { useStudio } from '@/features/session/StudioProvider'
+import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
+import { useAutoGrow } from '@/shared/autoGrow'
+import { MoreIcon } from '@/shared/icons'
+import { useKebabMenu } from '@/shared/overflowCollapse'
+import { Tooltip } from '@/shared/Tooltip'
+import { ContextMenu } from '../ContextMenu'
+import type { MenuBarItem } from '../MenuBar'
+import { MentionField, mentionsIn } from '../MentionField'
+import { commentTime } from './commentTime'
+
+export { commentTime }
+
+/** Who and when — the card's accessible name is its own head, never a label of its own. */
+export function commentSubject(item: { author?: { name: string }; createdAt: string }): string {
+  const time = commentTime(item.createdAt)
+  return item.author ? `${item.author.name}, ${time}` : time
+}
+
+/** One of the card's buttons: live, or unavailable with the reason on hover (Differences row 2). */
+export function CommentAction({ limit, label, run }: { limit: string | null; label: string; run: () => void }) {
+  if (limit === null) {
+    return (
+      <button type="button" className="ed-control" onClick={run}>
+        {label}
+      </button>
+    )
+  }
+  return (
+    <Tooltip label={limit}>
+      <button type="button" className="ed-control" aria-disabled onClick={() => {}}>
+        {label}
+      </button>
+    </Tooltip>
+  )
+}
+
+/** The three dots (row 16) and the menu they open: the studio's one kebab-and-popover pair. */
+export function MoreMenu({ items }: { items: MenuBarItem[] }) {
+  const menu = useKebabMenu(true)
+  return (
+    <>
+      <Tooltip label="More">
+        <button
+          type="button"
+          className="ed-comment-more"
+          ref={menu.buttonRef}
+          aria-label="More"
+          aria-haspopup="menu"
+          aria-expanded={menu.at !== null}
+          onMouseDown={menu.onKebabMouseDown}
+          onClick={menu.onKebabClick}
+        >
+          <MoreIcon size={15} />
+        </button>
+      </Tooltip>
+      {menu.at && (
+        <ContextMenu key={`more-${menu.at.x}-${menu.at.y}`} label="More" items={items} x={menu.at.x} y={menu.at.y} onClose={menu.close} />
+      )}
+    </>
+  )
+}
+
+/** The head of a card or a reply: the face and name in a shared project, the time always. */
+export function CommentHead({ author, createdAt, children }: { author?: { name: string }; createdAt: string; children?: ReactNode }) {
+  return (
+    <header className="ed-comment-head">
+      {author && (
+        <span className="acct-avatar ed-comment-face" aria-hidden="true">
+          {initialOf(author.name)}
+        </span>
+      )}
+      <div className="ed-comment-who">
+        {author && <Bidi className="w-value ed-comment-name">{author.name}</Bidi>}
+        <time className="w-meta ed-comment-time" dateTime={createdAt}>
+          {commentTime(createdAt)}
+        </time>
+      </div>
+      {children}
+    </header>
+  )
+}
+
+/** The text opened for editing (row 17), and Cancel (row 8). */
+export function EditBox({ initial, onSave, onCancel }: { initial: string; onSave: (text: string) => void; onCancel: () => void }) {
+  const [text, setText] = useState(initial)
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  useAutoGrow(fieldRef, [text])
+  // The caret lands at the end of the words being changed, where a change most often goes.
+  useEffect(() => {
+    const field = fieldRef.current
+    if (!field) return
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+  }, [])
+  const save = () => {
+    const trimmed = text.trim()
+    if (trimmed && trimmed !== initial) onSave(trimmed)
+    else onCancel()
+  }
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onCancel()
+    } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault()
+      save()
+    }
+  }
+  return (
+    <div className="ed-comment-edit">
+      <textarea
+        ref={fieldRef}
+        className="ed-input"
+        {...autoDir(text)}
+        aria-label="Edit"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={onKeyDown}
+        onBlur={save}
+      />
+      <div className="ed-comment-buttons">
+        {/* Pressed before the field blurs, so the blur's own save never runs first. */}
+        <button type="button" className="ed-control" onMouseDown={(event) => event.preventDefault()} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** A menu row, greyed with its reason when the person's role cannot use it (Differences row 2). */
+export function limitedRow(id: string, label: string, limit: string | null, run: () => void): MenuBarItem {
+  return limit === null
+    ? { kind: 'action', id, label, run }
+    : { kind: 'action', id, label, disabled: true, disabledReason: limit, run: () => {} }
+}
+
+/**
+ * The text of a comment or a reply, read (row 13) or, from More ▸ Edit, in a field; the focus
+ * comes back to the text when the edit closes (row 17).
+ */
+function EditableText({ body, editing, onSave, onClose }: { body: string; editing: boolean; onSave: (text: string) => void; onClose: () => void }) {
+  const textRef = useRef<HTMLElement>(null)
+  const returnFocus = useRef(false)
+  const close = () => {
+    returnFocus.current = true
+    onClose()
+  }
+  useEffect(() => {
+    if (editing || !returnFocus.current) return
+    returnFocus.current = false
+    textRef.current?.focus()
+  }, [editing])
+  if (editing) {
+    return (
+      <EditBox
+        initial={body}
+        onSave={(text) => {
+          onSave(text)
+          close()
+        }}
+        onCancel={close}
+      />
+    )
+  }
+  return (
+    // `tabIndex` -1 so the focus can come back here after an edit without the text being a
+    // tab stop.
+    <Bidi className="w-prose ed-comment-text">
+      <span ref={textRef} tabIndex={-1}>
+        {body}
+      </span>
+    </Bidi>
+  )
+}
+
+/** One reply under the thread: its head, its More (Edit, Delete) and its text. */
+function ReplyItem({ commentId, reply }: { commentId: string; reply: CommentReply }) {
+  const { editCommentReply, removeCommentReply, mayChangeReply, liveRole } = useStudio()
+  const limit = mayChangeReply(reply) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
+  const [editing, setEditing] = useState(false)
+  return (
+    <li className="ed-comment-reply" data-reply-id={reply.id}>
+      <CommentHead author={reply.author} createdAt={reply.createdAt}>
+        <MoreMenu
+          items={[
+            limitedRow('edit', 'Edit', limit, () => setEditing(true)),
+            limitedRow('delete', 'Delete', limit, () => removeCommentReply(commentId, reply.id)),
+          ]}
+        />
+      </CommentHead>
+      <EditableText body={reply.body} editing={editing} onSave={(text) => editCommentReply(commentId, reply.id, text)} onClose={() => setEditing(false)} />
+    </li>
+  )
+}
+
+/** The Reply field and its button (rows 20 and 21), under the thread of a picked open comment. */
+function ReplyForm({ comment }: { comment: RangeComment }) {
+  const { addCommentReply } = useStudio()
+  const [draft, setDraft] = useState('')
+  const [chosen, setChosen] = useState<CommentAuthor[]>([])
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  useAutoGrow(fieldRef, [draft])
+  const post = () => {
+    const text = draft.trim()
+    if (!text) return
+    addCommentReply(comment.id, text, mentionsIn(text, chosen))
+    setDraft('')
+    setChosen([])
+  }
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    post()
+  }
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault()
+      post()
+    }
+  }
+  return (
+    <form className="ed-comment-reply-form" onSubmit={submit}>
+      <MentionField
+        ref={fieldRef}
+        className="ed-input"
+        {...autoDir(draft)}
+        aria-label="Reply"
+        value={draft}
+        onValueChange={setDraft}
+        onMention={(person) => setChosen((previous) => [...previous, person])}
+        onKeyDown={onKeyDown}
+      />
+      <div className="ed-comment-buttons">
+        <button type="submit" className="ed-control" disabled={!draft.trim()}>
+          Reply
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export interface CommentCardProps {
+  comment: RangeComment
+  picked: boolean
+  onPick: (id: string) => void
+  /**
+   * Whether this card holds the Reply field once picked. The comment has two homes, its card
+   * in the margin and its row in the Comments tab, and one Reply field on screen: it stands in
+   * the home the writer last picked the comment in, and the other shows the thread without it
+   * (the comments record's Differences row for rows 20, 21 and 35).
+   */
+  replyHere?: boolean
+  /**
+   * The address a link to this comment opens the project at (row 19), in a shared project.
+   * Null in a writer's own project, which has no address to give.
+   */
+  linkTo?: string | null
+  /** Show the words the comment was left on: a comment whose words were deleted, in the Comments tab. */
+  showQuote?: boolean
+}
+
+export function CommentCard({ comment, picked, onPick, replyHere = true, linkTo = null, showQuote = false }: CommentCardProps) {
+  const { editRangeComment, resolveRangeComment, reopenRangeComment, removeRangeComment, mayChangeComment, liveRole } = useStudio()
+  // A commenter changes only their own comments and a viewer none (ADR 0236 §1.8): the
+  // controls stay, unavailable, with the reason on hover.
+  const limit = mayChangeComment(comment) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
+  // Anyone who may comment may reply; a viewer sees Reply greyed with the reason.
+  const replyLimit = roleLimit(liveRole, 'comment')
+  const [editing, setEditing] = useState(false)
+  const more: MenuBarItem[] = [
+    limitedRow('edit', 'Edit', limit, () => setEditing(true)),
+    limitedRow('delete', 'Delete', limit, () => removeRangeComment(comment.id)),
+    ...(linkTo === null
+      ? []
+      : [
+          {
+            kind: 'action' as const,
+            id: 'link',
+            label: 'Link to comment',
+            run: () => {
+              void navigator.clipboard?.writeText(linkTo)
+            },
+          },
+        ]),
+  ]
+  const replies = comment.replies ?? []
+  return (
+    <article
+      className={cn('ed-comment', picked && 'is-picked')}
+      data-comment-id={comment.id}
+      tabIndex={-1}
+      aria-label={commentSubject(comment)}
+      onFocus={() => onPick(comment.id)}
+    >
+      <CommentHead author={comment.author} createdAt={comment.createdAt}>
+        {comment.state === 'open' ? (
+          <CommentAction limit={limit} label="Resolve" run={() => resolveRangeComment(comment.id)} />
+        ) : (
+          <CommentAction limit={limit} label="Re-open" run={() => reopenRangeComment(comment.id)} />
+        )}
+        <MoreMenu items={more} />
+      </CommentHead>
+      {showQuote && (
+        <q className="w-meta ed-comment-quote" {...autoDir(comment.anchor.quote)}>
+          {comment.anchor.quote}
+        </q>
+      )}
+      <EditableText body={comment.body} editing={editing} onSave={(text) => editRangeComment(comment.id, text)} onClose={() => setEditing(false)} />
+      {replies.length > 0 && (
+        <ol className="ed-comment-replies">
+          {replies.map((reply) => (
+            <ReplyItem key={reply.id} commentId={comment.id} reply={reply} />
+          ))}
+        </ol>
+      )}
+      {/* The Reply field opens once the card is picked (row 20: "Click the comment. Click
+          Reply and type your reply."), in the one home that holds it (`replyHere`); a
+          resolved thread is closed to replies (Steps 7). */}
+      {picked && replyHere && comment.state === 'open' && (replyLimit === null ? <ReplyForm comment={comment} /> : <CommentAction limit={replyLimit} label="Reply" run={() => {}} />)}
+    </article>
+  )
+}

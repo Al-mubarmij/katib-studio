@@ -247,7 +247,6 @@ describe('no branch row swallows a click (C-031c)', () => {
       activeDocumentId: null,
       sections: [],
       roleLabels: {},
-      comments: [],
       cuts: [],
       versionCount: 0,
       materials: [],
@@ -280,8 +279,8 @@ describe('no branch row swallows a click (C-031c)', () => {
 
   it('gives every branch row something to expand to, with nothing yet written', () => {
     // A project with a document open but nothing in it — the state a writer is in for
-    // the first ten minutes of every job, and the one all three of the document's own
-    // group branches ("Sections", "Comments", "Shorts to cut") were silent in.
+    // the first ten minutes of every job, and the one the document's own group branches
+    // ("Sections", "Shorts to cut") were silent in.
     for (const rowsOut of [
       allRowsExpanded(),
       allRowsExpanded({
@@ -303,11 +302,10 @@ describe('no branch row swallows a click (C-031c)', () => {
       activeDocumentId: 'doc-1',
     })
     const empties = rowsOut.filter((row) => row.action.kind === 'empty')
-    // Documents has one; the open document's Sections, Comments and "Shorts to cut" have
-    // none of their own in this fixture, so each opens onto its own sentence.
+    // Documents has one; the open document's Sections and "Shorts to cut" have none of
+    // their own in this fixture, so each opens onto its own sentence.
     expect(empties.map((row) => row.label)).toEqual([
       'No sections yet — “Add section” at the end of the page starts one.',
-      'No comments yet — select some writing and add one.',
       'Nothing marked as a Short yet — mark a moment from the Inspector.',
     ])
     // Each sits UNDER the branch it belongs to, one level deeper — a child, not a peer.
@@ -362,8 +360,8 @@ describe('no branch row swallows a click (C-031c)', () => {
       // same starting arrangement rather than from whatever this click left behind.
       if (state().expanded !== before) act(() => next.click())
     }
-    // Documents, the open document, its Sections, Comments, "Shorts to cut" and
-    // Deliverables — every disclosure a writer meets in a fresh project of this type.
+    // Documents, the open document, its Sections, "Shorts to cut" and Deliverables —
+    // every disclosure a writer meets in a fresh project of this type.
     expect(seen.size).toBeGreaterThan(3)
   })
 

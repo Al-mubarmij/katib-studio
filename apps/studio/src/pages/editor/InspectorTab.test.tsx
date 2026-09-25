@@ -15,8 +15,7 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -121,76 +120,6 @@ function mountHeldBeats() {
   return { studio, requested, host: container }
 }
 
-function mountComments() {
-  let latest: StudioValue | null = null
-
-  function Harness() {
-    const studio = useStudio()
-    latest = studio
-    return (
-      <CommentsGroup
-        section={studio.activeDocument?.sections[0] ?? null}
-        selection={null}
-        onSelectionChange={() => undefined}
-      />
-    )
-  }
-
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-  act(() => root?.render(
-    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
-      <Harness />
-    </StudioProvider>,
-  ))
-  const studio = (): StudioValue => {
-    if (!latest) throw new Error('studio did not mount')
-    return latest
-  }
-  return { studio, host: container }
-}
-
-/**
- * The same card, but with the SELECTION controllable from outside — which is what the
- * compose-draft behaviour is about (F4, C-038).
- */
-function mountComposer() {
-  let latest: StudioValue | null = null
-  let setSelection: ((next: CanvasBodySelection | null) => void) | null = null
-
-  function Harness() {
-    const studio = useStudio()
-    latest = studio
-    const [selection, setSel] = useState<CanvasBodySelection | null>(null)
-    setSelection = setSel
-    return (
-      <CommentsGroup
-        section={studio.activeDocument?.sections[0] ?? null}
-        selection={selection}
-        onSelectionChange={setSel}
-      />
-    )
-  }
-
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
-  act(() => root?.render(
-    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
-      <Harness />
-    </StudioProvider>,
-  ))
-  const studio = (): StudioValue => {
-    if (!latest) throw new Error('studio did not mount')
-    return latest
-  }
-  const select = (next: CanvasBodySelection | null): void => {
-    act(() => setSelection?.(next))
-  }
-  return { studio, host: container, select }
-}
-
 function mountSources() {
   let latest: StudioValue | null = null
 
@@ -281,53 +210,6 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     expect(title?.textContent).toBe('Interview')
     act(() => title?.click())
     expect(jumped).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('range comments Inspector state and accessible actions', () => {
-  it('resets an in-progress local edit after provider change and undo without stale blur overwrite', async () => {
-    const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => {
-      studio().editSection(sectionId, { body: 'alpha beta' })
-      studio().addRangeComment(sectionId, 0, 5, 'original note')
-    })
-    const commentId = studio().activeDocument!.comments![0]!.id
-    const field = () => host.querySelector<HTMLTextAreaElement>('[data-comment-id] textarea')!
-
-    act(() => setTextareaValue(field(), 'stale local draft'))
-    expect(field().value).toBe('stale local draft')
-    act(() => studio().editRangeComment(commentId, 'provider edit'))
-    expect(field().value).toBe('provider edit')
-    act(() => studio().undo())
-    expect(field().value).toBe('original note')
-    act(() => { field().dispatchEvent(new FocusEvent('blur', { bubbles: true })) })
-    expect(studio().activeDocument?.comments?.[0]?.body).toBe('original note')
-  })
-
-  it('gives every action a specific name and focuses the remaining comment after removal', async () => {
-    const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => {
-      studio().editSection(sectionId, { body: 'alpha beta' })
-      studio().addRangeComment(sectionId, 0, 5, 'first note')
-      studio().addRangeComment(sectionId, 6, 10, 'second note')
-    })
-    const remove = [...host.querySelectorAll<HTMLButtonElement>('[aria-label^="Remove comment"]')]
-    expect(remove).toHaveLength(2)
-    expect(new Set(remove.map((button) => button.getAttribute('aria-label'))).size).toBe(2)
-
-    act(() => remove[0]!.click())
-
-    const remaining = host.querySelector<HTMLTextAreaElement>('[data-comment-id] textarea')!
-    expect(document.activeElement).toBe(remaining)
-    expect(remaining.getAttribute('aria-label')).toContain('second note')
-
-    const lastRemove = host.querySelector<HTMLButtonElement>('[aria-label^="Remove comment"]')!
-    act(() => lastRemove.click())
-    expect(document.activeElement).toBe(host.querySelector('.ed-insp-card-title'))
   })
 })
 
@@ -555,23 +437,6 @@ describe('the Held Beats card lights on reveal from the canvas badge (register r
 })
 
 describe('the Inspector’s markup carries the type system’s role classes (2026-08-17)', () => {
-  it('marks Comments’ card title, empty state and quoted prose with their role class', async () => {
-    const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-
-    expect(
-      host.querySelector('[aria-label="Comments"] .ed-insp-card-title')?.classList.contains('w-card-title'),
-    ).toBe(true)
-    expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
-
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => {
-      studio().editSection(sectionId, { body: 'alpha beta gamma' })
-      studio().addRangeComment(sectionId, 0, 5, 'a note')
-    })
-    expect(host.querySelector('.ed-comment-quote')?.classList.contains('w-prose')).toBe(true)
-  })
-
   it('marks Sources’ card title and empty state with their role class', async () => {
     const { studio, host } = mountSources()
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
@@ -750,100 +615,6 @@ describe('a keyword clicks through to every section it is on (ADR 0079, IDE-001/
 })
 
 /**
- * A COMMENT DRAFT IS NOT LOST, AND NEVER MOVES (F4, C-038).
- *
- * The production run typed a comment, was interrupted, and found the text gone with no
- * warning — "five checks to conclude it hadn't posted". The draft was one `useState` on
- * the card, so it neither belonged to the words it was about nor survived being
- * interrupted in any useful way: it vanished from the screen while still sitting in
- * state, ready to reappear over a DIFFERENT selection.
- */
-describe('a comment draft belongs to the words it is about (F4, C-038)', () => {
-  const composer = () => container?.querySelector<HTMLTextAreaElement>('.ed-comment-compose textarea') ?? null
-
-  async function withSelection() {
-    const mounted = mountComposer()
-    await act(async () => { await mounted.studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = mounted.studio().activeDocument!.sections[0]!.id
-    act(() => { mounted.studio().editSection(sectionId, { body: 'alpha beta gamma' }) })
-    return { ...mounted, sectionId }
-  }
-
-  it('keeps what was typed when the selection goes away and comes back', async () => {
-    const { select, sectionId } = await withSelection()
-    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
-    select(words)
-    act(() => setTextareaValue(composer()!, 'half a thought'))
-    expect(composer()!.value).toBe('half a thought')
-
-    // Interrupted — not Cancel, not Add. This is the route that used to lose it.
-    select(null)
-    expect(composer()).toBeNull()
-    select(words)
-    expect(composer()!.value).toBe('half a thought')
-  })
-
-  it('never shows one selection’s draft over another’s', async () => {
-    const { select, sectionId } = await withSelection()
-    select({ sectionId, start: 0, end: 5, quote: 'alpha' })
-    act(() => setTextareaValue(composer()!, 'about alpha'))
-    select({ sectionId, start: 6, end: 10, quote: 'beta' })
-    // The defect this guards: the old single draft followed the writer to other words,
-    // so a note about one line could be posted against another.
-    expect(composer()!.value).toBe('')
-    act(() => setTextareaValue(composer()!, 'about beta'))
-    select({ sectionId, start: 0, end: 5, quote: 'alpha' })
-    expect(composer()!.value).toBe('about alpha')
-  })
-
-  it('Cancel really does throw it away — that is the writer saying so', async () => {
-    const { select, sectionId } = await withSelection()
-    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
-    select(words)
-    act(() => setTextareaValue(composer()!, 'never mind'))
-    const cancel = [...(container?.querySelectorAll<HTMLButtonElement>('.ed-comment-actions button') ?? [])]
-      .find((button) => button.textContent === 'Cancel')!
-    act(() => cancel.click())
-    select(words)
-    expect(composer()!.value).toBe('')
-  })
-
-  it('a posted comment leaves no draft behind on the same words', async () => {
-    const { studio, select, sectionId } = await withSelection()
-    const words = { sectionId, start: 0, end: 5, quote: 'alpha' }
-    select(words)
-    act(() => setTextareaValue(composer()!, 'a real note'))
-    const add = [...(container?.querySelectorAll<HTMLButtonElement>('.ed-comment-actions button') ?? [])]
-      .find((button) => button.textContent === 'Add comment')!
-    act(() => add.click())
-    expect(studio().activeDocument?.comments?.[0]?.body).toBe('a real note')
-    select(words)
-    expect(composer()!.value).toBe('')
-  })
-})
-
-/**
- * A long comment reads at its full length, not a cramped scrollbox (owner register row
- * 38). Read from the source, the way the Short row's own test below does: jsdom has no
- * layout engine, so a real `scrollHeight`-driven grow (`useAutoGrow`, `shared/
- * autoGrow.ts`) cannot be pixel-tested here (HANDOFF constraint 7) — what a test CAN
- * pin honestly is that both comment fields are actually wired to the shared mechanism
- * `MaterialReader.tsx`'s reading body already uses for the identical problem, so a
- * later edit that quietly drops the call is caught.
- */
-describe('a long comment grows its field instead of hiding behind a scrollbar (owner register row 38)', () => {
-  const SRC = readFileSync(join(__dirname, 'InspectorTab.tsx'), 'utf8')
-
-  it('grows an existing comment’s own field to fit its content', () => {
-    expect(SRC).toContain('useAutoGrow(fieldRef, [editBody])')
-  })
-
-  it('grows the compose form’s field the same way', () => {
-    expect(SRC).toContain('useAutoGrow(composeFieldRef, [draft])')
-  })
-})
-
-/**
  * The Short row's "Appears at" position (ADR 0051). Read from the source, the way
  * `shortsClock.test.ts` reads `ReelsLens.tsx`: mounting the private `ReelRow` needs a
  * StudioProvider seeded with the marked section as its ACTIVE document, which the render
@@ -871,16 +642,16 @@ describe('the Short row names where the short appears (ADR 0051)', () => {
 })
 
 /**
- * THE CARD LIGHTS UP when its marked range is clicked (ADR 0054 §5) — Word's
+ * THE ROW LIGHTS UP when its marked range is clicked (ADR 0054 §5) — Word's
  * anchor→card emphasis in this studio's one jump-pulse voice. The invariant, not the
- * layout: the RIGHT article is scrolled to and pulsed, the page is told the reveal
- * landed, and a reveal aimed at another section's card lights nothing here.
+ * layout: the RIGHT row is scrolled to and pulsed, and the page is told the reveal
+ * landed. (The comment card's own reveal is the margin's now, ADR 0237 C-4.)
  *
  * jsdom implements neither `scrollIntoView` nor real WAAPI, so both are captured with
  * this-recording stand-ins (the `NavigatorSections` stub idiom) — identity is the
  * whole assertion.
  */
-describe('the comment card and source row light on reveal (ADR 0054)', () => {
+describe('the source row lights on reveal (ADR 0054)', () => {
   let scrolled: Element[] = []
   let pulsed: Element[] = []
   const animateDescriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
@@ -912,162 +683,6 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
   afterEach(() => {
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
     if (animateDescriptor) Object.defineProperty(Element.prototype, 'animate', animateDescriptor)
-  })
-
-  function mountCommentsWithReveal() {
-    let latest: StudioValue | null = null
-    let setReveal: ((next: { id: string; token: number } | null) => void) | null = null
-    const onRevealed = vi.fn()
-
-    function Harness() {
-      const studio = useStudio()
-      latest = studio
-      const [reveal, setRev] = useState<{ id: string; token: number } | null>(null)
-      setReveal = setRev
-      return (
-        <CommentsGroup
-          section={studio.activeDocument?.sections[0] ?? null}
-          selection={null}
-          onSelectionChange={() => undefined}
-          reveal={reveal}
-          onRevealed={onRevealed}
-        />
-      )
-    }
-
-    container = document.createElement('div')
-    document.body.append(container)
-    root = createRoot(container)
-    act(() => root?.render(
-      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
-        <Harness />
-      </StudioProvider>,
-    ))
-    const studio = (): StudioValue => {
-      if (!latest) throw new Error('studio did not mount')
-      return latest
-    }
-    const reveal = (next: { id: string; token: number } | null): void => {
-      act(() => setReveal?.(next))
-    }
-    return { studio, host: container, reveal, onRevealed }
-  }
-
-  it('scrolls to and pulses exactly the revealed card, then reports it lit', async () => {
-    const { studio, host, reveal, onRevealed } = mountCommentsWithReveal()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => {
-      studio().editSection(sectionId, { body: 'alpha beta gamma' })
-      studio().addRangeComment(sectionId, 0, 5, 'first note')
-      studio().addRangeComment(sectionId, 6, 10, 'second note')
-    })
-    const target = studio().activeDocument!.comments![1]!.id
-
-    reveal({ id: target, token: 1 })
-    const card = [...(host?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
-      .find((item) => item.dataset.commentId === target)
-    expect(card).toBeDefined()
-    // The invariant: the RIGHT article was scrolled to and took the pulse — not its
-    // sibling, and not the group.
-    expect(scrolled).toEqual([card])
-    expect(pulsed).toEqual([card])
-    expect(onRevealed).toHaveBeenCalledTimes(1)
-
-    // A repeat click is a fresh token and lights the same card again.
-    reveal({ id: target, token: 2 })
-    expect(pulsed).toEqual([card, card])
-  })
-
-  /**
-   * THE ADD FLOW'S OWN LEGIBILITY FIX (owner register row 38, G19): Google Docs has no
-   * sidebar entry point for starting a comment either — selection-first is already the
-   * real convention, and this studio already does that. What was missing is the
-   * compose form making itself obvious the INSTANT a selection goes live, so it takes
-   * the same scroll-then-pulse the card above takes on a manuscript click, pointed at
-   * itself instead of an existing card.
-   */
-  it('lights the compose form itself the moment a selection goes live — not a fresh pulse for the same words twice', async () => {
-    let latest: StudioValue | null = null
-    let setSelection: ((next: CanvasBodySelection | null) => void) | null = null
-
-    function Harness() {
-      const studio = useStudio()
-      latest = studio
-      const [selection, setSel] = useState<CanvasBodySelection | null>(null)
-      setSelection = setSel
-      return (
-        <CommentsGroup
-          section={studio.activeDocument?.sections[0] ?? null}
-          selection={selection}
-          onSelectionChange={setSel}
-        />
-      )
-    }
-
-    container = document.createElement('div')
-    document.body.append(container)
-    root = createRoot(container)
-    act(() => root?.render(
-      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
-        <Harness />
-      </StudioProvider>,
-    ))
-    const studio = (): StudioValue => {
-      if (!latest) throw new Error('studio did not mount')
-      return latest
-    }
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => studio().editSection(sectionId, { body: 'alpha beta gamma' }))
-
-    act(() => setSelection?.({ sectionId, start: 0, end: 5, quote: 'alpha' }))
-    const form = container.querySelector('.ed-comment-compose')
-    expect(form).not.toBeNull()
-    expect(scrolled).toEqual([form])
-    expect(pulsed).toEqual([form])
-
-    // A DIFFERENT selection on the same words-holding section lights it again — the
-    // words changed, so this is a fresh "a selection just went live", not a re-render.
-    act(() => setSelection?.({ sectionId, start: 6, end: 10, quote: 'beta' }))
-    expect(pulsed).toEqual([form, form])
-
-    // Typing in the draft re-renders this component on every keystroke. That must NOT
-    // re-pulse — the guard is keyed by the WORDS, not by "the component rendered".
-    const field = container.querySelector<HTMLTextAreaElement>('.ed-comment-compose textarea')!
-    act(() => setTextareaValue(field, 'a note'))
-    expect(pulsed).toEqual([form, form])
-
-    // Clearing the selection (Cancel, or clicking elsewhere) unmounts the form and
-    // resets the guard, so the SAME words light again if picked a second time — the
-    // exact rule the reveal-floor mechanism above already applies to an existing card.
-    act(() => setSelection?.(null))
-    expect(container.querySelector('.ed-comment-compose')).toBeNull()
-    act(() => setSelection?.({ sectionId, start: 0, end: 5, quote: 'alpha' }))
-    const secondForm = container.querySelector('.ed-comment-compose')
-    expect(pulsed).toHaveLength(3)
-    expect(pulsed[2]).toBe(secondForm)
-  })
-
-  it('lights nothing for a card the shown section does not hold — it waits, never mis-lights', async () => {
-    const { studio, reveal, onRevealed } = mountCommentsWithReveal()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const first = studio().activeDocument!.sections[0]!.id
-    act(() => {
-      studio().addSection(first)
-    })
-    const second = studio().activeDocument!.sections[1]!.id
-    act(() => {
-      studio().editSection(second, { body: 'other words here' })
-      studio().addRangeComment(second, 0, 5, 'elsewhere')
-    })
-    const elsewhere = studio().activeDocument!.comments![0]!.id
-    // The harness shows section ONE; the comment lives in section two. The reveal must
-    // not light some other card, and must not claim it landed.
-    reveal({ id: elsewhere, token: 1 })
-    expect(scrolled).toEqual([])
-    expect(pulsed).toEqual([])
-    expect(onRevealed).not.toHaveBeenCalled()
   })
 
   it('scrolls to and pulses the revealed source-link row the same way', async () => {
@@ -1274,31 +889,6 @@ describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
 })
 
 describe('an Inspector list stops growing forever (ADR 0140)', () => {
-  it('bounds the Comments list and opens the rest on demand', async () => {
-    const { studio, host } = mountComments()
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => studio().editSection(sectionId, { body: 'a b c d e f g h i j k l m n o p' }))
-    for (let i = 0; i < 7; i += 1) {
-      act(() => studio().addRangeComment(sectionId, i * 2, i * 2 + 1, `note ${i}`))
-    }
-
-    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
-    const more = () => host.querySelector<HTMLButtonElement>('.ed-list-more')!
-    expect(more().textContent).toBe('Show 2 more')
-    expect(more().getAttribute('aria-expanded')).toBe('false')
-    expect(more().getAttribute('aria-label')).toBe('Show 2 more comments')
-    expect(more().getAttribute('aria-controls')).toBe(host.querySelector('.ed-comments-list')!.id)
-
-    act(() => more().click())
-    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(7)
-    expect(more().textContent).toBe('Show fewer')
-    expect(more().getAttribute('aria-expanded')).toBe('true')
-
-    act(() => more().click())
-    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
-  })
-
   it('bounds the Takes card’s removed list with the SAME control — one implementation', async () => {
     const { studio, host } = mountTakes()
     const sectionId = await seedTakes(
@@ -1316,60 +906,6 @@ describe('an Inspector list stops growing forever (ADR 0140)', () => {
 
     act(() => more().click())
     expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(7)
-  })
-})
-
-describe('the bound never hides a card the manuscript is asking for (ADR 0140)', () => {
-  it('opens far enough for a revealed comment, and keeps it there once it has lit', async () => {
-    let latest: StudioValue | null = null
-    let setReveal: ((next: { id: string; token: number } | null) => void) | null = null
-
-    function Harness() {
-      const studio = useStudio()
-      latest = studio
-      const [reveal, setRev] = useState<{ id: string; token: number } | null>(null)
-      setReveal = setRev
-      return (
-        <CommentsGroup
-          section={studio.activeDocument?.sections[0] ?? null}
-          selection={null}
-          onSelectionChange={() => undefined}
-          reveal={reveal}
-          // Exactly what EditorPage does: clear the reveal the moment the card says it
-          // has lit. The bound must not snap shut on the card in the same breath.
-          onRevealed={() => setRev(null)}
-        />
-      )
-    }
-
-    container = document.createElement('div')
-    document.body.append(container)
-    root = createRoot(container)
-    act(() => root?.render(
-      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
-        <Harness />
-      </StudioProvider>,
-    ))
-    const studio = (): StudioValue => {
-      if (!latest) throw new Error('studio did not mount')
-      return latest
-    }
-
-    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => studio().editSection(sectionId, { body: 'a b c d e f g h i j k l m n o p' }))
-    for (let i = 0; i < 7; i += 1) {
-      act(() => studio().addRangeComment(sectionId, i * 2, i * 2 + 1, `note ${i}`))
-    }
-    const host = container
-    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
-
-    const last = studio().activeDocument!.comments!.at(-1)!.id
-    act(() => setReveal?.({ id: last, token: 1 }))
-
-    const shown = [...host.querySelectorAll<HTMLElement>('[data-comment-id]')]
-    expect(shown.map((card) => card.dataset.commentId)).toContain(last)
-    expect(shown).toHaveLength(7)
   })
 })
 

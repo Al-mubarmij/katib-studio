@@ -234,10 +234,11 @@ describe('buildCommandGroups', () => {
       editor: editorBridge({ setAllMarks, toggleMark }),
     })
     const rows = resolveCommands(ctx).filter((command) => command.menu[1] === 'Marks')
+    // Comments are not a row here: they have View ▸ Comments of their own (ADR 0237 C-4),
+    // three states rather than a switch, checked below.
     expect(rows.map((command) => command.id)).toEqual([
       'view.marks.all',
       'view.marks.none',
-      'view.marks.comments',
       'view.marks.sourceLinks',
       'view.marks.screenNotes',
       'view.marks.shotPassages',
@@ -249,8 +250,8 @@ describe('buildCommandGroups', () => {
     }
     rows.find((command) => command.id === 'view.marks.none')?.run(ctx)
     expect(setAllMarks).toHaveBeenCalledWith(false)
-    rows.find((command) => command.id === 'view.marks.comments')?.run(ctx)
-    expect(toggleMark).toHaveBeenCalledWith('comments')
+    rows.find((command) => command.id === 'view.marks.sourceLinks')?.run(ctx)
+    expect(toggleMark).toHaveBeenCalledWith('sourceLinks')
     // The fourth kind (ADR 0054): its toggle flips exactly its own key, and its label
     // is the PACK's word for the shot list, read off the bridge — never a string of
     // this menu's own.

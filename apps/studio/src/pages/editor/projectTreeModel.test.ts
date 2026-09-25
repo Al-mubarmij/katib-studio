@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type RangeComment, type Section } from '@katib/core'
+import { type Section } from '@katib/core'
 import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import {
@@ -24,26 +24,6 @@ function section(over: Partial<Section> & Pick<Section, 'id'>): Section {
   return { title: 'Untitled section', body: '', ...over }
 }
 
-function comment(over: Partial<RangeComment> & Pick<RangeComment, 'id'>): RangeComment {
-  return {
-    body: 'a note',
-    state: 'open',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    anchor: {
-      id: `anchor-${over.id}`,
-      sectionId: 's1',
-      start: 0,
-      end: 4,
-      quote: 'word',
-      prefix: '',
-      suffix: '',
-      state: 'attached',
-    },
-    ...over,
-  }
-}
-
 /**
  * The project this tree belongs to. Its name and its type label are here so the tests
  * can prove the tree never prints either of them — the model is not even given the name
@@ -59,7 +39,6 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     activeDocumentId: DOC_ID,
     sections: [section({ id: 's1', title: 'Hook' }), section({ id: 's2', title: 'Payoff' })],
     roleLabels: { hook: 'Hook', sponsor: 'Sponsor read' },
-    comments: [],
     cuts: [],
     versionCount: 0,
     materials: [],
@@ -117,12 +96,10 @@ describe('the project tree model', () => {
       input({
         expanded: new Set([
           ...defaultExpanded(DOC_ID),
-          `doc:${DOC_ID}/comments`,
           `doc:${DOC_ID}/reels`,
           'node:materials',
         ]),
         materials: [{ id: 'm1', title: 'INSAG-7 report' }],
-        comments: [comment({ id: 'c1' })],
       }),
     )
     expect(rows.length).toBeGreaterThan(0)
@@ -141,7 +118,6 @@ describe('the project tree model', () => {
       input({
         expanded: new Set([
           ...defaultExpanded(DOC_ID),
-          `doc:${DOC_ID}/comments`,
           `doc:${DOC_ID}/reels`,
         ]),
       }),
@@ -297,33 +273,13 @@ describe('the project tree model', () => {
     expect(buildProjectTree(input()).filter((row) => row.location)).toHaveLength(0)
   })
 
-  it('says plainly when a comment"s anchor has detached, and never guesses', () => {
-    const rows = buildProjectTree(
-      input({
-        comments: [
-          comment({ id: 'c1' }),
-          comment({
-            id: 'c2',
-            state: 'resolved',
-            anchor: { ...comment({ id: 'c2' }).anchor, state: 'detached', quote: 'lost words' },
-          }),
-        ],
-        expanded: new Set([...defaultExpanded(DOC_ID), `doc:${DOC_ID}/comments`]),
-      }),
-    )
-    expect(find(rows, 'Comments')?.count).toBe(2)
-    const detached = rows.find((row) => row.id.endsWith('/c2'))
-    expect(detached?.note).toBe('detached · resolved')
-    expect(detached?.action).toEqual({ kind: 'locate-comment', commentId: 'c2' })
-  })
-
   it('shows a count only when there is something to count', () => {
-    const empty = buildProjectTree(input({ sections: [], comments: [], cuts: [] }))
+    const empty = buildProjectTree(input({ sections: [], cuts: [] }))
     // An empty group reads as empty, not as a scored zero (ADR 0004).
-    expect(find(empty, 'Comments')?.count).toBeUndefined()
+    expect(find(empty, 'Sections')?.count).toBeUndefined()
     // It stays EXPANDABLE though (F6, C-031c): the count is what says "nothing here",
     // and the row still opens — onto the one line that says how to put something in it.
-    expect(find(empty, 'Comments')?.expandable).toBe(true)
+    expect(find(empty, 'Sections')?.expandable).toBe(true)
 
     const withCuts = buildProjectTree(input({ cuts: [{ id: 'cut-1' } as Cut] }))
     expect(find(withCuts, 'Cuts')?.count).toBe(1)
@@ -333,7 +289,7 @@ describe('the project tree model', () => {
     const rows = buildProjectTree(input())
     const outline = rows.filter((row) => row.reorder !== undefined)
     expect(outline.map((row) => row.reorder?.id)).toEqual(['s1', 's2'])
-    // All in one group, so a section can never be dropped onto a comment.
+    // All in one group, so a section can never be dropped onto a cut.
     expect(new Set(outline.map((row) => row.reorder?.group)).size).toBe(1)
   })
 
@@ -365,17 +321,15 @@ describe('the project tree model', () => {
     expect(expanded.has('node:project')).toBe(false)
     expect(expanded.has(DOCUMENTS_ID)).toBe(true)
     for (const id of documentBranchIds(DOC_ID)) expect(expanded.has(id)).toBe(true)
-    // Comments/Cuts/Versions stay shut, so the tree is not a wall of rows on open.
-    expect(expanded.has(`doc:${DOC_ID}/comments`)).toBe(false)
+    // Cuts/Versions stay shut, so the tree is not a wall of rows on open.
+    expect(expanded.has(`doc:${DOC_ID}/cuts`)).toBe(false)
   })
 
   it('every row id is unique — expansion and selection key on them', () => {
     const rows = buildProjectTree(
       input({
-        comments: [comment({ id: 'c1' })],
         expanded: new Set([
           ...defaultExpanded(DOC_ID),
-          `doc:${DOC_ID}/comments`,
           `doc:${DOC_ID}/reels`,
         ]),
       }),
@@ -457,10 +411,9 @@ describe('Packaging and Deliverables hang under the document they act on', () =>
     expect(packaging?.depth).toBe(2)
     expect(deliverables?.depth).toBe(2)
     expect(packaging?.id).toBe(`doc:${DOC_ID}/packaging`)
-    // They sit with Sections/Comments/Shorts/Cuts/Versions, not above them.
+    // They sit with Sections/Shorts/Cuts/Versions, not above them.
     expect(rows.filter((row) => row.depth === 2).map((row) => row.label)).toEqual([
       'Sections',
-      'Comments',
       'Shorts to cut',
       'Packaging',
       'Deliverables',

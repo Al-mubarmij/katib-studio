@@ -57,8 +57,6 @@ import {
   type Format,
   type HeldBeat,
   type MaterialPassageLink,
-  type CommentAuthor,
-  type RangeComment,
   type Section,
   keptPromisesOf,
   type KeptPromise,
@@ -69,8 +67,6 @@ import {
 import { ladderFor, projectTypeFor } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
-import { useAutoGrow } from '@/shared/autoGrow'
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -82,8 +78,7 @@ import {
 } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
-import { CommentAction, CommentReplies } from './CommentReplies'
-import { MentionField, mentionsIn } from './MentionField'
+
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { ContextMenu } from './ContextMenu'
 import { KeywordField } from './KeywordField'
@@ -154,13 +149,11 @@ interface InspectorTabProps {
    * The canvas's Held Beat badge was pressed (register row 49): light this section's
    * Held Beats card, opening it first if the writer had collapsed it. The card lights
    * itself (`HeldBeatsGroup` reads this as a prop and reports back through
-   * `onHeldBeatsRevealed`), the same self-lighting shape `revealComment`/
-   * `revealSourceLink` below already use.
+   * `onHeldBeatsRevealed`), the same self-lighting shape `revealSourceLink` below
+   * already uses.
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
-  commentSelection?: CanvasBodySelection | null
-  onCommentSelectionChange?: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
   /** Jump the manuscript to another section — the Keywords card's click-through to
@@ -170,13 +163,11 @@ interface InspectorTabProps {
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
   /**
-   * Light one comment card / source-link row (ADR 0054): the writer clicked its marked
-   * range in the manuscript, so its card scrolls into view and takes the jump-pulse —
-   * Word's anchor→card emphasis, in this studio's own pulse voice. The token makes a
-   * repeat click light it again; `onRevealed` reports the card has lit.
+   * Light one source-link row (ADR 0054): the writer clicked its marked range in the
+   * manuscript, so its row scrolls into view and takes the jump-pulse — Word's
+   * anchor→card emphasis, in this studio's own pulse voice. The token makes a repeat
+   * click light it again; `onRevealed` reports the row has lit.
    */
-  revealComment?: { id: string; token: number; reply?: boolean } | null
-  onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
   /**
@@ -370,309 +361,6 @@ function useRevealFloor(sectionId: string | undefined, revealIndex: number): num
   }
   if (revealIndex + 1 > floor.current) floor.current = revealIndex + 1
   return floor.current
-}
-
-function CommentCard({
-  comment,
-  index,
-  onRemove,
-}: {
-  comment: RangeComment
-  index: number
-  onRemove: () => void
-}) {
-  const { editRangeComment, resolveRangeComment, reopenRangeComment, mayChangeComment, liveRole } = useStudio()
-  // In a shared project a commenter changes only their own comments and a viewer none
-  // (S-6b, as Google Docs): the controls stay, unavailable, with the reason on hover.
-  const limit = mayChangeComment(comment) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
-  const [editBody, setEditBody] = useState(comment.body)
-  const sourceBodyRef = useRef(comment.body)
-  const fieldRef = useRef<HTMLTextAreaElement>(null)
-  const quote = shortCommentText(comment.anchor.quote)
-  const body = shortCommentText(comment.body)
-  const accessibleSubject = `comment ${index + 1} on “${quote}”: ${body}`
-
-  useEffect(() => {
-    sourceBodyRef.current = comment.body
-    setEditBody(comment.body)
-  }, [comment.body, comment.updatedAt])
-
-  // LEGIBLE, NOT CRAMPED (owner register row 38): this field used to hold a fixed
-  // ~4rem well, so a long comment had to be manually dragged open (or scrolled inside
-  // a tiny box) to read. `useAutoGrow` is the SAME shared mechanism
-  // `MaterialReader.tsx`'s reading body already uses for the identical problem — the
-  // field grows to its real content height instead, so a long comment reads at its
-  // full length the moment its card is open, not a second growth mechanism invented
-  // for this one field.
-  useAutoGrow(fieldRef, [editBody])
-
-  const commitBody = (): void => {
-    if (limit !== null) return
-    const trimmed = editBody.trim()
-    if (!trimmed) {
-      setEditBody(sourceBodyRef.current)
-      return
-    }
-    if (trimmed !== sourceBodyRef.current) editRangeComment(comment.id, trimmed)
-  }
-
-  return (
-    <article
-      className="ed-comment"
-      data-comment-id={comment.id}
-      aria-label={`${comment.state} ${accessibleSubject}`}
-    >
-      {/* Open/Resolved dropped (owner register row 39): the Resolve/Reopen button pair
-          below already says which one this is, and the article's own aria-label
-          carries `comment.state` for assistive tech. Attached/Detached stays — it is
-          the only place on screen that fact appears at all (ADR 0004: an honest value,
-          not an echo). */}
-      <div className="w-meta ed-comment-status">
-        {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
-      </div>
-      {/* Who wrote it, in a shared project (S-6b): the name as their account showed it. */}
-      {comment.author && <Bidi className="w-meta ed-comment-status">{comment.author.name}</Bidi>}
-      <Bidi className="w-prose ed-comment-quote">“{comment.anchor.quote}”</Bidi>
-      <textarea
-        ref={fieldRef}
-        className="ed-input"
-        {...autoDir(editBody)}
-        aria-label={`Edit ${accessibleSubject}`}
-        readOnly={limit !== null}
-        value={editBody}
-        onChange={(event) => setEditBody(event.target.value)}
-        onBlur={commitBody}
-      />
-      <div className="ed-comment-actions">
-        {comment.state === 'open' ? (
-          <CommentAction limit={limit} label="Resolve" subject={accessibleSubject} run={() => resolveRangeComment(comment.id)} />
-        ) : (
-          <CommentAction limit={limit} label="Reopen" subject={accessibleSubject} run={() => reopenRangeComment(comment.id)} />
-        )}
-        <CommentAction limit={limit} label="Remove" subject={accessibleSubject} run={onRemove} />
-      </div>
-      {/* Its replies and the Reply field (S-9), Google Docs' thread under the comment. */}
-      <CommentReplies comment={comment} subject={accessibleSubject} />
-    </article>
-  )
-}
-
-export function CommentsGroup({
-  section,
-  selection,
-  onSelectionChange,
-  reveal = null,
-  onRevealed,
-}: {
-  section: Section | null
-  selection: CanvasBodySelection | null
-  onSelectionChange: (selection: CanvasBodySelection | null) => void
-  /** Light this comment's card — the clicked mark's way in (ADR 0054); `reply` (S-9, a comment
-   *  email's Reply) also puts the caret in its Reply field. */
-  reveal?: { id: string; token: number; reply?: boolean } | null
-  onRevealed?: () => void
-}) {
-  const { activeDocument, addRangeComment, removeRangeComment, liveRole } = useStudio()
-  /**
-   * THE DRAFT BELONGS TO THE WORDS, NOT TO THE PANEL (F4, C-038).
-   *
-   * It used to be one `useState('')` on this card. The composer only renders while a
-   * selection is live, so anything typed and then interrupted — clicking into the
-   * page, opening another section, any route out that is not Add or Cancel — simply
-   * stopped being rendered. Worse, the text SURVIVED in this card's state and would
-   * reappear over a different selection, so a comment typed about one line could be
-   * posted against another.
-   *
-   * Keyed by the selection it was typed about, both problems go: the composer can only
-   * ever show the text meant for the words in hand, and coming back to those same
-   * words brings the typing back. This is the per-thread draft every messaging and
-   * review tool keeps (Gmail, GitHub's review comments, Slack).
-   *
-   * Explicit Cancel still discards, and should: that is the writer saying so. Only the
-   * accidental routes are protected. NOT COVERED, and named rather than implied: the
-   * map lives in this component, so it does not survive closing the document — that
-   * would need real storage and is a bigger question than this fix.
-   */
-  const [drafts, setDrafts] = useState<ReadonlyMap<string, string>>(() => new Map())
-  /** The people chosen with `@` while writing each draft (S-9), kept beside it the same way. */
-  const [draftMentions, setDraftMentions] = useState<ReadonlyMap<string, readonly CommentAuthor[]>>(() => new Map())
-  const draftKey = selection ? `${selection.sectionId}:${selection.start}:${selection.end}` : null
-  const draft = draftKey === null ? '' : (drafts.get(draftKey) ?? '')
-  const setDraft = (text: string): void => {
-    if (draftKey === null) return
-    setDrafts((previous) => {
-      const next = new Map(previous)
-      if (text) next.set(draftKey, text)
-      else next.delete(draftKey)
-      return next
-    })
-  }
-  const forgetDraft = (): void => {
-    if (draftKey === null) return
-    setDrafts((previous) => {
-      if (!previous.has(draftKey)) return previous
-      const next = new Map(previous)
-      next.delete(draftKey)
-      return next
-    })
-    setDraftMentions((previous) => {
-      if (!previous.has(draftKey)) return previous
-      const next = new Map(previous)
-      next.delete(draftKey)
-      return next
-    })
-  }
-  const addDraftMention = (person: CommentAuthor): void => {
-    if (draftKey === null) return
-    setDraftMentions((previous) => new Map(previous).set(draftKey, [...(previous.get(draftKey) ?? []), person]))
-  }
-  const groupRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const composeFormRef = useRef<HTMLFormElement>(null)
-  const composeFieldRef = useRef<HTMLTextAreaElement>(null)
-  const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
-  const comments = useMemo(
-    () => (activeDocument?.comments ?? []).filter((comment) => comment.anchor.sectionId === section?.id),
-    [activeDocument?.comments, section?.id],
-  )
-  // Same legibility fix as `CommentCard`'s own field (owner register row 38): a long
-  // draft grows the well instead of hiding behind a scrollbar the writer has to find.
-  useAutoGrow(composeFieldRef, [draft])
-  const revealFloor = useRevealFloor(
-    section?.id,
-    reveal ? comments.findIndex((comment) => comment.id === reveal.id) : -1,
-  )
-  const commit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!selection || !draft.trim()) return
-    addRangeComment(selection.sectionId, selection.start, selection.end, draft, mentionsIn(draft, (draftKey !== null ? draftMentions.get(draftKey) : undefined) ?? []))
-    forgetDraft()
-    onSelectionChange(null)
-  }
-  useEffect(() => {
-    const targetId = pendingRemovalFocusRef.current
-    if (targetId === undefined) return
-    pendingRemovalFocusRef.current = undefined
-    // The neighbour a removal hands focus to may be past the list's bound and therefore
-    // not rendered (ADR 0140). The card's own heading is the honest fallback — never
-    // `<body>`, which is where an un-found row would have stranded the keyboard.
-    const next =
-      targetId === null
-        ? null
-        : ([...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
-            .find((item) => item.dataset.commentId === targetId)
-            ?.querySelector<HTMLTextAreaElement>('textarea') ?? null)
-    if (next) next.focus()
-    else headingRef.current?.focus()
-  }, [comments])
-
-  const removeAt = (comment: RangeComment, index: number): void => {
-    pendingRemovalFocusRef.current = comments[index + 1]?.id ?? comments[index - 1]?.id ?? null
-    removeRangeComment(comment.id)
-  }
-
-  /**
-   * THE CARD LIGHTS UP when its marked range is clicked (ADR 0054 §5) — Word's
-   * anchor→card emphasis, Scrivener's "the relevant comment is highlighted", drawn in
-   * this studio's ONE jump-pulse voice (`pulse.ts`) rather than an animation of its
-   * own. Scroll first, then pulse, then report — and NO focus move: the caret just
-   * landed in the writing and must stay there (the click's other half).
-   *
-   * It waits without clearing while the card is not rendered yet (the section pick and
-   * this render race by one commit), which is why `comments` is a dependency: the
-   * effect re-runs when the list catches up.
-   */
-  useEffect(() => {
-    if (!reveal) return
-    const card = [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
-      .find((item) => item.dataset.commentId === reveal.id)
-    if (!card) return
-    card.scrollIntoView({ block: 'nearest' })
-    startPulse(card)
-    // A comment email's Reply (S-9): the one reveal that moves the caret, to the card's Reply
-    // field, because that is what the reader pressed for.
-    if (reveal.reply) card.querySelector<HTMLTextAreaElement>('.ed-comment-reply-form textarea')?.focus()
-    onRevealed?.()
-  }, [reveal, comments, onRevealed])
-
-  /**
-   * THE ADD FLOW ALREADY MATCHES THE REAL CONVENTION (research/comment-review-
-   * surfaces-and-add-flow.md, G19): Google Docs itself has no way to start a comment
-   * from its own sidebar either — selection-first (the toolbar button, the context
-   * menu, or the shortcut) is the standard, and this studio already does that. What
-   * can go missing is not the entry point but whether the writer notices the
-   * Inspector's own compose form the moment their selection lands here — so it takes
-   * the SAME scroll-then-pulse the effect above already gives an EXISTING card,
-   * pointed at the compose form instead (owner register row 38). One voice
-   * (`startPulse`, ADR 0054), reused for a second target, not a second mechanism
-   * invented for the same idea.
-   *
-   * Keyed by `draftKey` rather than the selection object's identity, so re-selecting
-   * the exact same words a second time (a fresh object, same range) does not pulse
-   * again — only a GENUINELY new selection, or the same words picked again after the
-   * form went away, does.
-   */
-  const revealedComposerKey = useRef<string | null>(null)
-  // A viewer reads the comments and adds none (S-6b): the Edit menu's row says why.
-  const composerShowing = selection !== null && selection.sectionId === section?.id && roleLimit(liveRole, 'comment') === null
-  useEffect(() => {
-    if (!composerShowing || draftKey === null) {
-      revealedComposerKey.current = null
-      return
-    }
-    if (revealedComposerKey.current === draftKey) return
-    revealedComposerKey.current = draftKey
-    const form = composeFormRef.current
-    if (!form) return
-    form.scrollIntoView({ block: 'nearest' })
-    startPulse(form)
-  }, [composerShowing, draftKey])
-
-  return (
-    <section ref={groupRef} className="ed-insp-card" aria-label="Comments">
-      <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Comments</h3>
-      {composerShowing && selection && (
-        <form ref={composeFormRef} className="ed-comment-compose" onSubmit={commit}>
-          <Bidi className="w-prose ed-comment-quote">“{selection.quote}”</Bidi>
-          {/* The composer only mounts because the writer just asked for it, and the
-              field IS what they asked for. Not focusing it drops a keyboard user onto
-              <body> — the exact defect ADR 0044's finding 6 fixed in useInlineConfirm. */}
-          {/* `@` names one of the project's people in a shared project (S-9). */}
-          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-          <MentionField ref={composeFieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onValueChange={setDraft} onMention={addDraftMention} />
-          <div className="ed-comment-actions">
-            <button type="submit" disabled={!draft.trim()}>Add comment</button>
-            {/* Cancel is the writer saying "throw this away", so it does. The routes
-                that are NOT the writer saying so keep the typing (see `drafts`). */}
-            <button
-              type="button"
-              onClick={() => {
-                forgetDraft()
-                onSelectionChange(null)
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-      {comments.length === 0 && !selection ? <p className="w-empty ed-insp-empty">No comments in this Section.</p> : null}
-      {/* Bounded, like every accumulating list in this dock (ADR 0140): the newest few
-          stand and the rest wait behind "Show N more". A card being REVEALED from the
-          manuscript lifts the bound as far as it needs to, so a click on a marked range
-          can never land on a row that is not there. */}
-      <BoundedList
-        as="div"
-        className="ed-comments-list"
-        what="comments"
-        items={comments}
-        showAtLeast={revealFloor}
-        render={(comment: RangeComment, index) => (
-          <CommentCard key={comment.id} comment={comment} index={index} onRemove={() => removeAt(comment, index)} />
-        )}
-      />
-    </section>
-  )
 }
 
 export function SourcesGroup({
@@ -1703,7 +1391,7 @@ export function HeldBeatsGroup({
   /**
    * The canvas badge was pressed for THIS section (register row 49): open the card if
    * the writer had collapsed it, then scroll it into view and pulse it — the same
-   * scroll-then-pulse voice `CommentsGroup`/`SourcesGroup` already use, extended with
+   * scroll-then-pulse voice `SourcesGroup` already uses, extended with
    * the one extra step their always-visible cards never needed (opening a `<details>`).
    */
   reveal?: { sectionId: string; token: number } | null
@@ -2440,15 +2128,11 @@ export function InspectorTab({
   onRequestAddHeldBeat,
   revealHeldBeats = null,
   onHeldBeatsRevealed,
-  commentSelection = null,
-  onCommentSelectionChange = () => undefined,
   onJumpPassage,
   onJumpSourcePassage,
   onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection = null,
-  revealComment = null,
-  onCommentRevealed,
   revealSourceLink = null,
   onSourceLinkRevealed,
   sectionNote,
@@ -2487,8 +2171,6 @@ export function InspectorTab({
 
       {/* Beside Keywords, because it reads the very mark that card writes (ADR 0224). */}
       <PillarCarriersGroup section={section} />
-
-      <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} reveal={revealComment} onRevealed={onCommentRevealed} />
 
       <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 

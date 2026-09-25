@@ -287,15 +287,6 @@ const CENSUS: readonly string[] = [
   // Escape conventions and the APG combobox-with-listbox contract the same corpus entry
   // names as the only applicable accessibility pattern.
   'pages/editor/canvas/AtMenu.tsx',
-  // A comment's replies (S-9) — outside the suffix net, declared because it is a new
-  // writer-facing surface: Google Docs' comment thread, replies in order with their author and
-  // time and a Reply field at the foot, resolve closing it (ADR 0236 §1 point 10, the
-  // checkpoint's screen 14). The file head cites the ADR and the grounding's part A §10.
-  'pages/editor/CommentReplies.tsx',
-  // The comment's field with "@" for the project's people (S-9) — Google Docs' `@` in a comment,
-  // with its offer to share with someone who has no access, on the studio's one caret-hung
-  // listbox (`AtMenu`, ADR 0145). The file head cites the grounding's part A §10.
-  'pages/editor/MentionField.tsx',
 ]
 
 /**
@@ -355,6 +346,14 @@ const FROM_PATTERN: readonly string[] = [
   // The studio's one passing message, outside the suffix net, rebuilt by ADR 0237 C-4 from
   // `notices-that-pass.md`.
   'shared/NoticeToast.tsx',
+  // Comments, rebuilt from `comments-in-a-document.md` (ADR 0237 C-4). The card beside its
+  // words and in the Comments tab, outside the suffix net; the margin the cards stand in.
+  'pages/editor/comments/CommentCard.tsx',
+  'pages/editor/comments/CommentMargin.tsx',
+  'pages/editor/comments/CommentComposer.tsx',
+  'pages/editor/comments/CommentsTab.tsx',
+  // The comment's field with "@" for the project's people, from `mentioning-someone-without-access.md`.
+  'pages/editor/MentionField.tsx',
 ]
 
 interface LegacyRow {
@@ -385,9 +384,6 @@ const LEGACY: readonly LegacyRow[] = [
   // Version history in Docs' shape.
   { file: 'pages/editor/VersionHistoryPanel.tsx', unit: 'ADR 0236 S-14' },
   { file: 'pages/editor/VersionLens.tsx', unit: 'ADR 0236 S-14' },
-  // The comment's replies and its "@" list, whose "Share with" asks for a role.
-  { file: 'pages/editor/CommentReplies.tsx', unit: 'ADR 0236 S-15' },
-  { file: 'pages/editor/MentionField.tsx', unit: 'ADR 0236 S-15' },
   // The faces and carets: anonymous link visitors, following a person, the dot on Share.
   { file: 'pages/editor/EditorPage.tsx', unit: 'ADR 0236 S-13 and S-16' },
   // Every other surface in the census on 2026-09-24.
@@ -433,7 +429,7 @@ const LEGACY: readonly LegacyRow[] = [
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 40
+const LEGACY_CEILING = 38
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

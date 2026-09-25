@@ -2474,13 +2474,36 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.setAllMarks(false),
   },
+  /**
+   * VIEW ▸ COMMENTS — how many comment cards the page shows at once (ADR 0237 C-4;
+   * `reference/patterns/comments-in-a-document.md` rows 37 to 39: Google Docs' own three
+   * under View ▸ Comments). Expand: every card beside its words. Minimize: each an icon
+   * in the margin, the name on hover. Hide: no cards and no fill — the comments' row of
+   * View ▸ Marks, which these three replace. One is ticked at a time.
+   */
   {
-    id: 'view.marks.comments',
-    label: 'Comments',
-    menu: ['View', 'Marks'],
+    id: 'view.comments.expand',
+    label: 'Expand comments',
+    menu: ['View', 'Comments'],
     ...NEEDS_PROJECT,
-    checked: (c) => c.editor?.marks.comments ?? true,
-    run: (c) => c.editor?.toggleMark('comments'),
+    checked: (c) => c.editor?.commentsView === 'expand',
+    run: (c) => c.editor?.setCommentsView?.('expand'),
+  },
+  {
+    id: 'view.comments.minimize',
+    label: 'Minimize comments',
+    menu: ['View', 'Comments'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.commentsView === 'minimize',
+    run: (c) => c.editor?.setCommentsView?.('minimize'),
+  },
+  {
+    id: 'view.comments.hide',
+    label: 'Hide comments',
+    menu: ['View', 'Comments'],
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.commentsView === 'hide',
+    run: (c) => c.editor?.setCommentsView?.('hide'),
   },
   {
     id: 'view.marks.sourceLinks',

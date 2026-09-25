@@ -1,26 +1,24 @@
 /**
- * A COMMENT'S FIELD, WITH "@" FOR THE PROJECT'S PEOPLE (S-9; ADR 0236 §1.10).
+ * A COMMENT'S FIELD, WITH "@" FOR THE PROJECT'S PEOPLE (ADR 0237 C-4; ADR 0236 §1.10).
  *
- * In a comment or a reply of a shared project, typing `@` offers the project's members by name;
+ * In a comment or a reply of a shared project, typing `@` lists the project's members by name;
  * choosing one puts `@Name` in the text and records the person on what is being written, so the
- * server can email them (`apps/share/src/commentNotices.ts`). An email address typed after `@`
- * that is nobody in the project offers to share the project with it at Commenter, through the
- * Share dialog's own route (S-5's `addPeople`), as Google Docs offers when a comment mentions
- * someone without access. Anywhere else (a writer's own project) the field is a plain field and
- * `@` is a character.
+ * server can email them (`apps/share/src/commentNotices.ts`). Anywhere else — a writer's own
+ * project, a viewer — the field is a plain field and `@` is a character.
  *
- * Precedent: Google Docs' `@` in a comment — a list of people that filters as you type, the name
- * put in the text, and the offer to share with someone who has no access; checked in the
- * grounding's part A §10 (`reference/shared-projects-grounding-2026-09-23.md`) and ADR 0236 §1
- * point 10. The list is the studio's one caret-hung listbox, `AtMenu` (ADR 0145; `patterns.test.ts`
- * names it the home of that pattern), hung under the field rather than a caret in the manuscript,
- * and the field keeps the keyboard, as the manuscript does.
+ * Precedent: `reference/patterns/mentioning-someone-without-access.md` — row 2, the people
+ * suggested as a name or address is typed after @, a click putting the name in the comment;
+ * row 3, the person in the text; Steps 1 and 2, the matches listed and the name chosen. The
+ * list is the studio's one caret-hung listbox, `AtMenu` (ADR 0145; `patterns.test.ts` names it
+ * the home of that pattern), hung under the field rather than a caret in the manuscript, and
+ * the field keeps the keyboard, as the manuscript does. Someone named who cannot open the
+ * project: the record's Steps 3 puts the ask at the moment the comment is posted, and no
+ * source read gives its words, so the studio asks nothing yet and the address stays in the
+ * text as it was typed.
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type TextareaHTMLAttributes } from 'react'
 import type { CommentAuthor } from '@katib/core'
-import { may } from '@katib/core/sharedProject/roles'
 import { useStudio } from '@/features/session/StudioProvider'
-import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { AtMenu, filterAtMenuRows } from './canvas/AtMenu'
 import type { AtMenuBox } from './canvas/atTrigger'
@@ -29,8 +27,6 @@ import type { MenuBarAction } from './MenuBar'
 
 /** The longest name or address the list filters by; anything longer is ordinary text. */
 const MAX_QUERY = 64
-
-const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** The `@` the caret is in, and what has been typed after it, or `null`. The `@` starts the
  *  text or follows a space: one inside a word (the middle of an address) opens nothing, so
@@ -71,7 +67,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   { value, onValueChange, onMention, onKeyDown, onSelect, onBlur, ...rest },
   ref,
 ) {
-  const { activeProject, liveRole, liveMe, showNotice } = useStudio()
+  const { activeProject, liveRole, liveMe } = useStudio()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(ref, () => fieldRef.current!, [])
   const sharedId = liveRole !== null ? (activeProject?.sharedId ?? null) : null
@@ -105,22 +101,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   const list = people && people.sharedId === sharedId ? people.list : null
 
   const others = (list ?? []).filter((person) => person.userId !== liveMe?.id)
-  const query = trigger?.query.trim() ?? ''
-  const outside = ADDRESS.test(query) && !(list ?? []).some((person) => person.email.toLowerCase() === query.toLowerCase())
-  const mayShare = may(liveRole, 'share')
-  const rows: MenuBarAction[] = [
-    ...others.map((person): MenuBarAction => ({ kind: 'action', id: `person:${person.userId}`, label: person.name, run: () => {} })),
-    ...(outside
-      ? [{
-          kind: 'action' as const,
-          id: `share:${query}`,
-          label: `Share with ${query}`,
-          disabled: !mayShare,
-          disabledReason: 'Only an editor or the owner can share this project.',
-          run: () => {},
-        }]
-      : []),
-  ]
+  const rows: MenuBarAction[] = others.map((person): MenuBarAction => ({ kind: 'action', id: `person:${person.userId}`, label: person.name, run: () => {} }))
   // A list with nothing in it after a space is a sentence, not a name: it stays shut.
   const matches = trigger ? filterAtMenuRows(rows, trigger.query) : []
   const shut = trigger === null || list === null || trigger.start === dismissedAt || (trigger.query.includes(' ') && matches.length === 0)
@@ -140,36 +121,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
     })
   }
 
-  const share = async (email: string) => {
-    if (sharedId === null) return
-    const { addPeople, fetchPeople } = await import('@/features/sharing/sharingClient')
-    const added = await addPeople(sharedId, { emails: [email], role: 'commenter', notify: true, note: '' })
-    if (!added.ok) {
-      showNotice(errorNotice(added.message))
-      return
-    }
-    const answer = await fetchPeople(sharedId)
-    if (answer) setPeople({ sharedId, list: answer.people })
-    const person = answer?.people.find((one) => one.email.toLowerCase() === email.toLowerCase())
-    if (person) {
-      replaceTrigger(`@${person.name}`)
-      onMention({ id: person.userId, name: person.name })
-      showNotice(infoNotice(`Shared with ${person.name}. They can comment.`))
-    } else {
-      // No account yet: the email that shares the project is their way in, and the address
-      // stays in the text as it was typed.
-      replaceTrigger(`@${email}`)
-      showNotice(infoNotice(`Shared with ${email}. They can comment once they sign in.`))
-    }
-  }
-
   const choose = (item: MenuBarAction) => {
-    if (item.id.startsWith('share:')) {
-      // The list shuts while the project is shared; the text changes when that is done.
-      if (trigger) setDismissedAt(trigger.start)
-      void share(item.id.slice('share:'.length))
-      return
-    }
     const person = others.find((one) => `person:${one.userId}` === item.id)
     if (!person) return
     replaceTrigger(`@${person.name}`)

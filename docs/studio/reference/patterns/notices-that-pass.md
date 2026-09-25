@@ -152,7 +152,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Named [name]. | toast | Name this draft, in Version history | `StudioProvider.tsx`, `lockDraft` |
 | That section is gone, so it wasn't moved. | stays | A move in a shared project that the server refused, the section being gone | `StudioProvider.tsx`, `refusalText` |
 | That change is too large to save to the project. | stays | A change in a shared project too large for the server | `StudioProvider.tsx`, `refusalText` |
-| [n comments, … and n source links] lost [its / their] place — see Findings | toast | An edit that takes away the words a record was anchored to | `detachedRecords.ts`, `newlyDetachedMessage` |
+| [n comments, … and n source links] lost [its / their] place — see [Comments / Findings / Comments and Findings] | toast | An edit that takes away the words a record was anchored to; a comment stays in the Comments tab with its quoted words (`comments-in-a-document.md`, Differences row 6), every other kind is a row of Findings | `detachedRecords.ts`, `newlyDetachedMessage` |
 | 1 take lost its place — its text is kept in Takes for this document. | toast | Save, when a take's section cannot be found | `takesStore.ts`, `lostTakesMessage` |
 | [n] takes lost their place — their text is kept in Takes for this document. | toast | The same, for several | `takesStore.ts`, `lostTakesMessage` |
 | Added under Deliverables > [Quote cards / On-screen text / Shot list]. | toast with View [item] | Add quote card, Add on-screen text, Add to shot list | `EditorPage.tsx`, `startScreenNote`, `startShotRow` |

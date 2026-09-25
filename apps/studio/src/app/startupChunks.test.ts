@@ -85,6 +85,23 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Version history page chunk (gzip, on demand)',
   },
   {
+    // C-4 (ADR 0237): a comment's card and the box for a new one, fetched the first time the
+    // margin has one to show; the card's own code is a chunk the Comments tab shares.
+    surface: "a comment's card and the box for a new one (C-4, ADR 0237)",
+    module: 'apps/studio/src/pages/editor/comments/commentParts.ts',
+    row: 'Comment card and box chunks (gzip, on demand)',
+  },
+  {
+    surface: 'the Comments tab (C-4, ADR 0237)',
+    module: 'apps/studio/src/pages/editor/comments/CommentsTab.tsx',
+    row: 'Comments tab chunk (gzip, on demand)',
+  },
+  {
+    surface: 'Find and replace',
+    module: 'apps/studio/src/pages/editor/FindReplaceBar.tsx',
+    row: 'Find and replace chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

@@ -639,49 +639,6 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.ed-comment-compose,
-.ed-comment {
-  display: grid;
-  gap: var(--w-space-2);
-  padding-block: var(--w-space-2);
-}
-
-.ed-comment + .ed-comment {
-  border-block-start: 1px solid var(--w-line-hairline);
-}
-
-/* Type and flatness from `.ed-input` (app/controls.css). The one line under it is a
-   divider the composer owns, which is why the border survives the flat rule.
-   THE FIELD GROWS TO ITS CONTENT (owner register row 38): `useAutoGrow`
-   (`InspectorTab.tsx`) sets the real height inline, the same mechanism
-   `MaterialReader.tsx`'s reading body already uses (`materials.css`'s `.mr-text`) — a
-   long comment reads at its full length instead of hiding behind a fixed ~4rem well
-   the writer had to drag open. `overflow: hidden` matches `.mr-text` exactly: once
-   the field is tall enough for its own content, nothing is left for it to scroll.
-   `resize: vertical` still lets the writer shrink it back down by hand. */
-.ed-comment textarea,
-.ed-comment-compose textarea {
-  min-block-size: 4rem;
-  inline-size: 100%;
-  resize: vertical;
-  overflow: hidden;
-  border: 0;
-  border-block-end: 1px solid var(--w-line-control);
-  background: transparent;
-}
-
-.ed-comment textarea:focus-visible,
-.ed-comment-compose textarea:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-
-.ed-comment-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-2);
-}
-
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
 .ed-tab:active,
 .ed-status-btn:active {
@@ -780,29 +737,4 @@
 }
 .ed-findings-row--static:hover {
   background-color: transparent;
-}
-
-/* ---- a comment's replies (S-9) ------------------------------------------- */
-/* Google Docs' thread shape: the replies under the comment, set in from it with one line at
-   the inline start, each with its author and time; the Reply field below them. A reply's field
-   starts at one line and grows (`useAutoGrow`), rather than the comment's own 4rem well. */
-.ed-comment-replies {
-  display: grid;
-  gap: var(--w-space-2);
-  margin: 0;
-  padding: 0;
-  padding-inline-start: var(--w-space-3);
-  border-inline-start: 1px solid var(--w-line-hairline);
-  list-style: none;
-}
-
-.ed-comment-reply,
-.ed-comment-reply-form {
-  display: grid;
-  gap: var(--w-space-1);
-}
-
-.ed-comment .ed-comment-reply textarea,
-.ed-comment .ed-comment-reply-form textarea {
-  min-block-size: 2rem;
 }

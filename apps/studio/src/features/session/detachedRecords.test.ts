@@ -39,7 +39,7 @@ describe('newlyDetachedMessage', () => {
       commentId: 'c1', anchorId: 'a1', now: '2026-08-19T00:00:01.000Z',
     })
     const after = updateSection(before, sectionId, { body: 'Completely different words now' })
-    expect(newlyDetachedMessage(before, after)).toBe('1 comment lost its place — see Findings')
+    expect(newlyDetachedMessage(before, after)).toBe('1 comment lost its place — see Comments')
   })
 
   it('aggregates several kinds into one sentence, plural where the count calls for it', () => {
@@ -59,7 +59,7 @@ describe('newlyDetachedMessage', () => {
     expect(message).toContain('1 comment')
     expect(message).toContain('1 on-screen text')
     expect(message).toContain('1 quote card')
-    expect(message).toMatch(/lost their place — see Findings$/)
+    expect(message).toMatch(/lost their place — see Comments and Findings$/)
   })
 
   it('does not count a record that reattaches in the very same edit', () => {

@@ -1,6 +1,6 @@
 # 0019 — Durable range comments
 
-**Status:** Accepted (2026-08-13)
+**Status:** Accepted (2026-08-13). Points 5 and 8 rewritten 2026-09-25 by ADR 0237's C-4: comments in the margin and their own tab, with their author.
 
 ## Context
 
@@ -14,10 +14,10 @@ An anchor that stores only an editor position can silently point at the wrong wo
 2. The anchor targets one Section manuscript body only. It stores the Section ID, UTF-16 start/end offsets, exact quote, bounded prefix/suffix context, and `attached` or `detached` state. Titles, cross-Section selections, collapsed ranges, and non-grapheme boundaries are invalid.
 3. Re-anchoring is deterministic and conservative: every matching quote occurrence, including one at the stored offset, must be corroborated by stored context. Accept only a uniquely strongest candidate with meaningful context evidence. Missing, context-free, zero-context, or tied candidates become visibly detached. An old position is never trusted merely because identical words still exist there, and ambiguity never silently retargets a comment.
 4. Persistence stores domain data, not ProseMirror positions or prose marks. Attached open/resolved comments are canvas decorations; detached comments remain inspectable without a false highlight.
-5. The command registry owns Add comment for menu, palette, and keyboard access. Pointer or keyboard body selection composes in Inspector. Inspector owns current-Section comment facts and mutations; Findings lists open comments and directly jumps to an attached range or its Section when detached.
+5. The command registry owns Add comment for the menu, the palette, the toolbar and the keyboard. A comment has two homes, as in Google Docs (`reference/patterns/comments-in-a-document.md`): its card in the margin beside its words, and the Comments tab of the Properties dock, one list of every comment with Docs' filter, each row going to its words. The box for a new comment opens beside the selected words. When the page is too narrow for the cards beside it, the margin shows one icon per comment (Docs' Minimize); a card opened from its icon, and the box for a new comment, stand over the page's end edge just below the line that holds their words, so the page never narrows. A comment shows one Reply field, in the home the writer last picked it in. A comment whose words were deleted is detached and is listed in the Comments tab only. The Inspector, Findings and the project tree hold no comments.
 6. Comment mutations use the provider undo seam. Save, History, crash restore, Cuts, Trash, and Move preserve the record. Duplicate and `.ktb` Add a Copy remint comment and anchor identities and remap Section ownership. `.ktb` validation and readback cover the complete record.
 7. Ordinary content export deliberately omits comments. Comments are editorial metadata, not manuscript content.
-8. This increment does not add replies, collaboration, flags, exact Material-passage links, DOCX round-trip, AI behavior, or Production Packet content.
+8. Replies, a comment's author and mentions came with shared projects (ADR 0236). A comment written while the writer is signed in carries their account, and its card and replies show the face, the name and the time. When a project is first shared, its comments with no author take the sharer's name. Flags, exact Material-passage links, DOCX round-trip, AI and the Production Packet stay outside comments.
 
 ## Consequences
 
@@ -35,8 +35,8 @@ Before other feature work resumes, inspect the whole comment journey against the
 1. Selecting valid manuscript body text produces clear, visible feedback and an immediately discoverable Comment action; a writer does not need to know the shortcut or command palette first.
 2. Invalid selections—collapsed, title, heading, cross-Section, or unsafe grapheme boundaries—do not silently make the feature disappear. The interface explains the constraint in plain language and preserves the writer's place.
 3. The contextual action, Edit menu, command palette, and `Mod+Alt+M` shortcut converge on the same operation and state. Keyboard-only selection and invocation work with visible focus.
-4. Composition remains non-modal in Inspector, keeps the selected quote visible, makes Add/Cancel unambiguous, and returns focus deterministically without losing the text selection unexpectedly.
-5. Reading, jumping to, editing, resolving/reopening, and removing comments are understandable in context and from Findings. Attached versus detached status is factual and visible, never implied only by color.
+4. Composition remains non-modal beside the words, keeps the selected words visible, makes Add/Cancel unambiguous, and returns focus deterministically without losing the text selection unexpectedly.
+5. Reading, jumping to, editing, resolving/reopening, and removing comments are understandable in context and from the Comments tab. Attached versus detached status is factual and visible, never implied only by color.
 6. Arabic, English, mixed-direction text, combining marks, and emoji remain selection-safe and readable. The UI works at narrow desktop sizes without hiding the manuscript, selection, composer, or recovery path.
 7. A fresh-browser walkthrough begins from a first-time writer's perspective and covers both successful commenting and recovery from an invalid selection. Automated tests remain supporting evidence, not a substitute for this walkthrough.
 

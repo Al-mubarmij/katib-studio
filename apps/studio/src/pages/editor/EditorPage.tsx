@@ -92,11 +92,13 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
+  type CommentAuthor,
   type FindingDismissalGrain,
   type JobObservationId,
   type JobWords,
   type MaterialPassageLink,
   type ParagraphDirection,
+  type RangeComment,
   type Section,
   type StudioDocument,
   type TextMarkKind,
@@ -124,6 +126,7 @@ import {
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { projectLink } from '@/features/sharing/sharingClient'
 import { BasisCard } from '@/shared/BasisCard'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
@@ -219,6 +222,9 @@ const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 /** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
  *  with `prosemirror-changeset` inside it. */
 const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m.VersionLens })))
+/** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
+ *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
+const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
@@ -229,10 +235,10 @@ import './publish/publish.css'
 import './sequence/sequence.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
+import { CommentMargin, type CommentsView } from './comments/CommentMargin'
 import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarItem } from './MenuBar'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
-import { FindReplaceBar } from './FindReplaceBar'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
@@ -257,7 +263,6 @@ type PropertiesRevealTarget =
   | { kind: 'lock-draft' }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
-  | { kind: 'comment'; id: string; sectionId: string; reply?: boolean }
   | { kind: 'source-link'; id: string; sectionId: string }
   // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
   // sixth caller of the one reveal seam, landing on the Promises card.
@@ -287,6 +292,8 @@ const SCROLL_SETTLE_MS = 320
  */
 const IN_HANDOFF_WORD = 'In the hand-off'
 const SET_ASIDE_WORD = 'Set aside'
+/** One empty list, so a document with no comments never re-measures the margin. */
+const NO_COMMENTS: readonly RangeComment[] = []
 
 // Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
@@ -584,6 +591,13 @@ export interface EditorCommandBridge {
   marks: CanvasMarkVisibility
   setAllMarks: (shown: boolean) => void
   toggleMark: (kind: keyof CanvasMarkVisibility) => void
+  /**
+   * How many comment cards the page shows at once (View ▸ Comments; ADR 0237 C-4): every
+   * card beside its words, each an icon, or none. "hide" is `marks.comments` off — the one
+   * flag View ▸ Marks' All and None still set — so hiding the cards hides the fill with them.
+   */
+  commentsView?: 'expand' | 'minimize' | 'hide'
+  setCommentsView?: (view: 'expand' | 'minimize' | 'hide') => void
   /**
    * The shot list's own pack label ('Shot list' where the pack declares no other) —
    * what the View ▸ Marks row for shot passages is called (ADR 0054). The same value
@@ -1402,7 +1416,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -1918,6 +1932,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const toggleMark = useCallback((kind: keyof CanvasMarkVisibility) => {
     setMarks((current) => ({ ...current, [kind]: !current[kind] }))
   }, [])
+  /**
+   * HOW MANY COMMENT CARDS THE PAGE SHOWS (View ▸ Comments; ADR 0237 C-4; the comments
+   * record's rows 37 to 39): every card beside its words, each an icon, or none. "Hide" is
+   * the comments' flag of `marks` turned off, so View ▸ Marks' All and None still govern it
+   * and hiding the cards hides the fill with them; the other two turn it back on.
+   */
+  const [commentsView, setCommentsViewState] = useState<CommentsView>('expand')
+  const setCommentsView = useCallback((view: CommentsView | 'hide') => {
+    if (view === 'hide') {
+      setMarks((current) => (current.comments ? { ...current, comments: false } : current))
+      return
+    }
+    setCommentsViewState(view)
+    setMarks((current) => (current.comments ? current : { ...current, comments: true }))
+  }, [])
+  const commentsViewSetting: CommentsView | 'hide' = marks.comments ? commentsView : 'hide'
+  /**
+   * A LINK TO A COMMENT (the comments record's row 19): the project's link with the comment
+   * named, the address a comment email gives (S-9, `readCommentLink`). Only a shared project
+   * has an address; a writer's own project gives none.
+   */
+  const sharedProjectId = liveRole !== null ? (activeProject?.sharedId ?? null) : null
+  const commentLinkTo = useCallback(
+    (commentId: string): string | null => (sharedProjectId ? `${projectLink(sharedProjectId)}&comment=${encodeURIComponent(commentId)}` : null),
+    [sharedProjectId],
+  )
 
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
@@ -2269,10 +2309,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * card or that source link's row (ADR 0054). So the move is now ONE function and one
    * effect, and each caller only says WHAT to reveal.
    *
-   * The dock-side kinds ('comment' / 'source-link') hand the reach-and-light step to
-   * the Inspector itself (its cards own their DOM), through the `revealComment` /
-   * `revealSourceLink` props below; the three original kinds keep their exact reach
-   * here, unchanged — they sit on F4-tested paths.
+   * The dock-side kind ('source-link') hands the reach-and-light step to the Inspector
+   * itself (its rows own their DOM), through the `revealSourceLink` prop below; the
+   * three original kinds keep their exact reach here, unchanged — they sit on
+   * F4-tested paths.
    *
    * The token makes a REPEAT press reveal again (the bump counter the originals used);
    * the effect clears the state after acting so a later tab switch cannot replay a
@@ -2288,7 +2328,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // showing the right section before anything is reached for (ADR 0054 §5).
     if (
       target.kind === 'role' ||
-      target.kind === 'comment' ||
       target.kind === 'source-link' ||
       target.kind === 'promises' ||
       target.kind === 'held-beats'
@@ -2305,12 +2344,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   useEffect(() => {
     if (!propertiesReveal) return
     const { target } = propertiesReveal
-    // The Inspector's own cards light themselves (CommentsGroup / SourcesGroup read
+    // The Inspector's own rows light themselves (SourcesGroup reads
     // the reveal as a prop and report back through onRevealed below). HeldBeatsGroup
     // joins them here rather than below: its card is a `<details>` that may be
     // collapsed, so IT has to open itself before anything can be scrolled into view.
     if (
-      target.kind === 'comment' ||
       target.kind === 'source-link' ||
       target.kind === 'held-beats' ||
       target.kind === 'worries' ||
@@ -2348,17 +2386,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [propertiesReveal, selectedSectionId, propertiesTab, showProperties])
   /** The Inspector's card reveals, cleared when the card reports it has lit. */
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
-  const revealComment =
-    propertiesReveal?.target.kind === 'comment'
-      ? { id: propertiesReveal.target.id, token: propertiesReveal.token, reply: propertiesReveal.target.reply === true }
-      : null
   const revealSourceLink =
     propertiesReveal?.target.kind === 'source-link'
       ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
       : null
   // The Held Beats card is section-scoped, not id-scoped (there is one card per
   // selected section, not one row per beat) — so the reveal it self-lights on names
-  // the SECTION rather than one beat, unlike revealComment/revealSourceLink above.
+  // the SECTION rather than one beat, unlike revealSourceLink above.
   const revealHeldBeats =
     propertiesReveal?.target.kind === 'held-beats'
       ? { sectionId: propertiesReveal.target.sectionId, token: propertiesReveal.token }
@@ -3024,7 +3058,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             activeDocumentId: activeDocument.id,
             sections: activeDocument.sections,
             roleLabels: sectionRoleLabels,
-            comments: activeDocument.comments ?? [],
             cuts: documentCuts,
             // A shared document's versions are mostly the server's, which the panel reads
             // when it opens: the row shows no count it could not stand behind (S-7).
@@ -3146,26 +3179,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         case 'locate-section':
           locateSection(action.sectionId)
           break
-        case 'locate-comment': {
-          const comment = (activeDocument?.comments ?? []).find((c) => c.id === action.commentId)
-          if (!comment) break
-          // The same route the Findings list uses: leave any read lens, aim the
-          // section commands, then focus the exact range — or the section when the
-          // anchor has detached, which is said plainly rather than guessed at.
-          transitionReadLens('manuscript')
-          setProjectView(null)
-          setPickedSectionId(comment.anchor.sectionId)
-          requestAnimationFrame(() => {
-            if (comment.anchor.state === 'attached') {
-              rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
-            } else {
-              scrollToSection(comment.anchor.sectionId)
-              rangeActions.current?.focusSection(comment.anchor.sectionId)
-            }
-            pulseSection(comment.anchor.sectionId)
-          })
-          break
-        }
         case 'restore-cut':
           restoreCut(action.cutId)
           break
@@ -3177,15 +3190,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [
       activeDocId,
-      activeDocument,
       openDocument,
       openNavigatorPanel,
       openMaterial,
       openMaterialsBeside,
       locateSection,
-      scrollToSection,
-      pulseSection,
-      transitionReadLens,
       restoreCut,
     ],
   )
@@ -3250,26 +3259,91 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   ])
 
   /**
+   * THE PICKED COMMENT (ADR 0237 C-4; the comments record's rows 9 and 10): the one whose card
+   * is lit in the margin and whose words draw stronger. A click on the words picks it, and so
+   * does the writer's focus landing in its card (`comments/CommentMargin.tsx`); the two light
+   * each other, and neither moves the caret. The token makes a jump to an already-picked
+   * comment scroll and pulse again; a plain re-pick of the same card changes nothing.
+   */
+  const [pickedComment, setPickedComment] = useState<{ id: string; token: number; reply?: boolean } | null>(null)
+  const pickToken = useRef(0)
+  /**
+   * WHERE THE WRITER LAST PICKED A COMMENT: on the page (its words, or its card in the
+   * margin) or in the Comments tab. A comment has one Reply field on screen, and it stands
+   * in that home; the other shows the thread without it (the comments record's Differences
+   * row for rows 20, 21 and 35). Kept apart from the pick itself, so moving between the two
+   * homes neither scrolls nor pulses the card again.
+   */
+  const [pickedIn, setPickedIn] = useState<'page' | 'list'>('page')
+  const pickCommentIn = useCallback((id: string, home: 'page' | 'list') => {
+    setPickedComment((current) => (current?.id === id ? current : { id, token: (pickToken.current += 1) }))
+    setPickedIn(home)
+  }, [])
+  const pickComment = useCallback((id: string) => pickCommentIn(id, 'page'), [pickCommentIn])
+  // The tab holds the field only while it is on screen, and holds it too while the page
+  // shows no cards to hold it (View ▸ Comments ▸ Hide comments).
+  const commentsTabShown = (isCompact ? mobileArea === 'inspector' : showProperties) && propertiesTab === 'comments'
+  const replyInCommentsTab = commentsTabShown && (pickedIn === 'list' || !marks.comments)
+  /**
+   * GO TO A COMMENT — a row of the Comments tab, or a comment email's link (S-9): leave any
+   * read lens or project view, select its words (its section, when the words are gone), and
+   * pick it so its card scrolls into view and pulses. The cards come back if they were hidden:
+   * the writer asked for this one. `reply` puts the caret in the card's Reply field after.
+   */
+  const goToComment = useCallback(
+    (comment: RangeComment, options?: { reply?: boolean }) => {
+      if (isCompact) setMobileArea('stage')
+      transitionReadLens('manuscript')
+      setProjectView(null)
+      setPickedSectionId(comment.anchor.sectionId)
+      setMarks((current) => (current.comments ? current : { ...current, comments: true }))
+      requestAnimationFrame(() => {
+        if (options?.reply) {
+          // The Reply field takes the caret, not the words; the card scrolls into view
+          // on its own when picked, and its words stand beside it.
+        } else if (comment.anchor.state === 'attached') {
+          rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
+        } else {
+          scrollToSection(comment.anchor.sectionId)
+          rangeActions.current?.focusSection(comment.anchor.sectionId)
+        }
+        setPickedComment({ id: comment.id, token: (pickToken.current += 1), ...(options?.reply ? { reply: true } : {}) })
+        setPickedIn('page')
+      })
+    },
+    [isCompact, transitionReadLens, scrollToSection],
+  )
+  /**
+   * A ROW OF THE COMMENTS TAB (the comments record's row 35): its words on the page, lit,
+   * the card scrolled beside them; a comment whose words are gone goes to its section. No
+   * focus move: the reader is in the list and may be reaching for its Reply.
+   */
+  const goToCommentRow = useCallback(
+    (id: string) => {
+      const comment = activeDocument?.comments?.find((candidate) => candidate.id === id)
+      if (!comment) return
+      if (isCompact) setMobileArea('stage')
+      transitionReadLens('manuscript')
+      setProjectView(null)
+      setMarks((current) => (current.comments ? current : { ...current, comments: true }))
+      if (comment.anchor.state !== 'attached') scrollToSection(comment.anchor.sectionId)
+      pickCommentIn(id, 'list')
+    },
+    [activeDocument?.comments, isCompact, transitionReadLens, setProjectView, scrollToSection, pickCommentIn],
+  )
+  /**
    * A COMMENT A LINK NAMED (S-9: a comment email's Reply and Open, `?project=…&comment=…`). The
-   * provider opens its document and leaves the request here; this selects the comment the way
-   * a click on its marked words does, its card lit in the Inspector (`revealInProperties`), with
-   * its words selected in the page when they still have their place, as Findings' jump does. Reply
-   * puts the caret in the card's Reply field instead. A comment no longer in the document is
-   * dropped, as a comparison whose version is gone is.
+   * provider opens its document and leaves the request here; this goes to the comment the way a
+   * row of the Comments tab does. A comment no longer in the document is dropped, as a
+   * comparison whose version is gone is.
    */
   useEffect(() => {
     if (!pendingComment || pendingComment.documentId !== activeDocId || !activeDocument) return
     clearPendingComment()
     const comment = (activeDocument.comments ?? []).find((candidate) => candidate.id === pendingComment.commentId)
     if (!comment) return
-    transitionReadLens('manuscript')
-    revealInProperties({ kind: 'comment', id: comment.id, sectionId: comment.anchor.sectionId, reply: pendingComment.reply })
-    if (pendingComment.reply) return
-    requestAnimationFrame(() => {
-      if (comment.anchor.state === 'attached') rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
-      else rangeActions.current?.focusSection(comment.anchor.sectionId)
-    })
-  }, [pendingComment, clearPendingComment, activeDocId, activeDocument, revealInProperties, transitionReadLens])
+    goToComment(comment, { reply: pendingComment.reply })
+  }, [pendingComment, clearPendingComment, activeDocId, activeDocument, goToComment])
 
   // File ▸ Name this draft… — the same Version history tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
@@ -3576,6 +3650,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesTab('inspector')
     setHeldBeatComposerOpen(true)
   }, [hasSelectedSection, heldBeatsDeclared])
+  /**
+   * ADD COMMENT (ADR 0237 C-4; the comments record's rows 1 to 3 and Steps 1): the box
+   * opens in the margin beside the selected words (`comments/CommentMargin.tsx`), the
+   * cards coming back if they were hidden. Posting and Cancel both hand the caret back
+   * to the words.
+   */
   const openCommentComposer = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) {
@@ -3584,9 +3664,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
     setPickedSectionId(selection.sectionId)
     setCommentSelection(selection)
-    setShowProperties(true)
-    setPropertiesTab('inspector')
+    setMarks((current) => (current.comments ? current : { ...current, comments: true }))
   }, [addRangeComment])
+  const composeComment = useCallback(
+    (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => {
+      addRangeComment(selection.sectionId, selection.start, selection.end, text, mentions)
+      setCommentSelection(null)
+      requestAnimationFrame(() => rangeActions.current?.focus(selection.sectionId, selection.start, selection.end))
+    },
+    [addRangeComment],
+  )
+  const cancelCompose = useCallback((selection: CanvasBodySelection) => {
+    setCommentSelection(null)
+    requestAnimationFrame(() => rangeActions.current?.focus(selection.sectionId, selection.start, selection.end))
+  }, [])
+  const measureBodyRange = useCallback(
+    (sectionId: string, start: number, end: number) => rangeActions.current?.measure(sectionId, start, end) ?? null,
+    [],
+  )
   /**
    * Open one deliverable's own view, with a freshly made card revealed in it.
    *
@@ -3875,12 +3970,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     (record: AnchoredRecordRef) => {
       if (!activeDocument) return
       switch (record.kind) {
-        case 'comment': {
-          const comment = (activeDocument.comments ?? []).find((c) => c.id === record.id)
-          if (!comment) return
-          revealInProperties({ kind: 'comment', id: comment.id, sectionId: comment.anchor.sectionId })
+        case 'comment':
+          // Its card is beside the words already (ADR 0237 C-4): picking it lights both.
+          pickComment(record.id)
           return
-        }
         case 'sourceLink': {
           const link = (activeDocument.passageLinks ?? []).find((l) => l.id === record.id)
           if (!link) return
@@ -3905,7 +3998,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           openTranslations()
       }
     },
-    [activeDocument, revealInProperties, openScreenNote, openShotRow, openTranslations],
+    [activeDocument, revealInProperties, pickComment, openScreenNote, openShotRow, openTranslations],
   )
   /** Several records under one click: the chooser's place and rows (null = closed). */
   const [recordChooser, setRecordChooser] = useState<{
@@ -4126,6 +4219,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [activeDocId, selectedSection?.id])
   useEffect(() => {
     setCommentSelection(null)
+    setPickedComment(null)
     setPassageTarget(null)
     setLiveBodySelection(null)
     setSourceJumpLinkId(null)
@@ -4645,6 +4739,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
+      commentsView: commentsViewSetting,
+      setCommentsView,
       // The pack's word for the shot list — the View ▸ Marks row reads it (ADR 0054).
       shotListLabel,
       editorWidth,
@@ -4814,6 +4910,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       marks,
       setAllMarks,
       toggleMark,
+      commentsViewSetting,
+      setCommentsView,
       shotListLabel,
       editorWidth,
       textSize,
@@ -5126,22 +5224,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // ONE find bar above the manuscript, using the same core query and replace functions
   // as the provider-backed document (ADR 0014).
   const findBar = findOpen ? (
-    <FindReplaceBar
-      query={findQuery}
-      onQueryChange={onFindQueryChange}
-      replacement={findReplacement}
-      onReplacementChange={setFindReplacement}
-      caseSensitive={findCase}
-      onToggleCase={toggleFindCase}
-      matchCount={matches.length}
-      currentIndex={clampedFindIndex}
-      onNext={gotoNextMatch}
-      onPrev={gotoPrevMatch}
-      onReplace={replaceCurrent}
-      onReplaceAll={replaceEveryMatch}
-      onClose={closeFind}
-      inputRef={findInputRef}
-    />
+    <Suspense fallback={null}>
+      <FindReplaceBar
+        query={findQuery}
+        onQueryChange={onFindQueryChange}
+        replacement={findReplacement}
+        onReplacementChange={setFindReplacement}
+        caseSensitive={findCase}
+        onToggleCase={toggleFindCase}
+        matchCount={matches.length}
+        currentIndex={clampedFindIndex}
+        onNext={gotoNextMatch}
+        onPrev={gotoPrevMatch}
+        onReplace={replaceCurrent}
+        onReplaceAll={replaceEveryMatch}
+        onClose={closeFind}
+        inputRef={findInputRef}
+      />
+    </Suspense>
   ) : null
 
   return (
@@ -5299,6 +5399,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onAddSection={addSectionAndReveal}
           onEditRole={editSectionRole}
           onOpenAnchoredRecords={onOpenAnchoredRecords}
+          // The comments' cards beside their words (ADR 0237 C-4), in the manuscript's own
+          // scroller; picking goes both ways through `pickComment`. Hidden comments (View ▸
+          // Comments ▸ Hide comments, or View ▸ Marks ▸ None) have no lane at all.
+          margin={
+            activeDocument && marks.comments ? (
+              <CommentMargin
+                scrollRef={scrollRef}
+                comments={activeDocument.comments ?? NO_COMMENTS}
+                view={commentsView}
+                picked={pickedComment}
+                onPick={pickComment}
+                replyHere={!replyInCommentsTab}
+                linkTo={commentLinkTo}
+                composing={commentSelection}
+                measureRange={measureBodyRange}
+                onCompose={composeComment}
+                onCancelCompose={cancelCompose}
+              />
+            ) : null
+          }
+          pickedCommentId={pickedComment?.id ?? null}
+          onPickComment={pickComment}
           marks={marks}
           onRemove={handleRemoveSection}
           threads={threads}
@@ -5664,8 +5786,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             revealWorries={revealWorries}
             onWorriesRevealed={clearPropertiesReveal}
             onHeldBeatsRevealed={clearPropertiesReveal}
-            commentSelection={commentSelection}
-            onCommentSelectionChange={setCommentSelection}
+            // The box for a new comment is in the margin now (ADR 0237 C-4); the
+            // Inspector's own composer stays dormant until C-4 takes the comments out of it.
+            comments={activeDocument.comments ?? NO_COMMENTS}
+            pickedCommentId={pickedComment?.id ?? null}
+            onPickComment={goToCommentRow}
+            commentReplyHere={replyInCommentsTab}
+            commentLinkTo={commentLinkTo}
             onJumpPassage={(link) => {
               // On a phone the Inspector is its own surface, so a jump brings the stage back.
               if (isCompact) setMobileArea('stage')
@@ -5691,8 +5818,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
             passageSelection={liveBodySelection}
-            revealComment={revealComment}
-            onCommentRevealed={clearPropertiesReveal}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={clearPropertiesReveal}
             // The per-section note the project's hand-off recipe declares (ADR 0195).
@@ -5748,22 +5873,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             dismissals={dismissalsOf(activeDocument)}
             onRestoreDismissal={restoreDismissal}
             promises={promiseRows}
-            comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
-            onJumpComment={(comment) => {
-              if (isCompact) setMobileArea('stage')
-              transitionReadLens('manuscript')
-              setPickedSectionId(comment.anchor.sectionId)
-              setShowProperties(true)
-              setPropertiesTab('inspector')
-              requestAnimationFrame(() => {
-                if (comment.anchor.state === 'attached') {
-                  rangeActions.current?.focus(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end)
-                } else {
-                  scrollToSection(comment.anchor.sectionId)
-                  rangeActions.current?.focusSection(comment.anchor.sectionId)
-                }
-              })
-            }}
             sourceLinks={(activeDocument.passageLinks ?? []).filter((link) =>
               link.material.state === 'detached' || link.manuscript.state === 'detached',
             )}

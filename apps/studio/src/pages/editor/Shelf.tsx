@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -63,8 +63,6 @@ interface ShelfProps {
    * here" — so it belongs in the list that already jumps.
    */
   promises: OpenPromiseRow[]
-  comments: RangeComment[]
-  onJumpComment: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
   /** Detached quote cards and on-screen text, caller-filtered (C-018). */
@@ -121,14 +119,12 @@ export function Shelf({
   dismissals,
   onRestoreDismissal,
   promises,
-  comments,
   sourceLinks,
   onJumpSourceLink,
   screenNotes,
   onJumpScreenNote,
   shotRows,
   onJumpShotRow,
-  onJumpComment,
   sections,
   format,
   document,
@@ -169,14 +165,12 @@ export function Shelf({
             findings={findings}
             documentWord={documentWord}
             promises={promises}
-            comments={comments}
             sourceLinks={sourceLinks}
             onJumpSourceLink={onJumpSourceLink}
             screenNotes={screenNotes}
             onJumpScreenNote={onJumpScreenNote}
             shotRows={shotRows}
             onJumpShotRow={onJumpShotRow}
-            onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
             onFix={onFixFinding}

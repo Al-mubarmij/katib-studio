@@ -1202,7 +1202,7 @@ export function CraftTab({
   /**
    * Edit ▸ Park a worry was run: show Memory and put the caret in the capture field.
    * The `{ token }` + `onRevealed` shape is the dock's own reveal-request pattern
-   * (`revealComment`, `revealHeldBeats`), reused rather than invented (ADR 0046).
+   * (`revealSourceLink`, `revealHeldBeats`), reused rather than invented (ADR 0046).
    */
   revealWorries?: { token: number } | null
   onWorriesRevealed?: () => void

@@ -66,6 +66,16 @@ export function FindReplaceBar({
   // thread, renaming a version) claim the key by calling preventDefault, so when one
   // of them has just cancelled itself we leave the bar alone — the innermost thing
   // closes first, the way it does everywhere else.
+  // The bar is fetched the first time Find opens (`EditorPage.tsx`), after the shell's own
+  // focus on opening has run with nothing to reach: so the bar takes the caret itself as it
+  // appears, the query selected, as the shell does on every later opening.
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.focus()
+    el.select()
+  }, [inputRef])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) onClose()

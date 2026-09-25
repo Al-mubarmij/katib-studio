@@ -82,5 +82,8 @@ export function newlyDetachedMessage(before: StudioDocument, after: StudioDocume
     parts.length === 1
       ? parts[0]!
       : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
-  return `${joined} lost ${total === 1 ? 'its' : 'their'} place — see Findings`
+  // Where each kind is answered: a comment whose words are gone stays in the Comments tab
+  // with its quoted words (ADR 0237 C-4); every other kind is a row of Findings.
+  const homes = [...new Set(counts.map(({ kind }) => (kind === 'comment' ? 'Comments' : 'Findings')))]
+  return `${joined} lost ${total === 1 ? 'its' : 'their'} place — see ${homes.join(' and ')}`
 }

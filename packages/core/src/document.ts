@@ -419,9 +419,10 @@ export interface RangeComment {
   createdAt: string
   updatedAt: string
   /**
-   * Who wrote it, in a shared project (S-6b; ADR 0236 §1.8): a comment carries its author as
-   * Google Docs' does, and a commenter may change only their own. Absent on a writer's own
-   * project, where there is only one person, and on a comment written before it was shared.
+   * Who wrote it (S-6b; ADR 0236 §1.8): a comment carries its author as Google Docs' does,
+   * and in a shared project a commenter may change only their own. Absent on a comment
+   * written signed out; when the project is first shared, such a comment is given the
+   * sharer's name (`fillCommentAuthors`).
    */
   author?: CommentAuthor
   /** The members of a shared project this comment mentions by name (S-9), in order. */
@@ -1255,6 +1256,29 @@ export function addCommentReply(doc: StudioDocument, commentId: string, body: st
 }
 
 /** Change one reply's text. A blank text or an unchanged one changes nothing. */
+/**
+ * Every comment and reply with no author is given this one, the sharer's, once, when their own
+ * project is first shared (`moveProjectToServer.ts`): in a shared project each comment says who
+ * wrote it, and what was written signed out was the writer's. The same document when nothing
+ * lacked an author.
+ */
+export function fillCommentAuthors(doc: StudioDocument, author: CommentAuthor): StudioDocument {
+  const named = { id: author.id, name: author.name }
+  let changed = false
+  const comments = (doc.comments ?? []).map((comment) => {
+    let repliesChanged = false
+    const replies = comment.replies?.map((reply) => {
+      if (reply.author) return reply
+      repliesChanged = true
+      return { ...reply, author: named }
+    })
+    if (comment.author && !repliesChanged) return comment
+    changed = true
+    return { ...comment, ...(comment.author ? {} : { author: named }), ...(replies ? { replies } : {}) }
+  })
+  return changed ? { ...doc, comments } : doc
+}
+
 export function updateCommentReply(doc: StudioDocument, commentId: string, replyId: string, body: string, now: string): StudioDocument {
   if (!body.trim() || !isValidIsoTimestamp(now)) return doc
   return changeComment(doc, commentId, (comment) => {

@@ -128,6 +128,27 @@
     "gzip": true
   },
   {
+    "name": "Comment card and box chunks (gzip, on demand)",
+    "path": [
+      "dist/assets/commentParts-*.js",
+      "dist/assets/CommentCard-*.js"
+    ],
+    "limit": "4.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Comments tab chunk (gzip, on demand)",
+    "path": "dist/assets/CommentsTab-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Find and replace chunk (gzip, on demand)",
+    "path": "dist/assets/FindReplaceBar-*.js",
+    "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
     "name": "Sign in window chunk (gzip, on demand)",
     "path": "dist/assets/SignInWindow-*.js",
     "limit": "4 kB",

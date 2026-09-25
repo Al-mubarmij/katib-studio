@@ -3,6 +3,7 @@ import {
   addCommentReply,
   addRangeComment,
   duplicateDocument,
+  fillCommentAuthors,
   openRangeComments,
   rangeCommentIntegrity,
   rangeCommentsForSection,
@@ -264,5 +265,29 @@ describe('typed at the boundary, through the updateSection funnel (ADR 0139)', (
     const original = add(base('قبل مرحبا بعد'), 4, 9)
     const destroyed = updateSection(original, 'section', { body: 'قبل سلام بعد' })
     expect(destroyed.comments?.[0]?.anchor).toMatchObject({ quote: 'مرحبا', state: 'detached' })
+  })
+})
+
+describe('fillCommentAuthors — the sharer named on what was written signed out', () => {
+  const ana = { id: 'ana', name: 'Ana' }
+  const ben = { id: 'ben', name: 'Ben' }
+
+  it('gives every comment and reply with no author the sharer, and leaves the signed ones as they are', () => {
+    let doc = add()
+    doc = addCommentReply(doc, 'comment', 'A reply, signed out', { replyId: 'r1', now: LATER })
+    doc = addCommentReply(doc, 'comment', 'A reply by Ben', { replyId: 'r2', now: LATER, author: ben })
+    doc = addRangeComment(doc, 'section', 0, 6, 'By Ben', { commentId: 'c2', anchorId: 'a2', now: LATER, author: ben })
+    const filled = fillCommentAuthors(doc, ana)
+    expect(filled.comments?.[0]?.author).toEqual(ana)
+    expect(filled.comments?.[0]?.replies?.map((reply) => reply.author)).toEqual([ana, ben])
+    expect(filled.comments?.[1]).toBe(doc.comments?.[1])
+    expect(doc.comments?.[0]?.author).toBeUndefined()
+  })
+
+  it('is the same document when nothing lacked an author', () => {
+    const doc = addRangeComment(base(), 'section', 0, 6, 'By Ben', { commentId: 'c2', anchorId: 'a2', now: NOW, author: ben })
+    expect(fillCommentAuthors(doc, ana)).toBe(doc)
+    const bare = base()
+    expect(fillCommentAuthors(bare, ana)).toBe(bare)
   })
 })

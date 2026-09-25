@@ -32,7 +32,7 @@ import {
   useStudio,
   type StudioValue,
 } from './StudioProvider'
-import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { createBrowserStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { type CanvasHistory } from './undoRoute'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
@@ -99,6 +99,8 @@ interface Harness {
   /** The live context value — read it fresh on every line, it changes each render. */
   studio: () => StudioValue
   repository: MemoryDocuments
+  /** The door the provider reads, for what the account tells it. */
+  storage: StudioStorage
   root: Root
   container: HTMLElement
 }
@@ -114,9 +116,10 @@ function mountStudio(repository: MemoryDocuments = new MemoryDocuments()): Harne
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
+  const storage = createBrowserStorage({ documents: repository, projects: noProjects })
   act(() => {
     root.render(
-      <StudioProvider storage={createBrowserStorage({ documents: repository, projects: noProjects })}>
+      <StudioProvider storage={storage}>
         <Probe />
       </StudioProvider>,
     )
@@ -128,6 +131,7 @@ function mountStudio(repository: MemoryDocuments = new MemoryDocuments()): Harne
       return latest
     },
     repository,
+    storage,
     root,
     container,
   }
@@ -1510,5 +1514,43 @@ describe('promise marks confirm themselves', () => {
     // Same for a payoff aimed at a promise that does not exist.
     act(() => harness?.studio().markPromisePayoff('no-such-promise', sectionId))
     expect(harness.studio().notice).toBeNull()
+  })
+})
+
+describe('who wrote a comment (the owner, 2026-09-25: "just like Google Docs")', () => {
+  it("stamps the account signed in here on a comment and a reply in the writer's own project; signed out, no one", async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness.studio().editSection(sectionId, { body: 'alpha beta gamma delta' }))
+    act(() => harness.studio().addRangeComment(sectionId, 0, 5, 'signed out'))
+    expect(harness.studio().activeDocument?.comments?.[0]?.author).toBeUndefined()
+
+    // The account tells the device who signed in (`useAccountState`: `rememberPerson`).
+    await act(async () => {
+      await harness.storage.sharedCopies.rememberPerson({ id: 'ana', name: 'Ana', email: 'ana@example.com' })
+    })
+    act(() => harness.studio().addRangeComment(sectionId, 6, 10, 'signed in'))
+    const [first, second] = harness.studio().activeDocument!.comments!
+    expect(second?.author).toEqual({ id: 'ana', name: 'Ana' })
+    act(() => harness.studio().addCommentReply(first!.id, 'a reply, signed in'))
+    expect(harness.studio().activeDocument?.comments?.[0]?.replies?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
+
+    // Signed out (`forgetPerson`), a comment carries no one again.
+    await act(async () => {
+      await harness.storage.sharedCopies.forgetPerson('ana')
+    })
+    act(() => harness.studio().addRangeComment(sectionId, 11, 16, 'signed out again'))
+    expect(harness.studio().activeDocument?.comments?.[2]?.author).toBeUndefined()
+  })
+
+  it('names an account that has no name by its address, as the others see it', async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => harness.studio().editSection(sectionId, { body: 'alpha beta' }))
+    await act(async () => {
+      await harness.storage.sharedCopies.rememberPerson({ id: 'ben', name: '', email: 'ben@example.com' })
+    })
+    act(() => harness.studio().addRangeComment(sectionId, 0, 5, 'from Ben'))
+    expect(harness.studio().activeDocument?.comments?.[0]?.author).toEqual({ id: 'ben', name: 'ben@example.com' })
   })
 })

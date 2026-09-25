@@ -498,6 +498,13 @@ export interface ProseCanvasHandle {
   readInsertPoint: () => { sectionId: string; position: number } | null
   focusBodyRange: (sectionId: string, start: number, end: number) => void
   /**
+   * Where a body range's words are on the screen, in viewport coordinates, or null when the
+   * range has no place on the page. The margin's box for a new comment stands beside the
+   * selected words this way (ADR 0237 C-4, `comments/CommentMargin.tsx`); a comment already
+   * posted is found through its own mark's element instead.
+   */
+  measureBodyRange: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null
+  /**
    * Put the caret at the nearest place in the writing to a point on the screen —
    * clicking the gap between sections, or the page under the last one. Answers whether
    * it found somewhere to go, so the caller can leave an unhandled click alone.
@@ -1160,6 +1167,22 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     land(view.state.tr.setSelection(TextSelection.between(view.state.doc.resolve(first.from), view.state.doc.resolve(last.to))))
   }, [])
 
+  const measureBodyRange = useCallback((sectionId: string, start: number, end: number) => {
+    const view = viewRef.current
+    if (!view) return null
+    const ranges = matchRanges(view.state.doc, { sectionId, field: 'body', start, end })
+    const first = ranges[0]
+    const last = ranges.at(-1)
+    if (!first || !last) return null
+    try {
+      return { top: view.coordsAtPos(first.from).top, bottom: view.coordsAtPos(last.to).bottom }
+    } catch {
+      // A DOM with no layout (a test's) cannot say where a position is; the caller falls
+      // back to the section's own box.
+      return null
+    }
+  }, [])
+
   const copySelection = useCallback(() => copyCanvasSelection(viewRef.current), [])
   const cutSelection = useCallback(() => cutCanvasSelection(viewRef.current), [])
   const deleteSelectionOnCanvas = useCallback(() => deleteCanvasSelection(viewRef.current), [])
@@ -1258,6 +1281,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     readBodySelection,
     readInsertPoint,
     focusBodyRange,
+    measureBodyRange,
     placeCaretNear,
     toggleMark,
     setParagraphDirection: setParagraphDirectionOnCanvas,

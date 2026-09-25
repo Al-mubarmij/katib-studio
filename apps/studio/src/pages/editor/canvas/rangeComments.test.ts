@@ -64,7 +64,9 @@ describe('canvas range comments', () => {
     // Each spec names ITS comment (ADR 0054) — `{ comment: true }` could say a comment
     // was here but never which card to open.
     expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c1')).toHaveLength(1)
-    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c2')).toHaveLength(1)
+    // A resolved comment leaves the page with its card (ADR 0237 C-4; the comments
+    // record's row 15: Resolve "takes the card out of the margin"); it stays in the list.
+    expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c2')).toHaveLength(0)
     expect(set?.find(undefined, undefined, (spec: Record<string, unknown>) => spec.comment === 'c3')).toHaveLength(0)
   })
 

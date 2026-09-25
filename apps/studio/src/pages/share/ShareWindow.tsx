@@ -54,6 +54,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { shownName } from '@/shared/shownName'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { focusableWithin } from '@/shared/focusableWithin'
@@ -181,7 +182,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
           name: project.title,
           role: 'owner',
           generalAccess: 'off',
-          people: [{ userId: person.id, name: person.name.trim() || person.email, email: person.email, role: 'owner' }],
+          people: [{ userId: person.id, name: shownName(person), email: person.email, role: 'owner' }],
           waiting: [],
           transfer: null,
         }
@@ -206,7 +207,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
             .find((group) => group.project.id === project.id)
             ?.documents.map((document) => document.id) ?? []
         const { moveProjectToServer } = await import('./moveProjectToServer')
-        const outcome = await moveProjectToServer(project, documentIds, storage)
+        const outcome = await moveProjectToServer(project, documentIds, storage, person ? { id: person.id, name: shownName(person) } : undefined)
         if (!outcome.ok) {
           showNotice(errorNotice(outcome.message))
           return null

@@ -42,7 +42,7 @@ import { type TreeRow } from './projectTreeModel'
  * TWO CLICK BEHAVIOURS (ledger §1.3), and the row says which it has:
  *  - a PRIMARY row goes somewhere — it opens a document, swaps the middle to a view, or
  *    reveals a list in the container that already owns it (ADR 0013);
- *  - a LOCATOR row (a section, a comment, a short-candidate) jumps to where that thing
+ *  - a LOCATOR row (a section, a short-candidate) jumps to where that thing
  *    lives and PULSES it, without taking over the middle. Those rows are marked with
  *    `.is-locator` so they read as "goes there", not "opens here".
  *
@@ -60,7 +60,7 @@ import { type TreeRow } from './projectTreeModel'
  *
  * Chrome stays LTR-English (the `FR-U216` bilingual-chrome seam is a separate, unbuilt
  * owner decision), so ←/→ keep their LTR meaning. Content inside a row — a document
- * title, a quoted comment — renders in a bidi isolate, so an Arabic title stays RTL
+ * title — renders in a bidi isolate, so an Arabic title stays RTL
  * without dragging the row around it. Indentation uses a logical property.
  */
 export interface ProjectTreeProps {
@@ -267,7 +267,6 @@ export function ProjectTree({
         const isOpen = expanded.has(row.id)
         const locator =
           row.action.kind === 'locate-section' ||
-          row.action.kind === 'locate-comment' ||
           row.action.kind === 'restore-cut'
         // The one line an empty branch opens onto (F6, C-031c). It is a row so the
         // arrow keys and a screen reader reach it in place, and `aria-disabled` so it
@@ -404,7 +403,7 @@ export function ProjectTree({
               <span className="pt-twisty-hit" aria-hidden="true" />
             )}
 
-            {/* The label is CONTENT — a document title or a quoted comment may be
+            {/* The label is CONTENT — a document title may be
                 Arabic inside this LTR chrome, so it renders in a bidi isolate and
                 cannot reorder the row's own punctuation or truncation. */}
             {/* An empty-state row takes the studio's one empty-state face (`.w-empty`,

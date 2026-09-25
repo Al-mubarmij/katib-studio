@@ -3,6 +3,7 @@ import {
   type DocStatus,
   type Format,
   type MaterialPassageLink,
+  type RangeComment,
   type Section,
 } from '@katib/core'
 import { ChevronRightIcon } from '@/shared/icons'
@@ -23,6 +24,7 @@ const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.Craft
 // on the Inspector, and a writer who never looks back through their versions never downloads
 // the list.
 const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
+const CommentsTab = lazy(() => import('./comments/CommentsTab').then((m) => ({ default: m.CommentsTab })))
 
 /**
  * The right dock — PROPERTIES (ADR 0013, container 4): properties of what is selected,
@@ -43,17 +45,24 @@ const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) 
  * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
  * panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel form.
  */
-export type PropertiesTab = 'inspector' | 'history' | 'craft'
+export type PropertiesTab = 'inspector' | 'comments' | 'history' | 'craft'
 
+/**
+ * The strip: Inspector, Comments, Craft (ADR 0237 C-4; the comments record's Differences
+ * row 1). Version history is not a tab of the dock (`version-history-in-a-document.md`,
+ * Differences row 6: a panel in the dock's place, its own unit's build): until that lands,
+ * File ▸ Version history shows it under the strip with no tab lit, and any tab leaves it.
+ */
 const TABS: TabSpec<PropertiesTab>[] = [
   { id: 'inspector', label: 'Inspector' },
-  { id: 'history', label: 'Version history' },
+  { id: 'comments', label: 'Comments' },
   { id: 'craft', label: 'Craft' },
 ]
+const ALL_TABS: readonly PropertiesTab[] = ['inspector', 'comments', 'history', 'craft']
 
 /** Is this a tab this dock actually has? Guards what comes back out of a saved layout. */
 export function isPropertiesTab(value: unknown): value is PropertiesTab {
-  return typeof value === 'string' && TABS.some((t) => t.id === value)
+  return typeof value === 'string' && (ALL_TABS as readonly string[]).includes(value)
 }
 
 interface PropertiesPanelProps {
@@ -83,7 +92,7 @@ interface PropertiesPanelProps {
   onRequestAddHeldBeat: () => void
   /**
    * The canvas's Held Beat badge was pressed (register row 49): light this section's
-   * Held Beats card the same way `revealComment`/`revealSourceLink` light theirs —
+   * Held Beats card the same way `revealSourceLink` lights its row —
    * threaded, not owned.
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
@@ -94,21 +103,17 @@ interface PropertiesPanelProps {
    */
   revealWorries?: { token: number } | null
   onWorriesRevealed?: () => void
-  commentSelection: CanvasBodySelection | null
-  onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
   onJumpToSection?: (sectionId: string) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
   /**
-   * A marked range was clicked in the manuscript (ADR 0054): light this comment's card
-   * / this source link's row in the Inspector. The token distinguishes a repeat click
-   * from the same reveal still standing; `onRevealed` reports the card has lit so the
-   * page can put the request down. Threaded, not owned — the dock decides nothing.
+   * A marked range was clicked in the manuscript (ADR 0054): light this source link's
+   * row in the Inspector. The token distinguishes a repeat click from the same reveal
+   * still standing; `onRevealed` reports the row has lit so the page can put the
+   * request down. Threaded, not owned — the dock decides nothing.
    */
-  revealComment?: { id: string; token: number; reply?: boolean } | null
-  onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
   /** The per-section note this project's hand-off recipe declares, if it declares one. */
@@ -122,6 +127,15 @@ interface PropertiesPanelProps {
   /** File ▸ Name this draft… asked for the name field. */
   revealLockDraft?: { token: number } | null
   onLockDraftRevealed?: () => void
+
+  // The Comments tab (ADR 0237 C-4): the document's comments, the picked one, and the way
+  // to its words; the page owns the pick, as it owns the margin's.
+  comments: readonly RangeComment[]
+  pickedCommentId: string | null
+  onPickComment: (id: string) => void
+  /** Whether the tab holds the picked comment's Reply field, not its card in the margin. */
+  commentReplyHere?: boolean
+  commentLinkTo?: (commentId: string) => string | null
 }
 
 export function PropertiesPanel({
@@ -149,15 +163,11 @@ export function PropertiesPanel({
   onHeldBeatsRevealed,
   revealWorries,
   onWorriesRevealed,
-  commentSelection,
-  onCommentSelectionChange,
   onJumpPassage,
   onJumpSourcePassage,
   onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection,
-  revealComment,
-  onCommentRevealed,
   revealSourceLink,
   onSourceLinkRevealed,
   sectionNote,
@@ -166,6 +176,11 @@ export function PropertiesPanel({
   onVersionRestored,
   revealLockDraft,
   onLockDraftRevealed,
+  comments,
+  pickedCommentId,
+  onPickComment,
+  commentReplyHere = true,
+  commentLinkTo,
 }: PropertiesPanelProps) {
   return (
     <aside className="ed-dock ed-dock--right" aria-label="Properties">
@@ -183,6 +198,20 @@ export function PropertiesPanel({
 
       <TabStrip container="Properties" tabs={TABS} active={activeTab} onChange={onTabChange} />
 
+      {activeTab === 'history' ? (
+        // Not one of the strip's tabs (see `TABS`): its own region, under the strip.
+        <section className="ed-tabpanel" aria-label="Version history">
+          <Suspense fallback={null}>
+            <VersionHistoryPanel
+              picked={pickedVersion}
+              onPick={onPickVersion}
+              onRestored={onVersionRestored}
+              revealLockDraft={revealLockDraft}
+              onLockDraftRevealed={onLockDraftRevealed}
+            />
+          </Suspense>
+        </section>
+      ) : (
       <TabPanel container="Properties" active={activeTab}>
         {activeTab === 'inspector' && (
           <InspectorTab
@@ -200,29 +229,19 @@ export function PropertiesPanel({
             onRequestAddHeldBeat={onRequestAddHeldBeat}
             revealHeldBeats={revealHeldBeats}
             onHeldBeatsRevealed={onHeldBeatsRevealed}
-            commentSelection={commentSelection}
-            onCommentSelectionChange={onCommentSelectionChange}
             onJumpPassage={onJumpPassage}
             onJumpSourcePassage={onJumpSourcePassage}
             onJumpToSection={onJumpToSection}
             onRepinManuscriptPassage={onRepinManuscriptPassage}
             passageSelection={passageSelection}
-            revealComment={revealComment}
-            onCommentRevealed={onCommentRevealed}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={onSourceLinkRevealed}
             sectionNote={sectionNote}
           />
         )}
-        {activeTab === 'history' && (
+        {activeTab === 'comments' && (
           <Suspense fallback={null}>
-            <VersionHistoryPanel
-              picked={pickedVersion}
-              onPick={onPickVersion}
-              onRestored={onVersionRestored}
-              revealLockDraft={revealLockDraft}
-              onLockDraftRevealed={onLockDraftRevealed}
-            />
+            <CommentsTab comments={comments} pickedId={pickedCommentId} onPick={onPickComment} replyHere={commentReplyHere} linkTo={commentLinkTo} />
           </Suspense>
         )}
         {/* Craft reads everything else it needs straight off `useStudio()` (the same
@@ -241,6 +260,7 @@ export function PropertiesPanel({
           </Suspense>
         )}
       </TabPanel>
+      )}
 
       <Resizer
         edge="start"
