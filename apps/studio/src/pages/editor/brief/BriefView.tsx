@@ -86,8 +86,14 @@ interface BriefViewProps {
    * design: a brief is the whole job's, and how long one script runs is that script's
    * own (ADR 0013, ADR 0037 §1). So the header says where the fact is instead of the
    * pack growing a fifth field — ADR 0026's fields stay exactly what the pack declares.
+   *
+   * Absent where the job has no runtime target to point at — no spoken Format anywhere
+   * in this kind of project (ADR 0002; the caller reads that from the pack) — and then
+   * the header carries no signpost, rather than one to a field the Inspector hides.
    */
-  onShowRuntimeTarget: () => void
+  onShowRuntimeTarget?: () => void
+  /** What this kind of project calls its main document in a sentence ("script"). */
+  documentWord: string
   /** Fill the brief from a file it arrived as. The fields come from the profile above. */
   onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
   /**
@@ -106,6 +112,7 @@ export function BriefView({
   brief,
   onEdit,
   onShowRuntimeTarget,
+  documentWord,
   onImportFile,
   readBackConfirmedOn,
   onConfirmReadBack,
@@ -124,8 +131,15 @@ export function BriefView({
         </p>
         {/* The one fact writers came here for and never found (C-051). It is the one
             header note left, because it points at a live control rather than explaining
-            something (ADR 0034 §5's kept-always-visible class). */}
-        <RuntimeTargetPointer className="br-head__blurb" onShow={onShowRuntimeTarget} />
+            something (ADR 0034 §5's kept-always-visible class). Only where the job has
+            the fact to point at (ADR 0002). */}
+        {onShowRuntimeTarget && (
+          <RuntimeTargetPointer
+            className="br-head__blurb"
+            documentWord={documentWord}
+            onShow={onShowRuntimeTarget}
+          />
+        )}
       </header>
 
       <BriefFileImport profile={profile} onImportFile={onImportFile} />

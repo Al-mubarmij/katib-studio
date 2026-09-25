@@ -94,6 +94,8 @@ interface PackagingViewProps {
    * thing the writer sets, and it belongs with the script (ADR 0013).
    */
   onShowRuntimeTarget: () => void
+  /** What this kind of project calls its main document in a sentence ("script"). */
+  documentWord: string
   /**
    * The document's deliverables (P6, ADR 0082) — read-only here, purely to trace the
    * story spine through a marked Short's own fields and any quote card (PUB-017). This
@@ -125,6 +127,7 @@ export function PackagingView({
   packaging,
   onEdit,
   onShowRuntimeTarget,
+  documentWord,
   deliverables,
   angle,
 }: PackagingViewProps) {
@@ -464,6 +467,7 @@ export function PackagingView({
                 rather than a second clause in that one. */}
             <RuntimeTargetPointer
               className="pk-field__note"
+              documentWord={documentWord}
               onShow={onShowRuntimeTarget}
             />
 

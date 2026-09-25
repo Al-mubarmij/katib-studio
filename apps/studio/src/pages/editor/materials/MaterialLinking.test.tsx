@@ -60,6 +60,7 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
     onUnmarkPassage: NOOP,
     onInsertPassage: NOOP,
     insertUnavailableReason: null,
+    documentWord: 'script',
     passageTarget: { sectionId: 's', start: 0, end: 10, quote: 'manuscript' },
     onCancelPassageTarget: NOOP,
     onLinkPassage: () => null,
@@ -133,6 +134,7 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
       return (
         <MaterialView
           material={{ id: 'm', title: 'Interview', sources: [], body: 'source evidence' }}
+          documentWord="script"
           onEdit={NOOP}
           passageLinks={links}
           markedPassages={[]}

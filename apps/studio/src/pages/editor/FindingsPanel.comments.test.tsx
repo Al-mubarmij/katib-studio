@@ -24,7 +24,7 @@ describe('open comments in Findings', () => {
     document.body.append(host)
     const root = createRoot(host)
     const jump = vi.fn()
-    act(() => root.render(<FindingsPanel findings={null} comments={[comment]} onRun={() => undefined} onJump={() => undefined} onJumpComment={jump} />))
+    act(() => root.render(<FindingsPanel documentWord="script" findings={null} comments={[comment]} onRun={() => undefined} onJump={() => undefined} onJumpComment={jump} />))
     expect(host.textContent).toContain('Comments')
     expect(host.textContent).toContain('راجع هذا')
     expect(host.textContent).toContain('مرحبًا')
@@ -43,7 +43,7 @@ describe('open comments in Findings', () => {
     document.body.append(host)
     const root = createRoot(host)
     const jump = vi.fn()
-    act(() => root.render(<FindingsPanel findings={null} sourceLinks={[link]} onRun={() => undefined} onJump={() => undefined} onJumpSourceLink={jump} />))
+    act(() => root.render(<FindingsPanel documentWord="script" findings={null} sourceLinks={[link]} onRun={() => undefined} onJump={() => undefined} onJumpSourceLink={jump} />))
     expect(host.textContent).not.toContain('Not run yet')
     expect(host.textContent).toContain('1 to look at')
     expect(host.textContent).toContain('manuscript endpoint detached')
@@ -62,7 +62,7 @@ describe('open comments in Findings', () => {
     document.body.append(host)
     const root = createRoot(host)
     const jump = vi.fn()
-    act(() => root.render(<FindingsPanel findings={null} screenNotes={[note]} onRun={() => undefined} onJump={() => undefined} onJumpScreenNote={jump} />))
+    act(() => root.render(<FindingsPanel documentWord="script" findings={null} screenNotes={[note]} onRun={() => undefined} onJump={() => undefined} onJumpScreenNote={jump} />))
     expect(host.textContent).not.toContain('Not run yet')
     expect(host.textContent).toContain('1 to look at')
     expect(host.textContent).toContain('Screen notes')
@@ -88,6 +88,7 @@ describe('structural search — role + condition (ADR 0079, IDE-007)', () => {
     act(() =>
       root.render(
         <FindingsPanel
+          documentWord="script"
           findings={null}
           onRun={() => undefined}
           onJump={() => undefined}
@@ -113,6 +114,7 @@ describe('structural search — role + condition (ADR 0079, IDE-007)', () => {
     act(() =>
       root.render(
         <FindingsPanel
+          documentWord="script"
           findings={null}
           onRun={() => undefined}
           onJump={jump}
@@ -158,6 +160,7 @@ describe('structural search — role + condition (ADR 0079, IDE-007)', () => {
     act(() =>
       root.render(
         <FindingsPanel
+          documentWord="script"
           findings={null}
           onRun={() => undefined}
           onJump={() => undefined}
@@ -196,7 +199,7 @@ describe('a bidi-hygiene finding (COMIC-010) renders through the shared checks l
     document.body.append(host)
     const root = createRoot(host)
     const jump = vi.fn()
-    act(() => root.render(<FindingsPanel findings={[finding]} onRun={() => undefined} onJump={jump} />))
+    act(() => root.render(<FindingsPanel documentWord="script" findings={[finding]} onRun={() => undefined} onJump={jump} />))
     expect(host.textContent).toContain('Bidi')
     expect(host.textContent).toContain('U+200F RIGHT-TO-LEFT MARK')
     act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())

@@ -80,13 +80,13 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 148,
+    line: 162,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 307,
+    line: 321,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
@@ -139,27 +139,27 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 341,
+    line: 348,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 655,
+    line: 663,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 721,
+    line: 729,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1461,
+    line: 1470,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
@@ -193,26 +193,26 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 392,
+    line: 395,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 401,
+    line: 404,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 449,
+    line: 452,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 749,
+    line: 753,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },

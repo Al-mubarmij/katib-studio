@@ -330,6 +330,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
     render(
       <DeliverablesView
         document={document}
+        documentWord="script"
         format={null}
         profile={LONG_VIDEO_DELIVERABLES_PROFILE}
         nodes={LONG_VIDEO_DELIVERABLES_PROFILE.nodes}

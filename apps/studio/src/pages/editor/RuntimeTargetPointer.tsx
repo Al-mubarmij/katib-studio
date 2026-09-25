@@ -37,10 +37,11 @@ export const RUNTIME_TARGET_LABEL = 'Runtime target'
 /**
  * The pointer itself. It opens in the writer's own words — the thing they were hunting
  * for — rather than the studio's name for it, because the name is what they did not
- * have; the control beside it supplies that name.
+ * have; the control beside it supplies that name. The document's word is the kind of
+ * project's own (`mainDocumentWordFor`, pack data), never "script" written here.
  */
-export const RUNTIME_TARGET_HOME =
-  'How long it should run is set with the script, in Properties > Inspector under Document.'
+export const runtimeTargetHome = (documentWord: string): string =>
+  `How long it should run is set with the ${documentWord}, in Properties > Inspector under Document.`
 
 /** The control's whole accessible name: it must still say what it does out of context. */
 export const RUNTIME_TARGET_SHOW = `Show the ${RUNTIME_TARGET_LABEL.toLowerCase()}`
@@ -52,16 +53,18 @@ interface RuntimeTargetPointerProps {
    * pushes real content down (F6's fold rule, ADR 0050 §5).
    */
   className: string
+  /** What this kind of project calls the document the target belongs to ("script"). */
+  documentWord: string
   /** Reveal the Inspector and put the keyboard in the target field. */
   onShow: () => void
 }
 
-export function RuntimeTargetPointer({ className, onShow }: RuntimeTargetPointerProps) {
+export function RuntimeTargetPointer({ className, documentWord, onShow }: RuntimeTargetPointerProps) {
   return (
     <p className={`w-note ${className}`}>
-      {/* The constant stays a plain string (tests read it); the separator is wrapped
+      {/* The sentence stays a plain string (tests read it); the separator is wrapped
           at render for the accessibility tree (ADR 0147). */}
-      {withPathSeparators(RUNTIME_TARGET_HOME)}{' '}
+      {withPathSeparators(runtimeTargetHome(documentWord))}{' '}
       <button type="button" className="ed-link" onClick={onShow}>
         {RUNTIME_TARGET_SHOW}
       </button>

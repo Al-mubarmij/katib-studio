@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ARABIC_OPERATION_IDS } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
-import { ARABIC_OPERATION_LABELS, NO_ARABIC_TEXT_WHY } from '@/shared/commandFacts'
+import { ARABIC_OPERATION_LABELS, noArabicTextWhy } from '@/shared/commandFacts'
 import {
   commandEnabled,
   commandLabel,
@@ -199,7 +199,7 @@ describe('what greys them, and what it says', () => {
     const context = editorCtx({ hasArabic: false })
     for (const id of ARABIC_IDS) {
       expect(commandEnabled(byId(context, id)!, context), id).toBe(false)
-      expect(commandUnavailableReason(byId(context, id)!, context)).toBe(NO_ARABIC_TEXT_WHY)
+      expect(commandUnavailableReason(byId(context, id)!, context)).toBe(noArabicTextWhy("script"))
     }
   })
 

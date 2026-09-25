@@ -314,6 +314,8 @@ const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
 interface FindingsPanelProps {
   /** null until the checks have been run at least once for this view. */
   findings: CheckFinding[] | null
+  /** What this kind of project calls its main document, for the rows that name it (pack data). */
+  documentWord: string
   /**
    * The open promises. Not a check — the writer's own marks — so they are always
    * listed, even before the checks have ever been run. Defaults to none.
@@ -502,7 +504,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, documentWord, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -660,7 +662,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SCREEN_NOTES)}</span>
                 <Bidi className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Bidi>
-                <span className="w-meta ed-findings-where">These words are no longer in the script</span>
+                <span className="w-meta ed-findings-where">These words are no longer in the {documentWord}</span>
               </button>
             </li>
           ))}
@@ -670,7 +672,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SHOT_ROWS)}</span>
                 <Bidi className="w-value ed-findings-msg">Shot-list row detached</Bidi>
                 <Bidi className="w-meta ed-findings-snippet">“{row.passage}”</Bidi>
-                <span className="w-meta ed-findings-where">These words are no longer in the script</span>
+                <span className="w-meta ed-findings-where">These words are no longer in the {documentWord}</span>
               </button>
             </li>
           ))}

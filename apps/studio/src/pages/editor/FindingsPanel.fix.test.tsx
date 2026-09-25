@@ -22,10 +22,10 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-const render = (props: Parameters<typeof FindingsPanel>[0]) => {
+const render = (props: Omit<Parameters<typeof FindingsPanel>[0], "documentWord">) => {
   const host = document.createElement('div')
   document.body.append(host)
-  act(() => createRoot(host).render(<FindingsPanel {...props} />))
+  act(() => createRoot(host).render(<FindingsPanel documentWord="script" {...props} />))
   return host
 }
 

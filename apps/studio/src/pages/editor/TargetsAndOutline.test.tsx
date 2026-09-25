@@ -14,9 +14,9 @@ import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 import {
-  RUNTIME_TARGET_HOME,
   RUNTIME_TARGET_LABEL,
   RUNTIME_TARGET_SHOW,
+  runtimeTargetHome,
 } from './RuntimeTargetPointer'
 
 /**
@@ -186,7 +186,7 @@ describe('the runtime target (ADR 0026)', () => {
     // The pointer's control must name this exact row, or a rename would leave two
     // surfaces sending writers to something that no longer exists.
     expect(RUNTIME_TARGET_SHOW.toLowerCase()).toContain(RUNTIME_TARGET_LABEL.toLowerCase())
-    expect(RUNTIME_TARGET_HOME).toContain('Properties > Inspector')
+    expect(runtimeTargetHome("script")).toContain('Properties > Inspector')
   })
 
   it('turns a runtime goal into a word budget, and states it in the status bar', async () => {

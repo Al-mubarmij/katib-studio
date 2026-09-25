@@ -65,6 +65,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           // per Format is proven in `formatScope.test.ts` and by the overview case below.
           nodes={PROFILE.nodes}
           deliverables={deliverablesOf(document)}
+          documentWord="script"
           ownWords={[]}
           packaging={null}
           packagingProfile={null}

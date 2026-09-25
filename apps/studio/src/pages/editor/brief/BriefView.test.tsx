@@ -16,7 +16,7 @@ import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { EditorPage } from '../EditorPage'
-import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
+import { RUNTIME_TARGET_SHOW, runtimeTargetHome } from '../RuntimeTargetPointer'
 
 /**
  * The Brief node (ADR 0026, re-homed to the PROJECT by ADR 0037 §1), driven the way a
@@ -250,7 +250,7 @@ describe('the Brief node (ADR 0026)', () => {
   it('says where the runtime target lives, in the header rather than as a field', async () => {
     await openBrief()
     const notes = all<HTMLElement>('.br-head__blurb').map((el) => el.textContent ?? '')
-    expect(notes.some((text) => text.includes(RUNTIME_TARGET_HOME))).toBe(true)
+    expect(notes.some((text) => text.includes(runtimeTargetHome("script")))).toBe(true)
     // Chrome, not content: it is in the header, and the pack's field list is untouched
     // — ADR 0026's fields are pack DATA and this adds none.
     expect(all('.br-fields .ed-link')).toHaveLength(0)

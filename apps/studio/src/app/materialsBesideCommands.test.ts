@@ -142,7 +142,9 @@ describe('View ▸ Materials beside the script (ADR 0040 §4)', () => {
   it('lives in View, and ticks with the pane', () => {
     const off = editorCtx({ besidePaneOpen: false })
     const row = byId(off, 'view.materialsBeside')
-    expect(row?.label).toBe('Materials beside the script')
+    // The document's word comes from the kind of project (ADR 0002), so the label reads
+    // the context — through the one resolver every surface uses.
+    expect(commandLabel(row!, off)).toBe('Materials beside the script')
     expect(row?.menu).toEqual(['View'])
     expect(row?.checked?.(off)).toBe(false)
     const on = editorCtx({ besidePaneOpen: true })

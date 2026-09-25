@@ -177,6 +177,13 @@ export interface DeliverablesViewProps {
   nodes: readonly DeliverableNodeSpec[]
   deliverables: Deliverables
   /**
+   * What this kind of project calls its main document in a sentence — "script" in a
+   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Every line
+   * on these pages that names the document reads it, so the translations grid a
+   * copywriter opens stops saying the video's word (the surface audit of 2026-09-25).
+   */
+  documentWord: string
+  /**
    * The document's packaging and its destination profile — READ-ONLY here (ADR 0144),
    * and only so the teaser page can say WHEN the video premieres. That moment is a
    * structured fact about the video, so Packaging owns it and Packaging's own view is
@@ -359,6 +366,7 @@ function ShotList({
   profile,
   deliverables,
   node,
+  documentWord,
   onEditShotRow,
   onRemoveShotRow,
   onLocateSection,
@@ -456,8 +464,8 @@ function ShotList({
       {groups.length === 0 ? (
         <p className="w-empty dl-empty">
           {doc.sections.length === 0
-            ? 'Your script has no sections yet.'
-            : 'Nothing marked yet. Select the words in the script a shot goes over, then add it — from the Insert menu or right-click.'}
+            ? `Your ${documentWord} has no sections yet.`
+            : `Nothing marked yet. Select the words in the ${documentWord} a shot goes over, then add it — from the Insert menu or right-click.`}
         </p>
       ) : (
         <div className="dl-table-scroll" ref={listRef}>
@@ -604,7 +612,7 @@ function ShotList({
 
 /* ---- captions --------------------------------------------------------------- */
 
-function Captions({ document: doc, format, profile, node }: NodeProps) {
+function Captions({ document: doc, format, profile, node, documentWord }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(
@@ -673,7 +681,7 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
             value={languageId ?? ''}
             onChange={(event) => setLanguageId(event.target.value || null)}
           >
-            <option value="">Original (the script)</option>
+            <option value="">Original (the {documentWord})</option>
             {translations.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.language.trim() || 'Untitled language'}
@@ -729,7 +737,7 @@ function Captions({ document: doc, format, profile, node }: NodeProps) {
         <p className="w-empty dl-empty">
           {shown
             ? 'This language has no translated prose yet — add it on the Translations page.'
-            : 'There is no prose in the script yet, so there is nothing to caption.'}
+            : `There is no prose in the ${documentWord} yet, so there is nothing to caption.`}
         </p>
       ) : (
         <ol className="dl-cues">
@@ -935,6 +943,7 @@ function Translations({
   deliverables,
   profile,
   node,
+  documentWord,
   onAddTranslation,
   onRemoveTranslation,
   onSetTranslationRegister,
@@ -1119,7 +1128,7 @@ function Translations({
           <div className="dl-tr-grid">
             {/* Two column heads, YouTube's and every CAT grid's own shape: which side is
                 the script, which side is the language being typed into. */}
-            <div className="dl-tr-grid__head w-label">Original (the script)</div>
+            <div className="dl-tr-grid__head w-label">Original (the {documentWord})</div>
             <div className="dl-tr-grid__head w-label">
               <span className="dl-tr-grid__head-name">{selected.language.trim() || 'Untitled language'}</span>
               {/* The write-back contract (ADR 0079, IDE-042) — this grid is exactly
@@ -1270,7 +1279,7 @@ function Translations({
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps) {
+function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord }: NodeProps) {
   const terms = deliverables.terms ?? []
   return (
     <div className="dl-view">
@@ -1288,7 +1297,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit }: NodeProps)
       </div>
 
       {terms.length === 0 ? (
-        <p className="w-empty dl-empty">No terms yet. Add the names this script would be read wrong without.</p>
+        <p className="w-empty dl-empty">No terms yet. Add the names this {documentWord} would be read wrong without.</p>
       ) : (
         <ul className="dl-terms">
           {terms.map((term) => (

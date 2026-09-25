@@ -182,6 +182,14 @@ interface ProseCanvasProps {
    */
   onLinkSourcePassage?: () => void
   /**
+   * Whether the toolbar draws an Emphasis button at all (ADR 0002): a kind of project
+   * with no spoken read anywhere in it has no use for a spoken-delivery mark, so the
+   * button is not there rather than greyed. Resolved by the page from the pack
+   * (`formatsOfProjectType`); `emphasisAllowed` below is the OPEN document's own answer
+   * and still greys the button per Format. Default true, so a bare mount keeps its row.
+   */
+  emphasisOffered?: boolean
+  /**
    * The toolbar's five selection-action rows (ADR 0136 + its addendum), resolved by
    * the shell from the one command registry. Passed straight through to
    * `FormattingToolbar`, which renders them as its own icon buttons and owns the
@@ -344,6 +352,7 @@ export function ProseCanvas({
   onBodySelectionChange,
   onAddComment,
   onLinkSourcePassage,
+  emphasisOffered = true,
   toolbarOverflow,
   atMenu,
   slashMenu,
@@ -1022,6 +1031,7 @@ export function ProseCanvas({
           overflowMenu={toolbarOverflow}
           marks={{ enabled: canFormatSelection && editLimit === null, whyDisabled: editLimit ?? FORMAT_MARK_WHY }}
           emphasisAllowed={emphasisAllowed}
+          emphasisOffered={emphasisOffered}
           anchored={{
             enabled: canAnchorSelection,
             // Two conditions, two sentences: a selection that reaches across a break gets

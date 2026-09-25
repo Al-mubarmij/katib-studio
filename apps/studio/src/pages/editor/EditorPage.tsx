@@ -107,9 +107,11 @@ import {
   deliverablesProfileFor,
   deliveryMarkLabel,
   formatFor,
+  formatsOfProjectType,
   briefChoiceFor,
   briefFieldFor,
   briefProfileFor,
+  mainDocumentWordFor,
   sequenceProfileFor,
   packagingProfileFor,
   packagingProfileForDocument,
@@ -792,6 +794,43 @@ export interface EditorCommandBridge {
    * the same conservative absent-is-false default.
    */
   liveDocumentDeclared?: boolean
+  /**
+   * THE SAME DECLARATIONS, ANSWERED FOR THE WHOLE JOB (ADR 0002; the surface audit of
+   * 2026-09-25). `spokenSurface` and `deliverableNodeIds` in this bridge say what the
+   * OPEN DOCUMENT carries and decide whether a row is live. These say what this KIND OF
+   * PROJECT can carry at all — any Format its type seeds, offers from scratch or derives
+   * into, and any document it already holds (`formatsOfProjectType`) — and decide whether
+   * the row EXISTS: a part a project type does not have is not shown, where a part the
+   * open document cannot use right now is greyed with its reason (ADR 0047). The
+   * registry reads them through `visible`, so the toolbar's icon, the Insert row, the
+   * right-click row and the palette row leave together.
+   *
+   * Optional, and absent reads as SHOWN — the opposite default from the flags above, on
+   * purpose: hiding is the exception (ADR 0013), so a bridge written before this field
+   * keeps every row it had.
+   */
+  job?: {
+    /** Does any Format this job holds or can hold have a spoken read? */
+    spokenSurface: boolean
+    /** Can any of them mark a section as a Short (`Format.reelCapable`)? */
+    reelCapable: boolean
+    /** Is any of them read off a prompter (`'preview.teleprompter'` in `previewLenses`)? */
+    prompterDeclared: boolean
+    /** Does any of them declare a frame to preview in — a video frame or an ad card? */
+    previewFrameDeclared: boolean
+    /** Does any of them declare the Held Beats lane? */
+    heldBeatsDeclared: boolean
+    /** Every deliverable node this job's TYPE declares, unfiltered by Format. */
+    deliverableNodeIds: readonly string[]
+  }
+  /**
+   * What this kind of project calls its main document inside a sentence — "script" in a
+   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Read by every
+   * row that names the document in prose, so none of them says the video's word to a
+   * copywriter. Optional: an absent bridge falls back to the open document's source role
+   * in prose case, which in the library is the default production's own.
+   */
+  documentWord?: string
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
   /** Add a comment to a valid selected manuscript body range. */
@@ -3543,6 +3582,62 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // off (ADR 0231). A campaign does — the alternatives are its Messages; a video job does
   // not, and hands off every document it holds. Resolved once in the provider, read here.
   const liveDocumentDeclared = liveDocument.formatId !== null
+  /*
+   * THE SAME QUESTIONS, ASKED OF THE WHOLE JOB (ADR 0002; the surface audit of
+   * 2026-09-25). The flags above say what the OPEN DOCUMENT's Format carries and decide
+   * whether a control is live. These say what this KIND OF PROJECT can carry at all, and
+   * decide whether the control is THERE: the video's own parts — the pinned promise, the
+   * runtime-target signpost on the Brief, the toolbar's screen acts, its pronunciation
+   * button and its Emphasis mark — showed on every project type, greyed with a sentence
+   * that was false there. A part a type does not have is not shown; a part the open
+   * document cannot use right now stays greyed with its reason (ADR 0047).
+   *
+   * The Formats a job can hold are the pack's own declaration (`formatsOfProjectType`),
+   * plus the ones this project already holds: a project written before types existed
+   * resolves to the blank type and holds a script all the same, and it keeps every
+   * control that script had (ADR 0023's lossless rule).
+   */
+  // The Formats of every document already in this project, as ONE SORTED STRING. A
+  // primitive dep, not the `documents` array — that is a fresh array on every keystroke,
+  // and the `job` facts below ride on the command bridge, which must keep its identity
+  // across ordinary typing (ADR 0153; `hasContent` is the same rule one level down).
+  const projectFormatKey = useMemo(() => {
+    if (!activeDocument) return ''
+    const projectId = projectIdOf(activeDocument)
+    const ids = new Set<string>()
+    for (const doc of documents) if (projectIdOf(doc) === projectId) ids.add(doc.formatId)
+    return [...ids].sort().join('|')
+  }, [activeDocument, documents])
+  const jobFormats = useMemo(() => {
+    const held = new Map(formatsOfProjectType(activeProjectType).map((format) => [format.id, format]))
+    for (const id of projectFormatKey.split('|')) {
+      if (id !== '' && !held.has(id)) held.set(id, formatFor(id))
+    }
+    return [...held.values()]
+  }, [activeProjectType, projectFormatKey])
+  const job = useMemo<NonNullable<EditorCommandBridge['job']>>(
+    () => ({
+      spokenSurface: jobFormats.some((format) => isSpokenSurface(format)),
+      reelCapable: jobFormats.some((format) => format.reelCapable === true),
+      prompterDeclared: jobFormats.some((format) =>
+        format.previewLenses.includes('preview.teleprompter'),
+      ),
+      previewFrameDeclared: jobFormats.some(
+        (format) => format.aspectRatio !== undefined || previewFrameFor(format) !== null,
+      ),
+      heldBeatsDeclared: jobFormats.some((format) => format.timelineLanes.includes('held-beats')),
+      // Every deliverable node the TYPE declares, unfiltered — the same list the packet
+      // engine reads (`profile.nodes`), where `documentDeliverableNodes` above is the
+      // open document's own share of it.
+      deliverableNodeIds: deliverablesProfile ? deliverablesProfile.nodes.map((node) => node.id) : [],
+    }),
+    [jobFormats, deliverablesProfile],
+  )
+  const jobSpeaks = job.spokenSurface
+  // What this kind of project calls its main document in a sentence — "script" in a
+  // video job, "message" in a campaign — from the pack, for every surface that used to
+  // say the video's word to everyone (`mainDocumentWordFor`).
+  const documentWord = useMemo(() => mainDocumentWordFor(activeProjectType), [activeProjectType])
   // A boolean dep, not the section OBJECT (fresh every keystroke) — the guard only
   // ever asks whether a section is selected at all (ADR 0153).
   const hasSelectedSection = selectedSection !== null && selectedSection !== undefined
@@ -3664,7 +3759,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : 'Deliverables'
       showNotice({
         kind: 'info',
-        text: `Added under Deliverables > ${where}. You are still where you were in the script.`,
+        text: `Added under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
         action: {
           label: 'Open it',
           // Taking the offer ends it: the notice's owner decides when it goes away
@@ -3684,7 +3779,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         sticky: true,
       })
     },
-    [addScreenNote, deliverablesProfile, openScreenNote, showNotice, dismissNotice],
+    [addScreenNote, deliverablesProfile, documentWord, openScreenNote, showNotice, dismissNotice],
   )
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
@@ -3708,7 +3803,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Shot list'
     showNotice({
       kind: 'info',
-      text: `Added under Deliverables > ${where}. You are still where you were in the script.`,
+      text: `Added under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
       action: {
         label: 'Open it',
         run: () => {
@@ -3718,7 +3813,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       },
       sticky: true,
     })
-  }, [addShotRow, deliverablesProfile, openShotRow, showNotice, dismissNotice])
+  }, [addShotRow, deliverablesProfile, documentWord, openShotRow, showNotice, dismissNotice])
 
   /**
    * Mark the live selection "keep as-is (do not translate)" (LEX-037, ADR 0072) — the exact
@@ -3739,7 +3834,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Translations'
     showNotice({
       kind: 'info',
-      text: `Kept as-is. It is listed under Deliverables > ${where} to keep verbatim. You are still where you were in the script.`,
+      text: `Kept as-is. It is listed under Deliverables > ${where} to keep verbatim. You are still where you were in the ${documentWord}.`,
       action: {
         label: 'Open it',
         run: () => {
@@ -3749,7 +3844,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       },
       sticky: true,
     })
-  }, [addDoNotTranslate, deliverablesProfile, openTranslations, showNotice, dismissNotice])
+  }, [addDoNotTranslate, deliverablesProfile, documentWord, openTranslations, showNotice, dismissNotice])
 
   /**
    * Place a pronunciation guide at the selected word's first mention (ADR 0073) — the same
@@ -3772,7 +3867,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Pronunciation'
     showNotice({
       kind: 'info',
-      text: `Pronunciation added. It stands after the word in the script, and is listed under Deliverables > ${where}. You are still where you were in the script.`,
+      text: `Pronunciation added. It stands after the word in the ${documentWord}, and is listed under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
       action: {
         label: 'Open it',
         run: () => {
@@ -3782,7 +3877,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       },
       sticky: true,
     })
-  }, [addPronunciationAnchor, deliverablesProfile, openPronunciation, showNotice, dismissNotice])
+  }, [addPronunciationAnchor, deliverablesProfile, documentWord, openPronunciation, showNotice, dismissNotice])
 
   /**
    * Place a breath mark at the writer's current INSERTION POINT (ADR 0091 piece 2) —
@@ -3802,10 +3897,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     if (markId === null) return
     showNotice({
       kind: 'info',
-      text: 'Breath mark added. It stands after this point in the script — a reading cue, never a change to the words or the runtime clock.',
+      text: `Breath mark added. It stands after this point in the ${documentWord} — a reading cue, never a change to the words or the runtime clock.`,
       sticky: true,
     })
-  }, [addBreathMark, showNotice])
+  }, [addBreathMark, documentWord, showNotice])
 
   /**
    * DIVIDE the section at the writer's own insertion point (ADR 0166) — the gesture the
@@ -4735,6 +4830,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       videoFrameDeclared,
       previewFrameDeclared,
       liveDocumentDeclared,
+      // The whole job's answers, for the rows that exist only on a kind of project
+      // that has the part at all (ADR 0002; see the field's own note).
+      job,
+      documentWord,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
@@ -4870,6 +4969,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       prompterDeclared,
       videoFrameDeclared,
       previewFrameDeclared,
+      job,
+      documentWord,
       liveDocumentDeclared,
       spokenSurface,
       openHeldBeatComposer,
@@ -5207,6 +5308,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // pack above; empty for a production kind whose brief declares no such field, so
         // a video's strip is exactly the strip it was.
         strategy={strategy}
+        // Whether there is a strip at all is the pack's answer too (ADR 0002): a kind of
+        // project pins a promise where its brief names a promise line, and its empty
+        // strip may say where the pieces come from only where the type has every place
+        // that sentence names — the blank fallback pins nothing, and a campaign has no
+        // Packaging to be sent to.
+        pinsPromise={briefProfile?.promiseFieldId !== undefined}
+        promisePlaceholder={activeProjectType.packagingProfileId !== undefined}
       />
 
       {/* The shelf's own ROW needs no class: it is `auto`, so with the shelf down it
@@ -5286,6 +5394,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerSection={registerSection}
           registerTitleFocus={registerTitleFocus}
           registerRangeActions={registerRangeActions}
+          // The toolbar's Emphasis mark exists only on a kind of project with a spoken
+          // read somewhere in it (ADR 0002); the canvas still greys it per Format.
+          emphasisOffered={jobSpeaks}
           registerFormatting={registerFormatting}
           onCanFormatChange={setCanFormatSelection}
           onHasSelectionChange={setHasSelection}
@@ -5364,6 +5475,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             zero materials, for the empty state (ADR 0040 §5). */}
         {besideOpen && (
           <ReadBesidePane
+            documentWord={documentWord}
             materials={activeDocument.materials ?? []}
             expandedIds={besideExpanded}
             onToggleExpanded={toggleReadBeside}
@@ -5497,7 +5609,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}
-            onShowRuntimeTarget={showRuntimeTarget}
+            // The signpost to the runtime target exists only where the job has one: a
+            // spoken Format somewhere in it (ADR 0002). A campaign's Brief points at
+            // nothing, so it carries no pointer rather than one that reveals nothing.
+            onShowRuntimeTarget={jobSpeaks ? showRuntimeTarget : undefined}
+            documentWord={documentWord}
             onImportFile={importProjectBrief}
             // The read-back's mark (ADR 0226), resolved above for the restatement as it
             // stands right now — so a rewritten restatement arrives here unmarked.
@@ -5512,6 +5628,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             packaging={packaging}
             onEdit={editPackaging}
             onShowRuntimeTarget={showRuntimeTarget}
+            documentWord={documentWord}
             // Read-only here, for the story spine (P6, ADR 0082): `packaging` is
             // non-null only when `activeDocument` is, and `deliverables` is derived
             // from the same document the same way, so the two are always in step —
@@ -5531,6 +5648,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // built from the same array, so the page and the tree cannot disagree.
             nodes={documentDeliverableNodes}
             deliverables={deliverables}
+            documentWord={documentWord}
             // Read-only there too (ADR 0186): the Hand off page carries the project's own
             // names and terms to whoever receives the script, and the Names and terms
             // view is the only place they can be written.
@@ -5587,6 +5705,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ) : projectView === 'material' && activeMaterial ? (
           <MaterialView
             material={activeMaterial}
+            documentWord={documentWord}
             onEdit={editMaterial}
             onAddSource={addMaterialSource}
             onEditSource={editMaterialSource}
@@ -5733,6 +5852,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerMax={SHELF_MAX}
             onResizerChange={setShelfHeight}
             findings={checks}
+            documentWord={documentWord}
             onRunChecks={runChecksNow}
             arabicManuscript={arabicManuscript}
             readsWholeJob={jobPlan !== null}

@@ -137,6 +137,14 @@ interface ProjectBarProps {
    * production kind whose brief declares no such field, and until the writer chooses.
    */
   strategy?: string
+  /**
+   * Whether this kind of project pins a promise at all, and whether its empty strip may
+   * say where the pieces come from — both read from the pack by the caller (ADR 0002;
+   * `PromiseStrip`'s own notes). Default true so every existing caller and test keeps
+   * the strip it had; `EditorPage` passes what the type declares.
+   */
+  pinsPromise?: boolean
+  promisePlaceholder?: boolean
   /** Open the name for editing now — the writer just saved and it is still unnamed. */
   askForName?: boolean
   /**
@@ -154,6 +162,8 @@ export function ProjectBar({
   handoff,
   promise,
   strategy = '',
+  pinsPromise = true,
+  promisePlaceholder = true,
   askForName = false,
   onNameChosen,
 }: ProjectBarProps) {
@@ -218,7 +228,12 @@ export function ProjectBar({
         <span className="ed-project-type">{typeLabel}</span>
       )}
 
-      <PromiseStrip promise={promise} strategy={strategy} />
+      <PromiseStrip
+        promise={promise}
+        strategy={strategy}
+        pinsPromise={pinsPromise}
+        placeholder={promisePlaceholder}
+      />
 
       {/* The bar's one ACTION, at the trailing end opposite the way back — Premiere's
           own header layout, and the reason the whole control is documented above. It

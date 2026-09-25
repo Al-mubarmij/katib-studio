@@ -170,6 +170,8 @@ export interface FormattingToolbarProps {
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
   /** Passed straight through to `FormatMarkControls` — see its own doc (ADR 0091). */
   emphasisAllowed?: boolean
+  /** Passed straight through to `FormatMarkControls` — see its own doc (ADR 0002). */
+  emphasisOffered?: boolean
   /**
    * The paragraph the caret sits in, and the way to set it (ADR 0175). `value` is the
    * override that paragraph carries, or null for auto — the browser's own first-strong
@@ -216,6 +218,7 @@ export function FormattingToolbar({
   lastSwatch,
   onSwatchPicked,
   emphasisAllowed,
+  emphasisOffered,
   direction,
   overflowMenu,
 }: FormattingToolbarProps) {
@@ -320,6 +323,7 @@ export function FormattingToolbar({
         lastSwatch={lastSwatch}
         onSwatchPicked={onSwatchPicked}
         emphasisAllowed={emphasisAllowed}
+        emphasisOffered={emphasisOffered}
       />
       {direction && (
         <>

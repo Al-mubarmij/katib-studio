@@ -15,7 +15,7 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from '../EditorPage'
-import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
+import { RUNTIME_TARGET_SHOW, runtimeTargetHome } from '../RuntimeTargetPointer'
 
 /**
  * Packaging, driven the way the writer drives it (ADR 0024): mount the real editor
@@ -291,10 +291,10 @@ describe('the Packaging node (ADR 0024)', () => {
   it('says where the runtime target lives, beside the line that states the runtime', async () => {
     await openPackaging()
     const notes = all<HTMLElement>('.pk-field__note').map((el) => el.textContent ?? '')
-    expect(notes.some((text) => text.includes(RUNTIME_TARGET_HOME))).toBe(true)
+    expect(notes.some((text) => text.includes(runtimeTargetHome("script")))).toBe(true)
     // In the Chapters field, next to the pace sentence — not somewhere else on the page.
     const chapters = q('[aria-labelledby="pk-chapters-label"]')
-    expect(chapters.textContent).toContain(RUNTIME_TARGET_HOME)
+    expect(chapters.textContent).toContain(runtimeTargetHome("script"))
     // The pace and the target are two different numbers with two different homes, and
     // the pointer does not pretend to be a second copy of the field.
     expect(all('#pk-chapters-label ~ input')).toHaveLength(0)

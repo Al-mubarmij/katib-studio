@@ -20,6 +20,13 @@ import { type VideoPromise } from '@katib/core'
  * rather than showing an invented line (ADR 0004). Both halves render inside a bidi
  * isolate, so an Arabic promise stays RTL inside the LTR English chrome.
  *
+ * WHETHER THERE IS A STRIP AT ALL IS PACK DATA (ADR 0002; the surface audit of
+ * 2026-09-25). It rendered on every kind of project, and on a kind with no Packaging its
+ * empty sentence sent the writer to a page they did not have. The caller now says, from
+ * the pack, whether this kind of project pins a promise and whether the empty sentence
+ * applies; this strip knows no type's id. The campaign keeps its strip on the owner's
+ * ruling that the one aim is pinned above every document (ADR 0223 §1 item 1, ADR 0226).
+ *
  * Shipped under ADR 0022 at the top of the retired "Write" room; ADR 0023 re-homed it
  * in the project bar; ADR 0024 filled it. It was never rebuilt.
  */
@@ -35,17 +42,39 @@ interface PromiseStripProps {
    * field ids.
    */
   strategy?: string
+  /**
+   * Whether this kind of project pins a promise at all — its brief names a promise line
+   * (`BriefProfile.promiseFieldId`, ADR 0026), resolved by the caller from the pack.
+   * False renders nothing: the blank fallback type declares no brief, so it has no
+   * promise to pin and no strip to pin it in.
+   */
+  pinsPromise: boolean
+  /**
+   * Whether the empty strip may say where its pieces come from. That sentence names the
+   * Brief, Packaging and the hook, so it holds only for a kind of project that has all
+   * three, which the caller reads from the pack too. False and empty renders nothing,
+   * rather than an instruction naming a page the project does not have.
+   */
+  placeholder: boolean
 }
 
-export function PromiseStrip({ promise, strategy = '' }: PromiseStripProps) {
+export function PromiseStrip({
+  promise,
+  strategy = '',
+  pinsPromise,
+  placeholder,
+}: PromiseStripProps) {
+  if (!pinsPromise) return null
   const idea = promise?.idea ?? ''
   const title = promise?.title ?? ''
   const hook = promise?.hook ?? ''
+  const filled = Boolean(idea || strategy || title || hook)
+  if (!filled && !placeholder) return null
 
   return (
     <div className="promise-strip" aria-label="Promise">
       <span className="promise-strip__label">Promise</span>
-      {idea || strategy || title || hook ? (
+      {filled ? (
         <span className="promise-strip__promise">
           {/* The brief's one idea leads: it is what is being promised, where the title
               is how that promise is sold and the hook is how it opens (ADR 0026). Read

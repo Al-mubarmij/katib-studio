@@ -166,6 +166,62 @@ export function defaultSourceRoleLabel(): string {
   return sourceRoleLabelFor(formatFor('')) ?? LONG_VIDEO_FORMAT.label
 }
 
+/**
+ * Every Format a project of this type can hold, by the pack's own declarations (ADR 0002):
+ * the documents it starts with, the ones it offers from scratch, and everything those
+ * derive into, followed until nothing new is reached.
+ *
+ * It exists so a part of the studio that belongs to ONE kind of writing — a spoken read,
+ * a shot list, a mark for a Short — can ask whether this KIND OF PROJECT has any use for
+ * it at all, before the open document's own Format says whether it is live right now
+ * (`isSpokenSurface`, `deliverableNodesFor`). A campaign derives ads and pages from a
+ * Message and never a spoken word, so its toolbar has no pronunciation button rather
+ * than a greyed one; a YouTube video job is spoken from its first seed. Both answers are
+ * read here, from the same fields `File ▸ New project` and `File ▸ Add document` already
+ * read, and no project type is named in the code that asks (CLAUDE.md's
+ * feature-availability rule, sharpening ADR 0002).
+ *
+ * A dangling id stays inert, exactly as the Format pack's leaf ids do: an id that
+ * resolves to no registered Format adds nothing and stops nothing.
+ */
+export function formatsOfProjectType(type: ProjectType): Format[] {
+  const held = new Map<string, Format>()
+  const queue = [
+    ...type.documents.map((seed) => seed.formatId),
+    ...(type.standaloneFormatIds ?? []),
+  ]
+  while (queue.length > 0) {
+    const id = queue.shift() as string
+    if (held.has(id)) continue
+    const format = FORMATS[id]
+    if (!format) continue
+    held.set(id, format)
+    queue.push(...format.repurposeTargets)
+  }
+  return [...held.values()]
+}
+
+/**
+ * What a project of this type calls its main document inside a sentence — "script" in a
+ * video job, "message" in a campaign.
+ *
+ * The word is the landing seed's Format's own source role (`Format.sourceRoleLabel`, ADR
+ * 0167: "Script", "Message"), in the case a sentence uses. It is DATA, not a literal, so
+ * that "Linking from the script", "Materials beside the script" and "There is no Arabic
+ * in this script yet" stop saying the video's word to a copywriter (the surface audit of
+ * 2026-09-25) and say the type's own instead, with no component learning a type's id.
+ *
+ * A type that seeds nothing — the blank fallback every untyped project resolves to —
+ * takes the word of the production `File ▸ New project` offers first, the same rule
+ * `defaultSourceRoleLabel` above follows for the same reason: those projects hold what
+ * that production holds, and the library's own greyed rows already name it.
+ */
+export function mainDocumentWordFor(type: ProjectType): string {
+  const seed = landingSeed(type)
+  const label = seed ? sourceRoleLabelFor(formatFor(seed.formatId)) : null
+  return (label ?? defaultSourceRoleLabel()).toLocaleLowerCase()
+}
+
 /** Strict lookup for callers that must tell an unknown id apart from the fallback policy. */
 export function findProjectType(id: string): ProjectType | undefined {
   return PROJECT_TYPES[id]

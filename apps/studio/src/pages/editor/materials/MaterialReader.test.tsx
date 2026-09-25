@@ -82,6 +82,7 @@ afterEach(() => {
 const NOOP = () => undefined
 const shared = {
   material: MATERIAL,
+  documentWord: 'script',
   onEdit: NOOP,
   passageLinks: [] as MaterialPassageLink[],
   markedPassages: [] as MarkedPassage[],
@@ -105,6 +106,7 @@ const body = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>(
 
 function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePaneProps {
   return {
+    documentWord: 'script',
     materials: [MATERIAL, MATERIAL_B],
     expandedIds: new Set<string>(),
     onToggleExpanded: NOOP,

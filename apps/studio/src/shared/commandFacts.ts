@@ -305,9 +305,11 @@ export const arabicOperationFoundNothing = (op: string): string => {
  * Why the six rows are greyed. The condition is the real one — has-Arabic-content, the
  * universal gate CLAUDE.md's feature-availability rule asks for — not a project type and
  * not a pack declaration: a bidi hygiene operation belongs to any script with Arabic in
- * it, and to no script without.
+ * it, and to no script without. The document's word is the kind of project's own
+ * (`mainDocumentWordFor`, pack data): "script" in a video job, "message" in a campaign.
  */
-export const NO_ARABIC_TEXT_WHY = 'There is no Arabic in this script yet.'
+export const noArabicTextWhy = (documentWord: string): string =>
+  `There is no Arabic in this ${documentWord} yet.`
 
 /**
  * Why the two paragraph-direction buttons are greyed (ADR 0175). Direction is a

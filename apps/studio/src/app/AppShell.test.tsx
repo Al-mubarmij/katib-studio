@@ -116,7 +116,10 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     // The retired room bar is gone for good.
     expect(host?.querySelector('.room-bar')).toBeNull()
 
-    await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
+    // A video project, not an unfiled document in the plain one: the strip below is the
+    // video type's own (ADR 0002), and a plain project has no Packaging node for its
+    // sentence to send anyone to, so it is not drawn there.
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
     await lazyViewReady(() => host)
 
     expect(host?.querySelector('[role="tree"]')).not.toBeNull()
@@ -144,7 +147,10 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
   })
 
   it('the promise strip is an honest, empty placeholder (no invented title)', async () => {
-    await openDocument()
+    // Inside a video project — the strip is that type's own (ADR 0002; the test above).
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+    await lazyViewReady(() => host)
     const strip = host?.querySelector('.promise-strip')
     expect(strip?.querySelector('.promise-strip__label')?.textContent).toBe('Promise')
     expect(strip?.querySelector('.promise-strip__placeholder')?.textContent).toMatch(/Packaging/)

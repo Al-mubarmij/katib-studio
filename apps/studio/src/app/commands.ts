@@ -49,7 +49,7 @@ import {
   HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
-  NO_ARABIC_TEXT_WHY,
+  noArabicTextWhy,
   PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -458,6 +458,32 @@ const isLiveDocument = (c: CommandContext): boolean => handoffState(c)?.live ===
 /** Has the writer set the OPEN document aside? */
 const isSetAside = (c: CommandContext): boolean => handoffState(c)?.aside === true
 
+/*
+ * THE WHOLE JOB'S ANSWER, for the rows that exist only on a kind of project that has the
+ * part at all (ADR 0002; the surface audit of 2026-09-25). `EditorCommandBridge.job` says
+ * what any Format this project holds or can hold declares; a row whose part the job
+ * cannot have is not shown — through `visible`, so the toolbar's icon, the Insert row,
+ * the right-click row and the palette row leave together — where a row the open document
+ * cannot use right now stays greyed with its reason (ADR 0047). Absent — the library, or a
+ * bridge written before the field — reads as shown, because hiding is the exception
+ * (ADR 0013). No project type is named here: the bridge resolved the facts from the pack.
+ */
+const jobHas = (
+  c: CommandContext,
+  has: (job: NonNullable<EditorCommandBridge['job']>) => boolean,
+): boolean => c.editor?.job === undefined || has(c.editor.job)
+/** Does this job's TYPE declare that deliverable node, for any of its documents? */
+const jobHasNode = (c: CommandContext, id: string): boolean =>
+  jobHas(c, (job) => job.deliverableNodeIds.includes(id))
+/**
+ * What this kind of project calls its main document inside a sentence — "script" in a
+ * video job, "message" in a campaign — from the bridge, which read it from the pack
+ * (`mainDocumentWordFor`). With nothing resolved it is the open document's own source
+ * role in prose case, which in the library is the default production's ("script").
+ */
+const documentWordOf = (c: CommandContext): string =>
+  c.editor?.documentWord ?? c.sourceRoleLabel.toLocaleLowerCase()
+
 /**
  * THE DERIVE SUBMENU'S PATH — `File ▸ Add document ▸ Add document from <source role>`.
  *
@@ -566,6 +592,10 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
     label: FORMAT_MARK_LABELS[kind],
     menu: ['Edit'],
     group: 'formatting',
+    // The row is THERE only on a kind of project with a spoken read somewhere in it
+    // (ADR 0002): the job's answer decides the row's existence, the document's answer
+    // below decides whether it is live. The other six kinds are every writer's.
+    visible: (ctx: CommandContext) => kind !== 'emphasis' || jobHas(ctx, (job) => job.spokenSurface),
     // A caret in the writing is enough (F5): ⌘B with nothing selected arms the mark for
     // whatever is typed next, which is what every other editor does. This is the SAME
     // flag the toolbar greys on, so the key and the button can never disagree — and it
@@ -1391,7 +1421,7 @@ const REGISTRY: CommandEntry[] = [
       menu: ['Edit', 'Arabic'],
       group: 'arabic',
       enabled: (c) => inEditor(c) && c.editor?.hasArabic === true,
-      whyDisabled: (c) => (inEditor(c) ? NO_ARABIC_TEXT_WHY : 'Open a project first.'),
+      whyDisabled: (c) => (inEditor(c) ? noArabicTextWhy(documentWordOf(c)) : 'Open a project first.'),
       run: (c) => c.editor?.runArabicOperation?.(op),
     }),
   ),
@@ -1727,6 +1757,8 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'alternates',
+    // There only where some Format this job can hold declares the lane (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.heldBeatsDeclared),
     enabled: (c) =>
       c.editor?.selectedSection != null && c.editor.heldBeatsDeclared,
     whyDisabled: (c) =>
@@ -1756,10 +1788,15 @@ const REGISTRY: CommandEntry[] = [
     label: 'Add on-screen text',
     menu: ['Insert'],
     group: 'notes',
+    // THERE only on a kind of project whose deliverables declare the node (ADR 0002; the
+    // surface audit of 2026-09-25): a campaign's toolbar carried this icon greyed with a
+    // sentence that no selection could make true. The same rule, one node each, on the
+    // four rows below it. The document's word in the reason is the type's own.
+    visible: (c) => jobHasNode(c, 'deliverable.on-screen-text'),
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
     whyDisabled: (c) =>
       inEditor(c)
-        ? 'Select the line of script this belongs to first.'
+        ? `Select the line of ${documentWordOf(c)} this belongs to first.`
         : 'Open a project first.',
     run: (c) => c.editor?.addOnScreenText?.(),
   },
@@ -1769,10 +1806,11 @@ const REGISTRY: CommandEntry[] = [
     label: 'Add quote card',
     menu: ['Insert'],
     group: 'notes',
+    visible: (c) => jobHasNode(c, 'deliverable.quote-cards'),
     enabled: (c) => inEditor(c) && c.editor?.canAddScreenNote === true,
     whyDisabled: (c) =>
       inEditor(c)
-        ? 'Select the line of script this belongs to first.'
+        ? `Select the line of ${documentWordOf(c)} this belongs to first.`
         : 'Open a project first.',
     run: (c) => c.editor?.addQuoteCard?.(),
   },
@@ -1784,10 +1822,11 @@ const REGISTRY: CommandEntry[] = [
     label: 'Add to shot list',
     menu: ['Insert'],
     group: 'notes',
+    visible: (c) => jobHasNode(c, 'deliverable.shot-list'),
     enabled: (c) => inEditor(c) && c.editor?.canAddShotRow === true,
     whyDisabled: (c) =>
       inEditor(c)
-        ? 'Select the passage in the script this shot covers first.'
+        ? `Select the passage in the ${documentWordOf(c)} this shot covers first.`
         : 'Open a project first.',
     run: (c) => c.editor?.addShotRow?.(),
   },
@@ -1801,10 +1840,11 @@ const REGISTRY: CommandEntry[] = [
     label: 'Keep as-is (do not translate)',
     menu: ['Insert'],
     group: 'notes',
+    visible: (c) => jobHasNode(c, 'deliverable.translations'),
     enabled: (c) => inEditor(c) && c.editor?.canAddDoNotTranslate === true,
     whyDisabled: (c) =>
       inEditor(c)
-        ? 'Select the phrase in the script to keep as-is first.'
+        ? `Select the phrase in the ${documentWordOf(c)} to keep as-is first.`
         : 'Open a project first.',
     run: (c) => c.editor?.addDoNotTranslate?.(),
   },
@@ -1821,13 +1861,15 @@ const REGISTRY: CommandEntry[] = [
     label: 'Add pronunciation guide',
     menu: ['Insert'],
     group: 'notes',
+    // THERE only on a kind of project with a spoken read somewhere in it (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.spokenSurface),
     enabled: (c) =>
       inEditor(c) && c.editor?.canAddPronunciation === true && c.editor?.spokenSurface === true,
     whyDisabled: (c) =>
       !inEditor(c)
         ? 'Open a project first.'
         : c.editor?.spokenSurface === true
-          ? 'Select the word at its first mention in the script first.'
+          ? `Select the word at its first mention in the ${documentWordOf(c)} first.`
           : PRONUNCIATION_SURFACE_WHY,
     run: (c) => c.editor?.addPronunciation?.(),
   },
@@ -1850,6 +1892,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Insert'],
     group: 'notes',
     shortcut: 'Mod+Alt+R',
+    // THERE only on a kind of project with a spoken read somewhere in it (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.spokenSurface),
     enabled: (c) => c.editor?.selectedSection != null && c.editor?.spokenSurface === true,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
@@ -1897,6 +1941,8 @@ const REGISTRY: CommandEntry[] = [
     // moments to cut into Shorts (`Format.reelCapable`). A Short is already a short, a
     // Newsletter/Thread/Article is text — so this greys with its reason there rather than
     // marking a Short on a format that has none.
+    // THERE only on a kind of project some Format of which can mark a Short (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.reelCapable),
     enabled: (c) => c.editor?.selectedSection != null && c.editor?.reelCapable === true,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
@@ -1933,6 +1979,8 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'shorts',
+    // The same job-level gate the row above carries (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.reelCapable),
     enabled: (c) => {
       const selected = c.editor?.selectedSection
       if (!selected || selected.reel !== true) return false
@@ -2187,6 +2235,8 @@ const REGISTRY: CommandEntry[] = [
     // mark itself). On a Newsletter, Thread or Article it opened onto a page that could
     // never have anything in it. Greyed with its reason, not hidden — a menu command
     // that does not apply is greyed (ADR 0013).
+    // THERE only on a kind of project some Format of which can mark a Short (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.reelCapable),
     ...NEEDS_DECLARED_VIEW(
       (c) => c.editor?.reelCapable === true,
       'This format does not use Shorts.',
@@ -2223,6 +2273,8 @@ const REGISTRY: CommandEntry[] = [
     // Prompter type for words somebody will say out loud. The Video script and the Short
     // declare `'preview.teleprompter'` in their `previewLenses`; no text Format does, and
     // that list is the pack's own declaration of which reads a Format offers (ADR 0169).
+    // THERE only on a kind of project some Format of which is read off a prompter (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.prompterDeclared),
     ...NEEDS_DECLARED_VIEW(
       (c) => c.editor?.prompterDeclared === true,
       'This format is not read off a prompter.',
@@ -2246,6 +2298,8 @@ const REGISTRY: CommandEntry[] = [
     // in `previewLenses` (`previewFrames.ts`). The gate used to ask only for the video
     // frame — one kind of frame standing in for all of them — so an ad greyed on a lens
     // that had something to draw. One flag now, resolved once on the page.
+    // THERE only on a kind of project some Format of which declares a frame (ADR 0002).
+    visible: (c) => jobHas(c, (job) => job.previewFrameDeclared),
     ...NEEDS_DECLARED_VIEW(
       (c) => c.editor?.previewFrameDeclared === true,
       NO_PREVIEW_FRAME_WHY,
@@ -2404,6 +2458,9 @@ const REGISTRY: CommandEntry[] = [
     // Only where the open document carries a screen note to anchor (ADR 0169). A
     // Newsletter, Thread or Article has neither node, so the row would toggle the drawing
     // of a mark that can never be there.
+    // THERE only on a kind of project whose deliverables declare either node (ADR 0002).
+    visible: (c) =>
+      jobHasNode(c, 'deliverable.on-screen-text') || jobHasNode(c, 'deliverable.quote-cards'),
     ...NEEDS_DECLARED_VIEW(
       (c) =>
         (c.editor?.deliverableNodeIds ?? []).includes('deliverable.on-screen-text') ||
@@ -2422,6 +2479,7 @@ const REGISTRY: CommandEntry[] = [
     label: (c) => c.editor?.shotListLabel ?? 'Shot list',
     menu: ['View', 'Marks'],
     // Same rule as the screen-note row above (ADR 0169), one node over.
+    visible: (c) => jobHasNode(c, 'deliverable.shot-list'),
     ...NEEDS_DECLARED_VIEW(
       (c) => (c.editor?.deliverableNodeIds ?? []).includes('deliverable.shot-list'),
       'This format has no shot list.',
@@ -2437,6 +2495,9 @@ const REGISTRY: CommandEntry[] = [
     // studio-wide concept (not a per-deliverable node with a configurable pack label).
     label: 'Kept as-is',
     menu: ['View', 'Marks'],
+    // THERE only on a kind of project whose deliverables declare translations, the node
+    // the mark writes into (ADR 0002) — the same gate `edit.addDoNotTranslate` carries.
+    visible: (c) => jobHasNode(c, 'deliverable.translations'),
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.marks.doNotTranslate ?? true,
     run: (c) => c.editor?.toggleMark('doNotTranslate'),
@@ -2528,7 +2589,8 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'view.materialsBeside',
-    label: 'Materials beside the script',
+    // The document's word is the kind of project's own, from the pack (ADR 0002).
+    label: (c) => `Materials beside the ${documentWordOf(c)}`,
     menu: ['View'],
     ...NEEDS_PROJECT,
     checked: (c) => c.editor?.besidePaneOpen ?? false,
@@ -2586,7 +2648,8 @@ const REGISTRY: CommandEntry[] = [
     label: (c) => {
       const name = c.editor?.selectedMaterial?.title
       const shown = name ? shortenForLabel(name) : null
-      return shown ? `Read "${shown}" beside the script` : 'Read beside the script'
+      const word = documentWordOf(c)
+      return shown ? `Read "${shown}" beside the ${word}` : `Read beside the ${word}`
     },
     menu: ['View'],
     ...NEEDS_MATERIAL,

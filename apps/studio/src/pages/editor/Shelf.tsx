@@ -40,6 +40,8 @@ interface ShelfProps {
 
   // Findings data — the deterministic writing checks.
   findings: CheckFinding[] | null
+  /** What this kind of project calls its main document, for the rows that name it (pack data). */
+  documentWord: string
   onRunChecks: () => void
   /** Whether the manuscript is predominantly Arabic — turns on Findings' standing line
    *  about what the English-only checks can read (ADR 0163). */
@@ -108,6 +110,7 @@ export function Shelf({
   resizerMax,
   onResizerChange,
   findings,
+  documentWord,
   onRunChecks,
   arabicManuscript,
   readsWholeJob,
@@ -164,6 +167,7 @@ export function Shelf({
         {activeTab === 'findings' && (
           <FindingsPanel
             findings={findings}
+            documentWord={documentWord}
             promises={promises}
             comments={comments}
             sourceLinks={sourceLinks}

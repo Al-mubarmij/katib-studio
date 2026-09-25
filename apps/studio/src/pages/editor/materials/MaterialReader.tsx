@@ -180,6 +180,13 @@ import './materials.css'
 
 export interface MaterialReaderProps {
   material: MaterialItem
+  /**
+   * What this kind of project calls its main document in a sentence — "script" in a
+   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Every line
+   * here that names the writing reads it, so a copywriter's sources stop saying the
+   * video's word (the surface audit of 2026-09-25).
+   */
+  documentWord: string
   /** Patch the record — the one route the dock card already uses; one undo ledger. */
   onEdit: (id: string, patch: MaterialPatch) => void
   /** Every exact passage link this Material owns (ADR 0020). */
@@ -248,6 +255,7 @@ export const materialName = (material: Pick<MaterialItem, 'title'>): string =>
 
 interface BodyProps {
   material: MaterialItem
+  documentWord: MaterialReaderProps['documentWord']
   /** The mount's own DOM-id prefix, so the two mounts' bodies never share an id. */
   idPrefix?: string
   onEdit: MaterialReaderProps['onEdit']
@@ -299,6 +307,7 @@ function MaterialBody({
   onSelectionChange,
   onLinked,
   reveal,
+  documentWord,
 }: BodyProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
@@ -354,7 +363,7 @@ function MaterialBody({
     <div className="mr-body">
       {!compact && passageTarget && (
         <div className="mr-target" role="status">
-          <p className="w-label mr-target__label">Linking from the script</p>
+          <p className="w-label mr-target__label">Linking from the {documentWord}</p>
           <p className="mr-target__quote">
             <Bidi className="w-prose">“{passageTarget.quote}”</Bidi>
           </p>
@@ -565,8 +574,10 @@ function MarkedPassages({
   onGoToPassage,
   onInsertPassage,
   insertUnavailableReason,
+  documentWord,
 }: {
   material: MaterialItem
+  documentWord: MaterialReaderProps['documentWord']
   marked: readonly MarkedPassage[]
   links: readonly MaterialPassageLink[]
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
@@ -613,7 +624,7 @@ function MarkedPassages({
                 <Bidi className="w-prose mr-mark__quote">“{passage.material.quote}”</Bidi>
                 <p className="w-meta mr-mark__state">
                   {passage.material.state === 'attached' ? 'Attached' : 'Detached'}
-                  {linked.has(passage.id) ? ' · Linked to the script' : ''}
+                  {linked.has(passage.id) ? ` · Linked to the ${documentWord}` : ''}
                 </p>
                 <div className="mr-mark__actions">
                   <button
@@ -665,8 +676,10 @@ function PassageLinks({
   onUnlinkPassage,
   selection,
   onRepinPassage,
+  documentWord,
 }: {
   material: MaterialItem
+  documentWord: MaterialReaderProps['documentWord']
   links: readonly MaterialPassageLink[]
   onJumpPassage: (link: MaterialPassageLink) => void
   onUnlinkPassage: (linkId: string) => void
@@ -678,6 +691,8 @@ function PassageLinks({
   selection?: { start: number; end: number } | null
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
 }) {
+  // The word at the head of a sentence: "Script attached", "Message detached".
+  const Word = documentWord.charAt(0).toLocaleUpperCase() + documentWord.slice(1)
   if (links.length === 0) return null
   const label = materialName(material)
   return (
@@ -693,23 +708,23 @@ function PassageLinks({
               <Bidi className="w-prose">“{link.material.quote}”</Bidi>
             </p>
             <p className="mr-link__quote">
-              <span className="w-label">In the script</span>
+              <span className="w-label">In the {documentWord}</span>
               <Bidi className="w-prose">“{link.manuscript.quote}”</Bidi>
             </p>
             {/* Both endpoints detach independently, and a detached one says so rather
                 than pretending it still points somewhere (ADR 0020). */}
             <p className="w-meta mr-link__state">
               {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} ·{' '}
-              {link.manuscript.state === 'attached' ? 'Script attached' : 'Script detached'}
+              {link.manuscript.state === 'attached' ? `${Word} attached` : `${Word} detached`}
             </p>
             <div className="mr-link__actions">
               <button
                 type="button"
                 className="ed-control"
-                aria-label={`Go to the script words linked from “${link.material.quote}”, link ${index + 1}`}
+                aria-label={`Go to the ${documentWord} words linked from “${link.material.quote}”, link ${index + 1}`}
                 onClick={() => onJumpPassage(link)}
               >
-                Go to the script
+                Go to the {documentWord}
               </button>
               {onRepinPassage && link.material.state === 'detached' && (
                 <button
@@ -725,7 +740,7 @@ function PassageLinks({
               <button
                 type="button"
                 className="ed-control"
-                aria-label={`Unlink “${link.material.quote}” in ${label} from the script, link ${index + 1}`}
+                aria-label={`Unlink “${link.material.quote}” in ${label} from the ${documentWord}, link ${index + 1}`}
                 onClick={() => onUnlinkPassage(link.id)}
               >
                 Unlink
@@ -955,8 +970,10 @@ function MaterialFieldStack({
   onEditSource,
   onMoveSource,
   onRemoveSource,
+  documentWord,
 }: {
   material: MaterialItem
+  documentWord: MaterialReaderProps['documentWord']
   idPrefix: string
   titleClassName?: string
   /**
@@ -1024,6 +1041,7 @@ function MaterialFieldStack({
 
       <MaterialBody
         material={material}
+        documentWord={documentWord}
         idPrefix={idPrefix}
         onEdit={onEdit}
         passageTarget={passageTarget}
@@ -1062,6 +1080,7 @@ function MaterialFieldStack({
 
       <MarkedPassages
         material={material}
+        documentWord={documentWord}
         marked={markedPassages}
         links={passageLinks}
         onUnmarkPassage={onUnmarkPassage}
@@ -1078,6 +1097,7 @@ function MaterialFieldStack({
 
       <PassageLinks
         material={material}
+        documentWord={documentWord}
         links={passageLinks}
         onJumpPassage={onJumpPassage}
         onUnlinkPassage={onUnlinkPassage}
@@ -1096,6 +1116,7 @@ function MaterialFieldStack({
  */
 export function MaterialView({
   material,
+  documentWord,
   onEdit,
   passageLinks,
   passageTarget,
@@ -1183,6 +1204,7 @@ export function MaterialView({
     <div className="mr-view" ref={viewRef}>
       <MaterialFieldStack
         material={material}
+        documentWord={documentWord}
         idPrefix={`mv-${material.id}`}
         titleClassName="w-page-title"
         onEdit={onEdit}
@@ -1377,6 +1399,8 @@ const USAGE_FILTERS: { id: UsageFilter; label: string }[] = [
 /* ---- mount 3: the pane beside the manuscript ---------------------------------- */
 
 export interface ReadBesidePaneProps {
+  /** What this kind of project calls its main document — see `MaterialReaderProps`. */
+  documentWord: MaterialReaderProps['documentWord']
   /** The project's materials, in project order — one accordion section each (ADR 0040). */
   materials: readonly MaterialItem[]
   /** Which materials are expanded right now. Any number, independently. */
@@ -1440,6 +1464,7 @@ export interface ReadBesidePaneProps {
  * 0024), so there was never a real reason to hold this one read-only.
  */
 export function ReadBesidePane({
+  documentWord,
   materials,
   expandedIds,
   onToggleExpanded,
@@ -1497,7 +1522,7 @@ export function ReadBesidePane({
   )
 
   return (
-    <aside className="mr-pane" aria-label="Materials beside the script">
+    <aside className="mr-pane" aria-label={`Materials beside the ${documentWord}`}>
       <Resizer
         edge="start"
         label="Resize materials pane"
@@ -1558,7 +1583,7 @@ export function ReadBesidePane({
           button below is for. */}
       {passageTarget && (
         <div className="mr-target" role="status">
-          <p className="w-label mr-target__label">Linking from the script</p>
+          <p className="w-label mr-target__label">Linking from the {documentWord}</p>
           <p className="mr-target__quote">
             <Bidi className="w-prose">“{passageTarget.quote}”</Bidi>
           </p>
@@ -1602,6 +1627,7 @@ export function ReadBesidePane({
           >
             <MaterialFieldStack
               material={material}
+              documentWord={documentWord}
               idPrefix={`mr-pane-${material.id}`}
               titleClassName="w-card-title"
               // ONE title in the pane (the audit's (c)): the accordion header above

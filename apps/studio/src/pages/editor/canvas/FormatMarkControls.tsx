@@ -134,6 +134,16 @@ export interface FormatMarkControlsProps {
    * caller that ever passes `false`, on a Newsletter/Thread/Article document.
    */
   emphasisAllowed?: boolean
+  /**
+   * Whether the Emphasis button is THERE at all (ADR 0002; the surface audit of
+   * 2026-09-25) — the whole JOB's answer, where `emphasisAllowed` above is the open
+   * document's. A kind of project with no spoken read anywhere in it has no use for a
+   * spoken-delivery mark, so the "E" is not drawn there rather than greyed with a reason
+   * that names a format the writer never chose. Defaults true so every existing caller
+   * (and every test) keeps its row; `ProseCanvas` passes what the page read from the
+   * pack (`formatsOfProjectType`).
+   */
+  emphasisOffered?: boolean
 }
 
 const NO_SWATCH_MEMORY: SwatchMemory = {}
@@ -146,8 +156,12 @@ export function FormatMarkControls({
   lastSwatch = NO_SWATCH_MEMORY,
   onSwatchPicked,
   emphasisAllowed = true,
+  emphasisOffered = true,
 }: FormatMarkControlsProps) {
   const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
+  // The kinds this row draws: every mark, less the one the JOB has no use for. Read once
+  // here so the grouping below (which kind opens the swatch group) counts real neighbours.
+  const kinds = TEXT_MARK_KINDS.filter((kind) => kind !== 'emphasis' || emphasisOffered)
   const rowRef = useRef<HTMLDivElement>(null)
   const caretRefs = useRef(new Map<TextMarkKind, HTMLButtonElement | null>())
 
@@ -189,13 +203,13 @@ export function FormatMarkControls({
 
   return (
     <div className="pc-format-row" role="group" aria-label="Text style" ref={rowRef}>
-      {TEXT_MARK_KINDS.map((kind, index) => {
+      {kinds.map((kind, index) => {
         const swatches = swatchesFor(kind)
         // The research base's own grouping: the plain toggles, a divider, then the two
         // that carry a swatch — B I U S │ Highlight▾ Colour▾. Read off which kinds have
         // swatches rather than named here, so a new valued kind cannot land on the wrong
         // side of the line.
-        const previous = index > 0 ? TEXT_MARK_KINDS[index - 1] : undefined
+        const previous = index > 0 ? kinds[index - 1] : undefined
         const opensSwatchGroup =
           swatches.length > 0 && previous !== undefined && swatchesFor(previous).length === 0
         const active = activeMarks.find((mark) => mark.kind === kind)

@@ -1459,6 +1459,12 @@ body.ed-resizing-rows {
  */
 .ed-handoff {
   flex: none;
+  /* Trailing whether or not the strip is there: a kind of project that pins no promise
+     (ADR 0002) draws no strip, and the strip was what pushed this control to the end. */
+  margin-inline-start: auto;
+}
+/* Beside the strip, the strip takes the free space and this is the gap it always had. */
+.promise-strip + .ed-handoff {
   margin-inline-start: var(--w-space-2);
 }
 /* You are looking at it. A quiet edge over the control's own hover ground — the pair

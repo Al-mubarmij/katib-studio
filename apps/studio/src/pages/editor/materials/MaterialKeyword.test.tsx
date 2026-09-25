@@ -61,6 +61,7 @@ function render(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
     root.render(
       <MaterialView
         material={MATERIAL}
+        documentWord="script"
         onEdit={NOOP}
         passageLinks={[]}
         passageTarget={null}
