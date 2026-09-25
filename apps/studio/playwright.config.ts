@@ -24,20 +24,24 @@
  */
 import { defineConfig, devices } from '@playwright/test'
 
+/** A builder runs its unit's checks on a port of its own, so parallel worktrees never
+ *  meet on one server (ADR 0246 §2). */
+const PORT = process.env.E2E_PORT ?? '4300'
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:4300',
+    baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 720 },
   },
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'pnpm exec vite build && pnpm exec vite preview --port 4300 --strictPort',
-        url: 'http://localhost:4300',
+        command: `pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort`,
+        url: `http://localhost:${PORT}`,
         reuseExistingServer: false,
         timeout: 180_000,
       },

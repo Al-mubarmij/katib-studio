@@ -1,6 +1,6 @@
 # ADR 0126 — The real-browser acceptance harness, and what three engines actually said
 
-- **Status:** Accepted
+- **Status:** Accepted; revised 2026-09-26 by ADR 0246: a unit's own checks also run with its build and in its landing gate.
 - **Date:** 2026-08-26
 - **Phase:** a11y-hardening unit 4 (ADR 0122) — the last of the four units.
 - **Built by the orchestrator directly** (the phase directive assigns real-browser

@@ -13,7 +13,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 7. Desktop stays untouched by any mobile unit: touch behaviour behind `@media (pointer: coarse)`, layout behind a width breakpoint, touch additive to the mouse path; verify at a real 375 px coarse-pointer viewport in a fresh tab. The mobile editing unit carries a standing real-device obligation: typing with a mark toggled on is verified on a real Android device with the stock keyboard, because ProseMirror's documented composition bugs sit on marks and emulation does not reproduce IME timing (ADR 0110).
 8. Know what each verification surface is blind to. The Browser pane and jsdom have a measured list of blind spots (scaled coordinates after a resize, key names that are not DOM key names, no `event.code`, no form submission, no animation clock, `innerText` on hidden subtrees, and more); six of F4's fifteen reported defects were this list (ADR 0047 §6). Read [`reference/browser-harness-blindness.md`](reference/browser-harness-blindness.md) before driving the pane. Evidence is a state check, never "it took too long"; a positive control sits beside every negative one or the finding is not a finding.
 9. Every writer-facing Arabic string in the packs and chrome catalogues is a first-pass professional-MSA translation that needs the owner's native-speaker verification (ADRs 0101, 0102; open-questions A12).
-10. Delegated build agents do not start a browser or a dev server, decompose broad features into narrow pieces, and write to disk as they go. A hung agent's worktree is salvaged, not rebuilt. macOS has no `timeout`; use `gtimeout` or none (ADR 0222 §9).
+10. Delegated build agents never drive the Browser pane or start the dev server; they run their unit's real-browser checks on a port of their own until they pass (ADR 0246). They take one whole writer's job, never half of one, and write to disk as they go. A hung agent's worktree is salvaged, not rebuilt. macOS has no `timeout`; use `gtimeout` or none (ADR 0222 §9).
 
 ## Before a build
 
@@ -22,9 +22,10 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 3. `research/INDEX.md` is read for the feature's precedent; the grounding spec in `reference/` is named in the row or the ADR (ADR 0222 §4, §5).
 4. The pack seam that will carry the feature as data is named (ADR 0222 §7).
 5. The `vocabulary.test.ts`, `patterns.test.ts` and `precedents.test.ts` tables are checked for every new noun, control and surface (ADR 0039, ADR 0046).
-6. The brief hands over the pattern record (ADR 0237), cites ADR 0222 §2, §3 and §8 by number, and says: no browser, no commit, write as you go.
-7. The working tree is clean; a parallel agent gets its own worktree.
-8. The ADR number is claimed if the unit will write one (ADR 0185).
+6. The brief hands over the pattern record (ADR 0237), cites ADR 0222 §2, §3 and §8 by number, names the writer's job in one sentence, and lists the on-screen checks the builder writes first and runs until they pass (ADR 0246); no Browser pane, no dev server, no commit, write as you go.
+7. Every "Kept" row in the records the brief hands over is checked against their sources, and every word the job puts on screen has a record (ADR 0246 §4).
+8. The working tree is clean; a parallel agent gets its own worktree.
+9. The ADR number is claimed if the unit will write one (ADR 0185).
 
 ## Before touching a recovered feature
 
@@ -35,7 +36,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 
 ## Before hand-off (a unit lands, or a session ends)
 
-1. The full gate is green, run in CLAUDE.md's order, the studio suite alone to a log with its exit code read.
+1. The full gate is green, run in CLAUDE.md's order, the studio suite alone to a log with its exit code read, and the unit's own real-browser checks green in three engines (ADR 0246 §5).
 2. The row's state is updated in `roadmap.md`; NOW §3 names the next row; `LOG.md` has the line: date, row, kind, what, ADR, commit.
 3. The ADR's Decision section says what shipped; anything left is a `B` row or a `remains` cell, never a sentence in prose.
 4. Anything that needs the owner is an `A` row, raised in the reply, not left in chat.

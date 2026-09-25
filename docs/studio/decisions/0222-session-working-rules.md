@@ -1,6 +1,6 @@
 # ADR 0222 — The session working rules: the owner's directives of August 2026 as one decision
 
-- **Status:** Accepted (2026-09-11). Each rule below was an owner directive recorded in CLAUDE.md as a dated paragraph between 2026-08-20 and 2026-09-11. ADR 0221 rule 10 moves them here so each has one home, a number, and a place for its history; CLAUDE.md keeps one line per rule pointing at this file.
+- **Status:** Accepted (2026-09-11); §9's browser rule revised 2026-09-26 by ADR 0246. Each rule below was an owner directive recorded in CLAUDE.md as a dated paragraph between 2026-08-20 and 2026-09-11. ADR 0221 rule 10 moves them here so each has one home, a number, and a place for its history; CLAUDE.md keeps one line per rule pointing at this file.
 - **Date:** 2026-09-11
 - **Numbering:** 0222, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Extends:** ADR 0002 (packs and formats are data), ADR 0006 (follow the record, the stop-rule), ADR 0025 (visuals), ADR 0046 (executable rules, precedents), ADR 0154 (the destination leads), ADR 0159 (research provenance), ADR 0220 (a unit commits on `main`).
@@ -49,7 +49,7 @@ The catalogue is `reference/ai-writing-signs.md`, Wikipedia's 60-sign list kept 
 
 A unit is any self-contained change that stands on its own and passes the gate, not only a roadmap row; it commits when green, unasked. Approval is not a precondition: the owner reviews landed commits and rejects by revert, and a history that shows a wrong turn is honest and cheap (ADR 0045). One change in the working tree at a time; a second concurrent change takes its own worktree. Records are written while the work happens, not after. The reasons, from 2026-08-20: `0e43d9b` carried N3, N4 and N5 together; N6 and N7 sat uncommitted until the owner asked twice; two fix-forward commits followed a botched `git add -p`. The `Stop` hook in `.claude/settings.json` exits 2 on a dirty tree so unlanded work is never unnoticed; it is not a gate. The gate's order and the commit shape are in CLAUDE.md; the commit lands on `main` (ADR 0220).
 
-Agents, the owner's split as of 2026-09-11: Opus 4.8 agents (never Opus 5) take building and thinking units from a pinned brief; Sonnet agents take muscle (sorting, moving, harvesting, mechanical edits); the main session orchestrates, writes the law files and the ADRs, runs the gate alone to a log and reads its exit code, commits and deploys, and takes only the task the others cannot. Agents run in parallel only on disjoint files inside one unit, never on a second unit while the first is uncommitted. Every implementing brief: no browser, no dev server, commit nothing, write to disk as you go, report to a file.
+Agents, the owner's split as of 2026-09-11: Opus 4.8 agents (never Opus 5) take building and thinking units from a pinned brief; Sonnet agents take muscle (sorting, moving, harvesting, mechanical edits); the main session orchestrates, writes the law files and the ADRs, runs the gate alone to a log and reads its exit code, commits and deploys, and takes only the task the others cannot. Agents run in parallel only on disjoint files inside one unit, never on a second unit while the first is uncommitted. Every implementing brief: never the Browser pane and never the dev server; the unit's own real-browser checks, run by the builder on a port of its own until they pass (ADR 0246); commit nothing, write to disk as you go, report to a file.
 
 ## Consequences
 
@@ -69,3 +69,4 @@ Every rule here is written, not executable, and says so. The guards that back th
 - 2026-08-29: §8 recorded.
 - 2026-09-10: §3's instrument test added after two copywriter plans were rejected as forms.
 - 2026-09-11: moved here whole by ADR 0221 rule 10; the agent split in §9 recorded from the owner's word of the day.
+- 2026-09-26: §9's "no browser, no dev server" rewritten by ADR 0246: a builder runs its unit's real-browser checks itself, and still never drives the Browser pane or starts the dev server.
