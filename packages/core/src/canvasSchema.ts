@@ -198,9 +198,12 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
  *
  * N7 shipped `inclusive: false` on all five with the justification that typing at the
  * very end of a bold run continues in plain text "exactly as it does in Docs and Word."
- * That claim is simply false — both continue the run, and so does Pages — and the
- * setting also broke the thing the owner reported in F5: with `inclusive: false` you can
- * press B at a caret and get exactly ONE bold character.
+ * No source says so: no Docs, Word or Pages help page says what a run does at its end.
+ * The engines do say it, the other way: ProseMirror's `inclusive` defaults to true, and
+ * Apple's text system gives the next letter the attributes of the one before it
+ * (`reference/patterns/typing-at-the-edge-of-formatted-text.md`, PM1 and AP1; ADR 0245
+ * §1). The setting also broke the thing the owner reported in F5: with `inclusive: false`
+ * you can press B at a caret and get exactly ONE bold character.
  *
  * The mechanism, verified against the pinned libraries rather than assumed, because it
  * is not obvious from either one's documentation:

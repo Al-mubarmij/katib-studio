@@ -43,6 +43,19 @@ import { resolveSwatch, swatchesFor, type TextMarkKind } from '@katib/core'
 export type SwatchMemory = Partial<Record<TextMarkKind, string>>
 
 /**
+ * THE VALUE OF A COLOUR MENU'S "No colour" ROW (ADR 0245 §4; `stepping-out-of-a-mark.md`
+ * element 4, Word's "No Color"): take this colour off. It travels the one formatting
+ * route every swatch does (`onToggleMark(kind, value)` → `toggleMark` →
+ * `markToggleTransaction`), which reads it as a removal rather than a toggle: over a
+ * selection the colour comes off every word, at a caret it comes off the next letters.
+ *
+ * The empty string, because it is already the value no mark may carry: `resolveSwatch`
+ * never returns it, so no press of a real swatch can arrive as it, and a mark stored with
+ * it was the defect this module's head describes.
+ */
+export const NO_COLOUR = ''
+
+/**
  * Which swatch a plain press of `kind` should apply right now.
  *
  * Returns `undefined` for bold, italic and underline — they carry no value — so every

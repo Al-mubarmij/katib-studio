@@ -37,7 +37,7 @@ import {
   type RangeComment,
   type StudioDocument,
 } from './document'
-import { reanchorDurableTextRange, reanchorDurableTextRangeAfterEdit, type DurableTextRange } from './textRange'
+import { reanchorDurableTextRangeAfterEdit, type DurableTextRange } from './textRange'
 
 /* ---- the shot list, as anchored passages -----------------------------------
  *
@@ -844,19 +844,25 @@ export const pronunciationTermsForSection = (
 /** Re-anchor every anchored term in one section against its new body — the screen-note
  *  move, so it detaches when a comment would. The TERM is kept; only its anchor changes
  *  (or becomes detached), because a term's content survives its anchor (ADR 0073).
- *  Deliberately NO end-boundary growth here (ADR 0139): the anchor marks a word's first
- *  mention, not a passage — there is no meaningful "end" for typed text to join. */
+ *  `previousBody` (only the `updateSection` funnel has it) keeps text typed at the word's
+ *  edge outside it, as for every record about words (ADR 0245 §2). An edit INSIDE the word
+ *  is not remapped (`inside: 'exact'`): the anchor marks one word's first mention, so a
+ *  changed word detaches it. */
 export function reanchorPronunciationTerms(
   deliverables: Deliverables,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): Deliverables {
   const terms = deliverables.terms
   if (!terms) return deliverables
   let changed = false
   const list = terms.map((term) => {
     if (term.anchor?.sectionId !== sectionId) return term
-    const anchor: RangeAnchor = { ...reanchorDurableTextRange(term.anchor, nextBody), sectionId }
+    const anchor: RangeAnchor = {
+      ...reanchorDurableTextRangeAfterEdit(term.anchor, previousBody, nextBody, { inside: 'exact' }),
+      sectionId,
+    }
     if (JSON.stringify(anchor) === JSON.stringify(term.anchor)) return term
     changed = true
     return { ...term, anchor }
@@ -943,7 +949,8 @@ export const shotRowsForSection = (
 ): ShotRow[] => (deliverables.shots ?? []).filter((row) => row.anchor.sectionId === sectionId)
 
 /** Re-anchor every shot row in one section against its new body — the screen-note move.
- *  `previousBody` (only the `updateSection` funnel has it) turns on end-boundary growth (ADR 0139). */
+ *  `previousBody` (only the `updateSection` funnel has it) keeps text typed at the row's edge
+ *  outside it (ADR 0245 §2) and remaps an edit inside it (ADR 0139 addendum). */
 export function reanchorShotRows(deliverables: Deliverables, sectionId: string, nextBody: string, previousBody?: string): Deliverables {
   const rows = deliverables.shots
   if (!rows) return deliverables
@@ -1021,8 +1028,8 @@ export const doNotTranslateForSection = (
 ): DoNotTranslate[] => (deliverables.doNotTranslate ?? []).filter((mark) => mark.anchor.sectionId === sectionId)
 
 /** Re-anchor every do-not-translate mark in one section against its new body — the
- *  screen-note move, through the same substrate, so it detaches when a comment would
- *  and grows when a comment does (`previousBody`, ADR 0139). */
+ *  screen-note move, through the same substrate, so it detaches when a comment would and
+ *  keeps text typed at its edge outside as a comment does (`previousBody`, ADR 0245 §2). */
 export function reanchorDoNotTranslate(deliverables: Deliverables, sectionId: string, nextBody: string, previousBody?: string): Deliverables {
   const marks = deliverables.doNotTranslate
   if (!marks) return deliverables

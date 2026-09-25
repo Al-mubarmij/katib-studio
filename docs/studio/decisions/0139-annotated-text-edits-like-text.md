@@ -1,6 +1,6 @@
 # ADR 0139 — Annotated text edits like text: Cmd/Ctrl-click opens, the end boundary grows
 
-- **Status:** Accepted
+- **Status:** Accepted. §2 replaced 2026-09-26 by ADR 0245 (a record never takes text typed at its edge), on the owner's ruling; §1 and the addendum's inside rule stand, the latter narrowed there.
 - **Date:** 2026-08-27
 - **Authority:** owner ruling 2026-08-27 (the live-review follow-up messages; stamped in
   [`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),
@@ -67,51 +67,9 @@ modifier instruction as a native `title` tooltip in the platform's own spelling
 (`markOpenHint()` in `chrome.ts`, one string on the five `Decoration.inline` calls).
 No hover-revealed icons: the corpus's own earlier survey found no tool ships them.
 
-### 2. Boundary growth: text typed at a range's END joins it
+### 2. Typing at a range's edge (rewritten 2026-09-26 by ADR 0245)
 
-The studio's anchors are quote-re-matched offsets (`DurableTextRange`), not
-ProseMirror marks — so `MarkSpec.inclusive` cannot be set on them; the equivalent
-behaviour is built at the one seam that can see the edit. New in
-`packages/core/src/textRange.ts`:
-
-- `growDurableTextRangeAtEnd(anchor, previousText, nextText)` — when the whole edit
-  reads as ONE pure insertion starting exactly at an attached anchor's `end`
-  (everything before that offset unchanged, everything after unchanged once the
-  inserted length is accounted for), the anchor's `quote`/`end` extend over the
-  inserted run, recaptured so quote/prefix/suffix stay one coherent fact and both
-  bounds are re-verified as grapheme boundaries. Anything else returns the same
-  anchor.
-- `reanchorDurableTextRangeAfterEdit(anchor, previousText | undefined, nextText)` —
-  grow first, then the ordinary `reanchorDurableTextRange` verifies uniqueness exactly
-  as it always has; if the grown quote cannot re-attach, the ungrown anchor takes the
-  ordinary path (growth may never detach an anchor that would have survived).
-
-`updateSection` (`document.ts`) — the ONE funnel holding both the old body
-(`previousBody`, already captured for the breath-mark remap) and the new — now hands
-`previousBody` to all five RANGE families' reanchor steps: comments, passage links
-(manuscript endpoint), screen notes, shot rows, do-not-translate. One seam, never
-per-kind patches. `reanchorDurableTextRange` itself is untouched and stays a pure
-`(anchor, nextText)` function — its other call sites (`documentDeliverables.ts`,
-`StudioProvider.tsx`) have no old body and behave exactly as before.
-
-**Scope, stated per the grounding:**
-
-- **END boundary only.** No source checked — ProseMirror's `inclusive`, RichEdit's
-  `Gravity`, CKEditor's `TwoStepCaretMovement`, nor any vendor comment page — gives a
-  mark BACKWARD growth, so text typed just before `start` stays outside (the range
-  shifts, attached, as today). Named as the evidenced scope, not a gap papered over.
-- **Pronunciation first-mention anchors deliberately do not grow** — a marker for a
-  word's first mention, not a passage with a meaningful end (the same reason a breath
-  mark is a point, not a range).
-- **Typing INSIDE a range still detaches** (the exact quoted words were split) —
-  unchanged, and re-pinned by test. §G9 changes only the edge.
-- **A string diff cannot see the caret** (stated limit): an inserted run that repeats
-  what already follows the range — "sat" + "t", a space typed where a space follows —
-  is readable as typing at the edge or just past it; the implementation takes the edge
-  reading, which is what `inclusive: true` gives when the caret sat at the boundary.
-  One pre-existing test pin moved on exactly this ambiguity
-  (`rangeComments.test.ts`'s duplicate-prepended case, reworked to a non-boundary
-  edit with the reason in place).
+Text typed at either edge of a range stays outside it: typing, Enter and a paste. Text typed inside it follows the words, as this ADR's addendum built. The one exception is a combining mark typed at the end, such as an Arabic vowel sign or an accent: it extends the last letter, so it joins. `growDurableTextRangeAtEnd` is gone. `updateSection` hands the old body to every range family's reanchor step, pronunciation's first mentions included, and the inside rule refuses an insertion exactly at either edge. Where a string diff could read an insertion either way, it reads as outside. ADR 0245 holds the evidence, the rule and its limits. The growth this point first built at a range's end took ProseMirror's `inclusive` setting for formatting marks as the rule for records; the owner reported on 2026-09-25 that it "just keeps appending".
 
 ## Consequences
 

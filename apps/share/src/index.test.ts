@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import worker, { type Env } from './index'
 import type { SendEmailBinding } from './email'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
@@ -267,7 +268,8 @@ describe('S-2 wiring: /api/switch and /api/auth/* reach the account routes', () 
 describe('S-3 wiring: /api/projects reaches the project routes', () => {
   it('answers 503 without BETTER_AUTH_SECRET, and 426 to a live request that is not a WebSocket', async () => {
     const created = await worker.fetch(
-      new Request('https://share.katibstudio.com/api/projects', { method: 'POST', headers: { Origin: ORIGIN }, body: '{}' }),
+      // The studio's protocol, as it says it (G-1): a studio that says none is refused before this.
+      new Request(`https://share.katibstudio.com/api/projects?protocol=${SHARED_PROJECT_PROTOCOL}`, { method: 'POST', headers: { Origin: ORIGIN }, body: '{}' }),
       env(),
     )
     expect(created.status).toBe(503)

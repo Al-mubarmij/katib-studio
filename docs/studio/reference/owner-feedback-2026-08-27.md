@@ -736,7 +736,7 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   Shift+click universally extends the selection, and colliding with that would break
   selecting inside marked words. Each mark wears the chord as a native tooltip
   ("⌘-click to open"), Word's own paired cue. Text typed at a range's END now grows
-  the range through the one core reanchor funnel — every anchored family (comments,
+  the range (reversed 2026-09-26 by ADR 0245: text typed at a range's edge stays outside it) through the one core reanchor funnel — every anchored family (comments,
   source links, screen notes, shot passages, do-not-translate; pronunciation's
   first-mention marker deliberately excluded), English and Arabic, proven in real
   Chromium/Firefox/WebKit including the RTL edge (`e2e/marks.spec.ts`). The START
@@ -948,6 +948,8 @@ composed into the same funnel every anchored family shares), the Word/Docs stand
 per §G22; only destroying the whole quoted run still detaches. Proven in
 Chromium/Firefox/WebKit including RTL. Named limits (boundary-spanning replacements,
 multi-edit diffs) are in the addendum.
+
+**► REVERSED 2026-09-26 (ADR 0245).** The owner, 2026-09-25: "it's hard to stop [...] it just keeps appending [...] there needs to be a solution not patching". Their words behind this row, recovered verbatim by the annotation-edges pass, had asked for the growth: "as long it's directly appended to it, it should be a part of it". On 2026-09-26 they chose between the two: text typed at a record's edge stays outside it, and text typed inside still joins. The inside half above stands.
 
 ---
 

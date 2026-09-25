@@ -842,6 +842,8 @@ export interface EditorCommandBridge {
    * is nothing a boundary can break.
    */
   toggleFormatMark?: (kind: TextMarkKind) => void
+  /** Clear text formatting (ADR 0245 §3): all seven kinds off, live on `canFormat` too. */
+  clearTextFormatting?: () => void
   canFormat?: boolean
   /**
    * Cut, Copy, Paste, Delete and Select All (`the-edit-menu.md`, `the-text-context-
@@ -1435,6 +1437,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const formatting = useRef<((kind: TextMarkKind) => void) | null>(null)
   const registerFormatting = useCallback((toggle: ((kind: TextMarkKind) => void) | null) => {
     formatting.current = toggle
+  }, [])
+  // Clear text formatting (ADR 0245 §3), on the same seam and live on the same flag.
+  const clearFormatting = useRef<(() => void) | null>(null)
+  const registerClearFormatting = useCallback((clear: (() => void) | null) => {
+    clearFormatting.current = clear
   }, [])
   const [canFormatSelection, setCanFormatSelection] = useState(false)
   /**
@@ -4920,6 +4927,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // ANCHORED kinds need. A mark is not anchored, so any real selection will do —
       // including one that crosses a section break.
       toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
+      clearTextFormatting: () => clearFormatting.current?.(),
       canFormat: canFormatSelection,
       // Cut, Copy, Paste, Delete, Select All (`the-edit-menu.md`, `the-text-context-
       // menu.md`, ADR 0237). `canPaste`: this browser has a clipboard the menu can read,
@@ -5473,6 +5481,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // read somewhere in it (ADR 0002); the canvas still greys it per Format.
           emphasisOffered={jobSpeaks}
           registerFormatting={registerFormatting}
+          registerClearFormatting={registerClearFormatting}
           onCanFormatChange={setCanFormatSelection}
           onHasSelectionChange={setHasSelection}
           registerClipboardActions={registerClipboardActions}

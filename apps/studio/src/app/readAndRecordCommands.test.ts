@@ -1,8 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TEXT_MARK_KINDS } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
-import { FORMAT_MARK_WHY, SINGLE_SECTION_SELECTION_WHY } from '@/shared/commandFacts'
-import { buildMenus, commandEnabled, resolveCommands, type CommandContext } from './commands'
+import {
+  CLEAR_TEXT_FORMATTING_LABEL,
+  FORMAT_MARK_WHY,
+  SINGLE_SECTION_SELECTION_WHY,
+} from '@/shared/commandFacts'
+import {
+  buildMenus,
+  commandEnabled,
+  commandForEvent,
+  resolveCommands,
+  type CommandContext,
+} from './commands'
 
 /**
  * N7's two registry additions (ADR 0035 §7, ADR 0036 §1), against the REAL registry.
@@ -207,6 +217,53 @@ describe('the six formatting rows (ADR 0035 §7 + addendum)', () => {
     const context = editorCtx({ canFormat: true, toggleFormatMark })
     byId(context, 'edit.mark.highlight')!.run(context)
     expect(toggleFormatMark).toHaveBeenCalledWith('highlight')
+  })
+})
+
+describe('Clear text formatting, the row after the seven marks (ADR 0245 §3)', () => {
+  it('sits in Edit, in the formatting group right after the marks, worded and keyed from the record', () => {
+    const rows = resolveCommands(editorCtx())
+    const at = rows.findIndex((command) => command.id === 'edit.clearTextFormatting')
+    expect(at).toBeGreaterThan(0)
+    expect(rows[at - 1]?.id).toBe('edit.mark.color')
+    const row = rows[at]!
+    expect(row.label).toBe(CLEAR_TEXT_FORMATTING_LABEL)
+    expect(row.label).toBe('Clear text formatting')
+    expect(row.menu).toEqual(['Edit'])
+    expect(row.group).toBe('formatting')
+    expect(row.shortcut).toBe('Mod+\\')
+  })
+
+  it('is greyed, never hidden, where there is nowhere in the writing, with the marks’ own sentence', () => {
+    const off = editorCtx({ canFormat: false })
+    const on = editorCtx({ canFormat: true })
+    const row = byId(off, 'edit.clearTextFormatting')!
+    expect(commandEnabled(row, off)).toBe(false)
+    expect(row.whyDisabled?.(off)).toBe(FORMAT_MARK_WHY)
+    expect(commandEnabled(byId(on, 'edit.clearTextFormatting')!, on)).toBe(true)
+    const library = libraryCtx()
+    expect(commandEnabled(byId(library, 'edit.clearTextFormatting')!, library)).toBe(false)
+  })
+
+  it('runs the canvas’s own clear, from the menu row and from ⌘\\ on a Mac and Ctrl+\\ elsewhere', () => {
+    const clearTextFormatting = vi.fn()
+    const context = editorCtx({ canFormat: true, clearTextFormatting })
+    byId(context, 'edit.clearTextFormatting')!.run(context)
+    expect(clearTextFormatting).toHaveBeenCalledTimes(1)
+
+    const agent = vi.spyOn(navigator, 'userAgent', 'get')
+    try {
+      const press = (modifiers: { metaKey?: boolean; ctrlKey?: boolean }) =>
+        new KeyboardEvent('keydown', { key: '\\', code: 'Backslash', keyCode: 220, bubbles: true, ...modifiers })
+      agent.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
+      expect(commandForEvent(press({ metaKey: true }), context)?.id).toBe('edit.clearTextFormatting')
+      expect(commandForEvent(press({ ctrlKey: true }), context)).toBeNull()
+      agent.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+      expect(commandForEvent(press({ ctrlKey: true }), context)?.id).toBe('edit.clearTextFormatting')
+      expect(commandForEvent(press({ metaKey: true }), context)).toBeNull()
+    } finally {
+      agent.mockRestore()
+    }
   })
 })
 

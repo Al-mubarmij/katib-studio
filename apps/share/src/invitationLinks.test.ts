@@ -12,6 +12,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { handleAccountRequest, type AccountRouteDeps } from './accountRoutes'
 import { buildAuth, INVITATION_LINK_DAYS, invitationLinks, sessionReader } from './auth'
 import { RecordingEmailSender, type OutgoingEmail } from './email'
@@ -119,6 +120,8 @@ async function build(options: { minter?: boolean } = {}) {
     if (options.as) headers.set('Cookie', typeof options.as === 'string' ? options.as : options.as.cookie)
     if (options.body !== undefined) headers.set('Content-Type', 'application/json')
     const url = new URL(`${SERVER}${path}`)
+    // Every request says the studio's protocol, as `sharingClient.ts` does (G-1).
+    if (!url.searchParams.has('protocol')) url.searchParams.set('protocol', String(SHARED_PROJECT_PROTOCOL))
     const response = (await handleProjectRequest(
       new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }),
       url,

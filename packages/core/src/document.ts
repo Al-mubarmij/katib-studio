@@ -1364,7 +1364,8 @@ export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
   (doc.comments ?? []).filter((comment) => comment.state === 'open')
 
 /** Re-anchor every comment in one Section; ambiguous/missing matches detach and retain their quote.
- *  With `previousBody` (the `updateSection` funnel), text typed at an anchor's end grows it first (ADR 0139). */
+ *  With `previousBody` (the `updateSection` funnel), text typed at an anchor's edge stays outside
+ *  it (ADR 0245 §2) and an edit inside remaps it (ADR 0139 addendum). */
 export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string, previousBody?: string): StudioDocument {
   let changed = false
   const comments = (doc.comments ?? []).map((comment) => {
@@ -1977,12 +1978,12 @@ export function updateSection(
   if (!changed) return doc
   let next = { ...doc, sections }
   if (patch.body === undefined) return next
-  // The five RANGE families get `previousBody` too (ADR 0139): this funnel is the one
-  // place holding both bodies, so it is the one place that can see "text typed exactly
-  // at an anchor's end" and grow the range over it — the way a real inclusive mark
-  // behaves — and see an edit made strictly INSIDE a range and remap the range through
-  // it instead of detaching (ADR 0139 addendum, the Word/Docs standard), before the
-  // ordinary quote re-match verifies uniqueness as it always has.
+  // Every RANGE family gets `previousBody` too: this funnel is the one place holding both
+  // bodies, so it is the one place that can see text typed exactly at an anchor's edge and
+  // keep it outside (ADR 0245 §2: a record about words never takes it, where formatting
+  // does), and see an edit made strictly INSIDE a range and remap the range through it
+  // instead of detaching (ADR 0139 addendum, the Word/Docs standard), before the ordinary
+  // quote re-match verifies uniqueness as it always has.
   next = reanchorCommentsForSection(next, sectionId, patch.body, previousBody)
   next = reanchorPassageLinksForSection(next, sectionId, patch.body, previousBody)
   // On-screen text, quote cards, shot rows AND do-not-translate marks ride the same
@@ -1992,11 +1993,11 @@ export function updateSection(
   next = reanchorScreenNotesForSection(next, sectionId, patch.body, previousBody)
   next = reanchorShotRowsForSection(next, sectionId, patch.body, previousBody)
   next = reanchorDoNotTranslateForSection(next, sectionId, patch.body, previousBody)
-  // The pronunciation first-mention anchor rides the same substrate (ADR 0073) but does
-  // NOT grow (ADR 0139): it marks a word's first mention, not a passage with a meaningful
-  // end to extend — the same reason a breath mark below is a point, not a range. A rewrite
-  // detaches it but keeps the TERM — its respelling and variant survive the detach.
-  next = reanchorPronunciationTermsForSection(next, sectionId, patch.body)
+  // The pronunciation first-mention anchor rides the same substrate (ADR 0073) and the same
+  // edge rule, but an edit INSIDE its word detaches it rather than remapping: it marks one
+  // word's first mention, which must stay exactly that word. A rewrite detaches it but
+  // keeps the TERM — its respelling and variant survive the detach.
+  next = reanchorPronunciationTermsForSection(next, sectionId, patch.body, previousBody)
   // Breath marks (ADR 0091 piece 2) are NOT anchored — they remap by plain offset, the
   // same conservative rule a formatting mark's span uses, not a quote re-match, which is
   // why this one needs the OLD body explicitly rather than reading it off `next`.
@@ -2113,15 +2114,17 @@ export function reanchorDoNotTranslateForSection(
 }
 
 /** Re-anchor every anchored pronunciation term in one Section against its new body (ADR
- *  0073) — the term is kept, only its first-mention anchor moves or detaches. */
+ *  0073) — the term is kept, only its first-mention anchor moves or detaches. With
+ *  `previousBody`, text typed at the word's edge stays outside it (ADR 0245 §2). */
 export function reanchorPronunciationTermsForSection(
   doc: StudioDocument,
   sectionId: string,
   nextBody: string,
+  previousBody?: string,
 ): StudioDocument {
   if (doc.deliverables === undefined) return doc
   const current = deliverablesOf(doc)
-  return withDeliverables(doc, reanchorPronunciationTerms(current, sectionId, nextBody))
+  return withDeliverables(doc, reanchorPronunciationTerms(current, sectionId, nextBody, previousBody))
 }
 
 /**

@@ -115,25 +115,32 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     return { cookie: setCookie.split(';')[0]!, userId: json.user.id, name: json.user.name }
   }
 
+  /** The protocol a request says: the current one, as the studio says it on every request
+   *  (`sharingClient.ts`), unless a test names another; `null` says none. */
+  const saying = (protocol: string | null | undefined): string => {
+    const said = protocol === undefined ? String(SHARED_PROJECT_PROTOCOL) : protocol
+    return said === null ? '' : `?protocol=${said}`
+  }
+
   function live(
     projectId: string,
-    options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string>; protocol?: string } = {},
+    options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string>; protocol?: string | null } = {},
   ) {
     const headers = new Headers(options.extraHeaders)
     if (options.upgrade !== false) headers.set('Upgrade', 'websocket')
     const origin = options.origin === undefined ? STUDIO : options.origin
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
-    const url = new URL(`${SERVER}/api/projects/${projectId}/live${options.protocol === undefined ? '' : `?protocol=${options.protocol}`}`)
+    const url = new URL(`${SERVER}/api/projects/${projectId}/live${saying(options.protocol)}`)
     return handleProjectRequest(new Request(url, { headers }), url, deps)
   }
 
-  function create(body: unknown, options: { cookie?: string; origin?: string | null; protocol?: string } = {}) {
+  function create(body: unknown, options: { cookie?: string; origin?: string | null; protocol?: string | null } = {}) {
     const headers = new Headers({ 'Content-Type': 'application/json' })
     const origin = options.origin === undefined ? STUDIO : options.origin
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
-    const url = new URL(`${SERVER}/api/projects${options.protocol === undefined ? '' : `?protocol=${options.protocol}`}`)
+    const url = new URL(`${SERVER}/api/projects${saying(options.protocol)}`)
     return handleProjectRequest(new Request(url, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }), url, deps)
   }
 
@@ -274,17 +281,32 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
 
 /**
  * A version on the wire (G-1; ADR 0240 §1, D-1): a studio says its protocol in the address; one
- * that says none speaks 1, as every studio before G-1 does.
+ * that says none speaks 1, as every studio before G-1 does. The server stopped serving 1 at 2
+ * (ADR 0245 §5).
  */
 describe.skipIf(!DatabaseSync)('the protocol a studio says (G-1)', () => {
-  it('lets in a studio that says no protocol, or the current one', async () => {
+  it('lets in a studio that says the current protocol', async () => {
     const { sqlite, rooms, closed, signIn, live } = await build()
     const owner = await signIn('owner@example.com')
     insertProject(sqlite, 'p1', owner.userId)
-    expect((await live('p1', { cookie: owner.cookie }))!.status).toBe(200)
     expect((await live('p1', { cookie: owner.cookie, protocol: String(SHARED_PROJECT_PROTOCOL) }))!.status).toBe(200)
-    expect(rooms.calls).toHaveLength(2)
+    expect(rooms.calls).toHaveLength(1)
     expect(closed).toEqual([])
+  })
+
+  it('closes a socket with 4426 for a studio on protocol 1 or that says none, even signed in (ADR 0245 §5)', async () => {
+    const { sqlite, rooms, closed, signIn, live, create } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId)
+    expect((await live('p1', { cookie: owner.cookie, protocol: '1' }))!.status).toBe(200)
+    expect((await live('p1', { cookie: owner.cookie, protocol: null }))!.status).toBe(200)
+    expect(closed).toEqual([
+      { code: UPDATE_REQUIRED_CLOSE_CODE, reason: 'Update required' },
+      { code: UPDATE_REQUIRED_CLOSE_CODE, reason: 'Update required' },
+    ])
+    expect(rooms.calls).toHaveLength(0)
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie, protocol: '1' }))!.status).toBe(426)
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie, protocol: null }))!.status).toBe(426)
   })
 
   it('closes a socket at once for a studio too old (4426) or too new (4503), before anyone is signed in, and never reaches the object', async () => {

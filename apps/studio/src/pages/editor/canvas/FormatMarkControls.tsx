@@ -52,7 +52,7 @@ import {
   type TextMarkKind,
   type TextMarkSwatch,
 } from '@katib/core'
-import { swatchToApply, type SwatchMemory } from './swatches'
+import { NO_COLOUR, swatchToApply, type SwatchMemory } from './swatches'
 import { isWithinFloatingMenu } from '@/shared/floatingMenu'
 import {
   EMPHASIS_SURFACE_WHY,
@@ -92,6 +92,9 @@ const SWATCH_MENU_LABEL: Partial<Record<TextMarkKind, string>> = {
   highlight: 'Choose a highlight colour',
   color: 'Choose a text colour',
 }
+
+/** The row that takes a colour off, in both menus (`stepping-out-of-a-mark.md`, Differences). */
+const NO_COLOUR_LABEL = 'No colour'
 
 /** The name of a swatch id, for the wide half's tooltip. */
 function swatchLabel(kind: TextMarkKind, id: string | undefined): string | undefined {
@@ -328,6 +331,25 @@ export function FormatMarkControls({
                       </button>
                     </Tooltip>
                   ))}
+                  {/*
+                   * NO COLOUR (ADR 0245 §4; `stepping-out-of-a-mark.md` element 4): Word's
+                   * "No Color", spelled as "Text colour" is. A worded row under the chips, as
+                   * Word's highlight menu places it: it takes this colour off the selection,
+                   * or off the next letters at a caret, and is not a swatch, so the memory
+                   * of the last one picked stays as it was.
+                   */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="pc-swatch-none"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      onToggleMark(kind, NO_COLOUR)
+                      setOpenSwatch(null)
+                    }}
+                  >
+                    {NO_COLOUR_LABEL}
+                  </button>
                 </span>
               )}
             </span>

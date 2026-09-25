@@ -17,7 +17,7 @@ import {
 } from '@katib/core'
 import { FormatMarkControls } from './FormatMarkControls'
 import { tooltipTextOf } from '@/testTooltip'
-import { swatchToApply, type SwatchMemory } from './swatches'
+import { NO_COLOUR, swatchToApply, type SwatchMemory } from './swatches'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -349,6 +349,88 @@ describe('the swatch list goes away the way every menu here does', () => {
     expect(host!.querySelector('.pc-swatches')).not.toBeNull()
     render({ onToggleMark: () => undefined, selectionToken: '80:96' })
     expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+})
+
+/** A pointer press the way a browser delivers one: mousedown, mouseup, click, at a point. */
+function press(element: HTMLElement): void {
+  const at = { bubbles: true, cancelable: true, clientX: 4, clientY: 4, button: 0 }
+  act(() => {
+    element.dispatchEvent(new MouseEvent('mousedown', at))
+    element.dispatchEvent(new MouseEvent('mouseup', at))
+    element.dispatchEvent(new MouseEvent('click', at))
+  })
+}
+
+function noColourRow(): HTMLButtonElement | undefined {
+  return [...host!.querySelectorAll<HTMLButtonElement>('.pc-swatches button')].find(
+    (button) => button.textContent === 'No colour',
+  )
+}
+
+describe('No colour, in both colour menus (ADR 0245 §4)', () => {
+  it.each([
+    ['highlight', 'Choose a highlight colour'],
+    ['color', 'Choose a text colour'],
+  ] as const)('the %s menu ends with a worded "No colour" row, a menu item like the rows above it', (_kind, caretName) => {
+    mount({ onToggleMark: () => undefined })
+    press(named(caretName))
+    const menu = host!.querySelector<HTMLElement>('.pc-swatches')!
+    const row = noColourRow()!
+    expect(row).toBeDefined()
+    expect(menu.getAttribute('role')).toBe('menu')
+    expect(row.getAttribute('role')).toBe('menuitem')
+    // A real button with its word as its name: Tab reaches it and Enter or Space press it,
+    // as they do the chips; nothing about it is drawn only as colour.
+    expect(row.tagName).toBe('BUTTON')
+    expect(row.getAttribute('type')).toBe('button')
+    expect(row.getAttribute('tabindex')).toBeNull()
+    expect(row.hasAttribute('aria-label')).toBe(false)
+    expect(menu.lastElementChild).toBe(row)
+  })
+
+  it.each([
+    ['highlight', 'Choose a highlight colour'],
+    ['color', 'Choose a text colour'],
+  ] as const)('pressing it in the %s menu takes that colour off, closes the menu, and leaves the last swatch alone', (kind, caretName) => {
+    const onToggleMark = vi.fn()
+    const onSwatchPicked = vi.fn()
+    mount({ onToggleMark, onSwatchPicked, activeMarks: [{ kind, value: 'blue' }] })
+    press(named(caretName))
+    press(noColourRow()!)
+    expect(onToggleMark).toHaveBeenCalledTimes(1)
+    expect(onToggleMark).toHaveBeenLastCalledWith(kind, NO_COLOUR)
+    expect(onSwatchPicked).not.toHaveBeenCalled()
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+  })
+
+  it('in a right-to-left page it is the same row, doing the same thing', () => {
+    document.documentElement.setAttribute('dir', 'rtl')
+    try {
+      const onToggleMark = vi.fn()
+      mount({ onToggleMark })
+      press(named('Choose a text colour'))
+      press(noColourRow()!)
+      expect(onToggleMark).toHaveBeenLastCalledWith('color', NO_COLOUR)
+    } finally {
+      document.documentElement.removeAttribute('dir')
+    }
+  })
+
+  it('keeps the menu open for a press on itself until the click, and Escape from it hands focus back', () => {
+    mount({ onToggleMark: () => undefined })
+    press(named('Choose a highlight colour'))
+    const row = noColourRow()!
+    act(() => {
+      row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    expect(host!.querySelector('.pc-swatches')).not.toBeNull()
+    act(() => row.focus())
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }))
+    })
+    expect(host!.querySelector('.pc-swatches')).toBeNull()
+    expect(document.activeElement).toBe(named('Choose a highlight colour'))
   })
 })
 

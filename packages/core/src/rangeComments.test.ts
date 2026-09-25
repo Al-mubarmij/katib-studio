@@ -117,8 +117,8 @@ describe('durable range comments', () => {
       commentId: 'foo-comment', anchorId: 'foo-anchor', now: NOW,
     })
     // A duplicate of the quote prepended at the FRONT (not at the anchor's edge, so the
-    // ADR 0139 growth pre-step stays out of it): stored context still picks the
-    // original occurrence, shifted, never the imposter.
+    // edge step of ADR 0245 stays out of it): stored context still picks the original
+    // occurrence, shifted, never the imposter.
     const duplicatePrepended = updateSection(firstFoo, 'section', { body: 'foo bar foo baz' })
     expect(duplicatePrepended.comments?.[0]?.anchor).toMatchObject({ start: 8, end: 11, quote: 'foo', state: 'attached' })
   })
@@ -193,30 +193,94 @@ describe('durable range comments', () => {
 })
 
 /**
- * ADR 0139 — annotated text edits like text. `updateSection` is the one funnel holding
- * both the old and the new body, so it is where text typed exactly at an attached
- * anchor's END grows the range (the `inclusive: true` behaviour real marks have),
- * before the ordinary quote re-match verifies uniqueness exactly as it always has.
- * The pure rule is pinned in `textRange.test.ts`; these pin the seam — so every
- * anchored family gets the behaviour through the one funnel, never per-kind patches.
+ * ADR 0245 §2 — a comment never takes text typed at its edge. `updateSection` is the one
+ * funnel holding both the old and the new body, so it is where an insertion landing exactly
+ * at an attached anchor's start or end is kept outside, before the ordinary quote re-match
+ * verifies uniqueness exactly as it always has. The pure rule is pinned in
+ * `textRange.test.ts`; these pin the seam, one body write per keystroke as the canvas makes
+ * them, so every anchored family gets the rule through the one funnel. (ADR 0139 §2 grew
+ * the comment at its end; the first two tests here pinned that and are inverted.)
  */
-describe('typed at the boundary, through the updateSection funnel (ADR 0139)', () => {
-  it('text typed at a comment\'s end joins it — English', () => {
+describe('typed at the boundary, through the updateSection funnel (ADR 0245)', () => {
+  /** One `updateSection` per keystroke, the way the canvas writes the body. */
+  function typeAt(doc: StudioDocument, caret: number, typed: string): StudioDocument {
+    let current = doc
+    let at = caret
+    for (const char of typed) {
+      const body = current.sections[0]!.body
+      current = updateSection(current, 'section', { body: body.slice(0, at) + char + body.slice(at) })
+      at += char.length
+    }
+    return current
+  }
+
+  it('text typed at a comment\'s end stays outside it — English', () => {
     const original = add(base('Before مرحبًا after.'), 0, 6)
     expect(original.comments?.[0]?.anchor.quote).toBe('Before')
-    const grown = updateSection(original, 'section', { body: 'Before more مرحبًا after.' })
-    expect(grown.comments?.[0]?.anchor).toMatchObject({
-      start: 0, end: 11, quote: 'Before more', state: 'attached',
+    const typed = updateSection(original, 'section', { body: 'Before more مرحبًا after.' })
+    expect(typed.comments?.[0]?.anchor).toMatchObject({
+      start: 0, end: 6, quote: 'Before', state: 'attached',
+    })
+    // Key by key, a whole sentence: the comment never moves and never detaches.
+    const sentence = typeAt(add(base('The falcon dives'), 11, 16), 16, ' toward the river. Then')
+    expect(sentence.sections[0]?.body).toBe('The falcon dives toward the river. Then')
+    expect(sentence.comments?.[0]?.anchor).toMatchObject({
+      start: 11, end: 16, quote: 'dives', state: 'attached',
     })
   })
 
-  it('text typed at a comment\'s end joins it — Arabic', () => {
+  it('text typed at a comment\'s end stays outside it — Arabic', () => {
     const original = add(base('قبل مرحبا بعد'), 4, 9)
     expect(original.comments?.[0]?.anchor.quote).toBe('مرحبا')
-    const grown = updateSection(original, 'section', { body: 'قبل مرحباين بعد' })
-    expect(grown.comments?.[0]?.anchor).toMatchObject({
-      start: 4, end: 11, quote: 'مرحباين', state: 'attached',
+    const typed = updateSection(original, 'section', { body: 'قبل مرحباين بعد' })
+    expect(typed.comments?.[0]?.anchor).toMatchObject({
+      start: 4, end: 9, quote: 'مرحبا', state: 'attached',
     })
+    const sentence = typeAt(add(base('الصقر ينقض'), 6, 10), 10, ' على الفريسة')
+    expect(sentence.sections[0]?.body).toBe('الصقر ينقض على الفريسة')
+    expect(sentence.comments?.[0]?.anchor).toMatchObject({
+      start: 6, end: 10, quote: 'ينقض', state: 'attached',
+    })
+  })
+
+  it('Enter at a comment\'s end, or at the start of the next paragraph, starts a line outside it — English and Arabic', () => {
+    // Paragraphs are joined by "\n\n" in the body (`sync.ts`), so Enter writes that pair.
+    const english = add(base('The falcon dives\n\nNext para.'), 11, 16)
+    const enteredAtEnd = typeAt(english, 16, '\n\nNew line')
+    expect(enteredAtEnd.sections[0]?.body).toBe('The falcon dives\n\nNew line\n\nNext para.')
+    expect(enteredAtEnd.comments?.[0]?.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    const atNext = updateSection(english, 'section', { body: 'The falcon dives\n\n\n\nNext para.' })
+    expect(atNext.comments?.[0]?.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    const typedAtNext = typeAt(atNext, 18, 'Mid')
+    expect(typedAtNext.sections[0]?.body).toBe('The falcon dives\n\nMid\n\nNext para.')
+    expect(typedAtNext.comments?.[0]?.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+
+    const arabic = add(base('الصقر ينقض\n\nالتالي'), 6, 10)
+    const arabicAtEnd = typeAt(arabic, 10, '\n\nسطر')
+    expect(arabicAtEnd.sections[0]?.body).toBe('الصقر ينقض\n\nسطر\n\nالتالي')
+    expect(arabicAtEnd.comments?.[0]?.anchor).toMatchObject({ start: 6, end: 10, quote: 'ينقض', state: 'attached' })
+    const arabicAtNext = updateSection(arabic, 'section', { body: 'الصقر ينقض\n\n\n\nالتالي' })
+    expect(arabicAtNext.comments?.[0]?.anchor).toMatchObject({ start: 6, end: 10, quote: 'ينقض', state: 'attached' })
+  })
+
+  it('a paste at a comment\'s end stays outside it — English and Arabic', () => {
+    const english = updateSection(add(base('The falcon dives'), 11, 16), 'section', {
+      body: 'The falcon dives Pasted sentence here.',
+    })
+    expect(english.comments?.[0]?.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    const arabic = updateSection(add(base('الصقر ينقض'), 6, 10), 'section', { body: 'الصقر ينقض جملة ملصقة.' })
+    expect(arabic.comments?.[0]?.anchor).toMatchObject({ start: 6, end: 10, quote: 'ينقض', state: 'attached' })
+  })
+
+  it('a comment on a section\'s last words stays attached while a word is typed before it — English and Arabic', () => {
+    // It used to detach at the first letter: the re-match had no context after the words,
+    // and the letter broke the context before them.
+    const english = typeAt(add(base('The falcon dives'), 11, 16), 11, 'swiftly ')
+    expect(english.comments?.[0]?.anchor).toMatchObject({ start: 19, end: 24, quote: 'dives', state: 'attached' })
+    const oneLetter = typeAt(add(base('The falcon dives'), 11, 16), 11, 'x')
+    expect(oneLetter.comments?.[0]?.anchor).toMatchObject({ start: 12, end: 17, quote: 'dives', state: 'attached' })
+    const arabic = typeAt(add(base('الصقر ينقض'), 6, 10), 6, 'و')
+    expect(arabic.comments?.[0]?.anchor).toMatchObject({ start: 7, end: 11, quote: 'ينقض', state: 'attached' })
   })
 
   it('text typed just BEFORE a comment stays outside — the start edge does not grow', () => {

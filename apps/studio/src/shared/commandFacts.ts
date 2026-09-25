@@ -231,6 +231,15 @@ export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
   strikethrough: 'Mod+Shift+X',
 }
 
+/**
+ * The one step out of every formatting kind at once (ADR 0245 §3), worded and keyed as
+ * `stepping-out-of-a-mark.md` element 2 has it from Docs (GD1): ⌘\ on a Mac, Ctrl+\
+ * elsewhere. The record follows Docs over Word's Ctrl+Space because the toolbar already
+ * follows Docs (ADR 0048). Nothing else claims Mod+\, and \ is not a browser-reserved key.
+ */
+export const CLEAR_TEXT_FORMATTING_LABEL = 'Clear text formatting'
+export const CLEAR_TEXT_FORMATTING_SHORTCUT = 'Mod+\\'
+
 /* ---- The Arabic operations (ADR 0174) ------------------------------------- */
 
 /**

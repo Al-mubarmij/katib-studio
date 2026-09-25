@@ -7,12 +7,13 @@ import {
   hasGraphemeBoundary,
   nearestBoundaryAtOrAfter,
   nearestBoundaryAtOrBefore,
-  growDurableTextRangeAtEnd,
   growOrRemapDurableTextRangeInterior,
+  keepDurableTextRangeOutsideItsEdges,
   reanchorDurableTextRange,
   reanchorDurableTextRangeAfterEdit,
   reattachDurableTextRange,
   UNRESOLVED_STATES,
+  type DurableTextRange,
 } from './textRange'
 
 describe('durable text range substrate', () => {
@@ -40,47 +41,150 @@ describe('durable text range substrate', () => {
 })
 
 /**
- * ADR 0139 — text typed at an attached range's END joins the range, the way a real
- * `inclusive: true` mark grows. Growth is detected from the old/new body pair (only
- * `updateSection` has both), then the ordinary quote re-match re-verifies uniqueness.
- * The START edge deliberately does not grow — no engine checked gives a mark backward
- * growth — and every non-insertion edit takes the ordinary path untouched.
+ * ADR 0245 §2 — a record about words never takes text typed at either edge. An insertion
+ * that lands exactly at an attached anchor's start or end stays outside, and the anchor
+ * keeps its words, attached, whatever it was typed as: a letter, a sentence key by key,
+ * Enter (the body's "\n\n"), or a paste. The one exception is a combining mark typed at the
+ * end, which joins the last letter. This reverses ADR 0139 §2, whose end growth these tests
+ * used to pin.
  */
-describe('end-boundary growth — typed text joins the range (ADR 0139)', () => {
-  it('grows over text inserted exactly at the end — English', () => {
+describe('a record never takes text typed at its edge (ADR 0245)', () => {
+  /** One `reanchorDurableTextRangeAfterEdit` per keystroke, as the canvas writes the body. */
+  function typeAt(body: string, caret: number, typed: string, anchor: DurableTextRange) {
+    let current = anchor
+    let text = body
+    let at = caret
+    const states: string[] = []
+    for (const char of typed) {
+      const next = text.slice(0, at) + char + text.slice(at)
+      current = reanchorDurableTextRangeAfterEdit(current, text, next)
+      states.push(current.state)
+      text = next
+      at += char.length
+    }
+    return { body: text, anchor: current, states }
+  }
+
+  const insert = (body: string, at: number, text: string) => body.slice(0, at) + text + body.slice(at)
+
+  it('text inserted exactly at the end stays outside — English', () => {
     const prev = 'The falcon dives fast.'
     const anchor = captureDurableTextRange(prev, 11, 16, 'a')!
     expect(anchor.quote).toBe('dives')
     const next = 'The falcon divesxy fast.'
-    expect(growDurableTextRangeAtEnd(anchor, prev, next)).toMatchObject({
-      start: 11, end: 18, quote: 'divesxy', state: 'attached',
+    expect(growOrRemapDurableTextRangeInterior(anchor, prev, next)).toBe(anchor)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, next)).toMatchObject({
+      start: 11, end: 16, quote: 'dives', suffix: 'xy fast.', state: 'attached',
     })
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
-      start: 11, end: 18, quote: 'divesxy', state: 'attached',
+      start: 11, end: 16, quote: 'dives', state: 'attached',
     })
   })
 
-  it('grows over text inserted exactly at the end — Arabic', () => {
+  it('text inserted exactly at the end stays outside — Arabic', () => {
     const prev = 'قبل مرحبا بعد'
     const anchor = captureDurableTextRange(prev, 4, 9, 'a')!
     expect(anchor.quote).toBe('مرحبا')
     const next = 'قبل مرحباين بعد'
+    expect(growOrRemapDurableTextRangeInterior(anchor, prev, next)).toBe(anchor)
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
-      start: 4, end: 11, quote: 'مرحباين', state: 'attached',
+      start: 4, end: 9, quote: 'مرحبا', state: 'attached',
     })
   })
 
-  it('a combining mark typed at the end joins the range — where NOT growing would detach', () => {
-    // The rescue case: without growth, the old quote's end now falls INSIDE the final
-    // grapheme cluster (base + typed diacritic), so the ordinary re-match cannot even
-    // consider the occurrence and detaches. Growth keeps the range whole. The same
-    // shape covers an Arabic tashkeel mark typed after a marked word.
+  it('a sentence typed key by key after the words stays outside, attached at every key — English and Arabic', () => {
+    const english = typeAt('The falcon dives', 16, ' toward the river. Then', captureDurableTextRange('The falcon dives', 11, 16, 'a')!)
+    expect(english.body).toBe('The falcon dives toward the river. Then')
+    expect(english.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    expect(english.states.every((state) => state === 'attached')).toBe(true)
+
+    const arabic = typeAt('الصقر ينقض', 10, ' على الفريسة', captureDurableTextRange('الصقر ينقض', 6, 10, 'b')!)
+    expect(arabic.body).toBe('الصقر ينقض على الفريسة')
+    expect(arabic.anchor).toMatchObject({ start: 6, end: 10, quote: 'ينقض', state: 'attached' })
+    expect(arabic.states.every((state) => state === 'attached')).toBe(true)
+  })
+
+  it('Enter at the end, and Enter at the start of the next paragraph, both stay outside — English', () => {
+    const body = 'The falcon dives\n\nNext para.'
+    const anchor = () => captureDurableTextRange(body, 11, 16, 'a')!
+    // Enter at the end, then a line typed in the new paragraph.
+    const atEnd = typeAt(body, 16, '\n\nNew line', anchor())
+    expect(atEnd.body).toBe('The falcon dives\n\nNew line\n\nNext para.')
+    expect(atEnd.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    // Enter at the start of the paragraph after: the new break repeats the one after the
+    // words, so the diff can read it as typed at their end. The edge reading is outside.
+    const nextStart = insert(body, 18, '\n\n')
+    const entered = reanchorDurableTextRangeAfterEdit(anchor(), body, nextStart)
+    expect(entered).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+    const typed = typeAt(nextStart, 18, 'Mid', entered)
+    expect(typed.body).toBe('The falcon dives\n\nMid\n\nNext para.')
+    expect(typed.anchor).toMatchObject({ start: 11, end: 16, quote: 'dives', state: 'attached' })
+  })
+
+  it('Enter at the end, and Enter at the start of the next paragraph, both stay outside — Arabic', () => {
+    const body = 'الصقر ينقض\n\nالتالي'
+    const anchor = () => captureDurableTextRange(body, 6, 10, 'b')!
+    const atEnd = typeAt(body, 10, '\n\nسطر', anchor())
+    expect(atEnd.body).toBe('الصقر ينقض\n\nسطر\n\nالتالي')
+    expect(atEnd.anchor).toMatchObject({ start: 6, end: 10, quote: 'ينقض', state: 'attached' })
+    const nextStart = insert(body, 12, '\n\n')
+    expect(reanchorDurableTextRangeAfterEdit(anchor(), body, nextStart)).toMatchObject({
+      start: 6, end: 10, quote: 'ينقض', state: 'attached',
+    })
+  })
+
+  it('a paste at the end stays outside, and so does one after the following space that repeats it — English and Arabic', () => {
+    const body = 'The falcon dives fast.'
+    const anchor = () => captureDurableTextRange(body, 11, 16, 'a')!
+    expect(reanchorDurableTextRangeAfterEdit(anchor(), body, insert(body, 16, ' Pasted sentence here.'))).toMatchObject({
+      start: 11, end: 16, quote: 'dives', state: 'attached',
+    })
+    // "very " pasted after the space reads equally as " very" pasted at the end.
+    expect(reanchorDurableTextRangeAfterEdit(anchor(), body, insert(body, 17, 'very '))).toMatchObject({
+      start: 11, end: 16, quote: 'dives', state: 'attached',
+    })
+    const arabic = 'الصقر ينقض بسرعة'
+    const arabicAnchor = () => captureDurableTextRange(arabic, 6, 10, 'b')!
+    expect(reanchorDurableTextRangeAfterEdit(arabicAnchor(), arabic, insert(arabic, 10, ' على الفريسة'))).toMatchObject({
+      start: 6, end: 10, quote: 'ينقض', state: 'attached',
+    })
+    expect(reanchorDurableTextRangeAfterEdit(arabicAnchor(), arabic, insert(arabic, 11, 'جدا '))).toMatchObject({
+      start: 6, end: 10, quote: 'ينقض', state: 'attached',
+    })
+  })
+
+  it('the first or last words of a section stay attached while text is typed at their edge — English and Arabic', () => {
+    // The re-match scores the context on both sides; these words have none on one side,
+    // and a letter typed at the other edge used to break the rest (the start) or grow them
+    // (the end). Mapped outside, they keep their words and stay attached.
+    const opens = 'dives fast.'
+    const typedAfter = typeAt(opens, 5, ', then', captureDurableTextRange(opens, 0, 5, 'a')!)
+    expect(typedAfter.anchor).toMatchObject({ start: 0, end: 5, quote: 'dives', state: 'attached' })
+    expect(typedAfter.states.every((state) => state === 'attached')).toBe(true)
+    const closes = 'The falcon dives'
+    const typedBefore = typeAt(closes, 11, 'x', captureDurableTextRange(closes, 11, 16, 'a')!)
+    expect(typedBefore.anchor).toMatchObject({ start: 12, end: 17, quote: 'dives', state: 'attached' })
+
+    const arabicOpens = 'ينقض الصقر'
+    const arabicAfter = typeAt(arabicOpens, 4, 'وا', captureDurableTextRange(arabicOpens, 0, 4, 'b')!)
+    expect(arabicAfter.anchor).toMatchObject({ start: 0, end: 4, quote: 'ينقض', state: 'attached' })
+    expect(arabicAfter.states.every((state) => state === 'attached')).toBe(true)
+    const arabicCloses = 'الصقر ينقض'
+    const arabicBefore = typeAt(arabicCloses, 6, 'و', captureDurableTextRange(arabicCloses, 6, 10, 'b')!)
+    expect(arabicBefore.anchor).toMatchObject({ start: 7, end: 11, quote: 'ينقض', state: 'attached' })
+  })
+
+  it('a combining mark typed at the end joins the range — where leaving it out would detach', () => {
+    // The one exception. The old quote's end now falls INSIDE the final letter (base +
+    // typed mark), so the ordinary re-match cannot even consider the occurrence and
+    // detaches. The mark belongs to the last letter, so it joins the record. The same shape
+    // covers an Arabic vowel sign typed after a marked word.
     const prev = 'cafe latte'
     const anchor = captureDurableTextRange(prev, 0, 4, 'a')!
-    const next = 'café latte'
+    const next = 'cafe\u0301 latte'
     expect(reanchorDurableTextRange(anchor, next)).toMatchObject({ state: 'detached' })
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
-      start: 0, end: 5, quote: 'café', state: 'attached',
+      start: 0, end: 5, quote: 'cafe\u0301', state: 'attached',
     })
     const arabicPrev = 'قبل مرحبا بعد'
     const arabicAnchor = captureDurableTextRange(arabicPrev, 4, 9, 'b')!
@@ -90,11 +194,27 @@ describe('end-boundary growth — typed text joins the range (ADR 0139)', () => 
     })
   })
 
+  it('a combining mark pasted at the end with words after it: the mark joins, the words stay out — English and Arabic', () => {
+    const prev = 'cafe latte'
+    const anchor = captureDurableTextRange(prev, 0, 4, 'a')!
+    expect(reanchorDurableTextRangeAfterEdit(anchor, prev, 'cafe\u0301 au latte')).toMatchObject({
+      start: 0, end: 5, quote: 'cafe\u0301', state: 'attached',
+    })
+    const arabicPrev = 'الصقر ينقض'
+    const arabicAnchor = captureDurableTextRange(arabicPrev, 6, 10, 'b')!
+    expect(reanchorDurableTextRangeAfterEdit(arabicAnchor, arabicPrev, 'الصقر ينقضً بسرعة')).toMatchObject({
+      start: 6, end: 11, quote: 'ينقضً', state: 'attached',
+    })
+  })
+
   it('text typed just before the START stays outside — the range shifts, never grows backward', () => {
     const prev = 'The falcon dives fast.'
     const anchor = captureDurableTextRange(prev, 11, 16, 'a')!
     const next = 'The falcon xydives fast.'
-    expect(growDurableTextRangeAtEnd(anchor, prev, next)).toBe(anchor)
+    expect(growOrRemapDurableTextRangeInterior(anchor, prev, next)).toBe(anchor)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, next)).toMatchObject({
+      start: 13, end: 18, quote: 'dives', prefix: 'The falcon xy', state: 'attached',
+    })
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
       start: 13, end: 18, quote: 'dives', state: 'attached',
     })
@@ -105,39 +225,59 @@ describe('end-boundary growth — typed text joins the range (ADR 0139)', () => 
     })
   })
 
-  it('text typed INSIDE the range is not END growth — the interior remap owns that case now', () => {
-    // ADR 0139 pinned this as "still detaches"; the addendum (owner register row 29)
-    // reversed that: the interior remap below keeps the anchor attached. The pure
-    // end-growth function itself is unchanged — it still declines an interior edit.
+  it('where the diff reads an insertion as inside OR at an edge, the edge reading is taken — English and Arabic', () => {
+    // The ADR's first stated limit: "t" typed at "sa|t" gives the same text as "t" typed
+    // after "sat", so it reads as typed at the edge and stays out. The start mirrors it.
+    const sat = 'a sat dog'
+    const satAnchor = captureDurableTextRange(sat, 2, 5, 'a')!
+    expect(reanchorDurableTextRangeAfterEdit(satAnchor, sat, insert(sat, 4, 't'))).toMatchObject({
+      start: 2, end: 5, quote: 'sat', state: 'attached',
+    })
+    const dives = 'a dives'
+    const divesAnchor = captureDurableTextRange(dives, 2, 7, 'a')!
+    expect(reanchorDurableTextRangeAfterEdit(divesAnchor, dives, insert(dives, 3, 'd'))).toMatchObject({
+      start: 3, end: 8, quote: 'dives', state: 'attached',
+    })
+    const salam = 'قبل سلام بعد'
+    const salamAnchor = captureDurableTextRange(salam, 4, 8, 'b')!
+    expect(reanchorDurableTextRangeAfterEdit(salamAnchor, salam, insert(salam, 7, 'م'))).toMatchObject({
+      start: 4, end: 8, quote: 'سلام', state: 'attached',
+    })
+    expect(reanchorDurableTextRangeAfterEdit(salamAnchor, salam, insert(salam, 5, 'س'))).toMatchObject({
+      start: 5, end: 9, quote: 'سلام', state: 'attached',
+    })
+  })
+
+  it('text typed INSIDE the range is not an edge insertion — the interior remap owns that case', () => {
     const prev = 'The falcon dives fast.'
     const anchor = captureDurableTextRange(prev, 11, 16, 'a')!
     const next = 'The falcon dixves fast.'
-    expect(growDurableTextRangeAtEnd(anchor, prev, next)).toBe(anchor)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, next)).toBe(anchor)
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
       start: 11, end: 17, quote: 'dixves', state: 'attached',
     })
   })
 
-  it('text typed just PAST the edge does not grow — the anchor re-attaches exactly as it was', () => {
+  it('text typed just PAST the edge is not at it — the anchor re-attaches exactly as it was', () => {
     const prev = 'ab cd ef'
     const anchor = captureDurableTextRange(prev, 3, 5, 'a')!
     const next = 'ab cd xef'
-    expect(growDurableTextRangeAtEnd(anchor, prev, next)).toBe(anchor)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, next)).toBe(anchor)
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toMatchObject({
       start: 3, end: 5, quote: 'cd', state: 'attached',
     })
   })
 
-  it('never grows a detached anchor, a deletion, a replacement, or a stale-offset anchor', () => {
+  it('never adjusts a detached anchor, a deletion, a replacement, or a stale-offset anchor', () => {
     const prev = 'ab cd ef'
     const anchor = captureDurableTextRange(prev, 3, 5, 'a')!
     const detached = detachDurableTextRange(anchor)
-    expect(growDurableTextRangeAtEnd(detached, prev, 'ab cdxy ef')).toBe(detached)
-    expect(growDurableTextRangeAtEnd(anchor, prev, 'ab c ef')).toBe(anchor)
-    expect(growDurableTextRangeAtEnd(anchor, prev, 'ab cq ef')).toBe(anchor)
-    // Offsets that no longer describe the old body get the ordinary re-match, never a grow.
+    expect(keepDurableTextRangeOutsideItsEdges(detached, prev, 'ab cdxy ef')).toBe(detached)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, 'ab c ef')).toBe(anchor)
+    expect(keepDurableTextRangeOutsideItsEdges(anchor, prev, 'ab cq ef')).toBe(anchor)
+    // Offsets that no longer describe the old body get the ordinary re-match, never a mapping.
     const stale = { ...anchor, start: 0, end: 2 }
-    expect(growDurableTextRangeAtEnd(stale, prev, 'ab xcd ef')).toBe(stale)
+    expect(keepDurableTextRangeOutsideItsEdges(stale, prev, 'ab xcd ef')).toBe(stale)
   })
 
   it('without the old body it IS the ordinary re-match — the other call sites are untouched', () => {
@@ -145,6 +285,26 @@ describe('end-boundary growth — typed text joins the range (ADR 0139)', () => 
     expect(reanchorDurableTextRangeAfterEdit(anchor, undefined, 'new before foo after')).toEqual(
       reanchorDurableTextRange(anchor, 'new before foo after'),
     )
+  })
+
+  it('`inside: exact` keeps an edge insertion outside and never remaps an edit inside', () => {
+    // The pronunciation first mention's narrower rule (ADR 0073): one word, kept exact.
+    const prev = 'The reactor was hot.'
+    const anchor = captureDurableTextRange(prev, 4, 11, 'a')!
+    expect(reanchorDurableTextRangeAfterEdit(anchor, prev, 'The reactors was hot.', { inside: 'exact' })).toMatchObject({
+      start: 4, end: 11, quote: 'reactor', state: 'attached',
+    })
+    expect(reanchorDurableTextRangeAfterEdit(anchor, prev, 'The reaxctor was hot.', { inside: 'exact' })).toMatchObject({
+      state: 'detached',
+    })
+    const arabicPrev = 'قبل مرحبا بعد'
+    const arabicAnchor = captureDurableTextRange(arabicPrev, 4, 9, 'b')!
+    expect(reanchorDurableTextRangeAfterEdit(arabicAnchor, arabicPrev, 'قبل مرحباين بعد', { inside: 'exact' })).toMatchObject({
+      start: 4, end: 9, quote: 'مرحبا', state: 'attached',
+    })
+    expect(reanchorDurableTextRangeAfterEdit(arabicAnchor, arabicPrev, 'قبل مركبا بعد', { inside: 'exact' })).toMatchObject({
+      state: 'detached',
+    })
   })
 })
 
@@ -239,13 +399,18 @@ describe('interior edits remap the range (ADR 0139 addendum)', () => {
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, acrossEnd)).toMatchObject({ state: 'detached' })
   })
 
-  it('composes with end growth: the edge insertion still takes the growth path, unchanged', () => {
+  it('an insertion exactly at the END is not inside: the remap refuses it, as it refuses one at the start (ADR 0245)', () => {
+    // It used to pass every guard here and grow the range too ("divesx").
     const prev = 'The falcon dives fast.'
     const anchor = captureDurableTextRange(prev, 11, 16, 'a')!
     const next = 'The falcon divesxy fast.'
+    expect(growOrRemapDurableTextRangeInterior(anchor, prev, next)).toBe(anchor)
     expect(reanchorDurableTextRangeAfterEdit(anchor, prev, next)).toEqual(
-      reanchorDurableTextRange(growDurableTextRangeAtEnd(anchor, prev, next), next),
+      reanchorDurableTextRange(keepDurableTextRangeOutsideItsEdges(anchor, prev, next), next),
     )
+    const arabicPrev = 'قبل مرحبا بعد'
+    const arabicAnchor = captureDurableTextRange(arabicPrev, 4, 9, 'b')!
+    expect(growOrRemapDurableTextRangeInterior(arabicAnchor, arabicPrev, 'قبل مرحباين بعد')).toBe(arabicAnchor)
   })
 
   it('an edit elsewhere leaves an unrelated anchor alone — the remap never fires outside the range', () => {

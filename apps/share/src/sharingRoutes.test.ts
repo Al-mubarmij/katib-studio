@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { ACCESS_ENDED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { ACCESS_ENDED_CLOSE_CODE, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
@@ -136,6 +136,8 @@ async function build() {
     if (options.as) headers.set('Cookie', options.as.cookie)
     if (options.body !== undefined) headers.set('Content-Type', 'application/json')
     const url = new URL(`${SERVER}${path}`)
+    // Every request says the studio's protocol, as `sharingClient.ts` does (G-1).
+    if (!url.searchParams.has('protocol')) url.searchParams.set('protocol', String(SHARED_PROJECT_PROTOCOL))
     const response = (await handleProjectRequest(
       new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }),
       url,

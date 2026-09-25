@@ -1091,33 +1091,88 @@ describe('Duplicate re-mints an anchored pronunciation term’s ids and re-point
   })
 })
 
-/* ---- typed at the boundary: one funnel, every family (ADR 0139) ------------------ */
+/* ---- typed at the boundary: one funnel, every family (ADR 0245) ------------------ */
 
-describe('typed at an anchor\'s end, through updateSection (ADR 0139)', () => {
-  it('a screen note, a shot row and a do-not-translate mark all grow over the typed run', () => {
-    // All three families stacked over "reactor" in s1, then "s" typed at its end. The
-    // growth lives in the ONE reanchor step `updateSection` runs for every family —
-    // never a per-kind patch — so all three come back covering "reactors".
+describe('typed at an anchor\'s edge, through updateSection (ADR 0245)', () => {
+  /** The three families stacked over "reactor" in s1 (4..11). */
+  function stacked() {
     let document = createScreenNote(doc(), 's1', 4, 11, 'lower-third', { noteId: 'n1', anchorId: 'a1', now: NOW })
     document = addShot(document, 's1', 4, 11).document
-    document = createDoNotTranslate(document, 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
-    const grown = updateSection(document, 's1', { body: 'The reactors was already unstable.' })
-    const record = deliverablesOf(grown)
-    for (const anchor of [
-      record.screenNotes?.[0]?.anchor,
-      record.shots?.[0]?.anchor,
-      record.doNotTranslate?.[0]?.anchor,
-    ]) {
-      expect(anchor).toMatchObject({ start: 4, end: 12, quote: 'reactors', state: 'attached' })
+    return createDoNotTranslate(document, 's1', 4, 11, { markId: 'd1', anchorId: 'da1', now: NOW })
+  }
+  const anchorsOf = (document: StudioDocument) => {
+    const record = deliverablesOf(document)
+    return [record.screenNotes?.[0]?.anchor, record.shots?.[0]?.anchor, record.doNotTranslate?.[0]?.anchor]
+  }
+
+  it('a screen note, a shot row and a do-not-translate mark all keep text typed at their end outside', () => {
+    // "s" typed at the end of "reactor". The rule lives in the ONE reanchor step
+    // `updateSection` runs for every family, so all three come back on "reactor" alone.
+    // (ADR 0139 grew all three over the letter; this test pinned that and is inverted.)
+    const typed = updateSection(stacked(), 's1', { body: 'The reactors was already unstable.' })
+    for (const anchor of anchorsOf(typed)) {
+      expect(anchor).toMatchObject({ start: 4, end: 11, quote: 'reactor', state: 'attached' })
     }
   })
 
-  it('a pronunciation first-mention anchor does NOT grow — it marks a word, not a passage', () => {
+  it('the same three keep Enter and a paste at their end outside, and a word typed before them — English and Arabic', () => {
+    const entered = updateSection(stacked(), 's1', { body: 'The reactor\n\n was already unstable.' })
+    for (const anchor of anchorsOf(entered)) {
+      expect(anchor).toMatchObject({ start: 4, end: 11, quote: 'reactor', state: 'attached' })
+    }
+    const pasted = updateSection(stacked(), 's1', { body: 'The reactor core itself was already unstable.' })
+    for (const anchor of anchorsOf(pasted)) {
+      expect(anchor).toMatchObject({ start: 4, end: 11, quote: 'reactor', state: 'attached' })
+    }
+    const before = updateSection(stacked(), 's1', { body: 'The old reactor was already unstable.' })
+    for (const anchor of anchorsOf(before)) {
+      expect(anchor).toMatchObject({ start: 8, end: 15, quote: 'reactor', state: 'attached' })
+    }
+
+    // Arabic: the three over "المفاعل" (0..7) in its own section.
+    const arabicBody = 'المفاعل كان يعمل'
+    let arabic = updateSection(doc(), 's1', { body: arabicBody })
+    arabic = createScreenNote(arabic, 's1', 0, 7, 'lower-third', { noteId: 'n1', anchorId: 'a1', now: NOW })
+    arabic = addShot(arabic, 's1', 0, 7).document
+    arabic = createDoNotTranslate(arabic, 's1', 0, 7, { markId: 'd1', anchorId: 'da1', now: NOW })
+    const arabicTyped = updateSection(arabic, 's1', { body: 'المفاعلات كان يعمل' })
+    for (const anchor of anchorsOf(arabicTyped)) {
+      expect(anchor).toMatchObject({ start: 0, end: 7, quote: 'المفاعل', state: 'attached' })
+    }
+    const arabicEntered = updateSection(arabic, 's1', { body: 'المفاعل\n\n كان يعمل' })
+    for (const anchor of anchorsOf(arabicEntered)) {
+      expect(anchor).toMatchObject({ start: 0, end: 7, quote: 'المفاعل', state: 'attached' })
+    }
+  })
+
+  it('a pronunciation first-mention anchor keeps text typed at its edge outside, and detaches on a changed word', () => {
     const document = createPronunciationAnchor(doc(), 's1', 4, 11, { termId: 't1', anchorId: 'ta1', now: NOW })
     expect(deliverablesOf(document).terms?.[0]?.anchor).toBeDefined()
     const typed = updateSection(document, 's1', { body: 'The reactors was already unstable.' })
     expect(deliverablesOf(typed).terms?.[0]?.anchor).toMatchObject({
       start: 4, end: 11, quote: 'reactor', state: 'attached',
+    })
+    // Its narrower rule stands (ADR 0073): an edit inside the one word detaches it.
+    const changed = updateSection(document, 's1', { body: 'The reaxctor was already unstable.' })
+    expect(deliverablesOf(changed).terms?.[0]?.anchor).toMatchObject({ quote: 'reactor', state: 'detached' })
+  })
+
+  it('a pronunciation anchor on a section\'s first word stays attached while a letter is typed at its end — English and Arabic', () => {
+    // It used to detach: the re-match had no context before the word, and the letter broke
+    // the context after it.
+    const english = createPronunciationAnchor(updateSection(doc(), 's1', { body: 'Katib is here.' }), 's1', 0, 5, {
+      termId: 't1', anchorId: 'ta1', now: NOW,
+    })
+    const englishTyped = updateSection(english, 's1', { body: "Katib's is here." })
+    expect(deliverablesOf(englishTyped).terms?.[0]?.anchor).toMatchObject({
+      start: 0, end: 5, quote: 'Katib', state: 'attached',
+    })
+    const arabic = createPronunciationAnchor(updateSection(doc(), 's1', { body: 'كاتب هنا' }), 's1', 0, 4, {
+      termId: 't1', anchorId: 'ta1', now: NOW,
+    })
+    const arabicTyped = updateSection(arabic, 's1', { body: 'كاتبة هنا' })
+    expect(deliverablesOf(arabicTyped).terms?.[0]?.anchor).toMatchObject({
+      start: 0, end: 4, quote: 'كاتب', state: 'attached',
     })
   })
 })

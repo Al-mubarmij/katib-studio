@@ -65,6 +65,7 @@ import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
 import { sharedHeadingView, sharedMarkersPlugin } from './sharedMarkers'
+import { NO_COLOUR } from './swatches'
 import {
   canvasDocFromSnapshot,
   canvasSignature,
@@ -522,6 +523,11 @@ export interface ProseCanvasHandle {
    * keeps its own spans over its own string, so there is nothing for a boundary to break.
    */
   toggleMark: (kind: TextMarkKind, value?: string) => void
+  /**
+   * Clear text formatting (ADR 0245 §3): all seven kinds off the selection, or off the
+   * next letters at a caret. Focus is handled as `toggleMark` handles it.
+   */
+  clearFormatting: () => void
   /**
    * Set — or clear, with `null` — the text direction of every body paragraph the
    * selection touches (ADR 0175).
@@ -1217,6 +1223,19 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (!atCaret) view.focus()
   }, [])
 
+  // Clear text formatting (ADR 0245 §3), with `toggleMark`'s focus order for its reason:
+  // a focus after the caret case would null the stored marks it has just set.
+  const clearFormatting = useCallback(() => {
+    const view = viewRef.current
+    if (!view) return
+    const atCaret = view.state.selection.empty
+    if (atCaret && !view.hasFocus()) view.focus()
+    const tr = clearFormattingTransaction(view.state)
+    if (!tr) return
+    view.dispatch(tr)
+    if (!atCaret) view.focus()
+  }, [])
+
   /**
    * Set the direction of every paragraph the selection touches (ADR 0175). A collapsed
    * caret sets the one paragraph it sits in, which is how Word, Docs and Pages all
@@ -1284,6 +1303,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     measureBodyRange,
     placeCaretNear,
     toggleMark,
+    clearFormatting,
     setParagraphDirection: setParagraphDirectionOnCanvas,
     takeAtMenu,
     leaveAtMenu,
@@ -1362,6 +1382,12 @@ export function markToggleTransaction(
 ): Transaction | null {
   const type = canvasSchema.marks[kind]
   if (!type) return null
+  // A colour menu's "No colour" row (ADR 0245 §4): not a toggle, a removal — the colour
+  // comes off the words, or off the next letters at a caret, whatever it was.
+  if (value === NO_COLOUR) {
+    if (state.selection.empty) return bodyCursor(state) ? state.tr.removeStoredMark(type) : null
+    return state.tr.removeMark(state.selection.from, state.selection.to, type).scrollIntoView()
+  }
   // The same question either way: is this mark ALREADY what the next characters would
   // carry? For a valued kind a different swatch answers no, which is what turns "green
   // over blue" into a swap rather than a removal.
@@ -1385,6 +1411,28 @@ export function markToggleTransaction(
   // kinds it costs nothing.
   tr.removeMark(from, to, type)
   if (!on) tr.addMark(from, to, mark)
+  return tr.scrollIntoView()
+}
+
+/**
+ * CLEAR TEXT FORMATTING (ADR 0245 §3; `stepping-out-of-a-mark.md` element 2, Docs' ⌘\):
+ * every one of the seven formatting kinds comes off, as a transaction the caller
+ * dispatches, pure and exported for the reason `markToggleTransaction` above is.
+ *
+ * Over a selection the kinds come off its words. At a caret in the writing they come off
+ * the next letters: the stored marks lose all seven, so the next thing typed is plain and
+ * every pressed button lets go. A record about words (a comment and its kin) is not a mark
+ * here, so it is never touched. Null where there is no writing to act on, as a toggle is.
+ */
+export function clearFormattingTransaction(state: EditorState): Transaction | null {
+  const tr = state.tr
+  if (state.selection.empty) {
+    if (!bodyCursor(state)) return null
+    for (const name of CANVAS_MARK_NAMES) tr.removeStoredMark(canvasSchema.marks[name])
+    return tr
+  }
+  const { from, to } = state.selection
+  for (const name of CANVAS_MARK_NAMES) tr.removeMark(from, to, canvasSchema.marks[name])
   return tr.scrollIntoView()
 }
 

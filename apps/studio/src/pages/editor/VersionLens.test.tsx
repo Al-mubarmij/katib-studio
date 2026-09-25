@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Transform } from 'prosemirror-transform'
 import { makeVersion, type StudioDocument } from '@katib/core'
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { canvasSchema } from '@/shared/canvas/schema'
 import { docToProse } from './canvas/sync'
 import { VersionLens, type VersionView } from './VersionLens'
@@ -158,7 +159,8 @@ describe('a shared document\'s version, from the server', () => {
   function serve(body: unknown) {
     const fetch = vi.fn((input: string) => {
       // One version carries a document, so the studio says its protocol (G-1).
-      expect(input).toMatch(/\/api\/projects\/srv-1\/documents\/d1\/versions\/9\?protocol=1$/)
+      expect(input).toMatch(/\/api\/projects\/srv-1\/documents\/d1\/versions\/9\?protocol=\d+$/)
+      expect(input.endsWith(`?protocol=${SHARED_PROJECT_PROTOCOL}`)).toBe(true)
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
     })
     vi.stubGlobal('fetch', fetch)

@@ -139,6 +139,8 @@ interface ProseCanvasProps {
    * canvas can mark a range.
    */
   registerFormatting?: (toggle: ((kind: TextMarkKind) => void) | null) => void
+  /** Hand Clear text formatting up on the same seam (ADR 0245 §3). */
+  registerClearFormatting?: (clear: (() => void) | null) => void
   /**
    * Whether there is anything to format right now — ANY real selection, which is a
    * looser test than the anchored kinds' `onBodySelectionChange`. Reported separately so
@@ -356,6 +358,7 @@ export function ProseCanvas({
   registerSection,
   registerTitleFocus,
   registerFormatting,
+  registerClearFormatting,
   onCanFormatChange,
   onHasSelectionChange,
   registerClipboardActions,
@@ -821,6 +824,7 @@ export function ProseCanvas({
     measureBodyRange,
     placeCaretNear,
     toggleMark,
+    clearFormatting,
     setParagraphDirection,
     takeAtMenu,
     leaveAtMenu,
@@ -968,6 +972,11 @@ export function ProseCanvas({
     registerFormatting(applyMark)
     return () => registerFormatting(null)
   }, [registerFormatting, applyMark])
+  useEffect(() => {
+    if (!registerClearFormatting) return
+    registerClearFormatting(clearFormatting)
+    return () => registerClearFormatting(null)
+  }, [registerClearFormatting, clearFormatting])
   // The direction pair's own half of the same seam (ADR 0175).
   useEffect(() => {
     if (!registerParagraphDirection) return

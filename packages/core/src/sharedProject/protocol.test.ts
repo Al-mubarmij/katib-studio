@@ -247,6 +247,8 @@ const WRITTEN = {
  *  above). Append; never edit a line. */
 const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: number; readonly schema: string; readonly wire: string }[] = [
   { protocol: 1, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: 'eba03d043c5bcab5e1e35e2d4d812c583a852aea56f7c3bfc22e9f093d2c439c' },
+  // The same shape; a record never takes text typed at its edge, on every copy (ADR 0245 §5).
+  { protocol: 2, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: 'eba03d043c5bcab5e1e35e2d4d812c583a852aea56f7c3bfc22e9f093d2c439c' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -294,9 +296,13 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     }
   })
 
-  it('serves a studio that says the current protocol or none, and refuses one older or newer', () => {
-    expect(protocolAnswer(null)).toBe('serve')
+  it('serves a studio that says the current protocol, and refuses one older or newer', () => {
     expect(protocolAnswer(String(SHARED_PROJECT_PROTOCOL))).toBe('serve')
+    // One that says none speaks 1, which the server stopped serving at 2 (ADR 0245 §5): a copy
+    // on 1 would keep growing records at their edge for everyone.
+    expect(protocolAnswer(null)).toBe(protocolAnswer('1'))
+    expect(protocolAnswer('1')).toBe('update-required')
+    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(2)
     expect(protocolAnswer(String(MIN_SHARED_PROJECT_PROTOCOL - 1))).toBe('update-required')
     expect(protocolAnswer(String(SHARED_PROJECT_PROTOCOL + 1))).toBe('server-behind')
     for (const bad of ['', 'one', '-1', '1.5', '1e3', ' 1']) expect(protocolAnswer(bad), bad).toBe('bad')

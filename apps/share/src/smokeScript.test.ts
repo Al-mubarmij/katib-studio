@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 
 const script = readFileSync(join(import.meta.dirname, '..', 'scripts', 'smoke.mjs'), 'utf8')
 
@@ -28,9 +29,12 @@ describe('scripts/smoke.mjs', () => {
     expect(script).toContain('unlisted.status === 403')
   })
 
-  it("checks that a project's socket is refused without a sign-in", () => {
-    expect(script).toContain('/api/projects/${randomUUID()}/live')
+  it("checks that a project's socket is refused without a sign-in, saying the studio's protocol", () => {
+    expect(script).toContain('/api/projects/${randomUUID()}/live?protocol=${PROTOCOL}')
     expect(script).toContain('projectSocket === 401')
+    // A socket that says no protocol speaks 1, which the server no longer serves (ADR 0245 §5),
+    // so the check says the studio's own and the script's number follows core's.
+    expect(Number(/const PROTOCOL = (\d+)/.exec(script)?.[1])).toBe(SHARED_PROJECT_PROTOCOL)
   })
 
   it('checks that a studio too old for the server gets a socket closed with 4426 (G-1)', () => {

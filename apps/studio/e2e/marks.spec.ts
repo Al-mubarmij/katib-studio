@@ -1,10 +1,11 @@
 /**
- * Annotated text edits like text (ADR 0139) — the §G9 real-browser obligation:
+ * Annotated text edits like text (ADR 0139, ADR 0245) — the real-browser checks:
  *
- *  · text typed at a comment's END joins the marked range, in English AND Arabic —
- *    asserted through the DOM the writer sees (the `.pc-comment` decoration's own
- *    covered text), because in an RTL paragraph "the end of the range" and "the end
- *    of the visual line" point opposite ways and only a real engine resolves that;
+ *  · text typed at a comment's END stays OUTSIDE the marked range, in English AND
+ *    Arabic (ADR 0245 §2, reversing ADR 0139 §2's growth) — asserted through the DOM
+ *    the writer sees (the `.pc-comment` decoration's own covered text), because in an
+ *    RTL paragraph "the end of the range" and "the end of the visual line" point
+ *    opposite ways and only a real engine resolves that;
  *  · an edit made INSIDE the marked range — insert, replace, delete — keeps the
  *    decoration attached and covering the edited run (ADR 0139 addendum, §G22, owner
  *    register row 29: "when you modify it it becomes normal again"), English AND
@@ -28,6 +29,10 @@ const markText = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.pc-comment')].map((el) => el.textContent ?? '').join(''),
   )
+
+/** The first body paragraph's whole text — what was typed, inside the mark or not. */
+const paragraphText = (page: Page) =>
+  page.evaluate(() => document.querySelector('.ProseMirror .pc-para')?.textContent ?? '')
 
 /** Click into the first body paragraph and wait for real focus (the helpers.ts rule). */
 async function focusFirstParagraph(page: Page): Promise<void> {
@@ -117,7 +122,7 @@ async function clickInsideMark(page: Page, expectedText: string): Promise<number
   throw new Error('never clicked strictly inside the mark')
 }
 
-test('typing at a comment\'s edge grows the mark; plain click only places the caret (English)', async ({
+test('typing at a comment\'s edge stays outside the mark; plain click only places the caret (English)', async ({
   page,
 }) => {
   await newProject(page)
@@ -128,25 +133,26 @@ test('typing at a comment\'s edge grows the mark; plain click only places the ca
   expect(await markText(page)).toBe('dives')
 
   // A PLAIN click on the marked words: the caret lands, nothing opens (ADR 0139,
-  // reversing ADR 0054's plain-click half) — and typing at the range's END joins it:
-  // the decoration extends over the typed run.
+  // reversing ADR 0054's plain-click half) — and typing at the range's END stays
+  // outside it (ADR 0245 §2): the letters land, the decoration does not reach them.
   await plainClickAtMarkEnd(page, 'ltr')
   await page.keyboard.type('xy')
-  await expect.poll(() => markText(page)).toBe('divesxy')
+  await expect.poll(() => paragraphText(page)).toBe('The falcon divesxy')
+  expect(await markText(page)).toBe('dives')
 
   // An edit AWAY from the boundary leaves the mark's coverage alone (⌘← is the macOS
   // line-start move; visual left = logical start in LTR).
   await page.keyboard.press('Meta+ArrowLeft')
   await page.keyboard.type('Z')
-  await page.waitForTimeout(300)
-  expect(await markText(page)).toBe('divesxy')
+  await expect.poll(() => paragraphText(page)).toBe('ZThe falcon divesxy')
+  expect(await markText(page)).toBe('dives')
 
   // An edit INSIDE the mark keeps it attached and covering the edited run (ADR 0139
   // addendum — the owner's "when you modify it it becomes normal again", fixed).
   // Insert inside, at whatever interior offset the engine's own caret took:
-  const at = await clickInsideMark(page, 'divesxy')
+  const at = await clickInsideMark(page, 'dives')
   await page.keyboard.type('q')
-  const inserted = `${'divesxy'.slice(0, at)}q${'divesxy'.slice(at)}`
+  const inserted = `${'dives'.slice(0, at)}q${'dives'.slice(at)}`
   await expect.poll(() => markText(page)).toBe(inserted)
   // Replace inside (select the typed letter, type over it):
   await selectBack(page, 1)
@@ -154,7 +160,7 @@ test('typing at a comment\'s edge grows the mark; plain click only places the ca
   await expect.poll(() => markText(page)).toBe(inserted.replace('q', 'Q'))
   // Delete inside:
   await page.keyboard.press('Backspace')
-  await expect.poll(() => markText(page)).toBe('divesxy')
+  await expect.poll(() => markText(page)).toBe('dives')
 
   // The mark wears the modifier hint as its native tooltip (Word's own paired cue).
   const title = await page.locator('.pc-comment').first().getAttribute('title')
@@ -165,7 +171,7 @@ test('typing at a comment\'s edge grows the mark; plain click only places the ca
   await expect(page.locator('section[aria-label="Comments"]')).toBeVisible()
 })
 
-test('typing at a comment\'s edge grows the mark in an RTL Arabic paragraph', async ({ page }) => {
+test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragraph', async ({ page }) => {
   await newProject(page)
   await focusFirstParagraph(page)
   // insertText, not per-key typing: Firefox+ProseMirror scatters per-key Arabic at
@@ -178,41 +184,44 @@ test('typing at a comment\'s edge grows the mark in an RTL Arabic paragraph', as
 
   // Plain click at the range's END — the VISUAL LEFT edge of this RTL mark, the exact
   // spot a naive LTR-minded check would get wrong. Caret only; nothing opens. Then
-  // the typed letters must join the range.
+  // the typed letters land OUTSIDE the range (ADR 0245 §2): the rule is logical, so it
+  // holds at the visual left edge exactly as at an English mark's right edge.
   await plainClickAtMarkEnd(page, 'rtl')
   await page.keyboard.type('ين')
-  await expect.poll(() => markText(page)).toBe('ينقضين')
+  await expect.poll(() => paragraphText(page)).toBe('الصقر ينقضين')
+  expect(await markText(page)).toBe('ينقض')
 
   // An edit INSIDE the RTL mark keeps it attached and covering the edited run
-  // (ADR 0139 addendum). Replace the typed pair — a selection replacement whose edit
-  // region sits inside the range. A non-empty selection is not proof enough here:
-  // Firefox extends Shift+ArrowLeft FORWARD across the block boundary at an RTL
-  // paragraph end (observed in this suite), so the selection's CONTENT is verified
-  // before anything types over it — both keys tried, the caret re-placed between
-  // attempts.
+  // (ADR 0139 addendum). Replace the mark's own last two letters — a selection
+  // replacement whose edit region sits inside the range, ending at its edge. A
+  // non-empty selection is not proof enough here: Firefox extends Shift+ArrowLeft
+  // FORWARD across the block boundary at an RTL paragraph end (observed in this
+  // suite), and from the mark's end one arrow direction selects the typed letters
+  // outside it instead, so the selection's CONTENT is verified before anything types
+  // over it — both keys tried, the caret re-placed between attempts.
   let selectedPair = false
   for (const key of ['Shift+ArrowRight', 'Shift+ArrowLeft'] as const) {
     await plainClickAtMarkEnd(page, 'rtl')
     await page.keyboard.press(key)
     await page.keyboard.press(key)
     const text = await page.evaluate(() => window.getSelection()?.toString() ?? '')
-    if (text === 'ين') { selectedPair = true; break }
+    if (text === 'قض') { selectedPair = true; break }
   }
-  expect(selectedPair, 'the typed pair was never selected').toBe(true)
+  expect(selectedPair, "the mark's last two letters were never selected").toBe(true)
   await page.keyboard.type('وا')
-  await expect.poll(() => markText(page)).toBe('ينقضوا')
+  await expect.poll(() => markText(page)).toBe('ينوا')
   // Delete inside (the range's last character). The caret is re-placed first:
   // Firefox parks it at the START of a replaced backward selection, not its end,
   // so a bare Backspace here would delete OUTSIDE the range. Backspace itself is
   // logically-previous in every engine — only the caret needed pinning.
   await plainClickAtMarkEnd(page, 'rtl')
   await page.keyboard.press('Backspace')
-  await expect.poll(() => markText(page)).toBe('ينقضو')
+  await expect.poll(() => markText(page)).toBe('ينو')
   // And a strictly interior insertion, away from both edges, at whatever interior
   // offset the engine's own caret took:
-  const at = await clickInsideMark(page, 'ينقضو')
+  const at = await clickInsideMark(page, 'ينو')
   await page.keyboard.type('ب')
-  await expect.poll(() => markText(page)).toBe(`${'ينقضو'.slice(0, at)}ب${'ينقضو'.slice(at)}`)
+  await expect.poll(() => markText(page)).toBe(`${'ينو'.slice(0, at)}ب${'ينو'.slice(at)}`)
 
   // Cmd+click still follows the mark to its record.
   await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })

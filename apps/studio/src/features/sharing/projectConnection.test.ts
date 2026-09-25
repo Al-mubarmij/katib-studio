@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ACCESS_ENDED_CLOSE_CODE,
   SERVER_BEHIND_CLOSE_CODE,
+  SHARED_PROJECT_PROTOCOL,
   SharedProjectClient,
   UPDATE_REQUIRED_CLOSE_CODE,
 } from '@katib/core/sharedProject'
@@ -58,7 +59,7 @@ class FakeSocket {
   }
 }
 
-const ADDRESS = 'wss://share.test/api/projects/p1/live?protocol=1'
+const ADDRESS = `wss://share.test/api/projects/p1/live?protocol=${SHARED_PROJECT_PROTOCOL}`
 
 function connection() {
   const checkForUpdate = vi.fn()

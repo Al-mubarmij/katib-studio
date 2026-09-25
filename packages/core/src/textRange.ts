@@ -288,52 +288,120 @@ export function reanchorDurableTextRange(
 }
 
 /**
- * Text typed at the very END of an attached range JOINS the range (ADR 0139) — the
- * behaviour ProseMirror's own `MarkSpec.inclusive: true` gives a real mark, built here
- * for the studio's quote-re-matched anchors, which are not marks and so cannot take the
- * setting (`research/annotated-text-interaction.md`, 2026-08-27 G9).
- *
- * The rule, exactly as the grounding specs it: when the whole edit READS as one pure
- * insertion starting at the anchor's old `end` — everything before that offset
- * unchanged, and everything after it unchanged once the inserted length is accounted
- * for — the anchor's `quote` and `end` are extended over the inserted run. Anything
- * else (a deletion, a replacement, an insertion anywhere else, a detached anchor)
- * returns the SAME anchor object, so callers can tell nothing grew.
- *
- * Two stated limits, recorded rather than hidden:
- *  · The START boundary deliberately does not grow. No engine checked gives a mark
- *    backward growth (`inclusive`, RichEdit's `Gravity` and CKEditor's two-step caret
- *    are all end-of-run mechanisms), so text typed just before `start` stays outside.
- *  · A string diff cannot see the caret. An inserted run whose characters repeat what
- *    already follows the range ("sat" + "t", a space typed before an existing space)
- *    is readable as typing at the edge OR just past it; this function takes the edge
- *    reading, which is what `inclusive: true` does when the caret sat at the boundary.
- *
- * This is deliberately NOT folded into `reanchorDurableTextRange`: that stays a pure
- * `(anchor, nextText)` function because most of its callers have no old body to diff
- * against. Growth lives only where both bodies exist (`updateSection`'s reanchor step).
+ * The one edit between two bodies, read as their longest common prefix plus their longest
+ * common suffix, capped so the two never overlap. `from` is where the edit starts in both
+ * bodies; `toOld` and `toNew` are where it ends in each. A pure insertion has
+ * `toOld === from`. Every edit-aware step below reads the edit this one way; a body that
+ * changed in several places reads as one region spanning them all (the named limit of
+ * ADR 0139's addendum).
  */
-export function growDurableTextRangeAtEnd(
+function oneEdit(previousText: string, nextText: string): { from: number; toOld: number; toNew: number } {
+  const shorter = Math.min(previousText.length, nextText.length)
+  let p = 0
+  while (p < shorter && previousText[p] === nextText[p]) p += 1
+  let s = 0
+  while (
+    s < shorter - p &&
+    previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]
+  ) s += 1
+  return { from: p, toOld: previousText.length - s, toNew: nextText.length - s }
+}
+
+/**
+ * Every place one pure insertion could have gone, as `[leftmost, rightmost]`. A string diff
+ * cannot see the caret: typing "t" into "sat" gives the same new text whether it went before
+ * or after the old last "t", and Enter at the start of a paragraph gives the same new text as
+ * Enter at the end of the one before. The rightmost reading is `oneEdit`'s `from`; the
+ * leftmost is the old body less its longest common suffix with the new one. Null when the
+ * edit is not one pure insertion.
+ */
+function insertionReadings(
+  previousText: string,
+  nextText: string,
+): { leftmost: number; rightmost: number } | null {
+  if (nextText.length <= previousText.length) return null
+  const edit = oneEdit(previousText, nextText)
+  if (edit.toOld !== edit.from) return null
+  let s = 0
+  while (
+    s < previousText.length &&
+    previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]
+  ) s += 1
+  return { leftmost: previousText.length - s, rightmost: edit.from }
+}
+
+/**
+ * Which edge of `anchor` one pure insertion can be read as landing exactly at: `'end'`
+ * first, since writing on after the words is the common case, then `'start'`; null for
+ * neither. Where the insertion could be read as inside OR at an edge, the edge wins
+ * (ADR 0245 §2).
+ */
+function edgeOfInsertion(
+  anchor: DurableTextRange,
+  previousText: string,
+  nextText: string,
+): 'start' | 'end' | null {
+  const readings = insertionReadings(previousText, nextText)
+  if (!readings) return null
+  const readableAt = (offset: number) => readings.leftmost <= offset && offset <= readings.rightmost
+  if (readableAt(anchor.end)) return 'end'
+  if (readableAt(anchor.start)) return 'start'
+  return null
+}
+
+/** An attached anchor whose stored offsets still hold its quote in the old body. Any other
+ *  anchor (detached, or stale) gets the ordinary re-match and no edit-aware step. */
+function holdsInOldBody(anchor: DurableTextRange, previousText: string): boolean {
+  return (
+    anchor.state === 'attached' &&
+    anchor.start >= 0 &&
+    anchor.end <= previousText.length &&
+    previousText.slice(anchor.start, anchor.end) === anchor.quote
+  )
+}
+
+/**
+ * A RECORD ABOUT WORDS NEVER TAKES TEXT TYPED AT ITS EDGE (ADR 0245 §2).
+ *
+ * A comment, a source-passage link, on-screen text, a quote card, a shot passage, a "keep
+ * as-is" passage and a pronunciation first mention are records about particular words.
+ * The engines' own primitives for such a record keep text inserted at either edge outside
+ * it: ProseMirror's inline decorations, CKEditor's markers and Lexical's MarkNode
+ * (`reference/annotation-edges-2026-09-25.md` §1). Formatting is the other family and keeps
+ * the engine's inclusive rule (ADR 0035, ADR 0245 §1); it never reaches this file.
+ *
+ * The rule: when the edit is one pure insertion that can be read as landing exactly at the
+ * anchor's start or end, the anchor keeps its own words, shifted when the insertion went in
+ * before them, with its context recaptured from the new body. That covers a letter, a
+ * sentence, Enter (the body's `"\n\n"`) and a paste, at either edge, and Enter at the start
+ * of the paragraph after the anchor, which repeats the break that follows it.
+ *
+ * The anchor is MAPPED here, not handed to the ordinary re-match. That re-match scores the
+ * context on both sides, a letter typed at an edge breaks one side, and an anchor with no
+ * context on the other side (the first or last words of a section) would then detach on
+ * every keystroke.
+ *
+ * Anything else returns the SAME anchor, and so does an insertion at the end that leaves the
+ * end inside a letter: a combining mark (an Arabic vowel sign, an accent) extends the last
+ * letter, and `growOrRemapDurableTextRangeInterior` takes it in.
+ *
+ * Kept apart from `reanchorDurableTextRange`, which stays a pure `(anchor, nextText)`
+ * function: most of its callers have no old body to read an edit from. Only
+ * `updateSection`'s reanchor step has both.
+ */
+export function keepDurableTextRangeOutsideItsEdges(
   anchor: DurableTextRange,
   previousText: string,
   nextText: string,
 ): DurableTextRange {
-  if (anchor.state !== 'attached') return anchor
-  const inserted = nextText.length - previousText.length
-  if (inserted <= 0) return anchor
-  const { start, end } = anchor
-  if (start < 0 || end > previousText.length) return anchor
-  // The stored offsets must still be TRUE of the old body — a stale anchor (one whose
-  // quote no longer sits at its offsets) gets the ordinary re-match, never a grow.
-  if (previousText.slice(start, end) !== anchor.quote) return anchor
-  if (previousText.slice(0, end) !== nextText.slice(0, end)) return anchor
-  if (previousText.slice(end) !== nextText.slice(end + inserted)) return anchor
-  // Recapture at the grown bounds so quote/prefix/suffix stay coherent as one fact —
-  // `captureDurableTextRange` also re-verifies both bounds sit on grapheme boundaries
-  // in the NEW text (an inserted combining mark can move the boundary), refusing the
-  // grow rather than storing a split-grapheme range.
-  const grown = captureDurableTextRange(nextText, start, end + inserted, anchor.id)
-  return grown ? { ...anchor, ...grown } : anchor
+  if (!holdsInOldBody(anchor, previousText)) return anchor
+  const edge = edgeOfInsertion(anchor, previousText, nextText)
+  if (!edge) return anchor
+  const shift = edge === 'start' ? nextText.length - previousText.length : 0
+  // Recaptured so quote, prefix and suffix stay one coherent fact; `captureDurableTextRange`
+  // also refuses bounds that fall inside a letter of the new body.
+  const kept = captureDurableTextRange(nextText, anchor.start + shift, anchor.end + shift, anchor.id)
+  return kept ? { ...anchor, ...kept } : anchor
 }
 
 /**
@@ -344,59 +412,55 @@ export function growDurableTextRangeAtEnd(
  * run extends the highlight and keeps the comment attached; only destroying the whole
  * anchored text detaches it.
  *
- * The rule: find the ONE edit region between the two bodies as longest common prefix
- * (`p`) plus longest common suffix (`s`, capped so the windows never overlap). When
- * that region sits inside the anchor — `p >= start` and the region's old end `<= end`
- * — the range's end shifts by the edit's length delta and quote/prefix/suffix
- * recapture as one coherent fact, grapheme-verified. "Genuinely destroyed" is the
- * precise opposite: the edit region entirely CONTAINS the anchor (`p <= start` and the
- * region's old end `>= end`), meaning no character of the quoted run survives in the
- * diff's unchanged prefix or suffix — the function steps aside and the ordinary
- * exact-match path detaches, exactly as today. Anything else returns the SAME anchor.
+ * The rule: read the ONE edit region between the two bodies (`oneEdit`). When that region
+ * sits inside the anchor (`from >= start` and the region's old end `<= end`), the range's
+ * end shifts by the edit's length delta and quote/prefix/suffix recapture as one coherent
+ * fact, grapheme-verified. "Genuinely destroyed" is the precise opposite: the edit region
+ * entirely CONTAINS the anchor, meaning no character of the quoted run survives in the
+ * diff's unchanged prefix or suffix, and the function steps aside so the ordinary
+ * exact-match path detaches. Anything else returns the SAME anchor.
  *
- * Named honest limits, recorded rather than hidden (G22):
+ * An insertion at either edge is NOT inside (ADR 0245 §2): one that can be read as landing
+ * exactly at `start` or at `end` returns the same anchor, and
+ * `keepDurableTextRangeOutsideItsEdges` keeps it outside. The one exception is a combining
+ * mark typed at the end, which extends the anchor's last letter and so joins it: the new end
+ * is the letter's own end in the new body, and anything typed after the mark stays out. The
+ * studio stores a range only on letter boundaries, so leaving the mark outside would split
+ * the letter and detach the record (`textRange.test.ts`, the combining-mark case).
+ *
+ * Named limits, recorded rather than hidden (G22, ADR 0245):
  *  · A replacement SPANNING a boundary — crossing `start` or `end` without fully
  *    containing the range — is not specially handled: the anchor falls through to the
- *    ordinary exact match (which almost always detaches). This mirrors ADR 0139's own
- *    START-edge precedent: no engine checked handles a boundary-crossing edit either.
+ *    ordinary exact match (which almost always detaches). No source settles it.
  *  · MULTI-EDIT diffs (a Replace-All touching several disjoint spots in one call) are
- *    out of scope: prefix/suffix can only represent one contiguous edit region — the
- *    same single-edit assumption `growDurableTextRangeAtEnd` already carries.
- *  · A string diff cannot see the caret: an insertion whose characters repeat the
- *    text around a boundary can read as inside or outside; the computed region is the
- *    reading taken. A pure insertion landing exactly AT `start` stays outside — the
- *    START boundary deliberately does not grow (ADR 0139).
+ *    out of scope: prefix/suffix can only represent one contiguous edit region.
+ *  · A string diff cannot see the caret: a letter typed just inside an edge that repeats
+ *    the letter at that edge ("sa|t" plus "t") reads as typed at the edge, and stays out.
  */
 export function growOrRemapDurableTextRangeInterior(
   anchor: DurableTextRange,
   previousText: string,
   nextText: string,
 ): DurableTextRange {
-  if (anchor.state !== 'attached') return anchor
   if (previousText === nextText) return anchor
+  if (!holdsInOldBody(anchor, previousText)) return anchor
   const { start, end } = anchor
-  if (start < 0 || end > previousText.length) return anchor
-  // The stored offsets must still be TRUE of the old body — a stale anchor (one whose
-  // quote no longer sits at its offsets) gets the ordinary re-match, never a remap.
-  if (previousText.slice(start, end) !== anchor.quote) return anchor
-  const shorter = Math.min(previousText.length, nextText.length)
-  let p = 0
-  while (p < shorter && previousText[p] === nextText[p]) p += 1
-  let s = 0
-  while (
-    s < shorter - p &&
-    previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]
-  ) s += 1
-  const editEndOld = previousText.length - s
+  const { from, toOld } = oneEdit(previousText, nextText)
   // Destroyed: the edit region contains the whole quoted run — step aside; the
   // ordinary exact match will not find the old quote and detaches, exactly as today.
-  if (p <= start && editEndOld >= end) return anchor
+  if (from <= start && toOld >= end) return anchor
   // Boundary-spanning: crosses start or end without containing the range — named
   // limit, not specially handled; the ordinary path decides.
-  if (p < start || editEndOld > end) return anchor
-  // A pure insertion exactly AT the start boundary stays outside (ADR 0139: the START
-  // edge does not grow); the ordinary re-match shifts the range, attached, as today.
-  if (p === editEndOld && p === start) return anchor
+  if (from < start || toOld > end) return anchor
+  if (edgeOfInsertion(anchor, previousText, nextText)) {
+    // An insertion at an edge stays outside (ADR 0245 §2), unless it is a combining mark
+    // typed at the end: the end then falls inside a letter of the new body, and the
+    // anchor takes the rest of that letter and nothing after it.
+    const boundaries = graphemeBoundaries(nextText)
+    if (from !== end || hasGraphemeBoundary(boundaries, end)) return anchor
+    const joined = captureDurableTextRange(nextText, start, nearestBoundaryAtOrAfter(boundaries, end), anchor.id)
+    return joined ? { ...anchor, ...joined } : anchor
+  }
   const delta = nextText.length - previousText.length
   // Recapture at the remapped bounds so quote/prefix/suffix stay coherent as one fact —
   // `captureDurableTextRange` also re-verifies both bounds sit on grapheme boundaries
@@ -407,21 +471,30 @@ export function growOrRemapDurableTextRangeInterior(
 
 /**
  * The reanchor step for the ONE call site that holds both the old and the new body
- * (`updateSection`): try end-boundary growth first (ADR 0139), then the interior remap
- * (ADR 0139 addendum, G22), then let the ordinary quote re-match verify uniqueness
- * exactly as it always has — the same try-in-order shape, extended by one step. Each
- * adjusted anchor is re-verified through `reanchorDurableTextRange` before it wins; if
- * the adjusted quote cannot re-attach (a pathological ambiguity the new quote itself
- * creates), the unadjusted anchor takes the ordinary path instead — an adjustment may
- * never detach an anchor that would have survived without it.
+ * (`updateSection`): keep an insertion at either edge outside (ADR 0245 §2), then remap an
+ * edit made inside (ADR 0139 addendum, G22), then let the ordinary quote re-match verify
+ * uniqueness exactly as it always has. Each adjusted anchor is re-verified through
+ * `reanchorDurableTextRange` before it wins; if it cannot re-attach (an ambiguity its own new
+ * context creates), the next attempt, and finally the unadjusted anchor, takes the ordinary
+ * path instead, so an adjustment can never detach an anchor that would have survived
+ * without it.
+ *
+ * `inside: 'exact'` is the pronunciation first mention's narrower rule (ADR 0073): it marks
+ * one word, so an edit inside that word detaches it rather than remapping, while an
+ * insertion at its edge stays outside like every other record's.
  */
 export function reanchorDurableTextRangeAfterEdit(
   anchor: DurableTextRange,
   previousText: string | undefined,
   nextText: string,
+  { inside = 'follow' }: { inside?: 'follow' | 'exact' } = {},
 ): DurableTextRange {
   if (previousText !== undefined) {
-    for (const attempt of [growDurableTextRangeAtEnd, growOrRemapDurableTextRangeInterior]) {
+    const attempts =
+      inside === 'follow'
+        ? [keepDurableTextRangeOutsideItsEdges, growOrRemapDurableTextRangeInterior]
+        : [keepDurableTextRangeOutsideItsEdges]
+    for (const attempt of attempts) {
       const adjusted = attempt(anchor, previousText, nextText)
       if (adjusted !== anchor) {
         const reanchored = reanchorDurableTextRange(adjusted, nextText)

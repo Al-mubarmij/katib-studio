@@ -60,7 +60,7 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
 
 /**
  * The version of this wire and of the manuscript's shape together (G-1; ADR 0240 §1, D-1). A
- * studio says it in the socket's address (`…/live?protocol=1`) and on the routes that carry a
+ * studio says it in the socket's address (`…/live?protocol=2`) and on the routes that carry a
  * document; a missing one is 1, every studio before G-1.
  *
  * The rule: any change to `canvasSchema` or to a frame that the other side's strict parser
@@ -70,12 +70,18 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * protocol and compacts every document to a checkpoint at its current version on wake, with
  * the old schema still in code; the second ships the new schema and an upgrade function over
  * checkpoints and snapshots only. It needs its own ADR section in the unit that proposes it.
+ *
+ * So does a change in what every copy must do alike with the same frames. Protocol 2 (ADR
+ * 0245 §5) keeps protocol 1's shape: the typing copy re-anchors everyone's records and sends
+ * them, and from 2 a record never takes text typed at its edge, so a copy still on 1 would
+ * keep growing records for everyone.
  */
-export const SHARED_PROJECT_PROTOCOL = 1
+export const SHARED_PROJECT_PROTOCOL = 2
 
 /** The oldest protocol the server still serves. A studio below it is refused with
- *  `UPDATE_REQUIRED_CLOSE_CODE`. */
-export const MIN_SHARED_PROJECT_PROTOCOL = 1
+ *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
+ *  one that says none, is closed with 4426 and told to update. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 2
 
 /**
  * The close code the server ends a socket with when the studio is older than the server serves

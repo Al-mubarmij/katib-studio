@@ -150,7 +150,7 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0136](0136-the-toolbar-is-the-action-home.md) — The visible bar is unchanged: B I U Strikethrough Emphasis │ Highlight▾ Colour▾ │ Link · Comment — the shipped F5 form, already exactly…
 - [0137](0137-the-bottom-bar-is-the-view-rail.md) — The bottom bar is the view rail: go there from anywhere
 - [0138](0138-the-front-door-is-cards.md) — The front door is cards: press-anywhere, the ⋯ menu, and no menu bar on the launcher
-- [0139](0139-annotated-text-edits-like-text.md) — Annotated text edits like text: Cmd/Ctrl-click opens, the end boundary grows
+- [0139](0139-annotated-text-edits-like-text.md) — Annotated text edits like text: Cmd/Ctrl-click opens; its end growth replaced by ADR 0245
 - [0140](0140-takes-tuck-and-the-inspector-list-pattern.md) — Takes tuck into "1 of N", and an Inspector list stops growing forever
 - [0141](0141-the-trash.md) — Project soft-delete, as a real data-model addition — shared/persistence/projectTrashStore.ts, mirroring trashStore.ts's own proven shape…
 - [0142](0142-the-tooltip.md) — The tooltip: one primitive over the title= scatter
@@ -253,3 +253,4 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0239](0239-the-studios-own-instruments.md) — Proposed: text editing is the floor, never the feature plan; the studio's features are its instruments, the operations a writer performs on the piece past typing it, ranked by how far each takes the writer toward the hand-off: the running order, the production board, the series, the recording step, the review round and six more
 - [0240](0240-running-the-service.md) — Running the service: a version on the shared-project wire, an outside check that emails when the server fails, a restore that has been tried, limits on use (invitations, people, storage, history) that never limit who may sign up, and every passage of the writer's text marked with its language
 - [0241](0241-pattern-records-keep-their-own-index.md) — Pattern and journey records keep their own index, `reference/patterns/INDEX.md`, with its own budget, since they grow with every surface; `reference/INDEX.md` keeps one row pointing to it
+- [0245](0245-records-never-grow-at-their-edge.md) — Records never grow at their edge: text typed beside a comment, link or other record stays outside it, text typed inside follows the words, and formatting gains Clear text formatting and No colour

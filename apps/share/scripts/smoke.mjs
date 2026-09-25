@@ -37,6 +37,10 @@ const baseUrl = baseArg.replace(/^ws(s?):\/\//, 'http$1://').replace(/\/+$/, '')
 /** A site that is never on the server's list of origins. */
 const UNLISTED_ORIGIN = 'https://unlisted.example'
 
+/** The protocol the studio speaks, `SHARED_PROJECT_PROTOCOL` in `@katib/core/sharedProject`
+ *  (G-1). Plain Node cannot import it; `smokeScript.test.ts` keeps the two equal. */
+const PROTOCOL = 2
+
 let failed = false
 
 function ok(label) {
@@ -166,7 +170,9 @@ async function main() {
 
   // 2. A socket to a shared project is refused to someone who is not signed in: no cookie,
   //    no socket (S-3). 401 is "sign in"; 503 would mean sign-in is not configured at all.
-  const projectSocket = await upgradeStatus(`${baseUrl}/api/projects/${randomUUID()}/live`, { Origin: origin })
+  //    It says the studio's protocol, so the protocol's own answer does not come first; a
+  //    server not yet on it would close the socket instead (4503).
+  const projectSocket = await upgradeStatus(`${baseUrl}/api/projects/${randomUUID()}/live?protocol=${PROTOCOL}`, { Origin: origin })
   check('a socket to a project is refused without a sign-in (401)', projectSocket === 401, `status ${projectSocket}`)
   const unlistedSocket = await upgradeStatus(`${baseUrl}/api/projects/${randomUUID()}/live`, { Origin: UNLISTED_ORIGIN })
   check('a socket to a project is refused to a site not on the list (403)', unlistedSocket === 403, `status ${unlistedSocket}`)

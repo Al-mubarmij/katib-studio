@@ -43,6 +43,8 @@ import {
   EMPHASIS_SURFACE_WHY,
   ADD_TO_TERMS_LABEL,
   ADD_TO_TERMS_WHY,
+  CLEAR_TEXT_FORMATTING_LABEL,
+  CLEAR_TEXT_FORMATTING_SHORTCUT,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
@@ -621,6 +623,24 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
   }
   return shortcut === undefined ? command : { ...command, shortcut }
 })
+
+/**
+ * CLEAR TEXT FORMATTING (ADR 0245 §3; `stepping-out-of-a-mark.md` element 2): the one
+ * step out of all seven kinds at once, in the same group as the rows above and live on
+ * the same flag, since a caret is enough (it clears the next letters). It runs the
+ * canvas's own `clearFormatting`, so the key, the menu and the palette are one call.
+ */
+const CLEAR_TEXT_FORMATTING_COMMAND: Command = {
+  id: 'edit.clearTextFormatting',
+  needs: 'edit',
+  label: CLEAR_TEXT_FORMATTING_LABEL,
+  menu: ['Edit'],
+  group: 'formatting',
+  shortcut: CLEAR_TEXT_FORMATTING_SHORTCUT,
+  enabled: (ctx: CommandContext) => inEditor(ctx) && ctx.editor?.canFormat === true,
+  whyDisabled: (ctx: CommandContext) => (inEditor(ctx) ? FORMAT_MARK_WHY : 'Open a project first.'),
+  run: (ctx: CommandContext) => ctx.editor?.clearTextFormatting?.(),
+}
 
 const REGISTRY: CommandEntry[] = [
   // ---- File --------------------------------------------------------------
@@ -1383,6 +1403,7 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.findReplace(),
   },
   ...FORMAT_COMMANDS,
+  CLEAR_TEXT_FORMATTING_COMMAND,
   /**
    * PARAGRAPH DIRECTION (ADR 0175) — the two rows that sit beside the seven marks
    * because they answer the same kind of question about the same writing, one level up:
