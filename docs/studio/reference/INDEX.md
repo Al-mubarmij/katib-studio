@@ -90,7 +90,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (27)
+## Pattern (28)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -118,11 +118,12 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [following-a-collaborator.md](patterns/following-a-collaborator.md) | S-13 S-16 0237 | 2026-09-25 |
 | [transferring-ownership.md](patterns/transferring-ownership.md) | S-13 S-16 0237 | 2026-09-25 |
 | [suggesting-edits.md](patterns/suggesting-edits.md) | S-17 0237 | 2026-09-25 |
-| [version-history-in-a-document.md](patterns/version-history-in-a-document.md) | S-14 0237 | 2026-09-25 |
+| [version-history-in-a-document.md](patterns/version-history-in-a-document.md) | S-14 C-4 0237 | 2026-09-25 |
 | [comment-notification-emails.md](patterns/comment-notification-emails.md) | S-15 0237 | 2026-09-25 |
 | [mentioning-someone-without-access.md](patterns/mentioning-someone-without-access.md) | S-15 0237 | 2026-09-25 |
 | [the-edit-menu.md](patterns/the-edit-menu.md) | 0237 | 2026-09-25 |
-| [the-text-context-menu.md](patterns/the-text-context-menu.md) | 0237 | 2026-09-25 |
+| [the-text-context-menu.md](patterns/the-text-context-menu.md) | C-4 0237 | 2026-09-25 |
+| [comments-in-a-document.md](patterns/comments-in-a-document.md) | C-4 0237 | 2026-09-25 |
 
 ## Walkthrough (43)
 
@@ -175,7 +176,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (38)
+## Assessment (40)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -219,6 +220,8 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-copy-audit-2026-08-30.md](website-copy-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
+| [comments-menu-history-brief-2026-09-25.md](comments-menu-history-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
+| [comments-menu-history-audit-2026-09-25.md](comments-menu-history-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 
 ## Research pass (37)
 
