@@ -244,7 +244,7 @@ describe('Name this draft submits, rather than watching for a key (F4)', () => {
     expect(field().value).toBe('')
     act(() => field().form!.requestSubmit())
     expect(names()).toContain('Untitled draft')
-    expect(studio().notice?.text).toContain('It is at the top of Version history.')
+    expect(studio().notice?.text).toBe('Named \u2068Untitled draft\u2069.')
   })
 })
 

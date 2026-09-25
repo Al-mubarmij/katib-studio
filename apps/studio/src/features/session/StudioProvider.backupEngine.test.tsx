@@ -243,7 +243,7 @@ describe('boot: load the remembered folder + permission check (ADR 0115)', () =>
     expect(harness.studio().backupFolderStatus).toEqual({ kind: 'active', name: 'MyBackups' })
   })
 
-  it('is "paused" + posts ONE reconnect notice when permission has reverted to "prompt"', async () => {
+  it('is "paused" + raises ONE reconnect banner when permission has reverted to "prompt", until it is reconnected', async () => {
     loadBackupHandleMock.mockResolvedValue(connectedHandle('MyBackups'))
     queryBackupPermissionMock.mockResolvedValue('prompt')
     harness = mountStudio()
@@ -253,8 +253,18 @@ describe('boot: load the remembered folder + permission check (ADR 0115)', () =>
       name: 'MyBackups',
       reason: 'prompt',
     })
-    expect(harness.studio().notice?.text).toMatch(/reconnect/i)
-    expect(harness.studio().notice?.action?.label).toBe('Reconnect backup folder')
+    // A function that stopped is a banner that stays until it runs again (ADR 0237 C-4).
+    expect(harness.studio().banner?.text).toBe('Backups are paused until you reconnect “\u2068MyBackups\u2069”.')
+    expect(harness.studio().banner?.action?.label).toBe('Reconnect backup folder')
+    expect(harness.studio().notice).toBeNull()
+    // Reconnecting brings backups back, and the banner comes down with its problem.
+    await act(async () => {
+      harness!.studio().banner!.action!.run()
+      await Promise.resolve()
+    })
+    await flush()
+    expect(harness.studio().backupFolderStatus).toEqual({ kind: 'active', name: 'MyBackups' })
+    expect(harness.studio().banner).toBeNull()
   })
 
   it('is "paused" with NO notice when permission is flatly denied', async () => {
@@ -268,6 +278,7 @@ describe('boot: load the remembered folder + permission check (ADR 0115)', () =>
       reason: 'denied',
     })
     expect(harness.studio().notice).toBeNull()
+    expect(harness.studio().banner).toBeNull()
   })
 })
 
@@ -342,15 +353,26 @@ describe('the unsupported-browser export reminder — at most once per session',
       await harness?.studio().save()
     })
     await flush()
-    expect(harness.studio().notice?.text).toMatch(/can.t keep an automatic backup folder/i)
-    expect(harness.studio().notice?.action?.label).toBe('Download a copy')
+    // A banner, kept until a copy is downloaded (ADR 0237 C-4).
+    expect(harness.studio().banner?.text).toMatch(/can.t keep an automatic backup folder/i)
+    expect(harness.studio().banner?.action?.label).toBe('Download a copy')
+    expect(isBackupReminderDueMock).toHaveBeenCalledTimes(1)
 
-    // Dismiss it, then save again — it must NOT come back this session.
-    act(() => harness?.studio().dismissNotice())
+    // Saving again does not raise it a second time this session.
     await act(async () => {
       await harness?.studio().save()
     })
     await flush()
+    expect(isBackupReminderDueMock).toHaveBeenCalledTimes(1)
+
+    // Download a copy is what it asks for; once a copy is written, it comes down.
+    await act(async () => {
+      harness!.studio().banner!.action!.run()
+      await Promise.resolve()
+    })
+    await flush()
+    expect(downloadFileMock).toHaveBeenCalledTimes(1)
+    expect(harness.studio().banner).toBeNull()
     expect(harness.studio().notice).toBeNull()
   })
 
@@ -380,7 +402,7 @@ describe('backupNow() — the three branches (ADR 0115)', () => {
       await harness?.studio().backupNow()
     })
     expect(writeAndRotateBackupMock).toHaveBeenCalledTimes(1)
-    expect(harness.studio().notice?.text).toMatch(/backed up to “MyBackups”/i)
+    expect(harness.studio().notice?.text).toBe('Backed up to “\u2068MyBackups\u2069”.')
   })
 
   it('no folder yet, Chromium: runs the chooser, then backs up on success', async () => {

@@ -83,7 +83,6 @@ import {
   promoteShortToDocument,
   deriveDocumentFromSource,
   repurposeTargetsFor,
-  sourceRoleLabelFor,
   shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
@@ -268,7 +267,6 @@ import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
 import { StudioStorageContext, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
-import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { rebaseChange } from './ownChange'
 import type { readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
@@ -276,7 +274,8 @@ import { downloadBytes, downloadFile } from '@/shared/download'
 import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
-import { errorNotice, infoNotice, type Notice } from './notice'
+import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
+import { NoticeToast } from '@/shared/NoticeToast'
 import {
   anyRedo,
   anyUndo,
@@ -359,6 +358,13 @@ function isQuotaExceededError(err: unknown): boolean {
 }
 
 /**
+ * What a banner is about (ADR 0237 C-4), so each comes down on its own fix: the open
+ * document's save, the project's own record, the safety copy of what is on screen, the
+ * backup folder, and the copy a browser without one is asked to download.
+ */
+type BannerKey = 'save' | 'project-save' | 'protect' | 'backup-folder' | 'backup-copy'
+
+/**
  * The ONE quota-specific message every save failure surfaces it with — written once so
  * the document-save path (`save()`, below) and the project-save path (`writeProject`,
  * below) can never say it two different ways. Unchanged from the text ADR 0112/0114
@@ -373,22 +379,22 @@ const QUOTA_EXCEEDED_MESSAGE =
 const NO_PEOPLE: readonly LivePerson[] = []
 
 /**
- * The one sentence for a change a shared project's server would not take (S-6b): what the
- * person's role allows (`roleLimit`, from the one roles table), a section gone before their
- * move arrived, a change too large to keep, or a document that stays in its project.
+ * The one sentence for a change a shared project's server would not take (S-6b), or null
+ * when nothing is said: a section gone before the person's move arrived, or a change too
+ * large to keep. What the person's role allows, their own comments only, and a document
+ * that stays in its project are greyed on the control that asks, with its reason
+ * (`roleLimit`, from the one roles table), so a refusal of those says nothing more (ADR 0047).
  */
-function refusalText(reason: LiveRefusal, role: ProjectRole | null): string {
+function refusalText(reason: LiveRefusal): string | null {
   switch (reason) {
-    case 'not-allowed':
-      return roleLimit(role, 'edit') ?? "Your role in this project doesn't allow that change."
-    case 'others-comment':
-      return OWN_COMMENTS_ONLY
     case 'gone':
       return "That section is gone, so it wasn't moved."
     case 'too-large':
       return 'That change is too large to save to the project.'
+    case 'not-allowed':
+    case 'others-comment':
     case 'stays-in-project':
-      return "A document can't be moved out of a shared project."
+      return null
   }
 }
 
@@ -655,6 +661,12 @@ export interface StudioValue {
   notice: Notice | null
   dismissNotice: () => void
   /**
+   * The banner above the page, or null (ADR 0237 C-4; `notices-that-pass.md` step 6): a
+   * failure that puts the work at risk, or a function that stopped, kept until its problem
+   * is solved. Its own slot, never the toast's, so no passing message replaces it.
+   */
+  banner: Notice | null
+  /**
    * Put a notice up from a SCREEN rather than from an act in here (F6, C-046).
    *
    * The provider already posts its own for everything it does, and that stays the normal
@@ -669,6 +681,12 @@ export interface StudioValue {
    * one `NoticeToast` (C-027).
    */
   showNotice: (notice: Notice) => void
+  /**
+   * The foot of the one notice region, once it is in the page: where a page draws a row of
+   * its own under the toast with a portal (the library's offline banner, S-12b). Null until
+   * the region mounts.
+   */
+  noticeFoot: HTMLElement | null
 
   // Navigation (non-modal: this is which screen is shown, not a capability gate)
   view: StudioView
@@ -1019,6 +1037,8 @@ export interface StudioValue {
   editMaterial: (id: string, patch: { title?: string; body?: string }) => void
   /** Remove a material by id. */
   removeMaterial: (id: string) => void
+  /** Why a material cannot be removed yet (it is still linked or marked), or null when it can. */
+  whyMaterialStays: (id: string) => string | null
   /**
    * A material's sources — as many as the work rests on (ADR 0170). Four acts rather
    * than one "write the whole array" call, so each lands its own undo step and each
@@ -1473,6 +1493,20 @@ export function StudioProvider({
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   // ADR 0112 — null until the silent boot-time persisted() check resolves.
   const [storagePersisted, setStoragePersisted] = useState<StoragePersistedStatus>(null)
+  // THE BANNERS (ADR 0237 C-4; `notices-that-pass.md` step 6). A failure that puts the work
+  // at risk, or a function the writer relies on having stopped, is not a passing toast: it
+  // stays in a banner above the page until its problem is solved, and its owner here takes
+  // it down then. Each is keyed by its problem, so each clears on its own fix; the newest
+  // shows (GOV.UK: one banner); and it lives apart from `notice`, so a toast never covers or
+  // replaces it.
+  const [banners, setBanners] = useState<readonly { key: BannerKey; banner: Notice }[]>([])
+  const raiseBanner = useCallback((key: BannerKey, raised: Notice) => {
+    setBanners((cur) => [...cur.filter((one) => one.key !== key), { key, banner: raised }])
+  }, [])
+  const clearBanner = useCallback((key: BannerKey) => {
+    setBanners((cur) => (cur.some((one) => one.key === key) ? cur.filter((one) => one.key !== key) : cur))
+  }, [])
+  const banner = banners.length > 0 ? banners[banners.length - 1]!.banner : null
   // ADR 0115 — 'none' until the boot-time load resolves (no folder remembered yet is
   // the correct default, unlike storagePersisted's 'not yet checked' null: there is
   // nothing dishonest about "none" before the check, since "none" IS the fresh-install
@@ -1480,7 +1514,7 @@ export function StudioProvider({
   const [backupFolderStatus, setBackupFolderStatusState] = useState<BackupFolderStatus>({ kind: 'none' })
   // The real handle, kept OUT of state (it is not itself a rendered fact — only
   // `backupFolderStatus`'s name/kind are) and read fresh by the engine and the
-  // reconnect action alike, the same ref idiom `saveRef`/`saveErrorRef` already use.
+  // reconnect action alike, the same ref idiom `saveRef` already uses.
   const backupHandleRef = useRef<BackupDirectoryHandle | null>(null)
   // Mirrored SYNCHRONOUSLY (never through a separate effect, which would only catch
   // up on the NEXT render) so `backupNow` can read the true-as-of-this-await status
@@ -1491,13 +1525,16 @@ export function StudioProvider({
   const setBackupFolderStatus = useCallback((status: BackupFolderStatus) => {
     backupFolderStatusRef.current = status
     setBackupFolderStatusState(status)
-  }, [])
+    // Backups that run again, or a folder let go, end "Backups are paused".
+    if (status.kind !== 'paused') clearBanner('backup-folder')
+  }, [clearBanner])
   // ONE reconnect notice and ONE export reminder per app session (this component's own
   // lifetime — a full reload starts a fresh session, which is the same granularity
   // `registerStudioSw`'s update notice already uses for "posted once, not renewed").
   const reconnectNoticeShownRef = useRef(false)
   const exportReminderShownRef = useRef(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [noticeFoot, setNoticeFoot] = useState<HTMLDivElement | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
   const [cutsRev, setCutsRev] = useState(0)
   const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
@@ -1795,29 +1832,31 @@ export function StudioProvider({
       // document-save path below already shows — this write is silent otherwise
       // (ADR 0128: it used to tell a quota failure apart from nothing at all, the one
       // background save path that did not).
-      void projectsRepo.save(project).catch((err: unknown) => {
-        setNotice(
-          errorNotice(
-            isQuotaExceededError(err)
-              ? QUOTA_EXCEEDED_MESSAGE
-              : 'Sorry, that change to the project could not be saved.',
-          ),
-        )
-      })
+      // It is a banner until a later write of the project works (record step 6).
+      void projectsRepo.save(project).then(
+        () => clearBanner('project-save'),
+        (err: unknown) => {
+          raiseBanner(
+            'project-save',
+            errorNotice(
+              isQuotaExceededError(err)
+                ? QUOTA_EXCEEDED_MESSAGE
+                : 'Sorry, that change to the project could not be saved.',
+            ),
+          )
+        },
+      )
     },
-    [projectsRepo],
+    [projectsRepo, raiseBanner, clearBanner],
   )
 
   // Late-bound handles to `deleteDocument`/`save`, so a timer that fires minutes later
-  // (and a Retry button) always run the CURRENT version, and so `save` can be offered
+  // (and a Try again button) always run the CURRENT version, and so `save` can be offered
   // as its own retry action without referring to itself before it exists.
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve())
   // Late-bound, for the same reason `saveRef` is: a notice's action runs long after the
   // callback that offered it was built, and must run the CURRENT open (ADR 0037 §4).
   const openDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
-  // The last "could not be saved" notice, kept so a later successful save can take it
-  // back down — and only it, never a newer message that has since replaced it.
-  const saveErrorRef = useRef<Notice | null>(null)
   const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
   const recoverLifecycle = useCallback((): Promise<void> => {
     lifecycleRecoveryRef.current ??= (async () => {
@@ -1848,15 +1887,18 @@ export function StudioProvider({
   /** The shared preflight for every lifecycle action that can hide or replace work. */
   const protectVisibleWork = useCallback((action: string): boolean => {
     const document = activeDocRef.current
-    if (!document || !dirtyRef.current) return true
-    if (writeBackup(document, document.updatedAt)) return true
-    setNotice(
+    if (!document || !dirtyRef.current || writeBackup(document, document.updatedAt)) {
+      clearBanner('protect')
+      return true
+    }
+    raiseBanner(
+      'protect',
       errorNotice(
         `Could not ${action} because your visible changes could not be protected. Your work is still here.`,
       ),
     )
     return false
-  }, [writeBackup])
+  }, [writeBackup, raiseBanner, clearBanner])
 
   // Undo history for the OPEN document. The stack itself lives in a ref because every
   // edit must read the very latest one synchronously (two edits can land in one tick,
@@ -2240,9 +2282,10 @@ export function StudioProvider({
    * writes the settled takes straight to their store and hands them back for the caller
    * to put on screen.
    *
-   * NEVER SILENT: alternates that lost their section this time round produce a sticky
-   * error line naming how many, and they stay listed (flagged) in the Takes group —
-   * nothing is deleted and nothing is quietly re-pinned somewhere else.
+   * NEVER SILENT: alternates that lost their section this time round produce a line
+   * naming how many, and they stay listed (flagged) in the Takes group — nothing is
+   * deleted and nothing is quietly re-pinned somewhere else. Nothing failed and nothing
+   * is lost, so the line passes like any other (ADR 0237 C-4).
    *
    * BEFORE re-pinning, `migrateDocTakes` brings a pre-stable-slot-rebuild save forward
    * (ADR 0140 addendum): data written before `currentId` existed has kept takes with no
@@ -2255,22 +2298,17 @@ export function StudioProvider({
     const result = reanchorTakes(migrated, doc.sections, () => crypto.randomUUID())
     if (result.next !== filed) writeTakes(doc.id, result.next)
     if (result.lostTakeCount > 0) {
-      setNotice({ kind: 'error', text: lostTakesMessage(result.lostTakeCount), sticky: true })
+      setNotice(infoNotice(lostTakesMessage(result.lostTakeCount)))
     }
     return result.next
   }, [writeTakes])
 
-  /** Malformed local state is reported and preserved; arithmetic safely excludes it. */
-  const reportHeldBeatIntegrity = useCallback((doc: StudioDocument): boolean => {
-    const issues = heldBeatIntegrity(doc)
-    if (issues.length === 0) return true
-    setNotice(
-      errorNotice(
-        `Held Beats data has ${issues.length} integrity ${issues.length === 1 ? 'issue' : 'issues'}. It was not changed; fix or restore this document before using Held Beats.`,
-      ),
-    )
-    return false
-  }, [])
+  /**
+   * Malformed local state is preserved and arithmetic safely excludes it. The Inspector's
+   * Held Beats card says so in place, so the act that meets it raises no notice of its own
+   * (`notices-that-pass.md`; the audit's section 3).
+   */
+  const reportHeldBeatIntegrity = useCallback((doc: StudioDocument): boolean => heldBeatIntegrity(doc).length === 0, [])
 
   // Warn before a tab close while there are unsaved edits, and flush a crash-backup
   // so even a hard close is recoverable ("nothing is lost" — Charter). A shared project with
@@ -2432,9 +2470,9 @@ export function StudioProvider({
       })
       if (permission === 'prompt' && !reconnectNoticeShownRef.current) {
         reconnectNoticeShownRef.current = true
-        setNotice({
+        raiseBanner('backup-folder', {
           kind: 'info',
-          text: `Backups are paused until you reconnect “${handle.name}”.`,
+          text: `Backups are paused until you reconnect “${isolateNoticeText(handle.name)}”.`,
           action: { label: 'Reconnect backup folder', run: () => void reconnectBackupFolder() },
         })
       }
@@ -2442,7 +2480,7 @@ export function StudioProvider({
     return () => {
       cancelled = true
     }
-  }, [reconnectBackupFolder, setBackupFolderStatus, hasDirectoryPickerSupport, loadBackupHandle, queryBackupPermission])
+  }, [reconnectBackupFolder, setBackupFolderStatus, hasDirectoryPickerSupport, loadBackupHandle, queryBackupPermission, raiseBanner])
 
   // ADR 0115 — "Choose a backup folder…" / "Change…" in Preferences. Chromium
   // only; the caller checks `backupFolderStatus.kind !== 'unsupported'` first. A
@@ -2551,9 +2589,14 @@ export function StudioProvider({
             setNotice(offlineChangesSynced(change.conflicts, review ? () => void compareWithPageRef.current(review.documentId, review.versionId) : null))
             return
           }
-          case 'refused':
-            setNotice(errorNotice(refusalText(change.reason, change.role)))
+          // A refusal the person's role explains is not said again: the role already greys
+          // the control with that reason (ADR 0047). A race the server lost for them is a
+          // real failure, and stays (`notices-that-pass.md` step 6).
+          case 'refused': {
+            const text = refusalText(change.reason)
+            if (text) setNotice(errorNotice(text))
             return
+          }
           // The server ended this person's access (S-8): removed, or the project deleted
           // forever. Removal only ends access (S-12, `access-ended.md`): if it is open here,
           // the studio closes it and shows "You need access", the page the precedents show
@@ -2597,9 +2640,12 @@ export function StudioProvider({
   useEffect(() => {
     if (!activeDocument || !dirty) return
     const doc = activeDocument
-    const timer = setTimeout(() => writeBackup(doc, doc.updatedAt), 400)
+    const timer = setTimeout(() => {
+      // A safety copy that lands again ends "could not be protected" (record step 6).
+      if (writeBackup(doc, doc.updatedAt)) clearBanner('protect')
+    }, 400)
     return () => clearTimeout(timer)
-  }, [activeDocument, dirty, writeBackup])
+  }, [activeDocument, dirty, writeBackup, clearBanner])
 
   /**
    * Make a document — and it is BORN IN A PROJECT (ADR 0049 §2).
@@ -2723,23 +2769,11 @@ export function StudioProvider({
         }
         const filed = fileDocumentInProject(deduped, projectIdOf(doc))
         await repository.save(filed)
+        // The new document is in the project tree too, so the way to it passes with the
+        // toast (`notices-that-pass.md` rows 5 and step 4); pressing it closes the toast.
         setNotice({
-          kind: 'info',
-          text: `“${filed.title}” is now its own document in this project. The short stays marked in the script.`,
-          action: {
-            label: 'Open it',
-            // Taking the offer ends it — see the marking notice in `EditorPage`.
-            run: () => {
-              setNotice(null)
-              void openDocumentRef.current(filed.id)
-            },
-          },
-          // Sticky, for the same reason F6 made the marking notice sticky: this notice
-          // exists BECAUSE the act deliberately leaves the writer where they were, and
-          // `NoticeToast`'s own rule is that anything offering a way somewhere stays
-          // until dismissed. At ten seconds the offer expired while the writer carried
-          // on writing — the state the act was designed to protect.
-          sticky: true,
+          ...infoNotice(`“${isolateNoticeText(filed.title)}” is now its own document in this project.`),
+          action: { label: 'View document', run: () => void openDocumentRef.current(filed.id) },
         })
       } catch {
         setNotice(errorNotice('Sorry, that Short could not be made into a document.'))
@@ -2831,16 +2865,9 @@ export function StudioProvider({
       setDirty(false)
       setBackup(null)
       setView('editor')
-      // The source is named by the document's OWN title, and the thing left untouched by
-      // its Format's source role ("Script" in a video job, "Message" in a campaign) —
-      // never the word "script", which was true of one project type and read by all of
-      // them (ADR 0167).
-      const sourceRole = sourceRoleLabelFor(formatFor(doc.formatId)) ?? doc.title
-      setNotice(
-        infoNotice(
-          `Started from “${doc.title}”. The words are copied — this document is yours now, and the ${sourceRole} is untouched.`,
-        ),
-      )
+      // The source is named by the document's OWN title (ADR 0167), in one line
+      // (`notices-that-pass.md` row 2).
+      setNotice(infoNotice(`Started from “${isolateNoticeText(doc.title)}”.`))
       await refreshLibrary()
       await refreshProjects()
     },
@@ -2893,7 +2920,7 @@ export function StudioProvider({
       if (!loaded) {
         // A click that does nothing is worse than bad news: say what happened, and
         // re-read the library so the card for the missing document goes away.
-        setNotice(errorNotice("Couldn't open — it may have been deleted"))
+        setNotice(errorNotice('Sorry, that document could not be opened.'))
         await refreshLibrary()
         return
       }
@@ -2973,7 +3000,7 @@ export function StudioProvider({
         const active = activeDocRef.current
         const document = active?.id === id ? active : await repository.get(id)
         if (!document) {
-          setNotice(errorNotice("Couldn't move to Trash — it may already be gone"))
+          setNotice(errorNotice('Sorry, that document could not be moved to Trash. Your work was kept.'))
           return
         }
         const wasOpen = activeDocRef.current?.id === id
@@ -3015,7 +3042,7 @@ export function StudioProvider({
         // itself, so nothing here is a one-shot chance the writer could miss.
         const moved: Notice = {
           kind: 'info',
-          text: `Moved "${document.title}" to Trash`,
+          text: `Moved "${isolateNoticeText(document.title)}" to Trash`,
           action: { label: 'Undo', run: () => void (shared ? restoreSharedRef.current(id) : restoreDocumentRef.current(id)) },
         }
         setNotice(moved)
@@ -3117,12 +3144,12 @@ export function StudioProvider({
           commitEdit(active, stamped)
           // A shared project keeps no crash backup: its rename has already gone out.
           if (live.saveState(id) === null && !writeBackup(stamped, stamped.updatedAt)) {
-            setNotice(errorNotice('The new name is still on screen, but it could not be protected yet.'))
+            raiseBanner('protect', errorNotice('The new name is still on screen, but it could not be protected yet.'))
           }
         } else {
           const doc = await repository.get(id)
           if (!doc) {
-            setNotice(errorNotice("Couldn't rename — it may have been deleted"))
+            setNotice(errorNotice('Sorry, that document could not be renamed.'))
             await refreshLibrary()
             return
           }
@@ -3148,7 +3175,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, live],
+    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, live, raiseBanner],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -3179,15 +3206,11 @@ export function StudioProvider({
       const inferredId = activeDocRef.current ? projectIdOf(activeDocRef.current) : undefined
       const selectedId = requestedProjectId ?? inferredId ?? (projectsRef.current.length === 1 ? projectsRef.current[0]?.id : undefined)
       const project = projectsRef.current.find((candidate) => candidate.id === selectedId)
-      if (!project) {
-        // The menu row is greyed unless a project is open (ADR 0047), and the front
-        // door's own "Download a copy" always passes an id, so this is the last-resort
-        // branch — and it must not name a gesture the studio no longer has. It used to
-        // say "Choose a Project in the Library", which was the old document-first home's
-        // project header, gone since ADR 0049 §3.
-        setNotice(errorNotice('Open a project first, or use "Download a copy" on its row in the Library.'))
-        return
-      }
+      // The menu row is greyed unless a project is open (ADR 0047), and the front door's own
+      // "Download a copy" always passes an id, so this branch says nothing: a command that
+      // cannot run yet is greyed with its reason, never answered with a notice
+      // (`notices-that-pass.md` step 6).
+      if (!project) return
       const stamp = nowIso()
       const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
         await import('@/shared/persistence/ktbArchive')
@@ -3207,11 +3230,15 @@ export function StudioProvider({
       // nothing and must NOT be recorded (`wrote` is false precisely then).
       // `describeAutomaticBackup()` deliberately ignores an `origin: 'manual'`
       // success, so this never makes Preferences claim an AUTOMATIC backup ran.
-      if (wrote) recordBackupSuccess(project.id, stamp, 'manual')
+      if (wrote) {
+        recordBackupSuccess(project.id, stamp, 'manual')
+        // A copy downloaded is what the unsupported-browser banner asked for.
+        clearBanner('backup-copy')
+      }
     } catch {
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
-  }, [repository, protectVisibleWork, recordBackupSuccess, storage])
+  }, [repository, protectVisibleWork, recordBackupSuccess, storage, clearBanner])
 
   /**
    * THE NOTE'S OWN DECLARATION for the document being exported (ADR 0209).
@@ -3287,7 +3314,7 @@ export function StudioProvider({
       return
     }
 
-    const preparing = infoNotice('Preparing the Word file…')
+    const preparing = progressNotice('Preparing the Word file…')
     const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
     try {
       const { scriptDocxBytes } = await import('@/shared/exportDocx')
@@ -3330,7 +3357,7 @@ export function StudioProvider({
         const record = getLastBackupRecord(projectId)
         if (!isBackupReminderDue(record, stamp)) return
         exportReminderShownRef.current = true
-        setNotice({
+        raiseBanner('backup-copy', {
           kind: 'info',
           text:
             'This browser can’t keep an automatic backup folder. Use File > ' +
@@ -3369,7 +3396,7 @@ export function StudioProvider({
         )
       }
     },
-    [repository, exportProject, getLastBackupRecord, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage],
+    [repository, exportProject, getLastBackupRecord, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage, raiseBanner],
   )
 
   /**
@@ -3416,7 +3443,7 @@ export function StudioProvider({
       })
       await writeAndRotateBackup(handle, bundle, project.title, stamp)
       recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
-      setNotice(infoNotice(`Backed up to “${handle.name}”.`))
+      setNotice(infoNotice(`Backed up to “${isolateNoticeText(handle.name)}”.`))
     } catch (err) {
       const reason = err instanceof Error ? err.message : 'an unknown error'
       recordBackupFailure(project.id, stamp, reason)
@@ -3669,16 +3696,13 @@ export function StudioProvider({
    * It adds no new opening machinery: it picks the document and hands it to
    * `openDocument`, which already protects visible work and settles takes/history.
    *
-   * An empty project has nothing to land on, so it says so plainly instead of opening
-   * a blank screen.
+   * An empty project has nothing to land on, so it does not open a blank screen, and its
+   * card already says "No documents" in place, so no notice repeats it.
    */
   const openProject = useCallback(
     async (projectId: string): Promise<void> => {
       const first = documentsInProjectOrder(projectId)[0]
-      if (!first) {
-        setNotice(infoNotice('That project has no documents yet. Add one to start writing.'))
-        return
-      }
+      if (!first) return
       await openDocument(first.id)
     },
     [openDocument, documentsInProjectOrder],
@@ -3802,8 +3826,8 @@ export function StudioProvider({
           kind: 'info',
           text:
             moved === 0
-              ? `Moved "${project.title}" to Trash`
-              : `Moved "${project.title}" and ${moved === 1 ? 'its document' : `its ${moved} documents`} to Trash`,
+              ? `Moved "${isolateNoticeText(project.title)}" to Trash`
+              : `Moved "${isolateNoticeText(project.title)}" and ${moved === 1 ? 'its document' : `its ${moved} documents`} to Trash`,
           action: { label: 'Undo', run: () => void restoreProjectRef.current(id) },
         })
       } catch {
@@ -4090,7 +4114,7 @@ export function StudioProvider({
         }
         const doc = await repository.get(id)
         if (!doc) {
-          setNotice(errorNotice("Couldn't change that one — it may have been deleted"))
+          setNotice(errorNotice('Sorry, that could not be changed.'))
           await refreshLibrary()
           return
         }
@@ -4280,10 +4304,9 @@ export function StudioProvider({
       const doc = activeDocRef.current
       if (!doc) return
       const trimmed = text.trim()
-      if (trimmed.length === 0) {
-        setNotice(infoNotice('Select the words you want to keep, then save the line.'))
-        return
-      }
+      // Edit ▸ Save this line and Craft's own button are greyed with this reason until
+      // there are words to keep (ADR 0047), so nothing is said here.
+      if (trimmed.length === 0) return
       const section = sectionId ? doc.sections.find((s) => s.id === sectionId) : undefined
       const line = makeSavedLine(
         {
@@ -4304,7 +4327,7 @@ export function StudioProvider({
           return cur
         }
         writeSavedLines(next)
-        setNotice(infoNotice('Line saved. It will come back to you in Craft > Memory.'))
+        setNotice(infoNotice('Line saved.'))
         return next
       })
     },
@@ -4357,11 +4380,7 @@ export function StudioProvider({
       // Confirm only an edit that landed — a no-op (unknown section) stays silent,
       // the same before/after honesty `editSection`'s detach notice uses.
       if (activeDocRef.current !== before) {
-        setNotice(
-          infoNotice(
-            'Marked as a setup. It is listed under Promises in Properties, and stays open until a later section pays it off.',
-          ),
-        )
+        setNotice(infoNotice('Marked as a setup.'))
       }
     },
     [applyEdit],
@@ -4372,11 +4391,7 @@ export function StudioProvider({
       const before = activeDocRef.current
       applyEdit((cur) => markPromisePayoffPure(cur, promiseId, sectionId))
       if (activeDocRef.current !== before) {
-        setNotice(
-          infoNotice(
-            'Payoff marked. That promise is closed — both ends are listed under Promises in Properties.',
-          ),
-        )
+        setNotice(infoNotice('Payoff marked.'))
       }
     },
     [applyEdit],
@@ -4410,11 +4425,7 @@ export function StudioProvider({
         keepForeignPromisePure(cur, promise, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
       )
       if (activeDocRef.current !== before) {
-        setNotice(
-          infoNotice(
-            `Payoff marked. That promise was set up in "${promise.sourceTitle}" and is closed across this project.`,
-          ),
-        )
+        setNotice(infoNotice('Payoff marked.'))
       }
     },
     [applyEdit],
@@ -4438,7 +4449,9 @@ export function StudioProvider({
       commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
       ...(author && mentions && mentions.length > 0 ? { mentions } : {}),
     })
-    if (next === cur) { setNotice(errorNotice('Select manuscript words in one Section and enter a comment.')); return }
+    // Refused without a notice: Insert ▸ Add comment is greyed with its reason until words in
+    // one section are selected (ADR 0047; `notices-that-pass.md` step 6).
+    if (next === cur) return
     commitEdit(cur, { ...next, updatedAt: nowIso() })
     setNotice(infoNotice('Comment added to the selected words.'))
   }, [commitEdit, live])
@@ -4516,10 +4529,8 @@ export function StudioProvider({
         id: crypto.randomUUID(),
         now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Enter a duration greater than zero for this Held Beat.'))
-        return
-      }
+      // A duration of zero is said beside its field in the Inspector, so nothing more here.
+      if (next === cur) return
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       setNotice(infoNotice(
         `Added ${formatHeldSeconds(durationSeconds)} Held Beat to Section ${heldBeatSectionTitle(cur, sectionId)}.`,
@@ -4533,12 +4544,8 @@ export function StudioProvider({
       const cur = activeDocRef.current
       if (!cur || !supportsHeldBeats(cur) || !reportHeldBeatIntegrity(cur)) return
       const next = updateHeldBeatPure(cur, beatId, patch)
-      if (next === cur) {
-        if (patch.durationSeconds !== undefined && (!Number.isFinite(patch.durationSeconds) || patch.durationSeconds <= 0)) {
-          setNotice(errorNotice('Enter a duration greater than zero for this Held Beat.'))
-        }
-        return
-      }
+      // A duration of zero is said beside its field in the Inspector, so nothing more here.
+      if (next === cur) return
       const editedBeat = next.heldBeats?.find((beat) => beat.id === beatId)
       if (!editedBeat) return
       commitEdit(cur, { ...next, updatedAt: nowIso() })
@@ -4651,10 +4658,9 @@ export function StudioProvider({
           return id
         },
       })
-      if (divided === cur) {
-        setNotice(errorNotice('Put the cursor where the new section should start.'))
-        return null
-      }
+      // Refused without a notice: Insert ▸ Split section here is greyed with this reason until
+      // the cursor is in a section (ADR 0047).
+      if (divided === cur) return null
       if (!options?.blankBetween) {
         commitEdit(cur, { ...divided, updatedAt: nowIso() })
         return created
@@ -4679,6 +4685,9 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // Late-bound, for the same reason `saveRef` is: the removal's Undo runs from the toast,
+  // after `restoreSection` below has been built.
+  const restoreSectionRef = useRef<(section: Section, atIndex: number) => void>(() => undefined)
   const removeSection = useCallback(
     (id: string) => {
       // Capture the whole section BEFORE it leaves the document and keep it in the Cuts
@@ -4745,7 +4754,19 @@ export function StudioProvider({
         )
         return
       }
-      setNotice(infoNotice('Section and its attached records moved to Cuts.'))
+      // One removal, one toast (`notices-that-pass.md` steps 2 and 4): its Undo puts the
+      // section back where it stood, the way Edit ▸ Undo and the Cuts tray also can, so it
+      // passes on the common clock and the next toast replaces it.
+      const atIndex = doc.sections.findIndex((section) => section.id === id)
+      setNotice({
+        ...infoNotice('Section and its attached records moved to Cuts.'),
+        action: {
+          label: 'Undo',
+          run: () => {
+            if (activeDocRef.current?.id === doc.id) restoreSectionRef.current(removed, atIndex)
+          },
+        },
+      })
     },
     [bumpCuts, commitSnapshot, reportHeldBeatIntegrity, appendCutVerified, listCuts],
   )
@@ -4803,6 +4824,9 @@ export function StudioProvider({
     },
     [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
   )
+  useEffect(() => {
+    restoreSectionRef.current = restoreSection
+  }, [restoreSection])
 
   const setStatus = useCallback(
     (status: DocStatus) => {
@@ -5006,10 +5030,9 @@ export function StudioProvider({
       let next = createScreenNotePure(cur, sectionId, start, end, kind, {
         noteId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Select the manuscript words this should belong to, inside one Section.'))
-        return null
-      }
+      // Refused without a notice: the command is greyed with its reason until the selection
+      // fits (ADR 0047; `notices-that-pass.md` step 6). The same holds for the marks below.
+      if (next === cur) return null
       // The inline entry's text (ADR 0145 addendum 3) fills the primary field BEFORE the
       // one commit below, so "make the note and give it its words" is one undoable step
       // — the same reason `pullScreenNoteSourceQuote` refuses to be two.
@@ -5079,10 +5102,7 @@ export function StudioProvider({
       const next = createShotRowPure(cur, sectionId, start, end, {
         rowId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Select the manuscript words this shot covers, inside one Section.'))
-        return null
-      }
+      if (next === cur) return null
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       return rowId
     },
@@ -5119,10 +5139,7 @@ export function StudioProvider({
       const next = createDoNotTranslatePure(cur, sectionId, start, end, {
         markId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Select the manuscript phrase to keep as-is, inside one Section.'))
-        return null
-      }
+      if (next === cur) return null
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       return markId
     },
@@ -5150,10 +5167,7 @@ export function StudioProvider({
       let next = createPronunciationAnchorPure(cur, sectionId, start, end, {
         termId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Select the word in the script to place a pronunciation on, inside one Section.'))
-        return null
-      }
+      if (next === cur) return null
       // The inline entry's respelling (ADR 0145 addendum 3), written before the one
       // commit below for the same one-undoable-step reason `addScreenNote` gives.
       if (respelling?.trim() && next.deliverables) {
@@ -5187,10 +5201,7 @@ export function StudioProvider({
       if (!cur) return null
       const markId = crypto.randomUUID()
       const next = createBreathMarkPure(cur, sectionId, position, { id: markId })
-      if (next === cur) {
-        setNotice(errorNotice('Put the cursor in the script to place a breath mark.'))
-        return null
-      }
+      if (next === cur) return null
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       return markId
     },
@@ -5249,30 +5260,39 @@ export function StudioProvider({
     [applyEdit, bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
   )
 
-  const removeMaterial = useCallback(
-    (id: string) => {
+  /**
+   * Why a Material cannot be removed yet, or null when it can — the reason Edit ▸ Remove
+   * shows greyed (ADR 0047), so the removal itself refuses without a notice
+   * (`notices-that-pass.md` step 6).
+   */
+  const whyMaterialStays = useCallback(
+    (id: string): string | null => {
       const cur = activeDocRef.current
-      if (!cur) return
+      if (!cur) return null
       const linked = documentLinks(cur).some((link) => link.materialId === id) ||
         (cur.passageLinks ?? []).some((link) => link.material.materialId === id) ||
         listCuts(cur.id).some((cut) =>
           (cut.links ?? []).some((link) => link.materialId === id) ||
           (cut.passageLinks ?? []).some((link) => link.material.materialId === id),
         )
-      if (linked) {
-        setNotice(errorNotice('Unlink this Material from every Section and passage before removing it.'))
-        return
-      }
+      if (linked) return 'Unlink this Material from every Section and passage before removing it.'
       // A marked passage points into this body too (ADR 0228), so removing the Material
       // under it would leave a mark anchored to nothing — the same refusal the links
       // above get, said in the words of the act that made it.
       if ((cur.markedPassages ?? []).some((passage) => passage.material.materialId === id)) {
-        setNotice(errorNotice('Remove the keywords on this Material’s passages before removing it.'))
-        return
+        return 'Remove the keywords on this Material’s passages before removing it.'
       }
+      return null
+    },
+    [listCuts],
+  )
+
+  const removeMaterial = useCallback(
+    (id: string) => {
+      if (!activeDocRef.current || whyMaterialStays(id) !== null) return
       applyEdit((doc) => removeMaterialPure(doc, id))
     },
-    [applyEdit, listCuts],
+    [applyEdit, whyMaterialStays],
   )
 
   // ---- One material's own sources (ADR 0170) ------------------------------
@@ -5358,7 +5378,7 @@ export function StudioProvider({
       if (hasLink(documentLinks(doc), match.materialId, sectionId)) return
       const title = materials.find((m) => m.id === match.materialId)?.title.trim()
       linkMaterial(match.materialId, sectionId)
-      setNotice(infoNotice(`Linked to source: ${title || 'Untitled material'}`))
+      setNotice(infoNotice(`Linked to source: ${isolateNoticeText(title || 'Untitled material')}`))
     },
     [linkMaterial],
   )
@@ -5389,10 +5409,9 @@ export function StudioProvider({
         now: nowIso(),
       },
     )
-    if (next === cur) {
-      setNotice(errorNotice('Select valid words in one Material and one manuscript Section.'))
-      return null
-    }
+    // Refused without a notice: the reader's own control is greyed until words are
+    // selected (ADR 0047; `notices-that-pass.md` step 6).
+    if (next === cur) return null
     commitEdit(cur, { ...next, updatedAt: nowIso() })
     setNotice(infoNotice('Link recorded; source not checked.'))
     return linkId
@@ -5417,10 +5436,8 @@ export function StudioProvider({
         anchorId: crypto.randomUUID(),
         now: nowIso(),
       })
-      if (next === cur) {
-        setNotice(errorNotice('Select words in this source, then name the keyword.'))
-        return
-      }
+      // Refused without a notice, as the link above is.
+      if (next === cur) return
       applyEdit(() => next)
     },
     [applyEdit],
@@ -5468,10 +5485,9 @@ export function StudioProvider({
         now: nowIso(),
       },
     )
-    if (!landed) {
-      setNotice(errorNotice('Select words in this source, and a place in the writing to put them.'))
-      return null
-    }
+    // Refused without a notice: Insert into the writing is greyed with its reason until
+    // there are words and a place for them (ADR 0047).
+    if (!landed) return null
     commitEdit(cur, { ...landed.doc, updatedAt: nowIso() })
     // Both names read off the document the writer now has, the same way `capturePaste`
     // above names a matched source; a title the writer never typed reads as the studio's
@@ -5479,8 +5495,8 @@ export function StudioProvider({
     const section = landed.doc.sections.find((candidate) => candidate.id === target.sectionId)
     const material = (landed.doc.materials ?? []).find((candidate) => candidate.id === materialId)
     setNotice(infoNotice(
-      `Inserted into ${section?.title.trim() || 'Untitled section'}, ` +
-      `linked to ${material?.title.trim() || 'Untitled material'}.`,
+      `Inserted into ${isolateNoticeText(section?.title.trim() || 'Untitled section')}, ` +
+      `linked to ${isolateNoticeText(material?.title.trim() || 'Untitled material')}.`,
     ))
     return { sectionId: target.sectionId, start: landed.start, end: landed.end }
   }, [commitEdit])
@@ -5495,10 +5511,9 @@ export function StudioProvider({
     const cur = activeDocRef.current
     if (!cur) return
     const next = reattachMaterialPassageEndpointPure(cur, linkId, endpoint, ownerId, start, end)
-    if (next === cur) {
-      setNotice(errorNotice('Select valid words in the original linked item.'))
-      return
-    }
+    // Refused without a notice: the reader's own control is greyed until words are
+    // selected (ADR 0047; `notices-that-pass.md` step 6).
+    if (next === cur) return
     commitEdit(cur, { ...next, updatedAt: nowIso() })
     setNotice(infoNotice('Link reattached; source not checked.'))
   }, [commitEdit])
@@ -5763,40 +5778,35 @@ export function StudioProvider({
         setDirty(false)
         clearBackup(stamped.id)
         setBackup(null)
+        // Nothing on screen is unsaved now, so nothing is left unprotected.
+        clearBanner('protect')
       }
-      // The save worked, so a "could not be saved" message from an earlier attempt is
-      // now a lie — clear it (and only it: a newer notice must stay put).
-      setNotice((cur) => (cur === saveErrorRef.current ? null : cur))
-      saveErrorRef.current = null
+      // The save worked, so the "could not be saved" banner from an earlier attempt is now
+      // a lie: its problem is solved, and it comes down (record step 6).
+      clearBanner('save')
     } catch (err) {
       // A failed save is the one failure that must never be quiet or self-clearing:
-      // the work stays dirty (and crash-backed-up), the message stays on screen, and
-      // it carries the one useful next move. `saving` comes down in `finally`, so the
+      // the work stays dirty (and crash-backed-up), the banner stays until a save works,
+      // and it carries the one useful next move (record step 6 and row 4). `saving` comes down in `finally`, so the
       // Save button can never be left dead for the rest of the session.
       //
       // A full-storage failure (ADR 0112) gets its OWN honest text rather than the
       // generic one: "could not be saved" is true either way, but a writer who is
       // actually out of browser storage needs to be told THAT specifically, and
       // pointed at the manual .ktb export as the way to protect the work right now.
-      // Every other failure keeps the generic message and Retry action unchanged.
+      // Every other failure keeps the generic message; both offer Try again.
       // `isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` (module scope, above) are the
       // SAME check and text `writeProject` uses for the project-save path (ADR 0128) —
       // one quota answer, not two that could drift apart.
-      const failed: Notice = {
-        kind: 'error',
-        text: isQuotaExceededError(err)
-          ? QUOTA_EXCEEDED_MESSAGE
-          : 'Sorry, your changes could not be saved. Your work is still here.',
-        sticky: true,
-        action: { label: 'Retry', run: () => void saveRef.current() },
-      }
-      saveErrorRef.current = failed
-      setNotice(failed)
+      raiseBanner('save', {
+        ...errorNotice(isQuotaExceededError(err) ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.'),
+        action: { label: 'Try again', run: () => void saveRef.current() },
+      })
     } finally {
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, requestPersistOnce, live])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -5945,7 +5955,7 @@ export function StudioProvider({
       bumpVersions()
       // Isolated, because a writer's Arabic draft name inside an English sentence
             // must not drag the punctuation around it (the studio's own rule for notices).
-            setNotice(infoNotice(`Named ${isolateNoticeText(label)}. It is at the top of Version history.`))
+            setNotice(infoNotice(`Named ${isolateNoticeText(label)}.`))
     },
     [bumpVersions, appendVersion],
   )
@@ -6245,6 +6255,8 @@ export function StudioProvider({
       notice,
       dismissNotice,
       showNotice: setNotice,
+      noticeFoot,
+      banner,
       view,
       closeDocument,
       activeDocument,
@@ -6329,6 +6341,7 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      whyMaterialStays,
       addMaterialSource,
       editMaterialSource,
       removeMaterialSource,
@@ -6453,6 +6466,8 @@ export function StudioProvider({
       justCreatedProjectId,
       clearJustCreatedProject,
       notice,
+      noticeFoot,
+      banner,
       dismissNotice,
       view,
       closeDocument,
@@ -6538,6 +6553,7 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      whyMaterialStays,
       addMaterialSource,
       editMaterialSource,
       removeMaterialSource,
@@ -6623,9 +6639,16 @@ export function StudioProvider({
   // one level up, for the same reason `repository` used to be handed in at the root —
   // React tolerates the nested duplicate, since it is the SAME `storage` value either
   // way.
+  //
+  // The one toast is mounted here, once, above every page (ADR 0237 C-4): its live region is
+  // in the document from the first render, a page change keeps its clock, and no page draws
+  // a second one.
   return (
     <StudioStorageContext.Provider value={storage}>
-      <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
+      <StudioContext.Provider value={value}>
+        {children}
+        <NoticeToast notice={notice} onDismiss={dismissNotice} footRef={setNoticeFoot} />
+      </StudioContext.Provider>
     </StudioStorageContext.Provider>
   )
 }

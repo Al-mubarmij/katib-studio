@@ -56,6 +56,7 @@ import {
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
+  SAVE_LINE_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { formatShortcut, onMac, parseShortcut, type ShortcutSpec } from '@/shared/shortcutLabel'
@@ -225,6 +226,8 @@ export interface CommandContext {
    * came from.
    */
   saveLine: () => void
+  /** Whether there are words to keep (`useHasSelectedText`). Absent where no shell is. */
+  hasLineToSave?: boolean
   /**
    * The promises still waiting for a payoff, oldest first (ADR 0015) — DATA, so the
    * Edit ▸ payoff row can name the one it will close instead of guessing.
@@ -250,10 +253,13 @@ export interface CommandContext {
   /**
    * Remove a material outright (ADR 0040 second addendum's `edit.removeMaterial`, the
    * tree's own context-menu route now that the dock's row icon is gone). A top-level
-   * provider action, exactly the shape `removeSection` above already has — the guard
-   * against removing a still-linked material lives in the provider, unchanged here.
+   * provider action, exactly the shape `removeSection` above already has. The guard
+   * against removing a still-linked material lives in the provider; its reason greys the
+   * row (`whyMaterialStays`, ADR 0047).
    */
   removeMaterial: (id: string) => void
+  /** Why the material cannot be removed yet, or null when it can. Absent where no provider is. */
+  whyMaterialStays?: (id: string) => string | null
   undo: () => void
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
@@ -1567,10 +1573,17 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Edit'],
     group: 'materials',
-    ...NEEDS_MATERIAL,
-    // The provider itself refuses to remove a still-linked material (unchanged by this
-    // phase); this row does not duplicate that check, the same way `removeSection`
-    // does not duplicate any of ITS own provider-side rules.
+    // Greyed while the material is still linked or marked, with the provider's own reason
+    // (ADR 0047): the removal says nothing when it refuses, so the row must say it first
+    // (ADR 0237 C-4, `notices-that-pass.md` step 6).
+    enabled: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      return id != null && (c.whyMaterialStays?.(id) ?? null) === null
+    },
+    whyDisabled: (c) => {
+      const id = c.editor?.selectedMaterial?.id
+      return id == null ? NEEDS_MATERIAL.whyDisabled() : (c.whyMaterialStays?.(id) ?? NEEDS_MATERIAL.whyDisabled())
+    },
     run: (c) => {
       const id = c.editor?.selectedMaterial?.id
       if (id) c.removeMaterial(id)
@@ -1581,8 +1594,9 @@ const REGISTRY: CommandEntry[] = [
     needs: 'edit',
     // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
     // of the words you highlighted, and they come back to you later while you are
-    // writing something else. Available whenever a document is open — with nothing
-    // selected it says so, rather than guessing which line was meant.
+    // writing something else. Available whenever a document is open and there are words
+    // to keep; greyed with that reason until there are, rather than guessing which line
+    // was meant (ADR 0047; since ADR 0237 C-4 the refusal says nothing of its own).
     //
     // Task 1 argues this row contradicts Craft's own "optional, pull-only, post-hoc"
     // posture by sitting in an always-visible menu, and would remove it. That is a
@@ -1592,7 +1606,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Save this line',
     menu: ['Edit'],
     group: 'memory',
-    ...NEEDS_PROJECT,
+    enabled: (c) => inEditor(c) && c.hasLineToSave !== false,
+    whyDisabled: (c) => (inEditor(c) ? SAVE_LINE_WHY : NEEDS_PROJECT.whyDisabled()),
     run: (c) => c.saveLine(),
   },
   {
@@ -1700,7 +1715,7 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     // The caret is the argument, so the gate is "is there a place in the writing at all",
     // the same one `edit.addBreathMark` uses; an impossible offset is refused by the
-    // provider with its own sentence rather than by a second copy of that rule here.
+    // provider, which says nothing more: this row is greyed with its reason (ADR 0047).
     enabled: (c) => c.editor?.selectedSection != null,
     whyDisabled: () => 'Put the cursor where the new section should start.',
     run: (c) => c.editor?.splitSection?.(),

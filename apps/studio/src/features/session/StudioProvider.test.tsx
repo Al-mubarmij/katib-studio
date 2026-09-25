@@ -637,6 +637,34 @@ describe('nothing else moved', () => {
     expect(harness.studio().dirty).toBe(true)
   })
 
+  it('says one removal in one toast, whose Undo puts the section back where it stood (ADR 0237 C-4)', async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const order = harness.studio().activeDocument!.sections.map((section) => section.id)
+    act(() => harness.studio().removeSection(sectionId))
+    const notice = harness.studio().notice
+    expect(notice?.text).toBe('Section and its attached records moved to Cuts.')
+    expect(notice?.action?.label).toBe('Undo')
+    // It passes on the common clock: the Cuts tray and Edit ▸ Undo reach the same act.
+    expect(notice?.kind).toBe('info')
+    expect(notice?.sticky).toBeUndefined()
+    act(() => notice!.action!.run())
+    expect(harness.studio().activeDocument!.sections.map((section) => section.id)).toEqual(order)
+    expect(harness.studio().notice?.text).toBe('Section and its attached records restored from Cuts.')
+  })
+
+  it('draws that one toast in the one region it mounts above every page, there before any toast (ADR 0237 C-4)', async () => {
+    const harness = mountStudio()
+    expect(harness.container.querySelectorAll('.toast-region')).toHaveLength(1)
+    expect(harness.container.querySelector('.toast')).toBeNull()
+    const sectionId = await openDocument(harness)
+    act(() => harness.studio().removeSection(sectionId))
+    const toasts = harness.container.querySelectorAll('.toast')
+    expect(toasts).toHaveLength(1)
+    expect(toasts[0]?.querySelector('.toast__text')?.textContent).toBe('Section and its attached records moved to Cuts.')
+    expect(toasts[0]?.querySelector('.toast__action')?.textContent).toBe('Undo')
+  })
+
   it('owns range comments as one undoable edit and preserves them through Save and Cuts restore without changing runtime', async () => {
     const harness = mountStudio()
     const sectionId = await openDocument(harness)
@@ -687,7 +715,9 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
     act(() => harness.studio().removeMaterial(materialId))
     expect(harness.studio().activeDocument?.materials).toHaveLength(1)
-    expect(harness.studio().notice?.text).toMatch(/Unlink this Material/)
+    // Remove is greyed with this reason; the refusal itself says nothing (ADR 0047).
+    expect(harness.studio().whyMaterialStays(materialId)).toMatch(/Unlink this Material/)
+    expect(harness.studio().notice?.text ?? '').not.toMatch(/Unlink this Material/)
     act(() => harness.studio().removeSection(sectionId))
     const cut = listCuts(harness.studio().activeDocument!.id)[0]!
     expect(cut.links).toHaveLength(1)
@@ -1300,7 +1330,7 @@ describe('a project is not empty while its documents are in Trash', () => {
 
     await act(async () => { await live.studio().deleteProject(projectId) })
 
-    expect(live.studio().notice?.text).toBe('Moved "Chernobyl" and its document to Trash')
+    expect(live.studio().notice?.text).toBe('Moved "\u2068Chernobyl\u2069" and its document to Trash')
     expect(live.studio().projects.map((p) => p.id)).not.toContain(projectId)
     expect(live.studio().trashedProjects.map((p) => p.id)).toContain(projectId)
     // The document is still in Trash, and now counted under the project it belonged to.
@@ -1458,14 +1488,14 @@ describe('promise marks confirm themselves', () => {
     act(() => harness?.studio().markPromiseSetup(sectionId))
     expect(harness.studio().notice).toEqual({
       kind: 'info',
-      text: 'Marked as a setup. It is listed under Promises in Properties, and stays open until a later section pays it off.',
+      text: 'Marked as a setup.',
     })
     const promiseId = harness.studio().activeDocument!.promises![0]!.id
 
     act(() => harness?.studio().markPromisePayoff(promiseId, sectionId))
     expect(harness.studio().notice).toEqual({
       kind: 'info',
-      text: 'Payoff marked. That promise is closed — both ends are listed under Promises in Properties.',
+      text: 'Payoff marked.',
     })
   })
 

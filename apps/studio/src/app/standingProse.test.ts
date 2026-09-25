@@ -93,27 +93,27 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 403,
+    line: 405,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A method’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 415,
+    line: 417,
     classes: 'w-note ed-craft-pick-summary',
     reason:
       'The constraint rack’s own one-line summary, the same picker-caption shape as the method rows above it (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 364,
+    line: 366,
     classes: 'w-note ed-craft-beat-note',
     reason:
       'A copy scaffold step’s own plain description, the same field-caption shape as the story sheet’s beats below, one per checklist row (ADR 0192).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 549,
+    line: 551,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
@@ -132,7 +132,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 753,
+    line: 755,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',

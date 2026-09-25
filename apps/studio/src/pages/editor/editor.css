@@ -1673,8 +1673,8 @@ button.ed-chip--outline:hover:not(:disabled) {
 
 /* The remove-section undo toast moved to `shared/NoticeToast.tsx` +
    `shared/noticeToast.css` (C-027) — the editor's toasts and the library's toasts are
-   now the SAME component, not two copies that happened to match. The per-removal Undo
-   rows ride `NoticeToast`'s `children` slot as plain `.toast`/`.toast-more` rows. */
+   now the SAME component, not two copies that happened to match. A removed section's
+   Undo is the provider's one toast (ADR 0237 C-4). */
 
 /* ---- bottom status bar ------------------------------------------------- */
 /* The mockup's `.statusbar`: a calm footer of readouts — format · save-state · both

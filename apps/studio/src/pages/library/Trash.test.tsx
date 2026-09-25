@@ -363,9 +363,9 @@ describe('deleting a project that holds work', () => {
     // The notice says what happened and offers the way back, the same shape document
     // delete has always used.
     expect(document.querySelector('.toast__text')?.textContent).toBe(
-      'Moved "Rome’s roads" and its document to Trash',
+      'Moved "\u2068Rome’s roads\u2069" and its document to Trash',
     )
-    const undo = document.querySelector<HTMLButtonElement>('.toast__undo')
+    const undo = document.querySelector<HTMLButtonElement>('.toast__action')
     expect(undo?.textContent).toBe('Undo')
 
     await click(undo!)

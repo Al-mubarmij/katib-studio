@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 /**
  * The writer's current selection — "the words I have highlighted right now".
  *
@@ -86,4 +88,26 @@ export function selectedText(): string {
     return live
   }
   return remembered
+}
+
+/**
+ * Whether there are words to keep — the rule `selectedText` answers, as React state, so
+ * Edit ▸ Save this line and Craft's own button can be greyed with their reason until
+ * there are (ADR 0047). It re-renders only when the answer changes, which in practice
+ * is once: the last selection is remembered.
+ */
+export function useHasSelectedText(): boolean {
+  const [has, setHas] = useState(() => selectedText().length > 0)
+  useEffect(() => {
+    const check = () => setHas(selectedText().length > 0)
+    document.addEventListener('selectionchange', check)
+    document.addEventListener('keyup', check)
+    document.addEventListener('mouseup', check)
+    return () => {
+      document.removeEventListener('selectionchange', check)
+      document.removeEventListener('keyup', check)
+      document.removeEventListener('mouseup', check)
+    }
+  }, [])
+  return has
 }

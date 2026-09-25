@@ -161,7 +161,7 @@ describe('splitting a section, through the provider a writer actually drives', (
     expect(doc().sections).toHaveLength(before)
   })
 
-  it('refuses a place that is not a real one, says so, and changes nothing', async () => {
+  it('refuses a place that is not a real one, and changes nothing', async () => {
     const id = await openAScriptWithABigSection()
     const before = structuredClone(doc().sections)
     let created: string | null = 'not-null'
@@ -170,8 +170,9 @@ describe('splitting a section, through the provider a writer actually drives', (
     })
     expect(created).toBeNull()
     expect(doc().sections).toEqual(before)
-    expect(studio().notice?.kind).toBe('error')
-    expect(studio().notice?.text).toBe('Put the cursor where the new section should start.')
+    // The command is greyed with its reason until the cursor is in the writing, so the
+    // refusal adds no message (ADR 0047, ADR 0237 C-4).
+    expect(studio().notice).toBeNull()
   })
 
   it('joins the section back with the one after it, in one step', async () => {

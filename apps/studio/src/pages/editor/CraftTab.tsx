@@ -62,7 +62,9 @@ import { craftProfileFor, projectTypeFor } from '@katib/packs'
 import { Bidi, cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
-import { selectedText } from '@/shared/selection'
+import { SAVE_LINE_WHY } from '@/shared/commandFacts'
+import { selectedText, useHasSelectedText } from '@/shared/selection'
+import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { CraftCardBox } from './CraftCardBox'
 import { tabButtonId, tabPanelId, TabStrip, type TabSpec } from './TabStrip'
@@ -1071,6 +1073,9 @@ function MemoryPanel({
   onWorryFocused?: () => void
 }) {
   const { savedLines, saveLine, forgetSavedLine, activeDocument, takes } = useStudio()
+  // Greyed with its reason until there are words to keep, as Edit > Save this line is
+  // (ADR 0047): pressing it with none says nothing of its own (ADR 0237 C-4).
+  const hasLineToSave = useHasSelectedText()
   // One seed per opening of the tab: the line stays put while you read it, and only
   // changes when you ask.
   const [seed, setSeed] = useState(() => Date.now())
@@ -1111,15 +1116,18 @@ function MemoryPanel({
       <WorriesCard focusToken={worryFocusToken} onFocused={onWorryFocused} />
 
       <p className="w-sub ed-craft-sub">Lines you kept</p>
-      <button
-        type="button"
-        className="ed-control ed-craft-btn ed-craft-btn--wide"
-        // Same trick as the lens button: never steal the selection we are about to save.
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => saveLine(selectedText(), section?.id ?? null)}
-      >
-        Save the selected line
-      </button>
+      <Tooltip label={hasLineToSave ? undefined : SAVE_LINE_WHY}>
+        <button
+          type="button"
+          className="ed-control ed-craft-btn ed-craft-btn--wide"
+          disabled={!hasLineToSave}
+          // Same trick as the lens button: never steal the selection we are about to save.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => saveLine(selectedText(), section?.id ?? null)}
+        >
+          Save the selected line
+        </button>
+      </Tooltip>
 
       {fromSlot && (
         <CraftCardBox title={`From what you have written for ${slot}`}>

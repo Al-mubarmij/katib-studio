@@ -59,5 +59,143 @@ Rows 3, 4 and 5 are alternatives: a toast carries one of them or none (M3: a sin
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 7 | — | The region has no name. M3 names none, and "Notifications" is already the Account window's word for one of its sections (ADR 0039: one word, one thing). The key is Radix's F8, and Help says so. | The main session, 2026-09-25 (the toasts brief's open points) |
+| 3 to 5 | Reload to update | The one action on ADR 0113's notice that a new version is ready. It stays, because nothing else reloads the page for the writer (step 4). The studio's words are kept: no source in this pass gave words for it; Atlassian's flag for a new version says "Refresh to see the changes." as text, with no button. | ADR 0113; the main session, 2026-09-25 |
+| 3 to 5 | Reconnect backup folder | The next step on the banner "Backups are paused…" (step 6), which is none of Undo, Try again or View. ADR 0115's own words for the act are kept. No source in this pass gave words for it, and Carbon asks for two words or fewer. | ADR 0115; ADR 0237 C-4 |
+| 3 to 5 | Download a copy | The next step on the banner for a browser that cannot keep a backup folder (step 6): the File menu's own name for the act (ADR 0115), kept. No source in this pass gave words for it. | ADR 0115; ADR 0237 C-4 |
 
-None. Every choice above is one a source makes, and the record says which source it follows where they differ. The words of each message the studio passes to row 2 are not in this record; the audit names them, and each must be recorded (here, or in the record of the act that raises it) before a surface that shows it cites this record.
+Every other choice above is one a source makes, and the record says which source it follows where they differ.
+
+## The studio's messages
+
+Every message the studio shows, as ADR 0237 C-4 left it: its words, with each value put in at run time in [brackets]; its form; the act that raises it; and where. The forms are the record's: a toast that passes on the clock (step 3), with Undo or View [item] where it has one (step 4); a toast that stays until it is dismissed or acted on (steps 4 and 6); a toast that stays until its job is done; and a banner that stays until its problem is solved (step 6). Messages recorded elsewhere are not repeated here: the offline notices are in `working-offline-on-a-shared-item.md` rows 37 to 41, and "Your profile has been updated." is in `account-settings.md` row 9. `precedents.test.ts` fails on a message whose words are in no record.
+
+| Words | Form | Act | Where |
+|---|---|---|---|
+| Sorry, your changes could not be saved. | banner with Try again | Save, when the save fails | `StudioProvider.tsx`, `save` |
+| Sorry, this browser's storage for Katib Studio is full, so this change did not save. Your work is still here. Use File > "Download a copy (.ktb)…" to protect it, then free up space or try a different browser. | banner with Try again (Save); banner (a change to the project) | Save, or a change to the project, with the browser's storage full | `StudioProvider.tsx`, `save`, `writeProject` |
+| Sorry, that change to the project could not be saved. | banner | A change to the project (its brief, its terms, its order) that does not write | `StudioProvider.tsx`, `writeProject` |
+| Could not [add a Project copy / close this document / move this document to Trash / open another document / save a Project copy / start a new document / start the new document] because your visible changes could not be protected. Your work is still here. | banner | An act that would hide what is on screen, when its safety copy fails | `StudioProvider.tsx`, `protectVisibleWork` |
+| The new name is still on screen, but it could not be protected yet. | banner | Renaming the open document, when its safety copy fails | `StudioProvider.tsx`, `renameDocument` |
+| Backups are paused until you reconnect “[folder]”. | banner with Reconnect backup folder | Opening the studio when the backup folder needs its permission again | `StudioProvider.tsx`, the backup folder's check at start |
+| This browser can’t keep an automatic backup folder. Use File > "Download a copy (.ktb)…" now and then to keep a safety copy outside the browser. | banner with Download a copy | Save, in a browser with no backup folder, when no recent copy exists | `StudioProvider.tsx`, `runBackupAfterSave` |
+| A new version of Katib Studio is ready. | stays with Reload to update | A new version reaching the page (ADR 0113) | `StudioProvider.tsx`, `onNeedRefresh` |
+| Sorry, your documents could not be loaded. | stays | Reading the library | `StudioProvider.tsx`, `refreshLibrary` |
+| Sorry, your projects could not be loaded. | stays | Reading the projects | `StudioProvider.tsx`, `refreshProjects` |
+| Sorry, your documents could not be searched. | stays | Search, in the Library | `StudioProvider.tsx`, `searchLibrary` |
+| Sorry, a new document could not be created. | stays | New document | `StudioProvider.tsx`, `createDocument` |
+| “[title]” is now its own document in this project. | toast with View document | Make a Short its own document | `StudioProvider.tsx`, `promoteShort` |
+| View document | the action on the line above (row 5) | Goes to the new document | `StudioProvider.tsx`, `promoteShort` |
+| Sorry, that Short could not be made into a document. | stays | The same, when it fails | `StudioProvider.tsx`, `promoteShort` |
+| Started from “[title]”. | toast | A new document from this one | `StudioProvider.tsx`, `newFromScript` |
+| Sorry, a [format] could not be made from this document. | stays | The same, when it fails | `StudioProvider.tsx`, `newFromScript` |
+| Sorry, that document could not be opened. | stays | Opening a document that is gone or does not read | `StudioProvider.tsx`, `openDocument` |
+| Moved "[title]" to Trash | toast with Undo | Move a document or a project to Trash | `StudioProvider.tsx`, `deleteDocument`, `deleteProject` |
+| Moved "[title]" and [its document / its n documents] to Trash | toast with Undo | Move a project that holds documents to Trash | `StudioProvider.tsx`, `deleteProject` |
+| Sorry, that document could not be moved to Trash. Your work was kept. | stays | Move a document to Trash, when it fails | `StudioProvider.tsx`, `deleteDocument` |
+| Sorry, that project could not be moved to Trash. Your work was kept. | stays | Move a project to Trash, when it fails | `StudioProvider.tsx`, `deleteProject` |
+| Restored from Trash. | toast | Restore, in the Trash | `StudioProvider.tsx`, `restoreDocument`, `restoreProject` |
+| Sorry, that document could not be restored. It remains in Trash. | stays | The same, when it fails | `StudioProvider.tsx`, `restoreDocument` |
+| Sorry, that project could not be restored. It remains in Trash. | stays | The same, when it fails | `StudioProvider.tsx`, `restoreProject` |
+| Sorry, that document could not be erased. It remains in Trash. | stays | Delete forever, when it fails | `StudioProvider.tsx`, `eraseDocumentPermanently` |
+| Sorry, that project could not be erased. It remains in Trash. | stays | The same, for a project | `StudioProvider.tsx`, `eraseProjectPermanently` |
+| Sorry, that document could not be renamed. | stays | Renaming a document | `StudioProvider.tsx`, `renameDocument` |
+| Sorry, that project could not be created. | stays | New project | `StudioProvider.tsx`, `createProject` |
+| Sorry, that project could not be renamed. | stays | Renaming or naming a project | `StudioProvider.tsx`, `renameProject`, `nameProject` |
+| Sorry, your project could not be exported. | stays | File > Download a copy (.ktb)… | `StudioProvider.tsx`, `exportProject` |
+| Sorry, that file could not be made. | stays | File > Export | `StudioProvider.tsx`, `exportActiveDocument` |
+| Sorry, this browser could not open its print dialog. | stays | Export as PDF | `StudioProvider.tsx`, `exportActiveDocument` |
+| Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `StudioProvider.tsx`, `exportActiveDocument` |
+| Sorry, the Word file could not be made. | stays | The same, when it fails | `StudioProvider.tsx`, `exportActiveDocument` |
+| Sorry, this project could not be backed up. | stays | File > Back up now, with no folder to write to | `StudioProvider.tsx`, `backupNow` |
+| Backed up to “[folder]”. | toast | File > Back up now | `StudioProvider.tsx`, `backupNow` |
+| Sorry, this backup failed — [the error's own message] | stays | The same, when the write fails | `StudioProvider.tsx`, `backupNow` |
+| Imported [n] document[s][ into n new project(s)]. | toast | Add a Project copy | `StudioProvider.tsx`, `importProject` |
+| That file had no documents to import. | toast | The same, with an empty file | `StudioProvider.tsx`, `importProject` |
+| Sorry, that file could not be imported. | stays | The same, when it fails; the importer's own message instead when the file is not a valid copy | `StudioProvider.tsx`, `importProject` |
+| Sorry, that could not be changed. | stays | Changing a step of the sequence | `StudioProvider.tsx`, `setSequenceStep` |
+| Sorry, that word could not be changed. | stays | Change a name or term everywhere | `StudioProvider.tsx`, `renameTermEverywhere` |
+| One document could not be saved with the new word. | stays | The same, when one document does not save | `StudioProvider.tsx`, `renameTermEverywhere` |
+| [n] documents could not be saved with the new word. | stays | The same, when several do not save | `StudioProvider.tsx`, `renameTermEverywhere` |
+| Sorry, that keyword could not be changed. | stays | Change a keyword everywhere | `StudioProvider.tsx`, `renameKeywordEverywhere` |
+| One document could not be saved with the new keyword. | stays | The same, when one document does not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
+| [n] documents could not be saved with the new keyword. | stays | The same, when several do not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
+| That line is already saved. | toast | Edit > Save this line, for a line already kept | `StudioProvider.tsx`, `saveLine` |
+| Line saved. | toast | Edit > Save this line | `StudioProvider.tsx`, `saveLine` |
+| Line forgotten. | stays with Undo | Forget, in Craft > Memory; nothing else brings the line back (step 4) | `StudioProvider.tsx`, `forgetSavedLine` |
+| Marked as a setup. | toast | Mark as setup | `StudioProvider.tsx`, `markPromiseSetup` |
+| Payoff marked. | toast | Payoff here, in this document or from another | `StudioProvider.tsx`, `markPromisePayoff`, `keepPromiseFromElsewhere` |
+| Comment added to the selected words. | toast | Add comment | `StudioProvider.tsx`, `addRangeComment` |
+| Added [duration] Held Beat to Section [title]. | toast | Add a Held Beat | `StudioProvider.tsx`, `addHeldBeat` |
+| Edited Held Beat in Section [title] to [duration]. | toast | Change a Held Beat | `StudioProvider.tsx`, `editHeldBeat` |
+| Reordered [duration] Held Beat in Section [title]. | toast | Move a Held Beat | `StudioProvider.tsx`, `reorderHeldBeat` |
+| Removed [duration] Held Beat from Section [title]. | toast | Remove a Held Beat | `StudioProvider.tsx`, `removeHeldBeat` |
+| Section and its attached records moved to Cuts. | toast with Undo | Remove a section | `StudioProvider.tsx`, `removeSection` |
+| This Section was not removed because its Cut records could not be preserved. | stays | The same, when the Cut cannot be kept | `StudioProvider.tsx`, `removeSection` |
+| Section and its attached records restored from Cuts. | toast | Undo on the removal, or Restore in the Cuts tray | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its Held Beat identities conflict. | stays | The same, when a Held Beat it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its comment identities conflict. | stays | The same, when a comment it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its breath-mark identities conflict. | stays | The same, when a breath mark it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its source-link identities conflict. | stays | The same, when a source link it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its passage-link identities conflict. | stays | The same, when a passage link it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its deliverable identities conflict. | stays | The same, when a deliverable it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its Section identity already exists. | stays | Restore in the Cuts tray, for a section already back | `StudioProvider.tsx`, `restoreCut` |
+| This Cut remains in the tray because its restore could not be verified. | stays | Restoring a Cut that does not check out | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| Undo was stopped because the Cuts tray could not be preserved. | stays | Edit > Undo or Redo over a removal | `StudioProvider.tsx`, `stepTo` |
+| This Material was not edited because its Cut links could not be preserved. | stays | Editing a Material that a Cut links to | `StudioProvider.tsx`, `editMaterial` |
+| Linked to source: [title] | toast | Pasting words copied from a Material | `StudioProvider.tsx`, `capturePaste` |
+| Link recorded; source not checked. | toast | Link a passage to its source | `StudioProvider.tsx`, `linkMaterialPassage` |
+| Inserted into [section], linked to [material]. | toast | Insert a passage from a source | `StudioProvider.tsx`, `insertMaterialPassage` |
+| Link reattached; source not checked. | toast | Reattach a link | `StudioProvider.tsx`, `reattachMaterialPassage` |
+| Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept. | stays | Restore, in Version history | `StudioProvider.tsx`, `restoreDocumentWithCuts` |
+| Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept. | stays | The same | `StudioProvider.tsx`, `restoreDocumentWithCuts` |
+| Named [name]. | toast | Name this draft, in Version history | `StudioProvider.tsx`, `lockDraft` |
+| That section is gone, so it wasn't moved. | stays | A move in a shared project that the server refused, the section being gone | `StudioProvider.tsx`, `refusalText` |
+| That change is too large to save to the project. | stays | A change in a shared project too large for the server | `StudioProvider.tsx`, `refusalText` |
+| [n comments, … and n source links] lost [its / their] place — see Findings | toast | An edit that takes away the words a record was anchored to | `detachedRecords.ts`, `newlyDetachedMessage` |
+| 1 take lost its place — its text is kept in Takes for this document. | toast | Save, when a take's section cannot be found | `takesStore.ts`, `lostTakesMessage` |
+| [n] takes lost their place — their text is kept in Takes for this document. | toast | The same, for several | `takesStore.ts`, `lostTakesMessage` |
+| Added under Deliverables > [Quote cards / On-screen text / Shot list]. | toast with View [item] | Add quote card, Add on-screen text, Add to shot list | `EditorPage.tsx`, `startScreenNote`, `startShotRow` |
+| Kept as-is. | toast with View [Translations] | Keep as-is (do not translate) | `EditorPage.tsx`, `startDoNotTranslate` |
+| Pronunciation added. | toast with View [Pronunciation] | Add pronunciation | `EditorPage.tsx`, `startPronunciation` |
+| Breath mark added. | toast | Add breath mark | `EditorPage.tsx`, `startBreathMark` |
+| Removed the diacritics in [one place / n places]. | toast | Remove diacritics | `commandFacts.ts`, `arabicOperationDone` |
+| Removed the tatweel in [one place / n places]. | toast | Remove tatweel | `commandFacts.ts`, `arabicOperationDone` |
+| Restored ordinary letters in [one place / n places]. | toast | Restore ordinary letters | `commandFacts.ts`, `arabicOperationDone` |
+| Changed the punctuation in [one place / n places]. | toast | Use Arabic punctuation | `commandFacts.ts`, `arabicOperationDone` |
+| Changed [one number / n numbers] to Arabic-Indic digits. | toast | Arabic-Indic digits | `commandFacts.ts`, `arabicOperationDone` |
+| Changed [one number / n numbers] to Western digits. | toast | Western digits | `commandFacts.ts`, `arabicOperationDone` |
+| Changed [one place / n places]. | toast | Any other of these | `commandFacts.ts`, `arabicOperationDone` |
+| No diacritics to remove. | toast | Remove diacritics, with none there | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| No tatweel to remove. | toast | Remove tatweel, with none there | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| No shaped letters to restore. | toast | Restore ordinary letters, with none there | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| The punctuation is already the Arabic form. | toast | Use Arabic punctuation, with nothing to change | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| No numbers to change. | toast | Either digits act, with none there | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| Nothing to change. | toast | Any other of these | `commandFacts.ts`, `arabicOperationFoundNothing` |
+| Those words have changed since the checks ran. Run them again to see where things stand. | toast | A finding's fix or Ignore, after the words moved on | `commandFacts.ts`, `FINDING_MOVED_ON` |
+| Added “[word]” to Names and terms. | toast | Add to Names and terms | `commandFacts.ts`, `addedToTerms` |
+| “[word]” is already in Names and terms. | toast | The same, for a word already there | `commandFacts.ts`, `alreadyInTerms` |
+| Your request to edit was sent. | toast | Ask to edit | `RolePill.tsx` |
+| This project could not be opened. Try again. | stays | Opening a shared project | `useOpenSharedProject.ts` |
+| Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
+| Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
+| Link copied. | toast | Copy link, in Share | `ShareWindow.tsx`, `copyLink` |
+| The link could not be copied. | stays | The same, when it fails | `ShareWindow.tsx`, `copyLink` |
+| The project could not be shared. Try again. | stays | Share | `sharingClient.ts`, `createSharedProject` |
+| This project is too large to share. | stays | The same, for a project too large | `sharingClient.ts`, `createSharedProject` |
+| The people could not be added. Try again. | stays | Adding people, in Share or in a comment | `sharingClient.ts`, `addPeople` |
+| [address] is not an email address. | stays | The same, for an address that is not one | `sharingClient.ts`, `addPeople` |
+| The role could not be changed. Try again. | stays | Changing someone's role | `sharingClient.ts`, `changeRole`, `changeWaitingRole` |
+| Access could not be removed. Try again. | stays | Remove access | `sharingClient.ts`, `removeAccess`, `removeWaiting` |
+| General access could not be changed. Try again. | stays | General access | `sharingClient.ts`, `setLinkAccess` |
+| The request could not be answered. Try again. | stays | Approve or decline a request | `sharingClient.ts`, `approveRequest`, `declineRequest` |
+| The request could not be sent. Try again. | stays | Request access, Ask to edit | `sharingClient.ts`, `requestAccess` |
+| Ownership could not be transferred. Try again. | stays | Transfer ownership | `sharingClient.ts`, `transferOwnership` |
+| The transfer could not be cancelled. Try again. | stays | Cancel the transfer | `sharingClient.ts`, `cancelTransfer` |
+| Your answer could not be sent. Try again. | stays | Accept or decline a transfer | `sharingClient.ts`, `answerTransfer` |
+| You could not leave the project. Try again. | stays | Leave | `sharingClient.ts`, `leaveProject` |
+| The project could not be moved to the Trash. Try again. | stays | Move to trash, for a shared project | `sharingClient.ts`, `trashSharedProject` |
+| The project could not be restored. Try again. | stays | Restore, for a shared project | `sharingClient.ts`, `restoreSharedProject` |
+| The project could not be deleted. Try again. | stays | Delete forever, for a shared project | `sharingClient.ts`, `deleteSharedProject` |
+| The version could not be named. Try again. | stays | Naming a version of a shared document | `sharingClient.ts`, `nameVersion` |
+| The version could not be restored. Try again. | stays | Restoring a version of a shared document | `sharingClient.ts`, `restoreVersion` |

@@ -177,10 +177,11 @@ describe('quota resilience on the project-save path (ADR 0128)', () => {
     })
     await flush()
 
-    const notice = harness.studio().notice
-    expect(notice?.kind).toBe('error')
-    expect(notice?.text).toMatch(/browser's storage for Katib Studio is full/)
-    expect(notice?.text).toMatch(/Download a copy \(\.ktb\)…/)
+    // Work at risk is a banner, kept until a later write works (ADR 0237 C-4).
+    const banner = harness.studio().banner
+    expect(banner?.kind).toBe('error')
+    expect(banner?.text).toMatch(/browser's storage for Katib Studio is full/)
+    expect(banner?.text).toMatch(/Download a copy \(\.ktb\)…/)
   })
 
   it('keeps the existing generic message for every other project-save failure', async () => {
@@ -195,10 +196,19 @@ describe('quota resilience on the project-save path (ADR 0128)', () => {
     })
     await flush()
 
-    expect(harness.studio().notice).toMatchObject({
+    expect(harness.studio().banner).toMatchObject({
       kind: 'error',
       text: 'Sorry, that change to the project could not be saved.',
     })
+
+    // The next change to the project writes, and the banner comes down with its problem.
+    act(() => {
+      harness?.studio().editProjectBrief((brief) => ({
+        fields: { ...brief.fields, 'key-message': 'The one idea, kept' },
+      }))
+    })
+    await flush()
+    expect(harness.studio().banner).toBeNull()
   })
 
   it('a DOMException with a DIFFERENT name still gets the generic message', async () => {
@@ -213,7 +223,7 @@ describe('quota resilience on the project-save path (ADR 0128)', () => {
     })
     await flush()
 
-    expect(harness.studio().notice?.text).toBe(
+    expect(harness.studio().banner?.text).toBe(
       'Sorry, that change to the project could not be saved.',
     )
   })

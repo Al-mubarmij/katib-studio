@@ -175,7 +175,8 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     await act(async () => {
       await ana.latest!.deleteDocument('d2')
     })
-    expect(notice(ana)).toBe('Moved "Notes" to Trash')
+    // The title is isolated, so an Arabic title keeps its own direction (ADR 0237).
+    expect(notice(ana)).toBe('Moved "\u2068Notes\u2069" to Trash')
     await until(() => onServer(server).join() === 'd1', 'd2 out of the project')
     // Kept on the server, its writing and all.
     expect(manuscriptCodec.read(server.core.currentDocument('d2')!.doc).sections.map((section) => section.body)).toContain('The middle words.')
@@ -209,7 +210,7 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
       await ana.latest!.deleteDocument('d2')
     })
     await until(() => onServer(server).join() === 'd1', 'd2 out of the project')
-    const undo = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((button) => button.textContent === 'Undo')!
+    const undo = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__action')].find((button) => button.textContent === 'Undo')!
     act(() => undo.click())
     await until(() => onServer(server).join() === 'd1,d2', 'd2 back in the project')
   }, 60_000)
@@ -225,7 +226,9 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     await act(async () => {
       await vic.latest!.restoreDeletedDocument('d2')
     })
-    expect(notice(vic)).toBe('You can view this project but not change it.')
+    // The role greys the control; a refusal that reaches the door anyway says nothing
+    // more (ADR 0047, ADR 0237 C-4).
+    expect(notice(vic)).toBe('')
     await flush()
     expect(onServer(server)).toEqual(['d1'])
   }, 60_000)

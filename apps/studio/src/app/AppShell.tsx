@@ -22,7 +22,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { watchScrollActivity } from '@/shared/scrollActivity'
 import { watchFocusHistory } from '@/shared/focusHistory'
-import { selectedText, watchSelection } from '@/shared/selection'
+import { selectedText, useHasSelectedText, watchSelection } from '@/shared/selection'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
@@ -30,6 +30,7 @@ import { MobileMenu } from '@/pages/editor/MobileMenu'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
+import { NoticeBanner } from '@/shared/NoticeToast'
 import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
@@ -308,6 +309,9 @@ function AppShellInner() {
   // works the same whether it is run from the keyboard (selection still live) or from
   // a menu or the palette (which have taken focus by the time the command runs).
   useEffect(() => watchSelection(), [])
+  // Whether Edit > Save this line has words to keep, so its row greys with its reason
+  // until it does (ADR 0047; ADR 0237 C-4).
+  const hasLineToSave = useHasSelectedText()
 
   // Show a pane's scrollbar while it is being scrolled, and take it away again a beat
   // later — the one part of `app/scrollbars.css` that CSS cannot express, since the
@@ -689,6 +693,7 @@ function AppShellInner() {
       // The words come from the writing surface, not from the registry: the shell is
       // the only layer that can see both the selection and the open section.
       saveLine: () => studio.saveLine(selectedText(), editorBridge?.selectedSection?.id ?? null),
+      hasLineToSave,
       openPromises: promiseRows,
       markPromiseSetup: studio.markPromiseSetup,
       markPromisePayoff: studio.markPromisePayoff,
@@ -699,6 +704,7 @@ function AppShellInner() {
       // — the tree row a right-click just picked — but the removal itself is a plain
       // provider action, exactly the shape `removeSection` above already has.
       removeMaterial: studio.removeMaterial,
+      whyMaterialStays: studio.whyMaterialStays,
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
@@ -714,6 +720,7 @@ function AppShellInner() {
     }),
     [
       studio,
+      hasLineToSave,
       formats,
       projectTypes,
       formatsAtLimit,
@@ -917,6 +924,9 @@ function AppShellInner() {
             }
           />
         ) : null}
+        {/* The banner for a failure that stays until it is solved (ADR 0237 C-4), under the
+            bar and above the page, in the shell's column so it pushes the page down. */}
+        <NoticeBanner banner={studio.banner} inert={modalOpen} />
         <div className="app-shell__view" inert={modalOpen}>
           {studio.view === 'editor' ? (
             // Opening a project puts you INSIDE it (ADR 0023): the editor page is the

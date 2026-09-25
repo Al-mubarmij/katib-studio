@@ -415,16 +415,12 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
 
       // 4. And one notice names where it went and carries the way to it — the shape
       //    `promoteShort` already uses for an act that must not throw you into what it
-      //    made, down to the button's wording.
-      expect(studio().notice?.text).toBe(
-        `Added under Deliverables > ${where}. You are still where you were in the script.`,
-      )
-      expect(studio().notice?.action?.label).toBe('Open it')
-      // …and it WAITS. A passing notice clears in ten seconds, which is less than a
-      // sentence, and the whole premise here is that the writer carries on writing —
-      // so an offer that expires while they do would be the same defect wearing a
-      // toast. Found in the browser; every test presses the button instantly.
-      expect(studio().notice?.sticky).toBe(true)
+      //    made, with the record's "View [item]" (`notices-that-pass.md` row 5).
+      expect(studio().notice?.text).toBe(`Added under Deliverables > ${where}.`)
+      expect(studio().notice?.action?.label).toBe(`View ${where}`)
+      // It passes on the common clock: the project tree reaches the same place, so the
+      // offer is never the only way there (record step 4, WCAG 2.2.1).
+      expect(studio().notice?.sticky).toBeFalsy()
     })
   }
 
@@ -433,13 +429,12 @@ describe('marking a passage leaves the writer in the script (C-046)', () => {
     click(insertMenuRow('Add quote card'))
     expect(manuscriptShowing()).toBe(true)
 
-    act(() => studio().notice!.action!.run())
+    click(document.querySelector<HTMLElement>('.toast__action')!)
 
     // Everything the old automatic navigation did is still here — it is a choice now.
     expect(manuscriptShowing()).toBe(false)
     expect(host!.querySelector(`[data-note-id="${notes()[0]!.id}"]`)).not.toBeNull()
-    // Taking the offer ends it: a sticky notice left standing over the view it just
-    // opened is a thing to close rather than a thing to read.
+    // Taking the offer ends it: pressing the action closes the toast (record step 5).
     expect(studio().notice).toBeNull()
     // …and, because C-045 is closed, there is a way back out of where it took them.
     expect(backLabel()).toBe('Deliverables')

@@ -70,6 +70,19 @@ vi.setConfig({ testTimeout: 30_000 })
  * (`<strong>{name}</strong>`) is that value in its sentence; an element with words of its
  * own splits the sentence, so the text either side of it is two pieces.
  *
+ * THE STUDIO'S MESSAGES (ADR 0237 C-4). Most messages are raised away from any surface, by
+ * the provider, the editor and the sharing hooks, so a second check reads every file under
+ * `apps/studio/src` but the tests: the strings passed to `infoNotice(`, `errorNotice(` and
+ * `progressNotice(`; a message given as an object (to `showNotice(`, `setNotice(` or
+ * `raiseBanner(`, or wherever an object says its `kind`, is built on a message call, or
+ * carries an action): its `text` and its action's `label`; a name for a `const` in the same
+ * file, and strings joined with `+`; and what each helper in MESSAGE_MAKERS returns or
+ * carries. Each must be in the words of some pattern record under `reference/patterns/`: an
+ * Elements row, a Differences row, or a row of a table headed "The studio's messages"
+ * (`notices-that-pass.md` has the studio's own). Words from a helper the table does not
+ * name, or held in any other variable, it cannot see; a helper the table names that is gone
+ * from its file fails, so the table cannot go stale.
+ *
  * WHAT THIS PROVES, AND WHAT IT CANNOT: it proves that every word the surface shows traces
  * to a pattern record. It cannot prove that the pattern record is true, or that the surface keeps the
  * pattern record's order; the main session's look in a browser, with the pattern record beside it, does
@@ -339,6 +352,9 @@ const FROM_PATTERN: readonly string[] = [
   // library's banner for them, outside the suffix net.
   'pages/share/OfflineChangesWindow.tsx',
   'pages/library/OfflineChangesBanner.tsx',
+  // The studio's one passing message, outside the suffix net, rebuilt by ADR 0237 C-4 from
+  // `notices-that-pass.md`.
+  'shared/NoticeToast.tsx',
 ]
 
 interface LegacyRow {
@@ -754,6 +770,226 @@ function staleLegacy(rows: readonly LegacyRow[], files: Files): string[] {
   return stale
 }
 
+// ── The studio's messages, each from a record (ADR 0237 C-4) ─────────────────────────
+
+/** The calls whose string arguments are a message's words. */
+const MESSAGE_CALLS = new Set(['infoNotice', 'errorNotice', 'progressNotice'])
+
+/** The calls that take a message as an object, whose `text` and action `label` are words. */
+const MESSAGE_SLOTS = new Set(['showNotice', 'setNotice', 'raiseBanner'])
+
+/**
+ * The helpers that build a message's words away from the call that shows it. Each names a
+ * file and a function, a constant or an object property there; every string it can return
+ * or hold is read as a message. A row that says `reads: 'last argument'` names a function
+ * whose calls carry the words as their last argument instead. A row whose name is no
+ * longer in its file fails, so the table cannot go stale.
+ */
+interface MessageMaker {
+  file: string
+  name: string
+  reads?: 'last argument'
+}
+
+const MESSAGE_MAKERS: readonly MessageMaker[] = [
+  { file: 'features/session/StudioProvider.tsx', name: 'refusalText' },
+  { file: 'features/session/StudioProvider.tsx', name: 'whenTheRunFails' },
+  { file: 'features/session/StudioProvider.tsx', name: 'whenSavesFail' },
+  { file: 'features/session/detachedRecords.ts', name: 'newlyDetachedMessage' },
+  { file: 'shared/persistence/takesStore.ts', name: 'lostTakesMessage' },
+  { file: 'shared/commandFacts.ts', name: 'arabicOperationDone' },
+  { file: 'shared/commandFacts.ts', name: 'arabicOperationFoundNothing' },
+  { file: 'shared/commandFacts.ts', name: 'FINDING_MOVED_ON' },
+  { file: 'shared/commandFacts.ts', name: 'addedToTerms' },
+  { file: 'shared/commandFacts.ts', name: 'alreadyInTerms' },
+  { file: 'features/sharing/sharingClient.ts', name: 'message' },
+  { file: 'features/sharing/sharingClient.ts', name: 'change', reads: 'last argument' },
+]
+
+/** Every `const` in a file that holds an expression, by its name, wherever it is declared. */
+function constantsIn(tree: ts.SourceFile): Map<string, ts.Expression[]> {
+  const found = new Map<string, ts.Expression[]>()
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      ts.isVariableDeclarationList(node.parent) &&
+      (node.parent.flags & ts.NodeFlags.Const) !== 0
+    )
+      found.set(node.name.text, [...(found.get(node.name.text) ?? []), node.initializer])
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
+/** What a function gives back: its expression body, or each `return` outside the functions inside it. */
+function returnsOf(body: ts.ConciseBody): ts.Expression[] {
+  if (!ts.isBlock(body)) return [body]
+  const found: ts.Expression[] = []
+  const visit = (node: ts.Node) => {
+    if (ts.isFunctionLike(node)) return
+    if (ts.isReturnStatement(node) && node.expression) found.push(node.expression)
+    ts.forEachChild(node, visit)
+  }
+  ts.forEachChild(body, visit)
+  return found
+}
+
+/** A message's words: `variantsOf`, reading also a name for a `const` in the same file, a
+ *  `+` of strings, and the body of an arrow that gives the words. */
+function wordsOf(expression: ts.Expression, constants: Map<string, ts.Expression[]>, seen: ReadonlySet<string> = new Set()): Part[][] {
+  if (ts.isIdentifier(expression)) {
+    const held = constants.get(expression.text)
+    if (!held || seen.has(expression.text)) return [[null]]
+    const next = new Set(seen).add(expression.text)
+    return held.flatMap((initializer) => wordsOf(initializer, constants, next))
+  }
+  if (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)) return wordsOf(expression.expression, constants, seen)
+  if (ts.isConditionalExpression(expression))
+    return [...wordsOf(expression.whenTrue, constants, seen), ...wordsOf(expression.whenFalse, constants, seen)]
+  if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression))
+    return returnsOf(expression.body).flatMap((given) => wordsOf(given, constants, seen))
+  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = wordsOf(expression.left, constants, seen)
+    const right = wordsOf(expression.right, constants, seen)
+    if (left.length * right.length > MOST_VARIANTS) return [[null]]
+    return left.flatMap((start) => right.map((end) => [...start, ...end]))
+  }
+  return variantsOf(expression)
+}
+
+const nameOf = (name: ts.PropertyName | ts.BindingName): string =>
+  ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : ''
+
+/** The words in a message given as an object: its `text`, and its action's `label`. */
+function wordsInMessageObject(object: ts.ObjectLiteralExpression): ts.Expression[] {
+  const found: ts.Expression[] = []
+  for (const property of object.properties) {
+    if (!ts.isPropertyAssignment(property)) continue
+    const name = nameOf(property.name)
+    if (name === 'text') found.push(property.initializer)
+    if (name === 'action' && ts.isObjectLiteralExpression(property.initializer))
+      for (const inner of property.initializer.properties)
+        if (ts.isPropertyAssignment(inner) && nameOf(inner.name) === 'label') found.push(inner.initializer)
+  }
+  return found
+}
+
+/** An object that is a message wherever it stands: it says its kind, or it is built on a
+ *  message call, or it carries an action with a label and a run. */
+function isMessageObject(object: ts.ObjectLiteralExpression): boolean {
+  return object.properties.some((property) => {
+    if (ts.isSpreadAssignment(property))
+      return ts.isCallExpression(property.expression) && ts.isIdentifier(property.expression.expression) && MESSAGE_CALLS.has(property.expression.expression.text)
+    if (!ts.isPropertyAssignment(property)) return false
+    const name = nameOf(property.name)
+    if (name === 'kind') return ts.isStringLiteral(property.initializer) && ['info', 'error'].includes(property.initializer.text)
+    if (name === 'action' && ts.isObjectLiteralExpression(property.initializer)) {
+      const inner = property.initializer.properties.map((one) => (one.name ? nameOf(one.name) : ''))
+      return inner.includes('label') && inner.includes('run')
+    }
+    return false
+  })
+}
+
+/** Every message a source file says, as `visibleText` gives a surface's words. */
+function messagesIn(source: string, fileName: string, makers: readonly MessageMaker[] = []): { found: Shown[]; missingMakers: string[] } {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const constants = constantsIn(tree)
+  const found = new Map<string, Shown>()
+  const lineAt = (position: number) => tree.getLineAndCharacterOfPosition(position).line + 1
+  const read = (expression: ts.Expression) => {
+    for (const parts of wordsOf(expression, constants)) {
+      const piece = toShown(parts, lineAt(expression.getStart(tree)))
+      if (piece) found.set(`${piece.line}\u0001${piece.text}`, piece)
+    }
+  }
+  const madeHere = new Set<string>()
+  const returning = makers.filter((row) => row.reads === undefined).map((row) => row.name)
+  const carrying = makers.filter((row) => row.reads === 'last argument').map((row) => row.name)
+  const walk = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      if (MESSAGE_CALLS.has(node.expression.text)) node.arguments.forEach(read)
+      const last = node.arguments[node.arguments.length - 1]
+      if (carrying.includes(node.expression.text) && last) {
+        madeHere.add(node.expression.text)
+        read(last)
+      }
+      if (MESSAGE_SLOTS.has(node.expression.text))
+        for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach(read)
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && MESSAGE_SLOTS.has(node.expression.name.text))
+      for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach(read)
+    if (ts.isObjectLiteralExpression(node) && isMessageObject(node)) wordsInMessageObject(node).forEach(read)
+    const named = ts.isFunctionDeclaration(node) && node.name ? node.name.text : ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node) ? nameOf(node.name) : ''
+    if (named && returning.includes(named)) {
+      madeHere.add(named)
+      if (ts.isFunctionDeclaration(node) && node.body) returnsOf(node.body).forEach(read)
+      else if ((ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node)) && node.initializer) read(node.initializer)
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(tree)
+  return { found: [...found.values()].sort((a, b) => a.line - b.line), missingMakers: makers.map((row) => row.name).filter((name) => !madeHere.has(name)) }
+}
+
+/** Every text some pattern record gives: its Elements, its Differences and its table of the studio's messages. */
+function recordedWords(markdown: string): string[] {
+  const messages = tableUnder(markdown, "The studio's messages")
+  const at = messages ? messages.columns.indexOf('words') : -1
+  const listed = messages && at >= 0 ? messages.rows.map((row) => collapse(row[at] ?? '')) : []
+  return [...parseRecord(markdown).words, ...listed.filter((text) => text !== '' && text !== '—')]
+}
+
+/** Every message in the given sources that no record holds; empty when each is recorded. */
+function messageProblems(sources: ReadonlyMap<string, string>, records: readonly string[], makers: readonly MessageMaker[]): string[] {
+  const words = records.flatMap(recordedWords)
+  const problems: string[] = []
+  for (const row of makers)
+    if (!sources.has(row.file)) problems.push(`MESSAGE_MAKERS names ${row.file}, which does not exist`)
+  for (const [file, source] of sources) {
+    const { found, missingMakers } = messagesIn(source, file, makers.filter((row) => row.file === file))
+    for (const name of missingMakers) problems.push(`MESSAGE_MAKERS names ${name} in ${file}, which is not there: take its row out`)
+    for (const piece of found)
+      if (!words.some((text) => piece.pattern.test(text)))
+        problems.push(
+          `${file}:${piece.line} says "${piece.text}", which no pattern record holds. Record its words in "The studio's messages" of reference/patterns/notices-that-pass.md, or in the record of the act that raises it, with each value as a [bracketed] part (ADR 0237 C-4)`,
+        )
+  }
+  return problems
+}
+
+/** Every source file under `apps/studio/src`, tests left out, by its path there. */
+function studioSources(): Map<string, string> {
+  const found = new Map<string, string>()
+  const walk = (dir: string) => {
+    for (const entry of readdirSyncSafe(join(STUDIO_SRC, dir))) {
+      const rel = dir === '' ? entry.name : `${dir}/${entry.name}`
+      if (entry.isDirectory()) walk(rel)
+      else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts'))
+        found.set(rel, readFileSync(join(STUDIO_SRC, rel), 'utf8'))
+    }
+  }
+  walk('')
+  return found
+}
+
+/** Every pattern record on disk, the templates left out. */
+function patternRecords(): string[] {
+  const found: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSyncSafe(dir)) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.name.endsWith('.md') && entry.name !== 'TEMPLATE.md') found.push(readFileSync(full, 'utf8'))
+    }
+  }
+  walk(join(REPO_ROOT, 'docs/studio/reference/patterns'))
+  return found
+}
+
 /** Every file the suffix net catches under `pages/`. */
 function surfaceFiles(): string[] {
   const found: string[] = []
@@ -962,6 +1198,100 @@ export function FixtureWindow({ email, busy, error }: { email: string; busy: boo
     const problems = recordedProblems(SURFACE_FILE, fixtures(SURFACE, record))
     expect(problems.some((problem) => problem.includes('has no reason'))).toBe(true)
     expect(problems.some((problem) => problem.includes('shows "Signing in…"'))).toBe(true)
+  })
+})
+
+describe("the studio's messages come from a record (ADR 0237 C-4)", () => {
+  it('every message the studio says, anywhere under apps/studio/src, is in a pattern record', () => {
+    expect(messageProblems(studioSources(), patternRecords(), MESSAGE_MAKERS)).toEqual([])
+  })
+})
+
+describe("the messages guard fails where it should (ADR 0237 C-4, proved by breaking)", () => {
+  const FILE = 'features/fixture/fixtureActs.ts'
+  const MAKERS: readonly MessageMaker[] = [
+    { file: FILE, name: 'countMoved' },
+    { file: FILE, name: 'send', reads: 'last argument' },
+  ]
+
+  const SOURCE = `const FULL = 'Sorry, the fixture store is full, ' + 'so nothing was kept.'
+export function moveToTrash(title: string) {
+  setNotice({ ...infoNotice(\`Moved "\${title}" to Trash\`), action: { label: 'Undo', run: () => undefined } })
+}
+export function save(failed: boolean) {
+  if (failed) raiseBanner('save', { ...errorNotice(FULL), action: { label: 'Try again', run: () => undefined } })
+  else studio.showNotice({ kind: 'info', text: 'Line saved.' })
+}
+export function countMoved(count: number): string {
+  return count === 1 ? 'One fixture moved.' : \`\${count} fixtures moved.\`
+}
+export function leave() {
+  return send('POST', '/leave', 'You could not leave the fixture.')
+}
+`
+
+  const RECORD = `# The fixture's messages
+
+- **Pattern:** A fixture
+- **Sources:** https://example.com/patterns/messages
+- **Date:** 2026-09-25
+
+## Elements
+
+| # | Kind | Words | Does |
+|---|---|---|---|
+| 1 | button | Undo | Takes the act back |
+| 2 | button | Try again | Runs it again |
+
+## The studio's messages
+
+| Words | Form | Act | Where |
+|---|---|---|---|
+| Moved "[title]" to Trash | toast with Undo | Move to Trash | fixture |
+| Sorry, the fixture store is full, so nothing was kept. | banner with Try again | Save | fixture |
+| Line saved. | toast | Save | fixture |
+| One fixture moved. | toast | Move | fixture |
+| [n] fixtures moved. | toast | Move | fixture |
+| You could not leave the fixture. | stays | Leave | fixture |
+`
+
+  const run = (source: string, record = RECORD, makers = MAKERS) => messageProblems(new Map([[FILE, source]]), [record], makers)
+
+  it('reads a call, an object, a joined constant, a helper and a carried argument, each against its recorded words', () => {
+    expect(messagesIn(SOURCE, FILE, MAKERS).found.map((piece) => `${piece.line} ${piece.text}`).sort()).toEqual([
+      '10 One fixture moved.',
+      '10 […] fixtures moved.',
+      '13 You could not leave the fixture.',
+      '3 Moved "[…]" to Trash',
+      '3 Undo',
+      '6 Sorry, the fixture store is full, so nothing was kept.',
+      '6 Try again',
+      '7 Line saved.',
+    ])
+    expect(run(SOURCE)).toEqual([])
+  })
+
+  it('break 1: a message whose words are in no record fails, naming the file, the line and the words', () => {
+    const problems = run(SOURCE.replace("text: 'Line saved.'", "text: 'Line kept for later.'"))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`${FILE}:7 says "Line kept for later."`)
+  })
+
+  it('break 2: an action whose label is in no record fails', () => {
+    const problems = run(SOURCE.replace("label: 'Undo'", "label: 'Put it back'"))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('says "Put it back"')
+  })
+
+  it('break 3: words a helper returns, or carries to its call, fail when no record holds them', () => {
+    expect(run(SOURCE.replace("'One fixture moved.'", "'A fixture moved.'"))[0]).toContain('says "A fixture moved."')
+    expect(run(SOURCE.replace("'You could not leave the fixture.'", "'Leaving failed.'"))[0]).toContain('says "Leaving failed."')
+  })
+
+  it('break 4: a helper the table names that is no longer in its file fails, so the table cannot go stale', () => {
+    expect(run(SOURCE, RECORD, [...MAKERS, { file: FILE, name: 'gone' }])).toEqual([
+      `MESSAGE_MAKERS names gone in ${FILE}, which is not there: take its row out`,
+    ])
   })
 })
 

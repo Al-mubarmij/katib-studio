@@ -1,23 +1,27 @@
 /**
- * Notice — the studio's single one-line status slot (the toast strip). It is a small
- * typed record rather than a bare string, so whoever renders it can tell three things
- * apart without guessing: is this good news or a failure, may it fade on its own, and
- * is there something the writer can DO about it (Undo, Retry).
+ * Notice — the studio's one passing message (the toast). It is a small typed record rather
+ * than a bare string, so whoever renders it can tell apart, without guessing, a confirmation
+ * from a failure, whether it goes by itself, and what the person can DO about it.
  *
- * The contract with the renderer:
- *  - `kind: 'info'` fades on its own after a few seconds — UNLESS `sticky` is set.
- *  - `kind: 'error'` and anything `sticky` stay until the writer dismisses them.
- *  - `action`, when present, is shown as one button labelled `label`.
+ * The contract with the renderer (`shared/NoticeToast.tsx`, from
+ * `reference/patterns/notices-that-pass.md`):
+ *  - `kind: 'info'` passes on the one clock of ten seconds — unless `sticky` or `progress`.
+ *  - `kind: 'error'` stays until the person dismisses it (record step 6).
+ *  - `sticky` stays too: for an action that has no other way (record step 4).
+ *  - `progress` is a job that has not ended; its owner clears it when the job does.
+ *  - `action`, when present, is one button labelled `label`; pressing it closes the toast.
  */
 export type Notice = {
   kind: 'info' | 'error'
   text: string
   action?: { label: string; run: () => void }
-  /** Keep it on screen until dismissed, even for an `info` (e.g. a delete's Undo). */
+  /** Stays until acted on or dismissed: its action has no other way (record step 4). */
   sticky?: boolean
+  /** A job still running, off the clock until its owner clears it. */
+  progress?: boolean
 }
 
-/** A passing status line — an import result, a confirmation. Fades on its own. */
+/** A passing line — an import result, a confirmation. Goes by itself. */
 export function infoNotice(text: string): Notice {
   return { kind: 'info', text }
 }
@@ -28,4 +32,9 @@ export function infoNotice(text: string): Notice {
  */
 export function errorNotice(text: string): Notice {
   return { kind: 'error', text }
+}
+
+/** A job under way ("Preparing the Word file…"): stays until its owner takes it down. */
+export function progressNotice(text: string): Notice {
+  return { kind: 'info', text, progress: true }
 }

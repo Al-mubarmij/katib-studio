@@ -126,6 +126,13 @@ export const LINK_SOURCE_PASSAGE_WHY =
 export const SINGLE_SECTION_SELECTION_WHY = 'Select some words inside one section first.'
 
 /**
+ * Why Save this line is greyed: there are no words to keep yet. Once the notice that said
+ * it after the press (ADR 0237 C-4); now Edit ▸ Save this line and Craft's own button both
+ * say it before one.
+ */
+export const SAVE_LINE_WHY = 'Select the words you want to keep, then save the line.'
+
+/**
  * `edit.addComment`'s key (ADR 0019). Here rather than inline in the registry because the
  * toolbar's Comment button prints it in its own tooltip, and an icon-only control whose
  * tooltip claims the wrong key is worse than one that claims none.

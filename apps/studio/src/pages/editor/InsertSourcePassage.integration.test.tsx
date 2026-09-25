@@ -198,7 +198,8 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     const link = studio().activeDocument?.passageLinks?.[0]
     expect(link?.manuscript).toMatchObject({ start: 0, end: 24, quote: 'rainfall fell by a third' })
     expect(link?.material).toMatchObject({ materialId, quote: 'rainfall fell by a third' })
-    expect(studio().notice?.text).toBe('Inserted into Hook, linked to Interview one.')
+    // Both names are isolated, so an Arabic title keeps its own direction (ADR 0237).
+    expect(studio().notice?.text).toBe('Inserted into \u2068Hook\u2069, linked to \u2068Interview one\u2069.')
     // The source is untouched, and the writer is still reading it.
     expect(sourceText(materialId).value).toBe(SOURCE_BODY)
 

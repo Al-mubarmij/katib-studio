@@ -42,7 +42,6 @@
 import { useMemo } from 'react'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BackControl } from '@/shared/BackControl'
-import { NoticeToast } from '@/shared/NoticeToast'
 import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry } from './TrashCard'
 import './library.css'
 
@@ -70,8 +69,6 @@ export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteS
     eraseDocumentPermanently,
     restoreProject,
     eraseProjectPermanently,
-    notice,
-    dismissNotice,
   } = useStudio()
 
   /** Everything in Trash, newest first, as one flat list. */
@@ -134,8 +131,6 @@ export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteS
           </>
         )}
       </section>
-
-      <NoticeToast notice={notice} onDismiss={dismissNotice} />
     </main>
   )
 }

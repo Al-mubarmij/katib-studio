@@ -258,7 +258,7 @@ describe.skipIf(!hasSqlite)('a shared project offline (S-12)', () => {
     server.restore('ana')
     await until(() => serverText(server).includes('Written offline.') && page(ana).includes('Ben meanwhile.'), 'both on the server and on the page')
     await until(() => notice(ana) === 'Your offline changes were synced, but there may be conflicts', 'the notice')
-    const review = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((button) => button.textContent === 'Review')
+    const review = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__action')].find((button) => button.textContent === 'Review')
     expect(review).toBeDefined()
     expect(ana.latest!.versions('d1').some((version) => version.label.startsWith('Offline changes, '))).toBe(true)
     // Ben made no offline work: nothing is said to him.

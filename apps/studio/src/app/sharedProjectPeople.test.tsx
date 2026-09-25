@@ -311,7 +311,7 @@ describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
     expect(Object.keys(server.store.liveRecords().versions ?? {})).toHaveLength(1)
 
     // Review opens that version beside the page as it is now.
-    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((button) => button.textContent === 'Review')!
+    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__action')].find((button) => button.textContent === 'Review')!
     expect(compare).toBeDefined()
     act(() => compare.click())
     await until(() => ana.host.querySelector('.ed-version-compare') !== null, 'the comparison')
@@ -389,13 +389,14 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(viewOf(vic)!.editable).toBe(false)
     expect(vic.host.querySelector('.ed-add-section')).toBeNull()
 
-    // A change that reaches the page anyway (a toolbar, a menu) is kept off it, and said.
+    // A change that reaches the page anyway (a toolbar, a menu) is kept off it. The role
+    // already greys the controls, so the refusal says nothing more (ADR 0047, ADR 0237 C-4).
     type(vic, 'd1-s1', ' Not mine to write.')
     expect(page(vic)).not.toContain('Not mine to write.')
-    expect(notice(vic)).toBe('You can view this project but not change it.')
+    expect(notice(vic)).toBe('')
     act(() => vic.latest!.setStatus('revised'))
     await until(() => vic.latest!.activeDocument!.status === 'draft', 'the status kept as it is')
-    expect(notice(vic)).toBe('You can view this project but not change it.')
+    expect(notice(vic)).toBe('')
     await flush()
     expect(server.core.currentDocument('d1')!.version).toBe(0)
     expect(server.store.liveRecords().document!.d1!.status).toBe('draft')
@@ -426,7 +427,7 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(viewOf(cam)!.editable).toBe(false)
     type(cam, 'd1-s1', ' Nope.')
     expect(page(cam)).not.toContain('Nope.')
-    expect(notice(cam)).toBe('You can comment on this project but not change it.')
+    expect(notice(cam)).toBe('')
 
     // Cam comments; the comment carries Cam as its author, on the server too.
     act(() => cam.latest!.addRangeComment('d1-s2', 4, 10, 'Cam says'))
@@ -440,8 +441,10 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(cam.latest!.mayChangeComment(comments().find((comment) => comment.id === 'c-ana')!)).toBe(false)
     expect(cam.latest!.mayChangeComment(comments().find((comment) => comment.body === 'Cam says')!)).toBe(true)
     act(() => cam.latest!.resolveRangeComment('c-ana'))
-    await until(() => notice(cam) === 'You can change only your own comments.', 'said')
     await until(() => comments().find((comment) => comment.id === 'c-ana')?.state === 'open', 'Ana\'s comment as it was')
+    // The comment's controls are greyed for Cam (`mayChangeComment`), so the refusal adds
+    // no message; the last one is still his own comment's (ADR 0047, ADR 0237 C-4).
+    expect(notice(cam)).toBe('Comment added to the selected words.')
     expect(server.store.liveRecords().comments!['d1:c-ana']!.state).toBe('open')
     act(() => cam.latest!.resolveRangeComment(comments().find((comment) => comment.body === 'Cam says')!.id))
     await until(() => Object.values(server.store.liveRecords().comments!).find((comment) => comment.body === 'Cam says')!.state === 'resolved', 'Cam resolved his own')
@@ -497,11 +500,12 @@ describe.skipIf(!hasSqlite)('what S-6a left', () => {
     await until(() => notice(ana) === "That section is gone, so it wasn't moved.", 'said')
     await until(() => ana.latest!.activeDocument!.sections.map((section) => section.id).join() === 'd1-s1,d1-s2', 'the page as the project has it')
 
-    // Out of the shared project, into another: the door keeps it where it is, and says so.
+    // Out of the shared project, into another: the door keeps it where it is. No control
+    // offers the move, so the refusal adds no message (ADR 0237 C-4).
     await act(async () => {
       await ana.door.documents.save({ ...ana.latest!.activeDocument!, projectId: 'elsewhere' })
     })
-    expect(notice(ana)).toBe("A document can't be moved out of a shared project.")
+    expect(notice(ana)).toBe("That section is gone, so it wasn't moved.")
     await flush()
     expect(projectDocumentIds(collectionsView(server.store.liveRecords()))).toEqual(['d1', 'd2'])
     expect(server.store.liveRecords().document!.d1!.projectId).toBe('p1')

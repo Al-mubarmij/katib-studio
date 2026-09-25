@@ -1172,6 +1172,7 @@ const MENUS_AND_KEYS: HelpPage = {
         { term: '⌘K', note: 'The command palette: everything the studio can do, one search box away, from anywhere.' },
         { term: '⌘,', note: 'Preferences — your pace, the writing width, right-click, the theme, your keys, and what protects your work.' },
         { term: 'An action that does not apply', note: 'is greyed, never hidden. If you cannot see it, it is not there; if it is grey, it will come back.' },
+        { term: 'F8', note: 'Moves to the button on the notice at the bottom of the window, such as Undo. Esc closes the notice.' },
       ],
     },
     {

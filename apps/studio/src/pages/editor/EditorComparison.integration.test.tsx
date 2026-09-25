@@ -157,13 +157,13 @@ describe('Version history acceptance', () => {
     /**
      * A NEW VERSION LEAVES THE VERSION ON SCREEN ALONE (F4, C-033): an unrelated control must
      * not lose its state because a neighbour was used. Naming a draft adds a version; the one
-     * being shown stays shown and picked, and the naming says where it went.
+     * being shown stays shown and picked, and the naming says so.
      */
     await showOldest()
     act(() => studio().lockDraft('A new History node'))
     expect(host?.querySelector('[aria-label="Past version"]')).not.toBeNull()
     expect(host?.querySelector('.vh-pick[aria-pressed="true"]')?.textContent).not.toContain('A new History node')
-    expect(host?.textContent).toContain('It is at the top of Version history.')
+    expect(document.querySelector('.toast__text')?.textContent).toBe('Named \u2068A new History node\u2069.')
   })
 
   it('opens Version history with the caret in "Name this draft" for File ▸ Name this draft…', async () => {

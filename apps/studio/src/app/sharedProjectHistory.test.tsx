@@ -318,7 +318,7 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     server.restore('ana')
     await until(() => ana.latest!.notice?.text === 'Your offline changes were synced, but there may be conflicts', 'the notice')
 
-    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__undo')].find((candidate) => candidate.textContent === 'Review')!
+    const compare = [...ana.host.querySelectorAll<HTMLButtonElement>('.toast__action')].find((candidate) => candidate.textContent === 'Review')!
     caller = 'ana'
     act(() => compare.click())
     await lazyViewReady(() => ana.host, '.vh-pick[aria-pressed="true"]')

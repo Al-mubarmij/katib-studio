@@ -1,40 +1,71 @@
-/* ---- the studio's one toast (C-027) -------------------------------------
-   Was two near-identical blocks (`.toast*` in library.css, `.ed-toast*` in
-   editor.css) — same tokens, same shape, different prefixes. One shared component,
-   one shared stylesheet: both pages' toasts now literally share these rules rather
-   than merely resembling each other. */
-.toast-stack {
+/* ---- the studio's passing message (ADR 0237 C-4) --------------------------
+   `docs/studio/reference/patterns/notices-that-pass.md` is the form: one toast at the
+   bottom of the window, centred, always in the same spot, clear of the bars docked along
+   the bottom edge, above any open dialog (row 1). One shared component, one shared
+   stylesheet (C-027), mounted once above every page by `StudioProvider`. */
+
+/* The region is in the page from the first render, empty (row 7), and spans the window
+   so the toast is centred by the flex box rather than by a physical `translateX`: under
+   `dir="rtl"` the start edge is the right, and a centre that leans on it would drift
+   (the audit's section 2). It takes no pointer itself, so the page under it stays live.
+   A page's own row in its foot (the library's offline banner) stacks under the toast. */
+.toast-region {
   position: fixed;
+  inset-inline: 0;
   inset-block-end: var(--w-space-6);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  pointer-events: none;
   z-index: var(--w-z-toast);
 }
 
+/* Clear of the editor's status bar, not over it (M3 nudges a snackbar up past docked
+   bars). The bar is one row of 24px toggles (`.ed-statusbar-toggle`'s min-block-size),
+   4px of padding above and below and a 1px rule on top (`editor.css`); the toast sits a
+   gap above that. */
+/* The foot holds no box of its own, so its row is laid out by the region like the toast. */
+.toast-region__foot {
+  display: contents;
+}
+
+:root:has(.ed-statusbar) .toast-region {
+  inset-block-end: calc(24px + 2 * var(--w-space-1) + 1px + var(--w-space-3));
+}
+
+/* And clear of the phone's tab bar, which declares its own height (`mobileTabBar.css`). */
+:root:has(.mobile-tabbar) .toast-region {
+  inset-block-end: calc(var(--w-mobile-tabbar-h) + env(safe-area-inset-bottom) + var(--w-space-3));
+}
+
+/* An opaque rectangle with rounded corners in the inverse surface, with a shadow, never
+   reshaped (M3; row 1): no pill, and no ring for a failure, which no source has. The text
+   comes first and the action and Dismiss at the end, so the logical properties mirror the
+   whole row under right to left (step 8). */
 .toast {
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: var(--w-space-4);
+  gap: var(--w-space-2);
+  max-inline-size: 100%;
   padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-4);
-  border-radius: var(--w-radius-full);
+  padding-inline-start: var(--w-space-4);
+  padding-inline-end: var(--w-space-2);
+  border-radius: var(--w-radius-control);
   background-color: var(--w-ink-primary);
   color: var(--w-ink-on-accent);
   box-shadow: var(--w-shadow-overlay);
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-meta);
+  font-size: var(--w-text-body-sm);
   /* Arrives with a soft rise-and-fade rather than a hard cut (F2/G23 fix) — the studio's
      calm register, so no bounce/spring, matching the restraint already stated for every
-     other motion in this app (ADR 0090). React mounts this element fresh each time
-     (NoticeToast.tsx has no persistent node to toggle a class on), so this has to be a
-     keyframe `animation`, not a `transition`, to play automatically on mount. Duration and
-     easing still read from the app's own motion tokens (warraq.css), so
-     `prefers-reduced-motion` zeroes this via the same central mechanism every compliant
-     transition in this app already relies on — no separate override needed here. */
+     other motion in this app (ADR 0090). React mounts this element fresh for each toast
+     after an empty region, so this has to be a keyframe `animation`, not a `transition`,
+     to play automatically on mount. Duration and easing still read from the app's own
+     motion tokens (warraq.css), so `prefers-reduced-motion` zeroes this via the same
+     central mechanism every compliant transition in this app already relies on. */
   animation: toast-enter var(--w-motion-overlay) var(--w-motion-easing);
 }
 
@@ -49,34 +80,40 @@
   }
 }
 
-/* Something went wrong: the message stays until it is dismissed, and a quiet ring in
-   the block colour marks it apart. A ring, not a red slab — the toast still has to be
-   readable in both themes, and the STAYING is the real signal (ADR 0004: the label
-   carries the meaning, colour only seconds it). */
-.toast.is-error {
-  box-shadow:
-    var(--w-shadow-overlay),
-    inset 0 0 0 1px var(--w-status-block);
+/* A line holds 40 to 60 characters at best (M3), so a longer one wraps at 60. */
+.toast__text {
+  max-inline-size: 60ch;
+  padding-inline-end: var(--w-space-2);
 }
 
-.toast__undo {
+/* The one action, a text button in a colour of its own, never the text's colour and never
+   a filled button (M3). The colour is the studio's own accent tint, the one accent token
+   that meets 4.5:1 on the toast in both themes: 13.9:1 on Paper, 11.8:1 on Ink, measured in
+   the contrast audit's idiom (`reference/contrast-audit-2026-09-25/measure.mjs`); the
+   accent itself is 2.6:1 and 2.2:1 there. */
+.toast__action {
+  flex: none;
+  min-block-size: var(--w-space-6);
+  padding-block: 0;
+  padding-inline: var(--w-space-2);
   border: none;
+  border-radius: var(--w-radius-control);
   background: none;
-  padding: 0;
   font-family: inherit;
   font-weight: var(--w-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  color: inherit;
+  color: var(--w-accent-nile-tint);
   cursor: pointer;
 }
-.toast__undo:focus-visible {
+.toast__action:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.toast__action:focus-visible {
   outline: 2px solid var(--w-ink-on-accent);
   outline-offset: 2px;
 }
 
-/* The ✕ that closes a message which will not close itself. Small and quiet, sat at
-   the toast's trailing edge after any action button. */
+/* Dismiss, an icon button at the toast's trailing edge (row 6). */
 .toast__dismiss {
   flex: none;
   display: inline-flex;
@@ -84,15 +121,12 @@
   justify-content: center;
   inline-size: var(--w-space-6);
   block-size: var(--w-space-6);
-  margin-inline-start: calc(-1 * var(--w-space-2));
   padding: 0;
-  font-family: inherit;
-  line-height: 1;
   color: inherit;
   opacity: 0.7;
   background: none;
   border: none;
-  border-radius: var(--w-radius-full);
+  border-radius: var(--w-radius-control);
   cursor: pointer;
 }
 .toast__dismiss:hover {
@@ -104,17 +138,57 @@
   outline-offset: 2px;
 }
 
-/* The editor's per-removal Undo rows ride the same stack as `children` — plain
-   `.toast` rows, so they inherit everything above with no class of their own. The
-   overflow line for a burst of removals reads quieter than the toasts it stands for. */
-.toast-more {
-  opacity: 0.75;
-  font-size: var(--w-text-caption);
-}
-
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
- * The underlined `.toast__undo` stays out on purpose — a word-sized text action,
- * the family the sweep leaves un-pressed (like `.ed-link`). */
+ * `.toast__action` stays out on purpose — a word-sized text action, the family the
+ * sweep leaves un-pressed (like `.ed-link`). */
 .toast__dismiss:active {
   transform: translateY(var(--w-press-shift));
+}
+
+/* ---- the banner (record step 6) ------------------------------------------
+   A row across the window under the menu bar, in the shell's column (`.app-shell`), so it
+   pushes the page down rather than covering it. It takes the tokens of the editor's
+   recovery bar (`.ed-banner`, editor.css), the one bar that already stays until the writer
+   acts, so the two read as one kind of thing; none of its colours is new. */
+.notice-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  background-color: var(--w-surface-sunken);
+  border-block-end: 1px solid var(--w-line-hairline);
+  color: var(--w-ink-secondary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+}
+
+.notice-banner__text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.notice-banner__action {
+  flex: none;
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  color: var(--w-ink-on-accent);
+  background-color: var(--w-accent-nile);
+  border: 1px solid var(--w-accent-nile);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+
+.notice-banner__action:hover {
+  background-color: var(--w-accent-nile-hover);
+  border-color: var(--w-accent-nile-hover);
+}
+
+.notice-banner__action:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }

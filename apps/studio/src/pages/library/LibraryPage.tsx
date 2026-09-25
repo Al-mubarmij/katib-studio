@@ -31,6 +31,7 @@
  * deleted things listed on the front door (ADR 0141). See `TrashPage.tsx`.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   isDefaultProject,
   projectIdOf,
@@ -49,7 +50,6 @@ import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/s
 // named follow-up in ADR 0138 if a third page ever needs it.
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
-import { NoticeToast } from '@/shared/NoticeToast'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { shownName } from '@/features/account/shownName'
@@ -156,14 +156,13 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
     importProject,
     justCreatedProjectId,
     clearJustCreatedProject,
-    notice,
-    dismissNotice,
     backCatalogueImportOpen,
     openBackCatalogueImport,
     closeBackCatalogueImport,
     importBackCatalogue,
     refreshProjects,
     refreshLibrary,
+    noticeFoot,
   } = useStudio()
 
   // The production kinds a writer may start, and the Formats older writing can be
@@ -227,10 +226,9 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
     return () => window.clearTimeout(timerId)
   }, [trimmedQuery, searchLibrary, storage])
 
-  // The studio's one status line, shown here too — this screen runs real acts (create,
-  // import, download, delete, and whatever the ⌘K palette reaches), so their results
-  // must be visible here and not only in the editor. `NoticeToast` (shared with
-  // EditorPage) owns the sticky rule and the auto-dismiss timer (C-027).
+  // The results of this screen's acts (create, import, download, delete, and whatever the
+  // ⌘K palette reaches) show in the studio's one toast, which the provider mounts above
+  // every page (C-027; ADR 0237 C-4).
 
   // Every project the studio holds, most recently worked on first, each with its
   // production kind, what it holds and when it was last written in. The empty fallback
@@ -762,16 +760,19 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
         </>
       )}
 
-      <NoticeToast notice={notice} onDismiss={dismissNotice}>
-        {unsynced.length > 0 && laterFor !== unsyncedKey ? (
-          <OfflineChangesBanner
-            projects={unsynced}
-            onOpen={(id) => openSharedProject(id)}
-            onReview={onReviewOfflineChanges}
-            onLater={() => setLaterFor(unsyncedKey)}
-          />
-        ) : null}
-      </NoticeToast>
+      {/* The offline banner is a row in the one notice region's foot, under the toast
+          (S-12b; the region is the provider's, ADR 0237 C-4). */}
+      {noticeFoot && unsynced.length > 0 && laterFor !== unsyncedKey
+        ? createPortal(
+            <OfflineChangesBanner
+              projects={unsynced}
+              onOpen={(id) => openSharedProject(id)}
+              onReview={onReviewOfflineChanges}
+              onLater={() => setLaterFor(unsyncedKey)}
+            />,
+            noticeFoot,
+          )
+        : null}
     </main>
   )
 }

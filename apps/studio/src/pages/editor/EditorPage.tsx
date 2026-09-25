@@ -125,7 +125,6 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
-import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
@@ -274,19 +273,9 @@ type PropertiesRevealTarget =
   // field exists to focus.
   | { kind: 'worries' }
 
-/** How long a removed section stays reversible before the removal simply stands. */
-const UNDO_WINDOW_MS = 6000
-
 /** How long to let a smooth scroll settle before starting the pulse, when `scrollend`
  *  is unavailable or the target needed no scrolling at all. */
 const SCROLL_SETTLE_MS = 320
-
-/**
- * How many undo toasts are shown at once. Removing a run of sections must not bury
- * the page under a wall of toasts, so the newest few show and the rest collapse to
- * one "N more" line (they are all still in the Cuts tray either way).
- */
-const MAX_VISIBLE_TOASTS = 3
 
 /**
  * The two words the tree puts after a document's title when a job holds more than one
@@ -536,13 +525,6 @@ interface StatusToggleEntry {
   press: () => void
 }
 type StatusClusterEntry = StatusToggleEntry | { kind: 'separator'; id: string }
-
-/** A section that was just removed and is still recoverable via the undo toast. */
-interface PendingRemoval {
-  key: string
-  section: Section
-  atIndex: number
-}
 
 /**
  * The three project views that are COMMANDS (ADR 0137): the subset of `ProjectViewId`
@@ -1049,7 +1031,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     splitSection,
     joinSectionWithNext,
     removeSection,
-    restoreSection,
     setStatus,
     addMaterial,
     editMaterial,
@@ -1074,8 +1055,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     versions,
     cuts,
     restoreCut,
-    notice,
-    dismissNotice,
     showNotice,
     addRangeComment,
     applyDocumentOperation,
@@ -3470,62 +3449,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setFindIndex(0)
   }
 
-  // Reversible remove (nothing-lost, mirrors the library's undo-toast). Removing a
-  // section takes effect at once, but we capture the whole Section object and its
-  // index and keep a toast open for a few seconds; Undo re-inserts it exactly where
-  // it was. If the toast expires, the removal simply stands.
-  const [removals, setRemovals] = useState<PendingRemoval[]>([])
-  const removalTimers = useRef(new Map<string, number>())
-  // A live mirror of `removals`, so Undo reads the current list without a side
-  // effect inside a state updater (which React StrictMode would double-run).
-  const removalsRef = useRef<PendingRemoval[]>([])
-  useEffect(() => {
-    removalsRef.current = removals
-  }, [removals])
+  // Reversible remove (nothing-lost). The section goes to the Cuts tray at once, and the
+  // provider's one toast carries its Undo (`notices-that-pass.md` steps 2 and 4).
+  const handleRemoveSection = useCallback((section: Section) => removeSection(section.id), [removeSection])
 
-  const handleRemoveSection = useCallback(
-    (section: Section, atIndex: number) => {
-      removeSection(section.id)
-      const key = crypto.randomUUID()
-      setRemovals((cur) => [...cur, { key, section, atIndex }])
-      const timerId = window.setTimeout(() => {
-        removalTimers.current.delete(key)
-        setRemovals((cur) => cur.filter((r) => r.key !== key))
-      }, UNDO_WINDOW_MS)
-      removalTimers.current.set(key, timerId)
-    },
-    [removeSection],
-  )
-
-  const handleUndoRemoval = useCallback(
-    (key: string) => {
-      const timerId = removalTimers.current.get(key)
-      if (timerId !== undefined) {
-        window.clearTimeout(timerId)
-        removalTimers.current.delete(key)
-      }
-      const target = removalsRef.current.find((r) => r.key === key)
-      if (!target) return
-      restoreSection(target.section, target.atIndex)
-      setRemovals((cur) => cur.filter((r) => r.key !== key))
-    },
-    [restoreSection],
-  )
-
-  // The removal already stands the moment it happens, so on unmount we only need to
-  // drop the pending toasts and their timers — no orphaned setState, nothing to undo.
-  useEffect(() => {
-    const timers = removalTimers.current
-    return () => {
-      for (const timerId of timers.values()) window.clearTimeout(timerId)
-      timers.clear()
-    }
-  }, [])
-
-  // The auto-dismiss timer and the sticky rule (a plain status line fades on its own;
-  // anything that went WRONG, or that offers a way back, stays until dismissed) now
-  // live ONCE, in `NoticeToast` — both pages render it rather than each keeping its own
-  // copy of this effect (C-027).
+  // The toast, its clock and when it stays live ONCE, in `NoticeToast`, which the
+  // provider mounts above every page (C-027; ADR 0237 C-4).
 
   // Resolve the selection against the LIVE document, so an id left over from a section
   // that has since gone simply reads as "nothing selected" — the commands grey out
@@ -3714,7 +3643,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
    * Deliberately the same route as a comment: read the same body selection through the
-   * same substrate, and let the provider refuse an invalid one with a plain notice.
+   * same substrate, and let the provider refuse an invalid one. The command is greyed with
+   * its reason until the selection fits (ADR 0047), so a refusal says nothing more.
    *
    * **THE MARK LANDS AND THE WRITER STAYS PUT (F6, C-046).** This used to navigate to the
    * deliverable's own view the moment the note was made, which took a writer out of the
@@ -3728,8 +3658,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    *  2. **one notice**, naming the output the card went into so it can be found again,
    *     with **the way to it** as its action — `promoteShort`'s exact shape (`StudioProvider`),
    *     which is this studio's already-shipped answer to "an act that reads the document
-   *     you are looking at must not throw you into what it made", and its exact wording
-   *     for the button ("Open it"), so there is one wording and not two;
+   *     you are looking at must not throw you into what it made". The action is the
+   *     record's "View [item]" (`notices-that-pass.md` row 5) and the toast passes on the
+   *     common clock, because the project tree reaches the same place (step 4);
    *  3. the notice is the shared toast, which is a live region — so it is announced,
    *     which a dotted underline never is.
    *
@@ -3739,16 +3670,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const startScreenNote = useCallback(
     (kind: ScreenNoteKind, text?: string) => {
       const selection = rangeActions.current?.read() ?? null
-      if (!selection) {
-        addScreenNote('', 0, 0, kind)
-        return
-      }
+      if (!selection) return
       // `text` is the inline entry's route (ADR 0145 addendum 3): the words typed in
       // the line land in the note's primary field in the same undoable step. Every
       // other caller leaves it out and the card starts empty, exactly as before.
       const noteId = addScreenNote(selection.sectionId, selection.start, selection.end, kind, text)
-      // Null means the provider refused this selection and has already said so in its own
-      // sentence. Nothing to announce and nowhere to go.
+      // Null means the provider refused this selection. Nothing to announce and nowhere to go.
       if (noteId === null) return
       const deliverable =
         kind === 'quote-card' ? 'deliverable.quote-cards' : 'deliverable.on-screen-text'
@@ -3759,27 +3686,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : 'Deliverables'
       showNotice({
         kind: 'info',
-        text: `Added under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
-        action: {
-          label: 'Open it',
-          // Taking the offer ends it: the notice's owner decides when it goes away
-          // (`NoticeToast`), and a sticky one left standing over the very view it just
-          // opened is a thing to close rather than a thing to read.
-          run: () => {
-            dismissNotice()
-            openScreenNote(noteId, deliverable)
-          },
-        },
-        // STICKY, and the fix depends on it. `NoticeToast`'s own rule is that a plain
-        // status line fades and "anything that offers a way back stays until dismissed";
-        // a passing notice clears in ten seconds, which is less than a sentence. The
-        // whole point of not navigating is that the writer carries on writing, so an
-        // offer that expires while they do is the same defect wearing a toast. Found in
-        // the browser, not in a test: every jsdom run presses the button instantly.
-        sticky: true,
+        text: `Added under Deliverables > ${where}.`,
+        action: { label: `View ${where}`, run: () => openScreenNote(noteId, deliverable) },
       })
     },
-    [addScreenNote, deliverablesProfile, documentWord, openScreenNote, showNotice, dismissNotice],
+    [addScreenNote, deliverablesProfile, openScreenNote, showNotice],
   )
   const openOnScreenText = useCallback(() => startScreenNote('lower-third'), [startScreenNote])
   const openQuoteCard = useCallback(() => startScreenNote('quote-card'), [startScreenNote])
@@ -3788,14 +3699,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * Start a shot-list row over the live selection (ADR 0025 addendum) — the exact
    * `startScreenNote` shape: read the same body selection, let the provider refuse an
    * invalid one, and on success the mark lands and the writer STAYS PUT (F6, C-046), with
-   * one sticky notice naming where the row went and offering the way to it.
+   * one notice naming where the row went and offering the way to it.
    */
   const startShotRow = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
-    if (!selection) {
-      addShotRow('', 0, 0)
-      return
-    }
+    if (!selection) return
     const rowId = addShotRow(selection.sectionId, selection.start, selection.end)
     if (rowId === null) return
     const where = deliverablesProfile
@@ -3803,30 +3711,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Shot list'
     showNotice({
       kind: 'info',
-      text: `Added under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
-      action: {
-        label: 'Open it',
-        run: () => {
-          dismissNotice()
-          openShotRow(rowId)
-        },
-      },
-      sticky: true,
+      text: `Added under Deliverables > ${where}.`,
+      action: { label: `View ${where}`, run: () => openShotRow(rowId) },
     })
-  }, [addShotRow, deliverablesProfile, documentWord, openShotRow, showNotice, dismissNotice])
+  }, [addShotRow, deliverablesProfile, openShotRow, showNotice])
 
   /**
    * Mark the live selection "keep as-is (do not translate)" (LEX-037, ADR 0072) — the exact
    * `startShotRow` shape: read the same body selection, let the provider refuse an invalid
    * one, and on success the dashed mark lands and the writer STAYS PUT (F6, C-046), with one
-   * sticky notice naming where the phrase is listed and offering the way to it.
+   * notice naming where the phrase is listed and offering the way to it.
    */
   const startDoNotTranslate = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
-    if (!selection) {
-      addDoNotTranslate('', 0, 0)
-      return
-    }
+    if (!selection) return
     const markId = addDoNotTranslate(selection.sectionId, selection.start, selection.end)
     if (markId === null) return
     const where = deliverablesProfile
@@ -3834,30 +3732,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Translations'
     showNotice({
       kind: 'info',
-      text: `Kept as-is. It is listed under Deliverables > ${where} to keep verbatim. You are still where you were in the ${documentWord}.`,
-      action: {
-        label: 'Open it',
-        run: () => {
-          dismissNotice()
-          openTranslations()
-        },
-      },
-      sticky: true,
+      text: 'Kept as-is.',
+      action: { label: `View ${where}`, run: () => openTranslations() },
     })
-  }, [addDoNotTranslate, deliverablesProfile, documentWord, openTranslations, showNotice, dismissNotice])
+  }, [addDoNotTranslate, deliverablesProfile, openTranslations, showNotice])
 
   /**
    * Place a pronunciation guide at the selected word's first mention (ADR 0073) — the same
    * shape as `startDoNotTranslate`: read the live selection, let the provider refuse an
-   * invalid one with its own notice, and on success stay put while a notice names where the
-   * term is listed. The mark itself is one undoable step; the writer never leaves the script.
+   * invalid one, and on success stay put while a notice offers the way to where the term
+   * is listed. The mark itself is one undoable step; the writer never leaves the script.
    */
   const startPronunciation = useCallback((respelling?: string) => {
     const selection = rangeActions.current?.read() ?? null
-    if (!selection) {
-      addPronunciationAnchor('', 0, 0)
-      return
-    }
+    if (!selection) return
     // `respelling` is the inline entry's route (ADR 0145 addendum 3) — same one-step
     // rule as `startScreenNote`'s text.
     const termId = addPronunciationAnchor(selection.sectionId, selection.start, selection.end, respelling)
@@ -3867,47 +3755,31 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       : 'Pronunciation'
     showNotice({
       kind: 'info',
-      text: `Pronunciation added. It stands after the word in the ${documentWord}, and is listed under Deliverables > ${where}. You are still where you were in the ${documentWord}.`,
-      action: {
-        label: 'Open it',
-        run: () => {
-          dismissNotice()
-          openPronunciation()
-        },
-      },
-      sticky: true,
+      text: 'Pronunciation added.',
+      action: { label: `View ${where}`, run: () => openPronunciation() },
     })
-  }, [addPronunciationAnchor, deliverablesProfile, documentWord, openPronunciation, showNotice, dismissNotice])
+  }, [addPronunciationAnchor, deliverablesProfile, openPronunciation, showNotice])
 
   /**
    * Place a breath mark at the writer's current INSERTION POINT (ADR 0091 piece 2) —
    * the caret, or the end of a live selection when a right-click reached this through
-   * the Selection menu. The same shape as `startPronunciation`: read the live point, and
-   * — on the rare miss (nowhere in the writing at all) — call through with an
-   * intentionally invalid position anyway, so the PROVIDER's own validation refuses it
-   * and shows its own notice, rather than a second copy of that sentence here.
+   * the Selection menu. The same shape as `startPronunciation`: read the live point; on
+   * the rare miss (nowhere in the writing at all) there is nothing to mark, and the
+   * command is greyed with its reason until there is (ADR 0047).
    */
   const startBreathMark = useCallback(() => {
     const point = rangeActions.current?.readCaret() ?? null
-    if (!point) {
-      addBreathMark('', 0)
-      return
-    }
+    if (!point) return
     const markId = addBreathMark(point.sectionId, point.position)
     if (markId === null) return
-    showNotice({
-      kind: 'info',
-      text: `Breath mark added. It stands after this point in the ${documentWord} — a reading cue, never a change to the words or the runtime clock.`,
-      sticky: true,
-    })
-  }, [addBreathMark, documentWord, showNotice])
+    showNotice({ kind: 'info', text: 'Breath mark added.' })
+  }, [addBreathMark, showNotice])
 
   /**
    * DIVIDE the section at the writer's own insertion point (ADR 0166) — the gesture the
    * studio had no answer to: "a new section starts here". The same shape as
-   * `startBreathMark`, because it is the same kind of act — read the live caret, and on
-   * the rare miss (nowhere in the writing at all) call through with an intentionally
-   * invalid position so the PROVIDER's validation refuses it and shows its own notice.
+   * `startBreathMark`, because it is the same kind of act — read the live caret; on the
+   * rare miss (nowhere in the writing at all) there is nothing to divide.
    *
    * On success the new section is REVEALED, which is what puts the caret in its empty
    * title: the next thing a writer does after deciding a section starts here is say what
@@ -3916,10 +3788,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const startSplitSection = useCallback((blankBetween = false) => {
     const point = rangeActions.current?.readCaret() ?? null
-    if (!point) {
-      splitSection('', 0)
-      return
-    }
+    if (!point) return
     const created = splitSection(point.sectionId, point.position, { blankBetween })
     if (created) revealSection(created)
   }, [splitSection, revealSection])
@@ -5221,10 +5090,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       }`
     : ''
 
-  // The removal toasts: show the newest few, collapse the rest into one line.
-  const shownRemovals = removals.slice(-MAX_VISIBLE_TOASTS)
-  const hiddenRemovals = removals.length - shownRemovals.length
-
   // The chosen editor width rides in as two custom properties — the column's cap and
   // the paragraph's measure — because the paragraph is capped tighter than the column
   // and widening only one of them would move nothing (`canvas.css`, `editor.css`).
@@ -5943,33 +5808,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           </Suspense>
         )}
       </div>
-
-      {/* The studio's one toast (C-027) — the same component the library renders, so
-          there is exactly one JSX tree and one auto-dismiss timer for `notice` however
-          many screens can show one. The per-removal Undo rows ride its `children` slot:
-          they are this page's own local state (`removals`), never the shared notice. */}
-      <NoticeToast notice={notice} onDismiss={dismissNotice}>
-        {/* Remove a run of sections and the toasts must not become the page. The
-            older ones collapse to one line; every one of them is still in the Cuts
-            tray, so nothing is lost by not showing it here. */}
-        {hiddenRemovals > 0 && (
-          <div className="toast toast-more">
-            {hiddenRemovals} more section{hiddenRemovals === 1 ? '' : 's'} removed
-          </div>
-        )}
-        {shownRemovals.map((removal) => (
-          <div key={removal.key} className="toast">
-            <span className="toast__text">Section removed</span>
-            <button
-              type="button"
-              className="toast__undo"
-              onClick={() => handleUndoRemoval(removal.key)}
-            >
-              Undo
-            </button>
-          </div>
-        ))}
-      </NoticeToast>
 
       {/* The right-click menu (N5). It is `position: fixed` and anchored to the
           pointer, so it renders here — last, once — rather than inside whichever

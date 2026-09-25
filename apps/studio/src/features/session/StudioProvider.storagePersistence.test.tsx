@@ -237,7 +237,7 @@ describe('the one gesture-tied persist() request, from save()\'s success path (A
 })
 
 describe('quota resilience on the durable save path (ADR 0112)', () => {
-  it('answers a QuotaExceededError with the specific full-storage notice', async () => {
+  it('answers a QuotaExceededError with the specific full-storage banner', async () => {
     harness = mountStudio()
     await openDocument(harness)
     harness.repository.failNextSaveWith = new DOMException(
@@ -246,36 +246,48 @@ describe('quota resilience on the durable save path (ADR 0112)', () => {
     )
 
     await act(async () => { await harness?.studio().save() })
-    const notice = harness.studio().notice
-    expect(notice?.kind).toBe('error')
-    expect(notice?.sticky).toBe(true)
-    expect(notice?.text).toMatch(/browser's storage for Katib Studio is full/)
-    expect(notice?.text).toMatch(/Download a copy \(\.ktb\)…/)
+    // Work at risk is a banner that stays until a save works, never a toast (ADR 0237 C-4).
+    const banner = harness.studio().banner
+    expect(harness.studio().notice).toBeNull()
+    expect(banner?.kind).toBe('error')
+    expect(banner?.text).toMatch(/browser's storage for Katib Studio is full/)
+    expect(banner?.text).toMatch(/Download a copy \(\.ktb\)…/)
+    expect(banner?.action?.label).toBe('Try again')
   })
 
-  it('keeps the generic notice for every other save failure', async () => {
+  it('keeps the generic banner for every other save failure, until a save works', async () => {
     harness = mountStudio()
     await openDocument(harness)
     harness.repository.failNextSaveWith = new Error('the disk was unplugged')
 
     await act(async () => { await harness?.studio().save() })
-    const notice = harness.studio().notice
-    expect(notice).toMatchObject({
-      kind: 'error',
-      text: 'Sorry, your changes could not be saved. Your work is still here.',
-      sticky: true,
+    const banner = harness.studio().banner
+    expect(banner).toMatchObject({ kind: 'error', text: 'Sorry, your changes could not be saved.' })
+    expect(banner?.action?.label).toBe('Try again')
+
+    // A toast arriving meanwhile takes the toast's own slot and never the banner's.
+    act(() => harness?.studio().showNotice({ kind: 'info', text: 'Line saved.' }))
+    expect(harness.studio().notice?.text).toBe('Line saved.')
+    expect(harness.studio().banner?.text).toBe('Sorry, your changes could not be saved.')
+    act(() => harness?.studio().dismissNotice())
+    expect(harness.studio().banner?.text).toBe('Sorry, your changes could not be saved.')
+
+    // Try again runs the save; once it works, the banner comes down with its problem. (This
+    // browser has no backup folder, so the first save that works raises that banner next.)
+    await act(async () => {
+      harness!.studio().banner!.action!.run()
+      await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    expect(notice?.action?.label).toBe('Retry')
+    expect(harness.studio().banner?.text).not.toBe('Sorry, your changes could not be saved.')
+    expect(harness.studio().dirty).toBe(false)
   })
 
-  it('a DOMException with a DIFFERENT name still gets the generic notice', async () => {
+  it('a DOMException with a DIFFERENT name still gets the generic banner', async () => {
     harness = mountStudio()
     await openDocument(harness)
     harness.repository.failNextSaveWith = new DOMException('aborted', 'AbortError')
 
     await act(async () => { await harness?.studio().save() })
-    expect(harness.studio().notice?.text).toBe(
-      'Sorry, your changes could not be saved. Your work is still here.',
-    )
+    expect(harness.studio().banner?.text).toBe('Sorry, your changes could not be saved.')
   })
 })
