@@ -90,7 +90,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (28)
+## Pattern (29)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -124,6 +124,7 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [the-edit-menu.md](patterns/the-edit-menu.md) | 0237 | 2026-09-25 |
 | [the-text-context-menu.md](patterns/the-text-context-menu.md) | C-4 0237 | 2026-09-25 |
 | [comments-in-a-document.md](patterns/comments-in-a-document.md) | C-4 0237 | 2026-09-25 |
+| [journeys/TEMPLATE.md](patterns/journeys/TEMPLATE.md) | 0237 | 2026-09-25 |
 
 ## Walkthrough (43)
 
@@ -223,7 +224,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [comments-menu-history-brief-2026-09-25.md](comments-menu-history-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
 | [comments-menu-history-audit-2026-09-25.md](comments-menu-history-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 
-## Research pass (37)
+## Research pass (39)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -266,6 +267,8 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [research-2026-09-25-unmapped-untapped.md](research-2026-09-25-unmapped-untapped.md) | T1 0236 0238 | 2026-09-25 |
 | [research-2026-09-25-studio-lens-brief.md](research-2026-09-25-studio-lens-brief.md) | 0239 0238 | 2026-09-25 |
 | [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
+| [research-2026-09-25-journeys-brief.md](research-2026-09-25-journeys-brief.md) | 0237 0236 | 2026-09-25 |
+| [research-2026-09-25-journeys.md](research-2026-09-25-journeys.md) | 0237 0236 S-18 | 2026-09-25 |
 
 ## Plan as evidence (29)
 
