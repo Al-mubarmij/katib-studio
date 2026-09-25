@@ -178,7 +178,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (42)
+## Assessment (44)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -226,6 +226,8 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [comments-menu-history-audit-2026-09-25.md](comments-menu-history-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [notices-brief-2026-09-25.md](notices-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
 | [notices-audit-2026-09-25.md](notices-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
+| [contrast-brief-2026-09-25.md](contrast-brief-2026-09-25.md) | 0046 | 2026-09-25 |
+| [contrast-audit-2026-09-25.md](contrast-audit-2026-09-25.md) | 0046 0087 | 2026-09-25 |
 
 ## Research pass (39)
 

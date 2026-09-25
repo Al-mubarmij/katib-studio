@@ -1,0 +1,38 @@
+{
+ "paper": {
+  "pairs": 188,
+  "required": 159,
+  "fail": 46,
+  "failStudio": 42,
+  "failWriterCombos": 4,
+  "fail1411": 38,
+  "fail143": 8
+ },
+ "ink": {
+  "pairs": 188,
+  "required": 159,
+  "fail": 41,
+  "failStudio": 35,
+  "failWriterCombos": 6,
+  "fail1411": 31,
+  "fail143": 10
+ },
+ "auto-dark": {
+  "pairs": 188,
+  "required": 159,
+  "fail": 79,
+  "failStudio": 73,
+  "failWriterCombos": 6,
+  "fail1411": 48,
+  "fail143": 31
+ },
+ "export": {
+  "pairs": 20,
+  "required": 20,
+  "fail": 6,
+  "failStudio": 6,
+  "failWriterCombos": 0,
+  "fail1411": 6,
+  "fail143": 0
+ }
+}
