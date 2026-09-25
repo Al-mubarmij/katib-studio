@@ -59,7 +59,7 @@ import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
-import { purgeRoom } from './sharingRoutes'
+import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
@@ -235,9 +235,15 @@ export default {
     return textResponse('Not found.', 404)
   },
 
-  /** The daily purge (L-1): expired pages' R2 objects, long-ended rows, old rate-limit buckets. */
+  /** The daily purge (L-1): expired pages' R2 objects, long-ended rows, old rate-limit buckets;
+   *  and since S-12b, shared projects 30 days in their owner's Trash. Each part runs whatever the
+   *  other did. */
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await buildPagesCore(env).runScheduledPurge()
+    const parts = await Promise.allSettled([
+      buildPagesCore(env).runScheduledPurge(),
+      purgeTrashedProjects({ store: new D1SharingStore(env.DB), rooms: env.PROJECT }, Date.now()),
+    ])
+    for (const part of parts) if (part.status === 'rejected') console.error('[scheduled purge]', part.reason)
   },
 }
 

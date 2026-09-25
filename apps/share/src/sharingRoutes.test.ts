@@ -14,7 +14,7 @@ import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
 import { handleProjectRequest, PROJECT_CREATE_URL, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
 import { D1ProjectStore, D1SharingStore } from './projectsStore'
-import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL } from './sharingRoutes'
+import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL, purgeTrashedProjects } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
 import { count } from './testSupport/projectFixtures'
 import { makeDoc } from './testSupport/projectRoomFakes'
@@ -178,7 +178,7 @@ describe.skipIf(!DatabaseSync)('a person\'s projects, and one project\'s link', 
     const mine = await call('GET', '/api/projects', { as: owner })
     expect(mine.status).toBe(200)
     expect(mine.json).toEqual({
-      projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT, sharedAt: AT, trashedAt: null, members: 2 }],
+      projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT, sharedAt: AT, trashedAt: null, members: 2, type: null }],
     })
     const theirs = await call('GET', '/api/projects', { as: ed })
     expect(theirs.json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'editor', ownerName: email('owner'), sharedAt: AT, members: 2 })])
@@ -481,6 +481,45 @@ describe.skipIf(!DatabaseSync)('the owner\'s Trash (S-12)', () => {
     expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 404 })
     expect((await call('GET', '/api/projects', { as: view })).json!.projects).toEqual([])
     expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toHaveLength(1)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('how long the Trash keeps a shared project (S-12b)', () => {
+  const DAY = 24 * 60 * 60 * 1000
+
+  it('deletes it forever 30 days after its owner moved it there, with no email, and nothing sooner', async () => {
+    const { share, members, call, rooms, sqlite, mail } = await build()
+    const { owner, projectId } = await share()
+    await members(owner, projectId, { ed: 'editor' })
+    const store = new D1SharingStore(d1OverSqlite(sqlite))
+    // Not in the Trash: the purge leaves it, however old it is.
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 90 * DAY)).toBe(0)
+    await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
+    mail.sent.length = 0
+
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 30 * DAY - 1)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(2)
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toEqual([])
+
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 30 * DAY)).toBe(1)
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL).map((entry) => entry.name)).toEqual([projectId])
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(0)
+    expect(mail.sent).toEqual([])
+  })
+
+  it('keeps the rows, with only the owner in them, when the object cannot be purged, and tries again', async () => {
+    const { share, members, call, rooms, sqlite } = await build()
+    const { owner, projectId } = await share()
+    await members(owner, projectId, { ed: 'editor' })
+    await call('POST', `/api/projects/${projectId}/trash`, { as: owner })
+    const store = new D1SharingStore(d1OverSqlite(sqlite))
+    rooms.purgeFails = true
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 31 * DAY)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(1)
+    rooms.purgeFails = false
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 32 * DAY)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
   })
 })
 

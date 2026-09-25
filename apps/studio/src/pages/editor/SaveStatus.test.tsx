@@ -40,20 +40,20 @@ function show(props: SaveStatusProps) {
 const words = () => [...host.querySelectorAll('.ed-statusbar-item')].map((item) => item.textContent)
 
 describe('the save status of a shared project', () => {
-  it('says "Saved" with every change on the server, and "All changes saved" on hover', () => {
-    vi.useFakeTimers()
+  it('says "Saved" with every change on the server, which opens the status panel, "All changes saved" (S-12b)', () => {
     show({ state: 'saved', waiting: 0, onDevice: true })
     expect(words()).toEqual(['Saved'])
-    const saved = host.querySelector('.ed-statusbar-saved')!
-    const over = new MouseEvent('pointerover', { bubbles: true, relatedTarget: document.body })
-    Object.defineProperty(over, 'pointerType', { value: 'mouse' })
-    act(() => {
-      saved.dispatchEvent(over)
-    })
-    act(() => {
-      vi.advanceTimersByTime(400)
-    })
-    expect(document.querySelector('.w-tooltip')?.textContent).toBe('All changes saved')
+    const status = host.querySelector('details')!
+    const saved = status.querySelector('summary')!
+    expect(saved.textContent).toBe('Saved')
+    expect(saved.classList.contains('ed-statusbar-saved')).toBe(true)
+    expect(status.open).toBe(false)
+    act(() => saved.click())
+    expect(status.open).toBe(true)
+    // The panel holds its heading alone: a shared project is always kept on this device, so
+    // there is no offline to turn on (Docs' rows 3 to 5 are Differences).
+    expect(status.querySelector('.basis-card__panel')?.textContent).toBe('All changes saved')
+    expect(host.textContent).not.toContain('Turn on')
   })
 
   it('says "Syncing" and how many changes wait, while they are on their way', () => {

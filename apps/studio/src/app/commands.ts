@@ -193,6 +193,9 @@ export interface CommandContext {
   openBackCatalogueImport: () => void
   /** The open project's deleted documents, to restore (S-12, File ▸ Show deleted documents). */
   showDeletedDocuments: () => void
+  /** The owner's Move to trash of the open shared project, which asks first (S-12b, File ▸ Move
+   *  to trash). Absent where there is no shared project to act on. */
+  moveProjectToTrash?: () => void
   /** Write the open document out as a file (File ▸ Export ▸ …). */
   exportFile: (preset: ExportPresetId) => void
   addSection: (afterId?: string) => void
@@ -1193,6 +1196,31 @@ const REGISTRY: CommandEntry[] = [
     group: 'delete',
     ...NEEDS_DOCUMENT,
     run: (c) => c.deleteDocument(),
+  },
+  // MOVE TO TRASH, FROM THE OPEN PROJECT (S-12b, `deleting-a-shared-item.md` row 1: "also in
+  // the File menu with the item open"; Figma: "From the open file: Click the arrow next to the
+  // file name and select Trash. Select Move file to trash to confirm."). The owner's act on a
+  // shared project, the same one as the card's Move to trash in the library, with the card's
+  // words: it asks first, in its own window, and the project then leaves the owner's list,
+  // still shared with everyone else until it is deleted forever.
+  //
+  // THE OWNER'S ROW, shown to the owner alone, as the card's menu shows Move to trash to the
+  // owner and Leave to anyone else (`a-shared-item-in-the-file-list.md` rows 11 and 12): for
+  // everyone else it is not their act to be kept from, it is an act they do not have. A writer's
+  // own project has no row here: the library's Delete moves it to the Trash (ADR 0141).
+  //
+  // FENCED IN A GROUP OF ITS OWN, the C-049 rule Delete above keeps: two destructive rows side by
+  // side, one for a document and one for the whole project, are the mis-pick that rule is for.
+  // Its id is not `file.moveTo…`: that prefix is ADR 0135's cut "Move to ▸", kept out for good
+  // (`fileMenuNamesAndGroups.test.ts`).
+  {
+    id: 'file.trashProject',
+    label: 'Move to trash',
+    menu: ['File'],
+    group: 'project-trash',
+    visible: (c) => c.savesAsItChanges === true && c.projectRole === 'owner' && c.moveProjectToTrash !== undefined,
+    ...NEEDS_PROJECT,
+    run: (c) => c.moveProjectToTrash?.(),
   },
   {
     id: 'file.close',

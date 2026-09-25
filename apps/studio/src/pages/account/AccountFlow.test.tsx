@@ -1194,4 +1194,22 @@ describe('with no connection (S-12)', () => {
     await click(button('Sign out'))
     expect(await storage.sharedCopies.lastPerson()).toBeNull()
   })
+
+  it('asks before signing out while a copy on this device holds work not yet on the server (S-12b)', async () => {
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.update(
+      AMINA.id,
+      'srv-1',
+      { personName: AMINA.name, snapshot: { clientId: `${AMINA.id}:1`, lastRef: 1, lastSeq: 0, role: 'editor', records: { collections: {} }, outbox: [{ ref: 1, frame: {} }], documents: [] } as never },
+      true,
+    )
+    await mountOn({ ...OPEN, person: { ...AMINA } }, storage, { now: false })
+    await until(() => container.querySelector('.acct-avatar') !== null, 'signed in')
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    await click(button('Sign out'))
+    await settle()
+    // Still signed in, and still remembered: the shell shows the question (`OfflineChangesWindow`).
+    expect(container.querySelector('.acct-avatar')).not.toBeNull()
+    expect(await storage.sharedCopies.lastPerson()).toEqual(AMINA)
+  })
 })

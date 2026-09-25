@@ -1,6 +1,6 @@
 # ADR 0141 — The Trash: one home for everything deleted, and a project that can finally be deleted
 
-- **Status:** Accepted. The Trash card and the Trash page here are live. **ADR 0199** (2026-09-05) declared this superseded, and **ADR 0201** reverted ADR 0199 the same day without the code ever reaching `main`, so this record stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
+- **Status:** Accepted. The Trash card and the Trash page here are live. **ADR 0199** (2026-09-05) declared this superseded, and **ADR 0201** reverted ADR 0199 the same day without the code ever reaching `main`, so this record stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_ Point 5 rewritten 2026-09-25 for ADR 0236's S-12b: a shared project's Trash keeps 30 days.
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27
   ([`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),
@@ -84,10 +84,13 @@ one actually exists** (Notion and Drive purge at 30 days; Figma does not).
    letting the writer find out afterwards. The way back is the corpus's own already-
    checked convention: a leading-edge control, one level up, naming its destination.
 
-5. **No retention policy, stated by saying nothing.** The survey splits and this studio
-   purges nothing, so the page prints no expiry. Stating a 30-day policy the app does not
-   enforce would be a false claim on screen (ADR 0004). A retention policy later is a
-   separate, explicit decision.
+5. **A writer's own project is never purged; a shared project goes 30 days after it was
+   trashed.** What the writer deletes on their own machine stays in the Trash until they
+   erase it, so the page prints no expiry for it: a policy the app does not enforce would be
+   a false claim on screen (ADR 0004). A shared project lives on the server, and there the
+   Trash keeps Drive's and Notion's 30 days: the daily purge deletes it forever 30 days
+   after its owner moved it there, and the Trash says so while it holds one (ADR 0236's
+   S-12b; `reference/patterns/deleting-a-shared-item.md` step 5 and row 13).
 
 6. **A document that went down with its project is not listed twice.** It is in the
    document Trash — nothing is lost — but its row is folded into its project's, because

@@ -144,7 +144,7 @@ async function projectServer(): Promise<FakeProjectServer> {
 }
 
 function listingFor(userId: string, trashedAt: number | null = null): SharedProjectListing {
-  return { id: SHARED_ID, name: 'Episode 12', role: PEOPLE[userId]!.role, ownerId: 'ana', ownerName: PEOPLE.ana!.name, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt, members: 2 }
+  return { id: SHARED_ID, name: 'Episode 12', role: PEOPLE[userId]!.role, ownerId: 'ana', ownerName: PEOPLE.ana!.name, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt, members: 2, type: null }
 }
 
 /**

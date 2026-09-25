@@ -154,6 +154,11 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   [join(DOOR_DIR, 'ktbFileName.ts')]: [
     { name: 'suggestedKtbFileName', reason: 'a string transform, no I/O' },
   ],
+  // S-12b: two readings of a device copy already read through the door's `sharedCopies`.
+  [join(DOOR_DIR, 'sharedCopiesStore.ts')]: [
+    { name: 'holdsUnsentWork', reason: "reads an already-read copy's outbox and steps, no I/O" },
+    { name: 'copyName', reason: "reads an already-read copy's listing or record, no I/O" },
+  ],
   [KTB_ARCHIVE_MODULE]: [
     { name: 'suggestedKtbFileName', reason: 're-exported from ktbFileName.ts, no I/O' },
     { name: 'remapImportedDocument', reason: 'a pure, injectable-id re-key of a document tree, no I/O' },

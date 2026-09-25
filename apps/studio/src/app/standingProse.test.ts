@@ -367,6 +367,34 @@ const TABLE: StandingNoteRow[] = [
     reason:
       '"Didn’t receive a code?" before its "Resend" (`sign-in-with-an-emailed-code.md` rows 14 and 15, ADR 0237 C-2) — the label of the one control on its line, mounted only with the code step, as the row above.',
   },
+  {
+    file: 'apps/studio/src/pages/editor/SaveStatus.tsx',
+    line: 44,
+    classes: 'w-note basis-card__formula',
+    reason:
+      'The status panel\'s heading, "All changes saved" (`working-offline-on-a-shared-item.md` row 2, S-12b) — a live status, inside the `<details>` that "Saved" opens, so it shows only once the person opens it; the guard cannot see a `<details>` as a condition.',
+  },
+  {
+    file: 'apps/studio/src/pages/library/TrashCard.tsx',
+    line: 168,
+    classes: 'w-note trash-retention',
+    reason:
+      'How long a shared project stays in the Trash, in Drive\'s words (`deleting-a-shared-item.md` row 13, S-12b) — the policy the server keeps, stated where the items it applies to are listed, and shown only while the Trash holds a shared project (`TrashPage.tsx`), the guard one level up this file names.',
+  },
+  {
+    file: 'apps/studio/src/pages/share/OfflineChangesWindow.tsx',
+    line: 45,
+    classes: 'w-note acct-value',
+    reason:
+      'The question\'s one sentence, what Discard & Sign out does (`working-offline-on-a-shared-item.md` row 25, S-12b) — a confirmation\'s own words, in a window opened only when Sign out finds work not yet sent.',
+  },
+  {
+    file: 'apps/studio/src/pages/share/OfflineChangesWindow.tsx',
+    line: 75,
+    classes: 'w-note acct-value',
+    reason:
+      'The list\'s one sentence, what its rows are for (`working-offline-on-a-shared-item.md` row 33, S-12b) — in a window opened only from Show changes or the banner\'s Tap to review.',
+  },
 ]
 
 const ROOT = resolve(process.cwd(), '../..')

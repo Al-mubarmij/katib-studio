@@ -8,7 +8,8 @@
  * `notification-settings.md`'s placement), not in this menu. Mounted twice, once as
  * `MenuBar`'s trailing corner and once in the library's `library__controls` — both read
  * the SAME `useAccountContext()`, so a sign-in on one screen shows on the other the
- * moment the writer navigates there.
+ * moment the writer navigates there. Sign out asks first while this device holds work not yet
+ * on the server (S-12b, `askSignOut`; the question is the shell's, `OfflineChangesWindow.tsx`).
  *
  * SIGNED OUT, the editor's corner shows nothing of its own: the Share button beside it holds
  * "Sign in to share" there (`ShareButton.tsx`; this record's step 1, tldraw). The library's
@@ -163,7 +164,7 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
             className="ed-menuitem acct-menu-item acct-menu-item--own-group"
             onClick={() => {
               setOpen(false)
-              void account.signOut()
+              void account.askSignOut()
             }}
           >
             Sign out

@@ -105,6 +105,7 @@ import {
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
+  DeletedDocument,
   LiveChange,
   LiveManuscript,
   LiveOpenOutcome,
@@ -809,18 +810,21 @@ export function createSharedProjectsDoor(
   /**
    * A document deleted inside a shared project leaves the project's list for everyone, and
    * stays on the server with its records (`removeDocumentChanges`), as Notion keeps a deleted
-   * page in its Trash (`restoring-a-deleted-page-inside-a-shared-item.md`): these are they.
+   * page in its Trash (`restoring-a-deleted-page-inside-a-shared-item.md`): these are they,
+   * each with when it was deleted (S-12b: `deletedAt` on its own record, written as it goes)
+   * and its contents, to read.
    */
-  function deletedDocuments(projectId: string): { id: string; title: string }[] | null {
+  function deletedDocuments(projectId: string): DeletedDocument[] | null {
     const held = holderOfProject(projectId)
     if (!held) return null
     const listed = new Set(projectDocumentIds(held.client))
-    const out: { id: string; title: string }[] = []
+    const out: DeletedDocument[] = []
     for (const id of held.client.documentIds()) {
       if (listed.has(id) || held.pendingAdds.has(id)) continue
       const state = held.client.documentState(id)
       const document = state ? readDocument(held.client, id, codec.read(state.doc)) : null
-      if (document) out.push({ id, title: document.title })
+      const deletedAt = held.client.record(DOCUMENT_COLLECTION, id)?.deletedAt
+      if (document) out.push({ id, title: document.title, deletedAt: typeof deletedAt === 'string' ? deletedAt : '', document })
     }
     return out
   }
@@ -833,7 +837,9 @@ export function createSharedProjectsDoor(
       refuse(held, 'not-allowed')
       return false
     }
-    if (!send(held, projectEntryChanges(held.client, documentId, newKey(held)))) return false
+    // Back in the project: no longer deleted (S-12b).
+    const back: RecordOp[] = [...projectEntryChanges(held.client, documentId, newKey(held)), { op: 'set', collection: DOCUMENT_COLLECTION, id: documentId, properties: { deletedAt: null } }]
+    if (!send(held, back)) return false
     held.fresh.delete(documentId)
     emit({ kind: 'projects' })
     emit({ kind: 'documents' })
@@ -1394,7 +1400,8 @@ export function createSharedProjectsDoor(
         const held = holderOfId(id)
         if (!held) return own.documents.delete(id)
         held.pendingAdds.delete(id)
-        send(held, removeDocumentChanges(held.client, id))
+        // When it went, on its own record, for the project's Trash (S-12b).
+        send(held, [...removeDocumentChanges(held.client, id), { op: 'set', collection: DOCUMENT_COLLECTION, id, properties: { deletedAt: new Date().toISOString() } }])
         emit({ kind: 'documents' })
       },
     },

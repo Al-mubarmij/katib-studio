@@ -41,6 +41,10 @@
  * Evidence: "only the owner transfers ownership or deletes the project" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "deleting an account deletes every project the person owns, for everyone in it, once the confirmation has named the ones others are in" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the owner's Move to trash keeps the project shared and open to everyone else until Delete forever, from the Trash, ends it for everyone" — decisions/0236-shared-projects-on-the-server.md
+ *
+ * 2026-09-25 (S-12b): a shared project left in its owner's Trash for 30 days is deleted
+ * forever by the server, as Drive and Notion keep a trashed item.
+ * Evidence: "Shared projects remain in Trash for 30 days, then they’re deleted forever." — reference/patterns/deleting-a-shared-item.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
@@ -87,7 +91,7 @@ const updated = '25 September 2026'
         <p>
           A shared project stays in its owner's hands. Only the owner can delete it or make someone
           else the owner. When the owner moves it to the Trash, the people in it keep their access; when
-          the owner deletes it forever, everyone loses access to it.
+          it is deleted forever, by the owner or after 30 days in the Trash, everyone loses access to it.
         </p>
         <p>
           The files you export are yours to use however you want.

@@ -90,3 +90,7 @@ Three changes, each by this ADR's own rules. **One:** the shared-project door sh
 ## Addendum, 2026-09-25 (ADR 0236, S-12) — the shared project chunk and the deleted documents window
 
 S-12 put this device's copies of shared projects, the move of a linked copy, offline work and deleted documents into the shared project chunk, which measured 15.24 kB; by the ten-per-cent method its row moves from 14 kB to 16 kB. The project's deleted documents window is a new on-demand chunk, `DeletedDocumentsWindow-*.js`, with its own row at 4 kB, in the shared-projects family's sum and the `every JS chunk` exclusions. The family measured 34.88 against its 36 kB, and no other row moved.
+
+## Addendum, 2026-09-25 (ADR 0236, S-12b) — three windows of shared projects, and the family re-measured
+
+S-12b added two on-demand chunks, each with its own row by the ten-per-cent method and a place in the shared-projects family's sum and the `every JS chunk` exclusions: File ▸ Move to trash's confirmation, `MoveToTrashWindow-*.js`, at 2 kB (measured 248 B), and the two offline-changes windows, the question on signing out and the list of projects, one module and one chunk, `OfflineChangesWindow-*.js`, at 2 kB (measured 626 B). The project's Trash window gained its search, each document's contents to read and the Trash page's own row; it measured 947 B against its 4 kB. The family measured 36.15 against its 36 kB, and its row moves to 40 kB by the ten-per-cent method; no other row moved.

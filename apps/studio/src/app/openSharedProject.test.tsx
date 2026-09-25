@@ -6,9 +6,11 @@
  * adding a document the server never had; a search result from it, opening through the server;
  * and from a project's link, `?project=`, where someone with no access is shown "You need
  * access" instead (S-5's window). Signing out closes it and takes this device's copies of the
- * person's shared projects with it, except one still holding work not yet on the server (S-12).
+ * person's shared projects with it (S-12); while one holds work not yet on the server, Sign out
+ * asks first, with Show changes listing those projects (S-12b).
  * File ▸ Show deleted documents opens the project's deleted documents, and Restore puts one back
- * for everyone (S-12). The real `AppShell`, `StudioProvider` and
+ * for everyone (S-12). File ▸ Move to trash, the owner's, asks in its own window and the project
+ * closes (S-12b). The real `AppShell`, `StudioProvider` and
  * `AccountProvider`; the account and sharing routes faked at `fetch`
  * (`features/sharing/testing/fakeSharingServer.ts`), the project itself on the real project
  * server behind a fake socket (`features/sharing/testing/fakeProjectServer.ts`).
@@ -105,14 +107,20 @@ async function projectServer(): Promise<FakeProjectServer> {
 }
 
 /** The shell, signed in as Mona, over the shared projects' door; `own` is this machine's. */
-async function mountShell(sharing: FakeSharingServer, projects: FakeProjectServer, address: string, own = createMemoryStorage()) {
+async function mountShell(
+  sharing: FakeSharingServer,
+  projects: FakeProjectServer,
+  address: string,
+  own = createMemoryStorage(),
+  role: 'owner' | 'editor' = 'editor',
+) {
   window.history.pushState({}, '', address)
   vi.stubGlobal('fetch', fakeSharingFetch(sharing))
   door = withSharedProjects(own, (writer, emit) =>
     Promise.resolve(
       createDoor(writer, emit, {
         serverUrl: 'https://share.test',
-        WebSocketImpl: projects.socketsFor({ userId: ME.id, name: ME.name, role: 'editor' }),
+        WebSocketImpl: projects.socketsFor({ userId: ME.id, name: ME.name, role }),
         backoffMs: () => 10,
       }),
     ),
@@ -141,7 +149,7 @@ function openButton(name: string): HTMLButtonElement | null {
 }
 
 function listing(role: 'owner' | 'editor', ownerId: string, ownerName: string): SharedProjectListing {
-  return { id: 'srv-1', name: 'Episode 12', role, ownerId, ownerName, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2 }
+  return { id: 'srv-1', name: 'Episode 12', role, ownerId, ownerName, updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2, type: null }
 }
 
 async function landedOnServerCopy() {
@@ -225,7 +233,7 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     await landedOnServerCopy()
   }, 30_000)
 
-  it("signs out of it: the project closes, and this device's copies go, except one with work not yet sent", async () => {
+  it('asks before signing out while a copy holds work not yet sent: Show changes lists it, Cancel keeps it, Discard & Sign out lets it go (S-12b)', async () => {
     const projects = await projectServer()
     const other: SharedProjectListing = { ...listing('editor', 'ana', 'Ana'), id: 'srv-2', name: 'Notes' }
     const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana'), other] })
@@ -252,16 +260,76 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     }
     expect(copy?.snapshot).not.toBeNull()
 
-    act(() => host!.querySelector<HTMLButtonElement>('.acct-avatar')!.click())
-    const signOut = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Sign out')!
-    act(() => signOut.click())
+    const signOut = () => {
+      act(() => host!.querySelector<HTMLButtonElement>('.acct-avatar')!.click())
+      const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Sign out')!
+      act(() => row.click())
+    }
+    const question = () =>
+      [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-label="Sync your offline changes"]')].find((dialog) => dialog.textContent?.includes('Signing out')) ?? null
+    const list = () =>
+      [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-label="Sync your offline changes"]')].find((dialog) => dialog.textContent?.includes('There are unsynced changes')) ?? null
+    const buttonIn = (within: HTMLElement, words: string) => [...within.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === words)!
+
+    // S-12b: a copy holds work not yet on the server, so Sign out asks first (Figma's "Sync your
+    // offline changes"), still signed in with the project open.
+    signOut()
+    await until(() => question() !== null, 'the question')
+    expect([...question()!.querySelectorAll('.acct-actions button')].map((button) => button.textContent)).toEqual(['Discard & Sign out', 'Cancel', 'Show changes'])
+    expect(latest!.view).toBe('editor')
+    // Show changes: the list of the projects holding such work, by name.
+    act(() => buttonIn(question()!, 'Show changes').click())
+    await until(() => list()?.querySelector('li') != null, 'the list')
+    expect(question()).toBeNull()
+    expect([...list()!.querySelectorAll('li .share-grow')].map((name) => name.textContent)).toEqual(['Notes'])
+    act(() => buttonIn(list()!, 'Later').click())
+    await until(() => list() === null, 'the list closed')
+
+    // Cancel keeps everything as it was.
+    signOut()
+    await until(() => question() !== null, 'the question again')
+    act(() => buttonIn(question()!, 'Cancel').click())
+    await until(() => question() === null, 'the question closed')
+    expect(latest!.view).toBe('editor')
+    expect((await own.sharedCopies.list(ME.id)).map((kept) => kept.sharedId).sort()).toEqual(['srv-1', 'srv-2'])
+
+    // Discard & Sign out: the project closes, and this device's copies go with the work in them.
+    signOut()
+    await until(() => question() !== null, 'the question a third time')
+    act(() => buttonIn(question()!, 'Discard & Sign out').click())
     await until(() => latest!.view === 'library' && latest!.liveSaveState === null, 'the project closed')
+    await until(() => host!.querySelector('.acct-avatar') === null, 'signed out')
     let left = await own.sharedCopies.list(ME.id)
-    for (let turn = 0; turn < 100 && left.length !== 1; turn += 1) {
+    for (let turn = 0; turn < 100 && left.length !== 0; turn += 1) {
       await flush()
       left = await own.sharedCopies.list(ME.id)
     }
-    expect(left.map((kept) => kept.sharedId)).toEqual(['srv-2'])
+    expect(left).toEqual([])
+  }, 30_000)
+
+  it("signs out at once with nothing waiting to be sent: the project closes, and this device's copies go (S-12)", async () => {
+    const projects = await projectServer()
+    const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana')] })
+    const own = createMemoryStorage()
+    await mountShell(sharing, projects, '/?preview=shared', own)
+    await until(() => openButton('Episode 12') !== null, 'the shared card')
+    act(() => openButton('Episode 12')!.click())
+    await landedOnServerCopy()
+    let copy = await own.sharedCopies.get(ME.id, 'srv-1')
+    for (let turn = 0; turn < 400 && copy?.snapshot == null; turn += 1) {
+      await flush()
+      copy = await own.sharedCopies.get(ME.id, 'srv-1')
+    }
+    act(() => host!.querySelector<HTMLButtonElement>('.acct-avatar')!.click())
+    act(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Sign out')!.click())
+    await until(() => latest!.view === 'library' && latest!.liveSaveState === null, 'the project closed')
+    expect(document.querySelector('[role="dialog"][aria-label="Sync your offline changes"]')).toBeNull()
+    let left = await own.sharedCopies.list(ME.id)
+    for (let turn = 0; turn < 100 && left.length !== 0; turn += 1) {
+      await flush()
+      left = await own.sharedCopies.list(ME.id)
+    }
+    expect(left).toEqual([])
   }, 30_000)
 
   it('opens the project\'s deleted documents from File ▸ Show deleted documents, and restores one for everyone', async () => {
@@ -283,13 +351,48 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     act(() => row.click())
     await until(() => document.querySelector('[role="dialog"][aria-label="Trash"] li') !== null, 'the window')
     const trash = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Trash"]')!
-    expect([...trash.querySelectorAll('li')].map((item) => item.querySelector('.share-grow')?.textContent)).toEqual(['Document d2'])
+    expect([...trash.querySelectorAll('li')].map((item) => item.querySelector('.doc-title')?.textContent)).toEqual(['Document d2'])
+    // A shared project keeps its deleted documents: Restore, and no Delete forever (S-12b).
+    expect([...trash.querySelectorAll('li .doc-actions button')].map((button) => button.textContent)).toEqual(['Restore'])
     await act(async () => {
-      trash.querySelector<HTMLButtonElement>('li button')!.click()
+      trash.querySelector<HTMLButtonElement>('li .doc-actions button')!.click()
       await Promise.resolve()
     })
     await until(() => onServer().join() === 'd1,d2', 'd2 back in the project')
     await until(() => trash.querySelector('li') === null, 'the list emptied')
+  }, 30_000)
+
+  it("moves the owner's open project to the Trash from File ▸ Move to trash, asked first, and it closes (S-12b)", async () => {
+    const projects = await projectServer()
+    const sharing = sharingServer({ person: ME, projects: [listing('owner', 'me', 'Mona')] })
+    await mountShell(sharing, projects, '/?preview=shared', createMemoryStorage(), 'owner')
+    await until(() => openButton('Episode 12') !== null, 'the shared card')
+    act(() => openButton('Episode 12')!.click())
+    await landedOnServerCopy()
+    await until(() => latest!.liveRole === 'owner', 'the owner\'s role')
+
+    const openFileMenu = () => act(() => [...host!.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'File')!.click())
+    const trashRow = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Move to trash')
+    const confirmWindow = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Move to trash"]')
+    const trashed = () => sharing.calls.some((call) => call.method === 'POST' && call.path === '/api/projects/srv-1/trash')
+
+    // Closing the window keeps the project as it was.
+    openFileMenu()
+    act(() => trashRow()!.click())
+    await until(() => confirmWindow()?.querySelector('button.acct-wide') != null, 'the window')
+    expect([...confirmWindow()!.querySelectorAll('button.acct-wide')].map((button) => button.textContent)).toEqual(['Move project to trash'])
+    act(() => confirmWindow()!.querySelector<HTMLButtonElement>('.sw-close')!.click())
+    await until(() => confirmWindow() === null, 'the window closed')
+    expect(trashed()).toBe(false)
+    expect(latest!.view).toBe('editor')
+
+    // Confirmed: to the Trash, and the project closes here.
+    openFileMenu()
+    act(() => trashRow()!.click())
+    await until(() => confirmWindow()?.querySelector('button.acct-wide') != null, 'the window again')
+    act(() => confirmWindow()!.querySelector<HTMLButtonElement>('button.acct-wide')!.click())
+    await until(trashed, 'the move sent')
+    await until(() => latest!.view === 'library', 'the project closed')
   }, 30_000)
 
   it('opens from a project\'s link for someone with access', async () => {

@@ -19,7 +19,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 
 ## Elements
 
-_Rows 1 and 2 are the delete, rows 3 to 7 and 12 the Trash, rows 8 to 11 the permanent delete._
+_Rows 1 and 2 are the delete, rows 3 to 7, 12 and 13 the Trash, rows 8 to 11 the permanent delete. Row 13 was added for S-12b from Drive's "Recover a deleted file", saved 2026-09-25 (its Tip, under "Restore a file from Google Drive Trash")._
 
 | # | Kind | Words | Does |
 |---|---|---|---|
@@ -35,6 +35,7 @@ _Rows 1 and 2 are the delete, rows 3 to 7 and 12 the Trash, rows 8 to 11 the per
 | 10 | button | Cancel | Closes the confirmation and keeps the item in the Trash (Figma, Dropbox). |
 | 11 | button | Permanently delete | Deletes the item for everyone; no one can open it after (Figma; Dropbox "Delete permanently"; Drive "Delete forever"). |
 | 12 | button | Empty trash | Deletes everything in the Trash forever, after a confirmation whose button is "Delete forever" (Drive). |
+| 13 | text | Files remain in Trash for 30 days, then they’re deleted forever. | Says how long an item stays in the Trash (Drive, "Recover a deleted file": "Tip: Files remain in Trash for 30 days, then they’re deleted forever."; Notion: "pages will remain in Trash for 30 days"). Step 5. |
 
 ## Steps
 
@@ -53,3 +54,7 @@ Figma's Trash also offers "Duplicate to drafts", a copy without the original's s
 | 2 | Move project to trash | The studio's unit is a project, not a file | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
 | 8 | Permanently delete project | The same | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
 | 9 | You're about to delete the project [name] forever. You won't be able to restore it. | The same | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 8 | Permanently delete document | The same confirmation for one document in the Trash, a writer's own: a project's part is a document, not a file | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 9 | You're about to delete the document [name] forever. You won't be able to restore it. | The same, for a document | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 13 | Shared projects remain in Trash for 30 days, then they’re deleted forever. | Only a shared project is on the server, and the server deletes it 30 days after its owner moved it to the Trash, as Drive and Notion do; the writer's own projects and documents stay until they are deleted, and a policy the studio does not keep is never printed. The line shows while the Trash holds a shared project | ADR 0039, one word one thing; ADR 0004, no claim on screen the studio does not keep; ADR 0236's row S-12b, how long a trashed project stays "as the record's precedent keeps it" |
+| 1 | Move to trash | From the File menu, the confirmation is a studio window, which has a title; it takes the words of the row that opened it. On the card the confirmation is in place and has none | ADR 0034, the studio window every window of the studio shares |

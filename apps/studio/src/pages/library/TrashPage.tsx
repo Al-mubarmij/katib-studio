@@ -16,10 +16,12 @@
  *     row shape for both kinds (`TrashCard.tsx`, ADR 0046);
  *  3. every row carries Restore and a permanent-delete action, the destructive one
  *     behind a confirm step (`useInlineConfirm`, the studio's one confirm);
- *  4. the retention policy is stated where one exists — and this studio has none, so the
- *     page states nothing. Two of the three surveyed tools purge after 30 days and one
- *     never purges; printing a policy the app does not enforce would be a false claim on
- *     screen (ADR 0004). Nothing here expires, and the page does not pretend otherwise.
+ *  4. the retention policy is stated where one exists. For the writer's own projects and
+ *     documents there is none, so the page states nothing of them: printing a policy the
+ *     app does not enforce would be a false claim on screen (ADR 0004). A shared project
+ *     its owner moved here is deleted forever by the server after 30 days (S-12b,
+ *     `deleting-a-shared-item.md` step 5), and the page says so while it holds one
+ *     (`SharedTrashRetention`, in `TrashCard.tsx` with the rows).
  *
  * The way back is the corpus's own already-checked convention
  * (`research/sub-surfaces-and-the-way-back.md`): a leading-edge control that goes up
@@ -41,7 +43,7 @@ import { useMemo } from 'react'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BackControl } from '@/shared/BackControl'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { EmptyTrash, TrashCard, type TrashEntry } from './TrashCard'
+import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry } from './TrashCard'
 import './library.css'
 
 /** A shared project its owner moved to the Trash (S-12), from the owner's list on the server. */
@@ -122,6 +124,7 @@ export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteS
           <p className="w-empty library-empty">Nothing in Trash.</p>
         ) : (
           <>
+            {sharedTrash.length > 0 && <SharedTrashRetention />}
             <EmptyTrash onEmpty={() => entries.forEach(deleteForever)} />
             <ul className="doc-list">
               {entries.map((entry) => (

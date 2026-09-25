@@ -34,7 +34,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0237's unit C-1
 1. Signed in, the person sees their picture or initial at the top right (row 1). Signed out, tldraw holds "Sign in to share" in its top corner instead (`sign-in-when-an-app-works-signed-out.md`).
 2. The person presses it. The menu opens under it: rows 2 and 3 (or 4), then row 5, then row 6, then row 7, with row 8 after it when more than one account is signed in.
 3. The person presses Manage account. Account settings open (`account-settings.md`); Clerk opens them in a dialog over the page or on a page of their own, and Figma in a dialog with tabs "Account", "Community" and "Notifications".
-4. The person presses Sign out. They are signed out. tldraw then clears the data it kept on the device for that account; GOV.UK One Login shows a page headed "You have signed out".
+4. The person presses Sign out. They are signed out. tldraw then clears the data it kept on the device for that account; GOV.UK One Login shows a page headed "You have signed out". With offline changes of a shared item still on the device, Figma asks first: `working-offline-on-a-shared-item.md` rows 24 to 28.
 
 tldraw's menu also holds its preferences ("Color theme", language) and a group of help and legal items ("User manual", "Legal summary", "Manage cookies"); no other source puts them in this menu.
 

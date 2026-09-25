@@ -333,6 +333,12 @@ const FROM_PATTERN: readonly string[] = [
   // C-4, outside the suffix net. Its rows' words are the registry's, which this guard
   // cannot read; `contextMenus.test.ts` checks them against the same record.
   'pages/editor/ContextMenu.tsx',
+  // S-12b: the owner's Move to trash from the open project, File ▸ Move to trash.
+  'pages/share/MoveToTrashWindow.tsx',
+  // S-12b: offline changes, the question on signing out with them and their list; and the
+  // library's banner for them, outside the suffix net.
+  'pages/share/OfflineChangesWindow.tsx',
+  'pages/library/OfflineChangesBanner.tsx',
 ]
 
 interface LegacyRow {

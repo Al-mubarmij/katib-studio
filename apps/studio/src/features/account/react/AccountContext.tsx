@@ -7,13 +7,23 @@
  */
 import { createContext, useContext, type ReactNode } from 'react'
 import { StudioStorageContext } from '@/shared/persistence/studioStorage'
+import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
 import { useAccountState, type AccountState, type UseAccountStateOptions } from './useAccountState'
 
 const AccountReactContext = createContext<AccountState | null>(null)
 
 export function AccountProvider({ children, ...options }: UseAccountStateOptions & { children: ReactNode }) {
   const storage = useContext(StudioStorageContext)
-  const state = useAccountState({ ...options, device: options.device ?? storage?.sharedCopies ?? null })
+  const state = useAccountState({
+    ...options,
+    device: options.device ?? storage?.sharedCopies ?? null,
+    // S-12b: a project open here with changes on their way, or a copy holding some.
+    unsentWork:
+      options.unsentWork ??
+      (storage
+        ? async (userId: string) => storage.live.hasUnsent() || (await storage.sharedCopies.list(userId)).some(holdsUnsentWork)
+        : null),
+  })
   return <AccountReactContext.Provider value={state}>{children}</AccountReactContext.Provider>
 }
 

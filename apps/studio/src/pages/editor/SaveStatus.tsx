@@ -4,8 +4,12 @@
  * page, whose status bar it is in and whose sheet styles it (`editor.css`).
  *
  * The footer, in the record's terms, with its Differences (the studio names no store):
- *  - with the connection, every change on the server: "Saved", and on hover the status panel's
- *    own line, "All changes saved" (Docs, row 2);
+ *  - with the connection, every change on the server: "Saved" (row 1), which opens the status
+ *    panel headed "All changes saved" (row 2; S-12b), as Docs' status opens its own. Docs'
+ *    panel goes on, for a file not kept on the device, with the way to turn offline on (rows 3
+ *    to 5); a shared project always is kept on the device (ADR 0236 §1 point 2), so the panel
+ *    holds its heading alone. It is the status bar's disclosure (`basisCard.css`, the runtime
+ *    target's own): a `<details>` opening upward from the foot of the screen;
  *  - with the connection, changes on their way: "Syncing" and how many wait (Linear, rows 17 and
  *    18);
  *  - without it: "Offline" (Notion, row 19), and "Saved to this device" (Docs, row 16) once this
@@ -21,7 +25,7 @@
  * `docs/studio/reference/patterns/working-offline-on-a-shared-item.md` (ADR 0237).
  */
 import type { LiveSaveState } from '@/shared/persistence/studioStorage'
-import { Tooltip } from '@/shared/Tooltip'
+import '@/shared/basisCard.css'
 
 export interface SaveStatusProps {
   state: LiveSaveState
@@ -34,9 +38,12 @@ export interface SaveStatusProps {
 export function SaveStatus({ state, waiting, onDevice }: SaveStatusProps) {
   if (state === 'saved') {
     return (
-      <Tooltip label="All changes saved">
-        <span className="ed-statusbar-item ed-statusbar-saved">Saved</span>
-      </Tooltip>
+      <details className="basis-card basis-card--open-up">
+        <summary className="basis-card__trigger ed-statusbar-item ed-statusbar-saved">Saved</summary>
+        <div className="basis-card__panel">
+          <p className="w-note basis-card__formula">All changes saved</p>
+        </div>
+      </details>
     )
   }
   if (state === 'saving') {

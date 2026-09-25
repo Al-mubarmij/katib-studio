@@ -88,9 +88,21 @@
   inline-size: min(26rem, 100%);
 }
 
+/* Move to trash, from the open project (S-12b) — one button: About's content-sized shape. */
+.sw-panel--move-to-trash {
+  inline-size: min(24rem, 100%);
+}
+
 /* A project's deleted documents (S-12) — one list of names, each with Restore: Account's
    width, capped at the viewport's height like Share's, the list scrolling inside it. */
 .sw-panel--deleted-documents {
+  inline-size: min(28rem, 100%);
+  max-block-size: 100%;
+}
+
+/* Offline changes (S-12b) — the question on signing out, and the list of projects with
+   changes not yet synced: the deleted documents' width and height, the list scrolling. */
+.sw-panel--offline-changes {
   inline-size: min(28rem, 100%);
   max-block-size: 100%;
 }

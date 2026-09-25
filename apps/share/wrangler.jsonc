@@ -22,6 +22,8 @@
 //
 // The owner's Trash (S-12, ADR 0236): migration 0006 (`shared_project.trashed_at`) is applied by
 // that same command, BEFORE the deploy that carries S-12: every project route reads the column.
+// A project's type in each list (S-12b): migration 0007 (`shared_project.project_type`), the same
+// way, BEFORE the deploy that carries S-12b: sharing a project writes it and each list reads it.
 //
 // Comment emails (S-9, ADR 0236): migration 0005 (each person's choice of comment emails) is
 // applied by that same command, BEFORE the deploy that carries S-9: the Notifications route, the

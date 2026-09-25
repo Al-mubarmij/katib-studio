@@ -52,6 +52,11 @@
  *  - Everyone who loses access is emailed (part A §8): a member removed, "[Name] removed you
  *    from [Project]"; each member when the owner deletes the project, "[Name] deleted
  *    [Project]".
+ *  - S-12b: a project left in the Trash is deleted forever 30 days after its owner moved it
+ *    there (`purgeTrashedProjects`, run by the daily purge in `index.ts`), as Drive and Notion
+ *    keep a trashed item 30 days (`deleting-a-shared-item.md` step 5). The same deletion as
+ *    Delete forever's, with no email: no one did it, and ADR 0236 §1 point 10 sends no email
+ *    that tells someone they lost a project.
  *
  * Removing a member, changing a role, approving a request or changing the link's access also
  * tells the project's object (`ProjectRoom`, `updateAccess`), which closes out a person who no
@@ -621,6 +626,38 @@ async function takeOffServer({ request, deps, person, cors }: RouteContext, proj
 // ---------------------------------------------------------------------------
 // Out of this route
 // ---------------------------------------------------------------------------
+
+/** How long a shared project stays in its owner's Trash before it is deleted forever (S-12b):
+ *  30 days, Drive's and Notion's ("Files remain in Trash for 30 days, then they're deleted
+ *  forever."; "pages will remain in Trash for 30 days"). */
+export const TRASH_KEEPS_DAYS = 30
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The daily purge's part for shared projects (S-12b): every project in its owner's Trash for
+ * `TRASH_KEEPS_DAYS` or more goes, as Delete forever takes it (`takeOffServer`), without its
+ * emails: everyone but the owner out, the object's storage and history deleted, then the rows.
+ * One that cannot be purged keeps its rows, with only the owner in them, and is tried again
+ * the next day; one failure never stops the others. Answers how many went.
+ */
+export async function purgeTrashedProjects(
+  deps: { store: Pick<SharingStore, 'trashedBefore' | 'endSharing' | 'deleteProject'>; rooms: SharingRooms },
+  nowMs: number,
+): Promise<number> {
+  let purged = 0
+  for (const projectId of await deps.store.trashedBefore(nowMs - TRASH_KEEPS_DAYS * DAY_MS)) {
+    try {
+      await deps.store.endSharing(projectId)
+      if (!(await purgeRoom(deps.rooms, projectId))) continue
+      await deps.store.deleteProject(projectId)
+      purged += 1
+    } catch {
+      // Tried again tomorrow.
+    }
+  }
+  return purged
+}
 
 /** Asks a project's object to close everyone out and delete what it holds, with its history
  *  in R2 (`ProjectRoomCore.purge`). `false` when it could not be reached or did not finish. */

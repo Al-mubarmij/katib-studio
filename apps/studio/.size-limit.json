@@ -27,6 +27,8 @@
       "!dist/assets/ShareWindow-*.js",
       "!dist/assets/NoAccessWindow-*.js",
       "!dist/assets/DeletedDocumentsWindow-*.js",
+      "!dist/assets/MoveToTrashWindow-*.js",
+      "!dist/assets/OfflineChangesWindow-*.js",
       "!dist/assets/sharingClient-*.js",
       "!dist/assets/moveProjectToServer-*.js",
       "!dist/assets/seed-*.js",
@@ -168,6 +170,18 @@
     "gzip": true
   },
   {
+    "name": "Move to trash window chunk (gzip, on demand)",
+    "path": "dist/assets/MoveToTrashWindow-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Offline changes windows chunk (gzip, on demand)",
+    "path": "dist/assets/OfflineChangesWindow-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
     "limit": "4 kB",
@@ -201,12 +215,14 @@
       "dist/assets/ShareWindow-*.js",
       "dist/assets/NoAccessWindow-*.js",
       "dist/assets/DeletedDocumentsWindow-*.js",
+      "dist/assets/MoveToTrashWindow-*.js",
+      "dist/assets/OfflineChangesWindow-*.js",
       "dist/assets/sharingClient-*.js",
       "dist/assets/moveProjectToServer-*.js",
       "dist/assets/seed-*.js",
       "dist/assets/sharedManuscript-*.js"
     ],
-    "limit": "36 kB",
+    "limit": "40 kB",
     "gzip": true
   },
   {

@@ -180,9 +180,14 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     // Kept on the server, its writing and all.
     expect(manuscriptCodec.read(server.core.currentDocument('d2')!.doc).sections.map((section) => section.body)).toContain('The middle words.')
     expect(ana.latest!.trashedDocuments.map((summary) => summary.id)).not.toContain('d2')
-    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([{ id: 'd2', title: 'Notes' }])
+    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([expect.objectContaining({ id: 'd2', title: 'Notes' })])
     await until(() => ben.latest!.deletedDocumentsOf('p1').length === 1, "the deleted document at Ben's")
-    expect(ben.latest!.deletedDocumentsOf('p1')).toEqual([{ id: 'd2', title: 'Notes' }])
+    expect(ben.latest!.deletedDocumentsOf('p1')).toEqual([expect.objectContaining({ id: 'd2', title: 'Notes' })])
+    // S-12b: when it went, on its own record, and what it holds, to read, for everyone.
+    await until(() => ben.latest!.deletedDocumentsOf('p1')[0]!.deletedAt !== '', "the time it went, at Ben's")
+    const [kept] = ben.latest!.deletedDocumentsOf('p1')
+    expect(Number.isNaN(Date.parse(kept!.deletedAt))).toBe(false)
+    expect(kept!.document.sections.map((section) => section.body)).toContain('The middle words.')
     await until(() => !ben.latest!.documents.some((summary) => summary.id === 'd2'), "d2 out of Ben's library")
 
     // Ben restores what Ana deleted: it is back for everyone, where it was.
@@ -193,6 +198,8 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     await until(() => ana.latest!.documents.some((summary) => summary.id === 'd2' && summary.title === 'Notes'), "d2 back in Ana's library")
     expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([])
     expect(ben.latest!.deletedDocumentsOf('p1')).toEqual([])
+    // Back in the project, it is no longer marked deleted (S-12b).
+    await until(() => server.store.liveRecords().document?.d2?.deletedAt === null, 'the mark cleared on the server')
   }, 60_000)
 
   it("comes back with the delete notice's Undo", async () => {

@@ -211,6 +211,19 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
     expect(JSON.parse(call.body)).toEqual(PROJECT_BODY)
   })
 
+  it("keeps the project's type as its own record names it, for each person's list (S-12b)", async () => {
+    const { sqlite, signIn, create } = await build()
+    const owner = await signIn('owner@example.com')
+    const typed = { ...PROJECT_BODY, collections: { ...PROJECT_BODY.collections, project: { p1: { title: 'Episode 12', metadata: { projectTypeId: 'project.long-video' } } } } }
+    expect((await create(typed, { cookie: owner.cookie }))!.status).toBe(201)
+    expect(sqlite.prepare(`SELECT project_type FROM shared_project WHERE id = 'shared-1'`).get()).toEqual({ project_type: 'project.long-video' })
+    // A record that names no type, or not as an id, leaves it empty.
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie }))!.status).toBe(201)
+    const untyped = { ...PROJECT_BODY, collections: { project: { p1: { title: 'x', metadata: { projectTypeId: 7 } } } } }
+    expect((await create(untyped, { cookie: owner.cookie }))!.status).toBe(201)
+    expect(sqlite.prepare(`SELECT project_type FROM shared_project WHERE id != 'shared-1' ORDER BY id`).all()).toEqual([{ project_type: null }, { project_type: null }])
+  })
+
   it('refuses a body that is not a project, and stores nothing', async () => {
     const { sqlite, rooms, signIn, create } = await build()
     const owner = await signIn('owner@example.com')

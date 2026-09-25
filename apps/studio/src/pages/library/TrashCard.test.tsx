@@ -1,15 +1,16 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EmptyTrash, TrashCard, type TrashEntry } from './TrashCard'
+import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry } from './TrashCard'
 
 /**
  * A Trash row (S-12, rebuilt from `deleting-a-shared-item.md`): its name and when it went to the
  * Trash, Restore and Delete forever. Delete forever is a two-step inline confirm, never a
  * one-click delete and never a modal (C-026 — it is permanent, with no undo possible by
- * definition): for a project, the record's heading and sentence, Cancel and Permanently delete;
- * for a document, Cancel and Permanently delete. Escape, an outside click, or Cancel back out
- * with nothing done. Empty trash confirms with Delete forever.
+ * definition): the record's heading and sentence with the studio's unit, a project's or (S-12b)
+ * a document's, then Cancel and Permanently delete. Escape, an outside click, or Cancel back out
+ * with nothing done. Empty trash confirms with Delete forever. A shared project's 30 days are
+ * said in Drive's words (S-12b).
  */
 
 const doc: TrashEntry = { kind: 'document', id: 'd1', title: 'Old Draft', deletedAt: '2026-08-13T00:00:00.000Z' }
@@ -96,8 +97,16 @@ describe('Delete forever: two clicks, never one', () => {
     press('Delete forever')
     expect(onDeleteForever).not.toHaveBeenCalled()
     expect([...host.querySelectorAll('.doc-confirm button')].map((button) => button.textContent)).toEqual(['Cancel', 'Permanently delete'])
-    // A document has no heading or sentence of its own in the record.
-    expect(host.querySelector('.doc-confirm-heading')).toBeNull()
+  })
+
+  it('asks a document with the record\'s heading and sentence, the studio\'s word for the unit (S-12b)', () => {
+    render(doc)
+    press('Delete forever')
+    expect(host.querySelector('.doc-confirm-heading')?.textContent).toBe('Permanently delete document')
+    expect(host.querySelector('.doc-confirm-text')?.textContent).toBe(
+      "You're about to delete the document Old Draft forever. You won't be able to restore it.",
+    )
+    expect(host.querySelector('.doc-confirm-text bdi')?.textContent).toBe('Old Draft')
   })
 
   it('deletes only on the second click, on Permanently delete', () => {
@@ -162,6 +171,42 @@ describe('a project in Trash, and a shared one', () => {
     expect(onDeleteForever).not.toHaveBeenCalled()
     press('Permanently delete')
     expect(onDeleteForever).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("the same row in a project's own Trash (S-12b)", () => {
+  it('opens its contents from its name, to read, when it has contents', () => {
+    act(() => {
+      root!.render(<TrashCard entry={doc} onRestore={() => {}} contents={<p>The words.</p>} />)
+    })
+    const name = host.querySelector<HTMLButtonElement>('.doc-title-wrap .doc-open')!
+    expect(name.textContent).toBe('Old Draft')
+    expect(host.querySelector('.doc-contents')).toBeNull()
+    act(() => name.click())
+    expect(host.querySelector('.doc-contents')?.textContent).toBe('The words.')
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('has no Delete forever without the act, and Restore unavailable with the reason when the role may not', () => {
+    const onRestore = vi.fn()
+    act(() => {
+      root!.render(<TrashCard entry={doc} onRestore={onRestore} restoreLimit="You can view this project but not change it." />)
+    })
+    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Restore'])
+    expect(buttonNamed('Restore')!.getAttribute('aria-disabled')).toBe('true')
+    press('Restore')
+    expect(onRestore).not.toHaveBeenCalled()
+    // A row with nothing to read keeps its name as plain text.
+    expect(host.querySelector('.doc-open')).toBeNull()
+  })
+})
+
+describe('how long a shared project stays (S-12b)', () => {
+  it('says it in Drive\'s words, with the studio\'s unit', () => {
+    act(() => {
+      root!.render(<SharedTrashRetention />)
+    })
+    expect(host.textContent).toBe('Shared projects remain in Trash for 30 days, then they’re deleted forever.')
   })
 })
 

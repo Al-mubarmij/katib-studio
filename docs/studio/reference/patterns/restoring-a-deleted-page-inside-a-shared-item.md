@@ -16,7 +16,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 
 ## Elements
 
-_Rows 1 and 2 are on the shared item, rows 3 to 8 the Trash, rows 9 to 11 the version history._
+_Rows 1 and 2 are on the shared item, rows 3 to 8 the Trash, rows 9 to 11 the version history. In the studio each row of the Trash is the Trash page's own row (`deleting-a-shared-item.md` rows 4 to 11), which shows when the document went (its row 5)._
 
 | # | Kind | Words | Does |
 |---|---|---|---|
@@ -46,3 +46,8 @@ Notion's Trash can also be filtered by "Teamspace", a unit the other sources do 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 2 | Show deleted documents | A project's parts are documents, not pages | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 4 | Search | The sources give the field no name; a field needs one a screen reader can say | ADR 0046, accessibility at strict with no rule off |
+| 3 | Nothing in Trash. | The sources give no words for an empty Trash; the project's Trash says what the studio's Trash page says, one Trash with one set of words | ADR 0141, the Trash |
+| 8 | You can view this project but not change it. | Restore stays in a viewer's row, greyed, with the reason on hover, where the sources leave it to those who can edit | ADR 0236 §2a |
+| 8 | You can comment on this project but not change it. | The same, for a commenter | ADR 0236 §2a |
+| 7 | — | Notion's permanent delete from its Trash is not offered in a shared project: a document deleted inside it stays on the server, where anyone who can edit restores it; the writer's own project's documents have the Trash's Delete forever (`deleting-a-shared-item.md` rows 7 to 11) | ADR 0236's row S-12, "a document deleted inside a shared project stays on the server" |

@@ -75,7 +75,7 @@ function doc(projectId: string): StudioDocument {
 const DAY = 24 * 60 * 60 * 1000
 
 function listing(overrides: Partial<SharedProjectListing> & Pick<SharedProjectListing, 'id' | 'name'>): SharedProjectListing {
-  return { role: 'editor', ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2, ...overrides }
+  return { role: 'editor', ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse(AT), sharedAt: Date.parse(AT), trashedAt: null, members: 2, type: null, ...overrides }
 }
 
 const MINE = listing({ id: 'srv-1', name: 'Episode 12', role: 'owner', ownerId: 'me', ownerName: 'Mona' })
@@ -173,6 +173,19 @@ describe("the library's shared projects (S-12)", () => {
     }
   })
 
+  it("shows the type the server's list names, on a device where the project was never open (S-12b)", async () => {
+    const typed = [{ ...MINE, type: 'project.long-video' }, { ...THEIRS, type: 'project.long-video' }, VIEWED]
+    const server = sharingServer({ person: ME, projects: typed })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    expect(card('Episode 12').querySelector('.project-meta')!.textContent).toBe('YouTube video')
+    const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
+    expect(facts[0]).toBe('Sam')
+    expect(facts[2]).toBe('YouTube video')
+    // A project the list names no type for, never open here, shows none.
+    expect(card('Launch').querySelector('.tag')).toBeNull()
+  })
+
   it('keeps only what someone else owns under "Shared with me", the most recent share first', async () => {
     const server = sharingServer({ person: ME, projects: LISTINGS })
     await mountLibrary(server, '?preview=shared')
@@ -260,6 +273,27 @@ describe("the library's shared projects (S-12)", () => {
     await until(() => sharedCard('Episode 12') === null, 'the card gone')
     // Everyone else's cards are as they were.
     expect(sharedCard('Their show')).not.toBeNull()
+
+    // In the Trash, with how long it stays there, in Drive's words (S-12b).
+    act(() => container.querySelector<HTMLButtonElement>('.trash-card')!.click())
+    await until(() => container.querySelector('.library__title')?.textContent === 'Trash', 'the Trash')
+    expect([...container.querySelectorAll('.doc-row .doc-title')].map((title) => title.textContent)).toEqual(['Episode 12'])
+    expect(container.querySelector('.trash-retention')?.textContent).toBe('Shared projects remain in Trash for 30 days, then they’re deleted forever.')
+  })
+
+  it("says at the foot of the library, back online, that a project's offline changes have not synced, until Later (S-12b)", async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    const storage = createMemoryStorage()
+    // "Their show" holds a change made here that the server does not have yet; "Launch" is settled.
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', snapshot: { ...copyOf('project.long-video'), outbox: [{ ref: 1, frame: {} }] } as never }, true)
+    await storage.sharedCopies.update('me', 'srv-3', { personName: 'Mona', snapshot: copyOf('project.long-video') }, true)
+    await mountLibrary(server, '?preview=shared', storage)
+    const banner = () => container.querySelector<HTMLElement>('.offline-banner')
+    await until(() => banner() !== null, 'the banner')
+    expect(banner()!.querySelector('.toast__text')?.textContent).toBe("Changes you made to Their show while offline haven't synced yet.")
+    expect([...banner()!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Open to sync', 'Later'])
+    act(() => buttonIn(banner()!, 'Later')!.click())
+    expect(banner()).toBeNull()
   })
 
   it("keeps this device's copies in step with the list: a copy of a project no longer in it goes", async () => {

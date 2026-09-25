@@ -4,7 +4,8 @@
  * else shared with the person shows, in the record's order, its name, its owner's name, when it
  * was shared with them and its type; the person's own shared project stays in their own list,
  * as Drive keeps the owner's own file in the owner's own list, with its name and type. The type
- * is read from this device's copy of the project, so a project never open here shows none.
+ * is the one the server's list names (S-12b); a project shared before the list named types shows
+ * the one this device's copy holds, and none when it was never open here.
  *
  * Its menu, in the record's order: Open, Copy link, Share, Duplicate, Rename, then, for the
  * owner, Move to trash, confirmed by "Move project to trash" (`deleting-a-shared-item.md`); for

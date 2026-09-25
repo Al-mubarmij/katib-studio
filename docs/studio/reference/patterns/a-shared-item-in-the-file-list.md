@@ -48,3 +48,7 @@ Figma's file menu also holds "Open in new tab", "Create new branch", "Add to you
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 6 to 12 | More actions | The menu also opens from the card's ⋯ button, the library's one card menu, whose name shows on hover; a right click opens it too, as the record says | ADR 0136 |
+| 6 to 12 | More actions for [file name] | The ⋯ button's name for a screen reader, told apart from the next card's by the project's name | ADR 0136 |
+| 10 | You can view this project but not change it. | Rename stays in a viewer's menu, greyed, with the reason on hover, where the sources leave it out | ADR 0236 §2a |
+| 10 | You can comment on this project but not change it. | The same, for a commenter | ADR 0236 §2a |

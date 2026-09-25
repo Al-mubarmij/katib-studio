@@ -6,22 +6,35 @@
  *
  * Each row shows, in the record's order, the item's name and when it went to the Trash (the
  * value of the Trash's "Trashed date"), then Restore and Delete forever. Delete forever asks
- * first, in place (`useInlineConfirm`, never a modal, C-026): for a project, the record's own
- * confirmation with the studio's word for the unit, "Permanently delete project", its sentence,
- * Cancel and Permanently delete; for a document, which the record gives no heading or sentence
- * of its own, Cancel and Permanently delete. Escape or a click elsewhere keeps the item.
+ * first, in place (`useInlineConfirm`, never a modal, C-026): the record's own confirmation with
+ * the studio's word for the unit (S-12b: a document's as well as a project's), "Permanently
+ * delete project" or "Permanently delete document", its sentence, Cancel and Permanently delete.
+ * Escape or a click elsewhere keeps the item.
  *
  * Empty trash deletes everything in the Trash forever, after a confirmation whose one button is
  * Delete forever (Drive).
  *
+ * How long a shared project stays in the Trash (S-12b, the record's step 5): 30 days, as Drive
+ * and Notion keep theirs, and then the server deletes it forever. The Trash page says so while
+ * it holds one (`SharedTrashRetention`), in Drive's words with the studio's unit; the writer's
+ * own projects and documents stay until they are deleted, and nothing is said of them.
+ *
  * The buttons are named by their words and described by the row's name (`aria-describedby`),
  * so two rows' Restore are told apart without words the record does not give.
+ *
+ * The same row in a project's own Trash (S-12b, `DeletedDocumentsWindow.tsx`), with what that
+ * list adds: pressing a document's name shows its contents under the row, to read and not to
+ * change (`contents`; `restoring-a-deleted-page-inside-a-shared-item.md` row 7, Notion); a role
+ * that may not change the project sees Restore unavailable with the reason on hover
+ * (`restoreLimit`, ADR 0236 §2a); and a row with no `onDeleteForever` has no Delete forever
+ * (a shared project keeps its deleted documents, ADR 0236's row S-12).
  *
  * Precedent: Google Drive's Trash with Figma's permanent delete, copied from
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` (ADR 0237).
  */
-import { useId, type RefObject } from 'react'
+import { useId, useState, type ReactNode, type RefObject } from 'react'
 import { Bidi } from '@katib/ui'
+import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { relativeTime } from './library-format'
 
@@ -40,19 +53,34 @@ export interface TrashEntry {
 interface TrashCardProps {
   entry: TrashEntry
   onRestore: () => void
-  onDeleteForever: () => void
+  /** Absent where the item cannot be deleted forever from this list. */
+  onDeleteForever?: () => void
+  /** Why this person may not restore it, shown on hover over Restore, unavailable; `null` or
+   *  absent when they may. */
+  restoreLimit?: string | null
+  /** The item's contents, to read: its name then opens and closes them under the row. */
+  contents?: ReactNode
 }
 
-export function TrashCard({ entry, onRestore, onDeleteForever }: TrashCardProps) {
-  const forever = useInlineConfirm(onDeleteForever)
+export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = null, contents }: TrashCardProps) {
+  const forever = useInlineConfirm(onDeleteForever ?? (() => {}))
   const nameId = useId()
+  const contentsId = useId()
+  const [reading, setReading] = useState(false)
   const project = entry.kind !== 'document'
+  const title = <Bidi className="w-subject doc-title">{entry.title}</Bidi>
 
   return (
-    <li className="doc-row" ref={forever.ref as RefObject<HTMLLIElement>}>
+    <li className={contents === undefined ? 'doc-row' : 'doc-row doc-row--readable'} ref={forever.ref as RefObject<HTMLLIElement>}>
       <div className="doc-main">
         <span id={nameId} className="doc-title-wrap">
-          <Bidi className="w-subject doc-title">{entry.title}</Bidi>
+          {contents === undefined ? (
+            title
+          ) : (
+            <button type="button" className="doc-open" aria-expanded={reading} aria-controls={contentsId} onClick={() => setReading((open) => !open)}>
+              {title}
+            </button>
+          )}
         </span>
         {/* No date at all rather than a wrong one, for a record written before the field was
             carried through (ADR 0004). */}
@@ -64,11 +92,18 @@ export function TrashCard({ entry, onRestore, onDeleteForever }: TrashCardProps)
       </div>
       {forever.isConfirming ? (
         <div className="doc-confirm">
-          {project && (
+          {project ? (
             <>
               <h3 className="w-sub doc-confirm-heading">Permanently delete project</h3>
               <p className="w-note doc-confirm-text">
                 You&apos;re about to delete the project <Bidi>{entry.title}</Bidi> forever. You won&apos;t be able to restore it.
+              </p>
+            </>
+          ) : (
+            <>
+              <h3 className="w-sub doc-confirm-heading">Permanently delete document</h3>
+              <p className="w-note doc-confirm-text">
+                You&apos;re about to delete the document <Bidi>{entry.title}</Bidi> forever. You won&apos;t be able to restore it.
               </p>
             </>
           )}
@@ -83,12 +118,27 @@ export function TrashCard({ entry, onRestore, onDeleteForever }: TrashCardProps)
         </div>
       ) : (
         <div className="doc-actions">
-          <button type="button" className="icon-btn trash-action" aria-describedby={nameId} onClick={onRestore}>
-            Restore
-          </button>
-          <button type="button" className="icon-btn icon-btn--danger trash-action" aria-describedby={nameId} onClick={forever.request}>
-            Delete forever
-          </button>
+          {restoreLimit === null ? (
+            <button type="button" className="icon-btn trash-action" aria-describedby={nameId} onClick={onRestore}>
+              Restore
+            </button>
+          ) : (
+            <Tooltip label={restoreLimit}>
+              <button type="button" className="icon-btn trash-action" aria-describedby={nameId} aria-disabled onClick={() => {}}>
+                Restore
+              </button>
+            </Tooltip>
+          )}
+          {onDeleteForever && (
+            <button type="button" className="icon-btn icon-btn--danger trash-action" aria-describedby={nameId} onClick={forever.request}>
+              Delete forever
+            </button>
+          )}
+        </div>
+      )}
+      {contents !== undefined && reading && (
+        <div id={contentsId} className="doc-contents">
+          {contents}
         </div>
       )}
     </li>
@@ -111,4 +161,9 @@ export function EmptyTrash({ onEmpty }: { onEmpty: () => void }) {
       )}
     </div>
   )
+}
+
+/** How long a shared project stays in the Trash (S-12b): said while the Trash holds one. */
+export function SharedTrashRetention() {
+  return <p className="w-note trash-retention">Shared projects remain in Trash for 30 days, then they’re deleted forever.</p>
 }

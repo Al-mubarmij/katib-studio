@@ -22,6 +22,11 @@
  * person last signed in on this device (`device`, this device's record of them, kept beside
  * their copies of shared projects), so their copies open; `offline` says so, and the server is
  * asked again the moment the browser says the connection is back. Signing out forgets them.
+ *
+ * SIGNING OUT WITH OFFLINE CHANGES (S-12b; `working-offline-on-a-shared-item.md` rows 24 to 28,
+ * Figma's "Sync your offline changes"): the menu's Sign out asks first while this device holds
+ * work not yet on the server (`unsentWork`), and the shell shows the question
+ * (`signOutAsked`); with none, it signs out at once, as before.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DevicePerson, SharedCopies } from '@/shared/persistence/studioStorage'
@@ -53,6 +58,13 @@ export interface AccountState {
   refresh: () => void
   /** Ends the session and returns the corner to "Sign in". */
   signOut: () => Promise<void>
+  /** The menu's Sign out (S-12b): asks first while this device holds work not yet on the
+   *  server, otherwise signs out. */
+  askSignOut: () => Promise<void>
+  /** The question is showing ("Sync your offline changes"). */
+  signOutAsked: boolean
+  /** Closes the question, still signed in. */
+  closeSignOutAsk: () => void
 }
 
 export interface UseAccountStateOptions {
@@ -61,6 +73,8 @@ export interface UseAccountStateOptions {
   search?: string
   /** This device's record of who is signed in (S-12), for a studio opened with no connection. */
   device?: Pick<SharedCopies, 'rememberPerson' | 'lastPerson' | 'forgetPerson'> | null
+  /** Whether this device holds work of this person's not yet on the server (S-12b). */
+  unsentWork?: ((userId: string) => Promise<boolean>) | null
 }
 
 function previewRequested(search: string): boolean {
@@ -76,11 +90,14 @@ function notificationsRequested(search: string): boolean {
 export function useAccountState({
   search = typeof window !== 'undefined' ? window.location.search : '',
   device = null,
+  unsentWork = null,
 }: UseAccountStateOptions = {}): AccountState {
   const preview = useRef(previewRequested(search)).current
   const notificationsLink = useRef(notificationsRequested(search)).current
   const deviceRef = useRef(device)
   deviceRef.current = device
+  const unsentRef = useRef(unsentWork)
+  unsentRef.current = unsentWork
 
   const [status, setStatus] = useState<AccountStatus>(preview ? { kind: 'loading' } : { kind: 'hidden' })
   const [offline, setOffline] = useState(false)
@@ -88,6 +105,7 @@ export function useAccountState({
   const [signInOpen, setSignInOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountSection, setAccountSection] = useState<'notifications' | null>(null)
+  const [signOutAsked, setSignOutAsked] = useState(false)
 
   // The address named the choice of comment emails (a comment email's foot): the Account
   // window opens at it once the person is signed in, and asks them to sign in first, as a
@@ -168,7 +186,15 @@ export function useAccountState({
     if (leaving !== null) await deviceRef.current?.forgetPerson(leaving).catch(() => {})
     setStatus({ kind: 'signed-out' })
     setOffline(false)
+    setSignOutAsked(false)
   }, [status])
+
+  const askSignOut = useCallback(async () => {
+    const me = status.kind === 'signed-in' ? status.person.id : null
+    const unsent = me !== null && (await unsentRef.current?.(me).catch(() => false)) === true
+    if (unsent) setSignOutAsked(true)
+    else await signOut()
+  }, [status, signOut])
 
   return {
     status,
@@ -186,5 +212,8 @@ export function useAccountState({
     closeAccount: () => setAccountOpen(false),
     refresh: () => void loadSession(),
     signOut,
+    askSignOut,
+    signOutAsked,
+    closeSignOutAsk: () => setSignOutAsked(false),
   }
 }

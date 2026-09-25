@@ -232,6 +232,9 @@ describe('the Trash page', () => {
     expect([...row.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Restore', 'Delete forever'])
     expect(row.textContent).not.toContain('document')
     expect([...document.querySelectorAll('.trash-empty button')].map((button) => button.textContent)).toEqual(['Empty trash'])
+    // The writer's own project stays until it is deleted: no policy is printed for it (S-12b
+    // says only a shared project's 30 days).
+    expect(document.querySelector('.trash-retention')).toBeNull()
   })
 
   it('folds a document that went down with its project into the project row', async () => {
@@ -264,7 +267,8 @@ describe('the Trash page', () => {
     await openTheFrontDoor(projects, documents)
     await openTrash()
     expect(document.querySelector('.library-empty')?.textContent).toBe('Nothing in Trash.')
-    // ADR 0004: the studio purges nothing, so it must not print a 30-day policy.
+    // ADR 0004: the studio purges nothing of the writer's own, so it must not print a 30-day
+    // policy for it (only a shared project's, S-12b).
     expect(document.body.textContent).not.toContain('30 days')
   })
 
@@ -408,12 +412,16 @@ describe("a project's deleted documents, in the writer's own project (S-12)", ()
       await studio().deleteDocument('rome-notes')
       await studio().deleteDocument('other-notes')
     })
-    expect(studio().deletedDocumentsOf('rome')).toEqual([{ id: 'rome-notes', title: 'Milestones' }])
+    expect(studio().deletedDocumentsOf('rome')).toEqual([expect.objectContaining({ id: 'rome-notes', title: 'Milestones' })])
+    // S-12b: with when it went and its contents, from the writer's Trash.
+    const [kept] = studio().deletedDocumentsOf('rome')
+    expect(kept!.deletedAt).not.toBe('')
+    expect(kept!.document.id).toBe('rome-notes')
     await act(async () => {
       await studio().restoreDeletedDocument('rome-notes')
     })
     expect(documents.docs.has('rome-notes')).toBe(true)
     expect(studio().deletedDocumentsOf('rome')).toEqual([])
-    expect(studio().deletedDocumentsOf('other')).toEqual([{ id: 'other-notes', title: 'Elsewhere' }])
+    expect(studio().deletedDocumentsOf('other')).toEqual([expect.objectContaining({ id: 'other-notes', title: 'Elsewhere' })])
   })
 })

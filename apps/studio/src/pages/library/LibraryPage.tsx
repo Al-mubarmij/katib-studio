@@ -59,6 +59,9 @@ import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
 import { ProjectRow } from './ProjectRow'
 import { SharedProjectCard } from './SharedProjectCard'
 import { useStudioStorage, type SharedCopy, type SharedCopyListing } from '@/shared/persistence/studioStorage'
+import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
+import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
+import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
@@ -73,17 +76,24 @@ const SEARCH_MIN_CHARS = 2
 /**
  * What the Trash card says it holds. "Empty" rather than "0 items" for the same reason
  * the project cards say "No documents": a plain reading of the true state, never a
- * badge, a score or a coloured dot (ADR 0004). No retention sentence rides here — this
- * studio purges nothing, and stating a policy it does not enforce would be a false
- * claim on screen (ADR 0141 §4).
+ * badge, a score or a coloured dot (ADR 0004). No retention sentence rides here — the
+ * writer's own Trash purges nothing, and stating a policy it does not enforce would be a
+ * false claim on screen (ADR 0141 §4); a shared project's 30 days are said on the Trash
+ * page itself, while it holds one (S-12b).
  */
 function trashCountLabel(count: number): string {
   if (count === 0) return 'Empty'
   return `${count} item${count === 1 ? '' : 's'}`
 }
 
+/** A shared project's type, by the id the server's list names (S-12b), as the pack names it. */
+function typeLabelOf(typeId: string | null): string | null {
+  return typeId === null ? null : projectTypeFor(typeId).label
+}
+
 /** A shared project's type, from this device's copy of its own record, read as the writer's own
- *  cards read theirs; `null` for a project never open here, whose card then shows none. */
+ *  cards read theirs: the card's type for a project shared before the server's list named it,
+ *  or `null` for such a project never open here, whose card then shows none. */
 function typeLabelOfCopy(copy: SharedCopy): string | null {
   const record = copy.snapshot ? Object.values(copy.snapshot.records.collections.project ?? {})[0] : undefined
   if (!record) return null
@@ -94,6 +104,9 @@ function typeLabelOfCopy(copy: SharedCopy): string | null {
 export interface LibraryPageProps {
   /** A shared project's Share, from its card (S-12): the shell opens the Share dialog on it. */
   onShare?: (target: { sharedId: string; title: string }) => void
+  /** The offline changes banner's "Tap to review" (S-12b): the shell opens the list of the
+   *  projects whose changes have not synced. */
+  onReviewOfflineChanges?: () => void
 }
 
 /**
@@ -124,7 +137,7 @@ export interface LibraryPageProps {
  * act lives on its own card. Apple's dim-don't-remove rule (ADR 0047) still governs
  * menus INSIDE the workspace; it was never a claim about the chooser screen.
  */
-export function LibraryPage({ onShare }: LibraryPageProps = {}) {
+export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProps = {}) {
   const {
     documents,
     trashedDocuments,
@@ -257,10 +270,18 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
   // list goes (they left it, were removed, or it was deleted forever), since removal only ends
   // access and nothing is kept for them. Only this person's copies are touched.
   const [copyTypes, setCopyTypes] = useState<ReadonlyMap<string, string>>(new Map())
+  // OFFLINE CHANGES NOT YET SYNCED (S-12b, `working-offline-on-a-shared-item.md` rows 29 to 31):
+  // back online, each project in the person's list whose copy here holds work the server does
+  // not have yet, for the banner at the foot of the library. Its Later closes it for these
+  // projects; a change in which ones are waiting shows it again.
+  const [unsynced, setUnsynced] = useState<readonly UnsyncedProject[]>([])
+  const [laterFor, setLaterFor] = useState<string | null>(null)
+  const unsyncedKey = unsynced.map((project) => project.id).join('\n')
   useEffect(() => {
     if (myId === null) {
       setCopyTypes(new Map())
       setCopyListings([])
+      setUnsynced([])
       return
     }
     let cancelled = false
@@ -279,9 +300,15 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
         const label = typeLabelOfCopy(copy)
         if (label !== null) types.set(copy.sharedId, label)
       }
+      const named = new Map((serverListings ?? []).map((listing) => [listing.id, listing]))
+      const waiting = copies.flatMap((copy) => {
+        const listing = named.get(copy.sharedId)
+        return listing && holdsUnsentWork(copy) ? [{ id: copy.sharedId, name: listing.name }] : []
+      })
       if (cancelled) return
       setCopyTypes(types)
       setCopyListings(copies.flatMap((copy) => (copy.snapshot !== null && copy.listing !== null ? [copy.listing] : [])))
+      setUnsynced(waiting)
     })()
     return () => {
       cancelled = true
@@ -682,7 +709,7 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
                       key={`server-${listing.id}`}
                       listing={listing}
                       mine={entry.mine}
-                      typeLabel={copyTypes.get(listing.id) ?? null}
+                      typeLabel={typeLabelOf(listing.type ?? null) ?? copyTypes.get(listing.id) ?? null}
                       renameBlockedReason={roleLimit(listing.role, 'edit')}
                       onOpen={() => openSharedProject(listing.id)}
                       onCopyLink={() => void actions.copyLink(listing.id)}
@@ -733,7 +760,16 @@ export function LibraryPage({ onShare }: LibraryPageProps = {}) {
         </>
       )}
 
-      <NoticeToast notice={notice} onDismiss={dismissNotice} />
+      <NoticeToast notice={notice} onDismiss={dismissNotice}>
+        {unsynced.length > 0 && laterFor !== unsyncedKey ? (
+          <OfflineChangesBanner
+            projects={unsynced}
+            onOpen={(id) => openSharedProject(id)}
+            onReview={onReviewOfflineChanges}
+            onLater={() => setLaterFor(unsyncedKey)}
+          />
+        ) : null}
+      </NoticeToast>
     </main>
   )
 }

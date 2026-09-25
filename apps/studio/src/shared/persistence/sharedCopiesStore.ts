@@ -44,6 +44,9 @@ export interface SharedCopyListing {
   trashedAt: number | null
   /** How many people are in it, the owner among them. */
   members: number
+  /** The project type's id, when the server's list names it (S-12b); absent in a copy written
+   *  before the list carried it. */
+  type?: string | null
 }
 
 export interface SharedCopy {
@@ -117,6 +120,20 @@ interface SharedCopiesSchema extends DBSchema {
 /** Nothing in the copy is waiting for the server. */
 function settled(copy: SharedCopy): boolean {
   return copy.snapshot === null || (copy.snapshot.outbox.length === 0 && copy.snapshot.documents.every((document) => document.steps.length === 0))
+}
+
+/** The copy holds work not yet on the server (S-12b): changes made here, offline or before the
+ *  tab closed, that the project sends when it next opens here. */
+export function holdsUnsentWork(copy: SharedCopy): boolean {
+  return !settled(copy)
+}
+
+/** The project's name for a copy: as the person's list last named it, else as the copy's own
+ *  record does. */
+export function copyName(copy: SharedCopy): string {
+  if (copy.listing) return copy.listing.name
+  const record = copy.snapshot ? Object.values(copy.snapshot.records.collections.project ?? {})[0] : undefined
+  return typeof record?.title === 'string' ? record.title : ''
 }
 
 /** Now, strictly later than any person kept before, even within one millisecond. */

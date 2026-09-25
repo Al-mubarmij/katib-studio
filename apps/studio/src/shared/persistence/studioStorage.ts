@@ -174,6 +174,20 @@ export interface KeyValueStore {
 /** Whether a shared project's changes have reached the server (ADR 0236 §1 point 5). */
 export type LiveSaveState = 'saving' | 'saved' | 'offline'
 
+/**
+ * A document deleted from its project, as File ▸ Show deleted documents lists it (S-12; S-12b
+ * adds when it went and what it holds, `restoring-a-deleted-page-inside-a-shared-item.md` row
+ * 7: "Opening it shows its contents").
+ */
+export interface DeletedDocument {
+  id: string
+  title: string
+  /** ISO time it was deleted; empty for one deleted before the time was kept. */
+  deletedAt: string
+  /** Its contents as they were, to read; restoring it is the way to change them. */
+  document: StudioDocument
+}
+
 /** A change the server would not take, of the kinds a person can cause (S-6b): their role
  *  does not allow it, it changes a comment someone else wrote (a commenter's), the section it
  *  moves is gone, it is too large to keep, or it would take a document out of its shared
@@ -440,7 +454,7 @@ export interface StudioStorage {
      * kept on the server with their records, for any editor to restore; never in the deleter's
      * own Trash. `null` for a project that is not shared.
      */
-    deletedDocuments: (projectId: string) => { id: string; title: string }[] | null
+    deletedDocuments: (projectId: string) => DeletedDocument[] | null
     /** Puts a document deleted from inside a shared project back in it, for everyone; `false`
      *  when it is not one, or the person's role may not. */
     restoreDocument: (documentId: string) => boolean

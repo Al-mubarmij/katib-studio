@@ -266,7 +266,7 @@ import { type StoragePersistedStatus } from '@/shared/persistence/storagePersist
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
-import { StudioStorageContext, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { StudioStorageContext, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { rebaseChange } from './ownChange'
@@ -557,7 +557,7 @@ export interface StudioValue {
    * `restoring-a-deleted-page-inside-a-shared-item.md`): a shared project's, kept on the server
    * for any editor; the writer's own project's, in their Trash.
    */
-  deletedDocumentsOf: (projectId: string) => { id: string; title: string }[]
+  deletedDocumentsOf: (projectId: string) => DeletedDocument[]
   /** Puts a deleted document back in its project: through the server for a shared one. */
   restoreDeletedDocument: (id: string) => Promise<void>
   /** Permanently erase a record that is already inside Trash. */
@@ -3051,10 +3051,17 @@ export function StudioProvider({
   useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
   const deletedDocumentsOf = useCallback(
-    (projectId: string) =>
-      live.deletedDocuments(projectId) ??
-      trashedDocuments.filter((summary) => summary.projectId === projectId).map(({ id, title }) => ({ id, title })),
-    [live, trashedDocuments],
+    (projectId: string): DeletedDocument[] => {
+      const shared = live.deletedDocuments(projectId)
+      if (shared) return shared
+      // The writer's own: their Trash's records, each with its contents (S-12b).
+      const records = new Map(listTrash().map((record) => [record.document.id, record]))
+      return trashedDocuments.flatMap((summary) => {
+        const record = records.get(summary.id)
+        return summary.projectId === projectId && record ? [{ id: summary.id, title: summary.title, deletedAt: summary.deletedAt, document: record.document }] : []
+      })
+    },
+    [live, trashedDocuments, listTrash],
   )
   // A refusal (the person's role) is said by the live door's own refusal notice.
   const restoreSharedDocument = useCallback(

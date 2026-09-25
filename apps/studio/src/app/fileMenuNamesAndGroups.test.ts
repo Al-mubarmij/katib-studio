@@ -203,6 +203,24 @@ describe('the hazardous rows stand alone in their group (C-049)', () => {
     })
   }
 
+  it('in a shared project, the owner\'s Move to trash stands alone, and Delete stays fenced (S-12b)', () => {
+    const shared = (projectRole: 'owner' | 'editor' | 'commenter' | 'viewer') =>
+      fileMenu({ ...fullCtx(), savesAsItChanges: true, projectRole, moveProjectToTrash: () => {} }).items
+    const items = shared('owner')
+    for (const id of ['file.trashProject', 'file.delete']) {
+      const at = items.findIndex((item) => item.kind !== 'separator' && item.id === id)
+      expect(at, `${id} is not in the File menu`).toBeGreaterThanOrEqual(0)
+      expect(items[at - 1] === undefined || items[at - 1]!.kind === 'separator', id).toBe(true)
+      expect(items[at + 1] === undefined || items[at + 1]!.kind === 'separator', id).toBe(true)
+    }
+    expect(labelOf(items.find((item) => item.kind !== 'separator' && item.id === 'file.trashProject')!)).toBe('Move to trash')
+    // The owner's act alone, as the card's menu gives it; the writer's own project has none.
+    for (const role of ['editor', 'commenter', 'viewer'] as const) {
+      expect(shared(role).some((item) => item.kind !== 'separator' && item.id === 'file.trashProject'), role).toBe(false)
+    }
+    expect(fileMenu().items.some((item) => item.kind !== 'separator' && item.id === 'file.trashProject')).toBe(false)
+  })
+
   it('and the cut document-scope acts stay cut — no Duplicate, no Move to, anywhere (ADR 0135)', () => {
     // The Lion-mis-pick guard above used to keep Save AWAY from Duplicate; ADR 0135
     // removed Duplicate (and Move to ▸) outright — the acts, not just the rows — so

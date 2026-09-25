@@ -305,7 +305,7 @@ describe.skipIf(!hasSqlite)('saving, for a shared project', () => {
     await until(() => onServer().join() === 'd1', 'd2 out of the project')
     await until(() => !ana.latest!.documents.some((summary) => summary.id === 'd2'), "d2 out of Ana's library")
     expect(ana.latest!.trashedDocuments.map((summary) => summary.id)).not.toContain('d2')
-    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([{ id: 'd2', title: 'Notes' }])
+    expect(ana.latest!.deletedDocumentsOf('p1')).toEqual([expect.objectContaining({ id: 'd2', title: 'Notes' })])
     await act(async () => {
       await ana.latest!.restoreDeletedDocument('d2')
     })

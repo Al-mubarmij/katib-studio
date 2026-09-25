@@ -118,6 +118,17 @@ describe.skipIf(!DatabaseSync)('the owner\'s Trash and the project\'s name (S-12
     expect((await sharing.project('p1'))!.trashedAt).toBeNull()
   })
 
+  it("lists each project's type, and none for a project whose record named none (S-12b)", async () => {
+    const { sqlite } = build()
+    const sharing = new D1SharingStore(d1OverSqlite(sqlite))
+    const projects = new D1ProjectStore(d1OverSqlite(sqlite))
+    await projects.createProject({ id: 'typed', name: 'Episode 12', ownerUserId: 'ana', at: 5, type: 'project.long-video' })
+    insertProject(sqlite, 'older', 'ana')
+    const listed = await sharing.projectsFor('ana')
+    expect(listed.find((project) => project.id === 'typed')!.type).toBe('project.long-video')
+    expect(listed.find((project) => project.id === 'older')!.type).toBeNull()
+  })
+
   it('renames the project in every list', async () => {
     const { sqlite } = build()
     const sharing = new D1SharingStore(d1OverSqlite(sqlite))

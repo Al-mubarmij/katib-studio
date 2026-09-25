@@ -3,8 +3,9 @@
  *
  *  - `POST /api/projects`: a signed-in person shares a project. The body is the whole project
  *    (`readProjectSeed`: a name, every document's manuscript, every record); the Worker checks
- *    it, writes the `shared_project` row with the person as its owner (S-2's tables), then
- *    fills the project's own Durable Object from it. Answers `201 { id }`. S-5 calls it.
+ *    it, writes the `shared_project` row with the person as its owner (S-2's tables) and, since
+ *    S-12b, the project's type as its own record names it (`typeOfSeed`), then fills the
+ *    project's own Durable Object from it. Answers `201 { id }`. S-5 calls it.
  *  - `GET /api/projects/:id/live`: the WebSocket a studio holds while the project is open.
  *    Only for a signed-in person (Better Auth's session, S-2) with a role on the project
  *    (`roleOn`, S-2's tables); no role, no socket. The Worker hands the person's id, name and
@@ -25,7 +26,7 @@ import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightR
 import type { SessionReader } from './auth'
 import { handleHistoryRequest } from './historyRoutes'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
-import { readProjectSeed } from './projectRoom'
+import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import type { ProjectCreator } from './projectsStore'
 import { handleSharingRequest, type SharingRouteDeps } from './sharingRoutes'
 
@@ -107,6 +108,21 @@ async function openLive(request: Request, projectId: string, deps: ProjectRouteD
   return room.fetch(new Request(request.url, { method: 'GET', headers }))
 }
 
+/**
+ * The project's type, as the project's own record names it (`metadata.projectTypeId`, the
+ * studio's `PROJECT_TYPE_KEY`), for each person's list (S-12b, `a-shared-item-in-the-file-list.md`
+ * row 5); `null` when it names none, or not as an id.
+ */
+export function typeOfSeed(seed: ProjectSeed): string | null {
+  for (const record of Object.values(seed.collections.project ?? {})) {
+    const metadata = record.metadata
+    if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) continue
+    const type = (metadata as Record<string, unknown>).projectTypeId
+    if (typeof type === 'string' && isId(type.trim())) return type.trim()
+  }
+  return null
+}
+
 async function createProject(request: Request, deps: ProjectRouteDeps): Promise<Response> {
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
@@ -130,7 +146,7 @@ async function createProject(request: Request, deps: ProjectRouteDeps): Promise<
   if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
 
   const id = deps.newProjectId()
-  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs() })
+  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs(), type: typeOfSeed(reading.seed) })
   const room = deps.rooms.get(deps.rooms.idFromName(id))
   let filled: Response
   try {

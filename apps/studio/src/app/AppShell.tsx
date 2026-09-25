@@ -40,6 +40,9 @@ import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
+import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
+import { copyName, holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -97,6 +100,17 @@ const DeletedDocumentsWindow = lazy(() =>
 )
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
+)
+/** File ▸ Move to trash's confirmation (S-12b), the owner's, from the open shared project. */
+const MoveToTrashWindow = lazy(() =>
+  import('@/pages/share/MoveToTrashWindow').then((m) => ({ default: m.MoveToTrashWindow })),
+)
+/** Offline changes (S-12b): the question on signing out with them, and the list of them. */
+const SignOutWithChangesWindow = lazy(() =>
+  import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.SignOutWithChangesWindow })),
+)
+const OfflineChangesWindow = lazy(() =>
+  import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.OfflineChangesWindow })),
 )
 import { CommandPalette } from './CommandPalette'
 import {
@@ -332,6 +346,9 @@ function AppShellInner() {
   // File ▸ Show deleted documents (S-12): open while the project is.
   const [deletedOpen, setDeletedOpen] = useState(false)
   const [deletedEverOpened, setDeletedEverOpened] = useState(false)
+  // File ▸ Move to trash's confirmation (S-12b): open while the shared project is.
+  const [trashConfirmOpen, setTrashConfirmOpen] = useState(false)
+  const [trashConfirmEverOpened, setTrashConfirmEverOpened] = useState(false)
   // Lazy-mount latch (ADR 0130): the Help window's chunk loads on the FIRST open and
   // the window then STAYS mounted, so closing keeps the exact open→false transition
   // it has always had — focus return and close semantics (ADR 0124) never see the
@@ -404,8 +421,10 @@ function AppShellInner() {
   const projectLink = useProjectLink(account, undefined, (projectId, comment) => openSharedProject(projectId, undefined, comment))
   // Signing out leaves every shared project (S-6a): its connection was this person's, and
   // nothing of it stays open on the screen or on this machine once they are gone. This device's
-  // copies of their shared projects go too (S-12), except a copy still holding work not yet on
-  // the server, which stays for their next sign-in to send.
+  // copies of their shared projects go too (S-12). A copy still holding work not yet on the
+  // server is asked about first (S-12b, "Sync your offline changes" below); one the question
+  // did not see (a change written as the session ended elsewhere) stays for their next sign-in
+  // to send.
   const { live, sharedCopies } = useStudioStorage()
   const studioRef = useRef(studio)
   studioRef.current = studio
@@ -453,6 +472,79 @@ function AppShellInner() {
   useEffect(() => {
     if (noAccessOpen) setNoAccessEverOpened(true)
   }, [noAccessOpen])
+  // The owner's Move to trash from the File menu (S-12b, `deleting-a-shared-item.md`): asked in
+  // its own window, then the same act as the card's; the project then leaves the owner's list,
+  // so it closes here, still shared with everyone else.
+  const trashingSharedId = studio.view === 'editor' ? (studio.activeProject?.sharedId ?? null) : null
+  const trashConfirmShown = trashConfirmOpen && trashingSharedId !== null
+  useEffect(() => {
+    if (trashConfirmOpen) setTrashConfirmEverOpened(true)
+  }, [trashConfirmOpen])
+  useEffect(() => {
+    if (trashConfirmOpen && trashingSharedId === null) setTrashConfirmOpen(false)
+  }, [trashConfirmOpen, trashingSharedId])
+  const sharedActions = useSharedProjectActions()
+  const confirmMoveToTrash = useCallback(() => {
+    const sharedId = trashingSharedId
+    setTrashConfirmOpen(false)
+    if (sharedId === null) return
+    void sharedActions.moveToTrash(sharedId).then((moved) => {
+      if (moved && studioRef.current.activeProject?.sharedId === sharedId) studioRef.current.closeDocument()
+    })
+  }, [trashingSharedId, sharedActions])
+  // OFFLINE CHANGES (S-12b, `working-offline-on-a-shared-item.md` rows 24 to 36). Sign out with
+  // work on this device not yet on the server asks first (`account.signOutAsked`): Discard &
+  // Sign out lets that work go and signs out; Show changes opens the list of the projects that
+  // hold it, as the library's banner's Tap to review does. Each opens here to sync.
+  const [signOutAskEverOpened, setSignOutAskEverOpened] = useState(false)
+  useEffect(() => {
+    if (account.signOutAsked) setSignOutAskEverOpened(true)
+  }, [account.signOutAsked])
+  const [offlineListOpen, setOfflineListOpen] = useState(false)
+  const [offlineListEverOpened, setOfflineListEverOpened] = useState(false)
+  const [offlineRows, setOfflineRows] = useState<readonly UnsyncedProject[]>([])
+  useEffect(() => {
+    if (!offlineListOpen) return
+    setOfflineListEverOpened(true)
+    if (signedInAs === null) {
+      setOfflineRows([])
+      return
+    }
+    let cancelled = false
+    void sharedCopies
+      .list(signedInAs)
+      .catch(() => [])
+      .then((copies) => {
+        if (!cancelled) setOfflineRows(copies.filter(holdsUnsentWork).map((copy) => ({ id: copy.sharedId, name: copyName(copy) })))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [offlineListOpen, signedInAs, sharedCopies])
+  useEffect(() => {
+    if (signedInAs === null) setOfflineListOpen(false)
+  }, [signedInAs])
+  const discardAndSignOut = useCallback(async () => {
+    account.closeSignOutAsk()
+    const leaving = signedInAs
+    if (studioRef.current.liveSaveState !== null) studioRef.current.closeDocument()
+    if (leaving !== null) {
+      const copies = await sharedCopies.list(leaving).catch(() => [])
+      for (const copy of copies) if (holdsUnsentWork(copy) || live.content(copy.sharedId) !== null) await live.forget(copy.sharedId, leaving)
+    }
+    await account.signOut()
+  }, [account, signedInAs, sharedCopies, live])
+  const showOfflineChanges = useCallback(() => {
+    account.closeSignOutAsk()
+    setOfflineListOpen(true)
+  }, [account])
+  const openToSync = useCallback(
+    (sharedId: string) => {
+      setOfflineListOpen(false)
+      openSharedProject(sharedId)
+    },
+    [openSharedProject],
+  )
   const deletedProject = studio.view === 'editor' ? studio.activeProject : null
   const deletedShown = deletedOpen && deletedProject !== null
   useEffect(() => {
@@ -471,8 +563,23 @@ function AppShellInner() {
       account.accountOpen ||
       shareOpen ||
       noAccessOpen ||
-      deletedShown
-  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen, deletedShown])
+      deletedShown ||
+      trashConfirmShown ||
+      account.signOutAsked ||
+      offlineListOpen
+  }, [
+    preferencesOpen,
+    helpOpen,
+    aboutOpen,
+    account.signInOpen,
+    account.accountOpen,
+    shareOpen,
+    noAccessOpen,
+    deletedShown,
+    trashConfirmShown,
+    account.signOutAsked,
+    offlineListOpen,
+  ])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -537,6 +644,7 @@ function AppShellInner() {
       importProject: () => void studio.importProject(),
       openBackCatalogueImport: studio.openBackCatalogueImport,
       showDeletedDocuments: () => setDeletedOpen(true),
+      moveProjectToTrash: () => setTrashConfirmOpen(true),
       // One document, one file — or, for the two destinations that are not files this
       // studio writes, one print dialog and one lazily-loaded encoder (ADR 0143). All
       // three routes live in the provider, beside the notice slot that has to report
@@ -742,7 +850,10 @@ function AppShellInner() {
     account.accountOpen ||
     shareOpen ||
     noAccessOpen ||
-    deletedShown
+    deletedShown ||
+    trashConfirmShown ||
+    account.signOutAsked ||
+    offlineListOpen
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -796,7 +907,7 @@ function AppShellInner() {
               <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
             </Suspense>
           ) : (
-            <LibraryPage onShare={shareCard} />
+            <LibraryPage onShare={shareCard} onReviewOfflineChanges={() => setOfflineListOpen(true)} />
           )}
         </div>
         <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
@@ -859,7 +970,30 @@ function AppShellInner() {
             <NoAccessWindow open={noAccessOpen} onClose={closeNoAccessWindow} projectId={noAccessProjectId} />
           </Suspense>
         )}
-        {/* A project's deleted documents (S-12) — the same latch. */}
+        {/* File ▸ Move to trash's confirmation (S-12b) — the same latch. */}
+        {trashConfirmEverOpened && (
+          <Suspense fallback={null}>
+            <MoveToTrashWindow open={trashConfirmShown} onClose={() => setTrashConfirmOpen(false)} onConfirm={confirmMoveToTrash} />
+          </Suspense>
+        )}
+        {/* Offline changes (S-12b) — the same latch, one chunk for both windows. */}
+        {signOutAskEverOpened && (
+          <Suspense fallback={null}>
+            <SignOutWithChangesWindow
+              open={account.signOutAsked}
+              onClose={account.closeSignOutAsk}
+              onDiscard={() => void discardAndSignOut()}
+              onShowChanges={showOfflineChanges}
+            />
+          </Suspense>
+        )}
+        {offlineListEverOpened && (
+          <Suspense fallback={null}>
+            <OfflineChangesWindow open={offlineListOpen} onClose={() => setOfflineListOpen(false)} projects={offlineRows} onOpen={openToSync} />
+          </Suspense>
+        )}
+        {/* A project's deleted documents (S-12) — the same latch. Delete forever for the writer's
+            own project only: a shared project keeps its deleted documents (S-12b). */}
         {deletedEverOpened && (
           <Suspense fallback={null}>
             <DeletedDocumentsWindow
@@ -868,6 +1002,7 @@ function AppShellInner() {
               documents={deletedProject ? studio.deletedDocumentsOf(deletedProject.id) : []}
               limit={roleLimit(studio.liveRole, 'edit')}
               onRestore={studio.restoreDeletedDocument}
+              onDeleteForever={deletedProject?.sharedId === undefined ? studio.eraseDocumentPermanently : undefined}
             />
           </Suspense>
         )}

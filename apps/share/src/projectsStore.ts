@@ -12,7 +12,8 @@
  * when its owner deletes it (`0004_ownership_transfer.sql`); S-12 the owner's Trash (a project
  * moved there stays open to everyone else until it is deleted forever, `0006_project_trash.sql`),
  * the project's name following its own record, and each person's list saying when a project was
- * shared with them and how many people are in it.
+ * shared with them and how many people are in it; S-12b each project's type in that list
+ * (`0007_project_type.sql`).
  */
 
 import {
@@ -55,7 +56,7 @@ export const PROJECTS_SQL = {
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
   /** S-3: a new shared project, general access off, and its owner's `owner` row. */
-  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at) VALUES (?, ?, ?, 'off', ?, ?)`,
+  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type) VALUES (?, ?, ?, 'off', ?, ?, ?)`,
   insertOwner: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)`,
   /** S-3: takes back a project whose content could not be stored; its member rows go with it. */
   deleteProject: `DELETE FROM shared_project WHERE id = ?`,
@@ -78,10 +79,10 @@ export const PROJECTS_SQL = {
     ORDER BY created_at`,
   /** S-5: the projects this person is a member of, with their owner's name, newest change first;
    *  S-12: when each was shared with them, whether its owner has put it in the Trash, and how
-   *  many people are in it. */
+   *  many people are in it; S-12b: its type. */
   projectsFor: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
       p.general_access AS general_access, m.role AS member_role, p.updated_at AS updated_at,
-      m.added_at AS shared_at, p.trashed_at AS trashed_at,
+      m.added_at AS shared_at, p.trashed_at AS trashed_at, p.project_type AS project_type,
       (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id) AS members
     FROM project_member m
     JOIN shared_project p ON p.id = m.project_id
@@ -163,6 +164,9 @@ export const PROJECTS_SQL = {
   trashProject: `UPDATE shared_project SET trashed_at = ? WHERE id = ? AND trashed_at IS NULL`,
   /** S-12: Restore, out of the Trash, shared as it was. */
   restoreProject: `UPDATE shared_project SET trashed_at = NULL WHERE id = ? AND trashed_at IS NOT NULL`,
+  /** S-12b: every project its owner moved to the Trash at or before a time, the oldest first,
+   *  for the daily purge (`purgeTrashedProjects`, `sharingRoutes.ts`). */
+  trashedBefore: `SELECT id FROM shared_project WHERE trashed_at IS NOT NULL AND trashed_at <= ? ORDER BY trashed_at, id`,
   /** S-8: the ownership transfer waiting on a project, if any. */
   transferOf: `SELECT from_user_id, to_user_id, created_at FROM ownership_transfer WHERE project_id = ?`,
   /** One transfer at a time: asking again replaces the one waiting. */
@@ -214,6 +218,8 @@ export interface NewSharedProject {
   name: string
   ownerUserId: string
   at: number
+  /** S-12b: the studio's project type, as the project's own record names it, or `null`. */
+  type: string | null
 }
 
 /** What `POST /api/projects` (S-3, `projectRoutes.ts`) needs: the project's row with its owner, and
@@ -288,7 +294,7 @@ export class D1ProjectStore implements ProjectStore {
   async createProject(project: NewSharedProject): Promise<void> {
     // One batch, one transaction: the project never exists without its owner.
     await this.db.batch([
-      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at),
+      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at, project.type),
       this.db.prepare(PROJECTS_SQL.insertOwner).bind(project.id, project.ownerUserId, project.at),
     ])
   }
@@ -398,6 +404,8 @@ export interface ProjectListing {
   trashedAt: number | null
   /** S-12: how many people are in it, the owner among them. */
   members: number
+  /** S-12b: the studio's project type, or `null` when the project's record named none. */
+  type: string | null
 }
 
 /** A project's own row, as the sharing routes need it. */
@@ -487,6 +495,8 @@ export interface SharingStore extends ProjectAccessReader {
   trashProject(projectId: string, at: number): Promise<boolean>
   /** S-12: out of the Trash; `false` when it was not there. */
   restoreProject(projectId: string): Promise<boolean>
+  /** S-12b: the projects moved to the Trash at or before `at`, the oldest first. */
+  trashedBefore(at: number): Promise<string[]>
   /** The project's row, and with it the owner's (ON DELETE CASCADE). */
   deleteProject(projectId: string): Promise<void>
 }
@@ -503,6 +513,7 @@ interface ListingRow {
   shared_at: number
   trashed_at: number | null
   members: number
+  project_type: string | null
 }
 
 interface SummaryRow {
@@ -535,6 +546,7 @@ function rowToListing(row: ListingRow): ProjectListing {
     sharedAt: row.shared_at,
     trashedAt: row.trashed_at ?? null,
     members: Number(row.members),
+    type: row.project_type ?? null,
   }
 }
 
@@ -724,6 +736,11 @@ export class D1SharingStore implements SharingStore {
 
   async deleteProject(projectId: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
+
+  async trashedBefore(at: number): Promise<string[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.trashedBefore).bind(at).all<{ id: string }>()
+    return rows.results.map((row) => row.id)
   }
 
   /** S-12: the project's name in every person's list, from its own record (`projectRoom.ts`). */

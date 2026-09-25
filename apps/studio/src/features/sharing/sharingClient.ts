@@ -45,6 +45,9 @@ export interface SharedProjectListing {
   trashedAt: number | null
   /** How many people are in it, the owner among them (S-12). */
   members: number
+  /** The project type's id, as the project's own record named it when it was shared, or `null`
+   *  (S-12b; `a-shared-item-in-the-file-list.md` row 5, "The document type."). */
+  type: string | null
 }
 
 export interface ProjectPerson {
@@ -168,6 +171,7 @@ export async function fetchMyProjects(): Promise<SharedProjectListing[] | null> 
         sharedAt: typeof item.sharedAt === 'number' ? item.sharedAt : item.updatedAt,
         trashedAt: typeof item.trashedAt === 'number' ? item.trashedAt : null,
         members: typeof item.members === 'number' ? item.members : 1,
+        type: typeof item.type === 'string' && item.type !== '' ? item.type : null,
       }))
   } catch {
     return null

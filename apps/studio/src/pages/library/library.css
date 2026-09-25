@@ -500,6 +500,50 @@
   min-inline-size: 0;
 }
 
+/* How long a shared project stays in the Trash (S-12b), above Empty trash. */
+/* A project's Trash (S-12b, `DeletedDocumentsWindow.tsx`): the document's name opens its
+   contents under the row, to read. The name keeps the row's title look; the contents take the
+   row's full width below it. */
+.doc-row--readable {
+  flex-wrap: wrap;
+}
+.doc-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.doc-open:hover .doc-title {
+  text-decoration: underline;
+}
+.doc-open:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.doc-contents {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  max-block-size: 16rem;
+  overflow-y: auto;
+  padding-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.doc-contents p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.trash-retention {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+}
+
 /* Empty trash, under the Trash's heading (S-12). */
 .trash-empty {
   display: flex;

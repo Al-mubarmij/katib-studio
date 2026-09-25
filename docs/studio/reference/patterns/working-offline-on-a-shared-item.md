@@ -19,7 +19,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 
 ## Elements
 
-_Rows 1 to 15 keep an item on the device, rows 16 to 20 are the status, rows 21 to 28 the warnings before leaving, rows 29 to 41 the return of the connection._
+_Rows 1 to 15 keep an item on the device, rows 16 to 20 are the status, rows 21 to 28 the warnings before leaving, rows 29 to 42 the return of the connection. Row 42 was added for S-12b from Figma's "What can I do offline in Figma?", saved 2026-09-25 (under "Sync offline changes")._
 
 | # | Kind | Words | Does |
 |---|---|---|---|
@@ -64,13 +64,14 @@ _Rows 1 to 15 keep an item on the device, rows 16 to 20 are the status, rows 21 
 | 39 | text | Your offline changes were synced, but there may be conflicts | Shown instead of row 37 when others changed the item meanwhile (Figma). |
 | 40 | button | Dismiss | Closes the notice (Figma). |
 | 41 | button | Review | Opens the item's version history (Figma). |
+| 42 | button | Tap to review | On the banner in the file list: opens the list of rows 32 to 36 (Figma: "If you open Figma in the file browser first, you'll see a blue notification at the bottom of your screen."; "Click Tap to review on the banner to open the offline changes modal."). |
 
 ## Steps
 
 1. Online, the status beside the item's name reads row 1; pressing it opens rows 2 to 5 when the item is not yet kept on the device (Docs). Turn on shows rows 6 to 11, then row 12 (Docs). Notion keeps one page with row 15. Figma and Linear need no step: changes not yet sent are kept on the device on their own, Figma's in the browser's own storage (IndexedDB), "even if you close the tab or browser".
 2. The connection drops. Docs' status reads row 16. Figma shows an icon in its toolbar with a tooltip, and a notice at the foot of the screen that the file has unsaved changes. Linear shows rows 17 and 18 while changes wait. Only the pages already loaded can be opened in Figma; Docs and Notion open the items kept on the device.
 3. The person closes the tab with changes not yet sent. The browser asks, with rows 21 to 23 (Chrome) or Firefox's words; Figma still keeps the changes. Logging out of Figma's desktop app with offline changes shows rows 24 to 28 instead.
-4. The connection comes back. The changes are sent without a step (Docs, Notion, Linear). In Figma, a file already open applies them when its tab reloads; from the file list, row 29 offers Open to sync, and rows 32 to 36 list every file waiting. Figma then shows row 37, or row 39 when others changed the file meanwhile.
+4. The connection comes back. The changes are sent without a step (Docs, Notion, Linear). In Figma, a file already open applies them when its tab reloads; from the file list, row 29 offers Open to sync, and Tap to review (row 42) opens rows 32 to 36, which list every file waiting. Figma then shows row 37, or row 39 when others changed the file meanwhile.
 5. How the changes join others' work, from the sources: Docs, "New changes overwrite previous changes", with the edits in version history; Figma adds a version before and after applying them, and Review (row 41) opens that history; Notion merges text by itself and warns that other changes can conflict; Linear does not check when a change was made, so offline edits can overwrite a teammate's.
 6. Figma keeps offline changes for 30 days (7 in Safari) and says so when older changes cannot be synced.
 
@@ -80,3 +81,8 @@ _Rows 1 to 15 keep an item on the device, rows 16 to 20 are the status, rows 21 
 |---|---|---|---|
 | 2 | All changes saved | "Drive" is Google's store; the studio names no store, the form Figma uses (grounding part A §5, "All changes saved") | ADR 0237 §2 |
 | 1 | Saved | The same, for the short form | ADR 0237 §2 |
+| 3 to 15 | — | Not shown: the studio keeps each shared project on the device by itself, as Figma and Linear do, so there is no offline to turn on; the status panel holds row 2 alone | ADR 0236 §1 point 2, "Each device keeps a synced copy for offline work" |
+| 25 | Signing out will discard your offline changes. Select “Show changes” to sync them before you sign out. | The studio's account menu says "Sign out", not "Log out" | ADR 0237 C-2, the account menu's "Sign out" (`account-menu.md` row 7) |
+| 26 | Discard & Sign out | The same | ADR 0237 C-2, the account menu's "Sign out" (`account-menu.md` row 7) |
+| 33 | There are unsynced changes from when you were offline. Open these projects to sync these changes. | The studio's unit is a project, not a file | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 30, 35 | Open to sync | Opens the project in this tab, where every project opens, not in a new tab; row 35 takes row 30's spelling, one act with one name | ADR 0236 §1 point 4, a shared project opens in the same studio; ADR 0039, one word one thing |
