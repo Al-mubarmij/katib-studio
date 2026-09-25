@@ -90,7 +90,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 
-## Pattern (29)
+## Pattern (30)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -125,6 +125,7 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [the-text-context-menu.md](patterns/the-text-context-menu.md) | C-4 0237 | 2026-09-25 |
 | [comments-in-a-document.md](patterns/comments-in-a-document.md) | C-4 0237 | 2026-09-25 |
 | [journeys/TEMPLATE.md](patterns/journeys/TEMPLATE.md) | 0237 | 2026-09-25 |
+| [notices-that-pass.md](patterns/notices-that-pass.md) | C-4 0237 | 2026-09-25 |
 
 ## Walkthrough (43)
 
@@ -177,7 +178,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (40)
+## Assessment (42)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -223,6 +224,8 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
 | [comments-menu-history-brief-2026-09-25.md](comments-menu-history-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
 | [comments-menu-history-audit-2026-09-25.md](comments-menu-history-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
+| [notices-brief-2026-09-25.md](notices-brief-2026-09-25.md) | C-3 0237 | 2026-09-25 |
+| [notices-audit-2026-09-25.md](notices-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 
 ## Research pass (39)
 
