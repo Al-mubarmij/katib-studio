@@ -219,7 +219,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
 
-## Research pass (35)
+## Research pass (37)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -260,6 +260,8 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
 | [research-2026-09-25-unmapped-untapped-brief.md](research-2026-09-25-unmapped-untapped-brief.md) | T1 0236 0238 | 2026-09-25 |
 | [research-2026-09-25-unmapped-untapped.md](research-2026-09-25-unmapped-untapped.md) | T1 0236 0238 | 2026-09-25 |
+| [research-2026-09-25-studio-lens-brief.md](research-2026-09-25-studio-lens-brief.md) | 0239 0238 | 2026-09-25 |
+| [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
 
 ## Plan as evidence (28)
 

@@ -39,15 +39,15 @@ The copywriting type was first written on the video type's skeleton and rejected
 
 | # | Unit | Size | State |
 |---|---|---|---|
-| P-1 | The show and its episodes: start a podcast; the show's one-pager; the frame; an episode born from it (interview or conversation); parts that are read, from notes or free, with a planned length; the question plan; each part's time and the total; the season with a reason per episode | L | waiting (the owner's go) |
+| P-1 | The show and its episodes: start a podcast; the show's one-pager; the frame; an episode born from it (interview or conversation); parts that are read, from notes or free, with a planned length; the question plan; each part's time and the total; the season with a reason per episode, and its counts; every episode with its stage (ADR 0239 I-2) | L | planned (the owner's go, 2026-09-25) |
 | P-2 | The question bank, the guest's file, the backlog to an episode, and the guest's sheet | M | planned |
-| P-3 | The run of show, the breaks and the reads, teases across a break | L | planned |
+| P-3 | The run of show, the breaks and the reads, teases across a break (the running order, ADR 0239 I-1); a music and sound cue line in every Format, as NPR's script form carries them (ADR 0239 I-10) | L | planned |
 | P-4 | The episode page and the feed files: chapters, credits, soundbites, numbers; the host-platform, promotion and translator packs | L | planned |
-| P-5 | Tape on the page (story and briefing), the tape log, pickups, sources for claims, and the editor's pack | L | planned |
-| P-6 | The table read in the prompter: timed slots for tape and from-notes parts, a copy for each speaker | M | planned |
+| P-5 | Tape on the page (story and briefing), the tape log, pickups, sources for claims, and the editor's pack; the editor's time-coded notes coming back against the run of show (ADR 0239 I-5) | L | planned |
+| P-6 | The table read in the prompter: timed slots for tape and from-notes parts, a copy for each speaker; the guest's own view of the prompter and the questions on the reader's link, as Riverside shares its teleprompter with guests | M | planned |
 | P-7 | Fiction: the radio-drama page, actors' sides and the cue list | L | planned |
 
-Later and small: timed links, the listener question, the season's counts, the pair of episodes in two languages, the transcript, a fact-check tick, a live logging clock. Each unit begins with its pattern records (the design's Q9 names them and their sources), is built in its own worktree, is checked in the browser, and lands as one commit with its log line.
+P-1 to P-3 arrive together: P-1 alone is a document with podcast words (the studio check, `reference/research-2026-09-25-studio-lens.md` §4). Later and small: timed links, the listener question, the pair of episodes in two languages, the transcript, a fact-check tick, a live logging clock. Each unit begins with its pattern records (the design's Q9 names them and their sources), is built in its own worktree, is checked in the browser, and lands as one commit with its log line.
 
 ## The owner's calls (2026-09-25)
 

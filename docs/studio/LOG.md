@@ -3,25 +3,10 @@
 One line per landed unit, deviation or correction, oldest first.
 When this file passes its byte budget its oldest lines move verbatim to `reference/log-<YYYY-MM>.md` in the same commit.
 Row is the roadmap row the unit belonged to; Kind is landed, deviated, absorbed, fixed, records, refused or ruled; Commit is the landing commit. A line written inside its own landing commit carries `—`, and `git log --diff-filter=A -- docs/studio/decisions/<ADR>*` finds the hash.
-August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). September 2026 from 2026-09-02 to 2026-09-05 is in [`reference/log-2026-09.md`](reference/log-2026-09.md).
+August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). September 2026 from 2026-09-02 to 2026-09-11 is in [`reference/log-2026-09.md`](reference/log-2026-09.md).
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-06 | — | records | The discovery hand-off: part 6, the brief for the next session of research agents | — | c52ab95f |
-| 2026-09-06 | — | records | The copywriting discovery pass: five research entries, and the atlas swept for copy | — | 0e94821a |
-| 2026-09-11 | R1 | records | The record is a hierarchy: law, NOW, the log, the roadmap table, the registers | 0221 0222 | — |
-| 2026-09-11 | R4 | records | The 360 bundle counts five research passes; the Facebook handle caveat stated once | 0221 | — |
-| 2026-09-11 | R5 | records | Memory: 55 files to 33, old-Deewan and repository duplicates gone, index rebuilt | 0221 | — |
-| 2026-09-11 | R3 | records | Reference indexed by genre, 160 rows; thirteen files archived; eleven banners | 0221 | — |
-| 2026-09-11 | R2 | records | Supersession written back in 21 ADRs, six Decision sections current, README one line each | 0221 | — |
-| 2026-09-11 | C0 | ruled | A24: originality out, claim wording in at the wording line, a brief fact in, the blueprint to M15 | 0223 | — |
-| 2026-09-11 | C0 | records | C0 planned as six instruments from a 52-operation harvest and a grounding of 39 shipped controls | 0223 | — |
-| 2026-09-11 | C0 | landed | Instrument 6: a Pillar's carriers listed in the Inspector before the cut; the cut already shipped | 0224 | — |
-| 2026-09-11 | C0 | landed | Instrument 4: a word in Names and terms renamed in every document of the job, with the where-list | 0225 | — |
-| 2026-09-11 | C0 | landed | Instrument 5: a wording rule with its reason, on the job, fires in every document; the campaign seeds one | 0227 | — |
-| 2026-09-11 | C0 | landed | Instrument 1: the brief struck to one of three aims, pinned; the read-back page with its confirmed date | 0226 | — |
-| 2026-09-11 | C0 | landed | Instrument 2, piece one: a passage in a material carries a keyword before any draft; the picker is the shipped keyword field | 0228 | — |
-| 2026-09-11 | C0 | landed | Instrument 2, piece two: the Keywords board over the job, every place under each keyword; a keyword renamed, or merged into another, in every document | 0229 | — |
 | 2026-09-12 | C0 | landed | Instrument 2, piece three: a source passage inserted into the writing from the reader, verbatim, already linked to its source, one undo step; instrument 2 whole | 0230 | — |
 | 2026-09-12 | C0 | landed | Instrument 3, unit one: a second Message from the same brief, one named as the one in the hand-off, the others set aside and brought back; the skeleton verified shipped; ADR 0158 amended | 0231 | — |
 | 2026-09-12 | C0 | landed | Instrument 3, unit two: Side by side, a seventh read lens; the job's Messages column by column, aligned by role, the one in the hand-off chosen at the column head with a line of why | 0232 | — |
@@ -89,3 +74,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-25 | — | fixed | the video's own parts showed on every project type with reasons untrue there: the Promise strip, the Brief's runtime signpost, the toolbar's on-screen text, quote card, shot row, pronunciation, breath mark and Emphasis, held beats, Shorts, the teleprompter and Preview now show only where the type's pack data declares what they need, and type-neutral sentences say the type's own word for its main document; checked in the browser on a video and a campaign project | 0002 | — |
 | 2026-09-25 | — | ruling | the owner, on the ranked feature plan: "i asked you for features and things and you totally treated it like a text editor and went to bring text editors features and this is a studio the moment we only focus on text editing it lost its meaning immediately"; the improvement plan's §4 ranking and its order's step 4 are withdrawn, text editing is table stakes fixed as defects, and a discovery pass on what a studio for each type's work does replaces the ranking | 0222 | — |
 | 2026-09-25 | L8 | ruling | the owner's go, "continue do all of what you said": ADR 0238 accepted with its six calls as recommended (A28 answered), P-1 after the studio check of its units; and the five service gaps of the unmapped pass (RS-1 alerts, RS-2 backups, D-1 a version on the wire, RS-3 limits, J-3 Arabic marked as Arabic) as one unit before S-11, designed from a grounding pass | 0238 0236 | — |
+| 2026-09-25 | — | research | what makes it a studio, a discovery pass kept in reference/: each type's instruments from the idea to the hand-off against the studio products that have them, what the studio has, half-builds or lacks, the old plan re-sorted into studio instruments and the text-editing floor, and the podcast's units checked; the production board was left out by name, not by principle | 0239 | — |
+| 2026-09-25 | I | records | ADR 0239 proposed, the studio's own instruments: text editing is the floor, and eleven instruments ranked by how far each takes the writer toward the hand-off, the running order and the production board first; ADR 0238's units gain what the check found (P-1 to P-3 together, the episode stage, cue lines, the editor's notes back, the guest's prompter); the improvement plan's §4 points to it | 0239 0238 | — |
+| 2026-09-25 | T1 | ruling | the owner: "the right click menu looks and behaves like highly invented"; version history "doesn't belong between craft and inspector"; "comments need their own tab and the whole comments behaviour and appearance and place everything needs to be audited"; ADR 0237 gains C-3 (their records and an audit) and C-4 (the rebuild), and S-14 carries version history's place and comes next after S-12b | 0237 0236 | — |
