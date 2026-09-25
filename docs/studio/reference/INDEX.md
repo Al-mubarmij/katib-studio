@@ -181,13 +181,20 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [first-hand-arabic-walk-2026-09-25.md](first-hand-arabic-walk-2026-09-25.md) | 0242 0243 | 2026-09-25 |
 | [feature-reconciliation-2026-08-12.md](feature-reconciliation-2026-08-12.md) | — | 2026-08-12 |
 
-## Research pass (40)
+## Research pass (47)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
 | File | Feeds | Date |
 |---|---|---|
 | [project-awareness-brief-2026-09-25.md](project-awareness-brief-2026-09-25.md) | T1 | 2026-09-25 |
+| [project-awareness-2026-09-25/project-awareness-2026-09-25.md](project-awareness-2026-09-25/project-awareness-2026-09-25.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-W1-accessibility-dubbing.md](project-awareness-2026-09-25/web-W1-accessibility-dubbing.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-W2-broadcast-spoken.md](project-awareness-2026-09-25/web-W2-broadcast-spoken.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-W3-versions-localisation.md](project-awareness-2026-09-25/web-W3-versions-localisation.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-W4-arabic.md](project-awareness-2026-09-25/web-W4-arabic.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-self.md](project-awareness-2026-09-25/web-self.md) | — | 2026-09-25 |
+| [project-awareness-2026-09-25/web-rules.md](project-awareness-2026-09-25/web-rules.md) | — | 2026-09-25 |
 | [materials-journey-2026-09-25.md](materials-journey-2026-09-25.md) | 0237 0040 | 2026-09-25 |
 | [arabic-project-journey-2026-09-25.md](arabic-project-journey-2026-09-25.md) | 0237 0183 | 2026-09-25 |
 | [sections-journey-2026-09-25.md](sections-journey-2026-09-25.md) | 0237 0242 | 2026-09-25 |
