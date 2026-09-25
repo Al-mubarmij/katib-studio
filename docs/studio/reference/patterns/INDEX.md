@@ -73,3 +73,7 @@ _`Feeds` is the unit or ADR the record serves._
 | [the-cuts-tray.md](the-cuts-tray.md) | 0237 0242 | 2026-09-25 |
 | [journeys/working-with-sections.md](journeys/working-with-sections.md) | 0237 0242 | 2026-09-25 |
 | [journeys/splitting-and-joining.md](journeys/splitting-and-joining.md) | 0237 0242 | 2026-09-25 |
+| [typing-at-the-edge-of-formatted-text.md](typing-at-the-edge-of-formatted-text.md) | 0139 0035 | 2026-09-25 |
+| [typing-at-the-edge-of-an-annotated-range.md](typing-at-the-edge-of-an-annotated-range.md) | 0139 0035 | 2026-09-25 |
+| [stepping-out-of-a-mark.md](stepping-out-of-a-mark.md) | 0139 0035 | 2026-09-25 |
+| [journeys/writing-around-annotated-words.md](journeys/writing-around-annotated-words.md) | 0139 0035 | 2026-09-25 |

@@ -968,3 +968,9 @@ coexist on one section) — named here as a genuine open decision, not resolved 
 guessing one.
 
 Checked 2026-08-27.
+
+## Extended 2026-09-25 — typing at the edges, corrected
+
+G9 (ii) above read ProseMirror's `MarkSpec.inclusive`, the setting for formatting marks, as the rule for records anchored to words, and so gave "END-boundary growth" as the evidenced scope. The pass `reference/annotation-edges-2026-09-25.md` read the engines' own primitives for records about words: ProseMirror's inline decorations ("By default, the decoration won't include the new content"), CKEditor's markers, whose range boundaries "stick to the inside of the range", and Lexical's MarkNode, whose `canInsertTextBefore` and `canInsertTextAfter` return false. All three keep text typed at either edge outside. Formatting continues at a run's end in all of them, and at a paragraph's start in ProseMirror and Apple's text system. No Docs, Word or Pages page describes typing at a comment's edge; that gap stands. The sources, the studio's inventory and the model are there, with its audit and three pattern records.
+
+Checked 2026-09-25.
