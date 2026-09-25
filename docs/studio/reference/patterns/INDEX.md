@@ -45,7 +45,7 @@ _`Feeds` is the unit or ADR the record serves._
 | [journeys/importing-older-writing.md](journeys/importing-older-writing.md) | 0237 | 2026-09-25 |
 | [journeys/takes.md](journeys/takes.md) | 0237 | 2026-09-25 |
 | [a-document-in-the-project-tree.md](a-document-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
-| [a-section-in-the-project-tree.md](a-section-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
+| [a-section-in-the-project-tree.md](a-section-in-the-project-tree.md) | 0237 0242 | 2026-09-25 |
 | [a-material-in-the-project-tree.md](a-material-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-panel-header.md](a-panel-header.md) | C-4 0237 | 2026-09-25 |
 | [a-deliverable-in-the-list.md](a-deliverable-in-the-list.md) | C-4 0237 | 2026-09-25 |
@@ -67,3 +67,9 @@ _`Feeds` is the unit or ADR the record serves._
 | [find-in-arabic-text.md](find-in-arabic-text.md) | 0237 0183 | 2026-09-25 |
 | [journeys/writing-a-project-in-arabic.md](journeys/writing-a-project-in-arabic.md) | 0237 0183 | 2026-09-25 |
 | [journeys/a-project-in-both-languages.md](journeys/a-project-in-both-languages.md) | 0237 0183 | 2026-09-25 |
+| [a-section-heading-on-the-page.md](a-section-heading-on-the-page.md) | 0237 0242 | 2026-09-25 |
+| [reordering-sections-by-drag.md](reordering-sections-by-drag.md) | 0237 0242 | 2026-09-25 |
+| [split-and-join.md](split-and-join.md) | 0237 0242 | 2026-09-25 |
+| [the-cuts-tray.md](the-cuts-tray.md) | 0237 0242 | 2026-09-25 |
+| [journeys/working-with-sections.md](journeys/working-with-sections.md) | 0237 0242 | 2026-09-25 |
+| [journeys/splitting-and-joining.md](journeys/splitting-and-joining.md) | 0237 0242 | 2026-09-25 |
