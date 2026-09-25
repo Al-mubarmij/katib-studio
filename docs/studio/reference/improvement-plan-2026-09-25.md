@@ -1,5 +1,7 @@
 # How to improve the studio: the ranked plan from eight research passes
 
+_2026-09-25: the owner rejected §4's ranking and step 4 of the order: "you totally treated it like a text editor ... this is a studio the moment we only focus on text editing it lost its meaning immediately". A discovery pass on what a studio for each type's work does (`studio-lens-2026-09-25.md`, when it lands) replaces them. §1 to §3 stand; the text editing in §4 is table stakes, fixed as defects._
+
 _Written 2026-09-25 by the main session, on the owner's order: "research how to improve the current studio either to improve the features or add new or audit the ineffeciencies", then "launch agents to see which features other platforms have (not only text editors) that we don't and that are suitable for the studio". Evidence, not a decision: each item enters the roadmap only through an ADR (ADR 0221, research lands as evidence). The eight reports are kept beside this file, each named below; every claim about another product carries its source address there._
 
 ## The sources

@@ -1,6 +1,6 @@
 # ADR 0238 — The podcast project type: a show, its episodes, and its own instruments
 
-- **Status:** Proposed (2026-09-25). The type is the owner's call of that day: "a podcast project type is of course needed, but i don't want generic things, i want the project type to have it's studio capabilities not only the capabilities made for youtube type and then you disable the inapplicable, you should add all the features that suits that project type and that augment the user", and "leave ai things now". Unit P-1 waits on the owner's go on this plan, under the rule of 2026-09-23: the owner sees the plan before a surface they have not seen is built.
+- **Status:** Accepted (2026-09-25). The type is the owner's call of that day: "a podcast project type is of course needed, but i don't want generic things, i want the project type to have it's studio capabilities not only the capabilities made for youtube type and then you disable the inapplicable, you should add all the features that suits that project type and that augment the user", and "leave ai things now". The owner saw the plan and gave the go the same day, "continue do all of what you said", on P-1 and the six calls as recommended. The same day the owner ruled that the studio is not a text editor; before P-1 builds, a discovery pass on what a studio for each type's work does checks these units for any instrument they miss.
 - **Date:** 2026-09-25
 - **Numbering:** 0238, claimed on the `adr-numbers` ledger from the branch `unit/podcast-type` before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0002 and ADR 0222 §3 and §7 (a type's features are its own, declared as data), ADR 0154 (the video is the first type, never the product), ADR 0237 (every surface copies a pattern record), ADR 0205 (the Sequence), ADR 0149 and ADR 0167 (derived documents), ADR 0017 (Held Beats), ADR 0053 (translations), ADR 0073 and ADR 0186 (pronunciation, terms), ADR 0208 (length caps), ADR 0219 (Arabic labels only where attested).
@@ -49,15 +49,17 @@ The copywriting type was first written on the video type's skeleton and rejected
 
 Later and small: timed links, the listener question, the season's counts, the pair of episodes in two languages, the transcript, a fact-check tick, a live logging clock. Each unit begins with its pattern records (the design's Q9 names them and their sources), is built in its own worktree, is checked in the browser, and lands as one commit with its log line.
 
-## Waits on the owner
+## The owner's calls (2026-09-25)
 
-1. **Go on P-1.**
-2. **A transcript from the script** (T20). Recommended yes, as "the script, as a transcript draft": speaker by speaker, untimed, read parts only, with a gap line where the talk was from notes. It goes to the show's own site (Apple makes no Arabic transcripts, H) and to the editor. It reopens ADR 0053's cut of the transcript, so it is the owner's.
-3. **Marking moments during a recording** (T19). Recommended not now; the log the writer brings afterwards is a material.
-4. **"Original" and "dubbed."** Kerning Cultures labels one language's episode the original and the other a dub; Charter principle 7 says neither language is the original. Recommended: the studio names a pair by language only and never writes either word.
-5. **Where the run of show sits** (roadmap W-P7). Recommended: a full-width read lens beside Reels and Skim.
-6. **The sponsor read.** Recommended: a section of the episode where it is read, plus standing reads on the frame, not a document of its own.
-7. **A show is one project.** The evidence settles it (point 1); the owner confirms, and that roadmap L2 (series across projects) is not needed for the podcast.
+All seven were settled as recommended, by the owner's go.
+
+1. **P-1 goes ahead,** after the studio check named in the Status.
+2. **A transcript from the script** (T20): yes, as "the script, as a transcript draft": speaker by speaker, untimed, read parts only, with a gap line where the talk was from notes. It goes to the show's own site (Apple makes no Arabic transcripts, H) and to the editor. It reopens ADR 0053's cut of the transcript for this type.
+3. **Marking moments during a recording** (T19): not now; the log the writer brings afterwards is a material.
+4. **"Original" and "dubbed":** the studio names a pair by language only and never writes either word (Charter principle 7).
+5. **The run of show** (roadmap W-P7): a full-width read lens beside Reels and Skim.
+6. **The sponsor read:** a section of the episode where it is read, plus standing reads on the frame, not a document of its own.
+7. **A show is one project** (point 1); roadmap L2 (series across projects) is not needed for the podcast.
 
 ## Consequences
 

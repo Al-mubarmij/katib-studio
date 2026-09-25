@@ -834,3 +834,9 @@ switch: whether a seven-day sign-in cookie needs a consent banner under the UK's
 what Saudi Arabia's data protection law asks, since its regulator's pages would not load.
 Nothing is built on either before then. The terms of use and the rewritten privacy page (S-10)
 go to the same lawyer.
+
+### A28. The podcast type: your go, and six calls (ADR 0238; NEW, 2026-09-25)
+
+The plan is ADR 0238: a podcast project is one show, its episodes inside it, with its own tools and hand-off. Unit P-1 waits on your go. Its "Waits on the owner" list has six calls, each with a recommendation: a transcript from the script (yes, as a draft); marking moments while recording (not now); never writing "original" or "dubbed"; the run of show as a full-width lens; the sponsor read as part of the episode; a show is one project.
+
+**Answered 2026-09-25:** the owner, "continue do all of what you said": the go on P-1, and the six calls as recommended. The answer's home is ADR 0238.
