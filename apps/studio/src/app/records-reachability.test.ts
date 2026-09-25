@@ -171,14 +171,16 @@ describe('every record has a reader (ADR 0154 rule 5)', () => {
     expect(missing, 'add `- [NNNN](file) — title` to decisions/README.md').toEqual([])
   })
 
-  it('every reference file has a row in reference/INDEX.md', () => {
+  it('every reference file has a row in reference/INDEX.md, and every pattern record in patterns/INDEX.md', () => {
     const index = read('docs/studio/reference/INDEX.md')
-    const missing = DOC_FILES.filter(
-      (file) =>
-        file.startsWith('docs/studio/reference/') &&
-        file !== 'docs/studio/reference/INDEX.md' &&
-        !index.includes(`(${file.slice('docs/studio/reference/'.length)})`),
-    )
+    // Pattern and journey records keep their own index, since they grow with every surface (ADR 0241).
+    const patternsIndex = read('docs/studio/reference/patterns/INDEX.md')
+    const PATTERNS = 'docs/studio/reference/patterns/'
+    const missing = DOC_FILES.filter((file) => {
+      if (!file.startsWith('docs/studio/reference/') || file === 'docs/studio/reference/INDEX.md') return false
+      if (file.startsWith(PATTERNS)) return file !== `${PATTERNS}INDEX.md` && !patternsIndex.includes(`(${file.slice(PATTERNS.length)})`)
+      return !index.includes(`(${file.slice('docs/studio/reference/'.length)})`)
+    })
     expect(
       missing,
       'reference/ is evidence by genre and every file in it needs a row naming what it feeds (ADR 0221 level 6). ' +

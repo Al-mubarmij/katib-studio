@@ -97,6 +97,11 @@ const BUDGETS: readonly RecordBudget[] = [
     budgetBytes: 32_000,
     why: 'reference/INDEX.md is one row per file in the folder, grouped by genre: the filename is the description, so a row carries only what the file feeds and its date (ADR 0221 level 6). A folder that needs more room per file needs fewer files, answered by archiving, not by a longer index.',
   },
+  {
+    path: 'docs/studio/reference/patterns/INDEX.md',
+    budgetBytes: 16_000,
+    why: 'patterns/INDEX.md is one row per pattern or journey record: a record per surface and per journey, so it grows with the studio, which is why it left reference/INDEX.md (ADR 0241). A row carries only the record, what it feeds and its date; a record a later one replaces moves to the archive.',
+  },
 ]
 
 /**

@@ -17,3 +17,12 @@ Moved here later on 2026-09-25, when the brief pass's six records needed rows: t
 - `notices-brief-2026-09-25.md` — the toasts pass's brief; the record is `patterns/notices-that-pass.md` and the rebuild landed on 2026-09-25.
 - `research-2026-09-25-journeys-brief.md`, `research-2026-09-25-studio-lens-brief.md` — the briefs of two research passes; each pass is kept whole in `reference/`.
 - `rename-across-the-job-walkthrough-2026-09-11.md`, `house-rule-walkthrough-2026-09-11.md` — walkthroughs of ADR 0225 and ADR 0227, landed on 2026-09-11.
+
+Moved here the night of 2026-09-25, when the materials pass and the Arabic-project pass needed nineteen rows. No live record names any of them.
+
+- `other-menus-brief-2026-09-25.md`, `comments-menu-history-brief-2026-09-25.md`, `contrast-brief-2026-09-25.md`, `service-gaps-brief-2026-09-25.md`, `research-2026-09-25-unmapped-untapped-brief.md`, `podcast-grounding-brief-2026-09-25.md`, `patterns-brief-s-12-2026-09-24.md`, `ui-audit-prompt-v2.md` — the pinned briefs of passes and units whose results are kept in `reference/`.
+- `comments-menu-history-audit-2026-09-25.md` — the audit the comments, menu and history records were written from; the records in `reference/patterns/` carry what it found.
+- `acts-a-menu-would-lose-2026-09-25.md` — the list the other menus' records were written beside; the records carry each act's home.
+- `continuation-playbook-2026-08-27.md` — the session playbook of 2026-08-27, before the record's levels (ADR 0221).
+- `atlas-sweep-youtube-2026-08-21.md` — the sweep the P4 and P5 groundings of August used; both units landed.
+- `multi-user-record-check-2026-09-17.md` — the record check behind the working-together recommendation; ADR 0236 carries the decision.
