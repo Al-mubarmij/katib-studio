@@ -81,6 +81,8 @@ and record live, history restores, a commenter and a viewer meet their limits, w
 deployed app with screenshots of both sides to the owner.
 §1's "The work stays on the writer's own machine" is untrue for a shared project and waits on the owner's wording (A21).
 
+**Where the session of 2026-09-25 stopped.** Five commits on the local `main` wait to go live (A29). Three builders stopped part-way, each with its commits on its own branch and its brief in its worktree as `BRIEF.md`: comments, C-4a, parts 1 to 4 of 6 (`.claude/worktrees/agent-a2c1ab51e7aaed192`); the contrast fixes, every part, not yet gated, and landing only after the owner picks the highlight (`agent-a36e28ed14e1916cf`); the toasts, parts 1 to 3 of 4 (`agent-ae566dbb137a6adfb`). Next after them: S-14, G-1, the other menus rebuilt from their records.
+
 **Paused behind both links: C2, the web page, the Section-Stack (roadmap rank 12, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
 responsive page frame lands, the instrument part 5 I3 names. One ADR and one commit,

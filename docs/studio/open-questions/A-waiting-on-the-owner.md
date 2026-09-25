@@ -12,6 +12,10 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A29. Five commits wait to go live (ADR 0236, ADR 0240; NEW, 2026-09-25)
+
+S-12b, S-18, G-3, the other menus' records and a two-line fix are on the local `main`, gate green, not pushed: the auto-mode check refused the remote migration. Allow the steps or run them, in this order: `cd apps/share && pnpm exec wrangler d1 migrations apply katib-share --remote`; `npx wrangler secret put HEALTH_KEY` in `apps/share` and `apps/monitor`, one value; `cd apps/share && npx wrangler deploy` and `smoke.mjs`; `cd apps/monitor && npx wrangler deploy`; the site's gate and `cd apps/web && npx wrangler deploy`; `git push origin main`. Then turn on Incident Alerts to hello@ in the Cloudflare dashboard.
+
 ### A27. Two things only you can do before anyone can sign in (ADR 0236 S-2; NEW, 2026-09-23)
 
 The accounts server is built and deployed, and sign-in is open to everyone (ADR 0236 §5). For
