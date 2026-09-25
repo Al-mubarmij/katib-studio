@@ -465,7 +465,7 @@ function ShotList({
         <p className="w-empty dl-empty">
           {doc.sections.length === 0
             ? `Your ${documentWord} has no sections yet.`
-            : `Nothing marked yet. Select the words in the ${documentWord} a shot goes over, then add it — from the Insert menu or right-click.`}
+            : `Nothing marked yet. Select the words in the ${documentWord} a shot goes over, then add it — from the Insert menu or the toolbar.`}
         </p>
       ) : (
         <div className="dl-table-scroll" ref={listRef}>

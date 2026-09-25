@@ -1277,7 +1277,7 @@ function repurposingPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: `File > Add document > ${rows} — or right-click that document in the project tree — makes a new document in the same project, already holding the first one’s own sections. The row names the document you are writing from, so it says Script in a video project and Message in a campaign. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.`,
+        text: `File > Add document > ${rows} — or right-click the open document in the project tree — makes a new document in the same project, already holding the first one’s own sections. The row names the document you are writing from, so it says Script in a video project and Message in a campaign. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.`,
       },
       {
         kind: 'facts',
