@@ -207,8 +207,9 @@ test('select words, type "@", and the words are HELD — the act runs on them', 
 
   await page.keyboard.press('Enter')
   await expect(menu(page)).toHaveCount(0)
-  // The composer opened against the held words, and the script is untouched.
-  await expect(page.locator('section[aria-label="Comments"] textarea')).toBeVisible()
+  // The composer opened against the held words, and the script is untouched. It
+  // opens beside the words in the margin (ADR 0237 C-4), not the Properties dock.
+  await expect(page.locator('.ed-comment-compose').getByRole('textbox', { name: 'Comment' })).toBeVisible()
   await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText(
     'The reactor was running blind',
   )
@@ -379,11 +380,21 @@ test('"/" offers the acts that work HERE — not the whole registry — and Ente
   // in the design's four groups. Notion's own rule — never settings, export or
   // navigation — so the rows that used to be here are gone.
   const rows = slashMenu(page).getByRole('option')
-  await expect(rows).toHaveCount(24)
+  // 27, not 24: ADR 0166 ("a section divides at the caret and joins back") added the
+  // caret's own split/insert/join trio to the "This section" group — this count was
+  // never bumped for it (`contextMenus.ts`'s `SLASH_MENU_ROWS`, unrelated to C-4/AE-1).
+  await expect(rows).toHaveCount(27)
   await expect(slashMenu(page).getByRole('option', { name: /^Bold/ })).toBeVisible()
   await expect(slashMenu(page).getByRole('option', { name: /Add comment/ })).toBeVisible()
   await expect(slashMenu(page).getByRole('option', { name: /Add breath mark/ })).toBeVisible()
   await expect(slashMenu(page).getByRole('option', { name: /^Mark .* as a Short$/ })).toBeVisible()
+  // The split/join trio (ADR 0166; `commands.ts` ids `edit.splitSection`,
+  // `edit.insertSectionHere`, `edit.joinSectionWithNext`) — the studio's own take on
+  // Descript's and Ulysses' "divide right where you are" gesture, so it belongs at the
+  // caret exactly like the rest of "This section".
+  await expect(slashMenu(page).getByRole('option', { name: /^Split/ })).toBeVisible()
+  await expect(slashMenu(page).getByRole('option', { name: 'Insert a section here' })).toBeVisible()
+  await expect(slashMenu(page).getByRole('option', { name: /^Join with/ })).toBeVisible()
   // Three rules, one between each pair of the four groups.
   await expect(slashMenu(page).locator('[role="separator"]')).toHaveCount(3)
   // What "/" deliberately no longer carries — it lives in the menus and in ⌘K, which

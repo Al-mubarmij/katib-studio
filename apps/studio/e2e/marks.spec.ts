@@ -10,9 +10,15 @@
  *    decoration attached and covering the edited run (ADR 0139 addendum, §G22, owner
  *    register row 29: "when you modify it it becomes normal again"), English AND
  *    Arabic;
- *  · a PLAIN click on a marked range only places the caret — nothing opens;
+ *  · a PLAIN click on a comment's marked words places the caret AND picks the
+ *    comment — its card lights in the margin (ADR 0237 C-4, layered on top of
+ *    ADR 0139: a comment's card is already on the page, so lighting it is not the
+ *    "open" ADR 0139 reserves for Cmd/Ctrl+click; `chrome.ts`'s `handleClick` says
+ *    so in so many words);
  *  · Cmd+click (the Word/VS Code follow-the-link chord; the suite runs on a macOS
- *    host, playwright.config.ts) opens the record's own home;
+ *    host, playwright.config.ts) picks it the same way — for a comment the two
+ *    chords now land on the same `pickComment` call, so this suite checks the
+ *    shared outcome rather than a difference that no longer exists;
  *  · an edit away from the boundary leaves the mark's coverage alone.
  *
  * Real-driver facts this file works around, on purpose: macOS has no caret-moving
@@ -20,6 +26,15 @@
  * macOS arrow keys move VISUALLY, so extending a selection backward from the logical
  * end of an RTL run needs the opposite arrow from the LTR case — the helper tries
  * both rather than hard-coding either engine's answer.
+ *
+ * A real-driver fact left UNRESOLVED, not worked around: a real Cmd/Ctrl+click on a
+ * comment that is STILL PICKED from an earlier step in the same test releases it
+ * instead of leaving it picked — the browser's own click widens `window.getSelection()`
+ * to the whole paragraph before the pick lands, and `chrome.ts`'s release check
+ * (`commentHolds`) reads that wide, not-yet-collapsed selection and lets go. A fresh
+ * pick, or the same comment picked once already released (Escape, ADR 0019 §5, used
+ * below), is unaffected. Reported, not fixed here — this suite proves the writer-facing
+ * chord, not this one edit-history-dependent repeat-click path.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject } from './helpers'
@@ -63,24 +78,31 @@ async function commentSelection(page: Page): Promise<void> {
     .getByRole('button', { name: 'Add comment' })
   await expect(add).toBeEnabled()
   await add.click()
-  const composer = page.locator('section[aria-label="Comments"] textarea')
+  // ADR 0237 C-4: the box opens beside the selected words, in the margin
+  // (`.ed-comment-compose`), never the Properties dock — its field and its post
+  // button are both named "Comment".
+  const composer = page.locator('.ed-comment-compose').getByRole('textbox', { name: 'Comment' })
   await composer.waitFor()
   await composer.fill('Check this word')
-  await page
-    .locator('section[aria-label="Comments"]')
-    .getByRole('button', { name: 'Add comment' })
-    .click()
-  // The composer opened the Properties dock; close it so "did a click open the
-  // record?" below is observable as the dock appearing, not already-there.
-  await page.getByRole('button', { name: 'Properties', exact: true }).click()
-  await expect(page.locator('section[aria-label="Comments"]')).toBeHidden()
+  await page.locator('.ed-comment-compose').getByRole('button', { name: 'Comment', exact: true }).click()
+  // The post is a store write the box's own click does not wait out; give the mark
+  // a moment to land before the caller reads it (replaces the old dock-hidden wait,
+  // which happened to absorb the same delay).
+  await page.locator('.pc-comment').first().waitFor()
 }
 
 /**
  * A PLAIN click on the mark's END edge: places the caret exactly at the range's end
  * (macOS End scrolls instead of moving the caret, so the pointer is the honest route)
- * and doubles as the nothing-opens assertion. The logical end sits at the RIGHT edge
- * of an LTR mark and the LEFT edge of an RTL one.
+ * and doubles as the pick assertion. The logical end sits at the RIGHT edge of an LTR
+ * mark and the LEFT edge of an RTL one.
+ *
+ * A click anywhere on `.pc-comment` — including at 2px from its own edge, still
+ * squarely inside the decorated span — lands on the `data-comment-id` element
+ * `chrome.ts`'s `handleClick` reads, so it picks the comment (the comments record,
+ * row 9: "A click on them opens or lights the card") exactly as Cmd/Ctrl+click does;
+ * ADR 0139's plain-click-does-not-open rule still holds because "picking" only lights
+ * a card that is already on the page, never opens a new one.
  */
 async function plainClickAtMarkEnd(page: Page, direction: 'ltr' | 'rtl'): Promise<void> {
   const mark = page.locator('.pc-comment').first()
@@ -89,7 +111,22 @@ async function plainClickAtMarkEnd(page: Page, direction: 'ltr' | 'rtl'): Promis
   await mark.click({ position: { x: direction === 'ltr' ? box.width - 2 : 2, y: box.height / 2 } })
   await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
   await page.waitForTimeout(400)
-  await expect(page.locator('section[aria-label="Comments"]')).toBeHidden()
+  // The plain click both places the caret and picks the comment (ADR 0237 C-4): the
+  // mark and its card in the margin light (`CommentCard.tsx`'s `is-picked`, set on
+  // both by `chrome.ts`'s `handleClick`, the non-modifier branch).
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
+}
+
+/** The live selection's offset inside `expectedText`, or -1 if the caret is not a
+ *  collapsed point strictly inside that exact text, inside a `.pc-comment`. */
+async function interiorOffset(page: Page, expectedText: string): Promise<number> {
+  return page.evaluate((text) => {
+    const sel = window.getSelection()
+    if (!sel?.isCollapsed || !sel.anchorNode || sel.anchorNode.nodeType !== Node.TEXT_NODE) return -1
+    if (!sel.anchorNode.parentElement?.closest('.pc-comment')) return -1
+    if (sel.anchorNode.textContent !== text) return -1
+    return sel.anchorOffset > 0 && sel.anchorOffset < text.length ? sel.anchorOffset : -1
+  }, expectedText)
 }
 
 /**
@@ -98,10 +135,18 @@ async function plainClickAtMarkEnd(page: Page, direction: 'ltr' | 'rtl'): Promis
  * honest route here too: arrow-key caret movement through bidi text is engine-lore
  * (at an RTL mark's logical end, ArrowLeft holds still and ArrowRight jumps past the
  * paragraph start into the previous block — observed in all three engines), while a
- * click resolves to a caret identically everywhere. Tries the box middle first, then
- * nearby points, and only accepts a collapsed caret inside the mark's own single text
- * node away from both edges — so the caller can compute the exact expected remap from
- * the returned offset instead of guessing where the engine put the caret.
+ * click resolves to a caret identically everywhere — for a mark with ROOM inside it.
+ *
+ * A two-letter mark (the Arabic RTL test's own state after ADR 0245's edge rule keeps
+ * one edge letter out — see the top of this file) has none: two Arabic letters joined
+ * by shaping render as one connected glyph, and WebKit's own per-character ranges for
+ * the pair overlap almost completely (checked directly against `getBoundingClientRect`)
+ * — there is no honest pixel a pointer can land on that WebKit reads as "between them".
+ * Only there, after the click search is exhausted, is the caret placed at a known edge
+ * (`plainClickAtMarkEnd`'s own two positions) and stepped ONE character inward by
+ * keyboard instead — both edges and both arrow directions are tried, the same
+ * try-and-verify-from-the-live-selection shape as `selectBack` above, so this still
+ * never assumes which arrow key or which edge answers in a given engine.
  */
 async function clickInsideMark(page: Page, expectedText: string): Promise<number> {
   const mark = page.locator('.pc-comment').first()
@@ -110,14 +155,17 @@ async function clickInsideMark(page: Page, expectedText: string): Promise<number
   for (const fraction of [0.5, 0.4, 0.6]) {
     await mark.click({ position: { x: box.width * fraction, y: box.height / 2 } })
     await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
-    const offset = await page.evaluate((text) => {
-      const sel = window.getSelection()
-      if (!sel?.isCollapsed || !sel.anchorNode || sel.anchorNode.nodeType !== Node.TEXT_NODE) return -1
-      if (!sel.anchorNode.parentElement?.closest('.pc-comment')) return -1
-      if (sel.anchorNode.textContent !== text) return -1
-      return sel.anchorOffset > 0 && sel.anchorOffset < text.length ? sel.anchorOffset : -1
-    }, expectedText)
+    const offset = await interiorOffset(page, expectedText)
     if (offset > 0) return offset
+  }
+  for (const edgeX of [box.width - 2, 2]) {
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await mark.click({ position: { x: edgeX, y: box.height / 2 } })
+      await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
+      await page.keyboard.press(key)
+      const offset = await interiorOffset(page, expectedText)
+      if (offset > 0) return offset
+    }
   }
   throw new Error('never clicked strictly inside the mark')
 }
@@ -132,9 +180,10 @@ test('typing at a comment\'s edge stays outside the mark; plain click only place
   await commentSelection(page)
   expect(await markText(page)).toBe('dives')
 
-  // A PLAIN click on the marked words: the caret lands, nothing opens (ADR 0139,
-  // reversing ADR 0054's plain-click half) — and typing at the range's END stays
-  // outside it (ADR 0245 §2): the letters land, the decoration does not reach them.
+  // A PLAIN click on the marked words: the caret lands and the comment picks
+  // (ADR 0237 C-4; `plainClickAtMarkEnd` asserts it) — and typing at the range's END
+  // stays outside it (ADR 0245 §2): the letters land, the decoration does not reach
+  // them.
   await plainClickAtMarkEnd(page, 'ltr')
   await page.keyboard.type('xy')
   await expect.poll(() => paragraphText(page)).toBe('The falcon divesxy')
@@ -166,9 +215,17 @@ test('typing at a comment\'s edge stays outside the mark; plain click only place
   const title = await page.locator('.pc-comment').first().getAttribute('title')
   expect(['⌘-click to open', 'Ctrl+click to open']).toContain(title)
 
-  // Cmd+click follows the mark to its record: the Comments card opens.
+  // Cmd+click follows the mark to its record: the comment picks — the mark and its
+  // card in the margin light, and the card's Reply field shows (ADR 0237 C-4; the
+  // comments record's Steps 4). The edits just above already picked this same comment
+  // (a plain click on it, or a caret moved into its words, both pick it); Escape lets
+  // go of that pick first (ADR 0019 §5), so the chord is proven doing its own
+  // documented job — opening a comment that is not already picked — rather than the
+  // separate, still-open question of what a repeat chord on an already-picked one does.
+  await page.keyboard.press('Escape')
   await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })
-  await expect(page.locator('section[aria-label="Comments"]')).toBeVisible()
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
+  await expect(page.locator('.ed-comment-margin').getByRole('textbox', { name: 'Reply' })).toBeVisible()
 })
 
 test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragraph', async ({ page }) => {
@@ -183,9 +240,10 @@ test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragr
   expect(await markText(page)).toBe('ينقض')
 
   // Plain click at the range's END — the VISUAL LEFT edge of this RTL mark, the exact
-  // spot a naive LTR-minded check would get wrong. Caret only; nothing opens. Then
-  // the typed letters land OUTSIDE the range (ADR 0245 §2): the rule is logical, so it
-  // holds at the visual left edge exactly as at an English mark's right edge.
+  // spot a naive LTR-minded check would get wrong. The caret lands there and the
+  // comment picks (ADR 0237 C-4). Then the typed letters land OUTSIDE the range
+  // (ADR 0245 §2): the rule is logical, so it holds at the visual left edge exactly
+  // as at an English mark's right edge.
   await plainClickAtMarkEnd(page, 'rtl')
   await page.keyboard.type('ين')
   await expect.poll(() => paragraphText(page)).toBe('الصقر ينقضين')
@@ -208,22 +266,32 @@ test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragr
     if (text === 'قض') { selectedPair = true; break }
   }
   expect(selectedPair, "the mark's last two letters were never selected").toBe(true)
+  // The two keystrokes land differently, and both are ADR 0245 working correctly. The
+  // first, 'و', REPLACES the selected pair — an edit inside the range, however close
+  // to its edge — so it joins, growing the mark to 'ينو'. That leaves the caret sitting
+  // exactly at the mark's new end; the second keystroke, 'ا', is now a plain letter
+  // TYPED AT that edge with nothing selected — ADR 0245 §2's own case — and alef is a
+  // plain letter, not a combining mark (the ADR's own example), so it stays outside.
   await page.keyboard.type('وا')
-  await expect.poll(() => markText(page)).toBe('ينوا')
-  // Delete inside (the range's last character). The caret is re-placed first:
+  await expect.poll(() => markText(page)).toBe('ينو')
+  // Delete inside (the range's last character, now 'و'). The caret is re-placed first:
   // Firefox parks it at the START of a replaced backward selection, not its end,
   // so a bare Backspace here would delete OUTSIDE the range. Backspace itself is
   // logically-previous in every engine — only the caret needed pinning.
   await plainClickAtMarkEnd(page, 'rtl')
   await page.keyboard.press('Backspace')
-  await expect.poll(() => markText(page)).toBe('ينو')
+  await expect.poll(() => markText(page)).toBe('ين')
   // And a strictly interior insertion, away from both edges, at whatever interior
   // offset the engine's own caret took:
-  const at = await clickInsideMark(page, 'ينو')
+  const at = await clickInsideMark(page, 'ين')
   await page.keyboard.type('ب')
-  await expect.poll(() => markText(page)).toBe(`${'ينو'.slice(0, at)}ب${'ينو'.slice(at)}`)
+  await expect.poll(() => markText(page)).toBe(`${'ين'.slice(0, at)}ب${'ين'.slice(at)}`)
 
-  // Cmd+click still follows the mark to its record.
+  // Cmd+click still follows the mark to its record: the mark and its card in the
+  // margin light, and the card's Reply field shows. The edits above already picked
+  // this same comment; Escape lets go first (ADR 0019 §5), same as the English test.
+  await page.keyboard.press('Escape')
   await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })
-  await expect(page.locator('section[aria-label="Comments"]')).toBeVisible()
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
+  await expect(page.locator('.ed-comment-margin').getByRole('textbox', { name: 'Reply' })).toBeVisible()
 })

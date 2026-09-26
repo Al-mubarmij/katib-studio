@@ -60,7 +60,10 @@ test('Name this draft commits on a real Enter — implicit form submission (clos
   page,
 }) => {
   await newProject(page)
-  await page.getByRole('tab', { name: 'Version history' }).click()
+  // Version history is no longer a tab of the Properties dock (ADR 0237 C-4): it
+  // opens from File ▸ Version history.
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Version history' }).click()
   const lockField = page.locator('form:has(button[type="submit"]) input').first()
   await lockField.click()
   await lockField.fill('Enter-key acceptance draft')
