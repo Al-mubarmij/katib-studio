@@ -83,7 +83,7 @@ const KEPT: readonly KeptTitle[] = [
   },
   {
     path: /^apps\/studio\/src\/pages\/editor\/ProjectBar\.tsx$/,
-    why: "The project's own name where it is clipped. This is the browser's overflow idiom — the full text of text that did not fit — and not a hint about a control; the name is already visible, already the page's subject, and already editable in place.",
+    why: "The project's own name, and the open document's after it, where each is clipped. This is the browser's overflow idiom — the full text of text that did not fit — and not a hint about a control; each name is already visible, already the page's subject, and already editable in place.",
   },
   {
     path: /^apps\/studio\/src\/pages\/editor\/EditorPage\.tsx$/,

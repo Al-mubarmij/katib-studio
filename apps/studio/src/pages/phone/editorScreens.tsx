@@ -17,9 +17,9 @@
  * (`editorScreens.css`).
  *
  * Precedent: `reference/patterns/the-navigation-stack.md`, `the-overflow-menu.md` and
- * `a-document-menu-in-the-title.md` for the bar; `a-sheet-and-its-heights.md` for the panel
- * sheets; `the-tablet-sidebar-and-split-layouts.md` for the sidebar button;
- * `a-status-readout.md` for the readout.
+ * `reference/patterns/a-document-menu-in-the-title.md` for the bar and its title as a field;
+ * `a-sheet-and-its-heights.md` for the panel sheets; `the-tablet-sidebar-and-split-layouts.md`
+ * for the sidebar button; `a-status-readout.md` for the readout.
  */
 import { useState, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
@@ -46,6 +46,13 @@ export interface EditorTopBarProps {
   propertiesOpen?: boolean
   /** The screen's More. */
   more?: MenuRows
+  /**
+   * The document's name being typed in the title's place: the More's Rename… turns the title
+   * into a field holding the name, the keyboard up; Done or Return keeps it
+   * (`a-document-menu-in-the-title.md`, row 2). The page gives the field
+   * (`DocumentNameField`), the one the desk's bar and the Navigator's row use.
+   */
+  titleField?: ReactNode
 }
 
 /** A row's act, run only while the registry says it can. */
@@ -88,12 +95,13 @@ function UndoButton({ undo, redo }: { undo: MenuBarAction; redo: MenuBarAction }
   )
 }
 
-export function EditorTopBar({ title, back, navigator, acts, propertiesOpen = false, more }: EditorTopBarProps) {
+export function EditorTopBar({ title, back, navigator, acts, propertiesOpen = false, more, titleField }: EditorTopBarProps) {
   const sidebar = navigator ? (navigator.shown ? 'Hide navigator' : 'Show navigator') : null
   return (
     <TopBar
       className="phone-bar--editor"
       title={title}
+      titleField={titleField}
       back={back}
       lead={
         navigator && sidebar ? (

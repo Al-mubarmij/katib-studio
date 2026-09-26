@@ -7,6 +7,7 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
 import { Bidi, autoDir } from '@katib/ui'
 import { canvasSchema } from '@/shared/canvas/schema'
 import { passageLanguagePlugin } from './canvas/passageLanguage'
+import { titleOffPagePlugin } from './canvas/titleOffPage'
 import { docToProse } from './canvas/sync'
 import { NO_CHANGES, versionChanges, type VersionChanges } from './versionChanges'
 import { colorIndex, personName, whenLabel, type HistoryEntry, type SavedEntry } from './versionHistoryModel'
@@ -155,8 +156,9 @@ function PageView({ doc, changes, people }: Loaded) {
       ),
     ])
     const view = new EditorView(mount, {
-      // Each passage's `lang`, as on the live page (ADR 0240 §5).
-      state: EditorState.create({ doc, plugins: [passageLanguagePlugin()] }),
+      // Each passage's `lang`, as on the live page (ADR 0240 §5), and no line for the
+      // document's name, as the live page draws none (`titleOffPage.ts`).
+      state: EditorState.create({ doc, plugins: [passageLanguagePlugin(), titleOffPagePlugin()] }),
       editable: () => false,
       decorations: () => decorations,
       attributes: { class: 'pc-editor vh-page' },

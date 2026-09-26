@@ -5,6 +5,22 @@
  * is `editor.css`'s, with the page's own grid, so the layout never waits on this file.
  */
 
+/* ---- The title as a field, while the document is renamed ---- */
+/* The More's Rename… turns the title into a field holding the name (`a-document-menu-in-the-
+   title.md`, row 2): the title's own type and place, 44px tall, flat, with the control line
+   under it. */
+.phone-bar__name-input {
+  min-block-size: var(--w-touch-target);
+  background: transparent;
+  border: none;
+  border-block-end: 1px solid var(--w-line-control);
+  border-radius: 0;
+}
+.phone-bar__name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
 /* ---- The top bar's buttons: every one the 44px token ---- */
 
 .phone-bar__act {

@@ -939,6 +939,10 @@ const REGISTRY: CommandEntry[] = [
   // at all. Every route went together: these rows, ⌘D, the tree right-click, the palette
   // (which reads this registry), and the provider acts behind them. Existing projects
   // are untouched — the cut is at the acting routes, never at open/edit/export.
+  //
+  // Rename… opens the document's name as a field where the name is shown: its row in the
+  // Navigator, or on a phone the top bar's title. The page shows no line for the name to
+  // be typed into (the owner's ruling, 2026-09-26; `canvas/titleOffPage.ts`).
   {
     id: 'file.rename',
     needs: 'edit',

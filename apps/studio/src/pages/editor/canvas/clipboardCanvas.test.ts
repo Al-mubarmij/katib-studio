@@ -195,13 +195,16 @@ describe('delete the selection, no clipboard touched', () => {
   })
 })
 
-describe('select all, one press, the whole document', () => {
-  it('selects from the very start to the very end, title included', () => {
+describe('select all, one press, the whole writing', () => {
+  it('selects from the first section\'s heading to the last paragraph\'s end, and never the document\'s name', () => {
     const editor = mount()
     selectAllOnCanvasView(editor)
     const { selection, doc } = editor.state
-    expect(selection.from).toBe(0)
-    expect(selection.to).toBe(doc.content.size)
+    // The name's node is the document's first child, and the page does not draw it
+    // (`titleOffPage.ts`): the writing starts inside the first section's heading.
+    expect(selection.from).toBe(doc.child(0).nodeSize + 2)
+    expect(selection.to).toBe(doc.content.size - 2)
+    expect(doc.textBetween(selection.from, selection.to, '\n')).toBe('Hook\na hook line\nand a hook echo\nTurn\nthird para')
   })
 
   it('does nothing with no view mounted', () => {

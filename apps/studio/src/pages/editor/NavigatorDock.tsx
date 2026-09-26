@@ -111,6 +111,8 @@ interface NavigatorDockProps {
    * `addAction`.
    */
   addMaterialMenu: KebabMenu
+  /** The open document's name as a field in its row (`ProjectTree`'s own prop). */
+  renaming?: ProjectTreeProps['renaming']
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -226,6 +228,7 @@ export function NavigatorDock({
   onToggleSection,
   onClosePanel,
   addMaterialMenu,
+  renaming,
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
@@ -244,6 +247,7 @@ export function NavigatorDock({
       onReorder={onReorderNode}
       addMaterialMenu={addMaterialMenu}
       peopleIn={peopleIn}
+      renaming={renaming}
     />
   )
   return (

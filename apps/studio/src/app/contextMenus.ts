@@ -210,12 +210,20 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
     // menu ever opens on (the gate in `EditorPage` above). They carry the File menu's own
     // labels and greyed sentences by construction, because this file resolves ids out of
     // the one registry and can express nothing else.
+    //
+    // RENAME… JOINED IT, last and in its own group, where Figma and VS Code put Rename on a
+    // file's menu (`a-document-in-the-project-tree.md`, row 7). The document's name is not a
+    // line of the page (`canvas/titleOffPage.ts`), so it is renamed where it is shown: this
+    // row's Rename… in the row, File ▸ Rename… in the bar above the page (`EditorPage`'s
+    // `startRename`).
     rows: [
       { menuPath: deriveSubmenuPath },
       SEPARATOR,
       'document.useInHandoff',
       'document.setAside',
       'document.bringBack',
+      SEPARATOR,
+      'file.rename',
     ],
   },
 

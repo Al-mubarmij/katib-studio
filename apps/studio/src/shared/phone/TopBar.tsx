@@ -32,6 +32,9 @@ export interface TopBarBack {
 export interface TopBarProps {
   /** This screen's name. */
   title: string
+  /** A field in the title's place while the name is being typed: Rename… turns the title
+   *  into a field holding the name (`a-document-menu-in-the-title.md`, row 2). */
+  titleField?: ReactNode
   /** Back to the previous screen; absent on the root. */
   back?: TopBarBack
   /** A control at the leading end after Back: the tablet's sidebar button
@@ -42,7 +45,7 @@ export interface TopBarProps {
   className?: string
 }
 
-export function TopBar({ title, back, lead, actions, className }: TopBarProps) {
+export function TopBar({ title, titleField, back, lead, actions, className }: TopBarProps) {
   return (
     <div className={cn('phone-bar', className)}>
       {back ? (
@@ -56,9 +59,11 @@ export function TopBar({ title, back, lead, actions, className }: TopBarProps) {
         </BackControl>
       ) : null}
       {lead}
-      <h1 className="phone-bar__title">
-        <Bidi>{title}</Bidi>
-      </h1>
+      {titleField ?? (
+        <h1 className="phone-bar__title">
+          <Bidi>{title}</Bidi>
+        </h1>
+      )}
       {actions ? <div className="phone-bar__acts">{actions}</div> : null}
     </div>
   )

@@ -12,6 +12,7 @@ import { withPathSeparators } from '@/shared/PathSeparator'
 import { initialOf } from '@/features/account/initialOf'
 import { type KebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
+import { DocumentNameField } from './DocumentNameField'
 import { type TreeRow } from './projectTreeModel'
 
 /**
@@ -99,6 +100,14 @@ export interface ProjectTreeProps {
    * on each page. Absent, or empty for a document, shows nothing.
    */
   peopleIn?: (documentId: string) => readonly { readonly userId: string; readonly name: string; readonly color: number }[]
+  /**
+   * The open document's name as a field, in its own row: File ▸ Rename… and the row's own
+   * Rename… (`a-document-in-the-project-tree.md`, row 7), as VS Code's Explorer, the Finder
+   * and Scrivener's binder rename in the row. The document's name is not a line of the page
+   * (`canvas/titleOffPage.ts`), so this row is where it is renamed. `onDone` hears the new
+   * name, or null when the writer kept the old one.
+   */
+  renaming?: { documentId: string; name: string; onDone: (name: string | null) => void }
 }
 
 /**
@@ -147,6 +156,7 @@ export function ProjectTree({
   onReorder,
   addMaterialMenu,
   peopleIn,
+  renaming,
 }: ProjectTreeProps) {
   // Drag-reorder state, scoped to one reorderable group at a time.
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -286,6 +296,8 @@ export function ProjectTree({
         const inDocument = row.action.kind === 'open-document' && peopleIn ? peopleIn(row.action.documentId) : []
         const position = positions[index]
         const labelId = `${row.id}--label`
+        const renamingHere =
+          renaming !== undefined && row.action.kind === 'open-document' && row.action.documentId === renaming.documentId
 
         // Reorder neighbours: the rows sharing this row's group, in tree order. Only a
         // row that declares a group participates, so nothing else can be dragged.
@@ -308,7 +320,8 @@ export function ProjectTree({
             key={row.id}
             ref={(el) => registerRow(row.id, el)}
             role="treeitem"
-            draggable={row.reorder !== undefined}
+            // A row being renamed holds a field, whose words a drag would carry off.
+            draggable={row.reorder !== undefined && !renamingHere}
             onDragStart={(event) => {
               if (!row.reorder) return
               setDraggingId(row.id)
@@ -431,14 +444,24 @@ export function ProjectTree({
                 Arabic title is cut at its logical end and keeps its beginning; the whole
                 title shows on hover when the box had to cut it (`a-section-in-the-project-
                 tree.md`, Differences, element 1). */}
-            <Tooltip label={empty ? undefined : row.label} whenCut>
-              {/* The box itself is the isolate: `dir="auto"` reads the first strong letter of
-                  the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
-                  the box, and its ellipsis, left to right under an Arabic title. */}
-              <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
-                {empty ? withPathSeparators(row.label) : row.label}
-              </span>
-            </Tooltip>
+            {renaming && renamingHere ? (
+              <DocumentNameField
+                id={labelId}
+                className="pt-name-input"
+                name={renaming.name}
+                onDone={renaming.onDone}
+                onKeyAnswer={() => requestAnimationFrame(() => rowEls.current.get(row.id)?.focus())}
+              />
+            ) : (
+              <Tooltip label={empty ? undefined : row.label} whenCut>
+                {/* The box itself is the isolate: `dir="auto"` reads the first strong letter of
+                    the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
+                    the box, and its ellipsis, left to right under an Arabic title. */}
+                <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
+                  {empty ? withPathSeparators(row.label) : row.label}
+                </span>
+              </Tooltip>
+            )}
 
             {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
             {row.note && <span className="w-meta pt-note">{row.note}</span>}

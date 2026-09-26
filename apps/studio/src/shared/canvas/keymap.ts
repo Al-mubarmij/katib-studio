@@ -58,7 +58,8 @@
 import { baseKeymap } from 'prosemirror-commands'
 import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { AllSelection, TextSelection, type Command, type EditorState, type Plugin } from 'prosemirror-state'
+import type { Node as PMNode } from 'prosemirror-model'
+import { Selection, TextSelection, type Command, type EditorState, type Plugin } from 'prosemirror-state'
 import { canvasSchema } from './schema'
 
 /**
@@ -122,6 +123,31 @@ export const headingTabMovesOn: Command = (state, dispatch) => {
   return walkIntoBody(state, dispatch)
 }
 
+/** Where the document's name ends: 0 when the document does not open with one. */
+function nameEnd(doc: PMNode): number {
+  const first = doc.firstChild
+  return first && first.type.name === 'title' ? first.nodeSize : 0
+}
+
+/**
+ * The writing's first position: the start of the first textblock after the document's name.
+ * The name is the `title` node, which the page does not draw (`titleOffPage.ts`).
+ */
+export function writingStart(doc: PMNode): number {
+  const found = Selection.findFrom(doc.resolve(nameEnd(doc)), 1, true)
+  return found ? found.from : nameEnd(doc)
+}
+
+/** The writing's last position: the end of the last textblock. */
+export function writingEnd(doc: PMNode): number {
+  return Selection.atEnd(doc).to
+}
+
+/** The whole writing, and nothing of the document's name: what every Select all selects. */
+export function selectTheWriting(doc: PMNode): TextSelection {
+  return TextSelection.create(doc, writingStart(doc), writingEnd(doc))
+}
+
 /**
  * ⌘A, SCOPED PROGRESSIVELY (C-013) — the shape every structured editor gives select-all
  * once there is more than one kind of textblock to protect: Notion widens block → all,
@@ -130,24 +156,26 @@ export const headingTabMovesOn: Command = (state, dispatch) => {
  * WHOLE document, title included, which is how ⌘A then typing in a heading used to
  * overwrite the document's title.
  *
- * First press selects exactly the current textblock's own text — the heading, the title,
- * or the one paragraph the caret is in, never its neighbours. Second press, only once the
- * selection already spans exactly that textblock, widens to the whole document; from any
- * other selection (including one that already crosses several blocks) the next ⌘A steps
- * back down to "just the current textblock" rather than skipping straight to "everything".
+ * First press selects exactly the current textblock's own text — the heading or the one
+ * paragraph the caret is in, never its neighbours. Second press, only once the selection
+ * already spans exactly that textblock, widens to the whole writing: every section, and
+ * never the document's name, which is not a line of the page (`titleOffPage.ts`). Once the
+ * whole writing is selected, ⌘A keeps it, as Word and Docs do. From any other selection
+ * (including one that already crosses several blocks) the next ⌘A steps back down to
+ * "just the current textblock" rather than skipping straight to "everything".
  */
 export const progressiveSelectAll: Command = (state, dispatch) => {
   const { $from, $to } = state.selection
   if (!$from.parent.isTextblock) return false
+  const writing = selectTheWriting(state.doc)
+  if (state.selection.from === writing.from && state.selection.to === writing.to) return true
   const depth = $from.depth
   const blockStart = $from.start(depth)
   const blockEnd = $from.end(depth)
   const wholeBlockSelected =
     $from.sameParent($to) && $from.pos === blockStart && $to.pos === blockEnd
   if (dispatch) {
-    const selection = wholeBlockSelected
-      ? new AllSelection(state.doc)
-      : TextSelection.create(state.doc, blockStart, blockEnd)
+    const selection = wholeBlockSelected ? writing : TextSelection.create(state.doc, blockStart, blockEnd)
     dispatch(state.tr.setSelection(selection))
   }
   return true

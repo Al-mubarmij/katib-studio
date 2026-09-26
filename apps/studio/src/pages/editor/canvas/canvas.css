@@ -40,36 +40,12 @@
   outline: 2px solid var(--w-focus-ring);
 }
 
-/* ---- the title masthead ------------------------------------------------- */
-/* The editable FIRST LINE of the manuscript, in the display serif (Fraunces) — and
-   the hairline under it is the page's head rule. */
-.pc-title {
-  display: block;
-  margin: 0;
-  margin-block-end: var(--w-space-8);
-  padding-block-end: var(--w-space-6);
-  border-block-end: 1px solid var(--w-line-hairline);
-  font-family: var(--w-font-display);
-  font-size: var(--w-text-page);
-  line-height: var(--w-leading-page);
-  font-weight: var(--w-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--w-ink-primary);
-}
-/* An Arabic title keeps its letters joined: tracking, tight or loose, pulls them apart
-   (`arabic-script-standards-and-typography.md` §7.3). The title carries its own `lang`
-   from the passage-language decoration (ADR 0240 §5; ADR 0243 §3). */
-.pc-title:lang(ar) {
-  letter-spacing: normal;
-}
-/* On a phone the head rule stands Material's 16 under the title, and the first section's
-   own space above its heading (Docs' 24 over 11, below) is the only gap after the rule.
-   The desk's 24 and then 32 more, on top of that 37, put 94px between the title and the
-   first heading of a 844px screen. */
-.ed-root--compact .pc-title {
-  margin-block-end: 0;
-  padding-block-end: var(--w-space-4);
-}
+/* ---- no line for the document's name --------------------------------------- */
+/* The page starts with the writing (the owner's ruling, 2026-09-26). Scrivener shows a
+   document's name in its binder row, and Docs, Word and Pages in the bar above the page;
+   none draws it as a line of the page. The studio shows it in the bar above the page and in
+   the Navigator's row. Its node is drawn as an empty hidden box (`titleOffPage.ts`), so it
+   has no rule here. */
 
 /* ---- a section ---------------------------------------------------------- */
 /* THE HEADING'S NUMBERS, from the heading styles the record's sources ship
@@ -301,9 +277,10 @@
    caret alone says where the next word goes (the C-015 filler, removed 2026-09-26). */
 
 /* ---- the masthead above the canvas -------------------------------------- */
-/* The lens chips sit in `.ed-ms-head`. Its head rule is dropped here because `.pc-title` — the document's
-   own first line, a few pixels below — already draws one, and two hairlines that close
-   together read as a mistake. */
+/* The Keywords picker sits in `.ed-ms-head`. Its head rule stays dropped. It was dropped
+   because the name's line, just below, drew one; with the name off the page, a rule here
+   would put back the band above the writing that the owner's ruling of 2026-09-26 took
+   out. */
 .ed-ms-head.is-bare {
   margin-block-end: var(--w-space-3);
   padding-block-end: 0;
@@ -329,13 +306,11 @@
    faint ink reads 5.51 and 6.30:1 (reference/contrast-audit-2026-09-25.md §3.9). The
    page looks less dim than it did, which is what the standard costs. A word the writer
    coloured, a highlight or a marker keeps its own colour. */
-.pc-editor.pc-focus .pc-title,
 .pc-editor.pc-focus .pc-heading-text,
 .pc-editor.pc-focus .pc-para {
   color: var(--w-ink-faint);
   transition: color var(--w-motion-drawer) var(--w-motion-easing);
 }
-.pc-editor.pc-focus .pc-title.pc-lit,
 .pc-editor.pc-focus .pc-heading.pc-lit .pc-heading-text,
 .pc-editor.pc-focus .pc-heading-line.pc-lit .pc-heading-text,
 .pc-editor.pc-focus .pc-para.pc-lit {

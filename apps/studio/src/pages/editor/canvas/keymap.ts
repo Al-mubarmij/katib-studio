@@ -14,6 +14,7 @@ import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
 import { headingLinePlugin } from './headingLine'
 import { passageLanguagePlugin } from './passageLanguage'
+import { titleOffPagePlugin } from './titleOffPage'
 
 export * from '@/shared/canvas/keymap'
 
@@ -57,6 +58,9 @@ export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] 
     // Each heading's line in its title's direction, with its tool row
     // (ADR 0242 §1 to §3), for the same reason and on the same list.
     headingLinePlugin(),
+    // The document's name is not a line of the page, and the caret never rests in it (the
+    // owner's ruling, 2026-09-26; `titleOffPage.ts`).
+    titleOffPagePlugin(),
     ...baseCanvasPlugins(),
     // LAST, deliberately: it must see only the keys every plugin above left alone.
     escapeLeftUnanswered,

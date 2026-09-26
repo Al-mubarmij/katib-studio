@@ -227,13 +227,19 @@ describe.skipIf(!hasSqlite)('two studios in one shared project', () => {
     act(() => ana.latest!.addRangeComment('d1-s2', 4, 10, 'Check this'))
     await until(() => ben.latest!.activeDocument!.comments?.some((comment) => comment.body === 'Check this') === true, 'the comment at Ben')
 
-    // Ana renames the document; Ben's page and Ben's library have the new name.
+    // Ana renames the document; Ben's Navigator and Ben's library have the new name. It travels
+    // in the manuscript's name node, which the page does not draw (`canvas/titleOffPage.ts`).
     await act(async () => {
       await ana.latest!.renameDocument('d1', 'The script')
     })
     await until(() => ben.latest!.activeDocument!.title === 'The script', 'the new name at Ben')
     await until(() => ben.latest!.documents.some((summary) => summary.id === 'd1' && summary.title === 'The script'), "the new name in Ben's library")
-    expect(ben.host.querySelector('.pc-title')?.textContent).toBe('The script')
+    await until(
+      () => ben.host.querySelector('[role="tree"] [aria-current="page"] .pt-label')?.textContent === 'The script',
+      "the new name in Ben's Navigator",
+    )
+    expect(ben.host.querySelector('.pc-title')).toBeNull()
+    expect(page(ben)).not.toContain('The script')
 
     // Ana files a take of a section; Ben's studio has it.
     act(() => ana.latest!.addTake('d1-s3'))

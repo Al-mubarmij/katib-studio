@@ -75,12 +75,13 @@ const SECOND_PARA = 3
 const LAST_PARA = 5
 
 describe('Enter', () => {
-  it('from the title walks into the first heading instead of making a section', () => {
-    const { handled, next } = run(enterMovesOn, caretIn(TITLE, 'end'))
-    expect(handled).toBe(true)
-    expect(next.selection.$from.parent.type.name).toBe('heading')
-    expect(next.selection.$from.parent.textContent).toBe('Hook')
-    expect(next.doc.childCount).toBe(3) // title + the same two sections
+  it('never starts in the document\'s name: a caret put there stands at the first heading\'s start', () => {
+    // The page draws no line for the name, and the canvas keeps the caret out of it
+    // (`titleOffPage.ts`), so the first place a caret can be is the first heading.
+    const state = caretIn(TITLE, 'end')
+    expect(state.selection.$from.parent.type.name).toBe('heading')
+    expect(state.selection.$from.parent.textContent).toBe('Hook')
+    expect(state.selection.$from.parentOffset).toBe(0)
   })
 
   it('from a heading walks down into that section’s first paragraph', () => {
@@ -198,10 +199,10 @@ describe('⌘A, scoped progressively (C-013)', () => {
     expect(next.selection).not.toBeInstanceOf(AllSelection)
   })
 
-  it('first press in the title selects only the title’s own text', () => {
+  it('first press where a caret was put in the document\'s name selects the first heading, never the name', () => {
     const { handled, next } = run(progressiveSelectAll, caretIn(TITLE, 'middle'))
     expect(handled).toBe(true)
-    expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Essay')
+    expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('Hook')
   })
 
   it('first press in a body paragraph selects only that paragraph, never its neighbour', () => {
@@ -210,11 +211,26 @@ describe('⌘A, scoped progressively (C-013)', () => {
     expect(next.doc.textBetween(next.selection.from, next.selection.to)).toBe('first')
   })
 
-  it('a second press, once the WHOLE textblock is already selected, widens to the whole document', () => {
+  it('a second press, once the WHOLE textblock is already selected, widens to the whole writing, and a third keeps it', () => {
     const first = run(progressiveSelectAll, caretIn(FIRST_HEADING, 'middle')).next
     const { handled, next } = run(progressiveSelectAll, first)
     expect(handled).toBe(true)
-    expect(next.selection).toBeInstanceOf(AllSelection)
+    expect(next.selection).not.toBeInstanceOf(AllSelection)
+    // Every section, and nothing of the document's name ("Essay").
+    expect(next.doc.textBetween(next.selection.from, next.selection.to, '|')).toBe('Hook|first|second|Turn|third')
+    const third = run(progressiveSelectAll, next)
+    expect(third.handled).toBe(true)
+    expect([third.next.selection.from, third.next.selection.to]).toEqual([next.selection.from, next.selection.to])
+  })
+
+  it('an AllSelection from any door becomes the whole writing, so typing over it leaves the name', () => {
+    const state = caretIn(FIRST_PARA, 'middle')
+    const all = state.apply(state.tr.setSelection(new AllSelection(state.doc)))
+    expect(all.selection).not.toBeInstanceOf(AllSelection)
+    expect(all.doc.textBetween(all.selection.from, all.selection.to, '|')).toBe('Hook|first|second|Turn|third')
+    const typed = all.apply(all.tr.insertText('X'))
+    expect(typed.doc.child(0).textContent).toBe('Essay')
+    expect(typed.doc.child(0).type.name).toBe('title')
   })
 
   it('a press from an ordinary caret (not a whole-block selection) never jumps straight to "everything"', () => {

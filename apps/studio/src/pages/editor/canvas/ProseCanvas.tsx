@@ -112,12 +112,6 @@ interface ProseCanvasProps {
   scrollRef: RefObject<HTMLDivElement | null>
   /** Hand each section's element to the page for navigation and scroll tracking. */
   registerSection: (id: string, el: HTMLElement | null) => void
-  /**
-   * Hand up the way to put the writer in the document title (File ▸ Rename…), and null
-   * on the way out. The title is part of the document, so the page asks the canvas to
-   * select it.
-   */
-  registerTitleFocus?: (focus: (() => void) | null) => void
   registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null) => void
   /**
    * The margin beside the words — the comments' cards (ADR 0237 C-4, `comments/CommentMargin.tsx`),
@@ -135,7 +129,7 @@ interface ProseCanvasProps {
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
    * menu reach the same engine call the persistent toolbar's own buttons make (ADR
-   * 0035 §7). Same shape and same lifetime as `registerTitleFocus` above: only the
+   * 0035 §7). Same shape and same lifetime as `registerRangeActions` above: only the
    * canvas can mark a range.
    */
   registerFormatting?: (toggle: ((kind: TextMarkKind) => void) | null) => void
@@ -356,7 +350,6 @@ interface ProseCanvasProps {
 export function ProseCanvas({
   scrollRef,
   registerSection,
-  registerTitleFocus,
   registerFormatting,
   registerClearFormatting,
   onCanFormatChange,
@@ -833,7 +826,6 @@ export function ProseCanvas({
   const {
     mountRef,
     focusSection,
-    focusTitle,
     readBodySelection,
     readInsertPoint,
     focusBodyRange,
@@ -907,13 +899,6 @@ export function ProseCanvas({
     [takeAtMenu],
   )
 
-  // File ▸ Rename… has to reach the title, and only the canvas can put a selection in
-  // the document. Handed up while this canvas is on screen, taken back when it goes.
-  useEffect(() => {
-    if (!registerTitleFocus) return
-    registerTitleFocus(focusTitle)
-    return () => registerTitleFocus(null)
-  }, [registerTitleFocus, focusTitle])
   /*
    * ANYWHERE IN THE WRITING IS ENOUGH TO FORMAT (F5).
    *
@@ -1166,8 +1151,9 @@ export function ProseCanvas({
               `page-has-heading-one` (a document must have exactly one, kept by
               `LibraryPage`'s "Your projects" everywhere else) explicitly accepts a
               screen-reader-only heading; this is that. Screen-reader-only rather than
-              printed, because `ManuscriptMasthead` already reads visually as the
-              title. A sibling of `.pc-mount` (the editor host below), never inside
+              printed, because the page draws no line for the document's name: the bar
+              above the page and the Navigator's row show it (`titleOffPage.ts`, the
+              owner's ruling of 2026-09-26). A sibling of `.pc-mount` (the editor host below), never inside
               it — ProseMirror owns that subtree's DOM and a React-rendered child
               there would fight it for control. Reuses `.w-visually-hidden`
               (`packages/ui/src/base.css`), the same technique `CharacterCount.tsx`'s

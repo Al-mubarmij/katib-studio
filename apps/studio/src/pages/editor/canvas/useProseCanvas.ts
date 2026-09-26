@@ -46,7 +46,7 @@ import { type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, undo } from 'prosemirror-history'
 import { type ResolvedPos } from 'prosemirror-model'
-import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
 import type { LiveManuscript } from '@/shared/persistence/studioStorage'
@@ -61,7 +61,7 @@ import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
 import { bodyPointPosition, matchRanges } from './find'
-import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
+import { canvasPlugins, canvasRedoDepth, canvasUndoDepth, selectTheWriting } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
 import { headingMarkersPlugin } from './headingMarkers'
@@ -406,13 +406,14 @@ export function deleteCanvasSelection(view: EditorView | null): void {
 /**
  * SELECT EVERYTHING, ONE PRESS (`the-edit-menu.md` row 8). Distinct from the
  * keyboard's own progressive Mod-A (`progressiveSelectAll`, `shared/canvas/keymap.ts`),
- * which widens block → document over repeated presses — a keyboard-only convenience
+ * which widens block → writing over repeated presses — a keyboard-only convenience
  * with no menu equivalent in either record. A menu click is a single, one-shot
- * request, so it jumps straight to the whole document, title included.
+ * request, so it jumps straight to the whole writing: every section, and never the
+ * document's name, which is not a line of the page (`titleOffPage.ts`).
  */
 export function selectAllOnCanvasView(view: EditorView | null): void {
   if (!view) return
-  view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)))
+  view.dispatch(view.state.tr.setSelection(selectTheWriting(view.state.doc)))
   view.focus()
 }
 
@@ -489,12 +490,6 @@ export interface ProseCanvasHandle {
    * heading needs to be seen, and not at all when it already is (ADR 0242 §4).
    */
   focusSection: (id: string, options?: FocusSectionOptions) => void
-  /**
-   * Put the writer in the document's TITLE with the whole thing selected, ready to be
-   * typed over — File ▸ Rename…. The title is part of the document, so this is a
-   * document selection.
-   */
-  focusTitle: () => void
   readBodySelection: () => CanvasBodySelection | null
   /** The nearest insertion POINT — the caret, or a live selection's end. See `readInsertPoint`. */
   readInsertPoint: () => { sectionId: string; position: number } | null
@@ -1123,21 +1118,6 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     focusSectionOn(view, id, options)
   }, [])
 
-  // File ▸ Rename… — the whole title selected, so the next keystroke replaces it. The
-  // title is the document's first node, so its text runs from 1 to just inside its end.
-  const focusTitle = useCallback(() => {
-    const view = viewRef.current
-    if (!view) return
-    const title = view.state.doc.child(0)
-    if (title.type.name !== 'title') return
-    const selection = TextSelection.between(
-      view.state.doc.resolve(1),
-      view.state.doc.resolve(1 + title.content.size),
-    )
-    view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
-    view.focus()
-  }, [])
-
   const readBodySelection = useCallback((): CanvasBodySelection | null => {
     const view = viewRef.current
     const source = wiringRef.current.doc
@@ -1320,7 +1300,6 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   return {
     mountRef,
     focusSection,
-    focusTitle,
     readBodySelection,
     readInsertPoint,
     focusBodyRange,

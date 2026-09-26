@@ -156,9 +156,9 @@
   color: var(--w-ink-secondary);
   cursor: text;
 }
-/* The same name, being typed. Flat — the caret is the signal, not a box (the house
-   field rule) — and the same metrics as the static name, so nothing shifts when the
-   field opens under the writer's eye. */
+/* The same name, or the open document's (`.ed-document-name` below), being typed. Flat —
+   the caret is the signal, not a box (the house field rule) — and the same metrics as the
+   static name, so nothing shifts when the field opens under the writer's eye. */
 .ed-project-name-input {
   flex: none;
   inline-size: 22rem;
@@ -186,10 +186,51 @@
   white-space: nowrap;
 }
 
+/* The open document's name after the project's, while the writing fills the middle: a
+   breadcrumb shows what page you are in and where it lives (Notion), and Figma the file's
+   location and name (`ProjectBar.tsx`, `a-document-menu-in-the-title.md`). It has the
+   project name's metrics, so the two read as one path, and a click turns it into the
+   field above (`.ed-project-name-input`), as wide as the name may grow. It may grow to
+   28rem, where about 55 English or 65 Arabic characters show whole at 1280 and 1440
+   (`no-title-line.spec.ts` measures it); the promise strip gives up its room first. */
+.ed-path-sep {
+  flex: none;
+  font-size: var(--w-text-subtitle);
+  color: var(--w-ink-faint);
+}
+.ed-document-name-input {
+  inline-size: 28rem;
+}
+.ed-document-name {
+  flex: none;
+  max-inline-size: 28rem;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: text;
+}
+.ed-document-name:hover {
+  color: var(--w-ink-primary);
+}
+@media (pointer: coarse) {
+  .ed-document-name {
+    min-block-size: var(--w-touch-target);
+  }
+}
+
 /* One clearly-visible keyboard focus indicator for every toolbar/banner control
    (WCAG 2.4.11) — a solid ring, not the old faint tint. The 2px offset lands the
    ring on the light surface behind each control, so it reads at any fill. */
 .ed-back:focus-visible,
+.ed-document-name:focus-visible,
 .ed-banner-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;

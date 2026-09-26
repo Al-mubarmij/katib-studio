@@ -128,12 +128,14 @@ describe('the canvas marks each passage with its language (ADR 0240 §5)', () =>
     expect(marked?.textContent).toBe('المقدمة')
   })
 
-  it('marks the title by the same rule', () => {
+  it('draws no line for the document\'s name, in either language (`titleOffPage.ts`)', () => {
     const arabicTitle = mount({ title: 'لماذا انفجر تشيرنوبل', sections: [{ id: 'a', title: 'Hook', body: ENGLISH }] })
-    expect(arabicTitle.dom.querySelector('h1.pc-title')?.getAttribute('lang')).toBe('ar')
+    expect(arabicTitle.dom.querySelector('h1, .pc-title')).toBeNull()
+    expect(arabicTitle.dom.textContent).not.toContain('تشيرنوبل')
     arabicTitle.destroy()
     const englishTitle = mount({ title: 'Why Chernobyl exploded', sections: [{ id: 'a', title: 'Hook', body: ENGLISH }] })
-    expect(englishTitle.dom.querySelector('h1.pc-title')?.hasAttribute('lang')).toBe(false)
+    expect(englishTitle.dom.querySelector('h1, .pc-title')).toBeNull()
+    expect(englishTitle.dom.textContent).not.toContain('Chernobyl')
   })
 
   it('keeps the furniture inside a marked passage in the interface’s own language', () => {
@@ -178,7 +180,6 @@ describe('the canvas marks each passage with its language (ADR 0240 §5)', () =>
       const [arabic, english] = paragraphs(editor)
       expect(arabic?.hasAttribute('lang')).toBe(false)
       expect(english?.getAttribute('lang')).toBe('en')
-      expect(editor.dom.querySelector('h1.pc-title')?.hasAttribute('lang')).toBe(false)
     })
   })
 })

@@ -166,8 +166,12 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     // every route — and ADR 0231, which put the three cull rows in a group of their own
     // below it. So a separator is back, and it is this menu's own grouping rule drawing
     // it; the derive rows are still the first group, still the File menu's own submenu.
-    expect(labels.slice(3)).toEqual(['Use this one in the hand-off', 'Set aside', 'Bring back'])
+    // Rename… joined last, in a group of its own, when the page stopped drawing the
+    // document's name (the owner's ruling, 2026-09-26): the row shows the name, so its own
+    // menu renames it there.
+    expect(labels.slice(3)).toEqual(['Use this one in the hand-off', 'Set aside', 'Bring back', 'Rename…'])
     expect(menu.items.findIndex((item) => item.kind === 'separator')).toBe(3)
+    expect(menu.items[menu.items.length - 2]?.kind).toBe('separator')
   })
 
   it('shows the same single greyed row a Format with no targets shows in the menu bar', () => {

@@ -861,7 +861,10 @@ describe('typing, an outside change, and ⌘Z', () => {
     )
     observe('')
 
-    selectNodeStart(editor, '.pc-title')
+    // A caret put in the document's name stands at the first heading instead: the page
+    // draws no line for the name (`titleOffPage.ts`).
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 1)))
+    expect(editor.state.selection.$from.parent.type.name).toBe('heading')
     observe(text)
     selectNodeStart(editor, '[data-section-id="a"] .pc-heading-text')
     observe(text)
@@ -1370,7 +1373,7 @@ describe('⌘A in the manuscript, end to end (C-013)', () => {
     })
   })
 
-  it('a second ⌘A, once the heading is already wholly selected, widens to the whole document', () => {
+  it('a second ⌘A, once the heading is already wholly selected, widens to the whole writing, never the name', () => {
     const { view: editor } = mount(chromeWith())
     editor.dispatch(
       editor.state.tr.setSelection(TextSelection.create(editor.state.doc, headingCaret(editor, 'a', 2))),
@@ -1379,9 +1382,9 @@ describe('⌘A in the manuscript, end to end (C-013)', () => {
     expect(editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to)).toBe('Hook')
 
     pressModA(editor)
-    expect(editor.state.selection).toBeInstanceOf(AllSelection)
-    expect(editor.state.selection.from).toBe(0)
-    expect(editor.state.selection.to).toBe(editor.state.doc.content.size)
+    expect(editor.state.selection).not.toBeInstanceOf(AllSelection)
+    expect(editor.state.selection.from).toBe(editor.state.doc.child(0).nodeSize + 2)
+    expect(editor.state.selection.to).toBe(editor.state.doc.content.size - 2)
   })
 })
 

@@ -59,7 +59,7 @@ _Today's rows, from `CONTEXT_MENUS['tree-document']`, and the precedent row each
 | Use this one in the hand-off | File | none among rows 1-10; Ulysses' "Mark as Material" (the unit export leaves out) is the nearest; Differences |
 | Set aside | File | the same |
 | Bring back | File | the same |
-| (not in the menu) Rename… | File | row 7 |
+| Rename… (last in its own group; added 2026-09-26, when the page's title line went) | File | row 7 |
 | (not in the menu) Delete "[title]" | File | row 9 |
 | (not in the menu) Export ▸ (one row per file type) | File ▸ Export | row 6 |
 | (not in the menu) Version history · Name this draft… | File | none |

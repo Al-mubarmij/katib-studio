@@ -4,7 +4,8 @@
  * The job, from `reference/patterns/journeys/writing-a-project-in-arabic.md`: an Arabic
  * writer makes a project and sets it to Arabic, and every word the studio put on the page
  * is Arabic and reads right to left: the section titles, the markers and the document's
- * title. The chrome stays English. And from `journeys/a-project-in-both-languages.md`: a
+ * name, which the Navigator's row shows (the page draws no line for it, the owner's ruling of
+ * 2026-09-26). The chrome stays English. And from `journeys/a-project-in-both-languages.md`: a
  * project in both languages keeps each line in its own direction, and the hand-off starts
  * on the project's language. (The page shows no placeholder in an empty paragraph or
  * heading, in either language: ADR 0242, as Word and Docs.)
@@ -85,7 +86,8 @@ async function measurePage(page: Page) {
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }
     }
     const root = document.querySelector('.ProseMirror')!
-    const title = root.querySelector<HTMLElement>('.pc-title')
+    // The document's name, where it is shown: the open document's row in the Navigator.
+    const title = document.querySelector<HTMLElement>('[role="tree"] [aria-current="page"] .pt-label')
     const lines = [...root.querySelectorAll<HTMLElement>('.pc-heading-line')].map((line) => {
       const text = line.querySelector<HTMLElement>('.pc-heading-text')!
       const marker = line.querySelector<HTMLElement>('.pc-marker')
@@ -111,15 +113,15 @@ async function measurePage(page: Page) {
         tools: box(tools),
       }
     })
-    // Every word drawn in the page's own words (the title, the headings with their role's
-    // word, the paragraphs), apart from the tool rows, which are chrome.
+    // Every word drawn in the page's own words (the headings with their role's word, the
+    // paragraphs), apart from the tool rows, which are chrome.
     const words: string[] = []
     // Every element on the page holding Arabic text of its own, and how it is set.
     const spaced: string[] = []
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const el = node.parentElement!
-      if (el.closest('.pc-title, .pc-heading-line h2, .pc-para')) words.push(node.textContent ?? '')
+      if (el.closest('.pc-heading-line h2, .pc-para')) words.push(node.textContent ?? '')
       if (!arabic.test(node.textContent ?? '')) continue
       const style = getComputedStyle(el)
       const spacing = style.letterSpacing
@@ -133,7 +135,6 @@ async function measurePage(page: Page) {
         ? {
             text: title.textContent ?? '',
             direction: getComputedStyle(title).direction,
-            lang: title.closest('[lang]')?.getAttribute('lang') ?? '',
             letterSpacing: getComputedStyle(title).letterSpacing,
           }
         : null,
@@ -193,7 +194,8 @@ for (const size of SIZES) {
       const words = pageWordsIn('ar')
       expect(words.title).toMatch(ARABIC_LETTER)
       for (const part of words.parts) if (part.title) expect(part.title).toMatch(ARABIC_LETTER)
-      await expect(page.locator('.ProseMirror .pc-title')).toHaveText(words.title)
+      await expect(page.getByRole('tree', { name: 'Project' }).locator('[aria-current="page"]')).toHaveText(words.title)
+      await expect(page.locator('.ProseMirror .pc-title')).toHaveCount(0)
       await expect(page.locator('.ProseMirror .pc-heading-text')).toHaveText(words.sections)
       const measured = await measurePage(page)
 
@@ -205,10 +207,9 @@ for (const size of SIZES) {
       // Not one English word of the studio's is left on the page.
       expect(measured.words.filter((word) => LATIN_LETTER.test(word)), 'an English word on an Arabic page').toEqual([])
 
-      // The document's title, right to left.
+      // The document's name, right to left, letters joined, in its row.
       expect(measured.title?.text).toBe(words.title)
       expect(measured.title?.direction).toBe('rtl')
-      expect(measured.title?.lang).toBe('ar')
       expect(['normal', '0px']).toContain(measured.title?.letterSpacing)
 
       // Every named part on a right-to-left line; the episode's points wait, empty, for

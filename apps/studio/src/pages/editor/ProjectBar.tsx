@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Bidi, autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
@@ -9,6 +9,7 @@ import {
   HANDOFF_TOOLTIP,
   type ControlAvailability,
 } from '@/shared/commandFacts'
+import { DocumentNameField } from './DocumentNameField'
 import { PromiseStrip } from './PromiseStrip'
 
 /**
@@ -24,9 +25,12 @@ import { PromiseStrip } from './PromiseStrip'
  *    hunted for). See `back` below: this slot used to be a fixed "← Library" link, which
  *    was the only back-shaped control in the whole studio and left every swapped surface
  *    with no exit at all once the Navigator was hidden (F6, C-045);
- *  - the PROJECT's name and its type, which is the one fact that says where you are.
- *    The open DOCUMENT's name is not repeated here: it is the first line of the
- *    manuscript and the current row of the project tree (one fact, one home);
+ *  - the PROJECT's name and its type, then, while the writing fills the middle, the open
+ *    DOCUMENT's name after a slash, as Notion's breadcrumb shows "what page you're in, and
+ *    where that page lives" and Figma the file's location and name. The page draws no
+ *    line for the document's name (`canvas/titleOffPage.ts`, the owner's ruling of
+ *    2026-09-26), so this is where it shows with the Navigator hidden, and where a click
+ *    renames it (see `ProjectBarDocument` below);
  *  - the pinned promise strip, filled from Packaging (ADR 0024);
  *  - and, at the trailing end, ONE action: the way IN to the export step (see
  *    `ProjectBarHandoff` below). The paragraph above is F6's own correction of itself —
@@ -122,6 +126,24 @@ export interface ProjectBarHandoff {
   onOpen: () => void
 }
 
+/**
+ * THE OPEN DOCUMENT'S NAME, RENAMED IN PLACE (the owner's ruling, 2026-09-26). Figma: "Click
+ * on the existing file name to edit the name. Click outside of the field or press Enter to
+ * apply your changes" (`reference/patterns/a-document-menu-in-the-title.md`). So a click on
+ * the name turns it into the field; Enter or a click away keeps what is typed, and Escape
+ * keeps the old name, the studio's one rename behaviour (`DocumentNameField`). File ▸
+ * Rename… and the palette open the same field.
+ */
+export interface ProjectBarDocument {
+  name: string
+  /** The name is a field now. */
+  renaming: boolean
+  /** Turn the name into the field. */
+  onRename: () => void
+  /** The writer answered: the new name, or null when they kept the old one. */
+  onDone: (name: string | null) => void
+}
+
 interface ProjectBarProps {
   projectTitle: string
   /** The project type's plain label ("YouTube video"), or null for a plain project. */
@@ -130,6 +152,8 @@ interface ProjectBarProps {
   back: ProjectBarBack
   /** The way in to the export step — see `ProjectBarHandoff` above. */
   handoff: ProjectBarHandoff
+  /** The open document, while the writing fills the middle — see `ProjectBarDocument`. */
+  openDocument?: ProjectBarDocument
   /** The video's live promise — its chosen title and the script's hook (ADR 0024). */
   promise: VideoPromise | null
   /**
@@ -160,6 +184,7 @@ export function ProjectBar({
   typeLabel,
   back,
   handoff,
+  openDocument,
   promise,
   strategy = '',
   pinsPromise = true,
@@ -186,6 +211,7 @@ export function ProjectBar({
     },
   )
   const { start, isEditing } = rename
+  const documentName = useRef<HTMLButtonElement>(null)
 
   // The ask itself: open the field and select what is in it, so the first keystroke
   // replaces the type's name. It runs when `askForName` turns true — one save, one ask.
@@ -221,6 +247,34 @@ export function ProjectBar({
         <span className="ed-project-name" title={projectTitle} onDoubleClick={rename.start}>
           <Bidi>{projectTitle}</Bidi>
         </span>
+      )}
+      {/* The document's name straight after the project's, so the two read as one path;
+          the project's type follows them, never between them, where it would read as the
+          document's parent. */}
+      {openDocument && (
+        <>
+          <span className="ed-path-sep" aria-hidden="true">
+            /
+          </span>
+          {openDocument.renaming ? (
+            <DocumentNameField
+              className="ed-project-name-input ed-document-name-input"
+              name={openDocument.name}
+              onDone={openDocument.onDone}
+              onKeyAnswer={() => requestAnimationFrame(() => documentName.current?.focus())}
+            />
+          ) : (
+            <button
+              ref={documentName}
+              type="button"
+              className="ed-document-name"
+              title={openDocument.name}
+              onClick={openDocument.onRename}
+            >
+              <Bidi>{openDocument.name}</Bidi>
+            </button>
+          )}
+        </>
       )}
       {/* A new typed project is named after its type until the writer renames it, so
           the qualifier is dropped while it would only repeat the name. */}

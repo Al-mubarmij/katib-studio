@@ -57,7 +57,6 @@ const RESETS: { name: string; sheet: () => string; selector: string; tag: string
   { name: 'the read lenses\' role marker', sheet: () => css('pages/editor/editor.css'), selector: '.ed-section-marker', tag: 'span', transform: true },
   { name: 'the prompter\'s cue (B2.3)', sheet: () => css('pages/editor/teleprompter.css'), selector: '.tp-cue', tag: 'h2', transform: true },
   { name: 'the preview\'s cue (B2.3)', sheet: () => css('pages/editor/preview.css'), selector: '.pv-cue', tag: 'h2', transform: true },
-  { name: 'the document title (B2.5)', sheet: () => css('pages/editor/canvas/canvas.css'), selector: '.pc-title', tag: 'h1', transform: false },
 ]
 
 describe('no tracking and no capitals on Arabic letters (ADR 0243 §3)', () => {

@@ -178,6 +178,7 @@ import {
   type TextSizeId,
 } from '@/features/preferences/preferences'
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
+import { DocumentNameField } from './DocumentNameField'
 import { NavigatorDock } from './NavigatorDock'
 import {
   buildProjectTree,
@@ -795,7 +796,7 @@ export interface EditorCommandBridge {
   hidePanels: () => void
   saveLayout: () => void
   restoreLayout: () => void
-  /** Put the cursor in the document-title field (File ▸ Rename…). */
+  /** Open the document's name as a field where it is shown (File ▸ Rename…). */
   rename: () => void
   /**
    * Open Craft ▸ Memory and put the caret in the worry-capture field (Edit ▸ Park a
@@ -1173,6 +1174,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectTerms,
     renameTermEverywhere,
     renameKeywordEverywhere,
+    renameDocument,
     readJobKeywords,
     projectTerms,
     jobConstraints,
@@ -2326,13 +2328,34 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }
   useEffect(() => () => resizeCleanup.current?.(), [])
 
-  // File ▸ Rename… selects the title node in the manuscript — the one place the title
-  // is edited (the toolbar shows it read-only).
-  const canvasTitleFocus = useRef<(() => void) | null>(null)
-  const registerTitleFocus = useCallback((focus: (() => void) | null) => {
-    canvasTitleFocus.current = focus
-  }, [])
-  const focusTitle = useCallback(() => canvasTitleFocus.current?.(), [])
+  // File ▸ Rename…, the palette, a phone's More, and the Navigator row's Rename…. The
+  // document's name is not a line of the page (`canvas/titleOffPage.ts`), so it is renamed
+  // where it is shown. 'bar': the bar that names it, the project bar's name on the desk
+  // (Figma renames the file where its name shows, `ProjectBar.tsx`) and the top bar's title
+  // on a tablet or a phone (`a-document-menu-in-the-title.md`, row 2). 'row': the open
+  // document's row in the Navigator, when its own menu asked (VS Code's Explorer, the Finder
+  // and Scrivener's binder rename in the row), and when a view other than the writing fills
+  // the middle, whose bar names that view; the Navigator is shown first if it was hidden.
+  const [renamingDocument, setRenamingDocument] = useState<'bar' | 'row' | null>(null)
+  /** Which right-click menu is open: a row's command runs after the menu closes, and still
+   *  reads the menu it came from here (`contextMenuAt` below keeps it current). */
+  const openContextMenuKind = useRef<ContextMenuKind | null>(null)
+  const startRename = useCallback(() => {
+    const inRow = !isCompactRef.current && (openContextMenuKind.current === 'tree-document' || projectView !== null)
+    if (inRow) {
+      setShowNavigator(true)
+      setExpandedNodes((current) => (current.has(DOCUMENTS_ID) ? current : new Set(current).add(DOCUMENTS_ID)))
+    }
+    setRenamingDocument(inRow ? 'row' : 'bar')
+  }, [projectView, setShowNavigator])
+  const endRename = useCallback(
+    (name: string | null) => {
+      setRenamingDocument(null)
+      if (name !== null && activeDocId) void renameDocument(activeDocId, name)
+    },
+    [activeDocId, renameDocument],
+  )
+  useEffect(() => setRenamingDocument(null), [activeDocId, projectView])
 
   // The scroll-spy's observer lives in a ref so THIS funnel can keep it aimed at the
   // live elements. A document restore (or any canvas rebuild) replaces the section
@@ -3222,7 +3245,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       })
       .map((doc) => ({
         id: doc.id,
-        title: doc.title,
+        // The OPEN document's name is read live, not from its saved summary: the row is
+        // where the name is shown and renamed now the page draws no line for it
+        // (`canvas/titleOffPage.ts`), so a new name shows the moment it is given.
+        title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
         formatLabel: formatFor(doc.formatId).label,
         ...(documentStanding.has(doc.id) ? { standing: documentStanding.get(doc.id) } : {}),
       }))
@@ -4997,6 +5023,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
      *  material this click just picked rather than a section. */
     forMaterialId?: string
   } | null>(null)
+  openContextMenuKind.current = contextMenuAt?.kind ?? null
   const closeContextMenu = useCallback(() => setContextMenuAt(null), [])
 
   const onEditorContextMenu = useCallback(
@@ -5241,7 +5268,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
       restoreLayout: restoreSavedLayout,
-      rename: focusTitle,
+      rename: startRename,
       parkWorry: parkAWorry,
       review: openReview,
       versionHistory: openVersions,
@@ -5390,7 +5417,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       applyFocusLayout,
       saveCurrentLayout,
       restoreSavedLayout,
-      focusTitle,
+      startRename,
       openReview,
       openVersions,
       openLockDraft,
@@ -5695,6 +5722,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           }
           navigator={isCompact ? undefined : { shown: navigatorShown, onToggle: () => setShowNavigator(!navigatorShown) }}
           acts={contextMenu?.buildBarActs?.() ?? null}
+          titleField={
+            renamingDocument === 'bar' ? (
+              <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
+            ) : undefined
+          }
           propertiesOpen={touchSheet === 'properties'}
           more={buildMore ? () => buildMore(isCompact ? 'document' : 'sidebar-and-page') : undefined}
         />
@@ -5799,6 +5831,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         back={backTarget}
         handoff={handoff}
+        // The open document's name after the project's, while the writing fills the middle;
+        // a click renames it there, as File ▸ Rename… does (`ProjectBarDocument`).
+        openDocument={
+          projectView === null
+            ? {
+                name: renamingDocument === 'bar' ? activeDocument.title : activeDocument.title.trim() || 'Untitled',
+                renaming: renamingDocument === 'bar',
+                onRename: () => setRenamingDocument('bar'),
+                onDone: endRename,
+              }
+            : undefined
+        }
         askForName={askForProjectName}
         onNameChosen={chooseProjectName}
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
@@ -5885,6 +5929,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onToggleSection={toggleNavigatorSection}
             onClosePanel={closeNavigatorPanel}
             addMaterialMenu={addMaterialMenu}
+            renaming={renamingDocument === 'row' ? { documentId: activeDocument.id, name: activeDocument.title, onDone: endRename } : undefined}
             cuts={documentCuts}
             onRestoreCut={restoreCutAndShow}
           />
@@ -5908,7 +5953,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         <ProseCanvas
           scrollRef={scrollRef}
           registerSection={registerSection}
-          registerTitleFocus={registerTitleFocus}
           registerRangeActions={registerRangeActions}
           // The toolbar's Emphasis mark exists only on a kind of project with a spoken
           // read somewhere in it (ADR 0002); the canvas still greys it per Format.

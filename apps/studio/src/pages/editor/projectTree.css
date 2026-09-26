@@ -300,6 +300,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The open document's name, being typed in its row (File ▸ Rename…, the row's Rename…):
+   the label's own type, so nothing shifts as the field opens, and flat with the control
+   line under it, as the project bar's name field is. It takes the row's own ink, so it
+   reads on the selected row's fill as the label does. */
+.pt-name-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-block-end: 1px solid currentcolor;
+  padding: 0;
+}
+.pt-name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
 
 /* A plain qualifier and a plain count — facts, never verdicts (ADR 0004).
  *

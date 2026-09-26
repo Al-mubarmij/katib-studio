@@ -514,7 +514,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
             return false
           }
-          if (target.closest('.pc-para, .pc-heading-text, .pc-title, .ed-section-tools')) return false
+          if (target.closest('.pc-para, .pc-heading-text, .ed-section-tools')) return false
           if (!placeCaretNear(view, event.clientX, event.clientY)) return false
           event.preventDefault()
           return true
