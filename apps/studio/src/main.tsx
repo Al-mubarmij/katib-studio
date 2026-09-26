@@ -5,7 +5,6 @@ import '@katib/ui/fonts.css'
 import '@katib/ui/base.css'
 import './app/styles.css'
 import { App } from './app/App'
-import { SmallScreenGate } from './app/SmallScreenGate'
 import { StudioErrorBoundary, markPreloadError } from './app/StudioErrorBoundary'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
@@ -51,11 +50,7 @@ createRoot(root).render(
             document, and they must apply in the library as well as in the editor. */}
         <PreferencesProvider storage={storage}>
           <StudioProvider storage={storage}>
-            {/* The deployment's phone wall (ADR 0150) — inert unless the build set
-                VITE_SMALL_SCREEN_GATE=1, so dev/tests/e2e always render the app. */}
-            <SmallScreenGate>
-              <App />
-            </SmallScreenGate>
+            <App />
           </StudioProvider>
         </PreferencesProvider>
       </StudioStorageContext.Provider>

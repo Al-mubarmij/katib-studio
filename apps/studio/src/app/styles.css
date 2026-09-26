@@ -23,11 +23,6 @@
    screen — every rule but `display: none` sits inside `@media print`. */
 @import '../shared/printSheet.css';
 
-/* The public deployment's small-screen gate (ADR 0150) — app-level for the same
-   reason as the print sheet: when it renders, it replaces the whole app. Inert in
-   every build that doesn't set the deployment flag. */
-@import './smallScreenGate.css';
-
 /* Sign in and Account (S-4) — app-level for the same reason as the two sheets above:
    the account corner is the ONE control both the library and the editor's menu bar
    need, and the library (eager) shows before the editor's own lazy chunk ever loads. A

@@ -1,6 +1,6 @@
 # ADR 0247 — The phone and tablet studio: the phone apps' shape, built in four units
 
-- **Status:** Accepted (2026-09-26). Revises ADR 0110, whose bottom bar over the five areas (AC-2.2, §10.1, AC-8.1) and whose swipe between lenses (AC-2.6) are replaced here by the stack and the page's view options. Revises ADR 0011 for a phone: a writer's own project saves as it changes there. Keeps ADR 0150's wall until PH-3 lands, and changes how it treats an invitation (PH-0).
+- **Status:** Accepted (2026-09-26). Revises ADR 0110, whose bottom bar over the five areas (AC-2.2, §10.1, AC-8.1) and whose swipe between lenses (AC-2.6) are replaced here by the stack and the page's view options. Revises ADR 0011 for a phone: a writer's own project saves as it changes there. Ends ADR 0150's wall: the owner lifted it on 2026-09-26, before PH-2 and PH-3 were built, and an invitation's link is spent by the studio, never by the email's GET (PH-0).
 - **Date:** 2026-09-26
 - **Numbering:** 0247, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
 - **Authority:** the owner, 2026-09-25: "i need expert phone ui ux on the best practices established and familiar to known software, like we have been doing to the studio but this time mobile version". The owner's four rulings of 2026-09-26 (LOG): saving on a phone "Save automatically"; the wall "When it's built", and meanwhile an invitation opened on a phone no longer uses up its link; a second device driving the prompter "Not now"; comments on a phone "Highlight only". The owner, 2026-09-26, on running it beside the Arabic and materials work: "can you paralelize the phone studio".
@@ -85,7 +85,7 @@ The wall of ADR 0150 keeps the deployed app off phones. An invitee who taps "Ope
    - No studio gesture starts at a screen edge, and nothing pulls to refresh (`overscroll-behavior: contain` stays).
    - Bars and sheets pad by the safe-area insets.
    - The web manifest's colours become Ink's, to match the first screen.
-10. **The wall stays until PH-3 lands, then lifts** (ADR 0150; the owner, "When it's built"). Lifting it for the library alone would leave a phone that opens projects it cannot write in (ADR 0008). Until then, an invitation opened on a phone does not use up its link (PH-0). The link's sign-in waits until a screen that can use it opens the link.
+10. **The wall is lifted** (ADR 0150). The owner first ruled it would stay "When it's built", then on 2026-09-26, asked when it should come down, answered "Now". The deployed app runs on a phone as it stands, and PH-2 and PH-3 land into it. An invitation opened on a phone lands in the project; its link is spent once by the studio's own request, never by the email's GET, so a mail scanner leaves it whole (PH-0).
 11. **Not now:** a second device driving the prompter (the owner, "Not now"); receiving a share from another app (Web Share Target is Android-only and installed-only, so it is not offered); Fixed Scrolling; an Arabic interface (D11 stays undecided, and the chrome stays English; Pass A §7 and Pass B §8.4 hold the mirror list for that day).
 
 ## Units
@@ -97,7 +97,7 @@ Each unit is proved on screen by its builder (ADR 0246). The checks are written 
 | PH-0 | An invitation opened on a phone keeps its link. The email's Open no longer signs anyone in on a GET (a GET is a safe method, RFC 9110 §9.2.1): the share server sends it on to the project's link with its token, and the app spends the token with a request of its own once it is past the wall. A phone never spends it, and neither does a mail scanner's fetch (`journeys/the-phone-wall.md`, `invited-by-email.md` variant 4; `e2e/invitationOnAPhone.spec.ts`, 24 checks in three engines, English and Arabic) | landed 2026-09-26 |
 | PH-1 | The shape: points 1–4, 7, 8 and 9. The stack and its history; each screen's top bar and More; the sheet with its heights; the Inspector and the Shelf as sheets; the windows as sheets; the Library screen; the status readout; saving as it changes on a phone; the tablet's sidebar; `MobileTabBar` and `MobileMenu` gone. Also: Duplicate and Move to trash at every width; a shared project's own phone row; the screens clip, so nothing slides sideways; until PH-2's bar, the desk toolbar fits a phone through its own ⋮ (ADR 0136). Under 840 the first-time name prompt is not shown and Hand off is in the project's More, until PH-3. Proved on screen by its builder: `e2e/phone-library`, `phone-project`, `phone-windows`, `phone-frames` and `tablet-shape` specs, 530 checks passed in seven browser projects, and walked by the main session at 375, 744 and 1315 | landed 2026-09-26 |
 | PH-2 | The page: point 5 | building: the column at 16px on every side, the comment lane gone and the title's spacing landed 2026-09-26; the bar above the keyboard next |
-| PH-3 | The instruments: point 6; then the wall lifts (point 10) | after PH-2; the material sheet after MB-1 |
+| PH-3 | The instruments: point 6 | after PH-2; the material sheet after MB-1 |
 
 ## Stated limits
 

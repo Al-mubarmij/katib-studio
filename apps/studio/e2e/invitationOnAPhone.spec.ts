@@ -1,9 +1,9 @@
 /**
- * PH-0 (ADR 0247 point 10): an invitation opened on a phone keeps its link. The writer's job,
- * from `docs/studio/reference/patterns/journeys/the-phone-wall.md` (the path's step 2) and
- * `journeys/invited-by-email.md` (variant 4): someone invited by email taps "Open" on their
- * phone, sees that the studio needs a bigger screen, and later opens the same email on a
- * computer and lands in the project, signed in, with nothing typed.
+ * An invitation opened on a phone (ADR 0247; `journeys/invited-by-email.md`, variant 4): someone
+ * invited by email taps "Open" on their phone and lands in the project, signed in, with nothing
+ * typed, as on a computer. The link is spent once, by the studio's own request, never by the
+ * email's GET (PH-0), so a mail scanner that fetches it leaves it whole. Until 2026-09-26 a phone
+ * met the wall of ADR 0150 here and kept the link for a computer; the owner lifted the wall.
  *
  * The share server is stood in for with `route` and `routeWebSocket`, so nothing here reaches
  * `share.katibstudio.com`. The email's Open is answered over real HTTP, on a port of the test's
@@ -14,13 +14,7 @@
  * row is. The project's socket answers a join with the project, built by core's own
  * `projectRecords` and the canvas schema.
  *
- * The wall is built only with `VITE_SMALL_SCREEN_GATE=1` (ADR 0150), and a build with it walls
- * off `mobile.spec.ts`, so the phone's checks run in their own build:
- *
- *   VITE_SMALL_SCREEN_GATE=1 E2E_PORT=4371 npx playwright test e2e/invitationOnAPhone.spec.ts
- *
- * Without the flag they skip, saying why; the computer's checks run in either build. The phone
- * is 375×812: an iPhone's profile in WebKit, a Pixel's in Chromium, and the width alone in
+ * The phone is 375×812: an iPhone's profile in WebKit, a Pixel's in Chromium, and the width alone in
  * Firefox, which Playwright gives no mobile emulation.
  */
 import { createServer } from 'node:http'
@@ -30,8 +24,6 @@ import { encodeFrame, projectRecords } from '@katib/core/sharedProject'
 import { invitationLanding } from '../../share/src/invitationLanding'
 
 const SERVER = 'https://share.katibstudio.com'
-const GATED = process.env.VITE_SMALL_SCREEN_GATE === '1'
-const WALL_NEEDS_THE_FLAG = 'the wall is built only with VITE_SMALL_SCREEN_GATE=1 (ADR 0150)'
 const INVITED = 'newbie@example.com'
 const PROJECT = 'shared-ph0'
 /** A token as Better Auth mints one: 32 letters. */
@@ -200,39 +192,24 @@ async function fitsTheWindow(page: Page): Promise<void> {
   expect(widths.page).toBeLessThanOrEqual(widths.window)
 }
 
-/** The wall, measured: its one line in the language shown, its switch, inside the window. */
-async function expectTheWall(page: Page, lang: 'en' | 'ar'): Promise<void> {
-  const wall = page.locator('main.small-screen-gate')
-  await expect(wall).toBeVisible()
-  await expect(wall).toHaveAttribute('lang', lang)
-  await expect(wall).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
-  const line = wall.getByRole('heading', { level: 1 })
-  await expect(line).toHaveText(lang === 'ar' ? 'استديو الكاتب يحتاج شاشة أكبر.' : 'Katib Studio needs a bigger screen.')
-  expect(await line.evaluate((el) => getComputedStyle(el).direction)).toBe(lang === 'ar' ? 'rtl' : 'ltr')
-  await expect(wall.getByRole('button', { name: lang === 'ar' ? 'English' : 'العربية' })).toBeVisible()
-  const box = (await line.boundingBox())!
-  expect(box.x).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width)
-  await fitsTheWindow(page)
-  // The studio itself never started behind the wall: no editor, no library.
-  await expect(page.locator('.ProseMirror')).toHaveCount(0)
-}
-
-/** The phone opens the email's Open: the wall, and the link kept. */
-async function openOnAPhone(browser: Browser, browserName: string, server: Server, language: Language, locale: string, lang: 'en' | 'ar') {
+/** The phone opens the email's Open: the studio spends it once and lands in the project. */
+async function openOnAPhone(browser: Browser, browserName: string, server: Server, language: Language, locale: string) {
+  const words = CONTENT[language]
   const context = await phone(browser, browserName, locale)
   await standIn(context, server, language)
   const page = await context.newPage()
   await page.goto(emailOpen(server))
-  await expect(page).toHaveURL(new RegExp(`^${server.studio}/\\?project=${PROJECT}&invited=[^&]+&token=${TOKEN}$`))
-  await expectTheWall(page, lang)
-  // Long enough for anything the page would ask of the server to have asked it.
-  await page.waitForTimeout(1500)
-  expect(server.spends).toEqual([])
-  expect(server.signedIn.size).toBe(0)
-  // The Open itself is the only request that carried the link, and the phone asked nothing else.
-  expect(server.carried).toEqual(['GET /api/auth/magic-link/verify'])
-  expect(server.asked).toEqual(['GET /api/auth/magic-link/verify'])
+  const canvas = page.locator('.ProseMirror').first()
+  await expect(canvas).toBeVisible()
+  await expect(canvas).toContainText(words.heading)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(server.spends).toEqual([TOKEN])
+  expect(server.codes).toEqual([])
+  await fitsTheWindow(page)
+  if (language === 'ar') {
+    const heading = canvas.locator('h2').filter({ hasText: words.heading }).first()
+    expect(await heading.evaluate((el) => getComputedStyle(el).direction)).toBe('rtl')
+  }
   return { context, page }
 }
 
@@ -263,7 +240,7 @@ async function openOnAComputer(browser: Browser, server: Server, language: Langu
 }
 
 for (const language of ['en', 'ar'] as const) {
-  test.describe(`an invitation opened on a phone keeps its link (${language === 'en' ? 'English' : 'Arabic'} project)`, () => {
+  test.describe(`an invitation opened on a phone (${language === 'en' ? 'English' : 'Arabic'} project)`, () => {
     let server: Server
     test.beforeEach(async ({ baseURL }) => {
       server = await newServer(baseURL)
@@ -272,24 +249,14 @@ for (const language of ['en', 'ar'] as const) {
       await server.close()
     })
 
-    test('on a phone the wall shows and nothing spends the link; on a computer the same Open spends it once and opens the project', async ({ browser, browserName }) => {
-      test.skip(!GATED, WALL_NEEDS_THE_FLAG)
-      const onPhone = await openOnAPhone(browser, browserName, server, language, 'en-GB', 'en')
-      const onDesk = await openOnAComputer(browser, server, language)
+    test('on a phone the Open spends the link once and lands in the project', async ({ browser, browserName }) => {
+      const onPhone = await openOnAPhone(browser, browserName, server, language, 'en-GB')
       await onPhone.context.close()
-      await onDesk.context.close()
     })
 
-    test('the wall in Arabic keeps the link too, and so does its language switch', async ({ browser, browserName }) => {
-      test.skip(!GATED, WALL_NEEDS_THE_FLAG)
-      const onPhone = await openOnAPhone(browser, browserName, server, language, 'ar-SA', 'ar')
-      await onPhone.page.getByRole('button', { name: 'English' }).click()
-      await expectTheWall(onPhone.page, 'en')
-      await onPhone.page.waitForTimeout(500)
-      expect(server.spends).toEqual([])
-      const onDesk = await openOnAComputer(browser, server, language)
+    test('on a phone with an Arabic interface the Open lands in the project too', async ({ browser, browserName }) => {
+      const onPhone = await openOnAPhone(browser, browserName, server, language, 'ar-SA')
       await onPhone.context.close()
-      await onDesk.context.close()
     })
 
     test('a mail scanner that fetches the Open, following it to the studio, leaves it whole for the computer', async ({ browser, playwright }) => {

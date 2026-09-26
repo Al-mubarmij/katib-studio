@@ -154,7 +154,8 @@ function clickTreeRow(label: string): void {
 /**
  * Add a source through the Navigator's own "+" and its "Paste text" (ADR 0244 §2): it
  * opens in the pane beside the writing with the caret in its text, which a new material
- * opens ready for, and "Done" returns the page to reading. It is named through the
+ * opens ready for, and the first paste returns the page to reading (ADR 0244: an edit ends
+ * by a click away, Escape, or a first paste; there is no Done). It is named through the
  * provider, the one door the pane's header renames through.
  */
 async function addSourceWithBody(title: string, body: string): Promise<string> {
@@ -173,7 +174,7 @@ async function addSourceWithBody(title: string, body: string): Promise<string> {
     page.textContent = body
     page.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
   })
-  click([...document.querySelectorAll<HTMLButtonElement>('.mr-pane button')].find((b) => b.textContent === 'Done')!)
+  if (document.querySelector('.mr-page--editing')) throw new Error('the first paste did not end the edit')
   return materialId
 }
 

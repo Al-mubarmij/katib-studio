@@ -137,8 +137,8 @@ const GETTING_STARTED: HelpPage = {
           note: 'The studio opens in Ink, its dark palette. Switch to Paper, the light one, or System, which follows this computer, in Preferences (⌘,) under Appearance.',
         },
         {
-          term: 'Desktop and tablet',
-          note: 'Katib Studio is built for a desktop or tablet screen. On a phone-sized screen, the published studio shows one line — “Katib Studio needs a bigger screen.” — instead of the workspace.',
+          term: 'Computer, tablet and phone',
+          note: 'Katib Studio works on a computer, a tablet and a phone. On a phone it shows one screen at a time, with Back to return, and its panels open from the bottom of the screen.',
         },
       ],
     },

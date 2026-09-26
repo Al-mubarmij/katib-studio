@@ -113,9 +113,8 @@
 
 /*
  * The CTA. It never leaves the bar and it never changes by viewport or platform —
- * §6.4: neither Apple nor Adobe alters its CTA on a device the product cannot run
- * on, and the "needs a bigger screen" message belongs inside the app, after the
- * click, where it already ships.
+ * §6.4: neither Apple nor Adobe alters its CTA by device, and the app itself runs on
+ * a phone (ADR 0247).
  */
 .cta {
   flex: 0 0 auto;

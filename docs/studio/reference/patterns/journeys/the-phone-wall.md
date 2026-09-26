@@ -1,5 +1,7 @@
 # The phone wall, and what it becomes
 
+_The wall was lifted by the owner on 2026-09-26 (ADR 0247 point 10). This record is history: a phone now opens the studio itself._
+
 _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26. The wall is ADR 0150's; lifting it is the owner's decision alone. Step 2 and its rows rewritten by PH-0's builder, 2026-09-26, after the owner's ruling._
 
 - **Journey:** a writer, or an invitee, opens the deployed studio on a phone.

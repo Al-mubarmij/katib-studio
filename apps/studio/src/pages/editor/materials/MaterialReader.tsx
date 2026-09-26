@@ -298,7 +298,6 @@ function MaterialPage({
         aria-placeholder="Paste the research document here."
         tabIndex={0}
         contentEditable="plaintext-only"
-        suppressContentEditableWarning
         className="w-prose mr-page mr-page--editing"
         {...autoDir(body)}
         onInput={(event) => {
@@ -306,7 +305,7 @@ function MaterialPage({
           const firstPaste = typedRef.current === '' && event.nativeEvent.inputType === 'insertFromPaste'
           typedRef.current = text
           onEdit(material.id, { body: text })
-          if (firstPaste && text !== '') onEndEditing()
+          if (firstPaste && text) onEndEditing()
         }}
         onBlur={onEndEditing}
         onKeyDown={(event) => {

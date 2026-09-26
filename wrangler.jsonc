@@ -1,8 +1,9 @@
 // Deploy config for the studio's Cloudflare Worker (static assets, no worker
 // script) — the quiet test channel (ADR 0150) and later app.katibstudio.com.
 //
-// The DASHBOARD build command must set the phone-wall flag (ADR 0150):
-//   VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build
+// The DASHBOARD build command: pnpm --filter @katib/studio build
+// (it once set VITE_SMALL_SCREEN_GATE=1 for the phone wall of ADR 0150; the owner lifted the
+// wall on 2026-09-26, ADR 0247, and the app no longer reads the flag).
 // Deploy command: npx wrangler deploy   (reads this file)
 //
 // `_headers`/`_redirects` ship from apps/studio/public/ into dist/ and are

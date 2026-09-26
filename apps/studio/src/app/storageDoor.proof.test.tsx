@@ -2,7 +2,7 @@
  * THE MEMORY DOOR, END TO END (T1-8, ADR 0235 §4/§5, brief step 8).
  *
  * Mounts the SAME tree `main.tsx` builds for the writer — `StudioStorageContext` beside
- * `PreferencesProvider`/`StudioProvider`, `SmallScreenGate`, `App` — but on
+ * `PreferencesProvider`/`StudioProvider`, `App` — but on
  * `createMemoryStorage()` instead of `createBrowserStorage()`. Nothing about the tree
  * itself changes; only which door it is handed. Drives it through the provider's own
  * actions and real UI (create a project and a document, edit a section, Save, make a
@@ -19,7 +19,6 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { SmallScreenGate } from './SmallScreenGate'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createMemoryStorage, StudioStorageContext, type StudioStorage } from '@/shared/persistence/studioStorage'
@@ -115,9 +114,7 @@ function mount(storage: StudioStorage): Harness {
         <PreferencesProvider storage={storage}>
           <StudioProvider storage={storage}>
             <Probe />
-            <SmallScreenGate>
-              <App />
-            </SmallScreenGate>
+            <App />
           </StudioProvider>
         </PreferencesProvider>
       </StudioStorageContext.Provider>,

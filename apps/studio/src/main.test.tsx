@@ -30,9 +30,6 @@ vi.mock('@/features/preferences/PreferencesProvider', () => ({
   ),
 }))
 vi.mock('./app/App', () => ({ App: () => <div data-testid="app" /> }))
-vi.mock('./app/SmallScreenGate', () => ({
-  SmallScreenGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
