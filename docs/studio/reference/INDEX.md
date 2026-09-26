@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (61)
+## Grounding (63)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -77,6 +77,8 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-work-2026-09-25.md](podcast-grounding-work-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
+| [phone-design-2026-09-26/phone-design.md](phone-design-2026-09-26/phone-design.md) | 0247 | 2026-09-26 |
+| [phone-design-2026-09-26/for-the-owner.md](phone-design-2026-09-26/for-the-owner.md) | 0247 | 2026-09-26 |
 
 ## Pattern (1)
 
@@ -251,7 +253,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
 | [research-2026-09-25-journeys.md](research-2026-09-25-journeys.md) | 0237 0236 S-18 | 2026-09-25 |
 
-## Plan as evidence (28)
+## Plan as evidence (33)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -285,6 +287,11 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
 | [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
 | [service-gaps-design-2026-09-25.md](service-gaps-design-2026-09-25.md) | 0240 G | 2026-09-25 |
+| [phone-design-2026-09-26/phone-plan-brief.md](phone-design-2026-09-26/phone-plan-brief.md) | 0247 | 2026-09-26 |
+| [phone-design-2026-09-26/phone-plan-A-the-page.md](phone-design-2026-09-26/phone-plan-A-the-page.md) | 0247 | 2026-09-26 |
+| [phone-design-2026-09-26/phone-plan-B-the-project-views.md](phone-design-2026-09-26/phone-plan-B-the-project-views.md) | 0247 | 2026-09-26 |
+| [phone-design-2026-09-26/phone-plan-C-the-frame.md](phone-design-2026-09-26/phone-plan-C-the-frame.md) | 0247 | 2026-09-26 |
+| [phone-design-2026-09-26/phone-keyboard-findings.md](phone-design-2026-09-26/phone-keyboard-findings.md) | 0247 | 2026-09-26 |
 
 ## Archive (9)
 

@@ -846,3 +846,9 @@ The plan is ADR 0238: a podcast project is one show, its episodes inside it, wit
 S-12b, S-18, G-3, G-1 and the records since are on the local `main`, gate green, not pushed: the auto-mode check refused the remote steps. Allow them or run them, in order: `cd apps/share && pnpm exec wrangler d1 migrations apply katib-share --remote`; `npx wrangler secret put HEALTH_KEY` in `apps/share` and `apps/monitor`, one value; `cd apps/share && npx wrangler deploy`, then `smoke.mjs` and `smoke-pages.mjs`; `cd apps/monitor && npx wrangler deploy`; the site's gate and `cd apps/web && npx wrangler deploy`; `git push origin main`. Then Incident Alerts to hello@ in the Cloudflare dashboard.
 
 **Answered 2026-09-25, all but the last step:** the owner left auto mode ("try now"), and the session ran each remote step in order: both migrations, the key, share with its smoke checks, monitor, the site, and the push. The alert stays in A29. The answer's home is ADR 0240.
+
+### A30. A line for an empty Home Screen library (ADR 0247; NEW, 2026-09-26)
+
+An iPhone's Home Screen app keeps its own storage, so it opens empty though Safari holds the projects. Say so? Draft: "Projects made in Safari stay there. Download a copy (.ktb) there, then add it here."
+
+_Answered 2026-09-26: the owner, on the phone design, "do what you recommend" and, of projects kept on the account, "yes". The empty Home Screen library says nothing; signing in brings the projects (ADR 0247, ADR 0248)._

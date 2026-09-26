@@ -51,69 +51,70 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 41 | road-4 | road | Short as its own project type, with its own start and its own set | planned | — | 0135 | — |
 | 42 | road-5 | road | A guard that makes the gap impossible to hide | landed | — | 0157 | — |
 | 43 | mobile-shipped | mobile | The native mobile shell, rows 1, 2, 3, 5 and 7 | landed | — | 0110 | — |
-| 44 | PH | mobile | The phone and tablet studio: the phone apps' shape, the page on a phone, the instruments on a phone | active | PH-0 landed 2026-09-26; PH-1, the shape, landed 2026-09-26; the wall lifted 2026-09-26 by the owner; PH-2 the page, building; PH-3 the instruments | 0247 0110 0150 | 2026-09-26 |
-| 45 | pencil | pencil | Apple Pencil in English and Arabic, and hardware gestures in the browser | planned | — | — | 2026-08-30 |
-| 46 | web-shipped | website | The public website, rows 0, 1, 2, 3 and 5 | landed | — | 0151 | — |
-| 47 | web-4 | website | Assets: the screenshot pipeline and Satori OG with a bilingual RTL template | planned | — | 0151 | — |
-| 48 | web-6 | website | The owner's copy pass and the real browsable sample | planned | — | 0151 | — |
-| 49 | web-7 | website | The Arabic release: the /ar/ tree, ARABIC_LIVE, the parity gate in parity mode | planned | — | 0151 | — |
-| 50 | W-P7 | owner | The P7 rundown view, a table whose placement is the owner's call | waiting | No §A row yet; a read lens or the Shelf | — | — |
-| 51 | W-P9 | owner | The P9 seed shape: blank sections or the guided skeleton | waiting | No §A row yet; blank or guided seeding | 0026 0097 | — |
-| 52 | W-A11 | owner | The Shelf to Panel rename | waiting | A11: Panel already names a dock | — | — |
-| 53 | W-A10 | owner | Claim and disclosure (PUB-008) and the command effect-labels | waiting | A10: two deferred build items | — | — |
-| 54 | W-A1 | owner | The Properties dock material pass | waiting | A1: the dock wears the wrong material | — | — |
-| 55 | W-A2 | owner | Skim and Coverage as one columned overview | waiting | A2: one columned overview or two lenses | — | — |
-| 56 | W-A12 | owner | Verify the first-pass Arabic strings, three catalogs | waiting | A12: one native-speaker pass | — | — |
-| 57 | W-A8 | owner | Teleprompter view options, three follow-ups still live | waiting | A8: three follow-ups after the build | 0083 0084 | — |
-| 58 | W-A15 | owner | The license posture and the copyright name | waiting | A15: the owner may override the research | 0117 | — |
-| 59 | D-rhythm | debt | RhythmTab placement follow-up, grounded on ProWritingAid | planned | — | — | — |
-| 60 | D-B5 | debt | The two floating-menu positioners | planned | — | — | — |
-| 61 | D-B7h | debt | The two where-am-I disagreements | planned | — | — | — |
-| 62 | D-B6 | debt | The accessibility-guarding gaps | planned | — | — | — |
-| 63 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |
-| 64 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | planned | — | 0126 | — |
-| 65 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |
-| 66 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
-| 67 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | planned | — | 0163 | — |
-| 68 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
-| 69 | AR3 | arabic | The Arabic sentence abbreviation list | planned | — | 0163 | — |
-| 70 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |
-| 71 | AR5 | arabic | A prompter reading face and size per language | planned | — | 0163 | — |
-| 72 | AR6 AR8 AR9 | arabic | Lexical orthography help, the Arabic tools a writer runs, paragraph direction | landed | — | 0173 0174 0175 | 2026-09-04 |
-| 73 | AR7 | arabic | Automatic diacritization, blocked until a bundled model is acceptable | planned | — | 0163 | — |
-| 74 | AR10 | arabic | The findings offer their fix | landed | — | 0176 | 2026-09-04 |
-| 75 | AR11 | arabic | A finding you have judged stays judged | landed | — | 0177 | 2026-09-04 |
-| 76 | AR12 | arabic | The words this project spells its own way | deviated | The mention index and the term-consistency check, FR-U184 and FR-U185 | 0186 | 2026-09-04 |
-| 77 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | planned | — | — | — |
-| 78 | P34-docx | phase-3/4 | DOCX round-trip, export and import | deviated | Cross-panel drag-to-link, the open half of where each fact came from | 0143 0179 | 2026-09-04 |
-| 79 | P34-brief | phase-3/4 | Reclaimed: a piece-prep brief | planned | — | 0009 | — |
-| 80 | P34-title | phase-3/4 | Reclaimed: a title and hook pack with thumbnail text and a length meter | planned | — | 0009 | — |
-| 81 | P34-voice | phase-3/4 | Reclaimed: a sensitivity and voice-guide check against your own list | planned | — | 0009 | — |
-| 82 | P34-motif | phase-3/4 | Reclaimed: a motif and callback tracker with rest rules | planned | — | 0009 | — |
-| 83 | P34-source | phase-3/4 | Reclaimed: light sourcing-status labels, provenance and never a verdict | planned | — | 0009 | — |
-| 84 | P34-names | phase-3/4 | Names and terms: the mention index and the curation half | deviated | One page per name with its mentions, and merging entries; FR-U184, FR-U185 | 0186 | 2026-09-04 |
-| 85 | P34-craft | phase-3/4 | The remaining craft instruments | landed | — | 0187 | 2026-09-04 |
-| 86 | P34-quote | phase-3/4 | Arabic depth: exact-quote protection | planned | — | — | — |
-| 87 | P34-ledger | phase-3/4 | Arabic depth: the lexicon's consistency ledger | planned | — | 0186 | — |
-| 88 | P34-dialect | phase-3/4 | Arabic depth: dialect and register profiles with a validation gate | planned | — | 0067 | — |
-| 89 | P34-typing | phase-3/4 | Arabic depth: the Arabic-typing qualification check | planned | — | — | — |
-| 90 | P34-tashkeel | phase-3/4 | Arabic depth: the tashkeel overlay, FR-U248 | planned | — | — | — |
-| 91 | P34-digits | phase-3/4 | Arabic depth: digit profiles, FR-U271 | planned | — | — | — |
-| 92 | P34-dub | phase-3/4 | Dubbing-script export: a timed speaker, source and translation table toward DAPT | planned | — | — | — |
-| 93 | P34-attest | phase-3/4 | A protected original with an attested translation | planned | — | — | — |
-| 94 | L1 | later | The script as linked material beside a derived document | planned | — | 0020 | — |
-| 95 | L2 | later | Series and episode management across projects | planned | — | — | — |
-| 96 | L3 | later | Sponsor-version diffs on the shipped compare engine | planned | — | — | — |
-| 97 | L4 | later | A filming-day checklist derived from the shot list | planned | — | — | — |
-| 98 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
-| 99 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
-| 100 | L7 | later | The idea inbox, FR-U011 | planned | — | — | — |
-| 101 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The owner's go given 2026-09-25 with the six calls as recommended; P-1 first, after the studio check of its units | 0238 | 2026-09-25 |
-| 102 | L9 | later | Multi-destination packaging | planned | — | — | — |
-| 103 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
-| 104 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |
-| 105 | L12 | later | The copywriting coherence graph, after the family's first surfaces | planned | — | — | — |
-| 106 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
+| 44 | PH | mobile | The phone and tablet studio: the phone apps' shape, the page on a phone, the instruments on a phone | active | PH-0, PH-1 and PH-2's first steps landed 2026-09-26; the wall lifted 2026-09-26; the owner approved the whole phone design 2026-09-26 (reference/phone-design-2026-09-26/); P0 the phone's parts next, then P1, P2 and P3 | 0247 0110 0150 | 2026-09-26 |
+| 45 | ACCT | together | A writer's projects kept on their account: signed in, every project lives on the studio's server, opens on every device and saves as it changes; the backup and recovery warnings go | active | the grounding, then the ADR and its build; the phone's P1F waits on it | 0248 0236 0011 | 2026-09-26 |
+| 46 | pencil | pencil | Apple Pencil in English and Arabic, and hardware gestures in the browser | planned | — | — | 2026-08-30 |
+| 47 | web-shipped | website | The public website, rows 0, 1, 2, 3 and 5 | landed | — | 0151 | — |
+| 48 | web-4 | website | Assets: the screenshot pipeline and Satori OG with a bilingual RTL template | planned | — | 0151 | — |
+| 49 | web-6 | website | The owner's copy pass and the real browsable sample | planned | — | 0151 | — |
+| 50 | web-7 | website | The Arabic release: the /ar/ tree, ARABIC_LIVE, the parity gate in parity mode | planned | — | 0151 | — |
+| 51 | W-P7 | owner | The P7 rundown view, a table whose placement is the owner's call | waiting | No §A row yet; a read lens or the Shelf | — | — |
+| 52 | W-P9 | owner | The P9 seed shape: blank sections or the guided skeleton | waiting | No §A row yet; blank or guided seeding | 0026 0097 | — |
+| 53 | W-A11 | owner | The Shelf to Panel rename | waiting | A11: Panel already names a dock | — | — |
+| 54 | W-A10 | owner | Claim and disclosure (PUB-008) and the command effect-labels | waiting | A10: two deferred build items | — | — |
+| 55 | W-A1 | owner | The Properties dock material pass | waiting | A1: the dock wears the wrong material | — | — |
+| 56 | W-A2 | owner | Skim and Coverage as one columned overview | waiting | A2: one columned overview or two lenses | — | — |
+| 57 | W-A12 | owner | Verify the first-pass Arabic strings, three catalogs | waiting | A12: one native-speaker pass | — | — |
+| 58 | W-A8 | owner | Teleprompter view options, three follow-ups still live | waiting | A8: three follow-ups after the build | 0083 0084 | — |
+| 59 | W-A15 | owner | The license posture and the copyright name | waiting | A15: the owner may override the research | 0117 | — |
+| 60 | D-rhythm | debt | RhythmTab placement follow-up, grounded on ProWritingAid | planned | — | — | — |
+| 61 | D-B5 | debt | The two floating-menu positioners | planned | — | — | — |
+| 62 | D-B7h | debt | The two where-am-I disagreements | planned | — | — | — |
+| 63 | D-B6 | debt | The accessibility-guarding gaps | planned | — | — | — |
+| 64 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |
+| 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | planned | — | 0126 | — |
+| 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |
+| 67 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
+| 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | planned | — | 0163 | — |
+| 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
+| 70 | AR3 | arabic | The Arabic sentence abbreviation list | planned | — | 0163 | — |
+| 71 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |
+| 72 | AR5 | arabic | A prompter reading face and size per language | planned | — | 0163 | — |
+| 73 | AR6 AR8 AR9 | arabic | Lexical orthography help, the Arabic tools a writer runs, paragraph direction | landed | — | 0173 0174 0175 | 2026-09-04 |
+| 74 | AR7 | arabic | Automatic diacritization, blocked until a bundled model is acceptable | planned | — | 0163 | — |
+| 75 | AR10 | arabic | The findings offer their fix | landed | — | 0176 | 2026-09-04 |
+| 76 | AR11 | arabic | A finding you have judged stays judged | landed | — | 0177 | 2026-09-04 |
+| 77 | AR12 | arabic | The words this project spells its own way | deviated | The mention index and the term-consistency check, FR-U184 and FR-U185 | 0186 | 2026-09-04 |
+| 78 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | planned | — | — | — |
+| 79 | P34-docx | phase-3/4 | DOCX round-trip, export and import | deviated | Cross-panel drag-to-link, the open half of where each fact came from | 0143 0179 | 2026-09-04 |
+| 80 | P34-brief | phase-3/4 | Reclaimed: a piece-prep brief | planned | — | 0009 | — |
+| 81 | P34-title | phase-3/4 | Reclaimed: a title and hook pack with thumbnail text and a length meter | planned | — | 0009 | — |
+| 82 | P34-voice | phase-3/4 | Reclaimed: a sensitivity and voice-guide check against your own list | planned | — | 0009 | — |
+| 83 | P34-motif | phase-3/4 | Reclaimed: a motif and callback tracker with rest rules | planned | — | 0009 | — |
+| 84 | P34-source | phase-3/4 | Reclaimed: light sourcing-status labels, provenance and never a verdict | planned | — | 0009 | — |
+| 85 | P34-names | phase-3/4 | Names and terms: the mention index and the curation half | deviated | One page per name with its mentions, and merging entries; FR-U184, FR-U185 | 0186 | 2026-09-04 |
+| 86 | P34-craft | phase-3/4 | The remaining craft instruments | landed | — | 0187 | 2026-09-04 |
+| 87 | P34-quote | phase-3/4 | Arabic depth: exact-quote protection | planned | — | — | — |
+| 88 | P34-ledger | phase-3/4 | Arabic depth: the lexicon's consistency ledger | planned | — | 0186 | — |
+| 89 | P34-dialect | phase-3/4 | Arabic depth: dialect and register profiles with a validation gate | planned | — | 0067 | — |
+| 90 | P34-typing | phase-3/4 | Arabic depth: the Arabic-typing qualification check | planned | — | — | — |
+| 91 | P34-tashkeel | phase-3/4 | Arabic depth: the tashkeel overlay, FR-U248 | planned | — | — | — |
+| 92 | P34-digits | phase-3/4 | Arabic depth: digit profiles, FR-U271 | planned | — | — | — |
+| 93 | P34-dub | phase-3/4 | Dubbing-script export: a timed speaker, source and translation table toward DAPT | planned | — | — | — |
+| 94 | P34-attest | phase-3/4 | A protected original with an attested translation | planned | — | — | — |
+| 95 | L1 | later | The script as linked material beside a derived document | planned | — | 0020 | — |
+| 96 | L2 | later | Series and episode management across projects | planned | — | — | — |
+| 97 | L3 | later | Sponsor-version diffs on the shipped compare engine | planned | — | — | — |
+| 98 | L4 | later | A filming-day checklist derived from the shot list | planned | — | — | — |
+| 99 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
+| 100 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
+| 101 | L7 | later | The idea inbox, FR-U011 | planned | — | — | — |
+| 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The owner's go given 2026-09-25 with the six calls as recommended; P-1 first, after the studio check of its units | 0238 | 2026-09-25 |
+| 103 | L9 | later | Multi-destination packaging | planned | — | — | — |
+| 104 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
+| 105 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |
+| 106 | L12 | later | The copywriting coherence graph, after the family's first surfaces | planned | — | — | — |
+| 107 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
 
 ## How this stays honest
 

@@ -12,10 +12,6 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
-### A30. A line for an empty Home Screen library (ADR 0247; NEW, 2026-09-26)
-
-An iPhone's Home Screen app keeps its own storage, so it opens empty though Safari holds the projects. Say so? Draft: "Projects made in Safari stay there. Download a copy (.ktb) there, then add it here."
-
 ### A29. One alert only you can turn on (ADR 0240; NEW, 2026-09-25)
 
 Everything else went live on 2026-09-25. Left: Incident Alerts to hello@ in the Cloudflare dashboard, a setting on your account.
@@ -52,7 +48,7 @@ orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it,
 The owner ordered co-writing and the reader's link built on 2026-09-17, so the work can now
 leave the writer's machine when the writer shares it. NOW §1 still says "The work stays on the
 writer's own machine", and only the owner changes that text. Proposed: **"The work stays on
-the writer's own machine unless the writer chooses to share it."** Accept it or correct it.
+the writer's own machine unless the writer chooses to share it."** Accept it or correct it. On 2026-09-26 the owner ruled that a signed-in writer's projects stay on their account (ADR 0248), so the proposal becomes: **"The work stays with the writer: on their own device, and on their account once they sign in."**
 Nothing waits on it. Decided unless a line overturns it: the privacy page names **Monzir
 Zaroug (Monzir Bashir)** as the one who holds the data, the name given for the copyright line
 (A15).
