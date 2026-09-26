@@ -73,6 +73,9 @@ function SafeZoneOverlay({ zone }: { zone: PackagingSafeZone }) {
     <div
       className={`pk-safezone pk-safezone--${zone.kind}`}
       style={{ top: `${top}%`, left: `${left}%`, width: `${width}%`, height: `${height}%` }}
+      // A zone on the picture's bottom edge (the badge, the progress bar) is too short to
+      // hold its label, so the label stands just above it, still inside the picture.
+      data-edge={top + height >= 100 ? 'bottom' : undefined}
       aria-hidden="true"
     >
       <span className="pk-safezone__label">{zone.label}</span>

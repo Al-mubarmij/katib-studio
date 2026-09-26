@@ -435,6 +435,8 @@
   font-size: var(--w-text-caption);
   color: var(--w-ink-on-status);
   background-color: var(--w-ink-primary);
+  /* Over the zone that names it: the tint marks the corner, the badge stays readable. */
+  z-index: 1;
 }
 
 /* The plate plus its own safe-area notes, stacked. `flex: none` carries forward the
@@ -477,7 +479,14 @@
   line-height: var(--w-leading-caption);
   color: var(--w-ink-on-status);
   background-color: var(--w-ink-primary);
-  white-space: nowrap;
+  /* Kept inside the picture at every width: it wraps within its zone rather than running
+     past the picture's edge, where the plate would cut it. */
+  max-inline-size: calc(100% - 2 * var(--w-space-1));
+  overflow-wrap: break-word;
+}
+.pk-safezone[data-edge='bottom'] .pk-safezone__label {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + var(--w-space-1));
 }
 .pk-safezone-notes {
   list-style: none;
