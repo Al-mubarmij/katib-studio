@@ -350,6 +350,9 @@ const FROM_PATTERN: readonly string[] = [
   // MB-1 from the pane's, the page's, the link's, the file row's and the splitter's
   // pattern records.
   'pages/editor/materials/MaterialReader.tsx',
+  // The pane beside the writing, its list of every material and its empty state, outside
+  // the suffix net (the owner's ruling of 2026-09-26, `a-materials-own-page.md`).
+  'pages/editor/materials/ReadBesidePane.tsx',
   // What the reader fetches the first time words are selected in a source, outside the
   // suffix net: the acts at the words and the band a waiting link takes them in; and the
   // Insert button both it and the reader show.

@@ -8,9 +8,10 @@
  * `NavigatorSections.integration.test.tsx` is the harness this borrows. Every press is
  * sent the way a browser sends it (`testBrowserEvents.ts`).
  *
- * The pane shows ONE material. The list is the Navigator's Materials branch; the pane has
- * no accordion, no filter, no "+" and no empty state. With nothing to read, the Materials
- * button puts the writer on the Navigator's "+" instead of opening an empty pane.
+ * The pane shows ONE material, and it is a door of its own (the owner, 2026-09-26): the
+ * chevron beside its title lists every material and the Navigator's own "Add material"
+ * rows, and with nothing to read the Materials button opens it empty, its "Add material"
+ * taking the keyboard. The Navigator is never opened for it; its branch is a second way in.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -310,24 +311,76 @@ describe('the Materials button in the status bar (ADR 0244 §3)', () => {
     expect(paneTitle()).toBe('Interview transcript')
   })
 
-  it('puts the writer on the Navigator\'s "+" when there is nothing to read yet', async () => {
+  it('opens the pane empty when there is nothing to read yet, the keyboard on its "Add material"', async () => {
     await openAScript()
-    browserClick(materialsChip())
+    await openWithChip()
 
+    expect(pane()!.getAttribute('aria-label')).toBe('Materials')
+    expect(pane()!.querySelector('.w-empty')?.textContent).toBe('No materials yet')
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('true')
+    const add = pane()!.querySelector<HTMLButtonElement>('.mr-pane__add')!
+    await vi.waitFor(() => expect(document.activeElement).toBe(add))
+    // The same rows the Navigator's "+" opens.
+    browserClick(add)
+    const menu = document.querySelector('[role="menu"][aria-label="Add material"]')
+    expect([...(menu?.querySelectorAll('[role="menuitem"]') ?? [])].map((row) => row.textContent)).toEqual([
+      'From a file…',
+      'From a web address…',
+      'Paste text',
+    ])
+    const paste = [...menu!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text')!
+    browserClick(paste)
+    expect(studio().activeDocument?.materials).toHaveLength(1)
+    await lazyViewReady(() => document.body, '.mr-page')
+    expect(paneTitle()).toBe('Untitled material')
+
+    // Closed and opened again, it shows the material.
+    browserClick(materialsChip())
     expect(pane()).toBeNull()
-    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
-    expect(document.activeElement).toBe(document.querySelector('[data-add-material]'))
   })
 
-  it('opens the Navigator first when it is hidden, then puts the writer on its "+"', async () => {
+  it('never opens the Navigator for it: a hidden Navigator stays hidden', async () => {
     await openAScript()
     act(() => editor().hidePanels())
-    expect(document.querySelector('[data-add-material]')).toBeNull()
+    expect(document.querySelector('.ed-dock--left')).toBeNull()
 
-    browserClick(materialsChip())
+    await openWithChip()
 
-    expect(document.querySelector('.ed-dock--left')).not.toBeNull()
-    expect(document.activeElement).toBe(document.querySelector('[data-add-material]'))
+    expect(document.querySelector('.ed-dock--left')).toBeNull()
+    expect(pane()!.querySelector('.mr-pane__add')).not.toBeNull()
+  })
+
+  it('lists every material from the chevron by its title and kind, ticks the one showing, and switches', async () => {
+    await openAScript()
+    addNamedMaterial('INSAG-7 report')
+    const secondId = addNamedMaterial('Interview transcript')
+    let webId: string | null = null
+    act(() => {
+      webId = studio().addMaterial({ address: '' })
+    })
+    act(() => studio().editMaterial(webId!, { title: 'Ministry page' }))
+    await openBeside(secondId)
+
+    browserClick(pane()!.querySelector('.mr-pane__switch'))
+    const menu = document.querySelector('[role="menu"][aria-label="Materials"]')!
+    const rows = [...menu.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    expect(rows.map((row) => row.querySelector('.ed-menu-label')?.textContent)).toEqual([
+      'INSAG-7 report · Text',
+      'Interview transcript · Text',
+      'Ministry page · Web address',
+    ])
+    expect(rows.filter((row) => row.getAttribute('aria-checked') === 'true')).toHaveLength(1)
+    expect(rows[1]!.getAttribute('aria-checked')).toBe('true')
+    // Under them, the ways a material comes in.
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)).toEqual([
+      'From a file…',
+      'From a web address…',
+      'Paste text',
+    ])
+
+    browserClick(rows[2])
+    expect(paneTitle()).toBe('Ministry page')
+    expect(document.querySelectorAll('.mr-pane')).toHaveLength(1)
   })
 })
 

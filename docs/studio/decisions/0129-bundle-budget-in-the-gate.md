@@ -120,3 +120,7 @@ Measured at landing: entry JS 194.83 of 195; all JS a writer loads 337.72 of 340
 ## Addendum, 2026-09-26 (ADR 0243) — the New project window
 
 An on-demand chunk joins by this ADR's ten-per-cent method, with its own row pinned in `startupChunks.test.ts`: the New project window, 1.45 kB (measured 1.30 when it landed). The window, its foot and the remembered language load when New project is first pressed, which kept the start at 194.81 of 195 kB. No limit moved.
+
+## Addendum, 2026-09-26 (ADR 0244) — the pane beside the writing
+
+The pane beside the writing (its divider, the list of materials, the empty pane) leaves the Material reader chunk for one of its own, by this ADR's ten-per-cent method, pinned in `startupChunks.test.ts`: 1.3 kB (measured 1.19 when it landed). The reader's chunk, full at 6.2 kB, fell to 6.08. No limit moved.

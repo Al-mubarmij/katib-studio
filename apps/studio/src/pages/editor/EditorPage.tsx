@@ -247,7 +247,7 @@ const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ defa
  *  material is opened (ADR 0129's budget; ADR 0244). A writer who never opens one never
  *  loads it. */
 const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.MaterialView })))
-const ReadBesidePane = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.ReadBesidePane })))
+const ReadBesidePane = lazy(() => import('./materials/ReadBesidePane').then((m) => ({ default: m.ReadBesidePane })))
 /** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
 const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
 /** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets and the
@@ -1829,7 +1829,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   /** The material the pane shows, resolved live: one removed takes the pane with it. */
   const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
-  const besideShowing = besideMaterial !== null
+  /** Opened with nothing to read: the pane shows its way to add one (the owner, 2026-09-26). */
+  const besideEmpty = besideOpen && besideMaterialId === null && (activeDocument?.materials ?? []).length === 0
+  const besideShowing = besideMaterial !== null || besideEmpty
 
   /**
    * Show one material in the pane beside the writing (ADR 0244 §3). A second one takes
@@ -1881,26 +1883,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [besideShowing, besideMaterialId, showBeside],
   )
 
-  /**
-   * Where the Navigator's "+" for materials is, so the Materials button can put the
-   * writer there when there is nothing to read yet (ADR 0244 §3). The Navigator opens
-   * first when it is hidden; the focus lands once its tree has rendered.
-   */
-  const [pendingAddFocus, setPendingAddFocus] = useState(0)
-  useEffect(() => {
-    if (pendingAddFocus === 0) return
-    const add = document.querySelector<HTMLButtonElement>('[data-add-material]')
-    if (!add) return
-    add.focus()
-    setPendingAddFocus(0)
-  }, [pendingAddFocus, showNavigator])
+  /** The empty pane's "Add material" takes the keyboard when the Materials button opened it. */
+  const [pendingAddFocus, setPendingAddFocus] = useState(false)
+  const addFocusTaken = useCallback(() => setPendingAddFocus(false), [])
 
   /**
    * The status bar's Materials button and View ▸ Materials beside the [Script] (ADR 0244
    * §3): closes the pane when it shows; otherwise opens it on the material read last, or
-   * the first one. With no materials, it puts the writer on the Navigator's "+", where a
-   * material is added. Read at CALL time through the ref (ADR 0153), so the callback does
-   * not change on every keystroke.
+   * the first one. With no materials it opens the pane empty, with the keyboard on its "Add
+   * material": the pane is its own door, never a jump to the Navigator (the owner,
+   * 2026-09-26). Read at CALL time through the ref (ADR 0153), so the callback does not
+   * change on every keystroke.
    */
   const toggleBesidePane = useCallback(() => {
     if (besideShowing) {
@@ -1913,9 +1906,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showBeside(last.id)
       return
     }
-    setShowNavigator(true)
-    setPendingAddFocus((count) => count + 1)
-  }, [besideShowing, besideMaterialId, showBeside, setShowNavigator])
+    setBesideMaterialId(null)
+    setBesideOpen(true)
+    setProjectView(null)
+    setPendingAddFocus(true)
+  }, [besideShowing, besideMaterialId, showBeside])
 
   /** Does the pane show this material right now: the per-material menu rows' tick. */
   const isBeside = useCallback(
@@ -6053,13 +6048,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {/* THE PANE BESIDE THE WRITING (ADR 0031; ADR 0244 §3): one material, a flex
             sibling of the manuscript inside the same stage, so the two divide the middle
             and nothing else in the grid moves. It never shows while a project view is up,
-            because there is no manuscript beside it to be beside, and it shows only with
-            a material: the list of materials is the Navigator's branch. */}
-        {besideMaterial && (
+            because there is no manuscript beside it to be beside. It lists the materials and
+            adds one (the owner, 2026-09-26), and with none it opens empty, with its add. */}
+        {besideShowing && (
           <Suspense fallback={null}>
           <ReadBesidePane
             documentWord={documentWord}
             material={besideMaterial}
+            materials={activeDocument?.materials ?? []}
+            onShow={showBeside}
+            addRows={addMaterialRows}
             onEdit={editMaterial}
             onAddSource={addMaterialSource}
             onEditSource={editMaterialSource}
@@ -6067,8 +6065,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onRemoveSource={removeMaterialSource}
             onRemove={removeMaterial}
             fileActs={materialFileActs}
-            passageLinks={materialPassageLinks(besideMaterial.id)}
-            markedPassages={materialMarkedPassages(besideMaterial.id)}
+            passageLinks={besideMaterial ? materialPassageLinks(besideMaterial.id) : []}
+            markedPassages={besideMaterial ? materialMarkedPassages(besideMaterial.id) : []}
             keywordSuggestions={keywordSuggestions}
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
@@ -6082,8 +6080,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onClose={() => setBesideOpen(false)}
             onOpenFull={openMaterial}
             focusToken={readerFocusToken}
-            takeFocus={pendingMaterialFocus?.id === besideMaterial.id ? pendingMaterialFocus.field : null}
-            onFocusTaken={materialFocusTaken}
+            takeFocus={
+              besideMaterial
+                ? pendingMaterialFocus?.id === besideMaterial.id
+                  ? pendingMaterialFocus.field
+                  : null
+                : pendingAddFocus
+                  ? 'add'
+                  : null
+            }
+            onFocusTaken={besideMaterial ? materialFocusTaken : addFocusTaken}
             reveal={besideReveal}
             onResizeStart={startResize('beside')}
             resizerValue={besideShown}

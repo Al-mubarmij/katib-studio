@@ -20,10 +20,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { type MarkedPassage, type MaterialItem, type MaterialPassageLink } from '@katib/core'
+import { expectAxeClean } from '@/testA11y'
 import { tooltipTextOf } from '@/testTooltip'
 import { browserClick, browserDoubleClick, pressKey } from '@/testBrowserEvents'
 import { lazyViewReady } from '@/testLazyReady'
-import { MaterialView, ReadBesidePane, materialName, type ReadBesidePaneProps } from './MaterialReader'
+import { MaterialView, materialName } from './MaterialReader'
+import { ReadBesidePane, type ReadBesidePaneProps } from './ReadBesidePane'
 import { selectInPage } from './pageText'
 
 const MATERIAL: MaterialItem = {
@@ -112,6 +114,9 @@ function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePane
     resizerMax: 640,
     resizerDefault: 416,
     onResizerChange: NOOP,
+    materials: [MATERIAL],
+    onShow: NOOP,
+    addRows: [],
     ...overrides,
   }
 }
@@ -387,13 +392,66 @@ describe('the pane shows ONE material (ADR 0244 §3)', () => {
     expect(host.querySelector('.mr-pane__usage')).toBeNull()
   })
 
-  it('holds no list of materials: no accordion, no filter, no "+", no empty state', () => {
+  it('shows one material: no accordion, no filter, the list behind the chevron beside its title', () => {
     renderPane()
     expect(host.querySelectorAll('.mr-page')).toHaveLength(1)
-    expect(host.querySelector('[aria-expanded="true"], [aria-expanded="false"]:not(.mr-menu)')).toBeNull()
+    expect(
+      host.querySelector('[aria-expanded="true"], [aria-expanded="false"]:not(.mr-menu):not(.mr-pane__switch)'),
+    ).toBeNull()
     expect(host.querySelector('input[type="radio"], [role="radiogroup"]')).toBeNull()
-    expect(host.querySelector('[aria-label="Add material"]')).toBeNull()
+    expect(host.querySelector('.mr-pane__add')).toBeNull()
     expect(host.textContent).not.toContain('No materials yet')
+    const chevron = host.querySelector<HTMLButtonElement>('.mr-pane__switch')!
+    expect(chevron.getAttribute('aria-label')).toBe('Materials')
+    expect(chevron.getAttribute('aria-haspopup')).toBe('menu')
+    expect(tooltipTextOf(chevron)).toBe('Materials')
+  })
+
+  it('switches from the chevron: every material by its title and kind, the one showing ticked, then the ways in', () => {
+    const onShow = vi.fn()
+    const addPaste = vi.fn()
+    const second = { ...MATERIAL, id: 'm2', title: 'Ministry page', address: 'https://example.org' }
+    renderPane({
+      materials: [MATERIAL, second],
+      onShow,
+      addRows: [{ kind: 'action', id: 'material.add-paste', label: 'Paste text', run: addPaste }],
+    })
+    browserClick(host.querySelector('.mr-pane__switch'))
+    const menu = document.querySelector('[role="menu"][aria-label="Materials"]')!
+    const rows = [...menu.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    expect(rows.map((row) => row.querySelector('.ed-menu-label')?.textContent)).toEqual([
+      'INSAG-7 report · Text',
+      'Ministry page · Web address',
+    ])
+    expect(rows.map((row) => row.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)).toEqual(['Paste text'])
+    browserClick(rows[1])
+    expect(onShow).toHaveBeenCalledWith('m2')
+  })
+
+  it('with no material, opens empty: its name, the empty line, and "Add material" with the ways in', async () => {
+    const addPaste = vi.fn()
+    renderPane({
+      material: null,
+      materials: [],
+      addRows: [{ kind: 'action', id: 'material.add-paste', label: 'Paste text', run: addPaste }],
+      takeFocus: 'add',
+    })
+    expect(host.querySelector('.mr-pane')?.getAttribute('aria-label')).toBe('Materials')
+    expect(host.querySelector('.mr-pane__title')?.textContent).toBe('Materials')
+    expect(host.querySelector('.w-empty')?.textContent).toBe('No materials yet')
+    const add = host.querySelector<HTMLButtonElement>('.mr-pane__add')!
+    expect(add.textContent).toBe('Add material')
+    expect(document.activeElement).toBe(add)
+    // Nothing to open in full and no ⋮ with nothing shown; the close stays.
+    expect(host.querySelector('.mr-pane__open, .mr-menu, .mr-pane__switch')).toBeNull()
+    expect(host.querySelector('.mr-pane__close')).not.toBeNull()
+    browserClick(add)
+    const row = document.querySelector<HTMLElement>('[role="menu"][aria-label="Add material"] [role="menuitem"]')!
+    expect(row.textContent).toBe('Paste text')
+    browserClick(row)
+    expect(addPaste).toHaveBeenCalledOnce()
+    await expectAxeClean(host)
   })
 
   it('shows the FULL body, however long', () => {
@@ -428,13 +486,13 @@ describe('the pane shows ONE material (ADR 0244 §3)', () => {
     expect(close).toHaveBeenCalled()
   })
 
-  it('keeps its header acts in one order, editing or not: Open in full, the ⋮, Close', () => {
+  it('keeps its header acts in one order, editing or not: the list, Open in full, the ⋮, Close', () => {
     renderPane()
     browserClick(menuRow('Edit'))
     const acts = [...host.querySelectorAll<HTMLButtonElement>('.mr-pane__head button')].map(
       (b) => b.getAttribute('aria-label') ?? b.textContent,
     )
-    expect(acts).toEqual(['Open in full', 'More actions for INSAG-7 report', 'Close the materials pane'])
+    expect(acts).toEqual(['Materials', 'Open in full', 'More actions for INSAG-7 report', 'Close the materials pane'])
   })
 
   it('is edited the same way the page is: Edit on its ⋮, ended by Escape', () => {

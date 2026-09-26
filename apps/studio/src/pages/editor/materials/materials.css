@@ -520,8 +520,32 @@
    only keep them from stretching in the header row. */
 .mr-pane__open,
 .mr-pane__close,
+.mr-pane__switch,
 .mr-menu {
   flex: none;
+}
+/* THE LIST FROM THE TITLE (the owner, 2026-09-26): the chevron stands right after the name
+   it lists the others from, so the title takes only its own width and gives way first. */
+.mr-pane__titles {
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.mr-pane__title {
+  flex: 0 1 auto;
+}
+/* THE EMPTY PANE: the Navigator's own empty line and "Add material" under it, at the top
+   of the body, as VS Code's empty view puts its line and its button. */
+.mr-pane__empty {
+  align-items: flex-start;
+  gap: var(--w-space-2);
+}
+.mr-pane__empty > .w-empty {
+  margin: 0;
+}
+.mr-pane__add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
 }
 /* THE BAND WHILE A LINK WAITS, outside the scroll under the header, so the button that
    finishes a link is in view wherever the body is scrolled to. Gone the moment the link

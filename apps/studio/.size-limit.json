@@ -39,6 +39,7 @@
       "!dist/assets/CommentsTab-*.js",
       "!dist/assets/FindReplaceBar-*.js",
       "!dist/assets/MaterialReader-*.js",
+      "!dist/assets/ReadBesidePane-*.js",
       "!dist/assets/materialFileActs-*.js",
       "!dist/assets/actsOnWords-*.js",
       "!dist/assets/materialRemoval-*.js",
@@ -178,6 +179,12 @@
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
     "limit": "6.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Pane beside the writing chunk (gzip, on demand)",
+    "path": "dist/assets/ReadBesidePane-*.js",
+    "limit": "1.3 kB",
     "gzip": true
   },
   {

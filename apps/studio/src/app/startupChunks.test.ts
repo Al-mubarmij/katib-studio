@@ -109,6 +109,14 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Material reader chunk (gzip, on demand)',
   },
   {
+    // ADR 0244 §3, the owner's ruling of 2026-09-26: the pane beside the writing, its
+    // list of every material and its empty state, fetched the first time the pane shows;
+    // it brings the reader, whose chunk was full.
+    surface: 'the pane beside the writing, its list and its empty state (ADR 0244)',
+    module: 'apps/studio/src/pages/editor/materials/ReadBesidePane.tsx',
+    row: 'Pane beside the writing chunk (gzip, on demand)',
+  },
+  {
     // MB-1 (ADR 0244): the acts on a material's kept file (add, replace, open, download),
     // fetched the first time one runs; the provider they would sit in is the entry chunk.
     surface: "the acts on a material's kept file (MB-1, ADR 0244)",

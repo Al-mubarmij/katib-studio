@@ -18,12 +18,10 @@
  *
  *  - **`MaterialView`**, the material's own page in the middle of the editor, opened from
  *    its row in the tree or by "Open in full".
- *  - **`ReadBesidePane`**, the pane beside the writing. It shows ONE material; the list of
- *    materials is the Navigator's Materials branch, which is the only list (ADR 0040,
- *    "the tree branch the one list"). The accordion, the All · Used · Unused chips, the
- *    pane's own "+" and its empty state are gone: no source has a list, a filter or an add
- *    button inside a reading pane (`the-reading-pane-beside-the-editor.md`, "Not in the
- *    record").
+ *  - **`PaneMaterial`**, one material in the pane beside the writing. The pane itself,
+ *    its divider, its list of every material and its empty state, is `ReadBesidePane.tsx`,
+ *    which is fetched with this and hands the list in as the `switcher` (the owner,
+ *    2026-09-26: the Materials button opens the materials without the Navigator).
  *
  * THE FRAME IS THE DOCKS' FRAME. The pane never scrolls: a dock's header that stays (the
  * material's name, Open in full, its ⋮ and Close) over one
@@ -55,7 +53,7 @@ import {
   useEffect,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type RefObject,
 } from 'react'
 import {
@@ -82,7 +80,6 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
-import { Resizer } from '../Resizer'
 import { InsertPassageButton } from './InsertPassageButton'
 import { materialName } from './materialName'
 import { plainTextOf, selectInPage, selectionIn } from './pageText'
@@ -992,7 +989,7 @@ function MaterialLinking({
 }
 
 /** Put the caret in the field asked for, once this mount shows it (`takeFocus`). */
-function useTakeFocus(idPrefix: string, takeFocus: ReadBesidePaneProps['takeFocus'], onFocusTaken?: () => void) {
+function useTakeFocus(idPrefix: string, takeFocus: PaneMaterialProps['takeFocus'], onFocusTaken?: () => void) {
   useEffect(() => {
     if (!takeFocus) return
     const field = document.getElementById(`${idPrefix}-${takeFocus}`)
@@ -1116,7 +1113,7 @@ export function MaterialView(
 
 /* ---- mount 2: the pane beside the writing -------------------------------------- */
 
-export interface ReadBesidePaneProps extends MaterialReaderProps {
+export interface PaneMaterialProps extends MaterialReaderProps {
   /**
    * Where the caret goes as a material just added appears here (every added material
    * opens in the pane, ADR 0244 §2): its text, which a pasted one opens editing, or the
@@ -1127,49 +1124,12 @@ export interface ReadBesidePaneProps extends MaterialReaderProps {
   onFocusTaken?: () => void
   onClose: () => void
   onOpenFull: (materialId: string) => void
-  /** Drag to resize the pane: the pointer pattern the docks' dividers use. */
-  onResizeStart: (e: ReactPointerEvent) => void
-  /** The pane's width and its bounds: the keys and Home/End resize it too. */
-  resizerValue: number
-  resizerMin: number
-  resizerMax: number
-  /** The width a double-click on the divider puts back. */
-  resizerDefault: number
-  onResizerChange: (next: number) => void
+  /** The chevron beside the title, the pane's list of every material (`ReadBesidePane.tsx`). */
+  switcher: ReactNode
 }
 
-/** The pane's own id, which its divider names as the pane it sizes (`aria-controls`). */
-const PANE_ID = 'mr-pane'
-
-/**
- * The pane beside the writing (ADR 0031, ADR 0244 §3): one material, named by the pane.
- * Its divider stays mounted when the material changes; everything a material holds (the
- * words in hand, whether it is being edited) starts afresh with the next one.
- */
-export function ReadBesidePane(props: ReadBesidePaneProps) {
-  const { material, resizerValue, resizerMin, resizerMax, resizerDefault, onResizerChange, onResizeStart } = props
-  return (
-    <aside id={PANE_ID} className="mr-pane" aria-label={materialName(material)}>
-      {/* The divider is a sibling of the header and the body, in a pane that does not
-          scroll, so it spans the pane's whole edge at every scroll position (ADR 0244
-          §3; `the-window-splitter.md` Differences row 2). */}
-      <Resizer
-        edge="start"
-        label="Resize materials pane"
-        value={resizerValue}
-        min={resizerMin}
-        max={resizerMax}
-        defaultValue={resizerDefault}
-        controls={PANE_ID}
-        onChange={onResizerChange}
-        onResizeStart={onResizeStart}
-      />
-      <PaneMaterial key={material.id} {...props} />
-    </aside>
-  )
-}
-
-function PaneMaterial(props: ReadBesidePaneProps) {
+/** One material in the pane beside the writing (ADR 0031, ADR 0244 §3), named by the pane. */
+export function PaneMaterial(props: PaneMaterialProps) {
   const { material, onEdit, passageTarget, onClose, onOpenFull, takeFocus, onFocusTaken, reveal } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   const idPrefix = `mr-pane-${material.id}`
@@ -1202,6 +1162,7 @@ function PaneMaterial(props: ReadBesidePaneProps) {
               <Bidi>{name}</Bidi>
             </h2>
           )}
+          {props.switcher}
         </div>
         <Tooltip label="Open in full">
           <button
