@@ -63,8 +63,10 @@
 /* A PHONE READS AT A PHONE'S SIZES, not the desk's (the owner, 2026-09-26). The page's
    text is Apple's Body and its next two steps (HIG Typography, Dynamic Type: 17, 19, 21);
    a section's title follows Apple's Title 2 over Body (22 over 17, `canvas.css`), and the
-   column pads 16px, Material's compact margin. At the desk's 18px in a 32px-padded column
-   a line held 28 characters on a 375px phone. */
+   column pads 16px on every side, Material's compact margin, the one margin number on file
+   (`mobile-page-journey-2026-09-25.md` §0.3). At the desk's 18px in a 32px-padded column
+   a line held 28 characters on a 375px phone, and the desk's 48px above the title put the
+   first line of writing a third of the way down the screen. */
 .ed-root--compact {
   --w-reading-size: 17px;
 }
@@ -76,6 +78,7 @@
 }
 .ed-root--compact .ed-column {
   padding-inline: var(--w-space-4);
+  padding-block-start: var(--w-space-4);
 }
 
 /* ---- top bar ----------------------------------------------------------- */

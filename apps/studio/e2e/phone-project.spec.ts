@@ -80,17 +80,27 @@ for (const size of PHONE_SIZES) {
         await expectInsideWindow(page, [bar, manuscript, surface])
       })
 
-      // PH-2 (ADR 0247 point 5): the page's column pads 16px (Material's 16dp) and its first
-      // line sits just under the bar, once the bar above the keyboard takes the desk
-      // toolbar's place and a comment is a highlight with no icon lane.
-      test.fixme(`${language}: the page's column pads 16px and starts under the bar (PH-2)`, async ({ page }) => {
+      // PH-2 (ADR 0247 point 5): the page's column pads 16px on each side (Material's 16dp),
+      // and a comment is a highlight with no icon lane, so nothing narrows the page.
+      test(`${language}: the page's column pads 16px on each side`, async ({ page }) => {
+        await openStudio(page)
+        await projectNamed(page, words.title)
+        await openProject(page, words.title)
+        const text = await boxOf(page.locator('.ProseMirror').first())
+        expect(text.x).toBeGreaterThanOrEqual(15.5)
+        expect(text.x).toBeLessThanOrEqual(16.5)
+        expect(text.x + text.width).toBeGreaterThanOrEqual(size.width - 16.5)
+        expect(text.x + text.width).toBeLessThanOrEqual(size.width - 15.5)
+      })
+
+      // PH-2: the first line sits just under the bar, once the bar above the keyboard takes
+      // the desk toolbar's place.
+      test.fixme(`${language}: the page starts under the bar (PH-2)`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
         await openProject(page, words.title)
         const barBox = await boxOf(topBarOf(page))
         const text = await boxOf(page.locator('.ProseMirror').first())
-        expect(text.x).toBeLessThanOrEqual(16.5)
-        expect(text.x + text.width).toBeGreaterThanOrEqual(size.width - 16.5)
         expect(text.y).toBeLessThanOrEqual(barBox.y + barBox.height + 48)
       })
 
