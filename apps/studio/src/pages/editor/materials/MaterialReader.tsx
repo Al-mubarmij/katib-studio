@@ -26,7 +26,7 @@
  *    record").
  *
  * THE FRAME IS THE DOCKS' FRAME. The pane never scrolls: a dock's header that stays (the
- * material's name, then Done while editing, Open in full, its ⋮ and Close) over one
+ * material's name, Open in full, its ⋮ and Close) over one
  * scrolling body, with the divider a sibling of both (`materials.css`). While a link
  * waits for its words, its band sits between the header and the body, outside the
  * scroll, so the button that finishes it is in view wherever the writer has scrolled to.
@@ -38,9 +38,11 @@
  *
  * THE BODY IS A PAGE, NOT A TEXT BOX (`MaterialPage`). It is read, and words in it are
  * selected with the mouse or, since the page takes a caret, with the keyboard; nothing
- * typed changes it. "Edit" (on its ⋮) makes it editable and "Done" ends that, Scrivener's
- * "While you can edit text in copyholders, that's not their primary usage" as an act
- * rather than a resting state. A selection is a DOM range, and `pageText.ts` turns it
+ * typed changes it. "Edit" (on its ⋮) makes it editable, Scrivener's "While you can edit
+ * text in copyholders, that's not their primary usage" as an act rather than a resting
+ * state. The edit ends the way any text field's does, with no button of its own: a click
+ * away, or Escape. Text pasted into an empty material is the page at once, so its words
+ * can be selected and acted on with no step between (the owner, 2026-09-26). A selection is a DOM range, and `pageText.ts` turns it
  * into the offsets into `material.body` every anchor has always been measured in, by the
  * grapheme rule the `<textarea>` used (ADR 0020).
  *
@@ -198,6 +200,7 @@ function MaterialPage({
   focusToken,
   onDismissWords,
   onSelecting,
+  onEndEditing,
 }: {
   material: MaterialItem
   /** The mount's own DOM-id prefix, so the pane and the page never share an id. */
@@ -212,6 +215,8 @@ function MaterialPage({
   onDismissWords: () => void
   /** A press in the read page starts a selection, and its release ends it. */
   onSelecting: (held: boolean) => void
+  /** The edit ends: a click away, Escape, or text pasted into an empty material. */
+  onEndEditing: () => void
 }) {
   const readRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
@@ -291,14 +296,23 @@ function MaterialPage({
         aria-multiline="true"
         aria-label={`${materialName(material)} — the source’s text`}
         aria-placeholder="Paste the research document here."
+        tabIndex={0}
         contentEditable="plaintext-only"
         suppressContentEditableWarning
         className="w-prose mr-page mr-page--editing"
         {...autoDir(body)}
         onInput={(event) => {
           const text = plainTextOf(event.currentTarget)
+          const firstPaste = typedRef.current === '' && event.nativeEvent.inputType === 'insertFromPaste'
           typedRef.current = text
           onEdit(material.id, { body: text })
+          if (firstPaste && text !== '') onEndEditing()
+        }}
+        onBlur={onEndEditing}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          onEndEditing()
         }}
       />
     )
@@ -894,6 +908,7 @@ function MaterialBody({
         focusToken={reader.focusToken}
         onDismissWords={state.dismissWords}
         onSelecting={state.setSelecting}
+        onEndEditing={() => state.setEditing(false)}
       />
       {actsShown && state.wordsInHand && (
         <Suspense fallback={null}>
@@ -977,15 +992,6 @@ function MaterialLinking({
   )
 }
 
-/** The Done that ends an edit of the text, on the page's head and the pane's header. */
-function DoneEditing({ state }: { state: ReaderState }) {
-  return state.editing ? (
-    <button type="button" className="ed-control" onClick={() => state.setEditing(false)}>
-      Done
-    </button>
-  ) : null
-}
-
 /** Put the caret in the field asked for, once this mount shows it (`takeFocus`). */
 function useTakeFocus(idPrefix: string, takeFocus: ReadBesidePaneProps['takeFocus'], onFocusTaken?: () => void) {
   useEffect(() => {
@@ -1060,7 +1066,6 @@ export function MaterialView(
             onChange={(event) => onEdit(material.id, { title: event.target.value })}
           />
         </h2>
-        <DoneEditing state={state} />
         <MaterialMenu reader={props} state={state} name={materialName(material)} />
       </div>
 
@@ -1199,7 +1204,6 @@ function PaneMaterial(props: ReadBesidePaneProps) {
             </h2>
           )}
         </div>
-        <DoneEditing state={state} />
         <Tooltip label="Open in full">
           <button
             type="button"

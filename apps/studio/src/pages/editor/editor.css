@@ -618,12 +618,23 @@
    white line under the bar above it would read as a drawn stroke rather than as light.
    The head keeps no background of its own either, so the panel's material runs
    unbroken from its top edge down through the rows. */
+/* ONE HEIGHT FOR THE TOP ROW. The formatting toolbar and every dock's header (the
+   Navigator, Properties, a material beside the writing) start the window's top row, so
+   they share one height and their lines under them run straight across, as the panes of
+   one window do in Xcode, VS Code and Scrivener. 40px holds a 28px toolbar button with
+   6px around it, and the one-point line sits under that. Nothing inside a header may
+   make it taller. */
+.ed-root {
+  --ed-head-block: calc(2.5rem + 1px);
+}
 .ed-dock-head {
   flex: none;
+  box-sizing: border-box;
+  block-size: var(--ed-head-block);
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
-  padding-block: var(--w-space-2);
+  padding-block: 0;
   padding-inline: var(--w-space-3) var(--w-space-2);
   border-block-end: 1px solid var(--w-line-hairline);
 }

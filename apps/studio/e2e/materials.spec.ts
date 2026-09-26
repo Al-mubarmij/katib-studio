@@ -113,7 +113,7 @@ interface Box {
   height: number
 }
 
-/** A writer's new material, pasted: the Navigator's "+" ▸ Paste text, the text typed in, named, Done. */
+/** A writer's new material: the Navigator's "+" ▸ Paste text, the text typed in, Escape, named. */
 async function addPastedMaterial(page: Page, content: Content): Promise<void> {
   const branch = page.locator('[data-materials-branch]')
   await branch.hover()
@@ -127,7 +127,8 @@ async function addPastedMaterial(page: Page, content: Content): Promise<void> {
     if (index > 0) await page.keyboard.press('Enter')
     await page.keyboard.insertText(paragraph)
   }
-  await pane.getByRole('button', { name: 'Done' }).click()
+  await page.keyboard.press('Escape')
+  await expect(pane.locator('.mr-page--editing')).toHaveCount(0)
   await pane.getByRole('heading', { level: 2 }).dblclick()
   await pane.getByRole('textbox', { name: 'Title', exact: true }).fill(content.title)
   await page.keyboard.press('Enter')

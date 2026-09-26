@@ -363,8 +363,8 @@ describe('the pane is read, and edited as an act (ADR 0244 §3)', () => {
     await openAScript()
     const id = addNamedMaterial('INSAG-7 report')
     await openBeside(id)
-    // A new, empty material opens ready for its text; Done ends that.
-    browserClick([...pane()!.querySelectorAll('button')].find((b) => b.textContent === 'Done'))
+    // A new, empty material opens ready for its text; Escape ends that, as in any text field.
+    act(() => void pressKey(pane()!.querySelector('.mr-page--editing'), 'Escape'))
     expect(pane()!.querySelector('.mr-page--editing')).toBeNull()
 
     browserClick(paneMenuRow('Edit'))

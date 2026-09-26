@@ -88,8 +88,8 @@
  * is only read). The caret is the focus indicator, as it is on the manuscript's own page
  * (`.pc-editor`, `canvas/canvas.css`: "the caret is the focus indicator, the way it is in
  * iA Writer, Ulysses and any word processor", ADR 0013): the read page takes a caret so a
- * keyboard can select in it, and nothing typed there changes the text. While it is edited,
- * "Done" on the header says so (`a-materials-own-page.md` row 77). */
+ * keyboard can select in it, and nothing typed there changes the text. An edit ends as
+ * a text field's does, with a click away or Escape; no button of its own. */
 .mr-page {
   margin: 0;
   min-inline-size: 0;
@@ -479,9 +479,9 @@
   padding: var(--w-space-4);
 }
 /* THE HEADER IS A DOCK'S HEADER (`.ed-dock-head`, `editor.css`, on the same element):
-   24px buttons, WCAG 2.5.8's minimum target, 8px above and below them (`--w-space-2`) and
+   24px buttons, WCAG 2.5.8's minimum target, at the top row's one height (`--ed-head-block`) and
    the one-point line under it, Apple's thin divider. It holds the material's name, then
-   Done while editing, Open in full, the ⋮ and Close, on one line that never wraps. The
+   Open in full, the ⋮ and Close, on one line that never wraps. The
    name truncates rather than breaking a word ("Materia / ls" was the wrapping header's
    finding); the full name is the tree row's and the page's. */
 .mr-pane__head {

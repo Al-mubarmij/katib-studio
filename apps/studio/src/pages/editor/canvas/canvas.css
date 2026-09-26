@@ -352,10 +352,13 @@
    material as the menu bar and the status bar, so the frame reads as one thing. */
 .pc-toolbar {
   flex: none;
+  box-sizing: border-box;
+  /* The top row's one height (`editor.css`, `--ed-head-block`). */
+  block-size: var(--ed-head-block);
   display: flex;
   align-items: center;
   gap: var(--w-space-1);
-  padding-block: var(--w-space-1);
+  padding-block: 0;
   padding-inline: var(--w-space-4);
   border-block-end: 1px solid var(--w-line-hairline);
   background: var(--w-surface-bar);

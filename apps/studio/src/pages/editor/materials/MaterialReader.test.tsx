@@ -5,7 +5,8 @@
  * What these pin is the records' promises, not the pixels:
  *
  *  - the body is a PAGE that is read, not a text box: nothing typed changes it, words in
- *    it are selected, and "Edit" on its ⋮ makes it editable until "Done";
+ *    it are selected, and "Edit" on its ⋮ makes it editable until a click away or Escape, with no
+ *    button of its own, and text pasted into an empty material is the page at once;
  *  - the pane shows ONE material, named by its header, with Used or Unused under the
  *    name; no accordion, no filter, no "+", no empty state (the Navigator's Materials
  *    branch is the one list);
@@ -223,7 +224,7 @@ describe('the body is a page that is read, not a text box (ADR 0244 §3)', () =>
   })
 })
 
-describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3)', () => {
+describe('Edit, and its end: changing the text is an act, from the ⋮ (ADR 0244 §3)', () => {
   it('offers Edit, then Remove after a separator, on the page\'s ⋮', () => {
     renderView()
     const kebab = host.querySelector<HTMLButtonElement>('.mr-menu')!
@@ -238,7 +239,7 @@ describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3
     ])
   })
 
-  it('makes the page editable on Edit, takes typing to the record, and ends on Done', () => {
+  it('makes the page editable on Edit, takes typing to the record, and ends on Escape', () => {
     const onEdit = vi.fn()
     renderView({ onEdit })
     expect(buttonNamed('Done')).toBeUndefined()
@@ -253,11 +254,33 @@ describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3
 
     typeInto(editing, 'The commission found it.')
     expect(onEdit).toHaveBeenCalledWith('m1', { body: 'The commission found it.' })
+    expect(buttonNamed('Done')).toBeUndefined()
 
-    browserClick(buttonNamed('Done'))
+    act(() => void pressKey(page(), 'Escape'))
     expect(page().classList.contains('mr-page--editing')).toBe(false)
     expect(page().getAttribute('aria-readonly')).toBe('true')
-    expect(buttonNamed('Done')).toBeUndefined()
+  })
+
+  it('ends the edit when the writer clicks away, as a text field does', () => {
+    renderView()
+    browserClick(menuRow('Edit'))
+    expect(page().classList.contains('mr-page--editing')).toBe(true)
+    act(() => page().blur())
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
+  })
+
+  it('makes text pasted into an empty material the page at once, so its words can be taken', () => {
+    const onEdit = vi.fn()
+    renderView({ material: { ...MATERIAL, body: '' }, onEdit })
+    const editing = page()
+    act(() => {
+      editing.textContent = 'Pasted from the report.'
+      editing.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+    })
+    expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Pasted from the report.' })
+    renderView({ material: { ...MATERIAL, body: 'Pasted from the report.' }, onEdit })
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
+    expect(page().textContent).toBe('Pasted from the report.')
   })
 
   it('keeps the writer\'s own typing, and takes a change from outside the page (⌘Z)', () => {
@@ -274,12 +297,13 @@ describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3
     expect(page().textContent).toBe(MATERIAL.body)
   })
 
-  it('offers no Edit while editing: the one way out is Done', () => {
+  it('ends the edit when the writer goes to its ⋮, a click away like any other', () => {
     renderView()
     browserClick(menuRow('Edit'))
     browserClick(host.querySelector('.mr-menu'))
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
     const rows = [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)
-    expect(rows).toEqual(['Remove "INSAG-7 report"'])
+    expect(rows).toEqual(['Edit', 'Remove "INSAG-7 report"'])
   })
 
   it('removes the material from its ⋮', () => {
@@ -289,16 +313,16 @@ describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3
     expect(onRemove).toHaveBeenCalledWith('m1')
   })
 
-  it('opens a new, empty material ready for its text, with the hint and Done', () => {
+  it('opens a new, empty material ready for its text, with the hint and no button of its own', () => {
     renderView({ material: { ...MATERIAL, body: '' } })
     expect(page().classList.contains('mr-page--editing')).toBe(true)
     expect(page().getAttribute('aria-placeholder')).toBe('Paste the research document here.')
-    expect(buttonNamed('Done')).toBeDefined()
+    expect(buttonNamed('Done')).toBeUndefined()
   })
 
   it('says the page is empty, in the same words, once an empty material is not being edited', () => {
     renderView({ material: { ...MATERIAL, body: '' } })
-    browserClick(buttonNamed('Done'))
+    act(() => void pressKey(page(), 'Escape'))
     expect(host.querySelector('.mr-page__empty')?.textContent).toBe('Paste the research document here.')
   })
 
@@ -404,23 +428,23 @@ describe('the pane shows ONE material (ADR 0244 §3)', () => {
     expect(close).toHaveBeenCalled()
   })
 
-  it('keeps its header acts in one order: Done while editing, Open in full, the ⋮, Close', () => {
+  it('keeps its header acts in one order, editing or not: Open in full, the ⋮, Close', () => {
     renderPane()
     browserClick(menuRow('Edit'))
     const acts = [...host.querySelectorAll<HTMLButtonElement>('.mr-pane__head button')].map(
       (b) => b.getAttribute('aria-label') ?? b.textContent,
     )
-    expect(acts).toEqual(['Done', 'Open in full', 'More actions for INSAG-7 report', 'Close the materials pane'])
+    expect(acts).toEqual(['Open in full', 'More actions for INSAG-7 report', 'Close the materials pane'])
   })
 
-  it('is edited the same way the page is: Edit on its ⋮, Done on its header', () => {
+  it('is edited the same way the page is: Edit on its ⋮, ended by Escape', () => {
     const onEdit = vi.fn()
     renderPane({ onEdit })
     browserClick(menuRow('Edit'))
     expect(page().getAttribute('contenteditable')).toBe('plaintext-only')
     typeInto(page(), 'Updated reading')
     expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Updated reading' })
-    browserClick(buttonNamed('Done'))
+    act(() => void pressKey(page(), 'Escape'))
     expect(page().getAttribute('aria-readonly')).toBe('true')
   })
 

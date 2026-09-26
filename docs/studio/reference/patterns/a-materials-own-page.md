@@ -74,7 +74,7 @@ _Today, from `MaterialReader.tsx` 298-1109 and 1117-1269._
 | 1 | e.g. a report or interview | Kept: the heading's placeholder while the material has no name (the audit's C1) | ADR 0040 |
 | 2 | [the material's name] — the source’s text | The page's accessible name, kept from the text box it replaces (the audit's C2) | ADR 0031 |
 | 2, the act | Edit | Editing a material's text is an act, the first row of its ⋮ (Scrivener: "While you can edit text in copyholders, that's not their primary usage"; Docs puts "Edit" in a comment's menu, `comments-in-a-document.md` row 17). A material the studio keeps as received never offers it | ADR 0244 §3 |
-| 2, the act's end | Done | Ends the editing and gives the page back to reading; the button stands on the header while the text is being edited, the word the main session's brief for ADR 0244 names | ADR 0244 §3 |
+| 2, the act's end | — (no button) | The edit ends as a text field's does, with a click away or Escape, and text pasted into an empty material is the page at once. The owner turned down the Done button the brief had named, on 2026-09-26: "how does this really augment the user" | ADR 0244 §3 |
 | 3 | Sources | The list's heading, kept (the audit's C11) | ADR 0170 |
 | 3 | Link or citation | A source row's placeholder, kept (the audit's C10) | ADR 0170 |
 | 3 | Source [N of M] | A source row's accessible name, its place in the list, so a screen reader tells one row from the next (the audit's C10) | ADR 0170 |
