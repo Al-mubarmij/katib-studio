@@ -162,6 +162,10 @@ describe('the tutorial performs every feature at birth', () => {
     expect(deliverables?.teaser?.picture).toBeTruthy()
     // The shot row got its visual, not just a blank row.
     expect(deliverables?.shots?.[0]?.visual).toBeTruthy()
+    // The quote card holds its line as the quote, with no speaker.
+    const card = (deliverables?.screenNotes ?? []).find((note) => note.kind === 'quote-card')
+    expect(card?.quoteText).toBeTruthy()
+    expect(card?.primary).toBe('')
   })
 
   it('carries a breath mark, a held beat, keywords and an emphasis mark', async () => {

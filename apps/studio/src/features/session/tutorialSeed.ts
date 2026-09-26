@@ -43,6 +43,7 @@ export type TutorialActions = Pick<
   StudioValue,
   | 'addRangeComment'
   | 'addScreenNote'
+  | 'editScreenNote'
   | 'addShotRow'
   | 'editShotRow'
   | 'addPronunciationAnchor'
@@ -225,8 +226,11 @@ export function performTutorialActs(
     if (onScreen)
       actions.addScreenNote(context.id, onScreen.start, onScreen.end, 'lower-third', ON_SCREEN_TEXT)
     const quote = rangeOf(context.body, ANCHOR.quoteLine)
-    if (quote)
-      actions.addScreenNote(context.id, quote.start, quote.end, 'quote-card', ANCHOR.quoteLine)
+    if (quote) {
+      // A quote card's words are its quote, not its first field: that field is the Speaker.
+      const cardId = actions.addScreenNote(context.id, quote.start, quote.end, 'quote-card')
+      if (cardId) actions.editScreenNote(cardId, 'quoteText', ANCHOR.quoteLine)
+    }
     // Keep the Arabic word itself unchanged in every translation.
     const dnt = rangeOf(context.body, ANCHOR.doNotTranslate)
     if (dnt) actions.addDoNotTranslate(context.id, dnt.start, dnt.end)
