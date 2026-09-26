@@ -109,7 +109,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "31 kB",
+    "limit": "37 kB",
     "gzip": true
   },
   {

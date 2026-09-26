@@ -307,10 +307,19 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     expect(left).toEqual([])
   }, 30_000)
 
-  it("signs out at once with nothing waiting to be sent: the project closes, and this device's copies go (S-12)", async () => {
+  it("signs out at once with nothing waiting to be sent: the project closes, and everything this device kept of it goes (S-12; ACCT-4)", async () => {
     const projects = await projectServer()
     const sharing = sharingServer({ person: ME, projects: [listing('editor', 'ana', 'Ana')] })
     const own = createMemoryStorage()
+    // What a project left in the writer's own stores when it moved to the server (its takes),
+    // beside a document of the writer's own, whose takes are theirs.
+    const takes = {
+      anchors: [{ id: 'a1', sectionId: 'd1-s1', text: 'Opening' }],
+      takes: [{ id: 't1', anchorId: 'a1', text: 'Another way.', preview: 'Another way.', name: '', note: '', createdAt: AT, state: 'kept' }],
+    } as never
+    own.takes.writeTakes('d1', takes)
+    await own.documents.save({ ...document_('mine', 'My own words.'), projectId: undefined })
+    own.takes.writeTakes('mine', takes)
     await mountShell(sharing, projects, '/?preview=shared', own)
     await until(() => openButton('Episode 12') !== null, 'the shared card')
     act(() => openButton('Episode 12')!.click())
@@ -320,16 +329,24 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
       await flush()
       copy = await own.sharedCopies.get(ME.id, 'srv-1')
     }
+    // The document the person was last on in it is kept for them while they are signed in.
+    expect(own.viewState.get('katib.sharedProjects.lastDocument') ?? '').toContain('srv-1')
     act(() => host!.querySelector<HTMLButtonElement>('.acct-avatar')!.click())
     act(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Sign out')!.click())
     await until(() => latest!.view === 'library' && latest!.liveSaveState === null, 'the project closed')
     expect(document.querySelector('[role="dialog"][aria-label="Sync your offline changes"]')).toBeNull()
     let left = await own.sharedCopies.list(ME.id)
-    for (let turn = 0; turn < 100 && left.length !== 0; turn += 1) {
+    for (let turn = 0; turn < 100 && (left.length !== 0 || own.takes.readTakes('d1').takes.length !== 0); turn += 1) {
       await flush()
       left = await own.sharedCopies.list(ME.id)
     }
     expect(left).toEqual([])
+    // ACCT-4: nothing of the project stays in this browser for the next person (ADR 0248 point 8).
+    expect(own.viewState.get('katib.sharedProjects.lastDocument') ?? '').not.toContain('srv-1')
+    expect(own.takes.readTakes('d1').takes).toEqual([])
+    // The writer's own document keeps its own.
+    expect(own.takes.readTakes('mine').takes).toHaveLength(1)
+    expect(await own.sharedCopies.lastPerson()).toBeNull()
   }, 30_000)
 
   it('opens the project\'s deleted documents from File ▸ Show deleted documents, and restores one for everyone', async () => {

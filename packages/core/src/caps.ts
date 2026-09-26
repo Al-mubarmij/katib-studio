@@ -64,8 +64,10 @@ export interface CapCount {
   bytes: number
 }
 
-/** One shared encoder, rather than one per call in a typing hot path. */
-const utf8 = new TextEncoder()
+/** One shared encoder, rather than one per call in a typing hot path, made at the first count:
+ *  made when the module loads, it kept this module in the studio's start though only on-demand
+ *  surfaces count against caps (ADR 0129's method). */
+let utf8: TextEncoder | null = null
 
 /**
  * Count `text` against `cap`, in whatever the destination counts in.
@@ -78,7 +80,7 @@ const utf8 = new TextEncoder()
 export function capCount(text: string, cap: LengthCap): CapCount {
   const graphemes = countGraphemes(text)
   const utf16 = text.length
-  const bytes = utf8.encode(text).length
+  const bytes = (utf8 ??= new TextEncoder()).encode(text).length
   const countedIn = cap.countedIn ?? 'graphemes'
   const used = countedIn === 'bytes' ? bytes : countedIn === 'utf16' ? utf16 : graphemes
   const remaining = cap.max - used

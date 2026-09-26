@@ -44,6 +44,14 @@
  * Figma's "Sync your offline changes"): the menu's Sign out asks first while this device holds
  * work not yet on the server (`unsentWork`), and the shell shows the question
  * (`signOutAsked`); with none, it signs out at once, as before.
+ *
+ * WHO SIGNED OUT (ACCT-4; ADR 0248 point 8, `signing-out-where-the-account-keeps-a-copy.md`):
+ * `leftBy` names the person who signed out by their own act, here or in another tab of this
+ * browser, so the shell lets every copy of their projects go, as tldraw deletes the account's
+ * data at sign-out. A session that ended any other way (it ran out, or ended on another device)
+ * leaves `leftBy` empty, and a copy still holding work not yet on the server stays for the
+ * person's next sign-in to send. The other tabs hear of a sign-out on a channel of their own
+ * (`BroadcastChannel`), as tldraw's tabs drop theirs "once Clerk propagates sign-out".
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DevicePerson, SharedCopies } from '@/shared/persistence/studioStorage'
@@ -97,6 +105,24 @@ export interface AccountState {
   signOutAsked: boolean
   /** Closes the question, still signed in. */
   closeSignOutAsk: () => void
+  /** The person who signed out by their own act, in this tab or another of this browser, until
+   *  someone signs in again; `null` otherwise (ACCT-4). */
+  leftBy: string | null
+}
+
+/** The channel the tabs of this browser tell each other a sign-out on (ACCT-4): each message is
+ *  the id of the person who signed out. */
+const SIGN_OUT_CHANNEL = 'katib-signed-out'
+
+/** Tells this browser's other tabs that `userId` signed out. */
+function tellOtherTabs(userId: string): void {
+  try {
+    const channel = new BroadcastChannel(SIGN_OUT_CHANNEL)
+    channel.postMessage(userId)
+    channel.close()
+  } catch {
+    // A browser with no channel: the other tabs learn at their next read of the session.
+  }
 }
 
 export interface UseAccountStateOptions {
@@ -157,6 +183,7 @@ export function useAccountState({
   const [accountOpen, setAccountOpen] = useState(false)
   const [accountSection, setAccountSection] = useState<'notifications' | null>(null)
   const [signOutAsked, setSignOutAsked] = useState(false)
+  const [leftBy, setLeftBy] = useState<string | null>(null)
 
   // The address named the choice of comment emails (a comment email's foot): the Account
   // window opens at it once the person is signed in, and asks them to sign in first, as a
@@ -181,6 +208,7 @@ export function useAccountState({
     landing.current = ''
     setStatus(person ? { kind: 'signed-in', person } : { kind: 'signed-out' })
     setOffline(false)
+    if (person) setLeftBy(null)
     if (person) void deviceRef.current?.rememberPerson(person).catch(() => {})
   }, [])
 
@@ -231,15 +259,39 @@ export function useAccountState({
     }
   }, [offline, start])
 
+  /** The person signed out by their own act, here or in another tab of this browser. */
+  const signedOut = (leaving: string | null) => {
+    setStatus({ kind: 'signed-out' })
+    setLeftBy(leaving)
+    setOffline(false)
+    setSignOutAsked(false)
+  }
+
   const signOut = useCallback(async () => {
     const { signOut: doSignOut } = await import('../accountClient')
     const leaving = status.kind === 'signed-in' ? status.person.id : null
     await doSignOut()
     if (leaving !== null) await deviceRef.current?.forgetPerson(leaving).catch(() => {})
-    setStatus({ kind: 'signed-out' })
-    setOffline(false)
-    setSignOutAsked(false)
+    signedOut(leaving)
+    if (leaving !== null) tellOtherTabs(leaving)
   }, [status])
+
+  // Another tab of this browser signed this person out: this tab is signed out too, and lets
+  // their projects go as the tab that signed out does.
+  const signedInId = status.kind === 'signed-in' ? status.person.id : null
+  useEffect(() => {
+    if (signedInId === null) return
+    let channel: BroadcastChannel
+    try {
+      channel = new BroadcastChannel(SIGN_OUT_CHANNEL)
+    } catch {
+      return
+    }
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+      if (event.data === signedInId) signedOut(signedInId)
+    }
+    return () => channel.close()
+  }, [signedInId])
 
   const askSignOut = useCallback(async () => {
     const me = status.kind === 'signed-in' ? status.person.id : null
@@ -279,5 +331,6 @@ export function useAccountState({
     askSignOut,
     signOutAsked,
     closeSignOutAsk: () => setSignOutAsked(false),
+    leftBy,
   }
 }

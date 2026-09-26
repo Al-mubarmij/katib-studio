@@ -439,6 +439,14 @@ export interface StudioStorage {
      *  and this device's copy of it (`sharedCopies`, this person's) goes with it. */
     forget: (sharedId: string, userId: string) => Promise<void>
     /**
+     * The person signed out here (ADR 0248 point 8, ACCT-4;
+     * `signing-out-where-the-account-keeps-a-copy.md`): every project of theirs open here closes
+     * at once, and everything this device kept of their projects goes: each copy, the document
+     * each was last on, and the takes and cuts a project left in the writer's own stores when it
+     * moved to the server. The next person on this browser finds none of it.
+     */
+    leaveDevice: (userId: string) => Promise<void>
+    /**
      * ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own that carries a
      * `sharedId` (S-5 kept one on the project a machine shared, frozen from the moment it was
      * shared) becomes the shared project's copy on this device. The shared project is opened
@@ -518,6 +526,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     content: () => null,
     release: () => {},
     forget: () => Promise.resolve(),
+    leaveDevice: () => Promise.resolve(),
     adopt: () => Promise.resolve(false),
     copiedDocuments: () => Promise.resolve([]),
     deletedDocuments: () => null,

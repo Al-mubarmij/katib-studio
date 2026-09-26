@@ -463,15 +463,21 @@ function AppShellInner() {
   }, [openDocumentId])
   const signedInAs = account.status.kind === 'signed-in' ? account.status.person.id : null
   const wasSignedInAs = useRef(signedInAs)
+  const leftBy = account.leftBy
   useEffect(() => {
     const leaving = wasSignedInAs.current
     if (leaving !== null && signedInAs === null) {
       if (studioRef.current.liveSaveState !== null) studioRef.current.closeDocument()
       live.keepOnly(null)
-      void sharedCopies.removeSettled(leaving).catch(() => {})
+      // ACCT-4 (ADR 0248 point 8, `signing-out-where-the-account-keeps-a-copy.md`): the person
+      // signed out, so everything this browser kept of their projects goes, and the next person
+      // here finds none of it. A session that ended another way keeps a copy that still holds
+      // work not yet on the server, for the person's next sign-in to send.
+      if (leftBy === leaving) void live.leaveDevice(leaving).catch(() => {})
+      else void sharedCopies.removeSettled(leaving).catch(() => {})
     }
     wasSignedInAs.current = signedInAs
-  }, [signedInAs, live, sharedCopies])
+  }, [signedInAs, leftBy, live, sharedCopies])
   // An ownership transfer waiting for this person (S-8): opening the project opens the Share
   // dialog too, with the choice to accept or decline it at the top, as Google Docs asks a new
   // owner to answer. Asked once each time they come into a shared project.

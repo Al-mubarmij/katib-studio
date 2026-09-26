@@ -124,3 +124,7 @@ An on-demand chunk joins by this ADR's ten-per-cent method, with its own row pin
 ## Addendum, 2026-09-26 (ADR 0244) — the pane beside the writing
 
 The pane beside the writing (its divider, the list of materials, the empty pane) leaves the Material reader chunk for one of its own, by this ADR's ten-per-cent method, pinned in `startupChunks.test.ts`: 1.3 kB (measured 1.19 when it landed). The reader's chunk, full at 6.2 kB, fell to 6.08. No limit moved.
+
+## Addendum, 2026-09-27 (ADR 0248, ACCT-4) — two statements moved to first use
+
+ACCT-4's lines took the entry to 195.14 kB of 195. Two statements that ran at load kept core's `deliverables.ts` and `caps.ts` in the start, though only on-demand surfaces use them; both now run at first use, and the entry measures 190.73. `deliverables.ts` joins the hand-off surfaces chunk, which measures 33.55 kB, and its row moves from 31 to 37 kB by this ADR's ten-per-cent method. All the JavaScript a writer loads fell from 338.83 to 335.03 kB. No other limit moved.

@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { hourOf, LIMITS } from '../../share/src/limits'
 import { expectInsideWindow } from './phoneHelpers'
-import { projectSeed, ShareStandIn } from './shareStandIn'
+import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
 const CONTENT = {
   en: { project: 'Episode 12', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.' },
@@ -28,7 +28,7 @@ async function shot(page: Page, name: string, project: string): Promise<void> {
 for (const language of ['en', 'ar'] as const) {
   test(`on a phone, Send past the day's invitations says the sharing quota and sends nothing (${language === 'en' ? 'English' : 'Arabic'} project)`, async ({ browser, baseURL }, testInfo) => {
     const server = new ShareStandIn(baseURL)
-    const context = await browser.newContext({ ...testInfo.project.use, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
+    const context = await browser.newContext({ ...testInfo.project.use, ...STAND_IN_BROWSER, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
     const owner = server.person('owner')
     server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS.invitationsFirstMonth)
     server.signIn(context, owner)

@@ -129,6 +129,13 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       release: (sharedId) => shared?.live.release(sharedId),
       // With nothing open there is nothing to close: only this device's copy goes.
       forget: (sharedId, userId) => (shared ? shared.live.forget(sharedId, userId) : own.sharedCopies.remove(userId, sharedId).catch(() => {})),
+      // Signing out (ACCT-4): the shared door knows what each project left on this device, so it
+      // is loaded for it even when no project was opened in this tab.
+      async leaveDevice(userId) {
+        const engine = await loaded()
+        if (engine) await engine.live.leaveDevice(userId)
+        else await own.sharedCopies.removeAll(userId).catch(() => {})
+      },
       // A person with no copy on this device has nothing to search: the engine stays unloaded.
       async copiedDocuments(userId) {
         const copies = await own.sharedCopies.list(userId).catch(() => [])

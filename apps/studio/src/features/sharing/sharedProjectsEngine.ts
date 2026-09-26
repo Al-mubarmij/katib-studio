@@ -367,6 +367,13 @@ export function createSharedProjectsDoor(
     own.viewState.set(LAST_DOCUMENT_KEY, JSON.stringify({ ...all, [sharedId]: documentId }))
   }
 
+  /** The document last open in each of these projects is no longer kept; with `null`, in any. */
+  function forgetLast(sharedIds: ReadonlySet<string> | null): void {
+    const all = lastDocuments()
+    const kept = sharedIds === null ? {} : Object.fromEntries(Object.entries(all).filter(([sharedId]) => !sharedIds.has(sharedId)))
+    if (Object.keys(kept).length !== Object.keys(all).length) own.viewState.set(LAST_DOCUMENT_KEY, JSON.stringify(kept))
+  }
+
   // ---- which shared project holds what -----------------------------------------------------
 
   function liveHelds(): Held[] {
@@ -918,6 +925,53 @@ export function createSharedProjectsDoor(
     }
   }
 
+  /**
+   * These projects of `userId`'s leave this browser, or with `null` every one of theirs: each one
+   * open here closes with nothing more written for it, and its copy, the document last open in it,
+   * and the takes and cuts of its documents in the writer's own stores go. A document the writer's
+   * own library still holds keeps its takes and cuts: it is theirs, not the account's. The one way
+   * a project goes from this browser: the person signed out (`leaveDevice`), let its work go
+   * (`forget`), or lost access to it (`ended`).
+   */
+  async function removeFromDevice(userId: string, only: ReadonlySet<string> | null): Promise<void> {
+    const sharedIds = new Set(only ?? [])
+    const documentIds = new Set<string>()
+    // Closed at once, before anything is read: nothing more is written for them.
+    for (const held of [...helds.values()]) {
+      if (held.userId !== userId || (only !== null && !only.has(held.sharedId))) continue
+      sharedIds.add(held.sharedId)
+      for (const id of projectDocumentIds(held.client)) documentIds.add(id)
+      held.forgotten = true
+      if (held.copyTimer !== null) clearTimeout(held.copyTimer)
+      held.copyTimer = null
+      close(held)
+    }
+    const copies = (await own.sharedCopies.list(userId).catch(() => [])).filter((copy) => only === null || only.has(copy.sharedId))
+    for (const copy of copies) {
+      sharedIds.add(copy.sharedId)
+      if (!copy.snapshot) continue
+      for (const id of projectDocumentIds(collectionsView(copy.snapshot.records.collections))) documentIds.add(id)
+    }
+    if (only === null) await own.sharedCopies.removeAll(userId).catch(() => {})
+    else for (const sharedId of sharedIds) await own.sharedCopies.remove(userId, sharedId).catch(() => {})
+    // Signed out, no one's last document is kept: the next person here starts from none.
+    forgetLast(only === null ? null : sharedIds)
+    const ownDocuments = new Set((await own.documents.list().catch(() => [])).map((summary) => summary.id))
+    for (const id of documentIds) {
+      if (ownDocuments.has(id)) continue
+      own.takes.clearTakes(id)
+      own.cuts.clearCuts(id)
+    }
+  }
+
+  /**
+   * The person signed out here (ACCT-4; ADR 0248 point 8): as tldraw deletes the account's data
+   * kept in the browser at sign-out, nothing of their projects stays.
+   */
+  function leaveDevice(userId: string): Promise<void> {
+    return removeFromDevice(userId, null)
+  }
+
   /** Every open project's copy, now: the page is going (`pagehide`). */
   function writeEveryCopy(): void {
     for (const held of helds.values()) void writeCopy(held)
@@ -1131,9 +1185,8 @@ export function createSharedProjectsDoor(
     held.forgotten = true
     if (held.copyTimer !== null) clearTimeout(held.copyTimer)
     held.copyTimer = null
-    void own.sharedCopies.remove(held.userId, held.sharedId).catch(() => {})
     if (project) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
-    close(held)
+    void removeFromDevice(held.userId, new Set([held.sharedId]))
   }
 
   /** The writing of a document, to tell a local copy from the server's: its title and each
@@ -1582,16 +1635,8 @@ export function createSharedProjectsDoor(
         }
         return out
       },
-      async forget(sharedId, userId) {
-        const held = helds.get(sharedId)
-        if (held) {
-          held.forgotten = true
-          if (held.copyTimer !== null) clearTimeout(held.copyTimer)
-          held.copyTimer = null
-          close(held)
-        }
-        await own.sharedCopies.remove(userId, sharedId).catch(() => {})
-      },
+      forget: (sharedId, userId) => removeFromDevice(userId, new Set([sharedId])),
+      leaveDevice,
       adopt,
       role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
       me(documentId) {

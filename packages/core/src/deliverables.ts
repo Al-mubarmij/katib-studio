@@ -180,15 +180,16 @@ export interface AssembleProductionPacketOptions {
   pace?: PaceDefaults
 }
 
-const INPUT_ORDER = new Map<ProductionInputId, number>(
-  PRODUCTION_INPUT_IDS.map((id, index) => [id, index]),
-)
+/** An input's place in `PRODUCTION_INPUT_IDS`. Read there each time, never built when the
+ *  module loads: a statement that runs at load keeps this whole module in the studio's start
+ *  though only the Publish view uses it (ADR 0129's method, as `arabicSpelling.ts`). */
+function inputOrder(id: ProductionInputId): number {
+  const at = PRODUCTION_INPUT_IDS.indexOf(id)
+  return at === -1 ? Number.MAX_SAFE_INTEGER : at
+}
 
 function sortedInputIds(ids: readonly ProductionInputId[]): ProductionInputId[] {
-  return [...new Set(ids)].sort((left, right) =>
-    (INPUT_ORDER.get(left) ?? Number.MAX_SAFE_INTEGER) -
-    (INPUT_ORDER.get(right) ?? Number.MAX_SAFE_INTEGER),
-  )
+  return [...new Set(ids)].sort((left, right) => inputOrder(left) - inputOrder(right))
 }
 
 function isProductionInputId(value: unknown): value is ProductionInputId {

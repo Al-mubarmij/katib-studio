@@ -35,6 +35,10 @@ import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from '../../share/src/
 export const SERVER = 'https://share.katibstudio.com'
 /** The code every sign-in takes here. */
 export const SIGN_IN_CODE = '424242'
+/** A browser's options for the stand-in: a page the studio's service worker controls (a second
+ *  tab, or a reload) sends its requests past `context.route` in WebKit, to the real server, so
+ *  the service worker is kept out. The studio's own worker caches only its fonts. */
+export const STAND_IN_BROWSER = { serviceWorkers: 'block' } as const
 /** The header the stand-in names the signed-in person in, in place of Better Auth's cookie. */
 const PERSON_HEADER = 'X-Stand-In-Person'
 const LIVE = /\/api\/projects\/([^/?]+)\/live/
@@ -72,6 +76,11 @@ export class ShareStandIn {
   private readonly studio: string
   private ids = 0
   private closed = false
+  /** Browsers the server cannot be reached from: their requests fail as a network does, and
+   *  their sockets are closed and refused (`cut`). */
+  private readonly unreachable = new Set<BrowserContext>()
+  /** Each browser's open sockets, for `cut`. */
+  private readonly socketsOf = new Map<BrowserContext, Set<ProjectSocket & { open: boolean }>>()
 
   constructor(baseURL: string | undefined) {
     if (!DatabaseSync) throw new Error('node:sqlite is needed for the share server stand-in')
@@ -101,6 +110,18 @@ export class ShareStandIn {
   async attach(context: BrowserContext): Promise<void> {
     await context.route(`${SERVER}/**`, (route) => this.answer(context, route))
     await context.routeWebSocket(LIVE, (socket) => this.join(context, socket))
+  }
+
+  /** The server can no longer be reached from this browser, as a network gone: every socket of
+   *  its drops, and every request fails until `restore`. */
+  cut(context: BrowserContext): void {
+    this.unreachable.add(context)
+    for (const socket of this.socketsOf.get(context) ?? []) socket.close(1006, '')
+  }
+
+  /** The network is back for this browser. */
+  restore(context: BrowserContext): void {
+    this.unreachable.delete(context)
   }
 
   /** Every object's timers stopped and its sockets closed. */
@@ -219,6 +240,7 @@ export class ShareStandIn {
     const url = new URL(request.url())
     const method = request.method()
     this.asked.push(`${method} ${url.pathname}`)
+    if (this.unreachable.has(context)) return route.abort('internetdisconnected')
     const origin = request.headers()['origin'] ?? this.studio
     const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
     const json = (value: unknown, status = 200) =>
@@ -303,6 +325,10 @@ export class ShareStandIn {
    *  role on the project (`projectRoutes.ts`, `openLive`). */
   private async join(context: BrowserContext, socket: WebSocketRoute): Promise<void> {
     const projectId = decodeURIComponent(LIVE.exec(socket.url())![1]!)
+    if (this.unreachable.has(context)) {
+      await socket.close({ code: 1011, reason: 'unreachable' })
+      return
+    }
     const person = this.signedIn.get(context)
     const role = person ? await roleOn(new D1ProjectStore(this.db), projectId, person.id) : null
     if (!person || !role) {
@@ -320,7 +346,11 @@ export class ShareStandIn {
       close: (code, reason) => {
         if (!end.open) return
         end.open = false
-        void socket.close({ code, reason })
+        ofContext.delete(end)
+        room.sockets.delete(end)
+        void room.core.onClose(end)
+        // 1006 cannot be sent; a dropped network closes with no code at all.
+        void socket.close(code === 1006 ? {} : { code, reason })
       },
       getAttachment: () => (attachment === undefined ? undefined : structuredClone(attachment)),
       setAttachment: (value) => {
@@ -328,10 +358,14 @@ export class ShareStandIn {
       },
     }
     room.sockets.add(end)
+    const ofContext = this.socketsOf.get(context) ?? new Set()
+    ofContext.add(end)
+    this.socketsOf.set(context, ofContext)
     socket.onMessage((message) => {
       if (end.open) void room.core.onMessage(end, typeof message === 'string' ? message : message.toString('utf8'))
     })
     socket.onClose(() => {
+      ofContext.delete(end)
       if (!end.open && !room.sockets.has(end)) return
       end.open = false
       room.sockets.delete(end)

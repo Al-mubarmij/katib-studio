@@ -10,7 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { hourOf, LIMITS } from '../../share/src/limits'
-import { projectSeed, ShareStandIn, type StandInPerson } from './shareStandIn'
+import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
@@ -28,7 +28,7 @@ async function shot(page: Page, name: string, browserName: string): Promise<void
 
 /** One signed-in desk on the stand-in, with `owner`'s project open from its link. */
 async function openProject(browser: Browser, server: ShareStandIn, owner: StandInPerson, language: Language): Promise<{ context: BrowserContext; page: Page; id: string }> {
-  const context = await browser.newContext({ viewport: DESK, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
+  const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: DESK, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
   server.signIn(context, owner)
   await server.attach(context)
   const id = await server.createProject(owner, projectSeed(CONTENT[language]))

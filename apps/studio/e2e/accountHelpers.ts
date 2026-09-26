@@ -1,0 +1,75 @@
+/**
+ * Steps and readings for the checks of a writer's projects on the account (ADR 0248), on the
+ * stand-in server (`shareStandIn.ts`): signing in with a code and out from the account menu,
+ * and what this browser keeps of the account's projects. Selectors are the studio's own
+ * accessible names. Not a `.spec` file: no assertions here.
+ */
+import { expect, type Page } from '@playwright/test'
+import { SIGN_IN_CODE } from './shareStandIn'
+
+/** What this browser keeps of shared projects: each copy's person and project, the person it
+ *  would open as with no connection, and the document last open in each project. */
+export interface KeptHere {
+  copies: { userId: string; sharedId: string }[]
+  people: string[]
+  lastDocuments: Record<string, string>
+}
+
+/** Reads `katib-shared-copies` without creating it where the studio has not (an `open` with no
+ *  version would make an empty database the studio's own upgrade then never runs on). */
+export function keptHere(page: Page): Promise<KeptHere> {
+  return page.evaluate(async () => {
+    let lastDocuments: Record<string, string> = {}
+    try {
+      lastDocuments = JSON.parse(localStorage.getItem('katib.sharedProjects.lastDocument') ?? '{}') as Record<string, string>
+    } catch {
+      lastDocuments = {}
+    }
+    const known = await indexedDB.databases()
+    if (!known.some((database) => database.name === 'katib-shared-copies')) return { copies: [], people: [], lastDocuments }
+    return new Promise<KeptHere>((resolve, reject) => {
+      const opening = indexedDB.open('katib-shared-copies')
+      opening.onerror = () => reject(opening.error ?? new Error('katib-shared-copies did not open'))
+      opening.onsuccess = () => {
+        const db = opening.result
+        const stores = ['copies', 'person'].filter((name) => db.objectStoreNames.contains(name))
+        if (stores.length < 2) {
+          db.close()
+          resolve({ copies: [], people: [], lastDocuments })
+          return
+        }
+        const tx = db.transaction(stores)
+        const copies = tx.objectStore('copies').getAll()
+        const people = tx.objectStore('person').getAll()
+        tx.oncomplete = () => {
+          db.close()
+          resolve({
+            copies: (copies.result as { userId: string; sharedId: string }[]).map(({ userId, sharedId }) => ({ userId, sharedId })),
+            people: (people.result as { id: string }[]).map(({ id }) => id),
+            lastDocuments,
+          })
+        }
+        tx.onerror = () => reject(tx.error ?? new Error('katib-shared-copies could not be read'))
+      }
+    })
+  })
+}
+
+/** The account menu's Sign out (`account-menu.md` row 7). */
+export async function signOutFromMenu(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Open user menu' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+}
+
+/** Sign in with the stand-in's code (`sign-in-with-an-emailed-code.md`). */
+export async function signInWithCode(page: Page, email: string): Promise<void> {
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  const window = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
+  await window.getByLabel('Email address').fill(email)
+  await window.getByRole('button', { name: 'Continue', exact: true }).click()
+  const code = window.getByLabel('Enter the code')
+  await expect(code).toBeVisible()
+  await code.fill(SIGN_IN_CODE)
+  await window.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
+}

@@ -20,6 +20,12 @@
  * address and the sign-in opens at the code step for it (`sign-in-with-an-emailed-code.md` step
  * 7, Google's visitor path), never the address field, so only the invited inbox gets in.
  * Someone signed in as another person meets "You need access", as before.
+ *
+ * Once the link has taken the person into the project, it is spent (ACCT-4, ADR 0248 point 8):
+ * when they sign out, no one is asked to sign in for it, and the next person to sign in here is
+ * neither taken to it nor told "You need access" to it. A link that met "You need access" stays
+ * held, so the right account can still sign in for it, as Docs keeps its page for another
+ * account.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -68,6 +74,7 @@ export function useProjectLink(
   const [noAccessProjectId, setNoAccessProjectId] = useState<string | null>(null)
   const askedToSignIn = useRef(false)
   const checkedFor = useRef<string | null>(null)
+  const entered = useRef(false)
   // `openSignIn` is a fresh function on every render; the effect reads the latest through a ref
   // so that it runs only when the person changes, never again mid-question.
   const openSignIn = useRef(account.openSignIn)
@@ -87,7 +94,7 @@ export function useProjectLink(
   }, [])
 
   useEffect(() => {
-    if (heldProjectId === null) return
+    if (heldProjectId === null || entered.current) return
     if (kind === 'signed-out' && !askedToSignIn.current) {
       askedToSignIn.current = true
       if (invited === null) {
@@ -111,7 +118,10 @@ export function useProjectLink(
       const answer = await fetchLinkAccess(heldProjectId)
       if (!mounted.current) return
       if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
-      else if (answer.kind === 'access') enter.current?.(heldProjectId, heldComment)
+      else if (answer.kind === 'access') {
+        entered.current = true
+        enter.current?.(heldProjectId, heldComment)
+      }
     })()
   }, [heldProjectId, heldComment, invited, kind, personId])
 
