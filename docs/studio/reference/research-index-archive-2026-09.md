@@ -30,3 +30,8 @@ Moved 2026-09-26 (the grounding for ADR 0248), to make room for one new corpus e
 
 - [What a writer's ideation and thinking surface holds](ideation-and-thinking-tools.md) — a DISCOVERY pass over 18 areas of idea work before writing; the load-bearing findings are that every such product ships a save-it-for-later bin, the board of cards is the commonest shape, and no mainstream writing editor ships a non-AI prompt deck. Checked 2026-09-03
 - [The standards and the craft of Arabic text itself](arabic-script-standards-and-typography.md) — a DISCOVERY pass on what a text tool can actually act on in Arabic: W3C ALReq, the six justification mechanisms, shaping and joining, OpenType's Arabic features, where normalisation turns destructive, and the Arabic Script Gap Analysis per engine. Checked 2026-09-03
+
+Moved 2026-09-26 (sizing the costly numbers, ADR 0240 point 4 and ADR 0248), to make room for one new corpus entry; each keeps a short row with its link in the index:
+
+- [Arabic operations a writer INVOKES on purpose](arabic-invocable-operations.md) — a DISCOVERY pass cutting the three earlier Arabic passes a new way: of everything shipping software does to Arabic text, which items are things a writer RUNS — a named command, a place, sometimes a chord — rather than a setting, a display preference or a passive check.
+- [A project's instruments on a phone](phone-instrument-screens.md) — Google Ads' phone "Edit ad" (candidates per slot, preview behind an icon), Docs for Android's one-at-a-time spelling bar, iPhone's "Add Language" row, Kindle's notes behind a top icon (secondary), HIG segmented controls, switches, steppers and edit-mode reordering, Material 3's on-focus help, the keyboard at 346/301pt; 2026-09-26

@@ -1,6 +1,6 @@
 # ADR 0248 — A writer's projects are kept on their account
 
-- **Status:** Accepted (2026-09-26). Amends ADR 0011: a signed-in writer's desk saves as it changes, and explicit Save stays for a signed-out desk. Amends ADR 0236 §1 point 1, §2 and §4: a writer signs in to keep their work, not only to share. Amends ADR 0240 point 4: the hourly cap counts a project when someone else is first added, not when it moves. Amends ADR 0244: MB-3 comes before the move at sign-in. Amends ADR 0247: P1F is built inside ACCT-5. Amends ADR 0115: its banner goes for everyone. Amends ADR 0112 and ADR 0114: `persist()` is asked for at each start, on a signed-out device.
+- **Status:** Accepted (2026-09-26). Amends ADR 0011: a signed-in writer's desk saves as it changes, and explicit Save stays for a signed-out desk. Amends ADR 0236 §1 point 1, §2 and §4: a writer signs in to keep their work, not only to share. Amends ADR 0240 point 4: the hourly cap counts a project when someone else is first added, not when it moves. Amends ADR 0244: MB-3 comes before the move at sign-in. Amends ADR 0247: P1F is built inside ACCT-5. Amends ADR 0115: its banner goes for everyone. Amends ADR 0112 and ADR 0114: `persist()` is asked for at each start, on a signed-out device. Amended by ADR 0249 (2026-09-26): points 1, 9 and 11 take its numbers; the measured cost replaces point 11's estimate.
 - **Date:** 2026-09-26
 - **Numbering:** 0248, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
 - **Authority:** the owner, 2026-09-26, asked whether a writer's own projects should stay on the account so they open on every device without sharing them: "the projects should stay on the account yes, this will remove the headache of back and restore warnings and the other nonsense".
@@ -22,7 +22,7 @@ Every product that keeps a person's own work on an account keeps it as the same 
 
 ## Decision
 
-1. **Signed in, every project lives on the writer's account.** It is kept on the studio's server, as a Google Doc lives in Drive, and it opens on every device the writer signs in on. Each device keeps a copy of every project, so any project opens without a connection, as Apple Notes, Ulysses and Obsidian keep the whole library on each device.
+1. **Signed in, every project lives on the writer's account.** It is kept on the studio's server, as a Google Doc lives in Drive, and it opens on every device the writer signs in on. Each device keeps every project's writing, so any project opens without a connection, as Apple Notes, Ulysses and Obsidian keep the whole library on each device; a device fetches only what changed, and a material's files when the material is opened (ADR 0249).
 2. **Signed out, the studio works as it does today.** A writer who never signs in keeps their projects in this browser, as tldraw, Excalidraw and Obsidian work without an account. The sign-in window says what an account is for, in tldraw's line: "Create a free account to save your projects and share them."
 3. **One kind of project.** A project on the account is a shared project with only its owner in it. Sharing it adds people and moves nothing. There is no second kind and no second way of syncing (ADR 0046). Every behaviour of ADR 0236 belongs to every signed-in project:
    - saving as it changes;
@@ -50,14 +50,13 @@ Every product that keeps a person's own work on an account keeps it as the same 
    - On a phone, spec Part 9's rows are the signed-out phone's. A signed-in phone meets none of the backup, recovery or storage rows.
 8. **Signing out** asks first only while changes are not yet sent (Figma's question). Then the account's projects leave this browser, as tldraw and Apple remove the account's data at sign-out, so the next person on a shared computer sees none of them. Today a shared project's copy stays readable after sign-out (`useAccountState.ts` forgets only the last person), and this closes that.
 9. **Room.**
-   - A writer has 15 GB across the projects they own (ADR 0240 point 4), shown in the Account window.
+   - A writer has 1 GB across the projects they own (ADR 0240 point 4, ADR 0249), shown in the Account window.
    - An alert shows when it runs low and when it is full.
    - At the limit nothing new can be added. Typing in an existing document is never refused.
    - The hourly cap on sharing counts a project when someone else is first added, so the move at sign-in is never capped.
 10. **Deleting the account** deletes every project the writer owns, for everyone in it, after the confirmation names the ones other people are in. Export account data gives every project first, whole, as Notion and Google offer before deleting.
 11. **The cost.**
-    - The server is awake while a writer writes. That costs about 10 to 30 cents a month for each writer who writes daily in one or two projects: about $100 to $300 a month at 1,000 such writers, and $1,000 to $3,000 at 10,000.
-    - Storage adds a few cents more.
+    - Measured (ADR 0249): about $5, $44 and $875 a month at 100, 1,000 and 10,000 writers who write an hour every day, once ADR 0249's batches and settings land.
     - A writer who never signs in costs nothing.
     - Every signed-in writer depends on the server running, which G-3 watches and G-4 makes restorable.
     - The server can read every signed-in project, as ADR 0236 §2 says of a shared project, and the privacy page says so.

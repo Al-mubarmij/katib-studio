@@ -16,7 +16,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [What clients ask for, what sits past the line, and what nobody has built](copywriting-discovery-client-side-edges-and-unbuilt.md) — a DISCOVERY pass: the revision round as a contractual unit, options with a client-facing reason, the client's choice recorded nowhere, no view across jobs, brief intake through Jira and Typeform. Checked 2026-09-06
 - [Applying a fix from a findings list](fix-from-a-findings-list.md) — what a real tool does when a findings list offers to fix something, and what it refuses to fix (grounds ADR 0176)
 - [What happens to a dismissed finding, after the dismissal](dismissed-findings-after-the-dismissal.md) — a DISCOVERY pass on the life of an "ignore"/"dismiss" decision afterwards, across GitHub, SonarQube, Snyk, ESLint and the writing tools; four converging axes. Checked 2026-09-04
-- [Arabic operations a writer INVOKES on purpose](arabic-invocable-operations.md) — a DISCOVERY pass cutting the three earlier Arabic passes a new way: of everything shipping software does to Arabic text, which items are things a writer RUNS — a named command, a place, sometimes a chord — rather than a setting, a display preference or a passive check.
+- [Arabic operations a writer INVOKES on purpose](arabic-invocable-operations.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [The Deck of Brilliance, and the wider landscape of named idea-generation techniques](idea-generation-methods.md) — the owner pointed at deckofbrilliance.com, so this pass asked what it is and what older techniques its tools correspond to.
 - [Handing finished work to a second person who does not use the tool](handing-work-to-a-second-person.md) — a DISCOVERY pass on review links, share objects and what a recipient can actually do.
 - [Local-first software and the second person — what actually leaves the machine](local-first-and-the-second-person.md) — collaboration is ideal 4 of the seven that define local-first; six shapes of what leaves the machine. Checked 2026-09-03
@@ -113,6 +113,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [How real sign-ins behave underneath](sign-in-behaviour-in-real-products.md) — GOV.UK keeps an old code valid; tldraw signs in and up in one flow and clears the device at sign-out. 2026-09-24
 - [A project server on Durable Objects](a-project-server-on-durable-objects.md) — the collab server caps steps at 10,000; a tested move silently overwrote a concurrent edit. 2026-09-23
 - [A writer's projects kept on their account](projects-kept-on-the-account.md) — ten products at sign-in, sign-out, offline, delete, the limit and account deletion; tldraw and Excalidraw+ move signed-out work in unasked; Word saves by hand only off the account. 2026-09-26
+- [Sizing costly numbers to the studio's own budget](sizing-to-the-studios-own-budget.md) — Obsidian and Craft give 1 GB, all counted; files 5 to 25 MB; a month of history; Obsidian's 20 on a vault; Cloudflare bills every row written, 7 a keystroke here. 2026-09-26
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)
 
@@ -123,7 +124,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor on a phone; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Phone app map, bars, and device-only data](phone-app-map-and-notices.md) — 2026-09-26
 - [How phone writing apps lay out the writing screen](phone-writing-screen-precedents.md) — Pages' reading view and opt-in word count, Ulysses' iPhone dashboard, Docs' comments on iPhone, iA's keyboard bar and hiding toolbars, HIG Toolbars; 2026-09-26
-- [A project's instruments on a phone](phone-instrument-screens.md) — Google Ads' phone "Edit ad" (candidates per slot, preview behind an icon), Docs for Android's one-at-a-time spelling bar, iPhone's "Add Language" row, Kindle's notes behind a top icon (secondary), HIG segmented controls, switches, steppers and edit-mode reordering, Material 3's on-focus help, the keyboard at 346/301pt; 2026-09-26
+- [A project's instruments on a phone](phone-instrument-screens.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md); 2026-09-26
 
 - [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
 - [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
