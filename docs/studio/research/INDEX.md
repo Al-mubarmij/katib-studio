@@ -122,6 +122,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor on a phone; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Phone app map, bars, and device-only data](phone-app-map-and-notices.md) — 2026-09-26
 - [How phone writing apps lay out the writing screen](phone-writing-screen-precedents.md) — Pages' reading view and opt-in word count, Ulysses' iPhone dashboard, Docs' comments on iPhone, iA's keyboard bar and hiding toolbars, HIG Toolbars; 2026-09-26
+- [A project's instruments on a phone](phone-instrument-screens.md) — Google Ads' phone "Edit ad" (candidates per slot, preview behind an icon), Docs for Android's one-at-a-time spelling bar, iPhone's "Add Language" row, Kindle's notes behind a top icon (secondary), HIG segmented controls, switches, steppers and edit-mode reordering, Material 3's on-focus help, the keyboard at 346/301pt; 2026-09-26
 
 - [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
 - [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
