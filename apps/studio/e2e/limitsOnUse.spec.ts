@@ -9,7 +9,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { hourOf, LIMITS } from '../../share/src/limits'
+import { hourOf, LIMITS_ON_USE } from '../../share/src/limits'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DESK = { width: 1440, height: 900 }
@@ -58,7 +58,7 @@ for (const language of ['en', 'ar'] as const) {
 
     test('past 50 invitations in a day in an account\'s first month, Send says the sharing quota and sends nothing', async ({ browser, browserName }) => {
       const owner = server.person('owner')
-      server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS.invitationsFirstMonth)
+      server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS_ON_USE.invitationsFirstMonth)
       const { context, page, id } = await openProject(browser, server, owner, language)
       await invite(page, 'ed@example.com')
       const alert = page.getByRole('alert').filter({ hasText: 'quota' })
@@ -72,7 +72,7 @@ for (const language of ['en', 'ar'] as const) {
     test('a project with 100 people takes no one more, and Send says so', async ({ browser, browserName }) => {
       const owner = server.person('owner')
       const { context, page, id } = await openProject(browser, server, owner, language)
-      for (let index = 0; index < LIMITS.peoplePerProject - 1; index += 1) {
+      for (let index = 0; index < LIMITS_ON_USE.peoplePerProject - 1; index += 1) {
         const filler = server.person(`filler${index}`)
         server.sqlite.prepare(`INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'viewer', 0)`).run(id, filler.id)
       }
@@ -80,7 +80,7 @@ for (const language of ['en', 'ar'] as const) {
       await invite(page, ed.email)
       const alert = page.getByRole('alert').filter({ hasText: '100 people' })
       await expect(alert).toHaveText('You can share a project with up to 100 people.')
-      expect(server.members(id)).toHaveLength(LIMITS.peoplePerProject)
+      expect(server.members(id)).toHaveLength(LIMITS_ON_USE.peoplePerProject)
       expect(server.mail.sent).toEqual([])
       await shot(page, `${language}-project-full`, browserName)
       await context.close()
@@ -89,7 +89,7 @@ for (const language of ['en', 'ar'] as const) {
     test('at 15 GB a new document is not added and the studio says why; typing still saves', async ({ browser, browserName }) => {
       const owner = server.person('owner')
       const { context, page, id } = await openProject(browser, server, owner, language)
-      server.sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS.storageBytes, id)
+      server.sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS_ON_USE.storageBytes, id)
       await page.getByRole('menuitem', { name: 'File', exact: true }).click()
       await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: /^Add document/ }).first().click()
       const addMenu = page.getByRole('menu').last()

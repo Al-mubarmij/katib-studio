@@ -74,7 +74,7 @@ import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
-import { hourOf, LIMITS } from './limits'
+import { hourOf, LIMITS_ON_USE } from './limits'
 
 /** The public site's privacy page — named in the banner every served page carries. */
 const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
@@ -274,7 +274,7 @@ export default {
       buildPagesCore(env).runScheduledPurge(),
       purgeTrashedProjects({ store: new D1SharingStore(env.DB), rooms: env.PROJECT }, Date.now()),
       // G-2: the hourly counts of the limits on use, kept two days (`limits.ts`).
-      new D1SharingStore(env.DB).trimCountsBefore(hourOf(Date.now()) - LIMITS.countsKeptHours),
+      new D1SharingStore(env.DB).trimCountsBefore(hourOf(Date.now()) - LIMITS_ON_USE.countsKeptHours),
     ])
     for (const part of parts) if (part.status === 'rejected') console.error('[scheduled purge]', part.reason)
   },
@@ -387,7 +387,7 @@ export class ProjectRoom implements DurableObject {
         await store.setBytes(projectId, bytes)
       },
       size: () => ctx.storage.sql.databaseSize,
-      storageFull: async (projectId) => (await new D1SharingStore(env.DB).bytesOfOwnerOf(projectId)) >= LIMITS.storageBytes,
+      storageFull: async (projectId) => (await new D1SharingStore(env.DB).bytesOfOwnerOf(projectId)) >= LIMITS_ON_USE.storageBytes,
       rename: (projectId, name) => new D1SharingStore(env.DB).rename(projectId, name),
       notices: new CommentNoticeMailer({
         directory: new D1NoticeStore(env.DB),

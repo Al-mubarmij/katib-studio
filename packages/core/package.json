@@ -13,7 +13,8 @@
     "./passageLanguage": "./src/passageLanguage.ts",
     "./sharedProject": "./src/sharedProject/index.ts",
     "./sharedProject/roles": "./src/sharedProject/roles.ts",
-    "./sharedProject/frames": "./src/sharedProject/frames.ts"
+    "./sharedProject/frames": "./src/sharedProject/frames.ts",
+    "./sharedProject/limits": "./src/sharedProject/limits.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

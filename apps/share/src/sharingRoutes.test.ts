@@ -18,7 +18,7 @@ import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL, purgeTrashedProjects } from './s
 import { readSignInSwitch } from './signInSwitch'
 import { loggedText } from './testSupport/loggedText'
 import { count, insertMember, insertUser } from './testSupport/projectFixtures'
-import { hourOf, LIMITS } from './limits'
+import { hourOf, LIMITS_ON_USE } from './limits'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -790,7 +790,7 @@ describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 024
   it('refuses a project that would take its owner past 15 GB', async () => {
     const { share, call, sqlite } = await build()
     const { owner, projectId } = await share()
-    sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS.storageBytes - 10, projectId)
+    sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS_ON_USE.storageBytes - 10, projectId)
     const refused = await call('POST', '/api/projects', { as: owner, body: { name: 'One more', documents: [], collections: {} } })
     expect(refused).toMatchObject({ status: 413, json: { error: 'storage-full' } })
     expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_project')).toBe(1)

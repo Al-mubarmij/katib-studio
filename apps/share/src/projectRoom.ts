@@ -102,7 +102,7 @@ import {
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
-import { LIMITS } from './limits'
+import { LIMITS_ON_USE } from './limits'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
 
@@ -1264,8 +1264,8 @@ export class ProjectRoomCore {
     const keys = new Set<string>()
     this.store.transaction(() => {
       for (const documentId of this.store.documentIds()) {
-        const old = this.store.unnamedHistoryBefore(documentId, at - LIMITS.historyKeepsEveryMs)
-        const merged = old.slice(LIMITS.historyOlderKept).reverse()
+        const old = this.store.unnamedHistoryBefore(documentId, at - LIMITS_ON_USE.historyKeepsEveryMs)
+        const merged = old.slice(LIMITS_ON_USE.historyOlderKept).reverse()
         for (const listed of merged) {
           // Read again: a version merged just before this one may have given it editors.
           const row = this.store.historyRow(documentId, listed.seq) ?? listed

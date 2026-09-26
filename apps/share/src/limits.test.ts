@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { hourOf, invitationsAllowed, LIMITS, readAccountTime, DAY_MS, HOUR_MS } from './limits'
+import { hourOf, invitationsAllowed, LIMITS_ON_USE, readAccountTime, DAY_MS, HOUR_MS } from './limits'
 import { documentSnapshotKey, readProjectSeed, recordsSnapshotKey, type ProjectSeed } from './projectRoom'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import { Harness, makeDoc, sectionText, sqliteProjectSql, type } from './testSupport/projectRoomFakes'
@@ -20,7 +20,7 @@ const NOW = 1_790_000_000_000
 
 describe('the numbers (G-2)', () => {
   it('are the ADR\'s own: GitHub\'s invitations, Better Auth\'s people, the studio\'s 20 an hour, Google\'s 15 GB, Drive\'s 30 days and 100 versions', () => {
-    expect(LIMITS).toMatchObject({
+    expect(LIMITS_ON_USE).toMatchObject({
       invitationsFirstMonth: 50,
       invitations: 500,
       peoplePerProject: 100,

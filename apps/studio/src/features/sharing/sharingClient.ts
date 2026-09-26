@@ -26,6 +26,7 @@ import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent 
 // The frames' own entry, not the whole shared project's: this chunk loads on demand and
 // needs only the number (the size row "Sharing client chunk").
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
+import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 
 /** The studio's server, from the same configuration the account corner reads. */
@@ -153,13 +154,14 @@ async function sendDocument(method: string, path: string, body?: unknown): Promi
 /**
  * The sentence for a limit on use the server reached (G-2; ADR 0240 point 4, as ADR 0248 amends
  * it), from its answer's `error`, or `null` for any other answer. The words are the pattern
- * record's, `reference/patterns/a-limit-on-use.md`.
+ * record's, `reference/patterns/a-limit-on-use.md`, each number the one the server counts
+ * (`@katib/core/sharedProject/limits`).
  */
 export function limitMessage(body: unknown): string | null {
   const error = isRecord(body) ? body.error : null
   if (error === 'sharing-quota') return 'Sorry, you have exceeded your sharing quota. Try again later.'
-  if (error === 'project-full') return 'You can share a project with up to 100 people.'
-  if (error === 'storage-full') return 'Your projects are over the 15 GB limit.'
+  if (error === 'project-full') return `You can share a project with up to ${LIMITS_ON_USE.peoplePerProject} people.`
+  if (error === 'storage-full') return `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
   return null
 }
 

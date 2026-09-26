@@ -276,6 +276,7 @@ import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
 import { StudioStorageContext, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
+import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { rebaseChange } from './ownChange'
 import type { readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
@@ -417,9 +418,10 @@ function refusalText(reason: LiveRefusal): string | null {
       return "That section is gone, so it wasn't moved."
     case 'too-large':
       return 'That change is too large to save to the project.'
-    // G-2: a new document at the owner's storage limit (`a-limit-on-use.md`).
+    // G-2: a new document at the owner's storage limit (`a-limit-on-use.md`), the number the
+    // server counts.
     case 'storage-full':
-      return 'Your projects are over the 15 GB limit.'
+      return `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
     case 'not-allowed':
     case 'others-comment':
     case 'stays-in-project':

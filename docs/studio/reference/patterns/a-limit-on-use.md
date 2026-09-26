@@ -36,13 +36,13 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 1, 2 | Sorry, you have exceeded your sharing quota. Try again later. | One sentence, with the comma the studio's other apologies take ("Sorry, that project could not be renamed."), and GOV.UK's line saying what to do, since Drive's message says no more | ADR 0240 point 4 |
-| 3 | You can share a project with up to 100 people. | The studio's noun ("project", ADR 0039) and its number, Better Auth's `membershipLimit` of 100, which counts people with accounts | ADR 0240 point 4 |
-| 4 | Your projects are over the 15 GB limit. | The studio's noun and number: the limit covers every project the person owns, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9 |
+| 3 | You can share a project with up to [number] people. | The studio's noun ("project", ADR 0039) and its number, Better Auth's `membershipLimit`, which counts people with accounts; the value is the one module of limits' (`@katib/core/sharedProject/limits`) | ADR 0240 point 4 |
+| 4 | Your projects are over the [number] GB limit. | The studio's noun and number, from the one module of limits: the limit covers every project the person owns, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9 |
 
 ## The studio's messages
 
 | Words | Where the person meets them | Act | Where |
 |---|---|---|---|
 | Sorry, you have exceeded your sharing quota. Try again later. | stays, where the act was asked for | Send in Share, Request access, Ask to edit, transferring ownership, approving a request | `sharingClient.ts`, `limitMessage` |
-| You can share a project with up to 100 people. | stays, where the act was asked for | Send in Share, approving a request | `sharingClient.ts`, `limitMessage` |
-| Your projects are over the 15 GB limit. | stays, where the act was asked for | A project moved to the account, a new document in a project on the account | `sharingClient.ts`, `limitMessage`; `StudioProvider.tsx`, `refusalText` |
+| You can share a project with up to [number] people. | stays, where the act was asked for | Send in Share, approving a request | `sharingClient.ts`, `limitMessage` |
+| Your projects are over the [number] GB limit. | stays, where the act was asked for | A project moved to the account, a new document in a project on the account | `sharingClient.ts`, `limitMessage`; `StudioProvider.tsx`, `refusalText` |

@@ -93,7 +93,7 @@ import { logFailure, logRejections } from './failureLog'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
-import { hourOf, invitationsAllowed, LIMITS, type LimitRefusal } from './limits'
+import { hourOf, invitationsAllowed, LIMITS_ON_USE, type LimitRefusal } from './limits'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -342,7 +342,7 @@ async function invite(ctx: RouteContext): Promise<Response> {
   const limit = await limitOfSending(deps, person.id, plan.length, at)
   if (limit) return limitAnswer(limit, cors)
   const counts = await deps.store.projectCounts(projectId)
-  if (counts && (counts.members + newMembers > LIMITS.peoplePerProject || counts.waiting + newWaiting > LIMITS.waitingPerProject)) {
+  if (counts && (counts.members + newMembers > LIMITS_ON_USE.peoplePerProject || counts.waiting + newWaiting > LIMITS_ON_USE.waitingPerProject)) {
     return limitAnswer('project-full', cors)
   }
   if (plan.length > 0 && counts && counts.firstSharedAt === null) {
@@ -517,7 +517,7 @@ async function approve(ctx: RouteContext): Promise<Response> {
   if (!(await deps.store.requestWaiting(projectId, userId))) return jsonResponse({ error: 'not-found' }, 404, cors)
   const joining = (await deps.store.memberRole(projectId, userId)) === null
   const counts = await deps.store.projectCounts(projectId)
-  if (joining && counts && counts.members + 1 > LIMITS.peoplePerProject) return limitAnswer('project-full', cors)
+  if (joining && counts && counts.members + 1 > LIMITS_ON_USE.peoplePerProject) return limitAnswer('project-full', cors)
   if (joining && counts && counts.firstSharedAt === null) {
     const first = await limitOfFirstShare(deps, person.id, at)
     if (first) return limitAnswer(first, cors)
@@ -694,7 +694,7 @@ async function limitOfSending(deps: SharingRouteDeps, userId: string, count: num
 /** `sharing-quota` when this person has already first shared as many projects this hour as they
  *  may; `null` when they may share one more. */
 async function limitOfFirstShare(deps: SharingRouteDeps, userId: string, at: number): Promise<LimitRefusal | null> {
-  return (await deps.store.sharedInHour(userId, hourOf(at))) >= LIMITS.sharesAnHour ? 'sharing-quota' : null
+  return (await deps.store.sharedInHour(userId, hourOf(at))) >= LIMITS_ON_USE.sharesAnHour ? 'sharing-quota' : null
 }
 
 /** The answer when a limit is reached: 429 for a rate, 409 for a project that is full, 413 for

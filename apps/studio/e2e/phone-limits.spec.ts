@@ -9,7 +9,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { hourOf, LIMITS } from '../../share/src/limits'
+import { hourOf, LIMITS_ON_USE } from '../../share/src/limits'
 import { expectInsideWindow } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
@@ -30,7 +30,7 @@ for (const language of ['en', 'ar'] as const) {
     const server = new ShareStandIn(baseURL)
     const context = await browser.newContext({ ...testInfo.project.use, ...STAND_IN_BROWSER, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
     const owner = server.person('owner')
-    server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS.invitationsFirstMonth)
+    server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS_ON_USE.invitationsFirstMonth)
     server.signIn(context, owner)
     await server.attach(context)
     const id = await server.createProject(owner, projectSeed(CONTENT[language]))

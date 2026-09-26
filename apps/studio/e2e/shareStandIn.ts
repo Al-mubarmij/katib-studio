@@ -27,7 +27,7 @@ import { roleOn } from '../../share/src/projectRoles'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../share/src/projectRoomStore'
 import { RecordingEmailSender } from '../../share/src/email'
-import { LIMITS } from '../../share/src/limits'
+import { LIMITS_ON_USE } from '../../share/src/limits'
 import type { SessionReader } from '../../share/src/auth'
 import { FakeBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from '../../share/src/testSupport/sqliteD1'
@@ -198,7 +198,7 @@ export class ShareStandIn {
         await sharing.setBytes(id, bytes)
       },
       size: () => 4096,
-      storageFull: async (id) => (await sharing.bytesOfOwnerOf(id)) >= LIMITS.storageBytes,
+      storageFull: async (id) => (await sharing.bytesOfOwnerOf(id)) >= LIMITS_ON_USE.storageBytes,
       rename: (id, name) => sharing.rename(id, name),
     })
     const room: Room = { core, store, db, sockets, alarm }
