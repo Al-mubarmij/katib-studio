@@ -65,3 +65,4 @@ number	slug	branch	claimed	status
 0245	records-never-grow-at-their-edge	unit/annotation-edges	2026-09-25	claimed
 0246	every-unit-is-proved-on-screen	adr/claim-on-screen-proof	2026-09-25	claimed
 0247	the-phone-and-tablet-studio	ph-studio-adr	2026-09-26	claimed
+0248	projects-on-the-account	unit/projects-on-the-account	2026-09-26	claimed
