@@ -155,9 +155,9 @@
   color: var(--w-accent-nile);
 }
 /* A menu with a tick in it keeps the tick's column on every row, as a Mac or Windows
-   menu does, so a plain row's words line up with a ticked row's (the New project menu's
-   languages over its types, a material's list over the ways to add one). Every menu is
-   its own portal, so this reads only that menu's rows. */
+   menu does, so a plain row's words line up with a ticked row's (the View menu's toggles
+   over "Default layout", a material's list over the ways to add one). Every menu is its
+   own portal, so this reads only that menu's rows. */
 [role='menu']:has(.ed-menu-check) .ed-menu-item:not(:has(.ed-menu-check, .ed-menu-icon))::before {
   content: '';
   flex: none;
