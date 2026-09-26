@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '../document'
 import type { Project } from '../project'
+import { makeVersion, type DocumentVersion } from '../version'
 import { mayWriteCollection, SHARED_COLLECTIONS } from './collections'
-import { buildProjectSeed, documentRecordId, projectRecords, type LocalProjectContent } from './seed'
+import { LIMITS_ON_USE } from './limits'
+import { collectionsView, projectDocumentIds, readVersions } from './read'
+import { buildProjectSeed, documentRecordId, projectRecords, versionsBrought, type LocalProjectContent } from './seed'
 
 const AT = '2026-09-23T10:00:00.000Z'
 
@@ -110,5 +113,59 @@ describe('buildProjectSeed', () => {
     ])
     expect(Object.keys(seed)).toEqual(['name', 'documents', 'collections'])
     expect(JSON.stringify(seed)).not.toContain('server-id-kept-here')
+  })
+})
+
+// ACCT-1 (ADR 0248 point 4): a project moving to the account brings everything it has.
+describe('a project moving to the account', () => {
+  const NOW = Date.parse('2026-09-26T12:00:00.000Z')
+  const DAY = 86_400_000
+  const version = (id: string, daysAgo: number, label?: string): DocumentVersion => {
+    const createdAt = new Date(NOW - daysAgo * DAY).toISOString()
+    return { ...makeVersion(document('d1'), createdAt, label), id }
+  }
+
+  it('brings every named version, then the unnamed ones from the last 30 days, newest first', () => {
+    const versions = [version('old-plain', 40), version('named-old', 90, 'First draft'), version('recent', 2), version('newest', 1), version('named', 10, 'Before the edit')]
+    expect(versionsBrought(versions, NOW).map((kept) => kept.id)).toEqual(['named', 'named-old', 'newest', 'recent'])
+  })
+
+  it('brings no more than the named cap, named versions first', () => {
+    const many = Array.from({ length: LIMITS_ON_USE.versionsBroughtPerDocument + 5 }, (_, index) => version(`v${index}`, index / 100))
+    const named = version('named', 20, 'Kept')
+    const brought = versionsBrought([...many, named], NOW)
+    expect(brought).toHaveLength(LIMITS_ON_USE.versionsBroughtPerDocument)
+    expect(brought[0]!.id).toBe('named')
+    expect(brought[1]!.id).toBe('v0')
+  })
+
+  it('keeps each version whole in its document\'s versions, where Version history reads it', () => {
+    const kept = [version('named', 10, 'Before the edit'), version('recent', 2)]
+    kept[0]!.note = 'Cut the second act.'
+    const collections = projectRecords({ ...content(), versions: { d1: kept } })
+    expect(collections.versions?.[documentRecordId('d1', 'named')]).toEqual({ ...kept[0], documentId: 'd1' })
+    const read = readVersions<DocumentVersion>(collectionsView(collections), 'd1')
+    expect(read.map((each) => [each.id, each.label, each.note])).toEqual([
+      ['recent', kept[1]!.createdAt, ''],
+      ['named', 'Before the edit', 'Cut the second act.'],
+    ])
+  })
+
+  it('brings a document in the browser\'s Trash as a deleted document: its manuscript and records, out of the project', () => {
+    const gone = document('d3', { title: 'Cut scene' })
+    const moving: LocalProjectContent = { ...content(), deletedDocuments: [{ document: gone, deletedAt: AT }], cuts: { ...content().cuts, d3: [{ id: 'cut3' }] } }
+    const seed = buildProjectSeed(moving, (doc) => ({ type: 'doc', title: doc.title }))
+    expect(seed.documents.map((each) => each.documentId)).toEqual(['d1', 'd2', 'd3'])
+    const view = collectionsView(seed.collections)
+    expect(projectDocumentIds(view)).toEqual(['d1', 'd2'])
+    expect(seed.collections.document?.d3).toMatchObject({ formatId: 'video-script', deletedAt: AT })
+    expect(seed.collections.document?.d1).not.toHaveProperty('deletedAt')
+    expect(seed.collections.cuts?.[documentRecordId('d3', 'cut3')]).toMatchObject({ id: 'cut3', documentId: 'd3' })
+  })
+
+  it('says when a project in the browser\'s Trash went there, and says nothing for one that is not', () => {
+    const seed = buildProjectSeed({ ...content(), trashedAt: AT }, (doc) => ({ type: 'doc', title: doc.title }))
+    expect(seed.trashedAt).toBe(AT)
+    expect(buildProjectSeed(content(), (doc) => doc.title)).not.toHaveProperty('trashedAt')
   })
 })

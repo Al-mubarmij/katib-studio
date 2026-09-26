@@ -42,6 +42,16 @@ export interface DocumentVersion {
 }
 
 /**
+ * A version the writer named ("Name this draft", or a name given it since): its label is its
+ * own. A plain save's label is its time (`makeVersion`'s default). The studio's list reads it
+ * (`versionHistoryModel.ts`), and a project moving to the account brings every named version
+ * (`sharedProject/seed.ts`).
+ */
+export function isNamedVersion(version: Pick<DocumentVersion, 'label' | 'createdAt'>): boolean {
+  return version.label !== version.createdAt
+}
+
+/**
  * Record a restorable snapshot of `doc`. The snapshot is deep-cloned so the caller
  * can keep editing the live document afterward without mutating the stored version.
  * `parentId` links this snapshot to the one it was saved on top of (the graph edge).

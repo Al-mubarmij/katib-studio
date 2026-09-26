@@ -515,6 +515,32 @@ describe.skipIf(!DatabaseSync)('how long the Trash keeps a shared project (S-12b
     expect(mail.sent).toEqual([])
   })
 
+  // ACCT-1, the ruling of 2026-09-27: a project that arrives from the browser's Trash keeps the
+  // time it went there, and its 30 days count from its arrival.
+  it("counts the 30 days from its arrival for a project that came from the browser's Trash", async () => {
+    const { signIn, call, rooms, sqlite } = await build()
+    const owner = await signIn('owner')
+    const created = await call('POST', '/api/projects', {
+      as: owner,
+      body: {
+        name: 'Episode 12',
+        documents: [{ documentId: 'd1', doc: makeDoc([{ id: 's1', text: 'One' }]).toJSON() }],
+        collections: {},
+        trashedAt: new Date(AT - 40 * DAY).toISOString(),
+      },
+    })
+    expect(created.status).toBe(201)
+    const projectId = created.json!.id as string
+    const mine = (await call('GET', '/api/projects', { as: owner })).json!.projects
+    expect(mine).toEqual([expect.objectContaining({ id: projectId, trashedAt: AT - 40 * DAY })])
+    const store = new D1SharingStore(d1OverSqlite(sqlite))
+
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 30 * DAY - 1)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(1)
+    expect(await purgeTrashedProjects({ store, rooms }, AT + 30 * DAY)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
+  })
+
   it('keeps the rows, with only the owner in them, when the object cannot be purged, and tries again', async () => {
     const { share, members, call, rooms, sqlite } = await build()
     const { owner, projectId } = await share()

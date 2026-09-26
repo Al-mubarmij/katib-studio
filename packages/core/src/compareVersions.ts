@@ -6,7 +6,7 @@
  * trusted, the result is explicitly unsafe rather than guessing by title or order.
  */
 import { type Section } from './document'
-import { type DocumentVersion, versionBefore, versionPosition } from './version'
+import { isNamedVersion, type DocumentVersion, versionBefore, versionPosition } from './version'
 // TYPE ONLY, and deliberately so: `publish.ts` already imports half of core, and a
 // runtime edge from here to there would drag the whole packet engine into every
 // chunk that only wanted to compare two versions. `import type` is erased.
@@ -249,7 +249,7 @@ export function compareVersions(before: DocumentVersion, after: DocumentVersion)
  *
  * Null when the id is not among `versions`, so a caller prints no panel rather than a
  * half-filled one. A version the writer never NAMED carries no `label`: its stored label
- * is its own ISO `createdAt` (the same line `isMilestone` draws in `VersionsTab.tsx`),
+ * is its own ISO `createdAt` (the same line `isNamedVersion` draws, `version.ts`),
  * and printing it would put a machine timestamp in front of the humanised date.
  *
  * `since` is dropped for the first save, which has no version before it to count against,
@@ -272,7 +272,7 @@ export function versionPanelFrom(
     note: version.note ?? '',
     unsaved,
   }
-  if (version.label !== version.createdAt) panel.label = version.label
+  if (isNamedVersion(version)) panel.label = version.label
 
   const previous = versionBefore(versions, versionId)
   const previousPosition = previous ? versionPosition(versions, previous.id) : null

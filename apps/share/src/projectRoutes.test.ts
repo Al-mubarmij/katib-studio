@@ -245,6 +245,26 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
     expect(sqlite.prepare(`SELECT project_type FROM shared_project WHERE id != 'shared-1' ORDER BY id`).all()).toEqual([{ project_type: null }, { project_type: null }])
   })
 
+  it("puts a project from the browser's Trash in its owner's Trash, with its time, never later than now (ACCT-1)", async () => {
+    const { sqlite, rooms, signIn, create } = await build()
+    const owner = await signIn('owner@example.com')
+    const NOW = 1_790_000_000_000
+    const DAY = 86_400_000
+    const trashed = { ...PROJECT_BODY, trashedAt: new Date(NOW - 5 * DAY).toISOString() }
+    expect((await create(trashed, { cookie: owner.cookie }))!.status).toBe(201)
+    expect((await create({ ...PROJECT_BODY, trashedAt: new Date(NOW + DAY).toISOString() }, { cookie: owner.cookie }))!.status).toBe(201)
+    expect((await create(PROJECT_BODY, { cookie: owner.cookie }))!.status).toBe(201)
+    expect(sqlite.prepare(`SELECT id, trashed_at, created_at FROM shared_project ORDER BY id`).all()).toEqual([
+      { id: 'shared-1', trashed_at: NOW - 5 * DAY, created_at: NOW },
+      { id: 'shared-2', trashed_at: NOW, created_at: NOW },
+      { id: 'shared-3', trashed_at: null, created_at: NOW },
+    ])
+    // The object is handed what was sent, and reads the time again itself.
+    expect(JSON.parse(rooms.calls[0]!.body)).toEqual(trashed)
+    expect((await create({ ...PROJECT_BODY, trashedAt: 'last week' }, { cookie: owner.cookie }))!.status).toBe(400)
+    expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM shared_project`).get()).toEqual({ n: 3 })
+  })
+
   it('refuses a body that is not a project, and stores nothing', async () => {
     const { sqlite, rooms, signIn, create } = await build()
     const owner = await signIn('owner@example.com')

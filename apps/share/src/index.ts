@@ -216,6 +216,7 @@ export default {
         buildAuth: () => buildAuthFor(env, signInSwitch, ctx),
         googleOffered: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
         projects: new D1ProjectStore(env.DB),
+        rooms: env.PROJECT,
         notifications: new D1NoticeStore(env.DB),
         nowMs: () => Date.now(),
       })
@@ -423,6 +424,12 @@ export class ProjectRoom implements DurableObject {
     }
     const history = await handleRoomHistoryRequest(this.core, request)
     if (history) return history
+    // ACCT-1: the project whole, for its owner's account export (`accountRoutes.ts`).
+    if (request.method === 'GET' && url.pathname === '/export') {
+      const content = this.core.exportContent()
+      if (!content) return textResponse('No project here.', 404)
+      return new Response(JSON.stringify(content), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+    }
     if (request.method === 'POST' && url.pathname === '/create') {
       const projectId = request.headers.get(PROJECT_HEADERS.projectId)
       const userId = request.headers.get(PROJECT_HEADERS.userId)

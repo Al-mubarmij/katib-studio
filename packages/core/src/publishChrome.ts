@@ -176,7 +176,7 @@ export interface PublishChrome {
     panelTemplate: string
     /**
      * `{number}`, `{total}`, `{date}` — a version the writer never named, whose label
-     * is its own `createdAt` (`isMilestone` in `VersionsTab.tsx` draws the same line).
+     * is its own `createdAt` (`isNamedVersion`, `version.ts`, draws the same line).
      * Without this the panel printed a raw ISO timestamp at the head of the sentence
      * and then the same moment again, humanised, three words later.
      */

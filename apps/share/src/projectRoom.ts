@@ -250,31 +250,52 @@ export interface ProjectSeed {
   name: string
   documents: { documentId: string; doc: PMNode }[]
   collections: RecordsCollections
+  /** When a project in the browser's Trash went there (ACCT-1), in milliseconds; `null` for
+   *  a project that is not. Only the Worker reads it, for the project's row. */
+  trashedAt: number | null
 }
 
 export type SeedReading = { ok: true; seed: ProjectSeed } | { ok: false; reason: 'bad-frame' | 'too-large' }
 
 const MAX_NAME_LENGTH = 500
 
+/** The keys a seed must have, and the one it may (ACCT-1: a project in the browser's Trash). */
+const SEED_KEYS = ['name', 'documents', 'collections'] as const
+const SEED_OPTIONAL_KEYS = ['trashedAt'] as const
+
 /**
  * The body of `POST /api/projects`, checked whole before anything is stored: a name, every
  * document's manuscript (each one a valid document of the canvas schema) and every record
- * (only in the project's own collections). The Worker reads it before it writes the project's
- * row; the object reads it again before it stores anything.
+ * (only in the project's own collections), and, for a project in the browser's Trash, when it
+ * went there. The Worker reads it before it writes the project's row; the object reads it again
+ * before it stores anything.
+ *
+ * ACCT-1 (ADR 0248 point 4): a moving project brings its saved versions as records, at most
+ * `versionsBroughtPerDocument` a document (`seed.ts`'s `versionsBrought`), and its deleted
+ * documents as documents with no place in the project, which need nothing more here.
  */
 export function readProjectSeed(value: unknown): SeedReading {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false, reason: 'bad-frame' }
   const body = value as Record<string, unknown>
   const keys = Object.keys(body)
-  if (keys.length !== 3 || !['name', 'documents', 'collections'].every((key) => keys.includes(key))) return { ok: false, reason: 'bad-frame' }
+  if (!SEED_KEYS.every((key) => keys.includes(key))) return { ok: false, reason: 'bad-frame' }
+  if (keys.some((key) => !(SEED_KEYS as readonly string[]).includes(key) && !(SEED_OPTIONAL_KEYS as readonly string[]).includes(key))) return { ok: false, reason: 'bad-frame' }
   if (typeof body.name !== 'string' || body.name.trim() === '' || body.name.length > MAX_NAME_LENGTH) return { ok: false, reason: 'bad-frame' }
   if (!Array.isArray(body.documents)) return { ok: false, reason: 'bad-frame' }
+  let trashedAt: number | null = null
+  if ('trashedAt' in body) {
+    trashedAt = typeof body.trashedAt === 'string' ? Date.parse(body.trashedAt) : Number.NaN
+    if (!Number.isFinite(trashedAt)) return { ok: false, reason: 'bad-frame' }
+  }
   const collections = parseCollections(body.collections)
   if (!collections) return { ok: false, reason: 'bad-frame' }
   for (const [name, records] of Object.entries(collections)) {
     if (!mayWriteCollection('owner', name)) return { ok: false, reason: 'bad-frame' }
     for (const properties of Object.values(records)) if (!fitsInARow(JSON.stringify(properties))) return { ok: false, reason: 'too-large' }
   }
+  const brought = new Map<unknown, number>()
+  for (const properties of Object.values(collections.versions ?? {})) brought.set(properties.documentId, (brought.get(properties.documentId) ?? 0) + 1)
+  if ([...brought.values()].some((count) => count > LIMITS_ON_USE.versionsBroughtPerDocument)) return { ok: false, reason: 'bad-frame' }
   const documents: ProjectSeed['documents'] = []
   const seen = new Set<string>()
   for (const item of body.documents) {
@@ -289,7 +310,7 @@ export function readProjectSeed(value: unknown): SeedReading {
     seen.add(entry.documentId)
     documents.push({ documentId: entry.documentId, doc })
   }
-  return { ok: true, seed: { name: body.name, documents, collections } }
+  return { ok: true, seed: { name: body.name, documents, collections, trashedAt } }
 }
 
 /** ProseMirror JSON to a valid document of the canvas schema, or `null`. */
@@ -652,6 +673,22 @@ export class ProjectRoomCore {
   currentDocument(documentId: string): { version: number; doc: PMNode } | null {
     const loaded = this.load(documentId)
     return loaded ? { version: loaded.version, doc: loaded.doc } : null
+  }
+
+  /**
+   * The project whole, for its owner's account export (ACCT-1; ADR 0248 point 4), in the shape
+   * of the seed that made it (`readProjectSeed`) less its name, which the project's row holds:
+   * every document's manuscript as it is now, the deleted ones too, and every record, saved
+   * versions among them. `null` when this object holds no project.
+   */
+  exportContent(): { documents: { documentId: string; doc: unknown }[]; collections: RecordsCollections } | null {
+    if (this.store.meta('project_id') === null) return null
+    const documents: { documentId: string; doc: unknown }[] = []
+    for (const documentId of this.store.documentIds()) {
+      const loaded = this.load(documentId)
+      if (loaded) documents.push({ documentId, doc: loaded.doc.toJSON() })
+    }
+    return { documents, collections: this.store.liveRecords() }
   }
 
   /** Refuses a client's steps and sends it the document whole, so it starts again from there. */

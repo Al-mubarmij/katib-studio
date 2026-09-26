@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getMigrations } from 'better-auth/db/migration'
-import { handleAccountRequest, type AccountRouteDeps } from './accountRoutes'
+import { handleAccountRequest, PROJECT_EXPORT_URL, type AccountRouteDeps } from './accountRoutes'
 import { buildAuth, cookieDomainFor, type GoogleCredentials } from './auth'
 import { RecordingEmailSender } from './email'
 import { D1ProjectStore } from './projectsStore'
@@ -32,6 +32,25 @@ interface Setup {
   allow?: string
   google?: GoogleCredentials | null
   baseURL?: string
+  /** ACCT-1: each project's object, answering the export's read by the project's id. */
+  rooms?: AccountRouteDeps['rooms']
+}
+
+/** Objects that answer the export's read with a project's content, or fail for one id. */
+function exportRooms(contents: Record<string, unknown>, failing: string | null = null): NonNullable<AccountRouteDeps['rooms']> & { asked: { name: string; url: string }[] } {
+  const asked: { name: string; url: string }[] = []
+  return {
+    asked,
+    idFromName: (name) => ({ name }),
+    get: (id) => ({
+      async fetch(request: Request) {
+        const name = (id as { name: string }).name
+        asked.push({ name, url: request.url })
+        if (name === failing) return new Response('broken', { status: 500 })
+        return new Response(JSON.stringify(contents[name] ?? null), { status: 200 })
+      },
+    }),
+  }
 }
 
 interface CallOptions {
@@ -76,6 +95,7 @@ function build(setup: Setup = {}) {
     },
     googleOffered: setup.google != null,
     projects: new D1ProjectStore(db),
+    rooms: setup.rooms,
   }
 
   async function call(path: string, options: CallOptions = {}): Promise<CallResult> {
@@ -577,6 +597,52 @@ describe.skipIf(!DatabaseSync)('downloading your data (S-4, GET /api/account/exp
       },
     ])
     expect(result.json.accessRequests).toEqual([{ projectId: 'friends', createdAt: expect.any(Number), state: 'pending' }])
+  })
+
+  it('carries every project the person owns, whole, read from its object, and none they are only in (ACCT-1)', async () => {
+    const content = (text: string) => ({ documents: [{ documentId: 'd1', doc: { type: 'doc', text } }], collections: { comments: { c1: { documentId: 'd1', text } } } })
+    const rooms = exportRooms({ own: content('mine'), second: content('also mine'), friends: content('theirs') })
+    const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com`, rooms })
+    const writer = await signIn(LISTED)
+    const friend = await signIn('friend@example.com', '203.0.113.51')
+    insertProject(sqlite, 'own', writer.userId)
+    insertProject(sqlite, 'friends', friend.userId)
+    insertMember(sqlite, 'friends', writer.userId, 'editor')
+    insertProject(sqlite, 'second', writer.userId)
+
+    const result = await call('/api/account/export', { cookie: writer.cookie })
+    expect(result.status).toBe(200)
+    expect(result.headers.get('Content-Type')).toBe('application/json; charset=utf-8')
+    expect(result.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+    expect(result.json.account).toMatchObject({ id: writer.userId, email: LISTED })
+    expect(result.json.memberships).toHaveLength(3)
+    expect(result.json.projects).toEqual([
+      { id: 'own', name: 'Project own', content: content('mine') },
+      { id: 'second', name: 'Project second', content: content('also mine') },
+    ])
+    expect(rooms.asked).toEqual([
+      { name: 'own', url: PROJECT_EXPORT_URL },
+      { name: 'second', url: PROJECT_EXPORT_URL },
+    ])
+
+    // The friend's export carries the friend's own project alone.
+    expect((await call('/api/account/export', { cookie: friend.cookie })).json.projects).toEqual([{ id: 'friends', name: 'Project friends', content: content('theirs') }])
+  })
+
+  it('ends the download when a project cannot be read, and logs which one without its words (ACCT-1)', async () => {
+    const rooms = exportRooms({ own: { documents: [], collections: {} } }, 'second')
+    const { signIn, call, sqlite } = build({ rooms })
+    const writer = await signIn(LISTED)
+    insertProject(sqlite, 'own', writer.userId)
+    insertProject(sqlite, 'second', writer.userId)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await expect(call('/api/account/export', { cookie: writer.cookie })).rejects.toThrow()
+      expect(log).toHaveBeenCalledWith({ failure: 'account-export', projectId: 'second', name: 'Error', code: null })
+      expect(loggedText(log.mock.calls)).not.toContain('@')
+    } finally {
+      log.mockRestore()
+    }
   })
 
   it('answers a CORS preflight, and refuses any other method', async () => {

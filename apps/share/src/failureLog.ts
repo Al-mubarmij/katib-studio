@@ -26,6 +26,8 @@ export type FailurePlace =
   | 'history-merge'
   | 'project-purge'
   | 'project-access'
+  // ACCT-1: a project the account export could not read from its object.
+  | 'account-export'
   // The deep `/health`'s four checks (`healthRoutes.ts`), each by its part.
   | 'health-d1'
   | 'health-object'

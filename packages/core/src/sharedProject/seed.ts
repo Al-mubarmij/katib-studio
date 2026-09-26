@@ -26,6 +26,15 @@
  *    hangs.
  *  - `cuts` and `savedLines`: one record per cut and per saved line, the element whole, with
  *    `documentId` and `order`.
+ *  - `versions`: one record per saved version a document brings (`versionsBrought`), the
+ *    version whole with `documentId`, as a shared project keeps any saved version
+ *    (`versionChanges`, `read.ts`), so Version history lists it on every device (ACCT-1).
+ *
+ * A project moving to the account brings everything it has (ACCT-1; ADR 0248 point 4): its
+ * documents in the browser's Trash come as the project's deleted documents, each with its
+ * manuscript and records, `deletedAt` on its own record and no place in `projectDocuments`, as a
+ * document deleted inside a shared project stays (S-12b); and a project in the browser's Trash
+ * says when it went there (`trashedAt`), so it arrives in its owner's Trash.
  *
  * A record in a document's collection has the id `documentRecordId(documentId, key)`: the
  * document's id, a colon, and the element's own id. The document's id comes first because an
@@ -44,6 +53,7 @@ import type { DocTakes } from '../takes'
 import type { SavedLine } from '../craft'
 import type { StudioDocument } from '../document'
 import type { Project } from '../project'
+import { isNamedVersion, type DocumentVersion } from '../version'
 import {
   commentToRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
@@ -55,6 +65,7 @@ import {
   PROJECT_MATERIALS_COLLECTION,
   SECTIONS_COLLECTION,
 } from './collections'
+import { LIMITS_ON_USE } from './limits'
 import { orderKeyBetween } from './orderKey'
 import type { RecordProperties } from './records'
 
@@ -77,6 +88,12 @@ export interface LocalProjectContent {
   readonly cuts: Readonly<Record<string, readonly StoredElement[]>>
   /** Saved lines; only those whose document is in the project are sent. */
   readonly savedLines: readonly SavedLine[]
+  /** The project's documents in the browser's Trash, each with when it went there (ACCT-1). */
+  readonly deletedDocuments?: readonly { readonly document: StudioDocument; readonly deletedAt: string }[]
+  /** Each document's saved versions to bring, by document id (`versionsBrought`). */
+  readonly versions?: Readonly<Record<string, readonly DocumentVersion[]>>
+  /** When the project went to the browser's Trash, for a project that is there (ACCT-1). */
+  readonly trashedAt?: string
 }
 
 export type SeedCollections = Record<string, Record<string, RecordProperties>>
@@ -86,6 +103,27 @@ export interface ProjectSeedBody {
   readonly name: string
   readonly documents: readonly { readonly documentId: string; readonly doc: unknown }[]
   readonly collections: SeedCollections
+  /** When the project went to the browser's Trash (ISO), for a project that is there. */
+  readonly trashedAt?: string
+}
+
+/**
+ * The saved versions one document brings when its project moves to the account (ACCT-1; ADR
+ * 0248 point 4), newest first: every named one, then the unnamed ones from the time the server
+ * keeps every version (`historyKeepsEveryMs`), up to `versionsBroughtPerDocument` in all. An
+ * unnamed version older than that would go at the server's first merge of the history.
+ */
+export function versionsBrought(versions: readonly DocumentVersion[], now: number): DocumentVersion[] {
+  const newest = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+  const named = newest.filter(isNamedVersion)
+  const recent = newest.filter((version) => !isNamedVersion(version) && now - Date.parse(version.createdAt) <= LIMITS_ON_USE.historyKeepsEveryMs)
+  return [...named, ...recent].slice(0, LIMITS_ON_USE.versionsBroughtPerDocument)
+}
+
+/** A saved version as a shared project keeps it: one record, the version whole with its
+ *  document's id, its id the version's own (`versionChanges`, `read.ts`, sends the same). */
+export function versionRecord(documentId: string, version: StoredElement): { id: string; properties: RecordProperties } {
+  return { id: documentRecordId(documentId, version.id), properties: { ...version, documentId } }
 }
 
 /** A record's id in one of a document's collections (see the file head). */
@@ -154,6 +192,7 @@ function putList(
 export function projectRecords(content: LocalProjectContent): SeedCollections {
   const collections: SeedCollections = {}
   const { project, documents } = content
+  const deleted = content.deletedDocuments ?? []
 
   put(collections, PROJECT_COLLECTION, project.id, recordFields(project, PROJECT_FIELD_HOMES))
   const documentOrder = orderKeys(documents.length)
@@ -161,9 +200,12 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
   const materialOrder = orderKeys(project.sharedMaterials.length)
   project.sharedMaterials.forEach((material, index) => put(collections, PROJECT_MATERIALS_COLLECTION, material.id, { ...material, order: materialOrder[index] }))
 
-  const inProject = new Set(documents.map((document) => document.id))
-  for (const document of documents) {
-    put(collections, DOCUMENT_COLLECTION, document.id, recordFields(document, DOCUMENT_FIELD_HOMES))
+  // A deleted document is every other document's records, and no place in the project.
+  const deletedAt = new Map(deleted.map(({ document, deletedAt: at }) => [document.id, at]))
+  const carried = new Set([...documents, ...deleted.map(({ document }) => document)].map((document) => document.id))
+  for (const document of [...documents, ...deleted.map(({ document: gone }) => gone)]) {
+    const at = deletedAt.get(document.id)
+    put(collections, DOCUMENT_COLLECTION, document.id, { ...recordFields(document, DOCUMENT_FIELD_HOMES), ...(at === undefined ? {} : { deletedAt: at }) })
 
     for (const section of document.sections) {
       const extras = sectionExtras(section)
@@ -187,9 +229,14 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
     }
     const cuts = content.cuts[document.id]
     if (cuts && cuts.length > 0) putList(collections, 'cuts', document.id, cuts)
+
+    for (const version of content.versions?.[document.id] ?? []) {
+      const record = versionRecord(document.id, version)
+      put(collections, 'versions', record.id, record.properties)
+    }
   }
 
-  for (const documentId of inProject) {
+  for (const documentId of carried) {
     const lines = content.savedLines.filter((line) => line.docId === documentId)
     if (lines.length > 0) putList(collections, 'savedLines', documentId, lines)
   }
@@ -201,9 +248,11 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
  * `manuscriptOf` builds it (ProseMirror JSON of the canvas schema), and every record.
  */
 export function buildProjectSeed(content: LocalProjectContent, manuscriptOf: (document: StudioDocument) => unknown): ProjectSeedBody {
+  const every = [...content.documents, ...(content.deletedDocuments ?? []).map(({ document }) => document)]
   return {
     name: content.project.title,
-    documents: content.documents.map((document) => ({ documentId: document.id, doc: manuscriptOf(document) })),
+    documents: every.map((document) => ({ documentId: document.id, doc: manuscriptOf(document) })),
     collections: projectRecords(content),
+    ...(content.trashedAt === undefined ? {} : { trashedAt: content.trashedAt }),
   }
 }

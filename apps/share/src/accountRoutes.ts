@@ -17,6 +17,15 @@
  * (the default) or "None" — and in which language (`noticeSettings.ts`, `commentNotices.ts`).
  * "Download your data" carries the same choice.
  *
+ * ACCT-1 (ADR 0248 point 4) makes the export carry every project the person owns, whole: each
+ * one's manuscripts (the deleted documents' too) and records (its saved versions among them),
+ * read from its object at `PROJECT_EXPORT_URL`, in the shape of the seed that makes a project
+ * (`readProjectSeed`, `projectRoom.ts`) under the project's id and name. The projects go out
+ * one at a time, as a stream, so an owner with many never has them all in the Worker's memory at
+ * once; a project that cannot be read ends the stream, and the studio says the export failed.
+ * The browser makes the `.ktb` files from it (ACCT-8), with the canvas's own reading of a
+ * manuscript, which lives in the studio.
+ *
  * CORS: the studio on `app.katibstudio.com` calls these with `credentials: "include"`, so
  * every answer to an allowed origin names that origin exactly (never `*`) and says
  * `Access-Control-Allow-Credentials: true`; a request from any other origin is refused
@@ -44,9 +53,11 @@
  * `index.ts` calls `handleAccountRequest` first; `null` means "not one of these routes".
  */
 
+import { logFailure } from './failureLog'
 import { INVITATION_TOKEN_SHAPE, invitationLanding } from './invitationLanding'
 import { readNoticeSetting } from './noticeSettings'
-import type { AccountExportReader, NoticeChoiceStore } from './projectsStore'
+import type { ProjectRoomNamespace } from './projectRoutes'
+import type { AccountExportMembership, AccountExportReader, NoticeChoiceStore } from './projectsStore'
 import { switchPayload, type SignInSwitch } from './signInSwitch'
 
 /** What `/api/auth/*` proxies need from a built Better Auth — its raw handler — plus what
@@ -71,6 +82,9 @@ export interface AccountRouteDeps {
   googleOffered: boolean
   /** S-4: `/api/account/export`'s own read of a person's shared-project rows. */
   projects: AccountExportReader
+  /** ACCT-1: each project's object, from which the export reads the projects the person owns;
+   *  without it, the export carries the rows only (the tests that never reach an object). */
+  rooms?: ProjectRoomNamespace
   /** S-9: the person's choice of comment emails; without it, `/api/account/notifications` is not served. */
   notifications?: NoticeChoiceStore
   /** S-9: when a choice is saved. */
@@ -81,6 +95,9 @@ const AUTH_PATH = /^\/api\/auth(\/|$)/
 const SWITCH_PATH = '/api/switch'
 const EXPORT_PATH = '/api/account/export'
 const NOTIFICATIONS_PATH = '/api/account/notifications'
+
+/** ACCT-1: where the Worker asks a project's object for the project whole (see the head). */
+export const PROJECT_EXPORT_URL = 'https://project-room.internal/export'
 
 /** PH-0: where the studio spends an invitation's Open, with a request of its own (see the head). */
 export const INVITATION_OPEN_PATH = '/api/invitation/open'
@@ -138,6 +155,35 @@ export function jsonResponse(body: unknown, status: number, extraHeaders: Record
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...API_SECURITY_HEADERS, ...extraHeaders },
   })
+}
+
+/**
+ * The export's answer when it carries projects (ACCT-1): `body` with a `projects` list, each
+ * project the person owns read from its object in turn and written out before the next is read.
+ */
+function exportStream(body: Record<string, unknown>, owned: readonly AccountExportMembership[], rooms: ProjectRoomNamespace, headers: Record<string, string>): Response {
+  const encoder = new TextEncoder()
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+  const writer = writable.getWriter()
+  const write = (text: string) => writer.write(encoder.encode(text))
+  void (async () => {
+    let projectId: string | null = null
+    try {
+      await write(`${JSON.stringify(body).slice(0, -1)},"projects":[`)
+      for (const [index, project] of owned.entries()) {
+        projectId = project.projectId
+        const answer = await rooms.get(rooms.idFromName(project.projectId)).fetch(new Request(PROJECT_EXPORT_URL))
+        if (!answer.ok) throw new Error(`the project's object answered ${answer.status}`)
+        await write(`${index === 0 ? '' : ','}{"id":${JSON.stringify(project.projectId)},"name":${JSON.stringify(project.projectName)},"content":${await answer.text()}}`)
+      }
+      await write(']}')
+      await writer.close()
+    } catch (error) {
+      logFailure('account-export', error, projectId)
+      await writer.abort(error).catch(() => undefined)
+    }
+  })()
+  return new Response(readable, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...API_SECURITY_HEADERS, ...headers } })
 }
 
 /** `null` for a missing or unlisted origin: no CORS headers are ever sent to one. Shared with
@@ -220,15 +266,13 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
     if (!session) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
     const data = await deps.projects.exportFor(session.user.id)
     const notifications = deps.notifications ? await deps.notifications.noticeSetting(session.user.id) : null
-    return jsonResponse(
-      {
-        account: { id: session.user.id, name: session.user.name, email: session.user.email },
-        ...data,
-        ...(notifications ? { notifications: { comments: notifications.choice, lang: notifications.lang } } : {}),
-      },
-      200,
-      corsHeaders,
-    )
+    const body = {
+      account: { id: session.user.id, name: session.user.name, email: session.user.email },
+      ...data,
+      ...(notifications ? { notifications: { comments: notifications.choice, lang: notifications.lang } } : {}),
+    }
+    if (!deps.rooms) return jsonResponse(body, 200, corsHeaders)
+    return exportStream(body, data.memberships.filter((membership) => membership.role === 'owner'), deps.rooms, corsHeaders)
   }
 
   if (isNotifications) {

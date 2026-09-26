@@ -5,7 +5,7 @@
  *  - a SAVED version, one the studio keeps itself (`DocumentVersion`): made on Save and by
  *    "Name this draft" in a writer's own project, as it always was, and, in a shared project,
  *    the one a device keeps of offline work that did not merge ("Offline changes, [time]",
- *    S-6b) or a draft named there. Its name is its label when it has one (`isMilestone`).
+ *    S-6b) or a draft named there. Its name is its label when it has one (core's `isNamedVersion`).
  *  - a SERVER version, one of the history snapshots the project server writes (S-3, S-7):
  *    with the people whose changes it holds, each in their colour.
  *
@@ -13,7 +13,7 @@
  * it on 2026-09-23: named versions first, then every other version grouped by day (Today,
  * Yesterday, then dates), newest first, and "Only show named versions".
  */
-import type { DocumentVersion } from '@katib/core'
+import { isNamedVersion, type DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
 
 export interface SavedEntry {
@@ -36,18 +36,8 @@ export interface ServerEntry {
 
 export type HistoryEntry = SavedEntry | ServerEntry
 
-/**
- * A named milestone reads as a name; a plain save's label is just its timestamp.
- *
- * Moved here from the Versions tab this panel replaced (P10, ADR 0096): one check, reused
- * rather than written a second time (ADR 0046).
- */
-export function isMilestone(version: DocumentVersion): boolean {
-  return version.label !== version.createdAt
-}
-
 export function savedEntry(version: DocumentVersion): SavedEntry {
-  return { kind: 'saved', key: `saved:${version.id}`, at: Date.parse(version.createdAt), name: isMilestone(version) ? version.label : null, version }
+  return { kind: 'saved', key: `saved:${version.id}`, at: Date.parse(version.createdAt), name: isNamedVersion(version) ? version.label : null, version }
 }
 
 export function serverEntry(version: HistoryVersion, people: ReadonlyMap<string, HistoryPerson>): ServerEntry {

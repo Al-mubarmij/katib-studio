@@ -54,7 +54,7 @@ import {
 } from './collections'
 import { orderKeyBetween } from './orderKey'
 import type { RecordOp, RecordProperties } from './records'
-import { documentRecordId, recordFields, sectionExtras, SECTION_MANUSCRIPT_FIELDS, type LocalProjectContent, type StoredElement } from './seed'
+import { documentRecordId, recordFields, sectionExtras, SECTION_MANUSCRIPT_FIELDS, versionRecord, type LocalProjectContent, type StoredElement } from './seed'
 
 /** The two questions everything here asks of the records. */
 export interface RecordsView {
@@ -234,9 +234,8 @@ export function readVersions<T extends StoredElement & { readonly createdAt: str
 
 /** The change that keeps a new version of a document: one record, its id the version's own. */
 export function versionChanges<T extends StoredElement>(documentId: string, version: T): RecordOp[] {
-  const element: StoredElement = version
-  const properties = { ...element, documentId }
-  return [{ op: 'create', collection: 'versions', id: documentRecordId(documentId, version.id), properties }]
+  const { id, properties } = versionRecord(documentId, version)
+  return [{ op: 'create', collection: 'versions', id, properties }]
 }
 
 /** The saved lines of the project's documents, document by document in the project's order. */

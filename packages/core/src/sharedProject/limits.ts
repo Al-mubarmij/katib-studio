@@ -52,6 +52,10 @@ export const LIMITS_ON_USE = {
   historyKeepsEveryMs: 30 * DAY,
   /** Older unnamed versions kept per document once merged (Drive's 100). */
   historyOlderKept: 100,
+  /** The saved versions a document brings when its project moves to the account (ACCT-1;
+   *  ADR 0248 point 4): as many as this browser keeps of one (`versionsStore.ts`'s 50), named
+   *  ones first (`versionsBrought`, `seed.ts`). */
+  versionsBroughtPerDocument: 50,
   /** The hourly buckets the daily purge keeps: two days, generously, as the reader's link does. */
   countsKeptHours: 48,
 } as const

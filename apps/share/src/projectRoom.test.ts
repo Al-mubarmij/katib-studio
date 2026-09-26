@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '@katib/core/canvasSchema'
 import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, newClientId, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
 import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
+import { LIMITS_ON_USE } from './limits'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
 import { loggedText } from './testSupport/loggedText'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
@@ -561,6 +562,47 @@ describe('readProjectSeed', () => {
     expect(readProjectSeed({ ...base, documents: [...base.documents, ...base.documents] })).toEqual({ ok: false, reason: 'bad-frame' })
     expect(readProjectSeed({ ...base, collections: { secrets: { x: {} } } })).toEqual({ ok: false, reason: 'bad-frame' })
     expect(readProjectSeed({ ...base, collections: { materials: { m1: { text: 'x'.repeat(2_000_000) } } } })).toEqual({ ok: false, reason: 'too-large' })
+  })
+
+  // ACCT-1 (ADR 0248 point 4): a project moving to the account brings everything it has.
+  it("reads when a project in the browser's Trash went there, and refuses a time that is not one", () => {
+    const base = { name: 'P', documents: [{ documentId: 'd1', doc: makeDoc([{ id: 's1', text: '' }]).toJSON() }], collections: {} }
+    const read = readProjectSeed({ ...base, trashedAt: '2026-09-01T10:00:00.000Z' })
+    expect(read.ok && read.seed.trashedAt).toBe(Date.parse('2026-09-01T10:00:00.000Z'))
+    const none = readProjectSeed(base)
+    expect(none.ok && none.seed.trashedAt).toBeNull()
+    expect(readProjectSeed({ ...base, trashedAt: 'last week' })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, trashedAt: Date.parse('2026-09-01T10:00:00.000Z') })).toEqual({ ok: false, reason: 'bad-frame' })
+  })
+
+  it('takes a document with no place in the project, and no more saved versions of a document than the cap', () => {
+    const doc = (id: string) => ({ documentId: id, doc: makeDoc([{ id: `${id}s`, text: id }]).toJSON() })
+    const versions = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, index) => [`d1:v${index}`, { id: `v${index}`, documentId: 'd1', createdAt: '2026-09-01T10:00:00.000Z' }]))
+    const deleted = {
+      name: 'P',
+      documents: [doc('d1'), doc('d2')],
+      collections: { projectDocuments: { d1: { order: 'a0' } }, document: { d2: { deletedAt: '2026-09-01T10:00:00.000Z' } }, versions: versions(LIMITS_ON_USE.versionsBroughtPerDocument) },
+    }
+    expect(readProjectSeed(deleted).ok).toBe(true)
+    expect(readProjectSeed({ ...deleted, collections: { ...deleted.collections, versions: versions(LIMITS_ON_USE.versionsBroughtPerDocument + 1) } })).toEqual({ ok: false, reason: 'bad-frame' })
+  })
+})
+
+describe.skipIf(!DatabaseSync)("the project whole, for its owner's account export (ACCT-1)", () => {
+  it('gives every manuscript as it is now and every record, and nothing from an empty object', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'owner', 'owner', 'owner')
+    type(owner, 'd1', 's1', ' more')
+    await harness.settle()
+    const content = harness.core.exportContent()!
+    expect(content.documents.map((each) => each.documentId)).toEqual(['d1', 'd2'])
+    expect(content.documents[0]!.doc).toEqual(harness.core.currentDocument('d1')!.doc.toJSON())
+    expect(sectionText(canvasSchema.nodeFromJSON(content.documents[0]!.doc), 's1')).toBe('One more')
+    expect(content.collections).toEqual(harness.store.liveRecords())
+    expect(content.collections.comments).toEqual({ c0: { documentId: 'd1', text: 'Check this' } })
+
+    const { sql } = sqliteProjectSql(DatabaseSync!)
+    expect(new Harness(sql).core.exportContent()).toBeNull()
   })
 })
 

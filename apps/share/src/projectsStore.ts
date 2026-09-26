@@ -57,7 +57,7 @@ export const PROJECTS_SQL = {
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
   /** S-3: a new shared project, general access off, and its owner's `owner` row. */
-  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type, bytes) VALUES (?, ?, ?, 'off', ?, ?, ?, ?)`,
+  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type, bytes, trashed_at) VALUES (?, ?, ?, 'off', ?, ?, ?, ?, ?)`,
   insertOwner: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)`,
   /** S-3: takes back a project whose content could not be stored; its member rows go with it. */
   deleteProject: `DELETE FROM shared_project WHERE id = ?`,
@@ -167,7 +167,9 @@ export const PROJECTS_SQL = {
   restoreProject: `UPDATE shared_project SET trashed_at = NULL WHERE id = ? AND trashed_at IS NOT NULL`,
   /** S-12b: every project its owner moved to the Trash at or before a time, the oldest first,
    *  for the daily purge (`purgeTrashedProjects`, `sharingRoutes.ts`). */
-  trashedBefore: `SELECT id FROM shared_project WHERE trashed_at IS NOT NULL AND trashed_at <= ? ORDER BY trashed_at, id`,
+  // ACCT-1: a project that arrived already in the Trash (from the browser's) keeps the time it
+  // went there, and its 30 days count from its arrival, `created_at`: whichever is later.
+  trashedBefore: `SELECT id FROM shared_project WHERE trashed_at IS NOT NULL AND trashed_at <= ? AND created_at <= ? ORDER BY trashed_at, id`,
   /** S-8: the ownership transfer waiting on a project, if any. */
   transferOf: `SELECT from_user_id, to_user_id, created_at FROM ownership_transfer WHERE project_id = ?`,
   /** One transfer at a time: asking again replaces the one waiting. */
@@ -253,6 +255,8 @@ export interface NewSharedProject {
   type: string | null
   /** G-2: what it holds on arriving, until its object writes the real figure; 0 when unsaid. */
   bytes?: number
+  /** ACCT-1: when a project from the browser's Trash went there; absent or `null` for any other. */
+  trashedAt?: number | null
 }
 
 /** What `POST /api/projects` (S-3, `projectRoutes.ts`) needs: the project's row with its owner, and
@@ -329,7 +333,7 @@ export class D1ProjectStore implements ProjectStore {
   async createProject(project: NewSharedProject): Promise<void> {
     // One batch, one transaction: the project never exists without its owner.
     await this.db.batch([
-      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at, project.type, project.bytes ?? 0),
+      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at, project.type, project.bytes ?? 0, project.trashedAt ?? null),
       this.db.prepare(PROJECTS_SQL.insertOwner).bind(project.id, project.ownerUserId, project.at),
     ])
   }
@@ -805,7 +809,7 @@ export class D1SharingStore implements SharingStore {
   }
 
   async trashedBefore(at: number): Promise<string[]> {
-    const rows = await this.db.prepare(PROJECTS_SQL.trashedBefore).bind(at).all<{ id: string }>()
+    const rows = await this.db.prepare(PROJECTS_SQL.trashedBefore).bind(at, at).all<{ id: string }>()
     return rows.results.map((row) => row.id)
   }
 

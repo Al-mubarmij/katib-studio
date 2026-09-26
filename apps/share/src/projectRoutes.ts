@@ -175,7 +175,11 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   if ((await deps.projects.bytesOwnedBy(person.id)) + bytes > LIMITS_ON_USE.storageBytes) return limitAnswer('storage-full', corsHeaders)
 
   const id = deps.newProjectId()
-  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs(), type: typeOfSeed(reading.seed), bytes })
+  const at = deps.nowMs()
+  // ACCT-1: a project in the browser's Trash arrives in its owner's Trash, with the time it
+  // went there (never later than now); its 30 days count from its arrival (`trashedBefore`).
+  const trashedAt = reading.seed.trashedAt === null ? null : Math.min(reading.seed.trashedAt, at)
+  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at, type: typeOfSeed(reading.seed), bytes, trashedAt })
   const room = deps.rooms.get(deps.rooms.idFromName(id))
   let filled: Response
   try {
