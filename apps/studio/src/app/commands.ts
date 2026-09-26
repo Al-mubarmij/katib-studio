@@ -2228,7 +2228,7 @@ const REGISTRY: CommandEntry[] = [
         ? 'Put the cursor in a section first.'
         : c.editor?.promisesDeclared !== true
           ? 'This format does not use promises.'
-          : 'Mark a section as a Setup first — a payoff answers one.',
+          : 'No setup is waiting for a payoff.',
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)
