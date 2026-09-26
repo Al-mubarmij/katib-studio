@@ -36,8 +36,8 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 1, 2 | Sorry, you have exceeded your sharing quota. Try again later. | One sentence, with the comma the studio's other apologies take ("Sorry, that project could not be renamed."), and GOV.UK's line saying what to do, since Drive's message says no more | ADR 0240 point 4 |
-| 3 | You can share a project with up to 100 people. | The studio's noun ("project", ADR 0039) and its number, Better Auth's `membershipLimit` of 100, which counts people with accounts and not addresses | ADR 0240 point 4 |
-| 4 | Your projects are over the 15 GB limit. | The studio's noun and number: the limit is across every project the person owns, not one file, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9 |
+| 3 | You can share a project with up to 100 people. | The studio's noun ("project", ADR 0039) and its number, Better Auth's `membershipLimit` of 100, which counts people with accounts | ADR 0240 point 4 |
+| 4 | Your projects are over the 15 GB limit. | The studio's noun and number: the limit covers every project the person owns, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9 |
 
 ## The studio's messages
 

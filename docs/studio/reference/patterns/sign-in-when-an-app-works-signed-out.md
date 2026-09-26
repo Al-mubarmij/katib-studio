@@ -41,3 +41,4 @@ _Rows 1 to 5 are where the app asks; rows 6 to 9 are the dialog, whose sign-in f
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 4 | You need to sign in to view this project. | The studio's unit of work is a project, not a file | ADR 0039, one word one thing; ADR 0236 §1 |
+| 8 | Create a free account to save your projects and share them. | The studio's unit is a project, not a file, and sharing takes the place of tldraw's own verb; since ADR 0248 an account keeps a writer's projects as well as sharing them | ADR 0039, one word one thing; ADR 0248 point 2 |

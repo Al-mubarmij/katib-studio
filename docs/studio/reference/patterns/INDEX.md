@@ -139,3 +139,7 @@ _`Feeds` is the unit or ADR the record serves._
 | [journeys/version-history-on-a-phone.md](journeys/version-history-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [acting-on-words-selected-in-a-source.md](acting-on-words-selected-in-a-source.md) | MB-1 0244 | 2026-09-26 |
 | [a-limit-on-use.md](a-limit-on-use.md) | G-2 0240 0248 | 2026-09-26 |
+| [moving-work-to-the-account.md](moving-work-to-the-account.md) | ACCT-0 0248 | 2026-09-26 |
+| [signing-out-where-the-account-keeps-a-copy.md](signing-out-where-the-account-keeps-a-copy.md) | ACCT-0 0248 | 2026-09-26 |
+| [saving-when-the-work-is-on-the-account.md](saving-when-the-work-is-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
+| [journeys/projects-on-the-account.md](journeys/projects-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
