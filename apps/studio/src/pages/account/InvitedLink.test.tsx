@@ -1,9 +1,10 @@
 /**
  * The invitation's path on the studio's side (S-18; `docs/studio/reference/patterns/journeys/
- * invited-by-email.md`). The Open signs its invitee in on the server; the studio then opens the
- * project with no screen at all. When the Open could not sign in (used already, out of date,
- * forwarded), it lands on the project's link naming the invited address, `&invited=`, and the
- * studio sends that address a code and opens the code step for it, never the address field:
+ * invited-by-email.md`). Since PH-0 the Open lands on the project's link naming the invited
+ * address, `&invited=`, carrying its link, `&token=`, and the studio spends it with a request of
+ * its own before it reads the session; it then opens the project with no screen at all. When the
+ * link could not sign in (used already, out of date, forwarded), the studio sends that address a
+ * code and opens the code step for it, never the address field:
  * one screen between the Open and the project, and no name asked after it. Someone signed in as
  * another person meets "You need access", with no code sent. And the two readers of the address,
  * `?invited=` and `?share=`, read what they should and nothing else.
@@ -36,11 +37,15 @@ interface Server {
   failSend?: boolean
   /** `GET /api/projects/p9` for someone signed in: 200 unless this says 403. */
   linkStatus?: 200 | 403
+  /** PH-0: the invitation's link was spent already (`POST /api/invitation/open` refuses it). */
+  spent?: boolean
   calls: { method: string; path: string; body: Record<string, unknown> }[]
 }
 
 const INVITED = 'newbie@example.com'
 const CODE = '424242'
+/** The token in an invitation's link, as Better Auth mints it: 32 letters. */
+const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEf'
 const SIGN_IN = 'Sign in to Katib Studio'
 
 function json(body: unknown, status = 200): Response {
@@ -61,6 +66,13 @@ function fakeFetch(server: Server) {
       // A new account, made by the code: Better Auth gives it no name.
       server.person = { id: 'n1', name: '', email: String(body.email) }
       return Promise.resolve(json({ user: server.person }))
+    }
+    if (url.pathname === '/api/invitation/open') {
+      // The link signs the invited address in, once: an account with no name, as Better Auth makes one.
+      if (body.token !== TOKEN || server.spent) return Promise.resolve(json({ error: 'invalid-token' }, 400))
+      server.spent = true
+      server.person = { id: 'n1', name: '', email: INVITED }
+      return Promise.resolve(json({ signedIn: true }))
     }
     if (url.pathname === '/api/projects/p9') {
       if (!server.person) return Promise.resolve(json({ error: 'signed-out' }, 401))
@@ -173,6 +185,59 @@ describe('an invitation\'s Open that signed in (S-18)', () => {
     expect(entered).toEqual(['p9'])
     expect(screens).toEqual([])
     expect(codesSentTo(server)).toEqual([])
+  })
+})
+
+/** Where every Open lands since PH-0 (`invitationLanding`, `apps/share/src/accountRoutes.ts`): the
+ *  project's link naming the invited address, carrying the link, spent by nobody yet. */
+const LANDED = `?project=p9&invited=${encodeURIComponent(INVITED)}&token=${TOKEN}`
+
+function spends(server: Server): unknown[] {
+  return server.calls.filter((call) => call.path === '/api/invitation/open').map((call) => call.body)
+}
+
+describe('an invitation\'s Open that lands carrying its link (PH-0)', () => {
+  it('spends it with one request of its own before it reads the session, and opens the project with no screen', async () => {
+    const server: Server = { person: null, calls: [] }
+    await mount(server, LANDED)
+    await until(() => entered.length > 0, 'the project entered')
+    expect(entered).toEqual(['p9'])
+    expect(screens).toEqual([])
+    expect(spends(server)).toEqual([{ token: TOKEN }])
+    expect(codesSentTo(server)).toEqual([])
+    const paths = server.calls.map((call) => call.path)
+    expect(paths.indexOf('/api/invitation/open')).toBeLessThan(paths.indexOf('/api/auth/get-session'))
+  })
+
+  it('a link spent already: the request is refused, and the code goes to the invited address', async () => {
+    const server: Server = { person: null, spent: true, calls: [] }
+    await mount(server, LANDED)
+    await until(() => dialog(SIGN_IN) !== null, 'the sign-in window')
+    expect(spends(server)).toEqual([{ token: TOKEN }])
+    expect(codesSentTo(server)).toEqual([INVITED])
+    expect(dialog(SIGN_IN)!.querySelector('h3')?.textContent).toBe('Check your email')
+  })
+
+  it('signed in here as someone else, the link signs the invited address in instead', async () => {
+    const server: Server = { person: { id: 'o1', name: 'Omar', email: 'omar@example.com' }, calls: [] }
+    await mount(server, LANDED)
+    await until(() => entered.length > 0, 'the project entered')
+    expect(entered).toEqual(['p9'])
+    expect(dialog('You need access')).toBeNull()
+    expect(codesSentTo(server)).toEqual([])
+  })
+
+  it('a token of no shape is not sent anywhere', async () => {
+    const server: Server = { person: null, calls: [] }
+    await mount(server, `?project=p9&invited=${encodeURIComponent(INVITED)}&token=${encodeURIComponent('<b>')}`)
+    await until(() => dialog(SIGN_IN) !== null, 'the sign-in window')
+    expect(spends(server)).toEqual([])
+  })
+
+  it('a token on an address naming no project is not an invitation\'s, and is not sent anywhere', async () => {
+    const server: Server = { person: null, calls: [] }
+    await mount(server, `?token=${TOKEN}`)
+    expect(spends(server)).toEqual([])
   })
 })
 

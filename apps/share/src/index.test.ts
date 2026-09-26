@@ -211,6 +211,20 @@ describe('S-2 wiring: /api/switch and /api/auth/* reach the account routes', () 
     expect(response.status).toBe(503)
   })
 
+  it('routes the studio\'s spend of an invitation\'s Open to the account routes (PH-0)', async () => {
+    const spend = () =>
+      new Request('https://share.katibstudio.com/api/invitation/open', {
+        method: 'POST',
+        headers: { Origin: STUDIO, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' },
+        body: JSON.stringify({ token: 'a'.repeat(32) }),
+      })
+    expect((await worker.fetch(spend(), env())).status).toBe(503)
+    const refused = await worker.fetch(spend(), await accountsEnv())
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error: 'invalid-token' })
+    expect(refused.headers.get('Access-Control-Allow-Credentials')).toBe('true')
+  })
+
   it('runs Better Auth over env.DB once the secret is set', async () => {
     const response = await worker.fetch(new Request('https://share.katibstudio.com/api/auth/get-session'), await accountsEnv())
     expect(response.status).toBe(200)

@@ -1,6 +1,6 @@
 # ADR 0110 — A native mobile shell for the studio, with desktop untouched
 
-**Status:** Accepted (owner directive, 2026-08-25: "start making it native mobile still
+**Status:** Accepted; its phone shape is revised by ADR 0247 (2026-09-26): the stack of screens in place of the bottom bar over the five areas, and the page's view options in place of a swipe between lenses. Owner directive, 2026-08-25 ( "start making it native mobile still
 studio, without breaking the desktop version… ground things first with research… research
 all of these things first to define the acceptance criteria for mobile ui/ux"). Adoption per
 ADR 0006 — checked against working software: the current phone experience was run and

@@ -1,6 +1,6 @@
 # 0150 — The public deployment's posture: the phone wall and the unindexed app
 
-**Status:** Accepted, 2026-08-29. **Owner decisions:** 2026-08-28 (the gate; the quiet test channel) and the standing plan rule that the app surface is never search-indexed.
+**Status:** Accepted, 2026-08-29. The wall stays until ADR 0247's last phone unit lands, and an invitation opened behind it keeps its link (ADR 0247 PH-0, 2026-09-26). **Owner decisions:** 2026-08-28 (the gate; the quiet test channel) and the standing plan rule that the app surface is never search-indexed.
 
 ## Context
 

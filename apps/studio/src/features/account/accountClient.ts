@@ -147,8 +147,13 @@ export async function fetchSwitch(): Promise<SwitchState> {
 }
 
 /** `GET /api/auth/get-session` — the signed-in person, or `null` for signed out or a
- *  network failure (the corner then reads as signed out, never stuck loading). */
-export async function fetchSession(): Promise<AccountPerson | null> {
+ *  network failure (the corner then reads as signed out, never stuck loading).
+ *
+ *  `landing`, the address the tab opened on, is given to the first read only (PH-0): when it
+ *  carries an invitation's link, `token=`, the link is spent first (`invitationOpen.ts`, loaded
+ *  only then), so the answer is the invited person's. */
+export async function fetchSession(landing = ''): Promise<AccountPerson | null> {
+  if (landing.includes('token=')) await (await import('./invitationOpen')).openInvitation(landing)
   try {
     const response = await fetch(`${SERVER_URL}/api/auth/get-session`, { credentials: 'include' })
     if (!response.ok) return null

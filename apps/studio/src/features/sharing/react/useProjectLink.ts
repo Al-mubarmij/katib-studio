@@ -13,13 +13,13 @@
  * Reply. The project then opens on that comment (`onAccess`'s second argument).
  *
  * An invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`)
- * signs its invitee in on the server and lands here signed in, so the project opens with
- * nothing asked. When it could not sign in (used already, out of date, or forwarded), it lands
- * on the project's link naming the invited address, `&invited=<address>`: someone signed out is
- * then sent a code at that address and the sign-in opens at the code step for it
- * (`sign-in-with-an-emailed-code.md` step 7, Google's visitor path), never the address field,
- * so only the invited inbox gets in. Someone signed in as another person meets "You need
- * access", as before.
+ * lands on the project's link naming the invited address, `&invited=<address>`, carrying its
+ * link (PH-0), which the account state spends before it reads the session
+ * (`useAccountState.ts`), so the project opens here with nothing asked. When the link could not
+ * sign in (used already, out of date, or forwarded), someone signed out is sent a code at that
+ * address and the sign-in opens at the code step for it (`sign-in-with-an-emailed-code.md` step
+ * 7, Google's visitor path), never the address field, so only the invited inbox gets in.
+ * Someone signed in as another person meets "You need access", as before.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -50,8 +50,8 @@ export function readCommentLink(search: string): CommentLink | null {
   return { commentId: value, reply: params.get('reply') === '1' }
 }
 
-/** The address an invitation went to, when its Open could not sign in (S-18): `&invited=`, a
- *  plain address or nothing. */
+/** The address an invitation went to (S-18): `&invited=`, on every invitation's landing since
+ *  PH-0, and used when its Open could not sign in. A plain address or nothing. */
 export function readInvitedAddress(search: string): string | null {
   const value = new URLSearchParams(search).get('invited')?.trim() ?? ''
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null

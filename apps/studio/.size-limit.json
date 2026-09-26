@@ -173,6 +173,12 @@
     "gzip": true
   },
   {
+    "name": "Invitation's Open chunk (gzip, on demand)",
+    "path": "dist/assets/invitationOpen-*.js",
+    "limit": "0.5 kB",
+    "gzip": true
+  },
+  {
     "name": "Sign in window chunk (gzip, on demand)",
     "path": "dist/assets/SignInWindow-*.js",
     "limit": "4 kB",

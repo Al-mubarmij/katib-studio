@@ -29,11 +29,12 @@
  * The invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`):
  * the email that `invite` and `approve` send carries, as its Open, a link that signs its one
  * invitee in and opens the project (`invitationLinks`, `auth.ts`: Better Auth's magic link,
- * single use, 30 days), landing on the project's link. A link that can no longer sign anyone in
- * (used already, out of date) lands on the project's link naming the invited address instead
- * (`invitedProjectLink`), where the studio sends that address a code and opens the code step for
- * it, never the address field. Without a minter, or when none can be made, the email carries the
- * project's link as before.
+ * single use, 30 days). Since PH-0 every Open lands on the project's link naming the invited
+ * address (`invitedProjectLink`) carrying the link, and spends nothing until the studio, past its
+ * phone wall, spends it with a request of its own (`accountRoutes.ts`). A link that can no
+ * longer sign anyone in (used already, out of date) is refused there, and the studio sends the
+ * invited address a code and opens the code step for it, never the address field. Without a
+ * minter, or when none can be made, the email carries the project's link as before.
  *
  * Members (S-8; ADR 0236 §1 point 9, Google Docs' own acts, part A §2 and §8):
  *
@@ -134,7 +135,8 @@ export function projectLink(studioUrl: string, projectId: string): string {
 
 /** A project's link naming the address an invitation went to (S-18): `&invited=`, read once at
  *  start by the studio (`useProjectLink.ts`), which sends that address a code and opens the code
- *  step for it. Only an invitation's Open lands here, and only when it could not sign in. */
+ *  step for it when the Open could not sign in. Only an invitation's Open lands here, carrying
+ *  its link since PH-0 (`invitationLanding`, `accountRoutes.ts`). */
 export function invitedProjectLink(studioUrl: string, projectId: string, email: string): string {
   return `${projectLink(studioUrl, projectId)}&invited=${encodeURIComponent(email)}`
 }

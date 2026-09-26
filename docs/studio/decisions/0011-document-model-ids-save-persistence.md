@@ -1,6 +1,6 @@
 # 0011 — Document model, stable IDs, and the save / persistence model
 
-**Status:** Accepted (2026-08-12, owner direction). Executes ADR 0005 + 0003; carries `DEV-D-025` forward. Amended by ADR 0236 (2026-09-23): a shared project saves each change as it is made.
+**Status:** Accepted (2026-08-12, owner direction). Executes ADR 0005 + 0003; carries `DEV-D-025` forward. Amended by ADR 0236 (2026-09-23): a shared project saves each change as it is made. Amended by ADR 0247 (2026-09-26): on a phone, a writer's own project saves as it changes too.
 
 ## Context
 The walking skeleton (ADR 0005) is: create → open → **edit as one continuous page** → save → list → drag-reorder, on **real persistence**. Two "one-way door" choices had to be pinned before any per-block feature attaches (see `docs/_archive/2026-09-11/architecture-OVERVIEW.md`, archived 2026-09-11): the stable-id model and the save model — plus the persistence backend.

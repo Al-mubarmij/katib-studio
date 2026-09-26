@@ -30,6 +30,16 @@
  * their copies of shared projects), so their copies open; `offline` says so, and the server is
  * asked again the moment the browser says the connection is back. Signing out forgets them.
  *
+ * AN INVITATION'S OPEN (PH-0, ADR 0247 point 10; `journeys/the-phone-wall.md`, step 2): the Open
+ * lands on the project's link carrying its link, `&token=`, and spends nothing on the way, so a
+ * phone behind the wall (ADR 0150), which never mounts this hook, and a mail scanner leave it
+ * whole. This hook hands the address to its first session read (`fetchSession`), which spends it
+ * with a request of its own (`openInvitation`, `invitationOpen.ts`, loaded only when the address
+ * carries `token=`) before it asks who is signed in, once the server says accounts are on, so
+ * the first answer is the invited person's; a link used already signs nobody in, and
+ * `useProjectLink.ts` then sends the code to the address the landing names, as S-18's used link
+ * did.
+ *
  * SIGNING OUT WITH OFFLINE CHANGES (S-12b; `working-offline-on-a-shared-item.md` rows 24 to 28,
  * Figma's "Sync your offline changes"): the menu's Sign out asks first while this device holds
  * work not yet on the server (`unsentWork`), and the shell shows the question
@@ -131,6 +141,9 @@ export function useAccountState({
   const preview = useRef(previewRequested(search)).current
   const notificationsLink = useRef(notificationsRequested(search)).current
   const heldShare = useRef(readShareReturn(search)).current
+  // PH-0: the address the tab opened on, handed to the first session read, which spends the
+  // invitation's link it carries, if any (`fetchSession`).
+  const landing = useRef(search)
   const deviceRef = useRef(device)
   deviceRef.current = device
   const unsentRef = useRef(unsentWork)
@@ -164,7 +177,8 @@ export function useAccountState({
 
   const loadSession = useCallback(async () => {
     const { fetchSession } = await import('../accountClient')
-    const person = await fetchSession()
+    const person = await fetchSession(landing.current)
+    landing.current = ''
     setStatus(person ? { kind: 'signed-in', person } : { kind: 'signed-out' })
     setOffline(false)
     if (person) void deviceRef.current?.rememberPerson(person).catch(() => {})

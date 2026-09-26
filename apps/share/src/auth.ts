@@ -48,6 +48,13 @@
  * hands each link to `sendMagicLink`, which sends nothing: it passes the link back to the mint
  * that asked for it, by that mint's own random id. Only the token's SHA-256 digest is stored
  * (`storeToken: 'hashed'`), and no token is ever logged.
+ *
+ * Since PH-0 (ADR 0247 point 10) the verify route above is never reached over HTTP: the Open,
+ * read with a GET by a phone behind the wall or by a mail scanner, is answered by
+ * `accountRoutes.ts` with the studio's landing, spending nothing, and the studio spends it with a
+ * request of its own (`POST /api/invitation/open`), which asks this route inside the Worker with
+ * the token alone. So the redirects to `callbackURL` and `newUserCallbackURL` above are no
+ * longer followed; the link still carries them, and `errorCallbackURL` is where it lands.
  */
 
 import { betterAuth } from 'better-auth'

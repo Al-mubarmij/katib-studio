@@ -121,6 +121,14 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Project language act chunk (gzip, on demand)',
   },
   {
+    // Spending an invitation's Open: loaded by the account client's first session read, and
+    // only when the address the tab opened on carries `token=` (PH-0, ADR 0247), so the start
+    // carries nothing of it.
+    surface: "spending an invitation's Open (PH-0, ADR 0247)",
+    module: 'apps/studio/src/features/account/invitationOpen.ts',
+    row: "Invitation's Open chunk (gzip, on demand)",
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',
@@ -264,9 +272,28 @@ function walkStaticGraph(roots: readonly string[]): Walk {
   return { staticFiles, dynamicTargets }
 }
 
+/**
+ * Every `import()` target a writer can reach: those the startup graph names, and those each of
+ * them names in turn, since an on-demand module may load another (PH-0's `invitationOpen.ts`,
+ * loaded by the on-demand account client).
+ */
+function onDemandTargets(walk: Walk): Set<string> {
+  const found = new Set(walk.dynamicTargets)
+  const queue = [...walk.dynamicTargets]
+  while (queue.length > 0) {
+    for (const target of walkStaticGraph([queue.pop()!]).dynamicTargets) {
+      if (found.has(target)) continue
+      found.add(target)
+      queue.push(target)
+    }
+  }
+  return found
+}
+
 describe('the startup path holds only what a writer needs before choosing anything', () => {
   const entryWalk = walkStaticGraph([ENTRY])
   const loadedWalk = walkStaticGraph(ALWAYS_LOADED_ROOTS)
+  const reachable = onDemandTargets(loadedWalk)
   const budget = JSON.parse(readFileSync(join(STUDIO_ROOT, '.size-limit.json'), 'utf8')) as {
     name: string
     path: string | string[]
@@ -294,7 +321,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
         `${module} is reachable by plain static imports from the startup path, so the bundler folds ${surface} back into a chunk every writer downloads and its budget row measures nothing. Import it with import() — or, if it truly belongs at startup now, remove its row from this table and from .size-limit.json and say why in an ADR.`,
       ).toBe(false)
       expect(
-        loadedWalk.dynamicTargets.has(file),
+        reachable.has(file),
         `${module} is in the on-demand table but no import() names it, so no chunk is built for it`,
       ).toBe(true)
     })

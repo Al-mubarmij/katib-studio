@@ -61,7 +61,7 @@ import { D1PageStore, R2ObjectStore } from './pagesStore'
 import { CryptoRandomSource } from './pagesRandom'
 import { handlePagesRequest } from './pagesRoutes'
 import { buildHandoffResponse } from './pageRewrite'
-import { handleAccountRequest } from './accountRoutes'
+import { handleAccountRequest, INVITATION_OPEN_PATH } from './accountRoutes'
 import { buildAuth, invitationLinks, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
 import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
@@ -204,7 +204,9 @@ export default {
       url.pathname.startsWith('/api/auth') ||
       url.pathname === '/api/switch' ||
       url.pathname === '/api/account/export' ||
-      url.pathname === '/api/account/notifications'
+      url.pathname === '/api/account/notifications' ||
+      // PH-0: the studio spends an invitation's Open here (`accountRoutes.ts`).
+      url.pathname === INVITATION_OPEN_PATH
     ) {
       const signInSwitch = readSignInSwitch(env)
       const response = await handleAccountRequest(request, url, {

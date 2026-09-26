@@ -26,9 +26,25 @@
  * navigation, which carries none) goes through, and Better Auth's own origin check still
  * applies to it.
  *
+ * PH-0 (ADR 0247 point 10; `docs/studio/reference/patterns/journeys/the-phone-wall.md`, step 2)
+ * changes who spends an invitation's Open (S-18, `auth.ts`). The Open is Better Auth's
+ * `GET /api/auth/magic-link/verify`, and a GET is read by more than the person: a phone behind
+ * the studio's wall, and a mail scanner that fetches every link in an email before anyone
+ * presses it. A GET is safe (RFC 9110 §9.2.1), so here it never reaches Better Auth: it signs
+ * nobody in and spends nothing, and answers with the studio's landing, the link's own
+ * `errorCallbackURL` (the project's link naming the invited address, `invitedProjectLink`) with
+ * the link's `token` added, and only when that address is one of the studio's origins. The
+ * studio, once past the wall, spends it with a request of its own, `POST /api/invitation/open`,
+ * from its own origin only; that route asks Better Auth's own verify route, inside the Worker,
+ * and passes back its session cookie and nothing else of its answer. A link already used or out
+ * of date answers `400 invalid-token`, and the studio goes on to the code step for the invited
+ * address, as S-18's used link did. Every email sent before PH-0 carries the same Open, so it
+ * is kept the same way.
+ *
  * `index.ts` calls `handleAccountRequest` first; `null` means "not one of these routes".
  */
 
+import { INVITATION_TOKEN_SHAPE, invitationLanding } from './invitationLanding'
 import { readNoticeSetting } from './noticeSettings'
 import type { AccountExportReader, NoticeChoiceStore } from './projectsStore'
 import { switchPayload, type SignInSwitch } from './signInSwitch'
@@ -65,6 +81,50 @@ const AUTH_PATH = /^\/api\/auth(\/|$)/
 const SWITCH_PATH = '/api/switch'
 const EXPORT_PATH = '/api/account/export'
 const NOTIFICATIONS_PATH = '/api/account/notifications'
+
+/** PH-0: where the studio spends an invitation's Open, with a request of its own (see the head). */
+export const INVITATION_OPEN_PATH = '/api/invitation/open'
+
+/** The magic-link plugin's own route (`auth.ts`), the invitation's Open: answered here, never
+ *  handed to Better Auth over HTTP (see the head). */
+const MAGIC_LINK_VERIFY_PATH = '/api/auth/magic-link/verify'
+
+/** The token in the studio's `{ token }`, or `null`. */
+async function tokenOf(request: Request): Promise<string | null> {
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return null
+  }
+  const token = body && typeof body === 'object' ? (body as Record<string, unknown>).token : null
+  return typeof token === 'string' && INVITATION_TOKEN_SHAPE.test(token) ? token : null
+}
+
+/**
+ * `POST /api/invitation/open` (PH-0): the Open spent through Better Auth's own verify route,
+ * called inside the Worker with the token alone, so Better Auth answers a success as JSON and
+ * sets the session cookie (the installed plugin's own code: no `callbackURL`, no redirect), and a
+ * token used already or out of date with a redirect. Only the cookie comes back to the studio:
+ * Better Auth's answer also holds the session's token, which no script needs.
+ */
+async function openInvitation(request: Request, url: URL, auth: AuthHandler, cors: Record<string, string>): Promise<Response> {
+  const token = await tokenOf(request)
+  if (token === null) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const verify = new URL(MAGIC_LINK_VERIFY_PATH, url.origin)
+  verify.searchParams.set('token', token)
+  // The person's own headers go with it (their address for the rate limit, any cookie), not the
+  // body's.
+  const headers = new Headers(request.headers)
+  headers.delete('Content-Type')
+  headers.delete('Content-Length')
+  const answer = await auth.handler(new Request(verify, { method: 'GET', headers }))
+  if (answer.status === 429) return jsonResponse({ error: 'too-many-requests' }, 429, cors)
+  if (answer.status !== 200) return jsonResponse({ error: 'invalid-token' }, 400, cors)
+  const response = jsonResponse({ signedIn: true }, 200, cors)
+  for (const cookie of answer.headers.getSetCookie()) response.headers.append('Set-Cookie', cookie)
+  return response
+}
 
 export const API_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -117,7 +177,8 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
   const isSwitch = url.pathname === SWITCH_PATH
   const isExport = url.pathname === EXPORT_PATH
   const isNotifications = url.pathname === NOTIFICATIONS_PATH && deps.notifications !== undefined
-  if (!isAuth && !isSwitch && !isExport && !isNotifications) return null
+  const isOpen = url.pathname === INVITATION_OPEN_PATH
+  if (!isAuth && !isSwitch && !isExport && !isNotifications && !isOpen) return null
 
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
@@ -131,6 +192,24 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
   if (isSwitch) {
     if (request.method !== 'GET') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
     return jsonResponse(switchPayload(deps.signInSwitch, deps.googleOffered), 200, corsHeaders)
+  }
+
+  // PH-0: the Open, read by whoever reads it, spends nothing; the studio spends it (see the head).
+  if (url.pathname === MAGIC_LINK_VERIFY_PATH) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+    const landing = invitationLanding(url, deps.allowedOrigins)
+    if (landing === null) return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
+    return new Response(null, { status: 302, headers: { Location: landing, ...API_SECURITY_HEADERS, ...corsHeaders } })
+  }
+
+  if (isOpen) {
+    if (request.method !== 'POST') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+    // Only the studio's own request: a request with no origin at all is refused as one from
+    // another origin is, above.
+    if (!cors) return new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
+    const auth = deps.buildAuth()
+    if (!auth) return jsonResponse({ error: 'sign-in-not-configured' }, 503, cors)
+    return openInvitation(request, url, auth, cors)
   }
 
   if (isExport) {
