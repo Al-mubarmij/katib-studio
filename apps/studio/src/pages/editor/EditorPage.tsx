@@ -2396,6 +2396,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * screen readers talk over themselves.
    */
   const pulseAnimations = useRef(new Map<string, Animation>())
+  // A pulse's own timers, cleared when the page goes, so none fires after it has.
+  const pulseTimers = useRef(new Set<number>())
   const pulseSection = useCallback((id: string) => {
     const el = sectionEls.current.get(id)
     if (!el || typeof el.animate !== 'function') return
@@ -2421,20 +2423,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       const onEnd = () => {
         scroller.removeEventListener('scrollend', onEnd)
         window.clearTimeout(fallback)
+        pulseTimers.current.delete(fallback)
         start()
       }
       // A jump that needs no scrolling fires no `scrollend`, so the fallback is not
       // an optimisation — it is what makes the already-visible case work at all.
       const fallback = window.setTimeout(onEnd, SCROLL_SETTLE_MS)
+      pulseTimers.current.add(fallback)
       scroller.addEventListener('scrollend', onEnd)
       return
     }
-    window.setTimeout(start, SCROLL_SETTLE_MS)
+    const settle = window.setTimeout(() => {
+      pulseTimers.current.delete(settle)
+      start()
+    }, SCROLL_SETTLE_MS)
+    pulseTimers.current.add(settle)
   }, [])
 
   useEffect(() => {
     const running = pulseAnimations.current
+    const timers = pulseTimers.current
     return () => {
+      for (const timer of timers) window.clearTimeout(timer)
+      timers.clear()
       for (const animation of running.values()) animation.cancel()
       running.clear()
     }
