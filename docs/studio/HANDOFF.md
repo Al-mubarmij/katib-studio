@@ -25,6 +25,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 6. The brief hands over the pattern record (ADR 0237), cites ADR 0222 §2, §3 and §8 by number, names the writer's job in one sentence, and lists the on-screen checks the builder writes first and runs until they pass (ADR 0246); no Browser pane, no dev server, no commit, write as you go.
 7. Every "Kept" row in the records the brief hands over is checked against their sources, and every word the job puts on screen has a record (ADR 0246 §4).
 8. The working tree is clean; a parallel agent gets its own worktree.
+8a. Every agent is launched as the project's `studio` type (`.claude/agents/studio.md`), or `studio-muscle` for mechanical work, never a generic type: the type carries the owner's principles, so no agent starts without them (the owner, 2026-09-26: "this is for every agent"). A change to the principles is made in both files in the same commit.
 9. The ADR number is claimed if the unit will write one (ADR 0185).
 
 ## Before touching a recovered feature
