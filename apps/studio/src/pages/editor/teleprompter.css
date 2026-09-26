@@ -217,14 +217,18 @@
    surface, the breath mark below. Chrome the presenter reads to calibrate a name, never
    spoken copy, so it stays quiet against the words it sits among; it is INSIDE .tp-line,
    where the eye needs it, and the word count no longer reads the DOM at all — measure()
-   adds up each line's own data-tp-words. `unicode-bidi: isolate` is stated here as well
-   as carried by <Bidi>'s .isolate-auto (ADR 0094): a Latin respelling inside an Arabic
-   line must not reorder the words around it, whatever else styles this span. */
+   adds up each line's own data-tp-words.
+   ONE ISOLATE, AND IT IS <Bidi>'s (ADR 0094). The <bdi> inside takes the respelling's
+   own direction, so a Latin respelling in an Arabic line cannot reorder the words around
+   it. This span is not isolated again: it keeps the LINE's direction, which puts the gap
+   (margin-inline-start) between the word and the guide in both directions. Isolating it
+   as well made WebKit draw an Arabic line's guide as two boxes, the second one empty,
+   because an isolate in the line's direction held an isolate running the other way
+   (PX-1, 2026-09-26). */
 .tp-guide {
   font-size: 0.6em;
   color: var(--w-ink-secondary);
   margin-inline-start: 0.2em;
-  unicode-bidi: isolate;
   /* One unbreakable unit. A respelling hyphenates its syllables (chur-NOH-bil), and every
      one of those hyphens is a line-break opportunity — at prompter type sizes a pronouncer
      near the edge of the column really does break in half, mid-syllable, across two

@@ -275,7 +275,8 @@ function Runs({
  * text (`data-tp-words`) rather than from the DOM, so standing INSIDE `.tp-line` cannot
  * add a word to the presenter's count. `<Bidi>` isolates it, so a Latin respelling inside
  * an Arabic line (or the reverse) cannot reorder the words around it — the studio's one
- * isolation primitive (ADR 0094), not a second copy.
+ * isolation primitive (ADR 0094), not a second copy. The span around it stays in the
+ * line's direction and is not isolated itself (`.tp-guide` says why).
  */
 function GuideMark({ guide }: { guide: AutocueGuide }) {
   return (

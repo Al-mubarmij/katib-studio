@@ -54,7 +54,7 @@ async function addPronouncer(page: Page, respelling: string) {
     .getByRole('toolbar', { name: 'Formatting' })
     .getByRole('button', { name: 'Add pronunciation guide', exact: true })
     .click()
-  await page.getByRole('button', { name: 'Open it' }).click()
+  await page.getByRole('button', { name: 'View Pronunciation' }).click()
   await page.getByLabel('Say it like').first().fill(respelling)
 }
 
@@ -93,7 +93,11 @@ test('Arabic: the pronouncer stands to the LEFT of its word — after it, in the
   page,
 }) => {
   await newProject(page)
-  await typeInCanvas(page, 'كان موقع تشيرنوبل هو المكان اليوم.')
+  // Arabic is put in with `insertText`, not per key: Firefox scatters per-key Arabic at
+  // word boundaries (`rtl.spec.ts`, OPEN-QUESTIONS B12), so the word to select was never
+  // whole. That is not what this file is about.
+  await focusCanvas(page)
+  await page.keyboard.insertText('كان موقع تشيرنوبل هو المكان اليوم.')
   await selectWord(page, 'تشيرنوبل', 9, 17)
   await addPronouncer(page, 'chur-NOH-bil')
   await page.getByRole('button', { name: 'Teleprompter' }).click()

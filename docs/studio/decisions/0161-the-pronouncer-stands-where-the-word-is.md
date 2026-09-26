@@ -67,9 +67,10 @@ secondary ink at `0.6em` — the size its own inline neighbour the breath mark a
 — with the variety and the term riding the `title`, and no border, fill or pill: it stands
 among the words, so it is typography, not a badge. It is not a button, for the reason
 `BreathGlyph` states: the prompter reads, and opening the term is an editing action that
-belongs to the canvas. `<Bidi>` isolates it (ADR 0094's one primitive, plus an explicit
-`unicode-bidi: isolate` in the rule), so a Latin respelling inside an Arabic line cannot
-reorder the words around it.
+belongs to the canvas. `<Bidi>` isolates it (ADR 0094's one primitive), so a Latin
+respelling inside an Arabic line cannot reorder the words around it. The `.tp-guide` span
+around it keeps the line's direction, so the gap stands on the word's side, and is not
+isolated a second time: that made WebKit draw an Arabic line's guide as two boxes (PX-1).
 
 **5. A pronouncer is never broken in half.** `white-space: nowrap`, on the prompter's
 `.tp-guide` and on the canvas's `.ed-pronunciation-marker` alike. A respelling hyphenates
