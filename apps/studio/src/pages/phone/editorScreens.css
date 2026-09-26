@@ -19,7 +19,7 @@
   border-radius: var(--w-radius-control);
   background: none;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-phone-body);
+  font-size: var(--w-text-body);
   color: var(--w-accent-nile);
   cursor: pointer;
   touch-action: manipulation;
@@ -69,7 +69,7 @@
   padding: 0;
   list-style: none;
   font-family: var(--w-font-ui);
-  font-size: var(--w-text-phone-sub);
+  font-size: var(--w-text-body-sm);
   font-variant-numeric: tabular-nums;
   color: var(--w-ink-secondary);
 }
@@ -89,5 +89,5 @@
 
 .ed-root--touch .pt-row {
   min-block-size: var(--w-space-12);
-  font-size: var(--w-text-phone-body);
+  font-size: var(--w-text-body);
 }

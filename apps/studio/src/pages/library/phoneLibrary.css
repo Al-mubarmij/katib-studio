@@ -222,11 +222,11 @@
   padding-inline: var(--w-space-4);
 }
 
-/* The row's two lines at a phone's sizes (`--w-text-phone-body`, `--w-text-phone-sub`):
-   Apple's Body for the name and Subheadline for the line under it. */
+/* The row's two lines: a list row's name at Body and the line under it at Subheadline,
+   as Apple's lists set them (the phone's scale, `warraq.css`). */
 .phone-row__title {
-  font-size: var(--w-text-phone-body);
+  font-size: var(--w-text-body);
 }
 .phone-row__meta {
-  font-size: var(--w-text-phone-sub);
+  font-size: var(--w-text-body-sm);
 }

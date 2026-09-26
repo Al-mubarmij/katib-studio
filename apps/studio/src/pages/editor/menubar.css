@@ -267,8 +267,8 @@
 }
 .ed-context-menu--touch .ed-menu-item {
   white-space: normal;
-  /* A menu under a finger reads at a phone's Body size (`--w-text-phone-body`). */
-  font-size: var(--w-text-phone-body);
+  /* A menu under a finger reads at Body, 17px on a phone (`warraq.css`). */
+  font-size: var(--w-text-body);
 }
 .ed-context-menu--sheet {
   display: flex;

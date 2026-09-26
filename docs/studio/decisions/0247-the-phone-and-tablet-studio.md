@@ -80,7 +80,7 @@ The wall of ADR 0150 keeps the deployed app off phones. An invitee who taps "Ope
    - One width source, `windowClass`, answers compact, medium or expanded, and `useCompactShell` reads it.
 9. **Sizes and gestures.**
    - List rows are 48px, which meets Apple's 44pt and Material's 48dp.
-   - Text is at Apple's default sizes (HIG, Typography): 17px for rows, menu rows and the top bar's title and buttons, 15px for a row's second line, 13px for the readout. On the page, the text is 17px (19 and 21 at the larger text sizes, Apple's next steps), a section's title 22px (Title 2 over Body, where the desk's 16/11 is Word's printed ratio), and the column pads 16px. The desk keeps its own sizes (the owner, 2026-09-26, found the first sizes off).
+   - Text is at Apple's default sizes (HIG, Typography), set once for every surface by a phone's type scale in `warraq.css` (Body 17, Subheadline 15, Title 3 20; Caption, Footnote, Title 2 and Title 1 are the desk's own 12, 13, 22 and 28): rows, menu rows and the top bar at 17px, a row's second line at 15px, the readout at 13px. On the page, the text is 17px (19 and 21 at the larger text sizes, Apple's next steps), a section's title 22px (Title 2 over Body, where the desk's 16/11 is Word's printed ratio), and the column pads 16px. The desk keeps its own sizes (the owner, 2026-09-26, found the first sizes off).
    - The only gestures are: tap; touch and hold for a row's menu; swipe a row for its one act; a sheet's grabber and swipe-down; the system back.
    - No studio gesture starts at a screen edge, and nothing pulls to refresh (`overscroll-behavior: contain` stays).
    - Bars and sheets pad by the safe-area insets.
