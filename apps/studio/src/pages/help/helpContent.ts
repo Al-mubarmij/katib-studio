@@ -169,7 +169,7 @@ const PROJECT_TREE: HelpPage = {
         },
         {
           term: 'Materials',
-          note: 'Your research. Click a source to read it at full size, or open Materials as a panel in the dock to work down the list.',
+          note: 'Your research, one row per source, each marked Used or Unused. Click one to read it at full size, or right-click it to read it beside the script.',
         },
         { term: 'Packaging', note: 'The words around the video: title, description, tags, chapters.' },
         { term: 'Deliverables', note: 'What the edit needs, derived from the script you already wrote.' },
@@ -181,7 +181,7 @@ const PROJECT_TREE: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Under the tree, Materials and Cuts open as their own sections of the dock. Each has a chevron that folds it to its header and an × that takes it out; the tree itself has a chevron and no ×, because navigation is not something to lose from inside the dock. Any number can stand open at once, and clicking the tree row for one that is closed or folded brings it back.',
+      text: 'Under the tree, Cuts opens as its own section of the dock. It has a chevron that folds it to its header and an × that takes it out; the tree itself has a chevron and no ×, because navigation is not something to lose from inside the dock. Clicking its tree row when it is closed or folded brings it back.',
     },
     {
       kind: 'para',
@@ -342,11 +342,11 @@ const RESEARCH: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, its body — paste in as much as you like, including a whole paper — and, below the text, every place it came from. Click its row in the tree to read it at full size in the middle of the screen.',
+      text: 'A source lives under Materials: a title, its body — add as much as you like, including a whole paper — and, below the text, every place it came from. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size in the middle of the screen.',
     },
     {
       kind: 'para',
-      text: 'View > Read beside opens one source in a pane beside the manuscript, so you can read it while you write. The pane is read-only; the manuscript stays the only place you type.',
+      text: 'View > Read beside, or Materials in the status bar, opens one source in a pane beside the manuscript, so you can read it while you write. Its title stays at the top while the text scrolls under it. The text is there to read and to select from; to change it, choose Edit from the ⋮ beside its title, and Done when you have finished. When the window is too narrow for the source and the writing side by side, the Navigator steps aside, then Properties; each comes back by itself when there is room again, or from its own button.',
     },
     {
       kind: 'facts',
@@ -361,11 +361,11 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Putting a source’s words in',
-          note: 'Select words in a source, or use a marked passage’s own row below it, and press Insert into the writing. They land where the cursor is, replacing anything you had selected, exactly as they stand in the source. Nothing is added around them; the link is the credit. One undo takes the words and the link back together.',
+          note: 'Select words in a source and press Insert into the writing, which appears beside them, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, exactly as they stand in the source. Nothing is added around them; the link is the credit. One undo takes the words and the link back together.',
         },
         {
           term: 'Used and unused',
-          note: 'The Materials panel filters to what you have drawn on and what you have not, with a count.',
+          note: 'A source is Used once a section of the writing, or exact words in one, is linked to it, and Unused until then. Its row in the tree says which.',
         },
         {
           term: 'Coverage',
@@ -653,7 +653,7 @@ const KEYWORDS: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'A keyword is a word you put on something to say what it is about. A section carries one from the Inspector’s Keywords card; a passage of a source carries one from “+ keyword” under the source’s text. They are the same word: mark a paragraph of the script “price” and a line of an interview “price”, and that is one keyword in this job.',
+      text: 'A keyword is a word you put on something to say what it is about. A section carries one from the Inspector’s Keywords card; a passage of a source carries one from “+ keyword”, which appears beside the words when you select them. They are the same word: mark a paragraph of the script “price” and a line of an interview “price”, and that is one keyword in this job.',
     },
     {
       kind: 'para',
@@ -668,7 +668,7 @@ const KEYWORDS: HelpPage = {
       items: [
         {
           term: 'Where a keyword is put',
-          note: 'On a section, from the Keywords card in the Inspector. On a passage of a source, from “+ keyword” under the source’s text with the words selected. Not on this page; this page reads what you marked.',
+          note: 'On a section, from the Keywords card in the Inspector. On a passage of a source, from “+ keyword”, which appears beside the words when you select them. Not on this page; this page reads what you marked.',
         },
         {
           term: 'What the board shows',

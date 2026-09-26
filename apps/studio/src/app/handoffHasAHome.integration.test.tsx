@@ -222,7 +222,15 @@ const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
     click(treeRow('Deliverables'))
     await lazyViewReady(() => host, '.dl-view')
   },
-  material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),
+  // A source is made by the tree's "+", opens in the pane (ADR 0244 §2), and its own page
+  // is the pane's "Open in full".
+  material: async () => {
+    click(host!.querySelector<HTMLElement>('.pt-add-btn')!)
+    click([...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text')!)
+    await lazyViewReady(() => host, '.mr-pane')
+    click(host!.querySelector<HTMLElement>('.mr-pane__open')!)
+    await lazyViewReady(() => host, '.mr-view')
+  },
   publish: () => openHandoff(() => click(menuRow('File', 'Hand off'))),
   // The one view that belongs to a different KIND of project (ADR 0205): only a type
   // that declares a sequence profile has the node, and the video type declares none.

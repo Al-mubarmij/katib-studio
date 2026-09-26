@@ -54,8 +54,9 @@ describe('the Navigator column: the stacked sections (Finding 3, and N2)', () =>
     const minimum = declarationsFor('.ed-nav-section--tree')['min-block-size']
     expect(minimum).toBeDefined()
     expect(minimum).not.toBe('0')
-    // In rem, so the floor tracks the row height rather than a device pixel.
-    expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
+    // In rem, so the floor tracks the row height rather than a device pixel; and a share
+    // of the column in a dock too short for it, so the column never has to scroll.
+    expect(minimum).toMatch(/^min\(\d+(\.\d+)?rem, \d+%\)$/)
   })
 
   it('lets a panel section shrink, and leaves spare height to the tree', () => {
@@ -67,10 +68,12 @@ describe('the Navigator column: the stacked sections (Finding 3, and N2)', () =>
 
   it('floors an open panel too, so a squeezed section still shows something', () => {
     // Three open sections left the third with its header and 12px of body — expanded,
-    // and showing nothing (fresh browser, 2026-08-17). It stops yielding here and the
-    // stack scrolls instead.
+    // and showing nothing (fresh browser, 2026-08-17). It stops yielding here.
     const minimum = declarationsFor('.ed-nav-section--panel')['min-block-size']
-    expect(minimum).toMatch(/^\d+(\.\d+)?rem$/)
+    expect(minimum).toMatch(/^min\(\d+(\.\d+)?rem, \d+%\)$/)
+    // Two floors and their two headers fit any column: each share is under a half.
+    const share = Number(/(\d+)%/.exec(minimum ?? '')?.[1])
+    expect(share * 2).toBeLessThan(100)
     // …and a folded one gives that floor straight back, or three collapsed headers
     // would reserve the height of three open sections.
     expect(declarationsFor('.ed-nav-section--collapsed')['min-block-size']).toBe('0')
@@ -82,11 +85,12 @@ describe('the Navigator column: the stacked sections (Finding 3, and N2)', () =>
     expect(body['min-block-size']).toBe('0')
   })
 
-  it('scrolls the whole stack once the floors outgrow the dock', () => {
-    // Three open sections at the 700px stacked height cannot all fit. The column
-    // scrolls; it never clips one of them away (the walkthrough's 700px residual).
+  it('never scrolls the stack itself: each section\'s body is its one scroll area (ADR 0244 §4)', () => {
+    // A stack that scrolled carried the section headers away with it, a scroll inside a
+    // scroll. The floors yield to a share of the column instead (above).
     const stack = declarationsFor('.ed-nav-sections')
-    expect(stack['overflow-y']).toBe('auto')
+    expect(stack.overflow).toBe('hidden')
+    expect(stack['overflow-y']).toBeUndefined()
     expect(stack['min-block-size']).toBe('0')
   })
 

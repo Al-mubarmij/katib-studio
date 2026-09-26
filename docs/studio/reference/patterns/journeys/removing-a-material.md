@@ -32,15 +32,15 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-09-25.
 | # | Where | The person does | Meets | Where in the code |
 |---|---|---|---|---|
 | 1 | app | right-clicks the material's tree row | Open "[title]" · Read "[title]" beside the [Script] ⁄ Remove "[title]"; Remove is shown enabled whatever the material's links | `contextMenus.ts` 263-266; `commands.ts` 1567-1591 |
-| 2 | app | chooses Remove | if unlinked and unmarked: gone, undo with ⌘Z; if a section, a passage or a Cut links to it: the notice "Unlink this Material from every Section and passage before removing it."; if keyworded: "Remove the keywords on this Material’s passages before removing it." | `StudioProvider.tsx` 5268-5295 |
-| 3 | app | to remove a linked one: opens the material's page, presses "Unlink X from Y" on each chip and "Unlink" on each passage link and "Remove keyword" on each keyword, then step 1 again | the page's chips and lists | `MaterialReader.tsx` 569-754, 1117-1269 |
+| 2 | app | chooses Remove | gone, undo with ⌘Z; since ADR 0244 §6 whatever links to it: the writing's passage links (a Cut's too) detach, its section links and marked passages go, and ⌘Z brings them back. Before it, a linked material showed the notice "Unlink this Material from every Section and passage before removing it." and a keyworded one "Remove the keywords on this Material’s passages before removing it." | `StudioProvider.tsx`, `removeMaterial` |
+| 3 | app | before ADR 0244 §6, to remove a linked one: opened the material's page, pressed "Unlink X from Y" on each chip and "Unlink" on each passage link and "Remove keyword" on each keyword, then step 1 again; no longer needed | the page's chips and lists | `MaterialReader.tsx` |
 
-**Counts today:** 2 steps for an unlinked material; for a linked one, 2 + one click per link and per keyword + 2. No Trash; ⌘Z is the way back. Dead end: the row promises Remove and refuses after the choice (`a-material-in-the-project-tree.md` fixes this: greyed with the reason).
+**Counts today:** 2 steps for any material, linked or not (ADR 0244 §6). Before it, a linked one took 2 + one click per link and per keyword + 2, and the row promised Remove and refused after the choice. No Trash; ⌘Z is the way back.
 
 ## Differences
 
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
-| 1 | Remove "[title]", greyed with its reason while linked or keyworded | `../patterns/a-material-in-the-project-tree.md`, open point 6 | Microsoft's standard delete greyed; ADR 0047 |
-| 2 | gone with ⌘Z as the way back; no Trash | The studio's edits are one ledger with undo (ADR 0024); a Trash is a second store no other studio surface has. Scrivener's Trash is the precedent the studio does not copy | ADR 0024; **open point**: whether a removed material that the writing linked to should be allowed to go with its links unlinked in one act (Zotero's Unlink), instead of one click per link |
+| 1 | Remove "[title]", always acting: the writing's passage links to it detach, its section links and marked passages go, and ⌘Z brings the material back with all of them | No source read refuses a delete because of a link; the studio's refusal after the choice was the dead end (`../patterns/a-material-in-the-project-tree.md`, Differences row 4) | ADR 0244 §6 |
+| 2 | gone with ⌘Z as the way back; no Trash | The studio's edits are one ledger with undo (ADR 0024); a Trash is a second store no other studio surface has. Scrivener's Trash is the precedent the studio does not copy | ADR 0024; ADR 0244 §6 settled the open point this row carried: a material the writing links to goes in one act, its links detached |
 | 3 | one act on the material's page: "Unlink all" is not in any source; kept as today, one per link | No source has a bulk unlink on the item; Zotero's Unlink Citations is document-wide, not per item | ADR 0237 §2 |

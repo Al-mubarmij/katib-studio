@@ -4,7 +4,8 @@ import { buildMenus, commandEnabled, commandLabel, resolveCommands, type Command
 
 /**
  * THE REGISTRY'S TWO ADR 0040 ROWS, against the REAL registry: `view.materialsBeside`
- * (the pane wholesale) and the per-material `view.readBeside.*` rows (one section).
+ * (the pane, opened or closed) and the per-material `view.readBeside.*` rows (the one
+ * material it shows, ADR 0244 §3).
  * Tested here rather than only through the UI for the same reason N7's own rows are
  * (`readAndRecordCommands.test.ts`): a surface that exists in state, on a chip and in a
  * dock button can still go missing from the menu, and nothing notices until a writer
@@ -175,22 +176,14 @@ describe('View ▸ Materials beside the script (ADR 0040 §4)', () => {
 describe('View ▸ Read beside — one material\'s row (ADR 0031, N4; ADR 0040)', () => {
   const materials = [{ id: 'm1', title: 'INSAG-7 report' }, { id: 'm2', title: 'Interview transcript' }]
 
-  it('ticks a row only when the pane is open AND that material is expanded', () => {
-    const closed = editorCtx({ besidePaneOpen: false, isBesideExpanded: () => true }, materials)
+  it('ticks the one row for the material the pane shows (ADR 0244 §3)', () => {
+    const closed = editorCtx({ besidePaneOpen: false, isBeside: () => false }, materials)
     expect(byId(closed, 'view.readBeside.m1')!.checked?.(closed)).toBe(false)
+    expect(byId(closed, 'view.readBeside.m2')!.checked?.(closed)).toBe(false)
 
-    const openButCollapsed = editorCtx(
-      { besidePaneOpen: true, isBesideExpanded: () => false },
-      materials,
-    )
-    expect(byId(openButCollapsed, 'view.readBeside.m1')!.checked?.(openButCollapsed)).toBe(false)
-
-    const openAndExpanded = editorCtx(
-      { besidePaneOpen: true, isBesideExpanded: (id: string) => id === 'm1' },
-      materials,
-    )
-    expect(byId(openAndExpanded, 'view.readBeside.m1')!.checked?.(openAndExpanded)).toBe(true)
-    expect(byId(openAndExpanded, 'view.readBeside.m2')!.checked?.(openAndExpanded)).toBe(false)
+    const showingFirst = editorCtx({ besidePaneOpen: true, isBeside: (id: string) => id === 'm1' }, materials)
+    expect(byId(showingFirst, 'view.readBeside.m1')!.checked?.(showingFirst)).toBe(true)
+    expect(byId(showingFirst, 'view.readBeside.m2')!.checked?.(showingFirst)).toBe(false)
   })
 
   it('one row per material, DATA-driven — adding a source adds a row with no code change', () => {
@@ -263,7 +256,7 @@ describe('Edit ▸ Open/Remove material, View ▸ Read beside material (ADR 0040
       selectedMaterial: material,
       readBeside,
       besidePaneOpen: true,
-      isBesideExpanded: (id: string) => id === 'm1',
+      isBeside: (id: string) => id === 'm1',
     })
     expect(byId(context, 'view.readBesideMaterial')!.checked?.(context)).toBe(true)
     byId(context, 'view.readBesideMaterial')!.run(context)

@@ -153,7 +153,6 @@ import {
   reanchorDurableTextRange,
   passageLinksForSection,
   moveMaterialSource as moveMaterialSourcePure,
-  removeMaterial as removeMaterialPure,
   removeMaterialSource as removeMaterialSourcePure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
@@ -243,6 +242,7 @@ import {
   type StudioDocument,
   type Take,
   type TwoClocks,
+  type MaterialItem,
 } from '@katib/core'
 import {
   deliverablesProfileFor,
@@ -280,6 +280,11 @@ import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
+import type { MaterialFileSeam } from './materialFileActs'
+import type { MaterialRemovalSeam } from './materialRemoval'
+
+/** What the on-demand acts on materials need from the studio: their files, their removal. */
+export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
 import { NoticeToast } from '@/shared/NoticeToast'
 import {
   anyRedo,
@@ -1049,14 +1054,30 @@ export interface StudioValue {
   addBreathMark: (sectionId: string, position: number) => string | null
   /** Remove a breath mark by id. */
   removeBreathMark: (id: string) => void
-  /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
-  addMaterial: () => void
-  /** Patch a material's title or body. Its sources have their own four actions below. */
-  editMaterial: (id: string, patch: { title?: string; body?: string }) => void
-  /** Remove a material by id. */
-  removeMaterial: (id: string) => void
-  /** Why a material cannot be removed yet (it is still linked or marked), or null when it can. */
-  whyMaterialStays: (id: string) => string | null
+  /**
+   * Add a research material (a linked sibling of the draft, not the manuscript): a blank
+   * one for pasted text, or, with `{ address }`, one kept as a link to a web page (ADR 0244
+   * §2). Returns the new material's id, or `null` with no project open.
+   */
+  addMaterial: (seed?: { address: string }) => string | null
+  /**
+   * What the acts on a material's kept file need from the studio (ADR 0244 §1): adding a
+   * material from a file, replacing the file, opening it and saving it back. The acts are
+   * in `materialFileActs.ts`, which the editor fetches the first time one runs, so none of
+   * them is in the studio's start (ADR 0129).
+   */
+  materialSeam: MaterialSeam
+  /**
+   * Patch a material's title, body or web address. Its sources have their own four
+   * actions below.
+   */
+  editMaterial: (id: string, patch: { title?: string; body?: string; address?: string }) => void
+  /**
+   * Remove a material by id. It always acts (ADR 0244 §6): the writing's passage links to
+   * it detach, its section links and marked passages go with it, and ⌘Z brings all of it
+   * back. Settles once the removal has run (`materialRemoval.ts` is fetched with the first).
+   */
+  removeMaterial: (id: string) => Promise<void>
   /**
    * A material's sources — as many as the work rests on (ADR 0170). Four acts rather
    * than one "write the whole array" call, so each lands its own undo step and each
@@ -1493,6 +1514,7 @@ export function StudioProvider({
   // the stores. The door answers every question for the writer's own documents with "not
   // one of those", so nothing below changes for them.
   const live = storage.live
+  const materialFiles = storage.materialFiles
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
   const [trashedDocuments, setTrashedDocuments] = useState<TrashSummary[]>([])
   /** Projects in Trash — the second half of one Trash home (ADR 0141). */
@@ -5318,14 +5340,72 @@ export function StudioProvider({
     [applyEdit],
   )
 
-  const addMaterial = useCallback(() => {
-    applyEdit((cur) => addMaterialPure(cur, blankMaterial()))
-  }, [applyEdit])
+  const addMaterial = useCallback(
+    (seed?: { address: string }): string | null => {
+      if (!activeDocRef.current) return null
+      const material: MaterialItem = { ...blankMaterial(), ...(seed ? { address: seed.address } : {}) }
+      applyEdit((cur) => addMaterialPure(cur, material))
+      return material.id
+    },
+    [applyEdit],
+  )
+
+  /**
+   * Commit `next` with every Cut in the tray rewritten by `rewrite`, both stores as one
+   * snapshot, so one ⌘Z brings both back. `false`, with nothing committed, when the Cuts
+   * could not be written. The path a change to a material takes when a Cut holds links
+   * into it: its text edited (`commitMaterialBody`), or it removed (`materialRemoval.ts`).
+   */
+  const commitWithCuts = useCallback(
+    (cur: StudioDocument, next: StudioDocument, rewrite: (cut: Cut) => Cut, coalesceKey?: string): boolean => {
+      const beforeCuts = listCuts(cur.id)
+      const afterCuts = beforeCuts.map(rewrite)
+      try {
+        replaceCutsVerifiedAtomic(cur.id, afterCuts)
+      } catch {
+        return false
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc: cur, takes: filed, cuts: beforeCuts },
+        { doc: next, takes: filed, cuts: afterCuts },
+        { coalesceKey },
+      )
+      bumpCuts()
+      return true
+    },
+    [bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
+  )
+
+  /**
+   * Commit `next`, in which material `id` has the new `body`, with the Cuts' passage links
+   * into that body re-anchored in the same step: the one path a material's text takes when
+   * it changes, typed (`editMaterial`) or read from a new version of its file.
+   */
+  const commitMaterialBody = useCallback(
+    (cur: StudioDocument, next: StudioDocument, id: string, body: string, coalesceKey?: string) => {
+      const committed = commitWithCuts(
+        cur,
+        next,
+        (cut) => ({
+          ...cut,
+          passageLinks: cut.passageLinks?.map((link) =>
+            link.material.materialId === id
+              ? { ...link, material: { ...reanchorDurableTextRange(link.material, body), materialId: id } }
+              : link,
+          ),
+        }),
+        coalesceKey,
+      )
+      if (!committed) setNotice(errorNotice('This Material was not edited because its Cut links could not be preserved.'))
+    },
+    [commitWithCuts],
+  )
 
   const editMaterial = useCallback(
-    (id: string, patch: { title?: string; body?: string }) => {
+    (id: string, patch: { title?: string; body?: string; address?: string }) => {
       // Materials are typed into field by field, so each field coalesces on its own.
-      const fields = (['title', 'body'] as const).filter(
+      const fields = (['title', 'body', 'address'] as const).filter(
         (f) => patch[f] !== undefined,
       )
       const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
@@ -5337,65 +5417,34 @@ export function StudioProvider({
         applyEdit(() => next, { coalesceKey })
         return
       }
-      const beforeCuts = listCuts(cur.id)
-      const afterCuts = beforeCuts.map((cut) => ({
-        ...cut,
-        passageLinks: cut.passageLinks?.map((link) =>
-          link.material.materialId === id
-            ? { ...link, material: { ...reanchorDurableTextRange(link.material, patch.body!), materialId: id } }
-            : link,
-        ),
-      }))
-      try {
-        replaceCutsVerifiedAtomic(cur.id, afterCuts)
-      } catch {
-        setNotice(errorNotice('This Material was not edited because its Cut links could not be preserved.'))
-        return
-      }
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc: cur, takes: filed, cuts: beforeCuts },
-        { doc: next, takes: filed, cuts: afterCuts },
-        { coalesceKey },
-      )
-      bumpCuts()
+      commitMaterialBody(cur, next, id, patch.body, coalesceKey)
     },
-    [applyEdit, bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
+    [applyEdit, commitMaterialBody],
   )
 
-  /**
-   * Why a Material cannot be removed yet, or null when it can — the reason Edit ▸ Remove
-   * shows greyed (ADR 0047), so the removal itself refuses without a notice
-   * (`notices-that-pass.md` step 6).
-   */
-  const whyMaterialStays = useCallback(
-    (id: string): string | null => {
-      const cur = activeDocRef.current
-      if (!cur) return null
-      const linked = documentLinks(cur).some((link) => link.materialId === id) ||
-        (cur.passageLinks ?? []).some((link) => link.material.materialId === id) ||
-        listCuts(cur.id).some((cut) =>
-          (cut.links ?? []).some((link) => link.materialId === id) ||
-          (cut.passageLinks ?? []).some((link) => link.material.materialId === id),
-        )
-      if (linked) return 'Unlink this Material from every Section and passage before removing it.'
-      // A marked passage points into this body too (ADR 0228), so removing the Material
-      // under it would leave a mark anchored to nothing — the same refusal the links
-      // above get, said in the words of the act that made it.
-      if ((cur.markedPassages ?? []).some((passage) => passage.material.materialId === id)) {
-        return 'Remove the keywords on this Material’s passages before removing it.'
-      }
-      return null
-    },
-    [listCuts],
+  // ---- A material's kept file, and its removal (ADR 0244 §1, §6) ----------
+  // The acts are in `materialFileActs.ts` and `materialRemoval.ts`, fetched the first time
+  // one runs (ADR 0129's budget: this file is the entry chunk). This hands them what they
+  // need.
+  const materialSeam = useMemo<MaterialSeam>(
+    () => ({
+      current: () => activeDocRef.current,
+      shared: (documentId) => live.saveState(documentId) !== null,
+      store: materialFiles,
+      say: setNotice,
+      // The save's own two sentences (ADR 0112): the full-storage one when that is why.
+      keepFailed: (err) =>
+        setNotice(errorNotice(isQuotaExceededError(err) ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.')),
+      apply: (next) => applyEdit(() => next),
+      commitBody: commitMaterialBody,
+      cuts: listCuts,
+      commitWithCuts,
+    }),
+    [applyEdit, commitMaterialBody, commitWithCuts, listCuts, live, materialFiles],
   )
-
   const removeMaterial = useCallback(
-    (id: string) => {
-      if (!activeDocRef.current || whyMaterialStays(id) !== null) return
-      applyEdit((doc) => removeMaterialPure(doc, id))
-    },
-    [applyEdit, whyMaterialStays],
+    async (id: string): Promise<void> => (await import('./materialRemoval')).removeMaterial(materialSeam, id),
+    [materialSeam],
   )
 
   // ---- One material's own sources (ADR 0170) ------------------------------
@@ -6449,9 +6498,9 @@ export function StudioProvider({
       addBreathMark,
       removeBreathMark,
       addMaterial,
+      materialSeam,
       editMaterial,
       removeMaterial,
-      whyMaterialStays,
       addMaterialSource,
       editMaterialSource,
       removeMaterialSource,
@@ -6663,9 +6712,9 @@ export function StudioProvider({
       addBreathMark,
       removeBreathMark,
       addMaterial,
+      materialSeam,
       editMaterial,
       removeMaterial,
-      whyMaterialStays,
       addMaterialSource,
       editMaterialSource,
       removeMaterialSource,

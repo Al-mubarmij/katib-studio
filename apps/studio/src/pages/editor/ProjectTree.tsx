@@ -10,6 +10,7 @@ import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { initialOf } from '@/features/account/initialOf'
+import { type KebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { type TreeRow } from './projectTreeModel'
 
@@ -86,12 +87,12 @@ export interface ProjectTreeProps {
   /** Move one reorderable row to another's place — the binder's drag, kept (ADR 0008). */
   onReorder: (fromId: string, toId: string) => void
   /**
-   * The tree's one row-level "+" (ADR 0040 second addendum) — today only the Materials
-   * branch carries `addAction: 'material'`, so this is the one handler for it. A plain
-   * callback rather than a per-row one: there is exactly one kind of add action in the
-   * tree right now, and a second would get its own field the same way `addAction` did.
+   * The tree's one row-level "+" (ADR 0040 second addendum), on the Materials branch, the
+   * one row carrying `addAction: 'material'`. It opens the ways a material comes in (ADR
+   * 0244 §2: a file, a web address, a paste), so it is a menu button: the page owns the
+   * menu and its rows, and the tree only wears the button (`useKebabMenu`'s contract).
    */
-  onAddMaterial: () => void
+  addMaterialMenu: KebabMenu
   /**
    * Who else is in each document, in a shared project (S-6b; ADR 0236 §1.4): each
    * document's row shows their small faces, in their caret colours, as Figma shows who is
@@ -144,7 +145,7 @@ export function ProjectTree({
   onToggle,
   onActivate,
   onReorder,
-  onAddMaterial,
+  addMaterialMenu,
   peopleIn,
 }: ProjectTreeProps) {
   // Drag-reorder state, scoped to one reorderable group at a time.
@@ -363,6 +364,10 @@ export function ProjectTree({
             data-tree-material-id={
               row.action.kind === 'open-material' ? row.action.materialId : undefined
             }
+            // The Materials branch itself, where a file dragged in from the computer lands
+            // as a material (ADR 0244 §2). The page listens for the drop; the tree only
+            // says which row this is, the same posture as the handles above.
+            data-materials-branch={row.addAction === 'material' || undefined}
             tabIndex={row.id === tabStopId ? 0 : -1}
             className={cn(
               'pt-row',
@@ -492,17 +497,23 @@ export function ProjectTree({
             {/* The row's own "+" (ADR 0040 second addendum) — quiet until hovered or
                 focused, the same hover-reveal shape the reorder pair above already
                 uses, so it stays keyboard-reachable (WCAG 2.1.1) without competing with
-                the row's own label for permanent width. `stopPropagation` keeps a click
-                here from also firing the row's own primary action. */}
+                the row's own label for permanent width. It opens the ways in (ADR 0244
+                §2), the APG menu button's shape. `stopPropagation` keeps a click here
+                from also firing the row's own primary action. */}
             {row.addAction === 'material' && (
-              <span className="pt-add">
+              <span className={cn('pt-add', addMaterialMenu.at !== null && 'is-open')}>
                 <button
+                  ref={addMaterialMenu.buttonRef}
                   type="button"
                   className="pt-add-btn"
+                  data-add-material
                   aria-label="Add material"
+                  aria-haspopup="menu"
+                  aria-expanded={addMaterialMenu.at !== null}
+                  onMouseDown={addMaterialMenu.onKebabMouseDown}
                   onClick={(event) => {
                     event.stopPropagation()
-                    onAddMaterial()
+                    addMaterialMenu.onKebabClick()
                   }}
                 >
                   <PlusIcon />

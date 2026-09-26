@@ -39,9 +39,9 @@ _Today's rows, from `CONTEXT_MENUS['tree-material']`, with labels and homes from
 |---|---|---|---|---|
 | Open "[title]" | Edit | never on a material row | 1 | first |
 | Read "[title]" beside the [Script] (ticked while the pane shows it open) | View (and the View ▸ Read beside list, one row per material) | never on a material row | 2 | second |
-| Remove "[title]" (needs the edit role) | Edit | shown enabled even when the material is linked; choosing it then shows the notice "Unlink this Material from every Section and passage before removing it." or "Remove the keywords on this Material’s passages before removing it." (`StudioProvider.tsx`, `removeMaterial`) | 4 | last, after a separator; greyed with that same reason while the material is linked |
+| Remove "[title]" (needs the edit role) | Edit | always acts, linked or not (ADR 0244 §6); before it, a linked material showed the notice "Unlink this Material from every Section and passage before removing it." or "Remove the keywords on this Material’s passages before removing it." after the choice (`StudioProvider.tsx`, `removeMaterial`) | 4 | last, after a separator; always acting |
 
-The record's menu: **Open "[title]" · Read "[title]" beside the [Script] ⁄ Remove "[title]"**. The rows and their order are today's; the one change is that Remove is greyed, with its reason, when it cannot act, instead of refusing after it is chosen.
+The record's menu: **Open "[title]" · Read "[title]" beside the [Script] ⁄ Remove "[title]"**. The rows and their order are today's. Remove used to refuse after it was chosen; since ADR 0244 §6 it always acts, and the writing's links to the material detach.
 
 For a person whose role cannot edit, Remove stays greyed with the role's reason (ADR 0236 §2a).
 
@@ -52,6 +52,6 @@ For a person whose role cannot edit, Remove stays greyed with the role's reason 
 | 1 | Open "[title]" | The row names the material, which Microsoft allows for rows "based on object names". A click on the row does the same; Scrivener keeps its Open submenu in the binder's menu although "a single click in the sidebar … will open a file more directly" | ADR 0040, second addendum |
 | 2 | Read "[title]" beside the [Script] | The studio's word for reading a source beside the writing. A studio instrument, kept; its precedent is Scrivener's "in Copyholder" and "in Other Editor", which open a binder item beside the text. The row carries a tick while the pane shows it; Microsoft says "Commands may not" carry checkmarks. The same row, with the same tick, is in the View menu | ADR 0031 (the reading surface); ADR 0040; **open point 4**, with the Short mark: rows that tick |
 | 3 | not shown | A material's title is edited on its own reading surface; the registry has no rename command for it | none yet; **open point 5**, with the section's Rename |
-| 4 | Remove "[title]" | The studio's word; the removal is undone with ⌘Z like any edit (`applyEdit`), so it asks nothing. Greyed with its reason while a section or passage links to it, where Microsoft keeps the standard delete greyed | none yet; **open point 6**: the registry command learns the refusal as its greyed reason, so the menu bar and this menu agree |
+| 4 | Remove "[title]" | The studio's word; the removal is undone with ⌘Z like any edit, so it asks nothing. It always acts: the writing's passage links to the material detach (Attached, Detached, Reattach, ADR 0020), its section links and marked passages go with it, and ⌘Z brings all of it back. No source refuses a delete because the text cites the item | ADR 0244 §6 (it replaces the greyed reason this row first proposed) |
 | 5 | not shown | A material lives in the project, not as a file on the writer's disk | not found in the studio |
 | Step 4 (shortcuts) | none printed | none of the three rows carries a key today | follows Apple and Microsoft |

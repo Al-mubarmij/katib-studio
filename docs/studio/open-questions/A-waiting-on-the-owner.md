@@ -229,7 +229,7 @@ real writer-facing sentences today, not only in code comments:**
   menu…" (`PreferencesWindow.tsx:396`).
 - Two published Help entries and a UI tooltip: "…open Materials as a panel in the
   dock…", "The Materials panel filters to what you have drawn on…"
-  (`helpContent.ts:161,309`, `MaterialReader.tsx:790`).
+  (`helpContent.ts:161,309`, `MaterialReader.tsx:790`). Gone with ADR 0244.
 - **The seeded tutorial project's own body text — what every new writer reads on first
   open:** "A composer opens in the panel on the right…" and "…the Materials panel will
   say '1 used · 0 unused'…" (`packages/packs/src/tutorialProject.ts:52,111`).

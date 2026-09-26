@@ -146,9 +146,9 @@ describe('the project tree model', () => {
 
   it('routes each node to the container that already owns its fact', () => {
     const rows = buildProjectTree(input())
-    // ADR 0040 second addendum: the dock's Materials section is gone, so the row's
-    // primary click goes to the Centre's companion pane instead of a dock panel.
-    expect(find(rows, 'Materials')?.action).toEqual({ kind: 'open-materials-beside' })
+    // The Materials row is the list of materials, a branch like Documents: its click
+    // expands it, and a material opens from its own row (ADR 0244 §3).
+    expect(find(rows, 'Materials')?.action).toEqual({ kind: 'branch' })
     expect(find(rows, 'Cuts')?.action).toEqual({ kind: 'open-panel', panel: 'cuts' })
     // Versions live in Properties ▸ History (ADR 0013) — the tree reveals that home
     // rather than growing a second copy of the version graph.
@@ -473,18 +473,21 @@ describe('the Materials node lists the sources you can go and read', () => {
       }),
     )
 
-  it('counts its sources and expands only when it has some', () => {
-    expect(find(buildProjectTree(input()), 'Materials')?.expandable).toBeFalsy()
+  it('counts its sources, and opens with none onto the line saying so (ADR 0244 §3)', () => {
+    // A branch, so it always expands (C-031c); with no materials it opens onto one line,
+    // and the "+" on its own row is the way to add one.
+    expect(find(buildProjectTree(input()), 'Materials')?.expandable).toBe(true)
+    const empty = buildProjectTree(input({ expanded: new Set(['node:materials']) }))
+    expect(empty.filter((row) => row.action.kind === 'empty').map((row) => row.label)).toContain('No materials yet')
     const node = find(withSources(), 'Materials')
     expect(node?.expandable).toBe(true)
     expect(node?.count).toBe(2)
   })
 
-  it('opens the Centre\'s companion pane on a primary click (ADR 0040 second addendum)', () => {
-    // The dock's Materials section is gone, so the branch row's own click can no
-    // longer open a dock panel — it goes to the pane beside the script instead. The
-    // chevron (tested via `expandable`/`expanded` above) is a separate act.
-    expect(find(withSources(), 'Materials')?.action).toEqual({ kind: 'open-materials-beside' })
+  it('is a branch: its click expands it, and it opens no pane (ADR 0244 §3)', () => {
+    // The pane shows one material, opened from that material's row, the status bar or
+    // View ▸ Read beside; the branch row itself is the list, and only expands.
+    expect(find(withSources(), 'Materials')?.action).toEqual({ kind: 'branch' })
   })
 
   it('carries its own "+" action, regardless of whether it has any sources yet', () => {

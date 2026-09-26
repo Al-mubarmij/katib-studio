@@ -15,22 +15,35 @@ import { useEffect, useState } from 'react'
  */
 const COMPACT_QUERY = '(max-width: 37.5rem)'
 
-export function useCompactShell(): boolean {
-  const [isCompact, setIsCompact] = useState<boolean>(() =>
+/**
+ * Where the desk's side docks stop being columns beside the stage and stack as rows above
+ * and below it (`editor.css`, `@media (max-width: 48rem)`). Hiding a dock gives the stage
+ * no width there, so a dock gives way to the pane beside the writing only above it
+ * (ADR 0244 §3).
+ */
+export const DOCKS_STACKED_QUERY = '(max-width: 48rem)'
+
+/** One media query, as a live boolean: the matchMedia + `change` listener both queries share. */
+export function useMediaMatch(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia(COMPACT_QUERY).matches
+      ? window.matchMedia(query).matches
       : false,
   )
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mql = window.matchMedia(COMPACT_QUERY)
-    const onChange = (event: MediaQueryListEvent) => setIsCompact(event.matches)
+    const mql = window.matchMedia(query)
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches)
     mql.addEventListener('change', onChange)
     // Re-sync once, in case the match changed between the initial render and this effect.
-    setIsCompact(mql.matches)
+    setMatches(mql.matches)
     return () => mql.removeEventListener('change', onChange)
-  }, [])
+  }, [query])
 
-  return isCompact
+  return matches
+}
+
+export function useCompactShell(): boolean {
+  return useMediaMatch(COMPACT_QUERY)
 }

@@ -26,6 +26,8 @@ function mount(props: Partial<Parameters<typeof Resizer>[0]> = {}) {
         value={200}
         min={100}
         max={400}
+        defaultValue={232}
+        controls="ed-navigator"
         onChange={onChange}
         onResizeStart={() => undefined}
         {...props}
@@ -98,6 +100,39 @@ describe('Resizer — accessibility audit finding: four splitters, no tabIndex, 
     const { el, onChange } = mount({ edge: 'end', value: 396, min: 100, max: 400 })
     press(el, 'ArrowRight')
     expect(onChange).toHaveBeenLastCalledWith(400)
+  })
+
+  /**
+   * The APG window splitter's last required attribute: "The separator element has
+   * aria-controls referring to the primary pane." (ADR 0244 §3, `the-window-splitter.md`
+   * Differences row 1). Missing on all four splitters before.
+   */
+  it('names the pane it sizes with aria-controls', () => {
+    const { el } = mount({ controls: 'mr-pane' })
+    expect(el.getAttribute('aria-controls')).toBe('mr-pane')
+  })
+
+  /**
+   * VS Code's sash: "Double click on a sash to bring them back to the default golden
+   * ratio size." (`the-window-splitter.md` row 6, Differences row 6). The default is held
+   * inside the pane's own bounds, so a default above a narrowed maximum lands on the
+   * maximum rather than past it.
+   */
+  it('a double-click puts the default size back, inside the bounds', () => {
+    const { el, onChange } = mount({ value: 350, min: 100, max: 400, defaultValue: 232 })
+    act(() => {
+      el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenLastCalledWith(232)
+
+    act(() => root?.unmount())
+    root = null
+    container?.remove()
+    const narrowed = mount({ value: 300, min: 288, max: 342, defaultValue: 416 })
+    act(() => {
+      narrowed.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(narrowed.onChange).toHaveBeenLastCalledWith(342)
   })
 
   it('still carries the class the pointer-drag CSS and cursor rely on', () => {

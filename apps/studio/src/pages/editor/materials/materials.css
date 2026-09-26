@@ -1,22 +1,16 @@
-/* THE RESEARCH READING SURFACE (ADR 0031, reworked by ADR 0040).
+/* THE RESEARCH READING SURFACE (ADR 0031; ADR 0040; rebuilt by ADR 0244 §3).
  *
- * Two mounts, one look: the full view in the Centre, and the accordion pane beside the
- * manuscript — both editable since ADR 0040's second addendum (`MaterialReader.tsx`'s
- * own `MaterialFieldStack` is the one field stack both render). The point of the whole
- * file is MEASURE — a research document is read at a page's width, not at a dock
- * column's, which is the defect QA 16 measured at 3,024px.
+ * One material in two places: its own page in the Centre (`.mr-view`), and the pane
+ * beside the writing (`.mr-pane`). The point of the whole file is MEASURE: a research
+ * document is read at a page's width, not at a dock column's.
  *
- * THE 0px ROOT (ADR 0040 §2), so this file never grows the bug back: the pane used to be
- * a column flexbox where `.mr-body` was the ONLY child allowed to shrink (`flex: 1;
- * min-block-size: 0`), so once the header, source line, quotation and links outgrew the
- * pane, the flexbox took the whole shortfall out of the reading body — the thing the pane
- * exists to show was structurally the first thing sacrificed, and it rendered its
- * 28,235-character body at 0px with no scrollbar and no error (the 2026-08-18 run's
- * C-001). The fix is not a taller floor; it is refusing the competition: nothing between
- * the pane's own edge and the text is `flex`-shrinkable or height-capped. Each accordion
- * body grows to its real content height (`useAutoGrow`), and the PANE ITSELF is the one
- * scroll container (`.mr-pane { overflow-y: auto }`). `materialsPaneLayout.test.ts`
- * enforces this at the stylesheet.
+ * ONE SCROLL PER SURFACE (ADR 0244 §4). The page scrolls as one page. The pane never
+ * scrolls: a header that stays, then ONE body that scrolls, the docks' own
+ * `.ed-dock-head` over `.ed-ms-scroll`. Nothing inside either scrolls on its own: the
+ * body is a page of prose that grows with its text, not a text box. The 0px body of ADR
+ * 0040 §2 came from a body competing for height with siblings that could not shrink;
+ * here the scrolling body is the only child that grows. `materialsPaneLayout.test.ts`
+ * pins the declarations.
  *
  * Tokens only, and only ones that exist. The spacing scale is STEPPED — 4 · 8 · 12 ·
  * 16 · 24 · 32 · 48 · 64 — so there is no `--w-space-5`, and reaching for one used to
@@ -26,18 +20,22 @@
 
 /* ---- the full view ----------------------------------------------------------- */
 
+/* THE PAGE IS THE MANUSCRIPT'S PAGE: the same column (`.ed-column`, `editor.css`: 32px
+   each side, 48px above the first line) and, below, the same measure on the text. */
 .mr-view {
   grid-area: stage;
   min-inline-size: 0;
   overflow: auto;
   /* Block-end padding belongs to `app/scrollport.css`, which states none (F6, C-047). */
-  padding-block-start: var(--w-space-8);
+  padding-block-start: var(--w-space-12);
   padding-inline: var(--w-space-8);
   background-color: var(--w-surface-page);
   display: flex;
   flex-direction: column;
   gap: var(--w-space-4);
   container-type: inline-size;
+  /* The box the acts at a selection are placed in, since the page scrolls here. */
+  position: relative;
 }
 /* One reading column, centred, at the manuscript's own measure — so research and script
    are read at the same width rather than two arbitrary ones.
@@ -64,96 +62,103 @@
   inline-size: min(100%, var(--ed-column, var(--w-reading-column)));
   margin-inline: auto;
 }
-
-.mr-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-1);
-  min-inline-size: 0;
+/* The text is set at the manuscript paragraph's measure (`.pc-para`, `canvas/canvas.css`:
+   `--ed-measure`, 64ch at Standard, Butterick's 45–90 characters), on the column's axis. */
+.mr-view > .mr-page {
+  max-inline-size: var(--ed-measure, var(--w-reading-measure));
 }
-.mr-field__label {
+/* The acts at a selection stand where the words are, not in the column (`.mr-selection-acts`). */
+.mr-view > .mr-selection-acts {
+  inline-size: auto;
+  margin-inline: 0;
+}
+
+/* ---- the body: a page, read, or edited as an act (ADR 0244 §3) ------------------
+ * The body is the document, set as prose at the manuscript's own reading size, not a
+ * text box (`patterns/a-materials-own-page.md` Differences row 2). It grows with its
+ * text; whatever it sits in scrolls it: `.mr-view` on the page, `.mr-pane__body` in the
+ * pane. It never scrolls itself, and nothing measures it.
+ *
+ * THE READING SCALE, NOT CHROME (ADR 0057): the same `--w-reading-size` and
+ * `--w-reading-leading` the manuscript's `.pc-para` reads, so it follows View ▸ Text size.
+ * `pre-wrap` keeps the source's own line breaks, and `overflow-wrap` keeps a long unbroken
+ * run (research arrives carrying no-break spaces) inside the column.
+ *
+ * NO BOX AROUND IT, read or edited (the audit's checklist: no border round text that
+ * is only read). The caret is the focus indicator, as it is on the manuscript's own page
+ * (`.pc-editor`, `canvas/canvas.css`: "the caret is the focus indicator, the way it is in
+ * iA Writer, Ulysses and any word processor", ADR 0013): the read page takes a caret so a
+ * keyboard can select in it, and nothing typed there changes the text. While it is edited,
+ * "Done" on the header says so (`a-materials-own-page.md` row 77). */
+.mr-page {
+  margin: 0;
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-family: var(--w-font-reading);
+  cursor: text;
+}
+.w-prose.mr-page {
+  font-size: var(--w-reading-size);
+  line-height: var(--w-reading-leading);
+}
+/* Arabic takes the page's Arabic leading, 0.1 more than Latin (`.pc-para:lang(ar)`,
+   `canvas/canvas.css`, ADR 0243 §3): the body carries `lang="ar"` from `autoDir`. */
+.w-prose.mr-page:lang(ar) {
+  line-height: calc(var(--w-reading-leading) + 0.1);
+}
+.mr-page:focus,
+.mr-page:focus-visible {
+  outline: none;
+}
+/* A page being edited takes the rest of the body, so the whole pane is the place to type
+   or paste into, as Scrivener's copyholder is one editor. It still grows with its text. */
+.mr-page--editing {
+  flex: 1 0 auto;
+}
+.mr-page--editing:empty::before {
+  content: attr(aria-placeholder);
   color: var(--w-ink-faint);
 }
-.mr-field__input,
-.mr-field__area {
-  inline-size: 100%;
-  border: 0;
-  border-block-end: 1px solid var(--w-line-control);
-  background: transparent;
+/* The words the way back arrived at: the page's one highlight, Zotero's "Show on Page". */
+.mr-page__found {
+  background-color: var(--w-surface-sunken);
   color: inherit;
-  padding-block: var(--w-space-1);
-  /* Research arrives carrying no-break spaces (NOW, 2026-08-16): a long unbroken run
-     would otherwise push the column off its own edge, which is the defect the published
-     handoff pages were already fixed for. */
-  overflow-wrap: break-word;
+  border-radius: var(--w-radius-control);
 }
-.mr-field__area {
-  resize: vertical;
-  font-family: var(--w-font-reading);
-}
-.mr-field__note {
+.mr-page__empty,
+.mr-page__file {
   margin: 0;
 }
 
-/* ---- the body: the whole reason this surface exists --------------------------- */
+/* A kept file with no text read from it: its name, which must wrap rather than widen
+   the pane (a file name is one long word). */
+.mr-page__file {
+  overflow-wrap: anywhere;
+}
 
-.mr-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-  min-inline-size: 0;
-}
-/* THE PAGE IS THE SCROLL CONTAINER, in every mount (ADR 0040 §2, extended). This box
-   used to be a fixed `60vh` field with its own `resize: vertical` handle, scrolling
-   INSIDE `.mr-view` (which itself scrolls) — a second scroll container competing with
-   the first, the exact field-not-a-page shape that rendered the pane's own body at 0px
-   before §2 fixed it there. A later owner-directed look found the same shape one level
-   up, on this full page's own body, and this rule is that fix carried here: the body
-   grows to its real content height (`useAutoGrow`, unconditional now — see
-   `MaterialReader.tsx`) and `.mr-view`'s own `overflow: auto` is the only scrollbar a
-   10,000-word document gets. `min-block-size` is not a floor for real content; it is
-   only so an EMPTY body still reads as an obvious click target rather than a hairline. */
-.mr-text {
+/* A material added from a web address: its address, above the page, the source row's
+   own underlined field at the page's full width (ADR 0244 §2). */
+.mr-address {
   inline-size: 100%;
-  min-block-size: 8rem;
-  block-size: auto;
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  background-color: var(--w-surface-page);
-  color: inherit;
-  padding: var(--w-space-4);
-  font-family: var(--w-font-reading);
-  overflow-wrap: break-word;
-  overflow: hidden;
 }
-/* THE READING SCALE, NOT CHROME (ADR 0057, research/editor-zoom-and-type-size.md §5): this
-   was `.w-prose`'s 14px chrome role — the setting built for a preview snippet quoted
-   inside a panel, one step below the app's own 16px base body text — worn by what is
-   functionally a whole reading page (this file's own header: "a research document is
-   read at a page's width, not at a dock column's"). The width already got page treatment
-   (ADR 0031/0040); the size never did. `.w-prose.mr-text` (both classes, so it wins over
-   the plain `.w-prose` rule regardless of stylesheet order) moves it onto the SAME
-   `--w-reading-size`/`--w-reading-leading` tokens the manuscript's own `.pc-para` reads,
-   so it follows View ▸ Text size's steps too (`editor.css`'s `[data-text-size]`
-   override) — a deliberate, cited size INCREASE at Standard as well (14px → 18px). No
-   other rule here depends on the 14px: `min-block-size: 8rem` is root-relative, and the
-   measure math below is `ch` on a plain sibling wrapper, never on this class itself — so
-   nothing needed adjusting beyond this rule. */
-.w-prose.mr-text {
-  font-size: var(--w-reading-size);
-  line-height: var(--w-reading-leading);
+
+/* A file dragged in from the computer over the pane, where it will land as a material
+   (ADR 0244 §2): the tree's own drop colour, round the whole pane. The page sets
+   `data-file-over` on its root; the pane only is the pane. */
+[data-file-over='pane'] .mr-pane {
+  box-shadow: inset 0 0 0 2px var(--w-accent-nile);
 }
 
 /* ---- the pending link target, shown where the reading is ---------------------- */
 
+/* Shown only while a link waits for its words (ADR 0020): its words and its two
+   buttons, with no box of their own. In the pane it is a band under the header, ruled off
+   by the same one-point line (`.mr-pane__link`). */
 .mr-target {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-2);
-  padding: var(--w-space-3);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  background-color: var(--w-surface-sunken);
 }
 .mr-target__label,
 .mr-target__how {
@@ -207,8 +212,8 @@
   gap: var(--w-space-1);
   min-inline-size: 0;
 }
-/* The row's own line — the same underlined field the rest of this stack wears
-   (`.mr-field__input`), so a source row reads as a field and not as a chip. */
+/* The row's own line, an underlined field, so a source row reads as a field and not as
+   a chip. */
 .mr-source__input {
   flex: 1;
   min-inline-size: 0;
@@ -250,13 +255,11 @@
   flex-direction: column;
   gap: var(--w-space-2);
 }
+/* One row per link, a list's row: no card round it (no source draws one). */
 .mr-link {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);
-  padding: var(--w-space-3);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
   min-inline-size: 0;
 }
 .mr-link__quote {
@@ -281,18 +284,32 @@
  * shared `KeywordField`, which brings its own chip styles from the Inspector.
  */
 
-/* ONE ROW OF ACTS ON THE WORDS IN HAND (ADR 0230): the keyword chips and their `+`,
- * then Insert into the writing. It wraps rather than squeezing, because the chips run as
- * long as the keywords a writer chose. `.ed-threads` carries a trailing margin for the
- * Inspector's stacked cards; inside this row that margin would drop the button off the
- * chips' own line, so it is zeroed HERE and left untouched everywhere else. */
-.mr-mark-selection {
+/* THE ACTS AT THE SELECTION (`patterns/acting-on-words-selected-in-a-source.md`; the
+ * linking record's row 59). Zotero's reader: "whenever you select text in the document, a
+ * popup will appear", with its marks and "Add to Note". Here the keyword (the studio's
+ * mark, ADR 0228) and "Insert into the writing" (ADR 0230). Zotero's `ViewPopup` places it
+ * below the selection, centred on it, above when there is no room below, and 20px inside
+ * the reader's edges (`padding={20}`); `actsOnWords.tsx` does the arithmetic. It sits
+ * in the scrolling body's own content box, so it scrolls with the words it acts on. Its
+ * surface is the studio's one floating surface, the menus' (`.ed-menu-drop`,
+ * `menubar.css`). */
+.mr-selection-acts {
+  position: absolute;
+  inset-block-start: var(--mr-acts-top, 0);
+  inset-inline-start: var(--mr-acts-start, 0);
+  z-index: var(--w-z-popover);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--w-space-2);
+  max-inline-size: calc(100% - 2 * 20px);
+  padding: var(--w-space-1) var(--w-space-2);
+  background-color: var(--w-surface-overlay);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  box-shadow: var(--w-shadow-popover);
 }
-.mr-mark-selection .ed-threads {
+.mr-selection-acts .ed-threads {
   margin-block-end: 0;
 }
 .mr-marks {
@@ -323,9 +340,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);
-  padding: var(--w-space-3);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
   min-inline-size: 0;
   overflow-wrap: break-word;
 }
@@ -366,10 +380,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--w-space-1);
-  padding-inline: var(--w-space-2);
-  padding-block: var(--w-space-0-5);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
 }
 .mr-section-link__open {
   font-family: inherit;
@@ -409,345 +419,163 @@
  * The Centre's ONE companion slot (ADR 0031/0013 — one pane, still). It is a flex
  * sibling of the manuscript inside `.ed-stage` (`.ed-centre`'s own flex row —
  * `.ed-centre` itself only wraps and holds the `@container` query, F1 of ADR 0040), so
- * the stage divides and nothing else in the grid moves. ADR 0040 makes it an ACCORDION
- * of every material in the project rather than a one-material budget; the pane itself
- * is the one thing that scrolls.
+ * the stage divides and nothing else in the grid moves.
  *
- * WIDTH + DIVIDER (ADR 0040 §3): a draggable split, the same `--ed-*-w` custom-property
- * convention the two docks already use, persisted in the saved layout with the same
- * read-forward rule (`EditorPage.parseSavedLayout`). `min-inline-size` is the pane's own
- * floor; `max-inline-size: 50%` stops it eating the manuscript's whole measure even when
- * dragged wide.
+ * THE FRAME IS THE DOCKS' FRAME (ADR 0244 §3 and §4; `patterns/the-reading-pane-beside-
+ * the-editor.md`, Differences row 1). The pane itself never scrolls: a `flex: none`
+ * header over ONE scrolling body, the same `.ed-dock-head` over `.ed-ms-scroll` shape the
+ * two docks have always had, and VS Code's view pane (a 22px header over a body laid out
+ * under it). The divider is the pane's sibling-level child, not the body's, so it spans
+ * the whole edge at any scroll position (`patterns/the-window-splitter.md`, Differences
+ * row 2).
+ *
+ * WIDTH (ADR 0244 §3; the same record, Differences row 2). The pane HOLDS its width
+ * (`flex: 0 0`) and the writing beside it gives way down to its own 34rem floor. Its
+ * ceiling is the room the stage leaves above that floor, never a share of the stage: the
+ * old `flex: 0 1` basis under a `max-inline-size: 50%` cap rendered 342px at 1440px with
+ * both docks open whatever the divider said (`reference/materials-journey-2026-09-25.md`
+ * §3.2). `EditorPage` measures the stage and holds `--ed-beside-w` inside that same room
+ * (`besideWidth.ts`), so the width the divider states is the width drawn; the
+ * `max-inline-size` here is the same rule in CSS, for the first paint before the stage
+ * is measured.
  */
 
 .mr-pane {
   position: relative;
-  flex: 0 1 var(--ed-beside-w, 26rem);
+  flex: 0 0 var(--ed-beside-w, 26rem);
   min-inline-size: 18rem;
-  max-inline-size: 50%;
-  /* The pane is confined to the stage's own height, so its `overflow-y: auto` below has
-     something to scroll WITHIN — found live verifying ADR 0040 §3, where a 1,500+px
-     accordion pushed past the window instead of scrolling because nothing ever bounded
-     it. See the matching note on `.ed-stage > .ed-manuscript` (`editor.css`). The
+  max-inline-size: calc(100% - min(100%, 34rem));
+  /* Confined to the stage's own height, so the body below has a bounded box to scroll
+     within. See the matching note on `.ed-stage > .ed-manuscript` (`editor.css`). The
      narrower `60%` cap below (stacked/narrow) overrides this. */
   max-block-size: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--w-space-3);
-  /* THE PANE'S OWN DENSITY (ADR 0170). The full page's margin problem is the measure
-     cap above; the pane's is the reverse — it has no cap at all, so what eats its width
-     really is padding: at the pane's own 18rem floor, 16px each side plus the reading
-     box's own 16px each side spent 64 of ~288 usable pixels on air
-     (`research/many-sources-on-one-research-item.md` §6c). Both step down one rung on
-     the studio's own 4 · 8 · 12 · 16 scale — never to an invented value — giving the
-     text 16px back at the floor while the block padding stays 16px, so the pane's top
-     and bottom still breathe. */
-  padding-block: var(--w-space-4);
-  padding-inline: var(--w-space-3);
-  /* THE ONE SCROLL CONTAINER (ADR 0040 §2) — every accordion section grows to its real
-     content height (see `.mr-pane-section__body` and `useAutoGrow` in
-     `MaterialReader.tsx`), and the overflow that makes lands here, never inside a
-     shrunk child. */
-  overflow-y: auto;
+  overflow: hidden;
   background-color: var(--w-surface-panel, var(--w-surface-page));
   /* The divider between the two panes is a logical border, so it lands between them in
      Arabic exactly as it does in English. */
   border-inline-start: 1px solid var(--w-line-hairline);
 }
-/* THE PANE'S OWN FLOOR (ADR 0040 §2): the base `.mr-text` above already grows to its
-   content and scrolls nowhere but the page — Part E of the same ADR made that true for
-   `MaterialView` too — so the one real difference left is the EMPTY-body floor.
-   `MaterialView`'s `8rem` reads well as one page's own click target; a pane accordion
-   can hold many collapsed-then-expanded sections at once, where that same floor per
-   empty section would visibly pad the whole list, so the pane's own floor is `0`. The
-   other three declarations repeat the base rule's own values rather than relying on the
-   cascade, because `materialsPaneLayout.test.ts` reads this selector's OWN declarations
-   from the stylesheet text (jsdom has no layout engine to assert against) and does not
-   simulate inheritance from a different selector — the repetition is what keeps this
-   exact selector pinned against the regression on its own, independent of the base rule.
-   Never re-add `flex: 1` here alongside `min-block-size: 0` — that pairing is the exact
-   competition that rendered the pane's body at 0px. */
-.mr-pane .mr-text {
-  block-size: auto;
+/* THE ONE SCROLL AREA. `flex: 1; min-block-size: 0` is the docks' own scroller pairing
+   (`.ed-ms-scroll`): it is the ONLY child of the pane that grows, so it takes exactly the
+   height the header leaves and scrolls what it holds.
+
+   ITS NUMBERS. 16px round the text (`--w-space-4`: Carbon's spacing-05, Atlassian's
+   space.200). Material's side sheet asks 24dp at its start and end; at the pane's 416px
+   default that leaves 368px, Butterick's 45 characters with nothing over, so the body
+   takes one rung less and the pane's reading floor (`besideWidth.ts`) counts it. 12px
+   between the parts (`--w-space-3`: Material's side sheet, "padding between top
+   elements 12dp"). `position: relative` is the box the acts at a selection are placed
+   in. */
+.mr-pane__body {
+  position: relative;
+  flex: 1;
   min-block-size: 0;
-  overflow: hidden;
-  resize: none;
-  /* One rung down from the base rule's 16px, for the width reason above. */
-  padding: var(--w-space-3);
-}
-.mr-pane__head {
+  overflow-y: auto;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--w-space-2);
+  flex-direction: column;
+  gap: var(--w-space-3);
+  padding: var(--w-space-4);
+}
+/* THE HEADER IS A DOCK'S HEADER (`.ed-dock-head`, `editor.css`, on the same element):
+   24px buttons, WCAG 2.5.8's minimum target, 8px above and below them (`--w-space-2`) and
+   the one-point line under it, Apple's thin divider. It holds the material's name, then
+   Done while editing, Open in full, the ⋮ and Close, on one line that never wraps. The
+   name truncates rather than breaking a word ("Materia / ls" was the wrapping header's
+   finding); the full name is the tree row's and the page's. */
+.mr-pane__head {
+  flex-wrap: nowrap;
+}
+.mr-pane__titles {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+}
+.mr-pane__title,
+.mr-pane__title-input {
+  flex: 1;
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mr-pane__title {
-  flex: 1;
-  margin: 0;
-  min-inline-size: 0;
-  overflow-wrap: break-word;
-}
-/* The usage filter (`.ed-status`, `properties.css`) and Add material sit between the
-   title and Close, moved here from the dock's own list (ADR 0040 second addendum) —
-   this is the survey surface now, which is where Final Cut keeps its own filter.
-
-   ICON-ONLY (the 2026-08-21 audit's (b) and (h)) — sized and coloured off the studio's
-   own two shipped icon-button idioms rather than invented: Add borrows the tree's own
-   quiet "+" (`ProjectTree.tsx`'s `.pt-add-btn`, `projectTree.css`), Close borrows
-   `.ed-dock-collapse` (`editor.css`, `NavigatorDock.tsx`/`PropertiesPanel.tsx`) by
-   reusing that EXACT class alongside this one, never a second copy of its rule. */
-.mr-pane__add {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
-.mr-pane__add:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.mr-pane__add:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-.mr-pane__add svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
-}
-/* `.ed-dock-collapse` (`editor.css`) already supplies Close's full look; this only
-   keeps it from stretching to fill the header row. */
-.mr-pane__close {
-  flex: none;
-}
-.mr-pane__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--w-space-3);
-  padding-block: var(--w-space-4);
-}
-/* The filter's own empty state (ADR 0040 second addendum) — a plain sentence, not the
-   fuller "no materials at all" state above, which also carries its own Add button. */
-.mr-pane__filter-empty {
-  padding-block: var(--w-space-4);
-}
-
-/* ---- the accordion: one section per material (ADR 0040 §1) --------------------
- * Mirrors `NavigatorDock`'s `DockSection` markup and CSS almost exactly — the same APG
- * Accordion pattern, its second surface — with ONE deliberate difference: a `DockSection`
- * gives its own body `flex: 1; min-block-size: 0; overflow: auto` because SEVERAL
- * bounded sections share one fixed-height dock column. A pane section does the opposite
- * on purpose — no `flex`, no `min-block-size: 0`, no `overflow` of its own — so it grows
- * to its full natural height and the PANE scrolls, which is the 0px fix stated as a rule
- * rather than an instance.
- */
-.mr-pane-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-  border-block-start: 1px solid var(--w-line-hairline);
-  padding-block-start: var(--w-space-3);
-}
-.mr-pane-section:first-of-type {
-  border-block-start: 0;
-  padding-block-start: 0;
-}
-.mr-pane-section__heading {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-2);
-}
-/* THE NAME MOVED OUT OF THE TOGGLE (the 2026-08-21 audit's (c)/(e); `MaterialReader.tsx`'s
-   own comment on `PaneSection` has the full reasoning): a rename field cannot live
-   inside a `<button>`, so the toggle is icon-only now and the name is its sibling,
-   double-click-renameable. The toggle keeps its own small hit target rather than the
-   name's — DockSection's chevron is the same size. */
-.mr-pane-section__toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-.mr-pane-section__toggle:hover {
-  background-color: var(--w-surface-sunken);
-}
-.mr-pane-section__toggle:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-.mr-pane-section__twisty {
-  flex: none;
-  inline-size: var(--w-space-3);
-  block-size: var(--w-space-3);
-  color: var(--w-ink-faint);
-  transition: transform var(--w-motion-overlay) var(--w-motion-easing);
-}
-/* The name, read or being renamed — the ONE place left to do either in the pane
-   (`showTitle={false}` drops the field stack's own Title row). Flat, no bordered box,
-   the same "takes the role of what it replaces" rule Version history's own inline naming
-   follows (`versionHistory.css`'s `.ed-versions-name-input`), so nothing shifts under the
-   writer's eye when the field opens. */
-.mr-pane-section__name,
-.mr-pane-section__name-input {
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: break-word;
-}
-.mr-pane-section__name {
   cursor: text;
 }
-.mr-pane-section__name-input {
+.mr-pane__title-input {
+  inline-size: 100%;
   font-family: inherit;
   color: inherit;
   background: transparent;
   border: none;
   padding: 0;
 }
-.mr-pane-section__name-input:focus-visible {
+.mr-pane__title-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-/* The used/unused mark (ADR 0026), moved onto this row since ADR 0040's second
-   addendum took it off the dock's own rows — a plain sibling of the name, so neither
-   the toggle's nor the name's own accessible name/role carries an extra word. `.w-stamp`
-   carries the mark's own look; its `title` (`MaterialReader.tsx`) states the mechanical
-   fact — reused verbatim from the Help glossary, not a new sentence. */
-.mr-pane-section__usage {
+/* `.ed-dock-collapse` (`editor.css`) supplies the three icon buttons' whole look; these
+   only keep them from stretching in the header row. */
+.mr-pane__open,
+.mr-pane__close,
+.mr-menu {
   flex: none;
 }
-/* Closed points along the reading direction; open points down — the same disclosure
-   language the dock's own sections and the project tree already use. */
-.mr-pane-section__toggle[aria-expanded='true'] .mr-pane-section__twisty {
-  transform: rotate(90deg);
+/* THE BAND WHILE A LINK WAITS, outside the scroll under the header, so the button that
+   finishes a link is in view wherever the body is scrolled to. Gone the moment the link
+   is made or cancelled: no bar stands here otherwise. */
+.mr-pane__link {
+  flex: none;
+  padding: var(--w-space-2) var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
 }
-.mr-pane-section__body {
+
+/* ---- the page's own head: the name, renamed in place, and the ⋮ ----------------- */
+.mr-view__head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--w-space-2);
-  padding-inline-start: calc(var(--w-space-3) + var(--w-space-1));
 }
-/* REQUIRED: the body sets its own `display`, which would otherwise beat the UA
-   `[hidden]` rule and leave a collapsed section fully on screen. */
-.mr-pane-section__body[hidden] {
-  display: none;
-}
-.mr-pane-section__source {
+.mr-view__heading {
+  flex: 1;
+  min-inline-size: 0;
   margin: 0;
+}
+/* The name is the heading itself, edited where it stands (Scrivener, Pinpoint): no label
+   and no field's underline, so the page reads as a document and not as a form. */
+.mr-view__title {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
   overflow-wrap: break-word;
 }
-.mr-pane-section__open {
-  align-self: flex-start;
-}
-/* The pane's own compact link button (`MaterialBody`'s `grow` branch), so it reads as
-   part of the reading surface rather than a stray control. */
-.mr-body__link {
-  align-self: flex-start;
+.mr-view__title:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
 }
 
-/* Stack only when two real columns cannot fit: script floor + pane floor.
-   The manuscript's floor is `min(100%, 34rem)` (`editor.css`) and the pane's own floor is
-   `18rem` (`.mr-pane`'s `min-inline-size` above) — `34rem + 18rem = 52rem` is the true
-   two-column minimum, below which the columns would have to crush one of the two floors
-   to stay side by side. This used to read `60rem` (34rem manuscript floor + the pane's
-   DEFAULT 26rem width, not its floor): at 1440×900 with both docks open the stage
-   measures ~55.4rem, so that wrong constant fired in the ordinary default layout and a
-   writer never saw the pane beside the script at all — the phase's whole point, silently
-   defeated.
-
-   Between 52rem and 60rem the pane does not stack; it SHRINKS from its 26rem default
-   toward its 18rem floor (`flex: 0 1 var(--ed-beside-w)` lets it yield before
-   `min-inline-size` stops it), and a persisted width wider than what is available yields
-   the same way. Making that true took a second fix, found live verifying this one:
-   `.ed-stage`'s `flex-wrap` (`editor.css`) is `nowrap` for exactly this reason — with
-   `wrap` sitting there permanently (as it used to), the browser decides whether the pane
-   fits beside the manuscript using the pane's PERSISTED width, not the smaller size
-   `flex-shrink` would resolve it to, so it kept wrapping onto its own line the moment
-   34rem (the manuscript's floor) plus the pane's current width stopped fitting — 60rem
-   for the studied 26rem default, silently reproducing the exact defect this breakpoint
-   exists to fix, just one line short of the real one. `nowrap` removes that hidden
-   trigger, so shrinking is the only thing that happens until the two floors themselves
-   no longer fit — exactly at this rule's own 52rem.
-
-   A plain viewport `@media` catches a narrow window; the `@container` alongside it
-   catches the SAME squeeze when it is the docks, not the window, that leave the stage
-   too narrow for two columns (`.ed-centre` declares the container in `editor.css`).
-   (`.ed-stage`, not `.ed-centre`, is what these two blocks restyle, for a reason with
-   no shorter fix: a container query can only ever match a container's DESCENDANTS,
-   never the container element itself — verified live, a rule written directly against
-   `.ed-centre` inside its OWN `@container` block silently never matched — so the query
-   and the flex row it changes have to live on two different elements.)
-
-   THE STACK IS A COLUMN, NOT A WRAPPED SECOND LINE (F6, C-051 — measured live at
-   1280×720, both docks open, and again at a 700px window). Both blocks used to stack by
-   putting `flex-wrap` back to `wrap`, and a wrapped line is the wrong tool for a stage
-   whose HEIGHT is fixed. Two things went wrong at once and neither was visible from the
-   markup. `flex-basis: 100%` never took effect, because the base rule's
-   `max-inline-size: 50%` still clamped it — the "full-width row under the manuscript"
-   this comment described was in fact a HALF-width one. And `align-content` sizes wrapped
-   lines from their own content and never shrinks a line already taller than the
-   container, so line 1 (the manuscript, whose content is always taller than the stage)
-   took the stage's whole height and line 2 — the pane — was laid out starting at the
-   stage's bottom edge, entirely below the visible window: measured at exactly
-   `y = 687` in a 97–687 stage, 363px wide instead of 726. The pane was open,
-   `aria-pressed` said so, and there was nothing on screen. A writer met it in the
-   ORDINARY default layout, because a 1280px window with both docks leaves the stage at
-   45.4rem, under this rule's own 52rem.
-
-   `flex-direction: column` stacks the two with no line-sizing arithmetic in between:
-   the manuscript keeps `flex: 1` and takes what the pane does not, the pane takes its
-   own content height up to the cap, and both are inside the stage by construction at
-   any stage height. `flex-wrap` is then `nowrap` EVERYWHERE — nothing turns it back on —
-   which retires the whole family of traps this file and `editor.css` record.
-
-   `max-block-size: 60%`, not the old `60vh`: the box the pane has to fit inside is the
-   STAGE, and the stage is not the window — with both docks and the shelf in play they
-   differ by hundreds of pixels, and 60vh was simply the wrong measurement to cap by. As
-   a share of the stage it also guarantees the manuscript the other 40%, which a viewport
-   unit could not. `max-inline-size: none` is what lets the pane finally be as wide as the
-   stack it is in.
-
-   `.ed-centre .ed-stage`, not the bare `.ed-stage` — found live: this file's `<style>`
-   tag and `editor.css`'s are two separate ones, and dev-mode Vite does not promise
-   `editor.css` loads first, so a bare-class override sometimes landed LATER in the
-   cascade than the base rule and won or lost on source order alone. Specificity, not
-   load order, is the fix a cross-file override can actually depend on — `.ed-centre
-   .ed-stage` (two classes) outranks the base rule's bare `.ed-stage` regardless of which
-   `<style>` tag the browser inserted second, and reads true either way: `.ed-stage`
-   really is always inside `.ed-centre`. */
-@media (max-width: 52rem) {
-  .ed-centre .ed-stage {
-    flex-direction: column;
-  }
-  .mr-pane {
-    flex: 0 0 auto;
-    max-inline-size: none;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--w-line-hairline);
-    max-block-size: 60%;
-  }
-  /* A width drag means nothing once the pane is a full-width row under the manuscript —
-     the same reason the docks hide theirs at their own narrow breakpoint
-     (`.ed-dock .ed-resizer--start, .ed-dock .ed-resizer--end`, `editor.css`). */
-  .mr-pane .ed-resizer {
-    display: none;
-  }
+/* NEVER A STRIP UNDER THE WRITING ON THE DESK (ADR 0244 §3, the rework). The stack this
+   file used to fall into below 52rem gave a source three lines at 1315×837 with both docks
+   open. Now a side dock gives way instead (`besideWidth.ts` `docksGivingWay`: the
+   Navigator first, Apple's Mail sidebar; then Properties), and when even that leaves too
+   little room (a narrow window, or a dock the writer kept), the pane holds its floor and
+   the writing yields below its own, beside it (Apple's `holdingPriority`,
+   `the-window-splitter.md` row 8): `100% - 18rem` is the stage less the pane's floor.
+   `.ed-centre .ed-stage` outranks `editor.css`'s base rule by specificity, whichever
+   `<style>` tag lands second. */
+.ed-centre .ed-stage:has(> .mr-pane) > .ed-manuscript {
+  min-inline-size: min(100% - 18rem, 34rem);
 }
-@container (max-width: 52rem) {
+
+/* ON A PHONE (37.5rem, the compact shell) the pane stays under the writing as it was:
+   one area at a time is the phone's layout, and the sheet its record plans
+   (`reading-a-second-document-beside-the-writing.md`) is the phone work's. */
+@media (max-width: 37.5rem) {
   .ed-centre .ed-stage {
     flex-direction: column;
   }
@@ -764,9 +592,7 @@
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
-.mr-pane__add:active {
+.mr-section-link__open:active,
+.mr-section-link__remove:active {
   transform: translateY(var(--w-press-shift));
-}
-.mr-pane-section__toggle:active {
-  background-color: var(--w-press-surface);
 }

@@ -84,13 +84,6 @@ export type TreeAction =
    * writer made, so its id can never be a closed union.
    */
   | { kind: 'open-material'; materialId: string }
-  /**
-   * The Materials branch row's own primary action (ADR 0040 second addendum): open the
-   * Centre's companion pane, beside the script — never the dock, which no longer has a
-   * Materials section to open. Its chevron still only expands/collapses the branch; this
-   * is a SEPARATE action, the same way a section's twisty and its own click are.
-   */
-  | { kind: 'open-materials-beside' }
   /** Reveal a list in the container that already owns it (Versions → Properties ▸ Version history). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
@@ -358,10 +351,14 @@ function countOf(n: number): number | undefined {
  * One sentence each, in the studio's own empty-state grammar: what would be here, then
  * the way to put it there, naming the control the writer can actually reach. "Shorts to
  * cut" reuses the Shorts lens's own words verbatim (`ClipsTab.tsx`) rather than writing
- * a second sentence for the same fact.
+ * a second sentence for the same fact. Materials says only what would be here: the way to
+ * put one there is the "+" on the branch's own row, one line above
+ * (`the-reading-pane-beside-the-editor.md`, "the empty state": the branch holds "No
+ * materials yet" with its "+").
  */
 const EMPTY_NOTES = {
   documents: 'No documents yet — File > Add document starts one.',
+  materials: 'No materials yet',
   sections: 'No sections yet — “Add section” at the end of the page starts one.',
   reels: 'Nothing marked as a Short yet — mark a moment from the Inspector.',
 } as const
@@ -500,15 +497,12 @@ function pushDocumentNodes(
 /**
  * Materials, and one row per source (ADR 0031, ADR 0040).
  *
- * The parent row's primary click OPENS THE PANE beside the script (ADR 0040 second
- * addendum: the dock's Materials section is gone, so there is no panel left to open
- * there) — its own `addAction` also puts an "Add material" affordance on this exact row,
- * VS Code's section-action convention. The chevron is a SEPARATE act, same as ever: it
- * only expands the branch to show the child rows below. Each child is a primary row onto
- * that Material's own reading surface, and now states its used/unused mark (ADR 0026) —
- * relocated from the dock's own list rows to the ONE list left (ADR 0040 second
- * addendum: the tree/dock duplication the first addendum deferred to F6 is resolved by
- * removing the dock's copy outright, not by consolidating two lists into one elsewhere).
+ * The parent row is a folder: its click expands the branch, as every other branch row's
+ * does (ADR 0244 §3; `the-reading-pane-beside-the-editor.md` Differences row 6). It used
+ * to open the pane, which made the pane a second list; the list is this branch. Its own
+ * `addAction` puts the one "+" that adds a material on this row, VS Code's section-action
+ * convention. Each child is a primary row onto that Material's own page, and states its
+ * used/unused mark (ADR 0026): the note on the row, derived, never ticked.
  */
 function pushMaterials(
   input: ProjectTreeInput,
@@ -524,12 +518,15 @@ function pushMaterials(
     id,
     label: ROOT_LABELS.materials,
     depth: 0,
-    action: { kind: 'open-materials-beside' },
-    expandable: materials.length > 0,
+    action: { kind: 'branch' },
+    // A branch always opens, onto its materials or onto the line saying there are none
+    // (F6, C-031c): a branch row whose click does nothing is the dead end that rule ended.
+    expandable: true,
     count: countOf(materials.length),
     addAction: 'material',
   })
-  if (materials.length === 0 || !isOpen(id)) return
+  if (!isOpen(id)) return
+  if (materials.length === 0) push(emptyRow(id, 1, EMPTY_NOTES.materials))
   for (const material of materials) {
     push({
       id: `${id}/${material.id}`,

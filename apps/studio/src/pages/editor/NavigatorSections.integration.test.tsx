@@ -200,6 +200,26 @@ describe('the dock is a stack of sections', () => {
     // The two acts the old panel had neither of.
     expect(dock().querySelector('[aria-label="Close Cuts"]')).not.toBeNull()
   })
+
+  it('keeps every header outside the one scroll area it heads (ADR 0244 §4)', async () => {
+    await openAScript()
+    clickTreeRow('Cuts')
+    const head = dock().querySelector('.ed-dock-head')!
+    // The dock's own header is not in the stack, and each section's header is not in
+    // its own scrolling body: a header never scrolls away with what it heads.
+    expect(dock().querySelector('.ed-nav-sections')!.contains(head)).toBe(false)
+    const sections = [...dock().querySelectorAll('.ed-nav-section')]
+    expect(sections).toHaveLength(2)
+    for (const section of sections) {
+      const sectionHead = section.querySelector('.ed-nav-section__head')!
+      const body = section.querySelector('.ed-nav-section__body')!
+      expect(sectionHead.parentElement).toBe(section)
+      expect(body.parentElement).toBe(section)
+      expect(body.contains(sectionHead)).toBe(false)
+      // No text box grows inside a body that scrolls.
+      expect(body.querySelector('textarea')).toBeNull()
+    }
+  })
 })
 
 describe('collapsing and closing are two different acts', () => {
@@ -259,16 +279,16 @@ describe('collapsing and closing are two different acts', () => {
 })
 
 describe('the dock\'s Materials section is gone (ADR 0040 second addendum)', () => {
-  it('never grows a "Materials" dock section — clicking the tree row opens the pane instead', async () => {
+  it('never grows a "Materials" dock section, and clicking the tree row opens no pane (ADR 0244 §3)', async () => {
     await openAScript()
     clickTreeRow('Materials')
     expect(sectionNames()).toEqual(['Project'])
-    expect(document.querySelector('.mr-pane')).not.toBeNull()
+    expect(document.querySelector('.mr-pane')).toBeNull()
   })
 
   it('the tree\'s Materials branch still expands via its own chevron, independent of the pane', async () => {
     await openAScript()
-    act(() => studio().addMaterial())
+    act(() => void studio().addMaterial())
     const materialsRow = [...dock().querySelectorAll<HTMLElement>('.pt-row')].find(
       (el) => el.querySelector('.pt-label')?.textContent?.trim() === 'Materials',
     )!

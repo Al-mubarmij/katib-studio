@@ -47,7 +47,6 @@ import {
   sectionFrontTimeSeconds,
   reelSections,
   reelWordCount,
-  removeMaterial,
   removeHeldBeat,
   removeSection,
   reorderSections,
@@ -63,6 +62,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { removeMaterial } from './materialRemoval'
 import { toMarkdown, toPlainText } from './export'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { statesAPace, type Format } from './types'
@@ -1510,6 +1510,18 @@ describe('a material’s sources (ADR 0170)', () => {
       ],
     })
     expect(materialSourceTexts(item)).toEqual(['IAEA, 1992', 'Interview'])
+  })
+
+  it('reads a web address as the first place a material came from (ADR 0244 §2)', () => {
+    const item = material({
+      title: 'The report online',
+      address: ' https://www.iaea.org/insag-7 ',
+      sources: [{ id: 's1', text: 'IAEA, 1992' }],
+    })
+    expect(materialSourceTexts(item)).toEqual(['https://www.iaea.org/insag-7', 'IAEA, 1992'])
+    expect(materialAttribution(item)).toBe('The report online — https://www.iaea.org/insag-7')
+    expect(materialCredit(item)).toBe('The report online — https://www.iaea.org/insag-7; IAEA, 1992')
+    expect(materialSourceTexts(material({ address: '' }))).toEqual([])
   })
 
   it('attributes to the FIRST source, and credits every one of them', () => {

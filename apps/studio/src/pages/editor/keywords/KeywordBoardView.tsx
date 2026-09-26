@@ -3,7 +3,7 @@ import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@ka
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
-import { materialName } from '../materials/MaterialReader'
+import { materialName } from '../materials/materialName'
 
 /**
  * THE KEYWORDS BOARD (ADR 0229) — every keyword in the job, and under each one every
@@ -155,8 +155,9 @@ export function KeywordBoardView({
           loads would read as "you have marked nothing". */}
       {rows === null ? null : rows.length === 0 ? (
         <p className="w-empty kb-empty">
-          Nothing marked yet. Put a keyword on a section from the Inspector’s Keywords card, or on a
-          passage with “+ keyword” under a source’s text, and every one you use turns up here.
+          Nothing marked yet. Put a keyword on a section from the Inspector’s Keywords card, or on
+          words in a source with “+ keyword”, which appears when you select them, and every one you
+          use turns up here.
         </p>
       ) : (
         <ul className="kb-list">

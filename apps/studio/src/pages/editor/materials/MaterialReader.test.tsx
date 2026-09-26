@@ -1,30 +1,29 @@
 /**
- * The research reading surface, its full view, and the read-beside pane's accordion
- * (ADR 0031, reworked as an accordion of every material by ADR 0040, made fully
- * editable and given the usage filter and Add material by its second addendum).
+ * The material's own page and the pane beside the writing (ADR 0031, ADR 0040, rebuilt by
+ * ADR 0244 §3).
  *
- * What these pin is the ADRs' promises, not the pixels: `MaterialView`'s reading and
- * editing behaviour is unchanged; the pane shows EVERY material as an independently
- * collapsible section, mirroring `NavigatorDock`'s `DockSection` APG markup exactly; an
- * expanded section shows its FULL body (the 0px regression this guards) and is EDITABLE
- * — the same field stack `MaterialView` uses; both mounts complete an ADR 0020 link
- * from a selection through the SAME code; the pending target is stated once, at the
- * pane's own header, in the same words the dock banner used; starting a link while
- * exactly one section is expanded puts the caret in it; and the pane's own header now
- * carries the usage filter and "Add material" the dock's Materials section used to
- * (that section is gone outright, not merely a list any more).
+ * What these pin is the records' promises, not the pixels:
+ *
+ *  - the body is a PAGE that is read, not a text box: nothing typed changes it, words in
+ *    it are selected, and "Edit" on its ⋮ makes it editable until "Done";
+ *  - the pane shows ONE material, named by its header, with Used or Unused under the
+ *    name; no accordion, no filter, no "+", no empty state (the Navigator's Materials
+ *    branch is the one list);
+ *  - the header and the bar under it (the linking banner, the acts on the words in hand)
+ *    sit outside the pane's one scroll area, which holds the page and what follows it;
+ *  - a link is completed from a selection in either place through the same code.
+ *
+ * Every press is sent the way a browser sends it (`testBrowserEvents.ts`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { tooltipTextOf } from '@/testTooltip'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { type MarkedPassage, type MaterialItem, type MaterialPassageLink } from '@katib/core'
-import {
-  MaterialView,
-  ReadBesidePane,
-  materialName,
-  type ReadBesidePaneProps,
-} from './MaterialReader'
+import { tooltipTextOf } from '@/testTooltip'
+import { browserClick, browserDoubleClick, pressKey } from '@/testBrowserEvents'
+import { lazyViewReady } from '@/testLazyReady'
+import { MaterialView, ReadBesidePane, materialName, type ReadBesidePaneProps } from './MaterialReader'
+import { selectInPage } from './pageText'
 
 const MATERIAL: MaterialItem = {
   id: 'm1',
@@ -51,21 +50,8 @@ let host: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
-  // The pane's expanded bodies auto-grow (`useAutoGrow`, the 0px fix's own seam), which
-  // needs the same shared `ResizeObserver` and `document.fonts.ready` hooks every
-  // growable field in this codebase does — jsdom implements neither.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
-  Object.defineProperty(document, 'fonts', {
-    configurable: true,
-    value: { ready: Promise.resolve() },
-  })
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
   host = document.createElement('div')
   document.body.appendChild(host)
   act(() => {
@@ -76,7 +62,9 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
-  vi.unstubAllGlobals()
+  document.body.replaceChildren()
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
 const NOOP = () => undefined
@@ -100,403 +88,416 @@ const shared = {
   onEditSource: NOOP,
   onRemoveSource: NOOP,
   onMoveSource: NOOP,
+  onRemove: NOOP,
+  fileActs: { open: NOOP, download: NOOP, replace: NOOP },
+  focusToken: 0,
 }
 
-const body = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>('.mr-text')!
+type ViewProps = Parameters<typeof MaterialView>[0]
+const renderView = (overrides: Partial<ViewProps> = {}) => {
+  act(() => {
+    root.render(<MaterialView {...shared} {...overrides} />)
+  })
+}
 
 function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePaneProps {
   return {
-    documentWord: 'script',
-    materials: [MATERIAL, MATERIAL_B],
-    expandedIds: new Set<string>(),
-    onToggleExpanded: NOOP,
-    onEdit: NOOP,
-    passageLinksFor: () => [],
-    markedPassagesFor: () => [],
-    keywordSuggestions: [],
-    onMarkPassage: NOOP,
-    onUnmarkPassage: NOOP,
-    onInsertPassage: NOOP,
-    insertUnavailableReason: null,
-    passageTarget: null,
-    onCancelPassageTarget: NOOP,
-    onLinkPassage: () => null,
-    onJumpPassage: NOOP,
-    onUnlinkPassage: NOOP,
-    onAddSource: NOOP,
-    onEditSource: NOOP,
-    onRemoveSource: NOOP,
-    onMoveSource: NOOP,
+    ...shared,
     onClose: NOOP,
     onOpenFull: NOOP,
-    usage: { materials: [], used: 0, unused: 0 },
-    onAddMaterial: NOOP,
-    focusToken: 0,
-    revealId: null,
-    onRevealed: NOOP,
     onResizeStart: NOOP,
     resizerValue: 416,
     resizerMin: 288,
     resizerMax: 640,
+    resizerDefault: 416,
     onResizerChange: NOOP,
     ...overrides,
   }
 }
-
 const renderPane = (overrides: Partial<ReadBesidePaneProps> = {}) => {
   act(() => {
     root.render(<ReadBesidePane {...paneProps(overrides)} />)
   })
 }
 
-/** The heading button for one material, the way a screen reader would find it. */
-const toggleFor = (materialId: string): HTMLButtonElement =>
-  host.querySelector<HTMLButtonElement>(`#mr-pane-${materialId}-toggle`)!
-const regionFor = (materialId: string): HTMLElement =>
-  host.querySelector<HTMLElement>(`#mr-pane-${materialId}-region`)!
-/** The material's own name, read OR being renamed — the toggle no longer carries the
- *  text (it split from the name so the name could become an inline-editable field). */
-const nameFor = (materialId: string): HTMLElement =>
-  host.querySelector<HTMLElement>(`#mr-pane-${materialId}-name`)!
+/** The body, read or being edited. */
+const page = (): HTMLElement => host.querySelector<HTMLElement>('.mr-page')!
+const buttonNamed = (text: string): HTMLButtonElement | undefined =>
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)
+/** Select words in the page as a mouse or the keyboard does: a DOM range, then the event. */
+function select(start: number, end: number): void {
+  act(() => {
+    selectInPage(page(), start, end)
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+}
+/**
+ * Wait for what the reader fetches the first time it shows (`actsOnWords.tsx`): the acts
+ * at the words (`.mr-selection-acts`) or the band a waiting link takes them in (`.mr-target`).
+ */
+const shown = (selector: '.mr-selection-acts' | '.mr-target') => lazyViewReady(() => host, selector)
+/** Open the material's ⋮ and pick a row by its words. */
+function menuRow(label: string): HTMLElement {
+  browserClick(host.querySelector('.mr-menu'))
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((r) => r.textContent === label)
+  if (!row) throw new Error(`no "${label}" in the ⋮`)
+  return row
+}
+/** Type into the edited page: the browser changes the text, then tells React. */
+function typeInto(target: HTMLElement, text: string): void {
+  act(() => {
+    target.textContent = text
+    target.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
+  })
+}
 
-describe('a Material gets a real reading surface', () => {
-  it('shows the body and every recorded field, and the body is editable', () => {
+/** Type into a field: React reads the value through the prototype's own setter. */
+function typeValue(input: HTMLInputElement, text: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+  act(() => {
+    descriptor.set?.call(input, text)
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }))
+  })
+}
+
+describe('the body is a page that is read, not a text box (ADR 0244 §3)', () => {
+  it('renders the document as the page, with no text box anywhere on it', () => {
+    renderView()
+    expect(host.querySelector('textarea')).toBeNull()
+    expect(page().textContent).toBe(MATERIAL.body)
+    expect(page().getAttribute('role')).toBe('textbox')
+    expect(page().getAttribute('aria-readonly')).toBe('true')
+    expect(page().getAttribute('aria-label')).toBe('INSAG-7 report — the source’s text')
+    // It takes a caret, so the keyboard selects words in it the way a mouse does.
+    expect(page().tabIndex).toBe(0)
+  })
+
+  it('refuses every change typed, pasted or dropped into the page being read', () => {
+    const onEdit = vi.fn()
+    renderView({ onEdit })
+    for (const inputType of ['insertText', 'insertFromPaste', 'insertFromDrop', 'deleteContentBackward']) {
+      const typed = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType, data: 'x' })
+      act(() => {
+        page().dispatchEvent(typed)
+      })
+      expect(typed.defaultPrevented).toBe(true)
+    }
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it('puts the words back if anything typed got past the guard', () => {
+    const onEdit = vi.fn()
+    renderView({ onEdit })
     act(() => {
-      root.render(
-        <MaterialView {...shared} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
-      )
+      page().textContent = 'overwritten'
+      page().dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'x' }))
     })
-    expect(body().value).toContain('positive void coefficient')
-    expect(body().readOnly).toBe(false)
-    // ONE labelled field left on the stack (ADR 0170): Title. The single Source line
-    // and P5's six Sourcing/Rights facts are gone — a material's sources are a list
-    // below the body now, with its own heading rather than a field label.
-    const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual(['Title'])
+    expect(page().textContent).toBe(MATERIAL.body)
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  it('names the page by the heading the writer renames in place, and "Title" is its field', () => {
+    const onEdit = vi.fn()
+    renderView({ onEdit })
+    const title = host.querySelector<HTMLInputElement>('#mv-m1-title')!
+    expect(title.closest('h2')).not.toBeNull()
+    expect(title.value).toBe('INSAG-7 report')
+    expect(title.getAttribute('aria-label')).toBe('Title')
+    expect(title.placeholder).toBe('e.g. a report or interview')
+    typeValue(title, 'A renamed report')
+    expect(onEdit).toHaveBeenCalledWith('m1', { title: 'A renamed report' })
+  })
+
+  it('puts where it came from below the document, never above it', () => {
+    renderView()
+    const sources = host.querySelector('.mr-sources')!
     expect(host.querySelector('.mr-sources__title')?.textContent).toBe('Sources')
+    expect(page().compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  // The 2026-08-21 audit's (k): the full page used to carry its OWN "Read beside the
-  // script" / "Stop reading beside the script" toggle beside Title — a second, look-alike
-  // control for the exact state the masthead's Materials chip already tracks. Google
-  // Docs and Notion each use exactly ONE control that opens and closes; ADR 0039 ("one
-  // word, one thing") turned back on this feature says the same. The capability itself
-  // is NOT gone — it keeps three routes, none of which are this page: the bottom bar's
-  // Materials toggle (`EditorPage.tsx`'s masthead chip), `View ▸ Read beside` (the
-  // `view.readBesideMaterial` command, `app/commands.ts`), and the material's own row in
-  // the project tree's context menu (`app/contextMenus.ts`'s `tree-material` entry).
-  it('carries no "Read beside" control of its own any more — three routes remain, elsewhere', () => {
-    act(() => {
-      root.render(
-        <MaterialView {...shared} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
-      )
-    })
-    expect(host.querySelector('.mr-head__beside')).toBeNull()
-    expect(
-      [...host.querySelectorAll('button')].some((b) => /read beside/i.test(b.textContent ?? '')),
-    ).toBe(false)
-
-    act(() => {
-      root.render(<MaterialView {...shared} onReadBeside={NOOP} besideOpen focusToken={0} />)
-    })
-    expect(
-      [...host.querySelectorAll('button')].some((b) => /reading beside/i.test(b.textContent ?? '')),
-    ).toBe(false)
+  // The 2026-08-21 audit's (k): no "Read beside" control of its own. The pane opens from
+  // the status bar, View ▸ Read beside and the material's row in the tree.
+  it('carries no "Read beside" control of its own', () => {
+    renderView()
+    expect([...host.querySelectorAll('button')].some((b) => /read beside/i.test(b.textContent ?? ''))).toBe(false)
   })
 })
 
-describe('the placeholder only ever hints at an EMPTY body, in both mounts', () => {
-  // A walkthrough found `placeholder="This source has no text yet."` still sitting on
-  // the attribute at 15,000 characters — a browser never renders it over real text, but
-  // assistive tech can still surface it, contradicting the value it is reading.
-  it('carries no placeholder on the full page once the body holds text', () => {
-    act(() => {
-      root.render(<MaterialView {...shared} onReadBeside={NOOP} besideOpen={false} focusToken={0} />)
-    })
-    expect(body().hasAttribute('placeholder')).toBe(false)
+describe('Edit and Done: changing the text is an act, from the ⋮ (ADR 0244 §3)', () => {
+  it('offers Edit, then Remove after a separator, on the page\'s ⋮', () => {
+    renderView()
+    const kebab = host.querySelector<HTMLButtonElement>('.mr-menu')!
+    expect(kebab.getAttribute('aria-label')).toBe('More actions for INSAG-7 report')
+    expect(tooltipTextOf(kebab)).toBe('More actions')
+    browserClick(kebab)
+    const menu = document.querySelector('[role="menu"]')!
+    expect([...menu.children].map((row) => row.getAttribute('role') === 'separator' ? '—' : row.textContent)).toEqual([
+      'Edit',
+      '—',
+      'Remove "INSAG-7 report"',
+    ])
   })
 
-  it('shows the empty-body hint on the full page only when the body is actually empty', () => {
-    act(() => {
-      root.render(
-        <MaterialView {...shared} material={{ ...MATERIAL, body: '' }} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
-      )
-    })
-    expect(body().placeholder).toBe('Paste the research document here.')
+  it('makes the page editable on Edit, takes typing to the record, and ends on Done', () => {
+    const onEdit = vi.fn()
+    renderView({ onEdit })
+    expect(buttonNamed('Done')).toBeUndefined()
+    browserClick(menuRow('Edit'))
+
+    const editing = page()
+    expect(editing.classList.contains('mr-page--editing')).toBe(true)
+    expect(editing.getAttribute('contenteditable')).toBe('plaintext-only')
+    expect(editing.hasAttribute('aria-readonly')).toBe(false)
+    expect(editing.textContent).toBe(MATERIAL.body)
+    expect(document.activeElement).toBe(editing)
+
+    typeInto(editing, 'The commission found it.')
+    expect(onEdit).toHaveBeenCalledWith('m1', { body: 'The commission found it.' })
+
+    browserClick(buttonNamed('Done'))
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
+    expect(page().getAttribute('aria-readonly')).toBe('true')
+    expect(buttonNamed('Done')).toBeUndefined()
   })
 
-  it('carries no placeholder in the pane once the body holds text', () => {
-    renderPane({ expandedIds: new Set(['m1']) })
-    expect(body().hasAttribute('placeholder')).toBe(false)
+  it('keeps the writer\'s own typing, and takes a change from outside the page (⌘Z)', () => {
+    renderView()
+    browserClick(menuRow('Edit'))
+    typeInto(page(), 'Typed here.')
+    // The record comes back with what was typed: the page is left alone.
+    const typed = page()
+    renderView({ material: { ...MATERIAL, body: 'Typed here.' } })
+    expect(page()).toBe(typed)
+    expect(page().textContent).toBe('Typed here.')
+    // An undo from outside: the page takes the body again.
+    renderView({ material: MATERIAL })
+    expect(page().textContent).toBe(MATERIAL.body)
   })
 
-  it('shows the SAME editable hint in the pane as the full page (ADR 0040 second addendum: one field stack, two mounts)', () => {
-    renderPane({ materials: [{ ...MATERIAL, body: '' }], expandedIds: new Set(['m1']) })
-    expect(body().placeholder).toBe('Paste the research document here.')
+  it('offers no Edit while editing: the one way out is Done', () => {
+    renderView()
+    browserClick(menuRow('Edit'))
+    browserClick(host.querySelector('.mr-menu'))
+    const rows = [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)
+    expect(rows).toEqual(['Remove "INSAG-7 report"'])
+  })
+
+  it('removes the material from its ⋮', () => {
+    const onRemove = vi.fn()
+    renderView({ onRemove })
+    browserClick(menuRow('Remove "INSAG-7 report"'))
+    expect(onRemove).toHaveBeenCalledWith('m1')
+  })
+
+  it('opens a new, empty material ready for its text, with the hint and Done', () => {
+    renderView({ material: { ...MATERIAL, body: '' } })
+    expect(page().classList.contains('mr-page--editing')).toBe(true)
+    expect(page().getAttribute('aria-placeholder')).toBe('Paste the research document here.')
+    expect(buttonNamed('Done')).toBeDefined()
+  })
+
+  it('says the page is empty, in the same words, once an empty material is not being edited', () => {
+    renderView({ material: { ...MATERIAL, body: '' } })
+    browserClick(buttonNamed('Done'))
+    expect(host.querySelector('.mr-page__empty')?.textContent).toBe('Paste the research document here.')
+  })
+
+  it('carries no hint once the body holds text', () => {
+    renderView()
+    expect(page().hasAttribute('aria-placeholder')).toBe(false)
+    expect(host.querySelector('.mr-page__empty')).toBeNull()
   })
 })
 
-describe('what the dock card also did, carried onto the full page (ADR 0040 Addendum)', () => {
-  it('lists which sections this source feeds, jumps to one and unlinks it — the old "Linked to:" chips', () => {
+describe('what the page also carries (ADR 0040 Addendum)', () => {
+  it('lists which sections this source feeds, jumps to one and unlinks it', () => {
     const jump = vi.fn()
     const unlink = vi.fn()
-    act(() => {
-      root.render(
-        <MaterialView
-          {...shared}
-          onReadBeside={NOOP}
-          besideOpen={false}
-          focusToken={0}
-          sectionLinks={[{ linkId: 'l1', sectionId: 's1', title: 'Cold open' }]}
-          onJumpSection={jump}
-          onUnlinkSection={unlink}
-        />,
-      )
+    renderView({
+      sectionLinks: [{ linkId: 'l1', sectionId: 's1', title: 'Cold open' }],
+      onJumpSection: jump,
+      onUnlinkSection: unlink,
     })
     expect(host.querySelector('.mr-section-links__title')?.textContent).toBe('Linked to 1 section')
-    const [open, remove] = host.querySelectorAll<HTMLButtonElement>(
-      '.mr-section-link__open, .mr-section-link__remove',
-    )
-    expect(open!.textContent).toBe('Cold open')
-    act(() => open!.click())
+    const open = host.querySelector<HTMLButtonElement>('.mr-section-link__open')!
+    const remove = host.querySelector<HTMLButtonElement>('.mr-section-link__remove')!
+    expect(open.textContent).toBe('Cold open')
+    expect(remove.getAttribute('aria-label')).toBe('Unlink INSAG-7 report from Cold open')
+    browserClick(open)
     expect(jump).toHaveBeenCalledWith('s1')
-    act(() => remove!.click())
+    browserClick(remove)
     expect(unlink).toHaveBeenCalledWith('l1')
   })
 
   it('says nothing when the source feeds no section yet', () => {
-    act(() => {
-      root.render(
-        <MaterialView {...shared} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
-      )
-    })
+    renderView()
     expect(host.querySelector('.mr-section-links')).toBeNull()
   })
 
-  it('re-pins a DETACHED source endpoint from the body\'s own live selection ("Reattach source")', () => {
+  it('re-pins a DETACHED source end to words selected in the page ("Reattach source")', () => {
     const repin = vi.fn()
-    const detachedLink: MaterialPassageLink = {
-      ...LINK,
-      material: { ...LINK.material, state: 'detached' },
-    }
-    act(() => {
-      root.render(
-        <MaterialView
-          {...shared}
-          passageLinks={[detachedLink]}
-          onReadBeside={NOOP}
-          besideOpen={false}
-          focusToken={0}
-          onRepinPassage={repin}
-        />,
-      )
-    })
-    const reattach = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent === 'Reattach source',
-    )!
+    const detached: MaterialPassageLink = { ...LINK, material: { ...LINK.material, state: 'detached' } }
+    renderView({ passageLinks: [detached], onRepinPassage: repin })
+    const reattach = buttonNamed('Reattach source')!
     expect(reattach.disabled).toBe(true)
-
-    body().setSelectionRange(4, 14)
-    act(() => {
-      body().focus()
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      body().dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-    })
+    select(4, 14)
     expect(reattach.disabled).toBe(false)
-    act(() => reattach.click())
+    browserClick(reattach)
     expect(repin).toHaveBeenCalledWith('l1', 'm1', 4, 14)
   })
-
-  it('offers no "Reattach source" when the caller does not wire the route (the pane\'s own accordion)', () => {
-    const detachedLink: MaterialPassageLink = {
-      ...LINK,
-      material: { ...LINK.material, state: 'detached' },
-    }
-    renderPane({ expandedIds: new Set(['m1']), passageLinksFor: (id) => (id === 'm1' ? [detachedLink] : []) })
-    expect(
-      [...host.querySelectorAll('button')].some((b) => b.textContent === 'Reattach source'),
-    ).toBe(false)
-  })
 })
 
-describe('the pane is an accordion of every material (ADR 0040)', () => {
-  it('renders one section per material, in project order', () => {
+describe('the pane shows ONE material (ADR 0244 §3)', () => {
+  it('is named for the material, with its title as the heading of a dock\'s header', () => {
     renderPane()
-    const headings = [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent)
-    expect(headings).toEqual(['INSAG-7 report', 'Interview transcript'])
+    const pane = host.querySelector<HTMLElement>('.mr-pane')!
+    expect(pane.tagName).toBe('ASIDE')
+    expect(pane.getAttribute('aria-label')).toBe('INSAG-7 report')
+    // The header is a dock's header (`.ed-dock-head`), one line: Scrivener's header bar
+    // holds the document's title and its icons, and nothing under the title. Used or
+    // Unused is the tree row's note, where the list is (ADR 0026).
+    expect(host.querySelector('.mr-pane__head')?.classList.contains('ed-dock-head')).toBe(true)
+    const heading = host.querySelector('.mr-pane__head h2')!
+    expect(heading.textContent).toBe('INSAG-7 report')
+    expect(heading.querySelector('bdi')).not.toBeNull()
+    expect(host.querySelector('.mr-pane__usage')).toBeNull()
   })
 
-  it('shows the FULL body text when expanded — the 0px regression this guards', () => {
-    const longBody = Array.from({ length: 5000 }, (_, i) => 'abcdefghij'[i % 10]).join('')
-    renderPane({
-      materials: [{ ...MATERIAL, body: longBody }],
-      expandedIds: new Set(['m1']),
-    })
-    const textarea = host.querySelector<HTMLTextAreaElement>('.mr-text')!
-    expect(textarea.value).toBe(longBody)
-    expect(textarea.value).toHaveLength(5000)
-    expect(regionFor('m1').hidden).toBe(false)
-  })
-
-  it('keeps a collapsed section\'s region genuinely hidden', () => {
-    renderPane({ expandedIds: new Set() })
-    expect(regionFor('m1').hidden).toBe(true)
-    expect(regionFor('m2').hidden).toBe(true)
-  })
-
-  it('expands several sections at once, independently', () => {
-    renderPane({ expandedIds: new Set(['m1', 'm2']) })
-    expect(regionFor('m1').hidden).toBe(false)
-    expect(regionFor('m2').hidden).toBe(false)
-    // Both bodies are real, independent textareas.
-    const textareas = [...host.querySelectorAll<HTMLTextAreaElement>('.mr-text')]
-    expect(textareas.map((t) => t.value)).toEqual([MATERIAL.body, MATERIAL_B.body])
-  })
-
-  it('toggles a section through the same callback the dock button and the menu use', () => {
-    const onToggleExpanded = vi.fn()
-    renderPane({ onToggleExpanded })
-    act(() => toggleFor('m2').click())
-    expect(onToggleExpanded).toHaveBeenCalledWith('m2')
-  })
-
-  it('says so, with a way to add one, when there are no materials at all (ADR 0040 second addendum)', () => {
-    const onAddMaterial = vi.fn()
-    renderPane({ materials: [], onAddMaterial })
-    expect(host.querySelector('.mr-pane-section')).toBeNull()
-    expect(host.textContent).toContain(
-      'No materials yet — research you add appears here to read beside the script.',
-    )
-    const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )!
-    act(() => add.click())
-    expect(onAddMaterial).toHaveBeenCalled()
-  })
-})
-
-describe('APG accordion semantics, mirrored from NavigatorDock\'s DockSection', () => {
-  it('the heading button carries aria-expanded and aria-controls, inside a real heading', () => {
-    renderPane({ expandedIds: new Set(['m1']) })
-    const button = toggleFor('m1')
-    expect(button.closest('h3')).not.toBeNull()
-    expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(button.getAttribute('aria-controls')).toBe('mr-pane-m1-region')
-    expect(toggleFor('m2').getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('the region names its controlling button via aria-labelledby', () => {
-    renderPane({ expandedIds: new Set(['m1']) })
-    const region = regionFor('m1')
-    expect(region.getAttribute('role')).toBe('region')
-    expect(region.getAttribute('aria-labelledby')).toBe('mr-pane-m1-toggle')
-  })
-
-  it('renders the title bidi-isolated, and falls back to the writer\'s own "Untitled material"', () => {
-    renderPane({ materials: [{ ...MATERIAL, title: '   ' }] })
-    const name = nameFor('m1')
-    expect(name.querySelector('bdi')).not.toBeNull()
-    expect(name.textContent).toBe('Untitled material')
-    // The toggle button's OWN accessible name carries the same fact, off screen —
-    // it lost its visible text when the name became renameable beside it.
-    expect(toggleFor('m1').textContent).toBe('')
-    expect(toggleFor('m1').getAttribute('aria-label')).toBe('Untitled material')
-  })
-
-  // The 2026-08-21 audit's (a): "used/unused with no way to change it makes no sense"
-  // was standard confirming the MECHANISM (Zotero's citation status and Final Cut's
-  // Used/Unused filter are both exactly this derived, never hand-set shape) — the real
-  // gap was that nothing SAID so. The fix reuses the Help glossary's own sentence
-  // verbatim, not an invented one.
-  it('says the mark is derived, in the Help glossary\'s own words, verbatim', () => {
+  it('holds no list of materials: no accordion, no filter, no "+", no empty state', () => {
     renderPane()
-    const stamp = host.querySelector<HTMLElement>('.mr-pane-section__usage')!
-    expect(stamp.title).toBe(
-      'The Materials panel filters to what you have drawn on and what you have not, with a count.',
+    expect(host.querySelectorAll('.mr-page')).toHaveLength(1)
+    expect(host.querySelector('[aria-expanded="true"], [aria-expanded="false"]:not(.mr-menu)')).toBeNull()
+    expect(host.querySelector('input[type="radio"], [role="radiogroup"]')).toBeNull()
+    expect(host.querySelector('[aria-label="Add material"]')).toBeNull()
+    expect(host.textContent).not.toContain('No materials yet')
+  })
+
+  it('shows the FULL body, however long', () => {
+    const long = Array.from({ length: 5000 }, (_, i) => 'abcdefghij'[i % 10]).join('')
+    renderPane({ material: { ...MATERIAL, body: long } })
+    expect(page().textContent).toHaveLength(5000)
+  })
+
+  it('names an untitled material in the writer\'s own words', () => {
+    renderPane({ material: { ...MATERIAL, title: '   ' } })
+    expect(host.querySelector('.mr-pane__title')?.textContent).toBe('Untitled material')
+    expect(host.querySelector('.mr-pane')?.getAttribute('aria-label')).toBe('Untitled material')
+  })
+
+  it('opens in full from an icon on its header, named on hover', () => {
+    const openFull = vi.fn()
+    renderPane({ onOpenFull: openFull })
+    const open = host.querySelector<HTMLButtonElement>('.mr-pane__open')!
+    expect(open.getAttribute('aria-label')).toBe('Open in full')
+    expect(open.textContent).toBe('')
+    expect(tooltipTextOf(open)).toBe('Open in full')
+    browserClick(open)
+    expect(openFull).toHaveBeenCalledWith('m1')
+  })
+
+  it('closes from its header', () => {
+    const close = vi.fn()
+    renderPane({ onClose: close })
+    const closeButton = host.querySelector<HTMLButtonElement>('.mr-pane__close')!
+    expect(closeButton.getAttribute('aria-label')).toBe('Close the materials pane')
+    browserClick(closeButton)
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('keeps its header acts in one order: Done while editing, Open in full, the ⋮, Close', () => {
+    renderPane()
+    browserClick(menuRow('Edit'))
+    const acts = [...host.querySelectorAll<HTMLButtonElement>('.mr-pane__head button')].map(
+      (b) => b.getAttribute('aria-label') ?? b.textContent,
     )
-  })
-})
-
-describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
-  it('offers the field set the full page does, MINUS Title — one title in the pane', () => {
-    // Collapsed sections stay mounted (only their region is `hidden`), so a single
-    // material keeps this query unambiguous rather than picking up a second, hidden
-    // copy of the same labels.
-    renderPane({ materials: [MATERIAL], expandedIds: new Set(['m1']) })
-    for (const textarea of host.querySelectorAll<HTMLTextAreaElement>('.mr-text')) {
-      expect(textarea.readOnly).toBe(false)
-    }
-    // The 2026-08-21 audit's (c): the field stack's own Title row used to repeat the
-    // accordion header's own name right below it. The header is now the one place the
-    // pane reads AND renames the title, so the field stack omits its copy here.
-    const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual([])
-    expect(host.querySelector('.mr-sources__title')?.textContent).toBe('Sources')
-    expect(host.querySelector('#mr-pane-m1-title')).toBeNull()
+    expect(acts).toEqual(['Done', 'Open in full', 'More actions for INSAG-7 report', 'Close the materials pane'])
   })
 
-  // The audit's (c)/(e): renaming in the pane now happens on the accordion header
-  // itself, through the studio's OWN shipped inline-rename (`useInlineRename` —
-  // `ProjectBar.tsx`'s exact double-click shape), writing through the same
-  // `onEdit(id, { title })` route the field used to.
-  it('renames through the accordion header\'s own double-click, the same title route the field used', () => {
+  it('is edited the same way the page is: Edit on its ⋮, Done on its header', () => {
     const onEdit = vi.fn()
-    renderPane({ expandedIds: new Set(['m1']), onEdit })
-    const name = nameFor('m1')
-    expect(name.tagName).not.toBe('INPUT')
+    renderPane({ onEdit })
+    browserClick(menuRow('Edit'))
+    expect(page().getAttribute('contenteditable')).toBe('plaintext-only')
+    typeInto(page(), 'Updated reading')
+    expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Updated reading' })
+    browserClick(buttonNamed('Done'))
+    expect(page().getAttribute('aria-readonly')).toBe('true')
+  })
 
-    act(() => {
-      name.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
-    })
-    const input = nameFor('m1') as HTMLInputElement
-    expect(input.tagName).toBe('INPUT')
+  it('removes the material from its ⋮', () => {
+    const onRemove = vi.fn()
+    renderPane({ onRemove })
+    browserClick(menuRow('Remove "INSAG-7 report"'))
+    expect(onRemove).toHaveBeenCalledWith('m1')
+  })
+
+  it('renames through the heading\'s double-click, the studio\'s inline rename', () => {
+    const onEdit = vi.fn()
+    renderPane({ onEdit })
+    browserDoubleClick(host.querySelector('.mr-pane__title'))
+    const input = host.querySelector<HTMLInputElement>('.mr-pane__title-input')!
     expect(input.value).toBe('INSAG-7 report')
-
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-    act(() => {
-      descriptor.set?.call(input, 'A renamed source')
-      input.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A renamed source' }))
-    })
-    act(() => {
-      input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }))
-    })
-
+    expect(input.getAttribute('aria-label')).toBe('Title')
+    expect(document.activeElement).toBe(input)
+    typeValue(input, 'A renamed source')
+    pressKey(input, 'Enter')
     expect(onEdit).toHaveBeenCalledWith('m1', { title: 'A renamed source' })
   })
 
-  it('opens the rename field EMPTY for an untitled material, never pre-filled with the fallback text', () => {
+  it('opens the rename EMPTY for an untitled material, and a click away commits nothing', () => {
     const onEdit = vi.fn()
-    renderPane({ materials: [{ ...MATERIAL, title: '' }], expandedIds: new Set(['m1']), onEdit })
-    act(() => {
-      nameFor('m1').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
-    })
-    const input = nameFor('m1') as HTMLInputElement
+    renderPane({ material: { ...MATERIAL, title: '' }, onEdit })
+    browserDoubleClick(host.querySelector('.mr-pane__title'))
+    const input = host.querySelector<HTMLInputElement>('.mr-pane__title-input')!
     expect(input.value).toBe('')
-
-    // Clicking away without typing keeps the blank title as-is — it must NOT commit
-    // the literal words "Untitled material" as if the writer had typed them.
-    act(() => {
-      input.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
-    })
+    act(() => input.blur())
     expect(onEdit).not.toHaveBeenCalled()
   })
 
-  it('types into the body and it reaches onEdit, exactly like the full page', () => {
-    const onEdit = vi.fn()
-    renderPane({ expandedIds: new Set(['m1']), onEdit })
-    const textarea = body()
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!
-    act(() => {
-      descriptor.set?.call(textarea, 'Updated reading')
-      textarea.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'Updated reading' }))
-    })
-    expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Updated reading' })
+  it('starts afresh with the next material, and keeps its divider', () => {
+    renderPane()
+    const divider = host.querySelector('[role="separator"]')
+    browserClick(menuRow('Edit'))
+    expect(page().classList.contains('mr-page--editing')).toBe(true)
+    renderPane({ material: MATERIAL_B })
+    expect(host.querySelector('.mr-pane__title')?.textContent).toBe('Interview transcript')
+    expect(page().textContent).toBe(MATERIAL_B.body)
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
+    expect(host.querySelector('[role="separator"]')).toBe(divider)
   })
 
-  // ADR 0170: a material's sources are a LIST, below the body, in the shape
-  // `research/many-sources-on-one-research-item.md` transcribes — GOV.UK's "Add
-  // another" stack with a per-row Remove, and Zotero's Move Up/Move Down rather than a
-  // drag handle. These pin the four acts and the ORDER, which is the whole point.
+  it('keeps its own DOM ids apart from the page\'s, so a lookup never focuses the wrong mount', () => {
+    renderPane()
+    expect(host.querySelector('#mr-pane-m1-body')).toBe(page())
+    expect(host.querySelector('#mr-pane-m1-source-s1')).not.toBeNull()
+    expect(host.querySelector('#mv-m1-source-s1')).toBeNull()
+  })
+})
+
+describe('the pane scrolls once, under a header that stays (ADR 0244 §4)', () => {
+  it('puts the divider, the header and a waiting link outside the one scroll area, and no bar otherwise', async () => {
+    renderPane({ passageTarget: { sectionId: 's1', start: 0, end: 8, quote: 'reactor' } })
+    await shown('.mr-target')
+    const pane = host.querySelector('.mr-pane')!
+    const body = host.querySelector('.mr-pane__body')!
+    const partsOf = () => [...pane.children].map((child) => [...child.classList].find((name) => name.startsWith('mr-') || name === 'ed-resizer'))
+    expect(partsOf()).toEqual(['ed-resizer', 'mr-pane__head', 'mr-pane__link', 'mr-pane__body'])
+    expect(body.contains(host.querySelector('.mr-pane__head'))).toBe(false)
+    expect(body.contains(host.querySelector('.mr-target'))).toBe(false)
+    expect(body.contains(page())).toBe(true)
+    expect(body.contains(host.querySelector('.mr-sources'))).toBe(true)
+    // With no link waiting, nothing stands between the header and the text: the acts on
+    // words appear at the words, inside the body, only once words are selected.
+    renderPane()
+    expect(partsOf()).toEqual(['ed-resizer', 'mr-pane__head', 'mr-pane__body'])
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+    select(4, 14)
+    await shown('.mr-selection-acts')
+    expect(body.contains(host.querySelector('.mr-selection-acts'))).toBe(true)
+  })
+})
+
+describe('sources: a list below the body (ADR 0170)', () => {
   const MANY: MaterialItem = {
     ...MATERIAL,
     sources: [
@@ -505,330 +506,343 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
       { id: 's3', text: 'مقابلة، ١٢ مايو' },
     ],
   }
-  const sourceInputs = (): HTMLInputElement[] => [
-    ...host.querySelectorAll<HTMLInputElement>('.mr-source__input'),
-  ]
-  const act_ = (label: string): HTMLButtonElement =>
+  const sourceInputs = (): HTMLInputElement[] => [...host.querySelectorAll<HTMLInputElement>('.mr-source__input')]
+  const actNamed = (label: string): HTMLButtonElement =>
     host.querySelector<HTMLButtonElement>(`.mr-source__actions [aria-label="${label}"]`)!
 
-  it('renders every source a material records, in its own order', () => {
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
+  it('renders every source in its own order, each named by its position', () => {
+    renderPane({ material: MANY })
     expect(sourceInputs().map((input) => input.value)).toEqual([
       'IAEA, INSAG-7, 1992',
       'https://example.org/report',
       'مقابلة، ١٢ مايو',
     ])
-  })
-
-  it('puts the sources BELOW the body, never above it (the reading-surface convention)', () => {
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
-    const region = regionFor('m1')
-    const text = region.querySelector('.mr-text')!
-    const sources = region.querySelector('.mr-sources')!
-    expect(text.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('types into one source row, and only that row’s id reaches onEditSource', () => {
-    const onEditSource = vi.fn()
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onEditSource })
-    const inputDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-    const second = sourceInputs()[1]!
-    act(() => {
-      inputDescriptor.set?.call(second, 'A new citation')
-      second.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A new citation' }))
-    })
-    expect(onEditSource).toHaveBeenCalledWith('m1', 's2', 'A new citation')
-  })
-
-  it('adds another source from the one button after the last row', () => {
-    const onAddSource = vi.fn()
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onAddSource })
-    const add = host.querySelector<HTMLButtonElement>('.mr-sources__add')!
-    expect(add.textContent).toBe('Add another source')
-    act(() => add.click())
-    expect(onAddSource).toHaveBeenCalledWith('m1')
-  })
-
-  it('offers Add another source even when the material records none yet', () => {
-    renderPane({ materials: [MATERIAL_B], expandedIds: new Set(['m2']) })
-    expect(host.querySelector('.mr-sources__add')).not.toBeNull()
-    expect(sourceInputs()).toHaveLength(0)
-  })
-
-  it('removes one row by its own id', () => {
-    const onRemoveSource = vi.fn()
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onRemoveSource })
-    act(() => act_('Remove source 2 of 3').click())
-    expect(onRemoveSource).toHaveBeenCalledWith('m1', 's2')
-  })
-
-  it('moves a row up and down, and disables the move that would fall off the end', () => {
-    const onMoveSource = vi.fn()
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onMoveSource })
-    act(() => act_('Move source 2 of 3 up').click())
-    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', -1)
-    act(() => act_('Move source 2 of 3 down').click())
-    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', 1)
-    expect(act_('Move source 1 of 3 up').disabled).toBe(true)
-    expect(act_('Move source 3 of 3 down').disabled).toBe(true)
-    expect(act_('Move source 1 of 3 down').disabled).toBe(false)
-  })
-
-  it('names each row by its position, so a screen reader can tell one from the next', () => {
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
     expect(sourceInputs().map((input) => input.getAttribute('aria-label'))).toEqual([
       'Source 1 of 3',
       'Source 2 of 3',
       'Source 3 of 3',
     ])
+    expect(sourceInputs()[0]!.placeholder).toBe('Link or citation')
   })
 
-  // ADR 0170 retired ADR 0080's six Sourcing/Rights fields from this panel. Nothing a
-  // writer typed is lost — the migration carries each into the sources list — but the
-  // FIELDS are gone, and this is what says so.
-  it('no longer renders the Sourcing and Rights fields', () => {
-    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
-    for (const id of [
-      '#mr-pane-m1-acquisition',
-      '#mr-pane-m1-access-limits',
-      '#mr-pane-m1-unknowns',
-      '#mr-pane-m1-licence-source',
-      '#mr-pane-m1-licence-note',
-      '#mr-pane-m1-expires-on',
-    ]) {
-      expect(host.querySelector(id)).toBeNull()
+  it('types into one row, and only that row\'s id reaches onEditSource', () => {
+    const onEditSource = vi.fn()
+    renderPane({ material: MANY, onEditSource })
+    typeValue(sourceInputs()[1]!, 'A new citation')
+    expect(onEditSource).toHaveBeenCalledWith('m1', 's2', 'A new citation')
+  })
+
+  it('adds another source from the one button after the last row, or from Shift-Enter in a row', () => {
+    const onAddSource = vi.fn()
+    renderPane({ material: MANY, onAddSource })
+    const add = host.querySelector<HTMLButtonElement>('.mr-sources__add')!
+    expect(add.textContent).toBe('Add another source')
+    browserClick(add)
+    expect(onAddSource).toHaveBeenCalledWith('m1')
+    pressKey(sourceInputs()[2], 'Enter', { shiftKey: true })
+    expect(onAddSource).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers Add another source even when the material records none yet', () => {
+    renderPane({ material: MATERIAL_B })
+    expect(host.querySelector('.mr-sources__add')).not.toBeNull()
+    expect(sourceInputs()).toHaveLength(0)
+  })
+
+  it('removes one row, and moves rows up and down without falling off either end', () => {
+    const onRemoveSource = vi.fn()
+    const onMoveSource = vi.fn()
+    renderPane({ material: MANY, onRemoveSource, onMoveSource })
+    browserClick(actNamed('Remove source 2 of 3'))
+    expect(onRemoveSource).toHaveBeenCalledWith('m1', 's2')
+    browserClick(actNamed('Move source 2 of 3 up'))
+    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', -1)
+    browserClick(actNamed('Move source 2 of 3 down'))
+    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', 1)
+    expect(actNamed('Move source 1 of 3 up').disabled).toBe(true)
+    expect(actNamed('Move source 3 of 3 down').disabled).toBe(true)
+  })
+
+  // ADR 0170 retired ADR 0080's six Sourcing/Rights fields; nothing brings them back.
+  it('renders no Sourcing or Rights fields', () => {
+    renderPane({ material: MANY })
+    for (const id of ['acquisition', 'access-limits', 'unknowns', 'licence-source', 'licence-note', 'expires-on']) {
+      expect(host.querySelector(`#mr-pane-m1-${id}`)).toBeNull()
     }
     expect(host.textContent).not.toContain('Rights')
   })
-
-  it('keeps the full page and the pane\'s own DOM ids apart, so a global lookup cannot focus the wrong mount', () => {
-    renderPane({ expandedIds: new Set(['m1']) })
-    expect(host.querySelector('#mr-pane-m1-source-s1')).not.toBeNull()
-    expect(host.querySelector('#mv-m1-source-s1')).toBeNull()
-  })
-
-  it('says what it is, and offers the way out', () => {
-    const close = vi.fn()
-    renderPane({ onClose: close })
-    expect(host.querySelector('.mr-pane__title')?.textContent).toBe('Materials')
-    const closeButton = host.querySelector<HTMLButtonElement>('.mr-pane__close')!
-    expect(closeButton.getAttribute('aria-label')).toBe('Close the materials pane')
-    act(() => closeButton.click())
-    expect(close).toHaveBeenCalled()
-  })
-
-  it('opens the full page through the existing "Open in full" route', () => {
-    const openFull = vi.fn()
-    renderPane({ expandedIds: new Set(['m1']), onOpenFull: openFull })
-    act(() => {
-      ;[...host.querySelectorAll<HTMLButtonElement>('button')]
-        .find((b) => b.textContent === 'Open in full')!
-        .click()
-    })
-    expect(openFull).toHaveBeenCalledWith('m1')
-  })
 })
 
-describe('the pane\'s header: usage filter and Add material (ADR 0040 second addendum)', () => {
-  const usage = {
-    materials: [
-      { materialId: 'm1', title: 'INSAG-7 report', sectionIds: ['s1'], used: true },
-      { materialId: 'm2', title: 'Interview transcript', sectionIds: [], used: false },
-    ],
-    used: 1,
-    unused: 1,
-  }
-
-  it('states each accordion header\'s used/unused mark — moved off the dock\'s own rows', () => {
-    renderPane({ usage })
-    const headings = [...host.querySelectorAll('.mr-pane-section__heading')]
-    expect(headings[0]?.querySelector('.mr-pane-section__usage')?.textContent).toBe('Used')
-    expect(headings[1]?.querySelector('.mr-pane-section__usage')?.textContent).toBe('Unused')
-  })
-
-  // ADR 0080's expiry stamp beside a row went with the Rights fields it read (ADR
-  // 0166): a stamp for a field nothing writes any more would state a fact that can
-  // never change.
-  it('shows no expiry stamp, now that nothing records one', () => {
-    renderPane({ usage })
-    expect(host.querySelector('.mr-pane-section__expiry')).toBeNull()
-  })
-
-  it('filters which sections render, All · Used · Unused, with radio semantics', () => {
-    renderPane({ usage })
-    // A REAL native radio per option (accessibility audit fix) — `role="radio"` no
-    // longer exists to select on; `type="radio"` and its own `checked` state do.
-    const radios = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
-    expect(radios.map((r) => r.value)).toEqual(['all', 'used', 'unused'])
-    expect(radios.map((r) => r.checked)).toEqual([true, false, false])
-
-    act(() => radios.find((r) => r.value === 'used')!.click())
-    expect(
-      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
-    ).toEqual(['INSAG-7 report'])
-
-    act(() => radios.find((r) => r.value === 'unused')!.click())
-    expect(
-      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
-    ).toEqual(['Interview transcript'])
-
-    act(() => radios.find((r) => r.value === 'all')!.click())
-    expect(
-      [...host.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
-    ).toEqual(['INSAG-7 report', 'Interview transcript'])
-  })
-
-  it('says so plainly when the filter has nothing to show', () => {
-    // One material, marked used, so the "Unused" filter has nothing to show.
-    renderPane({
-      materials: [MATERIAL],
-      usage: {
-        materials: [{ materialId: 'm1', title: 'INSAG-7 report', sectionIds: ['s1'], used: true }],
-        used: 1,
-        unused: 0,
-      },
-    })
-    act(() => {
-      ;[...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
-        .find((r) => r.value === 'unused')!
-        .click()
-    })
-    expect(host.querySelector('.mr-pane__filter-empty')?.textContent).toBe('Every source is used.')
-  })
-
-  it('offers no filter at all with zero materials — nothing to filter', () => {
-    renderPane({ materials: [], usage: { materials: [], used: 0, unused: 0 } })
-    expect(host.querySelector('[role="radiogroup"]')).toBeNull()
-  })
-
-  // Icon-only now (the 2026-08-21 audit's (b)) — the tree's own `+` idiom
-  // (`ProjectTree.tsx`'s `.pt-add-btn`), so "Add material" lives in `aria-label`/`title`
-  // rather than on screen.
-  it('carries an icon-only "Add material" header action that creates and reveals a new source', () => {
-    const onAddMaterial = vi.fn()
-    renderPane({ onAddMaterial })
-    const add = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )!
-    expect(tooltipTextOf(add)).toBe('Add material')
-    expect(add.textContent).toBe('')
-    act(() => add.click())
-    expect(onAddMaterial).toHaveBeenCalled()
-  })
-
-  it('the empty state carries its OWN icon-only "Add material" button too, replacing "Open Materials"', () => {
-    const onAddMaterial = vi.fn()
-    renderPane({ materials: [], onAddMaterial })
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')].filter(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )
-    // The header's own button (always present) plus the empty state's own.
-    expect(buttons).toHaveLength(2)
-    act(() => buttons[1]!.click())
-    expect(onAddMaterial).toHaveBeenCalled()
-    expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Open Materials')).toBe(false)
-  })
-})
-
-describe('linking stays ADR 0020, completed from wherever you are reading', () => {
+describe('linking stays ADR 0020, completed from the pane', () => {
   const target = { sectionId: 's1', start: 0, end: 8, quote: 'reactor' }
 
-  it('states the pending target ONCE, at the pane\'s own header, in the dock banner\'s words', () => {
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1', 'm2']) })
-    // One instance for the whole pane, not one per section.
+  it('states the pending target once, in the band under the header', async () => {
+    renderPane({ passageTarget: target })
+    await shown('.mr-target')
     expect(host.querySelectorAll('.mr-target')).toHaveLength(1)
-    expect(host.querySelector('.mr-target__label')?.textContent).toBe('Linking from the script')
+    expect(host.querySelector('.mr-pane__link .mr-target__label')?.textContent).toBe('Linking from the script')
     expect(host.querySelector('.mr-target__quote')?.textContent).toContain('reactor')
+    expect(host.querySelector('.mr-target__how')?.textContent).toBe(
+      'Select the words in this source that those words rest on, then link them.',
+    )
   })
 
-  it('shows a compact "Link selection" button under each expanded body, not the full banner', () => {
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1', 'm2']) })
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.mr-body__link')]
-    expect(buttons).toHaveLength(2)
-    expect(buttons.every((b) => b.textContent === 'Link selection')).toBe(true)
-    // The full banner's own action row never renders inside the pane's bodies.
-    expect(host.querySelectorAll('.mr-target__actions')).toHaveLength(0)
-  })
-
-  it('enables the compact button only for a real grapheme-safe selection, and passes it on', () => {
+  it('enables Link selection only for words selected in the page, and passes them on', async () => {
     const link = vi.fn(() => 'new-link')
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1']), onLinkPassage: link })
-    const button = host.querySelector<HTMLButtonElement>('.mr-body__link')!
+    renderPane({ passageTarget: target, onLinkPassage: link })
+    await shown('.mr-target')
+    const button = buttonNamed('Link selection')!
     expect(button.disabled).toBe(true)
-
-    // The idiom the shipped passage tests use: React's select plugin listens for
-    // `selectionchange` on the document plus a key/mouse event, not for a raw `select`.
-    body().setSelectionRange(4, 14)
-    act(() => {
-      body().focus()
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      body().dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-    })
+    select(4, 14)
     expect(button.disabled).toBe(false)
-    act(() => button.click())
+    browserClick(button)
     expect(link).toHaveBeenCalledWith('m1', 4, 14)
   })
 
-  it('refuses a collapsed selection — a link needs words, not a caret', () => {
+  it('refuses a caret: a link needs words', async () => {
+    renderPane({ passageTarget: target })
+    await shown('.mr-target')
+    select(6, 6)
+    expect(buttonNamed('Link selection')!.disabled).toBe(true)
+  })
+
+  it('keeps the words in hand when the press on Link selection moves the selection', async () => {
     const link = vi.fn(() => null)
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1']), onLinkPassage: link })
-    body().setSelectionRange(6, 6)
+    renderPane({ passageTarget: target, onLinkPassage: link })
+    await shown('.mr-target')
+    select(4, 14)
+    // A press on a button takes the document's selection out of the page; the words the
+    // writer picked are still the ones linked.
     act(() => {
-      body().focus()
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      body().dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+      document.getSelection()?.removeAllRanges()
+      document.dispatchEvent(new Event('selectionchange'))
     })
-    expect(host.querySelector<HTMLButtonElement>('.mr-body__link')!.disabled).toBe(true)
+    browserClick(buttonNamed('Link selection'))
+    expect(link).toHaveBeenCalledWith('m1', 4, 14)
   })
 
-  it('takes the caret when exactly one section is expanded and a link starts', () => {
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1']), focusToken: 0 })
-    expect(document.activeElement).not.toBe(body())
-    act(() => {
-      root.render(
-        <ReadBesidePane
-          {...paneProps({ passageTarget: target, expandedIds: new Set(['m1']), focusToken: 1 })}
-        />,
-      )
-    })
-    expect(document.activeElement).toBe(body())
+  it('cancels from the banner and puts the caret back in the page', async () => {
+    const cancel = vi.fn()
+    renderPane({ passageTarget: target, onCancelPassageTarget: cancel })
+    await shown('.mr-target')
+    browserClick(buttonNamed('Cancel'))
+    expect(cancel).toHaveBeenCalled()
+    expect(document.activeElement).toBe(page())
   })
 
-  it('steals no caret when several sections are expanded — there is no single "the" surface', () => {
-    renderPane({ passageTarget: target, expandedIds: new Set(['m1', 'm2']), focusToken: 0 })
-    act(() => {
-      root.render(
-        <ReadBesidePane
-          {...paneProps({
-            passageTarget: target,
-            expandedIds: new Set(['m1', 'm2']),
-            focusToken: 1,
-          })}
-        />,
-      )
-    })
-    for (const textarea of host.querySelectorAll<HTMLTextAreaElement>('.mr-text')) {
-      expect(document.activeElement).not.toBe(textarea)
-    }
+  it('takes the caret when a link starts', () => {
+    renderPane({ passageTarget: target, focusToken: 0 })
+    expect(document.activeElement).not.toBe(page())
+    renderPane({ passageTarget: target, focusToken: 1 })
+    expect(document.activeElement).toBe(page())
   })
 
-  it('shows each link with both quotes and both endpoint states', () => {
-    renderPane({
-      expandedIds: new Set(['m1']),
-      passageLinksFor: (id) => (id === 'm1' ? [LINK] : []),
-    })
+  it('shows each link with both quotes and both ends\' states, and offers no Reattach in the pane', () => {
+    renderPane({ passageLinks: [{ ...LINK, material: { ...LINK.material, state: 'detached' } }] })
     const row = host.querySelector('.mr-link')!
     expect(row.textContent).toContain('commission')
     expect(row.textContent).toContain('reactor')
-    expect(host.querySelector('.mr-link__state')?.textContent).toBe(
-      'Source attached · Script attached',
-    )
+    expect(host.querySelector('.mr-link__state')?.textContent).toBe('Source detached · Script attached')
+    expect(buttonNamed('Reattach source')).toBeUndefined()
+  })
+})
+
+describe('words shown from outside the page: the way back (ADR 0244 §5)', () => {
+  it('shows the words, selects them and gives the page the caret', async () => {
+    renderPane({ reveal: { start: 4, end: 14, token: 1 } })
+    expect(host.querySelector('.mr-page__found')?.textContent).toBe('commission')
+    expect(document.getSelection()?.toString()).toBe('commission')
+    expect(document.activeElement).toBe(page())
+    // The words shown are the words in hand: Link selection would take them.
+    renderPane({
+      reveal: { start: 4, end: 14, token: 1 },
+      passageTarget: { sectionId: 's1', start: 0, end: 8, quote: 'reactor' },
+    })
+    await shown('.mr-target')
+    expect(buttonNamed('Link selection')!.disabled).toBe(false)
+  })
+
+  it('ends editing to show them', () => {
+    renderPane()
+    browserClick(menuRow('Edit'))
+    renderPane({ reveal: { start: 4, end: 14, token: 1 } })
+    expect(page().classList.contains('mr-page--editing')).toBe(false)
+    expect(host.querySelector('.mr-page__found')?.textContent).toBe('commission')
+  })
+
+  it('shows the same words again on the next ask', () => {
+    renderPane({ reveal: { start: 4, end: 14, token: 1 } })
+    act(() => {
+      document.getSelection()?.removeAllRanges()
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    renderPane({ reveal: { start: 4, end: 14, token: 2 } })
+    expect(document.getSelection()?.toString()).toBe('commission')
+    expect(document.activeElement).toBe(page())
   })
 })
 
 describe('a source is never shown by its id', () => {
-  it('names an untitled Material in the writer’s own words', () => {
+  it('names an untitled material in the writer\'s own words', () => {
     expect(materialName({ ...MATERIAL, title: '   ' })).toBe('Untitled material')
     expect(materialName(MATERIAL)).toBe('INSAG-7 report')
+  })
+})
+
+describe('a material that keeps its file (ADR 0244 §1)', () => {
+  const PDF: MaterialItem = {
+    id: 'm3',
+    title: 'INSAG-7.pdf',
+    sources: [],
+    body: '',
+    file: { name: 'INSAG-7.pdf', type: 'application/pdf', size: 3, key: 'file-1' },
+  }
+  const WORD: MaterialItem = {
+    ...MATERIAL,
+    file: { name: 'INSAG-7.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: 9, key: 'file-2' },
+  }
+  const menuWords = (): (string | null)[] => {
+    browserClick(host.querySelector('.mr-menu'))
+    const menu = document.querySelector('[role="menu"]')!
+    return [...menu.children].map((row) => (row.getAttribute('role') === 'separator' ? '—' : row.textContent))
+  }
+  const acts = () => ({ open: vi.fn(), download: vi.fn(), replace: vi.fn() })
+
+  it("offers the file's own acts, then Remove, and never Edit: it is kept as received", () => {
+    renderView({ material: PDF })
+    expect(menuWords()).toEqual(['Open "INSAG-7.pdf"', 'Download', 'Replace with a new version', '—', 'Remove "INSAG-7.pdf"'])
+  })
+
+  it('offers the same rows in the pane beside the writing', () => {
+    act(() => {
+      root.render(<ReadBesidePane {...paneProps({ material: PDF })} />)
+    })
+    expect(menuWords()).toEqual(['Open "INSAG-7.pdf"', 'Download', 'Replace with a new version', '—', 'Remove "INSAG-7.pdf"'])
+  })
+
+  it('opens and downloads the file through its acts', () => {
+    const fileActs = acts()
+    renderView({ material: PDF, fileActs })
+    browserClick(menuRow('Open "INSAG-7.pdf"'))
+    expect(fileActs.open).toHaveBeenCalledWith('m3')
+    browserClick(menuRow('Download'))
+    expect(fileActs.download).toHaveBeenCalledWith('m3')
+  })
+
+  it("replaces it with the file picked in the computer's own dialog, and with nothing when none is", async () => {
+    const fileActs = acts()
+    renderView({ material: PDF, fileActs })
+    const picked = new File(['%PDF'], 'INSAG-7 revised.pdf', { type: 'application/pdf' })
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      Object.defineProperty(this, 'files', { configurable: true, value: [picked] })
+      this.dispatchEvent(new Event('change'))
+    })
+    browserClick(menuRow('Replace with a new version'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(fileActs.replace).toHaveBeenCalledWith('m3', picked)
+    // The dialog's input is used once and gone.
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+
+    click.mockImplementation(function (this: HTMLInputElement) {
+      this.dispatchEvent(new Event('cancel'))
+    })
+    browserClick(menuRow('Replace with a new version'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(fileActs.replace).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+    click.mockRestore()
+  })
+
+  it('shows the name of a file it reads no text from, and does not open it for typing', () => {
+    renderView({ material: PDF })
+    expect(host.querySelector('.mr-page__file')?.textContent).toBe('INSAG-7.pdf')
+    expect(host.querySelector('.mr-page--editing')).toBeNull()
+    expect(host.textContent).not.toContain('Paste the research document here.')
+    expect(buttonNamed('Done')).toBeUndefined()
+  })
+
+  it('reads the text it took from a Word file as a page that is read and never edited', () => {
+    renderView({ material: WORD })
+    expect(page().textContent).toBe(MATERIAL.body)
+    expect(page().getAttribute('aria-readonly')).toBe('true')
+    expect(menuWords()).not.toContain('Edit')
+  })
+})
+
+describe('a material kept as a link to a web page (ADR 0244 §2)', () => {
+  const LINKED: MaterialItem = {
+    id: 'm4',
+    title: 'INSAG-7 online',
+    sources: [],
+    body: '',
+    address: 'www.iaea.org/insag-7',
+  }
+  const rowsOfMenu = (): (string | null)[] => {
+    browserClick(host.querySelector('.mr-menu'))
+    return [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)
+  }
+  function type(field: HTMLInputElement, value: string): void {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+    act(() => {
+      descriptor.set?.call(field, value)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  it('shows its address above the page, in both places, read left to right', () => {
+    renderView({ material: LINKED })
+    const onPage = host.querySelector<HTMLInputElement>('#mv-m4-address')!
+    expect(onPage.value).toBe('www.iaea.org/insag-7')
+    expect(onPage.getAttribute('aria-label')).toBe('Web address')
+    expect(onPage.dir).toBe('ltr')
+    expect(onPage.compareDocumentPosition(page()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    renderPane({ material: LINKED })
+    const inPane = host.querySelector<HTMLInputElement>('#mr-pane-m4-address')!
+    expect(inPane.value).toBe('www.iaea.org/insag-7')
+    // In the pane it scrolls with the page, under the header that stays.
+    expect(host.querySelector('.mr-pane__body')!.contains(inPane)).toBe(true)
+  })
+
+  it('takes a new address as typed, as the material\'s own edit', () => {
+    const onEdit = vi.fn()
+    renderPane({ material: LINKED, onEdit })
+    type(host.querySelector<HTMLInputElement>('#mr-pane-m4-address')!, 'https://www.iaea.org')
+    expect(onEdit).toHaveBeenCalledWith('m4', { address: 'https://www.iaea.org' })
+  })
+
+  it('opens its page in a new tab from the ⋮, cut from the studio', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    renderView({ material: LINKED })
+    expect(rowsOfMenu()[0]).toBe('Open in new tab')
+    const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((r) => r.textContent === 'Open in new tab')
+    browserClick(row)
+    expect(open).toHaveBeenCalledWith('https://www.iaea.org/insag-7', '_blank', 'noopener,noreferrer')
+    open.mockRestore()
+  })
+
+  it('offers no page to open for an address a browser cannot open as one', () => {
+    for (const address of ['', '   ', 'javascript:alert(1)', 'file:///etc/hosts']) {
+      renderView({ material: { ...LINKED, address } })
+      expect(rowsOfMenu()).not.toContain('Open in new tab')
+      pressKey(document.querySelector<HTMLElement>('[role="menu"]'), 'Escape')
+    }
+  })
+
+  it('shows no address on a material that was not added from one', () => {
+    renderView()
+    expect(host.querySelector('.mr-address')).toBeNull()
+    expect(rowsOfMenu()).not.toContain('Open in new tab')
+  })
+
+  it('puts the caret in the address when the pane is asked to, once', () => {
+    const onFocusTaken = vi.fn()
+    renderPane({ material: LINKED, takeFocus: 'address', onFocusTaken })
+    expect(document.activeElement?.id).toBe('mr-pane-m4-address')
+    expect(onFocusTaken).toHaveBeenCalledTimes(1)
   })
 })

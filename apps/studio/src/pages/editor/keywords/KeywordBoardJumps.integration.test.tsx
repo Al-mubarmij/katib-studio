@@ -259,6 +259,8 @@ describe('the Keywords board on the real page (ADR 0229)', () => {
     // The source's own page is what the middle is showing, with its own list of the
     // words on it (ADR 0228) — the board hands over rather than repeating that reading.
     expect(manuscriptShowing()).toBe(false)
+    // The page is fetched the first time a material opens (ADR 0129's budget).
+    await lazyViewReady(() => host, '.mr-view')
     expect(host?.querySelector('.mr-view')).toBeTruthy()
     expect(host?.textContent).toContain('1 keyword in this source')
   })

@@ -26,6 +26,7 @@ import {
 } from './document'
 import { type BreathMark } from './breathMarks'
 import { handoffNoteOf } from './handoffNotes'
+import { materialUsageForDocument } from './lineage'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import {
   paragraphDirectionAt,
@@ -977,35 +978,46 @@ export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNot
 /* ---- Script + sources (export.script-sources) ---------------------------- */
 
 /**
- * The manuscript markdown PLUS a trailing `## Sources` list built from the
- * document's `materials[]` — so the citations the writer gathered ship with the
- * script instead of being dropped. Additive: the manuscript part is exactly
- * `toMarkdown`, and when there are no materials the output equals `toMarkdown`
- * (the plain `.md`/`.txt` exports still leave materials out). Each source line is
- * `- **Title** — source — body`, with any empty part omitted.
+ * The manuscript markdown PLUS a trailing `## Sources` list: the materials the writing
+ * USES, each credited by its title and where it came from, and nothing of what it says
+ * (ADR 0244 §7; `patterns/journeys/materials-at-the-hand-off.md`, Differences rows 2 and 3).
+ *
+ * The recipe's own note is the record ("Your notes on those sources are not in it.",
+ * `publishRecipes.ts`), and it is what a bibliography is everywhere the hand-off journey
+ * looked: Docs' "Insert bibliography" lists the sources, never their text, and Zotero's
+ * updates "based on the citations in the document". So a material the writing does not
+ * use is not listed, and a used one's body never is; the writer's own "Research" file
+ * keeps the bodies. "Used" is the one derived fact the tree's note and Coverage read
+ * (`materialUsageForDocument`, ADR 0026).
+ *
+ * Additive: the manuscript part is exactly `toMarkdown`, and when no material is used the
+ * output equals `toMarkdown` (the plain `.md`/`.txt` exports leave materials out too).
  */
 export function toScriptWithSources(doc: StudioDocument): string {
   const manuscript = toMarkdown(doc)
-  const sources = (doc.materials ?? []).map(sourceLine).filter(isNonEmpty)
+  const used = new Set(
+    materialUsageForDocument(doc).materials.filter((entry) => entry.used).map((entry) => entry.materialId),
+  )
+  const sources = (doc.materials ?? [])
+    .filter((material) => used.has(material.id))
+    .map(sourceLine)
+    .filter(isNonEmpty)
   if (sources.length === 0) return manuscript
   return `${manuscript}\n## Sources\n\n${sources.join('\n')}\n`
 }
 
 /**
- * One material as a `## Sources` line. EVERY source it records is listed, not just the
- * first (ADR 0170): a bibliography is the one place the whole list belongs, and a piece
- * that rests on four archives should credit four. They are joined with `; `, the
- * separator a citation list already uses between locators, and the body still comes
- * last so the line reads title — sources — what it said.
+ * One material as a `## Sources` line: `- **Title** — source; source`. EVERY source it
+ * records is listed, not just the first (ADR 0170): a bibliography is the one place the
+ * whole list belongs, and a piece that rests on four archives should credit four. They
+ * are joined with `; `, the separator a citation list already uses between locators.
  */
 function sourceLine(material: MaterialItem): string | null {
   const title = material.title.trim()
   const sources = materialSourceTexts(material).map((text) => text.replace(/\s+/g, ' '))
-  const body = material.body.trim().replace(/\s+/g, ' ')
   const parts: string[] = []
   if (title) parts.push(`**${title}**`)
   if (sources.length > 0) parts.push(sources.join('; '))
-  if (body) parts.push(body)
   if (parts.length === 0) return null
   return `- ${parts.join(' — ')}`
 }

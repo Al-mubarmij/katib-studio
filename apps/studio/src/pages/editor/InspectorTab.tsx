@@ -445,17 +445,26 @@ export function SourcesGroup({
                 a Material TO its every use): it sat here as inert text beside a working
                 "Go to source" button that already opens the same reader, so this reuses
                 that exact route rather than adding a second one. */}
+            {/* A link whose material was removed keeps its detached source end (ADR 0244
+                §6): its quote stays below, and there is no source left to go to, so the
+                name is not a way there and "Go to source" is not offered. */}
             <p>
-              <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
-                {material?.title.trim() || 'Untitled material'}
-              </button>{' '}
+              {material ? (
+                <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
+                  {material.title.trim() || 'Untitled material'}
+                </button>
+              ) : (
+                <span className="ed-insp-source-title">Untitled material</span>
+              )}{' '}
               · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
             </p>
             <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
             <Bidi className="w-prose ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
             <div className="ed-comment-actions">
               <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
-              <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
+              {material ? (
+                <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
+              ) : null}
               {link.manuscript.state === 'detached' ? (
                 <button
                   type="button"

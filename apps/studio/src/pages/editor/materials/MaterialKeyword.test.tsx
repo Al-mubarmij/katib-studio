@@ -2,7 +2,9 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markPassage, type MarkedPassage, type StudioDocument } from '@katib/core'
+import { lazyViewReady } from '@/testLazyReady'
 import { MaterialView } from './MaterialReader'
+import { selectInPage } from './pageText'
 
 /**
  * ADR 0228 piece one: the writer marks a phrase in one source with a keyword, before any
@@ -75,8 +77,8 @@ function render(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
         onUnmarkPassage={NOOP}
         onInsertPassage={NOOP}
         insertUnavailableReason={null}
-        onReadBeside={NOOP}
-        besideOpen={false}
+        onRemove={NOOP}
+        fileActs={{ open: NOOP, download: NOOP, replace: NOOP }}
         focusToken={0}
         onAddSource={NOOP}
         onEditSource={NOOP}
@@ -88,9 +90,9 @@ function render(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
   })
 }
 
-const body = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>('.mr-text')!
+const body = (): HTMLElement => host.querySelector<HTMLElement>('.mr-page')!
 const addButton = (): HTMLButtonElement =>
-  host.querySelector<HTMLButtonElement>('.mr-mark-selection .ed-thread-plus')!
+  host.querySelector<HTMLButtonElement>('.mr-selection-acts .ed-thread-plus')!
 
 /** React holds the field's value, so a bare `field.value = …` is invisible to it — the
  *  native setter plus an `input` event is what `InspectorTab.test.tsx` already uses. */
@@ -101,30 +103,33 @@ function typeInto(field: HTMLInputElement, value: string): void {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
 }
 
-/** Select words in the body the way a writer does, and let the surface hear it. */
-function select(start: number, end: number) {
-  const field = body()
-  field.setSelectionRange(start, end)
+/**
+ * Select words in the page the way a writer does (a DOM range), let the surface hear it,
+ * and wait for the acts at them, fetched the first time they show (`actsOnWords.tsx`).
+ */
+async function select(start: number, end: number) {
   act(() => {
-    field.focus()
-    document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+    selectInPage(body(), start, end)
+    document.dispatchEvent(new Event('selectionchange'))
   })
+  await lazyViewReady(() => host, '.mr-selection-acts')
 }
 
 describe('a passage carries a keyword (ADR 0228)', () => {
-  it('offers nothing to mark until words are selected', () => {
+  it('offers nothing to mark until words are selected, then offers it at them', async () => {
+    // The acts appear at the selection (`acting-on-words-selected-in-a-source.md`): with no
+    // words in hand there is nothing on screen, rather than a greyed bar (ADR 0244 §3).
     render()
-    expect(addButton().disabled).toBe(true)
-    select(0, 8)
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+    await select(0, 8)
     expect(addButton().disabled).toBe(false)
     expect(addButton().getAttribute('aria-label')).toBe('Add a keyword to “rainfall”')
   })
 
-  it('writes the keyword on the selected words when the writer names it', () => {
+  it('writes the keyword on the selected words when the writer names it', async () => {
     const mark = vi.fn()
     render({ onMarkPassage: mark })
-    select(0, 8)
+    await select(0, 8)
     act(() => addButton().click())
     const field = host.querySelector<HTMLInputElement>('.ed-thread-input')!
     act(() => {
@@ -134,9 +139,9 @@ describe('a passage carries a keyword (ADR 0228)', () => {
     expect(mark).toHaveBeenCalledWith('m', 0, 8, 'Water')
   })
 
-  it('offers the keywords the job already carries, so a second passage joins the set', () => {
+  it('offers the keywords the job already carries, so a second passage joins the set', async () => {
     render({ keywordSuggestions: ['Trust', 'Water'] })
-    select(0, 8)
+    await select(0, 8)
     act(() => addButton().click())
     const options = [...host.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'))
     expect(options).toEqual(['Trust', 'Water'])
@@ -151,16 +156,19 @@ describe('a passage carries a keyword (ADR 0228)', () => {
     expect(list.getAttribute('aria-label')).toBe('Passages marked Cost in Interview one')
     const go = host.querySelector<HTMLButtonElement>('.mr-mark__actions button')!
     act(() => go.click())
-    expect([body().selectionStart, body().selectionEnd]).toEqual([34, 39])
+    // Zotero's "Show on Page": the page marks the words, selects them and scrolls to them.
+    expect(host.querySelector('.mr-page__found')?.textContent).toBe(BODY.slice(34, 39))
+    expect(window.getSelection()?.toString()).toBe(BODY.slice(34, 39))
+    expect(document.activeElement).toBe(body())
   })
 
-  it('shows the keywords already on the selected words, and takes one off', () => {
+  it('shows the keywords already on the selected words, and takes one off', async () => {
     const unmark = vi.fn()
     render({ markedPassages: [markOf('Water', 0, 8)], onUnmarkPassage: unmark })
-    select(0, 8)
-    const chip = host.querySelector<HTMLElement>('.mr-mark-selection .ed-thread-label')!
+    await select(0, 8)
+    const chip = host.querySelector<HTMLElement>('.mr-selection-acts .ed-thread-label')!
     expect(chip.textContent).toBe('Water')
-    const remove = host.querySelector<HTMLButtonElement>('.mr-mark-selection .ed-thread-remove')!
+    const remove = host.querySelector<HTMLButtonElement>('.mr-selection-acts .ed-thread-remove')!
     act(() => remove.click())
     expect(unmark).toHaveBeenCalledWith('p', 'Water')
   })

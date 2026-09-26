@@ -37,6 +37,11 @@
       "!dist/assets/CommentCard-*.js",
       "!dist/assets/CommentsTab-*.js",
       "!dist/assets/FindReplaceBar-*.js",
+      "!dist/assets/MaterialReader-*.js",
+      "!dist/assets/materialFileActs-*.js",
+      "!dist/assets/actsOnWords-*.js",
+      "!dist/assets/materialRemoval-*.js",
+      "!dist/assets/materialFilesStore-*.js",
       "!dist/assets/projectViews-*.js",
       "!dist/assets/BackCatalogueImport-*.js"
     ],
@@ -139,7 +144,7 @@
       "dist/assets/commentParts-*.js",
       "dist/assets/CommentCard-*.js"
     ],
-    "limit": "4.1 kB",
+    "limit": "4.8 kB",
     "gzip": true
   },
   {
@@ -152,6 +157,36 @@
     "name": "Find and replace chunk (gzip, on demand)",
     "path": "dist/assets/FindReplaceBar-*.js",
     "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Material reader chunk (gzip, on demand)",
+    "path": "dist/assets/MaterialReader-*.js",
+    "limit": "6.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Material file acts chunk (gzip, on demand)",
+    "path": "dist/assets/materialFileActs-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Acts on words in a source chunk (gzip, on demand)",
+    "path": "dist/assets/actsOnWords-*.js",
+    "limit": "1.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Material removal chunk (gzip, on demand)",
+    "path": "dist/assets/materialRemoval-*.js",
+    "limit": "0.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Material files store chunk (gzip, on demand)",
+    "path": "dist/assets/materialFilesStore-*.js",
+    "limit": "0.4 kB",
     "gzip": true
   },
   {

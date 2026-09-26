@@ -63,56 +63,86 @@ describe('the pane never re-competes for its own body\'s height (ADR 0040 §2)',
     expect(CSS).not.toMatch(/\.mr-pane\s+\.mr-body\s*\{/)
   })
 
-  it('never pairs `flex: 1` with `min-block-size: 0` on the pane body or its text, under any selector', () => {
-    // A future rewrite could reintroduce the pairing under a different selector than the
-    // one named above (a nested class, a combinator). Catch the PAIRING itself, wherever
-    // it lands, on the two elements the run's finding was about.
-    for (const selector of ['.mr-pane .mr-body', '.mr-body', '.mr-pane .mr-text', '.mr-pane-section__body']) {
+  it('keeps no text box and no accordion section in the stylesheet (ADR 0244 §3)', () => {
+    // The body is a page now, and the pane holds one material: the `<textarea>`'s own
+    // rules and the accordion's sections are gone with the markup they styled.
+    expect(CSS).not.toMatch(/\.mr-text\b/)
+    expect(CSS).not.toMatch(/\.mr-pane-section/)
+  })
+
+  it('lets the page grow to its whole text: it never scrolls itself, shrinks, or caps its height', () => {
+    // The one scroller is the pane's body; a page with its own overflow, a fixed height
+    // or a shrink floor would put a second scroll area inside it (ADR 0244 §4).
+    for (const selector of ['.mr-page', '.w-prose.mr-page', '.mr-pane .mr-page']) {
       const decl = declarationsFor(selector)
-      const isCompeting = decl.flex === '1' && decl['min-block-size'] === '0'
-      expect(isCompeting, `${selector} must not pair flex: 1 with min-block-size: 0`).toBe(false)
+      for (const property of ['overflow', 'overflow-y', 'block-size', 'max-block-size', 'flex', 'resize']) {
+        expect(decl[property], `${selector} must not set ${property}`).toBeUndefined()
+      }
+      expect(decl['min-block-size'] === '0' && decl.flex === '1').toBe(false)
     }
   })
 
-  it('grows the pane\'s text to its real content height, not a fraction of one', () => {
-    const text = declarationsFor('.mr-pane .mr-text')
-    expect(text['block-size']).toBe('auto')
-    expect(text['min-block-size']).toBe('0')
-    // No inner scrollbar and no resize handle competing with the pane's own scroll.
-    expect(text.overflow).toBe('hidden')
-    expect(text.resize).toBe('none')
+  it('keeps the header, and a link while it waits, out of the one scroll area: the pane never scrolls, its body does (ADR 0244 §4)', () => {
+    // The owner's report: the header and the divider scrolled away with the content,
+    // because the pane itself was the scroller with its `<header>` inside it. The frame
+    // is now the docks' own: a dock's `flex: none` header (`.ed-dock-head`, on the same
+    // element) over ONE scrolling body.
+    const pane = baseDeclarationsFor('.mr-pane')
+    expect(pane.overflow).toBe('hidden')
+    expect(pane['overflow-y']).toBeUndefined()
+    expect(pane.display).toBe('flex')
+    expect(pane['flex-direction']).toBe('column')
+    expect(declarationsFor('.mr-pane__head')['flex-wrap']).toBe('nowrap')
+    // The band a waiting link stands in stays in view with it; no bar stands there
+    // otherwise, since the acts on words are at the words (`.mr-selection-acts`).
+    expect(declarationsFor('.mr-pane__link').flex).toBe('none')
+    expect(CSS).not.toMatch(/\.mr-pane__bar\b/)
+    expect(CSS).not.toMatch(/\.mr-mark-selection\b/)
+    const body = declarationsFor('.mr-pane__body')
+    expect(body['overflow-y']).toBe('auto')
+    // The docks' scroller pairing (`.ed-ms-scroll`): the one child that grows, so it
+    // takes exactly what the header leaves and scrolls what it holds.
+    expect(body.flex).toBe('1')
+    expect(body['min-block-size']).toBe('0')
   })
 
-  it('makes the pane itself the one scroll container', () => {
-    const pane = declarationsFor('.mr-pane')
-    expect(pane['overflow-y']).toBe('auto')
-  })
-
-  it('gives no accordion section its own scroll or shrink floor', () => {
-    // A `DockSection` body scrolls itself because several bounded sections share ONE
-    // fixed-height dock column (`projectTree.css`). A pane section shares no such
-    // budget — the pane is the only thing with a fixed height — so its body must carry
-    // none of `DockSection`'s flex/overflow declarations, or the same competition would
-    // just move one level down.
-    const body = declarationsFor('.mr-pane-section__body')
-    expect(body.flex).toBeUndefined()
-    expect(body.overflow).toBeUndefined()
+  it('truncates a long title on one line, never breaking a word across two', () => {
+    // "Materia / ls" was the wrapping header's own report (materials audit).
+    const title = declarationsFor('.mr-pane__title')
+    expect(title['white-space']).toBe('nowrap')
+    expect(title['text-overflow']).toBe('ellipsis')
+    expect(title.overflow).toBe('hidden')
+    // The title's column is the one thing in the row that gives up width.
+    expect(declarationsFor('.mr-pane__titles')['min-inline-size']).toBe('0')
+    for (const selector of ['.mr-pane__open', '.mr-pane__close', '.mr-menu']) {
+      expect(declarationsFor(selector).flex, selector).toBe('none')
+    }
   })
 })
 
-describe('the pane\'s width is a draggable, persisted split (ADR 0040 §3)', () => {
-  it('reads its width from the saved-layout custom property, with the studied 26rem fallback', () => {
+describe('the width the divider sets is the width drawn (ADR 0244 §3, the-window-splitter.md)', () => {
+  it('holds its width: a basis that cannot shrink, read from the saved-layout custom property', () => {
+    // `flex: 0 1` let the writing's 34rem floor shrink the pane under any width the
+    // divider set; `0 0` means the pane is drawn at `--ed-beside-w`, which `EditorPage`
+    // holds inside the room the stage has (`besideWidth.ts`).
     const pane = baseDeclarationsFor('.mr-pane')
-    expect(pane.flex).toBe('0 1 var(--ed-beside-w, 26rem)')
+    expect(pane.flex).toBe('0 0 var(--ed-beside-w, 26rem)')
   })
 
-  it('keeps a real floor and a ceiling so it can never eat the manuscript\'s whole measure', () => {
+  it('keeps its floor, and its ceiling is the room above the writing\'s floor, never a share of the stage', () => {
     const pane = baseDeclarationsFor('.mr-pane')
     expect(pane['min-inline-size']).toBe('18rem')
-    expect(pane['max-inline-size']).toBe('50%')
+    // The same rule `besideMaxOnStage` computes, in CSS for the first paint.
+    expect(pane['max-inline-size']).toBe('calc(100% - min(100%, 34rem))')
+    expect(CSS).not.toMatch(/max-inline-size:\s*50%/)
   })
 
-  it('drops that ceiling once stacked, so a full-width row really is full width (C-051)', () => {
+  it('the divider is the pane\'s own child, never inside the scrolling body', () => {
+    // A `.mr-pane__body .ed-resizer` rule would mean the divider moved into the scroller.
+    expect(CSS).not.toMatch(/\.mr-pane__body\s+\.ed-resizer/)
+  })
+
+  it('drops that ceiling once stacked on a phone, so a full-width row really is full width (C-051)', () => {
     // Measured live before the fix: the stacked rule set `flex-basis: 100%` and the base
     // rule's `max-inline-size: 50%` clamped it anyway, so the "full-width row under the
     // manuscript" the comment described rendered 363px wide in a 726px stage. A width
@@ -164,28 +194,22 @@ describe('the flex-wrap trap (found live verifying ADR 0040 §3, not in any spec
   })
 })
 
-describe('the pane stacks only when two real columns cannot fit (fixed at the root)', () => {
-  // A fresh-browser walkthrough found the stacking breakpoint pinned at `60rem` — the
-  // manuscript's `34rem` floor (`.ed-stage > .ed-manuscript`, `editor.css`) PLUS the
-  // pane's DEFAULT width (`26rem`, the `var(--ed-beside-w, 26rem)` fallback), not its
-  // floor. At 1440×900 with both docks open the stage measures ~55.4rem — narrower than
-  // 60rem — so that constant fired in the ordinary DEFAULT layout and a writer in the
-  // phase's own headline configuration never saw the pane beside the script at all. The
-  // true two-column minimum is the manuscript's floor PLUS the pane's own floor, not its
-  // default width: `34rem + 18rem = 52rem`. Below 52rem the two floors together no longer
-  // fit; between 52rem and 60rem there is still room for both floors, and the pane simply
-  // shrinks from 26rem toward its 18rem floor rather than stacking.
-  const MANUSCRIPT_FLOOR_REM = 34
-  const PANE_FLOOR_REM = 18
-  const STACK_BREAKPOINT_REM = MANUSCRIPT_FLOOR_REM + PANE_FLOOR_REM
-
-  it('derives the stacking breakpoint from the two floors, not the pane\'s default width', () => {
-    expect(STACK_BREAKPOINT_REM).toBe(52)
+describe('the pane is never a strip under the writing on the desk (ADR 0244 §3, the rework)', () => {
+  // The stack below 52rem gave a source three lines at 1315×837 with both docks open
+  // (the owner: "it's fucking unreadable"). A side dock gives way instead
+  // (`besideWidth.ts` `docksGivingWay`), and only the phone keeps the stack, as the phone
+  // work's until its sheet is built.
+  it('has no desk breakpoint that stacks the pane, and no container query that could', () => {
+    expect(CSS).not.toMatch(/max-width:\s*52rem/)
+    expect(CSS).not.toMatch(/@container/)
+    expect(CSS).toMatch(/@media \(max-width:\s*37\.5rem\)/)
   })
 
-  it('stacks at 52rem in both the viewport and the container query', () => {
-    expect(CSS).toMatch(new RegExp(`@media \\(max-width:\\s*${STACK_BREAKPOINT_REM}rem\\)`))
-    expect(CSS).toMatch(new RegExp(`@container \\(max-width:\\s*${STACK_BREAKPOINT_REM}rem\\)`))
+  it('lets the writing yield below its floor beside the pane when even that is short, never the pane under it', () => {
+    // Apple's `holdingPriority` (`the-window-splitter.md` row 8): the pane holds its
+    // floor, the writing gives.
+    const writing = declarationsFor('.ed-centre .ed-stage:has(> .mr-pane) > .ed-manuscript')
+    expect(writing['min-inline-size']).toBe('min(100% - 18rem, 34rem)')
   })
 
   it('never reintroduces the old floor-plus-default-width constant', () => {
@@ -205,7 +229,7 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
   // scenario this whole fix exists for, reproducing the defect one rule short of the
   // real fix. `editor.css`'s `.ed-stage` carries `flex-wrap: nowrap` as its base rule for
   // exactly this reason, so shrinking is the only thing that can happen until the two
-  // TRUE floors stop fitting — this file's own 52rem.
+  // TRUE floors stop fitting, where a side dock gives way instead (`besideWidth.ts`).
   const EDITOR_CSS = readFileSync(
     resolve(process.cwd(), 'src/pages/editor/editor.css'),
     'utf8',
@@ -231,8 +255,7 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     // the build on code with nothing wrong with it.
     expect(declarationsFor('.ed-centre .ed-stage')['flex-wrap']).toBeUndefined()
     expect(declarationsFor('.ed-centre .ed-stage')['flex-direction']).toBe('column')
-    expect(CSS).toMatch(/@media \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
-    expect(CSS).toMatch(/@container \(max-width:\s*52rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
+    expect(CSS).toMatch(/@media \(max-width:\s*37\.5rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
   })
 
   it('stacks the pane at its own content height, never at a flex-basis meant for a row', () => {
@@ -252,7 +275,7 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     // specificity so the result never depends on load order — `.ed-centre .ed-stage`
     // (two classes) beats the base rule's bare `.ed-stage` (one class) regardless of
     // which file's tag the browser inserted last.
-    expect(CSS).not.toMatch(/@(?:media|container) \(max-width:\s*52rem\)\s*\{\s*\.ed-stage\s*\{/)
+    expect(CSS).not.toMatch(/@media \(max-width:\s*37\.5rem\)\s*\{\s*\.ed-stage\s*\{/)
   })
 
   it('never asks `.ed-centre` to query its own size', () => {
@@ -289,14 +312,17 @@ describe('the room a long material gets to be read in (ADR 0170)', () => {
     expect(CSS).not.toMatch(/inline-size:\s*min\(100%,\s*var\(--w-reading-column\)\)/)
   })
 
-  it('steps the pane\'s own padding down one rung, on the studio\'s scale', () => {
-    // At the pane's 18rem floor, 16px each side plus the reading box's own 16px each
-    // side spent 64 of ~288 usable pixels on air. Block padding stays 16px so the pane's
-    // top and bottom still breathe; only the inline axis steps down.
-    const pane = baseDeclarationsFor('.mr-pane')
-    expect(pane['padding-block']).toBe('var(--w-space-4)')
-    expect(pane['padding-inline']).toBe('var(--w-space-3)')
-    expect(pane.padding).toBeUndefined()
-    expect(declarationsFor('.mr-pane .mr-text').padding).toBe('var(--w-space-3)')
+  it('pads the pane\'s text by 16px, one rung under Material\'s side sheet, so the default holds 45 characters', () => {
+    // Material's side sheet asks 24dp at its start and end; at the pane's 416px default
+    // that leaves Butterick's 45 characters with nothing over, so the body takes the
+    // scale's 16px (Carbon's spacing-05) and `besideWidth.ts` counts it in the pane's
+    // reading floor (`PANE_BODY_INLINE_PX`). It sits on the scrolling body, since the
+    // pane's own box is the frame (ADR 0244 §4).
+    const body = declarationsFor('.mr-pane__body')
+    expect(body.padding).toBe('var(--w-space-4)')
+    expect(body.gap).toBe('var(--w-space-3)')
+    expect(baseDeclarationsFor('.mr-pane').padding).toBeUndefined()
+    // The page carries no box of its own inside that padding: no second inset on air.
+    expect(declarationsFor('.mr-page').padding).toBeUndefined()
   })
 })

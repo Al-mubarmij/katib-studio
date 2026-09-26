@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyBrief, zipArchive } from '@katib/core'
 import { CAMPAIGN_BRIEF_PROFILE, LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
-import { readBriefFile, UnreadableBriefFileError } from './fileImports'
+import { readBriefFile, readMaterialText, UnreadableBriefFileError } from './fileImports'
 
 /**
  * A BRIEF THAT ARRIVED AS A FILE, END TO END (ADR 0182).
@@ -146,5 +146,30 @@ describe('a brief that arrived as a file', () => {
     ['a Word file that is not one', new File([new Uint8Array([1, 2, 3])], 'broken.docx')],
   ])('refuses %s', async (_name, file) => {
     await expect(readBriefFile(file, CAMPAIGN_BRIEF_PROFILE.fields)).rejects.toBeInstanceOf(UnreadableBriefFileError)
+  })
+})
+
+describe('the text of a file a material keeps (ADR 0244 §1)', () => {
+  it("reads a Word file's paragraphs, a blank line between each, headings included", async () => {
+    const file = wordBrief([
+      { text: 'Findings', heading: true },
+      { text: 'The operators disabled the safety systems.' },
+      { text: '' },
+      { text: 'The design had a positive void coefficient.' },
+    ])
+    expect(await readMaterialText(file)).toBe(
+      'Findings\n\nThe operators disabled the safety systems.\n\nThe design had a positive void coefficient.',
+    )
+  })
+
+  it('reads a text or Markdown file as it was written, with its line endings made one', async () => {
+    expect(await readMaterialText(new File(['one\r\ntwo\rthree'], 'notes.txt'))).toBe('one\ntwo\nthree')
+    expect(await readMaterialText(new File(['# Heading\n\nBody'], 'Notes.MD'))).toBe('# Heading\n\nBody')
+  })
+
+  it('reads no text from a kind it has no reader for, or from a Word file it cannot open', async () => {
+    expect(await readMaterialText(new File([new Uint8Array([37, 80, 68, 70])], 'report.pdf', { type: 'application/pdf' }))).toBeNull()
+    expect(await readMaterialText(new File([new Uint8Array([137, 80, 78, 71])], 'map.png', { type: 'image/png' }))).toBeNull()
+    expect(await readMaterialText(new File(['not a zip'], 'broken.docx'))).toBeNull()
   })
 })

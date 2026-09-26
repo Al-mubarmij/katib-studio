@@ -108,12 +108,10 @@
  *    panel items, and its end is the writer's own last line with the caret in it.
  *  · The horizontal scrollers (`.ed-tabs`, `.ed-menubar`, `.ed-timeline-track`,
  *    `.ed-tension-row`, `.dl-table-scroll`) — there is no fold below them.
- *  · The text controls (`.mr-text`) — a `<textarea>`'s content box belongs
- *    to the browser, and its own resize handle already says it is bounded.
  *  · The menus and pickers (`.cmdk-list`, `.ed-lanes-menu`, `.doc-move__menu`) — a
  *    popover is dismissed and re-opened, not read to the end, and its own edge is
  *    already drawn against the page rather than against a dock.
- *  · `.ed-node-view`, `.mr-pane`, `.ed-material-body`, `.ed-rhythm` — see the exception
+ *  · `.ed-node-view`, `.mr-pane__body`, `.ed-material-body`, `.ed-rhythm` — see the exception
  *    table in `theFoldHasACue.test.ts`, which carries the reason for each.
  *
  * `.ed-tabpanel` is listed as `:not(.is-flush)` because the flush variant is NOT a

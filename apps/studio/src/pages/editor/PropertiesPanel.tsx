@@ -75,6 +75,8 @@ interface PropertiesPanelProps {
   resizerValue: number
   resizerMin: number
   resizerMax: number
+  /** The size a double-click on the divider puts back. */
+  resizerDefault: number
   onResizerChange: (next: number) => void
 
   // Inspector data
@@ -140,6 +142,9 @@ interface PropertiesPanelProps {
   commentLinkTo?: (commentId: string) => string | null
 }
 
+/** The dock's own id, which its divider names as the pane it sizes (`aria-controls`). */
+const PROPERTIES_ID = 'ed-properties'
+
 export function PropertiesPanel({
   activeTab,
   onTabChange,
@@ -148,6 +153,7 @@ export function PropertiesPanel({
   resizerValue,
   resizerMin,
   resizerMax,
+  resizerDefault,
   onResizerChange,
   section,
   format,
@@ -186,7 +192,7 @@ export function PropertiesPanel({
   commentLinkTo,
 }: PropertiesPanelProps) {
   return (
-    <aside className="ed-dock ed-dock--right" aria-label="Properties">
+    <aside id={PROPERTIES_ID} className="ed-dock ed-dock--right" aria-label="Properties">
       <header className="ed-dock-head">
         <span className="w-card-title ed-dock-title">Properties</span>
         <button
@@ -271,6 +277,8 @@ export function PropertiesPanel({
         value={resizerValue}
         min={resizerMin}
         max={resizerMax}
+        defaultValue={resizerDefault}
+        controls={PROPERTIES_ID}
         onChange={onResizerChange}
         onResizeStart={onResizeStart}
       />

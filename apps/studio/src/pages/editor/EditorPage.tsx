@@ -27,6 +27,7 @@ import {
   useState,
   type ComponentType,
   type CSSProperties,
+  type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -190,7 +191,16 @@ import {
 } from './projectTreeModel'
 import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
-import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
+import {
+  BESIDE_DEFAULT,
+  BESIDE_MAX,
+  BESIDE_MIN,
+  NO_DOCK_GIVES_WAY,
+  besideMaxOnStage,
+  docksGivingWay,
+  readingFloorPx,
+  type DocksGivingWay,
+} from './materials/besideWidth'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -230,6 +240,13 @@ const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
 const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
+/** A material's page and the pane beside the writing: one module, fetched the first time a
+ *  material is opened (ADR 0129's budget; ADR 0244). A writer who never opens one never
+ *  loads it. */
+const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.MaterialView })))
+const ReadBesidePane = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.ReadBesidePane })))
+/** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
+const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
@@ -246,6 +263,7 @@ import { escapeFrom, inCommentHome } from './comments/commentRelease'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarItem } from './MenuBar'
+import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
@@ -253,7 +271,7 @@ import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryMode
 import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
-import { useCompactShell } from '@/shared/useCompactShell'
+import { DOCKS_STACKED_QUERY, useCompactShell, useMediaMatch } from '@/shared/useCompactShell'
 import { MobileTabBar, type MobileArea } from './MobileTabBar'
 import './editor.css'
 
@@ -337,12 +355,10 @@ const SHELF_DEFAULT = 200
 const SHELF_MIN = 120
 const SHELF_MAX = 420
 // The materials pane's own width (ADR 0040 §3) — the same drag-and-persist convention
-// as the two docks above. 416px is 26rem at the root size, matching the CSS fallback
-// (`var(--ed-beside-w, 26rem)`) so the very first paint (before this state applies)
-// looks the same as the default it is about to set.
-const BESIDE_DEFAULT = 416
-const BESIDE_MIN = 288
-const BESIDE_MAX = 640
+// as the two docks above, its bounds in `materials/besideWidth.ts` with the rule that
+// holds it inside the stage (ADR 0244 §3). 416px is 26rem at the root size, matching the
+// CSS fallback (`var(--ed-beside-w, 26rem)`) so the very first paint looks the same as
+// the default it is about to set.
 const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
@@ -970,17 +986,16 @@ export interface EditorCommandBridge {
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
   /**
-   * Put one Material in the Centre's companion pane, expanded and revealed, or collapse
-   * it there again — the pane itself stays open either way (ADR 0040, was ADR 0031's
-   * one-material swap).
+   * Show one Material in the pane beside the writing, or close the pane when it already
+   * shows that one (ADR 0244 §3: the pane shows one material).
    */
   readBeside?: (materialId: string) => void
-  /** Open or close the companion pane wholesale — the Materials chip and its View row. */
+  /** Open or close the pane: the Materials button and its View row. */
   toggleBesidePane?: () => void
-  /** Is the pane open at all, so the chip and the View row can show pressed/checked. */
+  /** Does the pane show a material, so the button and the View row show pressed/checked. */
   besidePaneOpen?: boolean
-  /** Is this Material expanded in the pane right now — the per-material menu rows' tick. */
-  isBesideExpanded?: (materialId: string) => boolean
+  /** Does the pane show this Material right now: the per-material menu rows' tick. */
+  isBeside?: (materialId: string) => boolean
   /**
    * The material a right-click just picked in the tree (ADR 0040 second addendum) —
    * `edit.openMaterial`, `edit.removeMaterial` and `view.readBesideMaterial` act on
@@ -1062,6 +1077,22 @@ interface JobPlan {
   words: JobWords
 }
 
+/**
+ * Where a file dragged in from the computer would land as a material (ADR 0244 §2): on
+ * the Navigator's Materials row or one of its materials, or on the pane beside the
+ * writing; anywhere else, nowhere. Read from the handles the tree and the pane already
+ * carry, as the page's one right-click handler reads them. Only a drag carrying files
+ * counts (the tree's own reorder drag carries text), and a browser keeps the files
+ * themselves unreadable until the drop, so this asks only whether there are some.
+ */
+function fileDropTarget(event: ReactDragEvent): 'materials' | 'pane' | null {
+  if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return null
+  if (!(event.target instanceof Element)) return null
+  if (event.target.closest('.mr-pane')) return 'pane'
+  if (event.target.closest('[data-materials-branch], [data-tree-material-id]')) return 'materials'
+  return null
+}
+
 export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const {
     activeDocument,
@@ -1083,7 +1114,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     removeSection,
     setStatus,
     addMaterial,
+    materialSeam,
     editMaterial,
+    removeMaterial,
     addMaterialSource,
     editMaterialSource,
     moveMaterialSource,
@@ -1545,9 +1578,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // default so the studio reads as "all panels open · no modes" (the mockup's premise);
   // the shelf starts closed and comes up when it is asked for — the writing checks and
   // the rhythm strip are things you pull, never things that lead (Charter).
-  const [showNavigator, setShowNavigator] = useState(true)
-  const [showProperties, setShowProperties] = useState(true)
+  const [showNavigator, setShowNavigatorChoice] = useState(true)
+  const [showProperties, setShowPropertiesChoice] = useState(true)
   const [showShelf, setShowShelf] = useState(false)
+  /**
+   * THE DOCKS THAT GIVE WAY TO THE PANE BESIDE THE WRITING (ADR 0244 §3; `besideWidth.ts`
+   * `docksGivingWay`). `showNavigator` and `showProperties` stay the writer's own choice,
+   * the one a saved layout carries; what the desk draws is that choice less a dock that
+   * has given way (`navigatorShown`, `propertiesShown`, below). Showing a dock that has
+   * given way brings it back and keeps it (Apple's Split views: "Provide multiple ways to
+   * reveal hidden panes"), until the pane closes or the room returns.
+   */
+  const [navigatorKept, setNavigatorKept] = useState(false)
+  const [propertiesKept, setPropertiesKept] = useState(false)
+  const givingWayRef = useRef<DocksGivingWay>(NO_DOCK_GIVES_WAY)
+  const setShowNavigator = useCallback((show: boolean) => {
+    setShowNavigatorChoice(show)
+    setNavigatorKept((kept) => show && (kept || givingWayRef.current.navigator))
+  }, [])
+  const setShowProperties = useCallback((show: boolean) => {
+    setShowPropertiesChoice(show)
+    setPropertiesKept((kept) => show && (kept || givingWayRef.current.properties))
+  }, [])
 
   // The mobile single-surface shell (ADR 0110 Phase 3). `isCompact` is the live phone-width
   // gate; `mobileArea` is which ONE workspace area is showing on a phone. Both are inert on
@@ -1579,7 +1631,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       next.delete(panel)
       return next
     })
-  }, [])
+  }, [setShowNavigator])
 
   /** The × — the section leaves the dock. Its tree row is how it comes back. */
   const closeNavigatorPanel = useCallback((panel: NavigatorPanelId) => {
@@ -1622,40 +1674,41 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
   /**
-   * The research dock's state (ADR 0031, reworked as an accordion by ADR 0040).
+   * The research surfaces' state (ADR 0031; ADR 0244 §3).
    *
-   * `activeMaterialId` — whose reading surface fills the middle, when `projectView` is
-   * `'material'`. `besideOpen`/`besideExpanded` — whether the Centre's ONE companion
-   * pane is open at all, and which of the project's materials are expanded inside it.
-   * Any number may be expanded at once; ADR 0040 supersedes ADR 0031's one-material
-   * budget for the PANE only — the Centre still has at most one companion pane.
+   * `activeMaterialId`: whose own page fills the middle, when `projectView` is
+   * `'material'`. `besideOpen` and `besideMaterialId`: whether the pane beside the
+   * writing is open, and the ONE material it shows. The material is also the one read
+   * last, so the Materials button opens on it again. The pane shows only with a material:
+   * one removed while shown takes the pane with it, and ⌘Z brings both back.
    *
-   * All three are SESSION state and none is persisted or carried in a saved layout: a
-   * Material's id belongs to a document, and a studio-wide layout naming one would
-   * restore a pointer into a document it may not be opened beside. The same posture
-   * ADR 0028 took for View ▸ Marks, stated with its reason.
+   * The pane stays with its document (ADR 0244 §3): switching documents keeps each one's
+   * pane as it was left (`besideByDocumentRef`, below). Session state, never written to a
+   * saved layout: a material's id belongs to one document, and a studio-wide layout
+   * naming one would point into a document it may not be opened beside.
    */
   const [activeMaterialId, setActiveMaterialId] = useState<string | null>(null)
   const [besideOpen, setBesideOpen] = useState(false)
-  const [besideExpanded, setBesideExpanded] = useState<ReadonlySet<string>>(() => new Set())
+  const [besideMaterialId, setBesideMaterialId] = useState<string | null>(null)
+  /** Words to show in the pane's body: the way back from a link (ADR 0244 §5). */
+  const [besideReveal, setBesideReveal] = useState<{ start: number; end: number; token: number } | null>(null)
+  /** Each document's pane, as it was left, kept for the session (ADR 0244 §3). */
+  const besideByDocumentRef = useRef(new Map<string, { open: boolean; materialId: string | null }>())
+  const besideNowRef = useRef({ open: besideOpen, materialId: besideMaterialId })
+  besideNowRef.current = { open: besideOpen, materialId: besideMaterialId }
+  /** The document the pane's state above belongs to. */
+  const besideDocumentRef = useRef<string | null>(null)
   /**
-   * Which material's header to scroll into view once the pane reflects it — a
-   * state-flag-plus-effect reveal (the exact shape `pendingReveal` below uses for a
-   * freshly added section, N1), not a timer.
-   */
-  const [besideRevealId, setBesideRevealId] = useState<string | null>(null)
-  /**
-   * Bumped when `Link source passage` starts while a reading surface is showing, so the
-   * surface takes the caret and the writer's next act is selecting the words. A counter
-   * rather than a boolean, because starting a second link on the same surface must
-   * focus it again — the deterministic focus order the Inspector already practices.
+   * Bumped when a link starts while a reading surface is showing, so the surface takes
+   * the caret and the writer's next act is selecting the words. A counter rather than a
+   * boolean, because starting a second link on the same surface must focus it again.
    */
   const [readerFocusToken, setReaderFocusToken] = useState(0)
   /**
-   * Which material a right-click just picked in the tree (ADR 0040 second addendum) —
-   * the same "act on what was right-clicked" rule `pickedSectionId` already follows for
-   * `tree-section`. Feeds `edit.openMaterial`, `edit.removeMaterial` and
-   * `view.readBesideMaterial` through the command bridge's `selectedMaterial`.
+   * Which material a right-click just picked in the tree (ADR 0040 second addendum): the
+   * "act on what was right-clicked" rule `pickedSectionId` follows for `tree-section`.
+   * Feeds `edit.openMaterial`, `edit.removeMaterial` and `view.readBesideMaterial`
+   * through the command bridge's `selectedMaterial`.
    */
   const [pickedMaterialId, setPickedMaterialId] = useState<string | null>(null)
   /** The screen note just created, so its view can reveal it and focus its chooser. */
@@ -1717,101 +1770,101 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setActiveDeliverableId(null)
   }, [])
 
+  /** The material the pane shows, resolved live: one removed takes the pane with it. */
+  const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
+  const besideShowing = besideMaterial !== null
+
   /**
-   * Put one Material in the Centre's companion pane, expanded and revealed, or collapse
-   * it there again (ADR 0040 — supersedes ADR 0031's one-material budget for the pane).
-   *
-   * Closed → opens the pane WITH this material expanded (any others keep whatever
-   * expanded state they last had) and reveals its header. Open + collapsed → expands and
-   * reveals it, same as opening. Open + already expanded → collapses just this one; the
-   * pane itself stays open, exactly the per-section fold the dock's own accordion uses.
-   *
-   * Opening the pane or expanding a material also returns the Centre to the manuscript
-   * (`setProjectView(null)`, the same move `locateSection` makes) — a fresh-browser
-   * walkthrough found this action doing nothing VISIBLE when a different material's full
-   * page, or any other project view, already filled the Centre: the pane changed behind
-   * it, but "beside the script" only means something once the script is what is showing.
-   * Collapsing does not touch `projectView` — folding a row shut is not a request to go
-   * anywhere.
+   * Show one material in the pane beside the writing (ADR 0244 §3). A second one takes
+   * the first one's place (Scrivener's copyholder shows one document). Showing it also
+   * returns the middle to the writing: "beside the script" means something only while the
+   * script is what is showing.
+   */
+  const besideRevealTokenRef = useRef(0)
+  const showBeside = useCallback((materialId: string, reveal?: { start: number; end: number }) => {
+    setBesideMaterialId(materialId)
+    setBesideOpen(true)
+    setProjectView(null)
+    // Words to show travel with this one opening only: a pane opened later without any
+    // shows the material as it was left, never these words again.
+    besideRevealTokenRef.current += 1
+    setBesideReveal(reveal ? { ...reveal, token: besideRevealTokenRef.current } : null)
+  }, [])
+
+  /**
+   * THE WAY BACK (ADR 0244 §5): a passage linked from a material opens in the pane at its
+   * words, the writing staying where it is (Zotero's "Show on Page"). Only an attached
+   * end has words to show; a detached one returns false, and the caller keeps its own
+   * route to the link, where Reattach is.
+   */
+  const showLinkedWords = useCallback(
+    (link: MaterialPassageLink): boolean => {
+      const { materialId, start, end, state } = link.material
+      if (state !== 'attached') return false
+      if (!(activeDocumentRef.current?.materials ?? []).some((material) => material.id === materialId)) return false
+      showBeside(materialId, { start, end })
+      return true
+    },
+    [showBeside],
+  )
+
+  /**
+   * The tree row's "Read beside" and View ▸ Read beside ▸ [material]: shows that material
+   * in the pane, or, when the pane already shows it, closes the pane, the same command
+   * closing what it opened (Word's View Side by Side).
    */
   const toggleReadBeside = useCallback(
     (materialId: string) => {
-      if (!besideOpen) {
-        setBesideOpen(true)
-        setBesideExpanded((current) => new Set(current).add(materialId))
-        setBesideRevealId(materialId)
-        setProjectView(null)
+      if (besideShowing && besideMaterialId === materialId) {
+        setBesideOpen(false)
         return
       }
-      if (besideExpanded.has(materialId)) {
-        setBesideExpanded((current) => {
-          const next = new Set(current)
-          next.delete(materialId)
-          return next
-        })
-        return
-      }
-      setBesideExpanded((current) => new Set(current).add(materialId))
-      setBesideRevealId(materialId)
-      setProjectView(null)
+      showBeside(materialId)
     },
-    [besideOpen, besideExpanded],
+    [besideShowing, besideMaterialId, showBeside],
   )
 
   /**
-   * The Materials chip and `View ▸ Materials beside the script` — the pane wholesale,
-   * open or closed. Opening restores whatever was expanded before; if nothing was (a
-   * pane opened for the first time, or one every material was folded shut in) and the
-   * project has materials, the first one opens expanded, so the chip never opens onto a
-   * wall of collapsed titles with nothing to read. Opening also returns the Centre to
-   * the manuscript, the same reason `toggleReadBeside` above does it: the pane is beside
-   * the SCRIPT, so opening it while a material's full page or another project view fills
-   * the Centre must bring the script back, not just change a pane the writer cannot see.
+   * Where the Navigator's "+" for materials is, so the Materials button can put the
+   * writer there when there is nothing to read yet (ADR 0244 §3). The Navigator opens
+   * first when it is hidden; the focus lands once its tree has rendered.
+   */
+  const [pendingAddFocus, setPendingAddFocus] = useState(0)
+  useEffect(() => {
+    if (pendingAddFocus === 0) return
+    const add = document.querySelector<HTMLButtonElement>('[data-add-material]')
+    if (!add) return
+    add.focus()
+    setPendingAddFocus(0)
+  }, [pendingAddFocus, showNavigator])
+
+  /**
+   * The status bar's Materials button and View ▸ Materials beside the [Script] (ADR 0244
+   * §3): closes the pane when it shows; otherwise opens it on the material read last, or
+   * the first one. With no materials, it puts the writer on the Navigator's "+", where a
+   * material is added. Read at CALL time through the ref (ADR 0153), so the callback does
+   * not change on every keystroke.
    */
   const toggleBesidePane = useCallback(() => {
-    if (besideOpen) {
+    if (besideShowing) {
       setBesideOpen(false)
       return
     }
-    setBesideOpen(true)
-    setProjectView(null)
-    if (besideExpanded.size === 0) {
-      // Read at CALL time through the ref (ADR 0153): depending on `activeDocument`
-      // itself re-minted this callback — and the command bridge above it — every
-      // keystroke, for a value only needed when the pane actually opens.
-      const first = activeDocumentRef.current?.materials?.[0]
-      if (first) {
-        setBesideExpanded(new Set([first.id]))
-        setBesideRevealId(first.id)
-      }
-    }
-  }, [besideOpen, besideExpanded])
-
-  /** Is this Material expanded in the pane right now — the per-material menu rows' tick. */
-  const isBesideExpanded = useCallback(
-    (materialId: string) => besideOpen && besideExpanded.has(materialId),
-    [besideOpen, besideExpanded],
-  )
-
-  /**
-   * The tree's Materials branch row (ADR 0040 second addendum): its primary click
-   * always OPENS the pane — never closes it, which is what a bare `toggleBesidePane()`
-   * call would do if the pane happened to already be open. That is `openNavigatorPanel`'s
-   * own idempotent-open precedent, applied here instead of the dock's own panel stack,
-   * since there is no dock panel left for this row to open. The chevron beside it stays
-   * a wholly separate act — it only expands or collapses the branch (`ProjectTree`'s own
-   * twisty hit target) and never touches the pane.
-   */
-  const openMaterialsBeside = useCallback(() => {
-    if (besideOpen) {
-      // Already open: still bring the script (and the pane beside it) back to the
-      // Centre if a project view was showing — the same "go here" promise the row
-      // makes when the pane was closed.
-      setProjectView(null)
+    const materials = activeDocumentRef.current?.materials ?? []
+    const last = materials.find((material) => material.id === besideMaterialId) ?? materials[0]
+    if (last) {
+      showBeside(last.id)
       return
     }
-    toggleBesidePane()
-  }, [besideOpen, toggleBesidePane])
+    setShowNavigator(true)
+    setPendingAddFocus((count) => count + 1)
+  }, [besideShowing, besideMaterialId, showBeside, setShowNavigator])
+
+  /** Does the pane show this material right now: the per-material menu rows' tick. */
+  const isBeside = useCallback(
+    (materialId: string) => besideShowing && besideMaterialId === materialId,
+    [besideShowing, besideMaterialId],
+  )
 
   // Opening a different document re-opens ITS branch, so the tree always shows where
   // you now are without collapsing anything the writer opened themselves. It never
@@ -1962,6 +2015,83 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
+   * The room the desk has for the pane beside the writing (ADR 0244 §3): the body's
+   * width, which does not change when a dock hides (so the docks' giving way never feeds
+   * back into its own measure), the root size the writing's floor is in, and the reading
+   * size the pane's reading floor is in. A callback ref, as the stage's is; it measures
+   * again when the writer changes View ▸ Text size.
+   */
+  const [bodyRoom, setBodyRoom] = useState({ width: 0, remPx: 16, readingPx: 18 })
+  const bodyObserver = useRef<ResizeObserver | null>(null)
+  const bodyRef = useCallback(
+    (body: HTMLDivElement | null) => {
+      bodyObserver.current?.disconnect()
+      bodyObserver.current = null
+      if (!body) return
+      const measure = () => {
+        const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+        const readingPx = parseFloat(getComputedStyle(body).getPropertyValue('--w-reading-size')) || 18
+        setBodyRoom({ width: body.clientWidth, remPx, readingPx })
+      }
+      measure()
+      bodyObserver.current = new ResizeObserver(measure)
+      bodyObserver.current.observe(body)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new text size is a new measure
+    [textSize],
+  )
+  // A dock gives way only where the docks are columns beside the stage: stacked as rows
+  // (`editor.css`, 48rem) or on a phone, hiding one gives the stage no width.
+  const docksAreColumns = !useMediaMatch(DOCKS_STACKED_QUERY) && !isCompact
+  const paneFloor = Math.min(besideWidth, readingFloorPx(bodyRoom.readingPx))
+  const docksGive =
+    besideShowing && docksAreColumns
+      ? docksGivingWay(
+          bodyRoom.width,
+          showNavigator ? { width: leftWidth, kept: navigatorKept } : null,
+          showProperties ? { width: rightWidth, kept: propertiesKept } : null,
+          paneFloor,
+          bodyRoom.remPx,
+        )
+      : NO_DOCK_GIVES_WAY
+  givingWayRef.current = docksGive
+  /** What the desk draws: the writer's choice, less a dock that has given way to the pane. */
+  const navigatorShown = showNavigator && !docksGive.navigator
+  const propertiesShown = showProperties && !docksGive.properties
+  // The pane closed or the room came back: a dock the writer kept gives way again next time.
+  const roomForEveryDock =
+    !besideShowing ||
+    !docksAreColumns ||
+    docksGivingWay(
+      bodyRoom.width,
+      showNavigator ? { width: leftWidth, kept: false } : null,
+      showProperties ? { width: rightWidth, kept: false } : null,
+      paneFloor,
+      bodyRoom.remPx,
+    ) === NO_DOCK_GIVES_WAY
+  useEffect(() => {
+    if (!roomForEveryDock) return
+    setNavigatorKept(false)
+    setPropertiesKept(false)
+  }, [roomForEveryDock])
+  /**
+   * The room the stage gives the pane (ADR 0244 §3): the stage's width, from the same
+   * measure (the body less the docks the desk draws beside it, the grid's own columns), so
+   * the pane's ceiling is what keeps the writing at its floor on THIS stage, in the same
+   * render the docks give way in: the pane is never drawn once at the old stage's width
+   * and again at the new one. The width drawn, stated and dragged is then one number
+   * (`besideShown`).
+   */
+  const stageWidth =
+    bodyRoom.width > 0
+      ? bodyRoom.width - (docksAreColumns ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0) : 0)
+      : 0
+  const besideMax = besideMaxOnStage(stageWidth, bodyRoom.remPx)
+  const besideShown = clamp(besideWidth, BESIDE_MIN, besideMax)
+  const besideMaxRef = useRef(besideMax)
+  besideMaxRef.current = besideMax
+
+  /**
    * WHICH MARKS ARE DRAWN (View ▸ Marks, N1).
    *
    * Session state on purpose, not persisted and not per document: every tool that ships
@@ -2029,7 +2159,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShelfHeight(SHELF_DEFAULT)
     setBesideWidth(BESIDE_DEFAULT)
     setEditorWidth('standard')
-  }, [setEditorWidth])
+  }, [setEditorWidth, setShowNavigator, setShowProperties])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
   // are so returning to them keeps the writer's chosen arrangement. Which is why this
@@ -2040,7 +2170,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShowProperties(false)
     setShowShelf(false)
     setBesideOpen(false)
-  }, [])
+  }, [setShowNavigator, setShowProperties])
 
   const saveCurrentLayout = useCallback(() => {
     writeSavedLayout(
@@ -2092,7 +2222,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShelfTab(layout.shelfTab)
     setEditorWidth(layout.editorWidth)
     setBesideWidth(layout.besideWidth)
-  }, [setEditorWidth, viewState])
+  }, [setEditorWidth, setShowNavigator, setShowProperties, viewState])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
   // moves on the window until pointer-up. The side docks drag across (width), the
@@ -2106,7 +2236,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const startLeft = leftWidth
     const startRight = rightWidth
     const startShelf = shelfHeight
-    const startBeside = besideWidth
+    const startBeside = besideShown
     const onMove = (ev: PointerEvent) => {
       if (which === 'left') {
         setLeftWidth(clamp(startLeft + (ev.clientX - startX), LEFT_MIN, LEFT_MAX))
@@ -2116,7 +2246,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // The pane sits at the trailing edge of the manuscript, like the right dock —
         // its resizer is its own inline-start edge, so the same "drag toward the
         // manuscript to grow" math applies (`PropertiesPanel`'s `.ed-resizer--start`).
-        setBesideWidth(clamp(startBeside - (ev.clientX - startX), BESIDE_MIN, BESIDE_MAX))
+        setBesideWidth(clamp(startBeside - (ev.clientX - startX), BESIDE_MIN, besideMaxRef.current))
       } else {
         setShelfHeight(clamp(startShelf - (ev.clientY - startY), SHELF_MIN, SHELF_MAX))
       }
@@ -2441,7 +2571,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     )
     revealToken.current += 1
     setPropertiesReveal({ target, token: revealToken.current })
-  }, [])
+  }, [setShowProperties])
   useEffect(() => {
     if (!propertiesReveal) return
     const { target } = propertiesReveal
@@ -2484,7 +2614,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesReveal(null)
     el.focus()
     el.scrollIntoView({ block: 'nearest' })
-  }, [propertiesReveal, selectedSectionId, propertiesTab, showProperties])
+  }, [propertiesReveal, selectedSectionId, propertiesTab, propertiesShown])
   /** The Inspector's card reveals, cleared when the card reports it has lit. */
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
   const revealSourceLink =
@@ -2924,7 +3054,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const openVersions = useCallback(() => {
     setShowProperties(true)
     setPropertiesTab('history')
-  }, [])
+  }, [setShowProperties])
 
   // The localStorage reader returns a fresh array on every call. Memoize it by the
   // document/version-store identities so an unrelated render (such as opening Rhythm)
@@ -3280,11 +3410,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // hidden, never unmounted.
           openMaterial(action.materialId)
           break
-        case 'open-materials-beside':
-          // The Materials branch row's own primary click (ADR 0040 second addendum) —
-          // there is no dock panel left for it to open, so it goes to the pane instead.
-          openMaterialsBeside()
-          break
         case 'reveal':
           // Versions already have a home — Properties ▸ Version history (ADR 0013, S-7). The
           // tree reveals that home rather than growing a second copy of the list.
@@ -3308,9 +3433,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openDocument,
       openNavigatorPanel,
       openMaterial,
-      openMaterialsBeside,
       locateSection,
       restoreCutAndShow,
+      setShowProperties,
     ],
   )
 
@@ -3371,6 +3496,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     historyVersions,
     clearPendingComparison,
     transitionReadLens,
+    setShowProperties,
   ])
 
   /**
@@ -3401,7 +3527,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const pickComment = useCallback((id: string, from?: 'icon') => pickCommentIn(id, 'page', from), [pickCommentIn])
   // The tab holds the field only while it is on screen, and holds it too while the page
   // shows no cards to hold it (View ▸ Comments ▸ Hide comments).
-  const commentsTabShown = (isCompact ? mobileArea === 'inspector' : showProperties) && propertiesTab === 'comments'
+  const commentsTabShown = (isCompact ? mobileArea === 'inspector' : propertiesShown) && propertiesTab === 'comments'
   const replyInCommentsTab = commentsTabShown && (pickedIn === 'list' || !marks.comments)
   /**
    * LETTING GO OF THE PICKED COMMENT (the comments record's Differences row for rows 9, 10, 35
@@ -3870,7 +3996,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShowProperties(true)
     setPropertiesTab('inspector')
     setHeldBeatComposerOpen(true)
-  }, [hasSelectedSection, heldBeatsDeclared])
+  }, [hasSelectedSection, heldBeatsDeclared, setShowProperties])
   /**
    * ADD COMMENT (ADR 0237 C-4; the comments record's rows 1 to 3 and Steps 1): the box
    * opens in the margin beside the selected words (`comments/CommentMargin.tsx`), the
@@ -4189,7 +4315,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    *
    *  · a comment → the Properties dock's Inspector tab, that card lit
    *    (Scrivener's click-reveals-the-Inspector, the architectural match);
-   *  · a source link → the Inspector's Sources group, that row lit — same reveal;
+   *  · a source link → the source, in the pane beside the writing, at its words (the way
+   *    back, ADR 0244 §5); a link whose source end is detached has no words to show, so it
+   *    lights the Inspector's Sources row instead, where its states and Unlink are;
    *  · a screen note → `openScreenNote`, the EXACT route the marking notice's
    *    "Open it" ran once (ADR 0050's own door, now standing);
    *  · a shot row → `openShotRow`, likewise.
@@ -4209,6 +4337,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         case 'sourceLink': {
           const link = (activeDocument.passageLinks ?? []).find((l) => l.id === record.id)
           if (!link) return
+          if (showLinkedWords(link)) return
           revealInProperties({ kind: 'source-link', id: link.id, sectionId: link.manuscript.sectionId })
           return
         }
@@ -4230,7 +4359,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           openTranslations()
       }
     },
-    [activeDocument, revealInProperties, pickComment, openScreenNote, openShotRow, openTranslations],
+    [activeDocument, revealInProperties, showLinkedWords, pickComment, openScreenNote, openShotRow, openTranslations],
   )
   /** Several records under one click: the chooser's place and rows (null = closed). */
   const [recordChooser, setRecordChooser] = useState<{
@@ -4275,20 +4404,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * Start `Link source passage` (ADR 0020, unchanged) and aim the writer at wherever
    * they are reading.
    *
-   * The research is where a source's own body actually is, which since ADR 0040's
-   * Addendum is the pane or `MaterialView` — never the dock's compact list, which holds
-   * no body to select in any more. So the pane opens (if it was closed) and takes the
-   * banner and the caret; if it was already open, it keeps whatever was expanded and
-   * still takes the caret, unless several sections are open at once, in which case there
-   * is no single "the" surface to steal it into (`ReadBesidePane`'s own rule).
+   * The research is where a source's own body is: the pane beside the writing, or the
+   * material's own page. So the pane opens on the material read last, or the first one,
+   * if it was not showing, and takes the banner and the caret (ADR 0244 §3).
    */
   const openPassageTarget = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) return
     setPassageTarget(selection)
-    if (!besideOpen) toggleBesidePane()
+    if (!besideShowing) toggleBesidePane()
     setReaderFocusToken((token) => token + 1)
-  }, [besideOpen, toggleBesidePane])
+  }, [besideShowing, toggleBesidePane])
 
   /**
    * Finish the link from a selection in a Material — ADR 0020's completion step,
@@ -4423,10 +4549,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         end: note.anchor.end,
         quote: note.anchor.quote,
       })
-      if (!besideOpen) toggleBesidePane()
+      if (!besideShowing) toggleBesidePane()
       setReaderFocusToken((token) => token + 1)
     },
-    [besideOpen, locateSection, toggleBesidePane],
+    [besideShowing, locateSection, toggleBesidePane],
   )
 
   /** Go to the manuscript end of a link — or to its section when that end detached. */
@@ -4456,24 +4582,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setLiveBodySelection(null)
     setSourceJumpLinkId(null)
     setCanAddComment(false)
-    // A Material belongs to a DOCUMENT, so both research surfaces close with it rather
-    // than pointing at a record the new document does not have (ADR 0031).
+    // A Material belongs to a DOCUMENT. Its own page closes with the document; the pane
+    // beside the writing stays with its document (ADR 0244 §3): the one left behind keeps
+    // its pane as it was, and the one arriving gets back the pane it had.
     setActiveMaterialId(null)
     setPickedMaterialId(null)
-    setBesideOpen(false)
-    setBesideExpanded(new Set())
-    setBesideRevealId(null)
+    const leaving = besideDocumentRef.current
+    if (leaving) besideByDocumentRef.current.set(leaving, besideNowRef.current)
+    const kept = activeDocId ? besideByDocumentRef.current.get(activeDocId) : undefined
+    setBesideOpen(kept?.open ?? false)
+    setBesideMaterialId(kept?.materialId ?? null)
+    setBesideReveal(null)
+    besideDocumentRef.current = activeDocId ?? null
     setNewScreenNoteId(null)
-    // Re-seed the "was this material here a moment ago" set below to the NEW document's
-    // own materials, so opening a document that already has some never misreads one of
-    // them as freshly added. Deliberately keyed on `activeDocId` alone, like every
-    // other reset above — `activeDocument` is read for its value at THIS document
-    // switch, not watched for every later edit (which would re-seed the set on every
-    // keystroke and mask a real addition).
-    knownMaterialIdsRef.current = new Set((activeDocument?.materials ?? []).map((m) => m.id))
-    pendingMaterialAddTargetRef.current = null
     setPendingMaterialFocus(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDocId])
 
   /**
@@ -4492,93 +4614,122 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [pendingMaterial, activeDocument, openMaterial])
 
   /**
-   * "Add material" reveals what it created (C-011, the 2026-08-18 run) — a material is
-   * edited only where it is READ now (`MaterialView`'s full page or the pane's own
-   * accordion section, ADR 0040's two addenda), so the reveal opens the right ONE of
-   * those and focuses its Title there. `addMaterial` (`StudioProvider`) returns void
-   * and always APPENDS, so the newly created id is the one id in this render's
-   * materials that the previous render's known set didn't have — the same
-   * diff-against-the-last-render shape `addSectionAndReveal` uses for a fresh section.
-   *
-   * TWO callers, ONE mechanism, because ADR 0040's second addendum gave "Add material"
-   * two homes — the tree's own branch row (opens the full page, exactly like the old
-   * dock button did) and the pane's own header/empty-state (opens IN the pane,
-   * expanded, so the writer never leaves what they were reading beside). `target`
-   * records which one asked, so the ONE effect below can reveal the right surface
-   * without duplicating the diff-and-focus dance for each.
-   *
-   * `pendingMaterialAddTargetRef` is what keeps this narrow: `addMaterial` is a
-   * provider function, reachable from tests and future call sites that have nothing to
-   * do with either button, and a bare "materials array grew" watcher would steal
-   * `projectView`/`besideOpen` out from under any of them. Only the two callers below
-   * arm it.
+   * EVERY ADDED MATERIAL OPENS IN THE PANE (ADR 0244 §2), beside the writing, and the
+   * caret lands where the writer's next act is: the text of a pasted one, which opens
+   * editing, or the address of one added from a web address. A file's material has
+   * nothing to type first, so the caret stays where it was. The pane takes the caret
+   * itself as the material appears, because it loads on demand and may arrive after this
+   * render (ADR 0129's budget), the way Find's bar does.
    */
-  const knownMaterialIdsRef = useRef<Set<string>>(
-    new Set((activeDocument?.materials ?? []).map((m) => m.id)),
-  )
-  type MaterialAddTarget = 'page' | 'pane'
-  const pendingMaterialAddTargetRef = useRef<MaterialAddTarget | null>(null)
   const [pendingMaterialFocus, setPendingMaterialFocus] = useState<{
     id: string
-    target: MaterialAddTarget
+    field: 'body' | 'address'
   } | null>(null)
-  /** The tree's own branch "+" (and, for parity, anywhere else the full page is the
-   *  right destination): opens the new material's OWN page, Title focused. */
-  const addMaterialAndReveal = useCallback(() => {
-    pendingMaterialAddTargetRef.current = 'page'
-    addMaterial()
-  }, [addMaterial])
-  /** The pane's own header action and its empty state (ADR 0040 second addendum):
-   *  opens the new material IN the pane, expanded, Title focused there instead. */
-  const addMaterialAndRevealBeside = useCallback(() => {
-    pendingMaterialAddTargetRef.current = 'pane'
-    addMaterial()
-  }, [addMaterial])
-  useEffect(() => {
-    const current = activeDocument?.materials ?? []
-    const known = knownMaterialIdsRef.current
-    const added = current.find((m) => !known.has(m.id))
-    knownMaterialIdsRef.current = new Set(current.map((m) => m.id))
-    if (!added) return
-    const target = pendingMaterialAddTargetRef.current
+  const showAdded = useCallback(
+    (id: string, field: 'body' | 'address' | null) => {
+      showBeside(id)
+      setPendingMaterialFocus(field ? { id, field } : null)
+      // On a phone the "+" is in the Navigator's own area; the pane is on the stage.
+      if (isCompact) setMobileArea('stage')
+    },
+    [isCompact, showBeside],
+  )
+  const materialFocusTaken = useCallback(() => setPendingMaterialFocus(null), [])
+  /** A file chosen or dropped, kept as a material of its own named for it (§1). */
+  const addFileMaterial = useCallback(
+    async (file: File) => {
+      const id = await (await materialFileActsOnDemand()).addFromFile(materialSeam, file)
+      if (id) showAdded(id, null)
+    },
+    [materialSeam, showAdded],
+  )
+  /**
+   * The Navigator's one "+" for materials opens the three ways a material comes in (ADR
+   * 0244 §2; `adding-a-material.md` Differences row "1, 2, 3"): a file, a web address, a
+   * paste. `ContextMenu` runs a row inside the press itself, so the computer's file
+   * dialog, which a browser opens only for a person's own act, opens from it.
+   */
+  const addMaterialMenu = useKebabMenu(Boolean(activeDocument))
+  const addMaterialRows = useMemo<MenuBarItem[]>(
+    () => [
+      {
+        kind: 'action',
+        id: 'material.add-file',
+        label: 'From a file…',
+        run: () =>
+          void chooseFile().then((file) => {
+            if (file) void addFileMaterial(file)
+          }),
+      },
+      {
+        kind: 'action',
+        id: 'material.add-address',
+        label: 'From a web address…',
+        run: () => {
+          const id = addMaterial({ address: '' })
+          if (id) showAdded(id, 'address')
+        },
+      },
+      {
+        kind: 'action',
+        id: 'material.add-paste',
+        label: 'Paste text',
+        run: () => {
+          const id = addMaterial()
+          if (id) showAdded(id, 'body')
+        },
+      },
+    ],
+    [addFileMaterial, addMaterial, showAdded],
+  )
+  /**
+   * A FILE DROPPED on the Materials row or on the pane is added the way a chosen one is
+   * (ADR 0244 §2; Scrivener's drag onto its Research folder, `adding-a-material.md` row
+   * 3), one file per act as the chooser takes one. The place it will land is outlined
+   * while the file is over it.
+   */
+  const [fileOver, setFileOver] = useState<'materials' | 'pane' | null>(null)
+  const onFileDragOver = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
+    const target = fileDropTarget(event)
+    setFileOver(target)
     if (!target) return
-    pendingMaterialAddTargetRef.current = null
-    if (target === 'page') {
-      openMaterial(added.id)
-    } else {
-      setBesideOpen(true)
-      setProjectView(null)
-      setBesideExpanded((currentIds) => new Set(currentIds).add(added.id))
-      setBesideRevealId(added.id)
-    }
-    setPendingMaterialFocus({ id: added.id, target })
-  }, [activeDocument?.materials, openMaterial])
-  useEffect(() => {
-    if (!pendingMaterialFocus) return
-    // The right mount re-renders around the material that was just opened, so the
-    // field for THIS id exists only after that render — which is exactly when an
-    // effect runs. A timer here would be a guess about how long React takes (the same
-    // reasoning `pendingRoleFocus`, above, already states).
-    //
-    // The PANE targets the BODY, not Title: the 2026-08-21 audit's (c) moved the pane's
-    // own title into the accordion header itself (read AND renamed there, double-click,
-    // `PaneSection`'s own `useInlineRename`), so the field stack mounted in the pane no
-    // longer carries a Title input at all (`showTitle={false}`) — there is nothing at
-    // `mr-pane-{id}-title` to focus. It used to land on Source; ADR 0170 made a
-    // material's sources a LIST below the body, and a material born with none has no
-    // row to focus and should not be given a blank one just to have somewhere to put
-    // the caret. The body is what the pane is FOR — "Paste the research document here"
-    // — so that is where a material added from the pane opens.
-    const domId =
-      pendingMaterialFocus.target === 'page'
-        ? `mv-${pendingMaterialFocus.id}-title`
-        : `mr-pane-${pendingMaterialFocus.id}-body`
-    const input = document.getElementById(domId)
-    if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) return
-    setPendingMaterialFocus(null)
-    input.focus()
-    input.scrollIntoView({ block: 'nearest' })
-  }, [pendingMaterialFocus, projectView, activeMaterialId, besideOpen, besideExpanded])
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }, [])
+  const onFileDragLeave = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
+    // Moving on to another part of the page is not leaving it; the next dragover says
+    // where the file is now.
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
+    setFileOver(null)
+  }, [])
+  const onFileDrop = useCallback(
+    (event: ReactDragEvent<HTMLDivElement>) => {
+      const target = fileDropTarget(event)
+      setFileOver(null)
+      if (!target) return
+      event.preventDefault()
+      const file = event.dataTransfer.files[0]
+      if (file) void addFileMaterial(file)
+    },
+    [addFileMaterial],
+  )
+  /** A kept file's acts, the same on the material's page and in the pane (ADR 0244 §1). */
+  const materialFileActs = useMemo(
+    () => ({
+      open: (id: string) => {
+        // The tab opens inside the press, before anything is awaited: a tab opened after
+        // an await is a pop-up to a browser's blocker. It is cut from this page before it
+        // is given anything to show.
+        const tab = window.open('', '_blank')
+        if (tab) tab.opener = null
+        void materialFileActsOnDemand().then((acts) => acts.openFile(materialSeam, id, tab))
+      },
+      download: (id: string) => void materialFileActsOnDemand().then((acts) => acts.downloadFile(materialSeam, id)),
+      replace: (id: string, file: File) =>
+        void materialFileActsOnDemand().then((acts) => acts.replaceFile(materialSeam, id, file)),
+    }),
+    [materialSeam],
+  )
 
   useEffect(() => {
     if (passageTarget && !isCurrentPassageTarget(activeDocument, passageTarget)) {
@@ -4892,7 +5043,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         return
       }
 
-      if (target.closest('.ed-dock-head, .ed-shelf-head')) {
+      if (target.closest('.ed-dock-head, .ed-shelf-head, .mr-pane__head')) {
         open('panel')
         return
       }
@@ -4963,8 +5114,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       selectedSection: selectedId
         ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel }
         : null,
-      showSections: showNavigator,
-      showProperties,
+      showSections: navigatorShown,
+      showProperties: propertiesShown,
       showShelf,
       hasSavedLayout,
       focusLens,
@@ -4992,8 +5143,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       nextSection: nextSectionFact,
       previousSection: previousSectionFact,
       moveSection: moveSelectedSection,
-      toggleSections: () => setShowNavigator((v) => !v),
-      toggleProperties: () => setShowProperties((v) => !v),
+      toggleSections: () => setShowNavigator(!navigatorShown),
+      toggleProperties: () => setShowProperties(!propertiesShown),
       toggleShelf: () => setShowShelf((v) => !v),
       manuscriptOnScreen,
       // The view rail's three facts (ADR 0137): what this project type declares, what
@@ -5078,8 +5229,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
       toggleBesidePane,
-      besidePaneOpen: besideOpen,
-      isBesideExpanded,
+      besidePaneOpen: besideShowing,
+      isBeside,
       // The material a right-click just picked (ADR 0040 second addendum) — what
       // `edit.openMaterial`, `edit.removeMaterial` and `view.readBesideMaterial` act
       // on, and `openMaterial` itself, the same route the tree's own row click takes.
@@ -5137,8 +5288,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       hasArabic,
       runArabicOperation,
       addSelectionToTerms,
-      showNavigator,
-      showProperties,
+      navigatorShown,
+      propertiesShown,
+      setShowNavigator,
+      setShowProperties,
       showShelf,
       hasSavedLayout,
       focusLens,
@@ -5201,8 +5354,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openPassageTarget,
       toggleReadBeside,
       toggleBesidePane,
-      besideOpen,
-      isBesideExpanded,
+      besideShowing,
+      isBeside,
       pickedMaterial,
       openMaterial,
       openOnScreenText,
@@ -5309,7 +5462,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       press: () => showProjectView(view),
     })),
     { kind: 'separator', id: 'sep-panels' },
-    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: besideOpen, press: toggleBesidePane },
+    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: besideShowing, press: toggleBesidePane },
     {
       kind: 'toggle',
       label: 'Shelf',
@@ -5323,7 +5476,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       pressed: shelfOnScreen,
       press: () => setShowShelf((open) => !open),
     },
-    { kind: 'toggle', label: 'Properties', Icon: PanelRightIcon, pressed: showProperties, press: () => setShowProperties((v) => !v) },
+    { kind: 'toggle', label: 'Properties', Icon: PanelRightIcon, pressed: propertiesShown, press: () => setShowProperties(!propertiesShown) },
   ]
   const statusCollapsible = statusClusterEntries.filter((e) => e.kind === 'toggle').length
   // The whole FOOTER is the measured root: the readouts shrink first (their own
@@ -5443,7 +5596,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     '--ed-left-w': `${leftWidth}px`,
     '--ed-right-w': `${rightWidth}px`,
     '--ed-shelf-h': `${shelfHeight}px`,
-    '--ed-beside-w': `${besideWidth}px`,
+    '--ed-beside-w': `${besideShown}px`,
     '--ed-column': width.column,
     '--ed-measure': width.measure,
   } as CSSProperties
@@ -5497,11 +5650,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       {/* `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor
           drives (ADR 0057): `editor.css` overrides `--w-reading-size` under this
           attribute, which every reading surface already reads (`canvas.css`'s
-          `.pc-para`, `materials.css`'s `.mr-text`, this file's own empty-state rows),
+          `.pc-para`, `materials.css`'s `.mr-page`, this file's own empty-state rows),
           so setting it once here reaches all of them. Standard carries the attribute
           too, purely so a test can read it back — there is no CSS rule keyed to
           `[data-text-size="standard"]`, so it changes nothing. */}
-      <div className="ed-root" data-text-size={textSize} onContextMenu={onEditorContextMenu}>
+      <div
+        className="ed-root"
+        data-text-size={textSize}
+        data-file-over={fileOver ?? undefined}
+        onContextMenu={onEditorContextMenu}
+        onDragOver={onFileDragOver}
+        onDragLeave={onFileDragLeave}
+        onDrop={onFileDrop}
+      >
       <ProjectBar
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
@@ -5544,10 +5705,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           DOM would hide the dependency; the class states it, the way `.no-navigator`
           and `.no-properties` already do. */}
       <div
+        ref={bodyRef}
         className={cn(
           'ed-body',
-          !showNavigator && 'no-navigator',
-          !showProperties && 'no-properties',
+          !navigatorShown && 'no-navigator',
+          !propertiesShown && 'no-properties',
           !shelfOnScreen && 'no-shelf',
         )}
         style={bodyStyle}
@@ -5555,13 +5717,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // (editor.css). Absent on desktop, where `isCompact` is false and the grid rules.
         data-mobile-area={isCompact ? mobileArea : undefined}
       >
-        {(isCompact ? mobileArea === 'navigator' : showNavigator) && (
+        {(isCompact ? mobileArea === 'navigator' : navigatorShown) && (
           <NavigatorDock
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
             resizerValue={leftWidth}
             resizerMin={LEFT_MIN}
             resizerMax={LEFT_MAX}
+            resizerDefault={LEFT_DEFAULT}
             onResizerChange={setLeftWidth}
             rows={treeRows}
             peopleIn={peopleIn}
@@ -5587,7 +5750,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             collapsedSections={navigatorCollapsed}
             onToggleSection={toggleNavigatorSection}
             onClosePanel={closeNavigatorPanel}
-            onAddMaterial={addMaterialAndReveal}
+            addMaterialMenu={addMaterialMenu}
             cuts={documentCuts}
             onRestoreCut={restoreCutAndShow}
           />
@@ -5709,28 +5872,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // so this costs an unstamped document nothing (ADR 0038).
           lineage={<LineageLine />}
         />
-        {/* THE CENTRE'S ONE COMPANION PANE (ADR 0031, an accordion of every material
-            since ADR 0040, editable since its second addendum) — a flex sibling of
-            the manuscript inside the same stage slot, so the two panes divide the
-            middle and nothing else in the grid moves. The manuscript stays the only
-            ProseMirror canvas (ADR 0003 intact), but every field here rides the
-            provider's own edit ledger the same as it does on the full page. It never
-            shows while a project view is up, because there is no manuscript beside it
-            to be beside — the same reason the Shelf stands down. It renders even with
-            zero materials, for the empty state (ADR 0040 §5). */}
-        {besideOpen && (
+        {/* THE PANE BESIDE THE WRITING (ADR 0031; ADR 0244 §3): one material, a flex
+            sibling of the manuscript inside the same stage, so the two divide the middle
+            and nothing else in the grid moves. It never shows while a project view is up,
+            because there is no manuscript beside it to be beside, and it shows only with
+            a material: the list of materials is the Navigator's branch. */}
+        {besideMaterial && (
+          <Suspense fallback={null}>
           <ReadBesidePane
             documentWord={documentWord}
-            materials={activeDocument.materials ?? []}
-            expandedIds={besideExpanded}
-            onToggleExpanded={toggleReadBeside}
+            material={besideMaterial}
             onEdit={editMaterial}
             onAddSource={addMaterialSource}
             onEditSource={editMaterialSource}
             onMoveSource={moveMaterialSource}
             onRemoveSource={removeMaterialSource}
-            passageLinksFor={materialPassageLinks}
-            markedPassagesFor={materialMarkedPassages}
+            onRemove={removeMaterial}
+            fileActs={materialFileActs}
+            passageLinks={materialPassageLinks(besideMaterial.id)}
+            markedPassages={materialMarkedPassages(besideMaterial.id)}
             keywordSuggestions={keywordSuggestions}
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
@@ -5743,17 +5903,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onUnlinkPassage={unlinkMaterialPassage}
             onClose={() => setBesideOpen(false)}
             onOpenFull={openMaterial}
-            usage={materialUsage}
-            onAddMaterial={addMaterialAndRevealBeside}
             focusToken={readerFocusToken}
-            revealId={besideRevealId}
-            onRevealed={() => setBesideRevealId(null)}
+            takeFocus={pendingMaterialFocus?.id === besideMaterial.id ? pendingMaterialFocus.field : null}
+            onFocusTaken={materialFocusTaken}
+            reveal={besideReveal}
             onResizeStart={startResize('beside')}
-            resizerValue={besideWidth}
+            resizerValue={besideShown}
             resizerMin={BESIDE_MIN}
-            resizerMax={BESIDE_MAX}
+            resizerMax={besideMax}
+            resizerDefault={Math.min(BESIDE_DEFAULT, besideMax)}
             onResizerChange={setBesideWidth}
           />
+          </Suspense>
         )}
         </div>
         </div>
@@ -5970,8 +6131,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onJumpPassage={jumpToLinkedPassage}
             onUnlinkPassage={unlinkMaterialPassage}
             onRepinPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
-            onReadBeside={toggleReadBeside}
-            besideOpen={isBesideExpanded(activeMaterial.id)}
+            onRemove={removeMaterial}
+            fileActs={materialFileActs}
             focusToken={readerFocusToken}
             sectionLinks={materialSectionLinks(activeMaterial.id)}
             onJumpSection={locateSection}
@@ -6014,7 +6175,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </div>
         )}
 
-        {(isCompact ? mobileArea === 'inspector' : showProperties) && (
+        {(isCompact ? mobileArea === 'inspector' : propertiesShown) && (
           <PropertiesPanel
             activeTab={propertiesTab}
             onTabChange={setPropertiesTab}
@@ -6023,6 +6184,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerValue={rightWidth}
             resizerMin={RIGHT_MIN}
             resizerMax={RIGHT_MAX}
+            resizerDefault={RIGHT_DEFAULT}
             onResizerChange={setRightWidth}
             section={selectedSection}
             format={activeFormat}
@@ -6059,8 +6221,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
             onJumpSourcePassage={(link) => {
               transitionReadLens('manuscript')
-              // The source's own body is on ITS page now (ADR 0040 Addendum removed
-              // the dock card this used to focus a row inside of).
+              // On a phone the Inspector is its own surface, so the way back brings the stage.
+              if (isCompact) setMobileArea('stage')
+              // The source beside the writing, at the words (ADR 0244 §5). A detached
+              // source end opens the material's own page on its link row instead, where
+              // "Reattach source" is.
+              if (showLinkedWords(link)) return
               openMaterial(link.material.materialId)
               setSourceJumpLinkId(link.id)
             }}
@@ -6101,6 +6267,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerValue={shelfHeight}
             resizerMin={SHELF_MIN}
             resizerMax={SHELF_MAX}
+            resizerDefault={SHELF_DEFAULT}
             onResizerChange={setShelfHeight}
             findings={checks}
             documentWord={documentWord}
@@ -6139,10 +6306,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 requestAnimationFrame(() => rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end))
               } else if (link.material.state === 'attached') {
                 transitionReadLens('manuscript')
-                // The source's own body is on ITS page now (ADR 0040 Addendum removed
-                // the dock card this used to focus a row inside of).
-                openMaterial(link.material.materialId)
-                setSourceJumpLinkId(link.id)
+                // The source beside the writing, at the words the loose end came from
+                // (ADR 0244 §5), so the writer finds where it belongs without leaving the page.
+                showLinkedWords(link)
               } else {
                 transitionReadLens('manuscript')
                 requestAnimationFrame(() => rangeActions.current?.focusSection(link.manuscript.sectionId))
@@ -6207,6 +6373,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           x={recordChooser.x}
           y={recordChooser.y}
           onClose={closeRecordChooser}
+        />
+      ) : null}
+
+      {/* The Navigator's "+" for materials: the ways a material comes in (ADR 0244 §2),
+          the ONE ContextMenu anchored under the button, as the status bar's kebab is. */}
+      {addMaterialMenu.at ? (
+        <ContextMenu
+          key={`add-material-${addMaterialMenu.at.x}-${addMaterialMenu.at.y}`}
+          label="Add material"
+          items={addMaterialRows}
+          x={addMaterialMenu.at.x}
+          y={addMaterialMenu.at.y}
+          onClose={addMaterialMenu.close}
         />
       ) : null}
 
@@ -6307,9 +6486,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <button
             type="button"
             className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-            aria-pressed={showNavigator}
+            aria-pressed={navigatorShown}
             aria-label="Navigator"
-            onClick={() => setShowNavigator((v) => !v)}
+            onClick={() => setShowNavigator(!navigatorShown)}
           >
             <PanelLeftIcon />
           </button>

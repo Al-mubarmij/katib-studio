@@ -1,6 +1,6 @@
 # 0040 — All the materials beside the script
 
-- **Status:** Accepted (owner-directed, 2026-08-19)
+- **Status:** Accepted (owner-directed, 2026-08-19); §1 and its addenda revised by ADR 0244 point 3 (2026-09-26): the pane shows one material read as a page, beside the writing at full height, not an accordion of text boxes
 - **Supersedes:** two clauses of ADR 0031 — the one-material budget for the companion pane,
   and (second addendum, same day, owner-directed) its "reading is not editing" rule for that
   pane. Everything else in ADR 0031 stands: the Centre has at most ONE companion pane, and

@@ -62,6 +62,7 @@ import {
 } from '@katib/core'
 import { createRepository } from './index'
 import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies } from './sharedCopiesStore'
+import type { MaterialFileStore } from './materialFilesStore'
 import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
 import { createProjectRepository } from './projectsStore'
@@ -387,6 +388,9 @@ export interface StudioStorage {
   viewState: KeyValueStore
   /** This device's copy of each shared project, per person (S-12, `sharedCopiesStore.ts`). */
   sharedCopies: SharedCopies
+  /** The bytes of the files materials keep, by key, on this device (ADR 0244 §1,
+   *  `materialFilesStore.ts`). */
+  materialFiles: MaterialFileStore
   /** Projects on the studio's server (S-6a): see this file's own header. */
   live: {
     /** `null` for a document that waits for Save (ADR 0011); for one in a shared project,
@@ -527,6 +531,24 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
 /** A plain, best-effort `localStorage`-backed `KeyValueStore` — the exact posture
  *  every one of the writer's-own view-state readers already had (try/catch, never
  *  throws, a blocked or full store is simply not remembered). */
+/**
+ * The store of the files materials keep, fetched the first time a file is kept or read
+ * (ADR 0129: this module is in the entry chunk, and a writer opening the studio touches no
+ * kept file). Every act on it is already a promise, so no caller knows the difference.
+ */
+function materialFilesOnDemand(inIndexedDb: boolean): MaterialFileStore {
+  let store: Promise<MaterialFileStore> | undefined
+  const at = () =>
+    (store ??= import('./materialFilesStore').then((files) =>
+      inIndexedDb ? files.createBrowserMaterialFiles() : files.createMemoryMaterialFiles(),
+    ))
+  return {
+    put: async (key, file) => (await at()).put(key, file),
+    putIfAbsent: async (key, file) => (await at()).putIfAbsent(key, file),
+    get: async (key) => (await at()).get(key),
+  }
+}
+
 function browserViewState(): KeyValueStore {
   return {
     get(key) {
@@ -563,9 +585,11 @@ function browserViewState(): KeyValueStore {
 export function createBrowserStorage(overrides?: {
   documents?: DocumentRepository
   projects?: ProjectRepository
+  materialFiles?: MaterialFileStore
 }): StudioStorage {
   const projects = overrides?.projects ?? createProjectRepository()
-  const here = personAtHand(typeof indexedDB !== 'undefined' && indexedDB !== null ? createBrowserSharedCopies() : createMemorySharedCopies())
+  const hasIndexedDb = typeof indexedDB !== 'undefined' && indexedDB !== null
+  const here = personAtHand(hasIndexedDb ? createBrowserSharedCopies() : createMemorySharedCopies())
   return {
     documents: overrides?.documents ?? createRepository(),
     projects,
@@ -645,6 +669,7 @@ export function createBrowserStorage(overrides?: {
     },
     viewState: browserViewState(),
     sharedCopies: here.copies,
+    materialFiles: overrides?.materialFiles ?? materialFilesOnDemand(hasIndexedDb),
     live: noSharedProjects(here.me),
   }
 }
@@ -1095,6 +1120,7 @@ export function createMemoryStorage(): StudioStorage {
       },
     },
     viewState: memoryKeyValueStore(),
+    materialFiles: materialFilesOnDemand(false),
     sharedCopies: here.copies,
     live: noSharedProjects(here.me),
   }

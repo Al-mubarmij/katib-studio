@@ -11,11 +11,15 @@ import {
   passageLinksForSection,
   reattachMaterialPassageEndpoint,
   removeMaterialPassageLink,
+  restorePassageLinks,
   updateMaterial,
   updateSection,
   type StudioDocument,
 } from './document'
+import { removeMaterial } from './materialRemoval'
 import { toMarkdown, toPlainText } from './export'
+import { parseKtb, serializeKtb } from './ktb'
+import { createProject } from './project'
 
 const NOW = '2026-08-13T00:00:00.000Z'
 const doc = (): StudioDocument => ({
@@ -217,5 +221,62 @@ describe('a source passage put into the writing, cited (ADR 0230)', () => {
     expect(landed.doc.markedPassages?.[0]).toMatchObject({ keywords: ['Water'], material: { state: 'attached' } })
     expect(markedPassageIntegrity(landed.doc)).toEqual([])
     expect(materialPassageLinkIntegrity(landed.doc)).toEqual([])
+  })
+})
+
+/**
+ * REMOVING A MATERIAL ALWAYS WORKS (ADR 0244 §6). The writing's passage links to it stay,
+ * their source end detached; its section links and its marked passages go with it; and
+ * a document holding such a link is still a whole one: its integrity holds, it survives
+ * a `.ktb`, and a Cut's link to it can come back.
+ */
+describe('removing a material the writing links to', () => {
+  const linkedAndMarked = (): StudioDocument => {
+    const linked = add()
+    const marked = markPassage(linked, 'm', 4, 11, 'Water', { passageId: 'p', anchorId: 'p-anchor', now: NOW })
+    return { ...marked, links: [{ id: 'l1', materialId: 'm', sectionId: 's', createdAt: NOW }] }
+  }
+
+  it('detaches the source end of each passage link, and keeps the writing end and the quote', () => {
+    const removed = removeMaterial(linkedAndMarked(), 'm')
+    expect(removed.materials).toEqual([])
+    const link = removed.passageLinks?.[0]
+    expect(link?.material).toMatchObject({ state: 'detached', quote: 'rainfall fell by a third' })
+    expect(link?.manuscript.state).toBe('attached')
+  })
+
+  it('takes its section links and its marked passages with it', () => {
+    const removed = removeMaterial(linkedAndMarked(), 'm')
+    expect(removed.links).toBeUndefined()
+    expect(removed.markedPassages).toBeUndefined()
+  })
+
+  it('leaves a document whose integrity holds, with a detached source end whose material is gone', () => {
+    expect(materialPassageLinkIntegrity(removeMaterial(linkedAndMarked(), 'm'))).toEqual([])
+    // An ATTACHED end still needs its material: only a detached one may outlive it.
+    const attached = { ...linkedAndMarked(), materials: [] }
+    expect(materialPassageLinkIntegrity(attached).map((issue) => issue.reason)).toContain('owner')
+  })
+
+  it('survives a .ktb round trip with the detached link', () => {
+    const removed = removeMaterial(linkedAndMarked(), 'm')
+    const bundle = {
+      ktbFormatVersion: 1 as const,
+      app: 'katib-studio' as const,
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'proj', now: NOW, title: 'P' }), documentIds: [removed.id] },
+      documents: [removed],
+      materials: [],
+      versions: {},
+    }
+    const back = parseKtb(serializeKtb(bundle))
+    expect(back.documents[0]?.passageLinks?.[0]?.material.state).toBe('detached')
+  })
+
+  it('lets a Cut bring back a link whose source was removed while it waited', () => {
+    const removed = removeMaterial(linkedAndMarked(), 'm')
+    const link = removed.passageLinks![0]!
+    const without = { ...removed, passageLinks: undefined }
+    expect(restorePassageLinks(without, 's', [link]).passageLinks?.[0]?.id).toBe(link.id)
   })
 })

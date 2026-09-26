@@ -1,19 +1,16 @@
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lazyViewReady } from '@/testLazyReady'
 import { MaterialView } from './MaterialReader'
+import { selectInPage } from './pageText'
 
 /**
- * ADR 0020's link-completion path, relocated (ADR 0040 Addendum, then its second
- * addendum): the dock card that used to hold this — a selection in its Notes box, then
- * a button — is gone with the rest of the dock's edit form (and, since the second
- * addendum, the dock's whole Materials section). The Notes box's SUCCESSOR is
- * `MaterialView`'s own body (the pane's own version of this same flow, now editable
- * too, is covered directly in `MaterialReader.test.tsx`, next to the rest of the pane's
- * own behaviour), so this file drives `MaterialView` the way this coverage always
- * meant to: select words in the body, complete the link, and land focus somewhere
- * sensible either way. Filed alongside `MaterialReader.tsx` now rather than one level
- * up, since it is entirely about that component.
+ * ADR 0020's link-completion path on the material's own page. The body is a rendered
+ * page since ADR 0244 §3, not a `<textarea>`: a selection in it is a DOM range, turned
+ * into offsets into `material.body` by `pageText.ts`, by the grapheme rule the text box
+ * used. This file drives `MaterialView` the way a writer does: select words in the body,
+ * complete the link, and land focus somewhere sensible either way.
  */
 
 beforeEach(() => {
@@ -46,6 +43,15 @@ afterEach(() => {
 
 const NOOP = () => undefined
 
+/** Select words in the page the way a mouse or the keyboard does: a DOM range, then the event. */
+function select(page: HTMLElement, start: number, end: number): void {
+  act(() => {
+    selectInPage(page, start, end)
+    document.dispatchEvent(new Event('selectionchange'))
+  })
+}
+const pageIn = (host: HTMLElement): HTMLElement => host.querySelector<HTMLElement>('.mr-page')!
+
 function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
   const host = document.createElement('div')
   document.body.append(host)
@@ -66,13 +72,13 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
     onLinkPassage: () => null,
     onJumpPassage: NOOP,
     onUnlinkPassage: NOOP,
-    onReadBeside: NOOP,
     onAddSource: NOOP,
     onEditSource: NOOP,
     onRemoveSource: NOOP,
     onMoveSource: NOOP,
+    onRemove: NOOP,
+    fileActs: { open: NOOP, download: NOOP, replace: NOOP },
     focusToken: 0,
-    besideOpen: false,
     ...overrides,
   }
   act(() => {
@@ -82,9 +88,11 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
 }
 
 describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 Addendum)', () => {
-  it('enables the explicit link action only for a valid grapheme-safe selection, and passes it on', () => {
+  it('enables the explicit link action only for a valid grapheme-safe selection, and passes it on', async () => {
     const link = vi.fn()
     const { host, root } = mountView({ onLinkPassage: link })
+    // The band is fetched the first time it shows (`actsOnWords.tsx`).
+    await lazyViewReady(() => host, '.mr-target')
 
     // The banner names the pending manuscript words — the SAME words, the SAME
     // sentence, the pane's own header banner uses (ADR 0031's one-voice rule).
@@ -92,33 +100,28 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
     expect(banner).toContain('Linking from the script')
     expect(banner.some((text) => text?.includes('manuscript'))).toBe(true)
 
-    const textarea = host.querySelector<HTMLTextAreaElement>('.mr-text')!
+    const page = pageIn(host)
+    // A page, not a text box (ADR 0244 §3).
+    expect(host.querySelector('textarea')).toBeNull()
+    expect(page.getAttribute('role')).toBe('textbox')
+    expect(page.getAttribute('aria-readonly')).toBe('true')
     const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent === 'Link selection',
     )!
     expect(button.disabled).toBe(true)
 
     // A selection that splits the combining emoji sequence must not count.
-    textarea.setSelectionRange(1, 2)
-    act(() => {
-      textarea.focus()
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      textarea.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-    })
+    select(page, 1, 2)
     expect(button.disabled).toBe(true)
 
-    textarea.setSelectionRange(1, 8)
-    act(() => {
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      textarea.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-    })
+    select(page, 1, 8)
     expect(button.disabled).toBe(false)
     act(() => button.click())
     expect(link).toHaveBeenCalledWith('m', 1, 8)
     act(() => root.unmount())
   })
 
-  it('focuses the newly created link\'s own row after successful completion', () => {
+  it('focuses the newly created link\'s own row after successful completion', async () => {
     const host = document.createElement('div')
     document.body.append(host)
     const root = createRoot(host)
@@ -162,21 +165,16 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
           }}
           onJumpPassage={NOOP}
           onUnlinkPassage={NOOP}
-          onReadBeside={NOOP}
+          onRemove={NOOP}
+          fileActs={{ open: NOOP, download: NOOP, replace: NOOP }}
           focusToken={0}
-          besideOpen={false}
         />
       )
     }
 
     act(() => root.render(<Harness />))
-    const textarea = host.querySelector<HTMLTextAreaElement>('.mr-text')!
-    textarea.setSelectionRange(0, 6)
-    act(() => {
-      textarea.focus()
-      document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-      textarea.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-    })
+    await lazyViewReady(() => host, '.mr-target')
+    select(pageIn(host), 0, 6)
     act(() => {
       ;[...host.querySelectorAll<HTMLButtonElement>('button')]
         .find((b) => b.textContent === 'Link selection')!
@@ -188,14 +186,15 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
     act(() => root.unmount())
   })
 
-  it('returns focus to the reading surface itself after Cancel dismisses the pending target', () => {
+  it('returns focus to the reading surface itself after Cancel dismisses the pending target', async () => {
     const { host, root } = mountView()
-    const textarea = host.querySelector<HTMLTextAreaElement>('.mr-text')!
+    await lazyViewReady(() => host, '.mr-target')
+    const page = pageIn(host)
     const cancel = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent === 'Cancel',
     )!
     act(() => cancel.click())
-    expect(document.activeElement).toBe(textarea)
+    expect(document.activeElement).toBe(page)
     act(() => root.unmount())
   })
 })

@@ -15,7 +15,7 @@ import {
  * written to `documents`/`projects` is touched, rewritten or re-keyed.
  *
  * `getDb()` memoises one connection per module instance, and every OTHER test file
- * in this directory imports `./db` at version 3 already — so the only way to prove
+ * in this directory imports `./db` at its current version already — so the only way to prove
  * the UPGRADE PATH itself (not just the fresh-install shape) is to open the same
  * database by hand at v2 first, exactly as a real browser holding an existing
  * library would have it, then let `getDb()` open it and run the real upgrade.
@@ -37,7 +37,7 @@ describe('the v2 → v3 schema upgrade (ADR 0115)', () => {
     await v2.put(DOCUMENTS_STORE, { id: 'doc-1', title: 'Pre-existing', sections: [] })
     v2.close()
 
-    // The real module, at its real (v3) version, opens the SAME database and must
+    // The real module, at its real version (`DB_VERSION`), opens the SAME database and must
     // upgrade it — additively — rather than fail or wipe it.
     const db = await getDb()
     expect([...db.objectStoreNames]).toEqual(

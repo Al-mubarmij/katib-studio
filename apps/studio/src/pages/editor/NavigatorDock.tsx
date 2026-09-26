@@ -1,5 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
+import { type KebabMenu } from '@/shared/overflowCollapse'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/shared/icons'
 import { CutsTab } from './CutsTab'
 import { ProjectTree, type ProjectTreeProps } from './ProjectTree'
@@ -67,6 +68,8 @@ interface NavigatorDockProps {
   resizerValue: number
   resizerMin: number
   resizerMax: number
+  /** The width a double-click on the divider puts back. */
+  resizerDefault: number
   onResizerChange: (next: number) => void
 
   // The project tree
@@ -94,12 +97,12 @@ interface NavigatorDockProps {
   /** The ×: take a section out of the dock. Its tree row brings it back. */
   onClosePanel: (panel: NavigatorPanelId) => void
   /**
-   * The tree's own Materials-branch "+" (ADR 0040 second addendum) — creates a
-   * material and opens its full page, the `addSectionAndReveal` precedent. Threaded
-   * straight through to `ProjectTree`, which is the only thing here that knows which
-   * row carries `addAction`.
+   * The tree's own Materials-branch "+" (ADR 0040 second addendum): a menu button whose
+   * menu, the ways a material comes in, the page owns (ADR 0244 §2). Threaded straight
+   * through to `ProjectTree`, which is the only thing here that knows which row carries
+   * `addAction`.
    */
-  onAddMaterial: () => void
+  addMaterialMenu: KebabMenu
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
@@ -189,12 +192,16 @@ function DockSection({ id, expanded, onToggle, onClose, variant, children }: Doc
   )
 }
 
+/** The dock's own id, which its divider names as the pane it sizes (`aria-controls`). */
+const NAVIGATOR_ID = 'ed-navigator'
+
 export function NavigatorDock({
   onCollapse,
   onResizeStart,
   resizerValue,
   resizerMin,
   resizerMax,
+  resizerDefault,
   onResizerChange,
   rows,
   peopleIn,
@@ -209,12 +216,12 @@ export function NavigatorDock({
   collapsedSections,
   onToggleSection,
   onClosePanel,
-  onAddMaterial,
+  addMaterialMenu,
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
   return (
-    <aside className="ed-dock ed-dock--left" aria-label="Navigator">
+    <aside id={NAVIGATOR_ID} className="ed-dock ed-dock--left" aria-label="Navigator">
       <header className="ed-dock-head">
         <span className="w-card-title ed-dock-title">Navigator</span>
         <button
@@ -249,7 +256,7 @@ export function NavigatorDock({
             onToggle={onToggleNode}
             onActivate={onActivateNode}
             onReorder={onReorderNode}
-            onAddMaterial={onAddMaterial}
+            addMaterialMenu={addMaterialMenu}
             peopleIn={peopleIn}
           />
         </DockSection>
@@ -274,6 +281,8 @@ export function NavigatorDock({
         value={resizerValue}
         min={resizerMin}
         max={resizerMax}
+        defaultValue={resizerDefault}
+        controls={NAVIGATOR_ID}
         onChange={onResizerChange}
         onResizeStart={onResizeStart}
       />

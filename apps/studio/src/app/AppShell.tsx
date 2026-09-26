@@ -709,8 +709,7 @@ function AppShellInner() {
       // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`
       // — the tree row a right-click just picked — but the removal itself is a plain
       // provider action, exactly the shape `removeSection` above already has.
-      removeMaterial: studio.removeMaterial,
-      whyMaterialStays: studio.whyMaterialStays,
+      removeMaterial: (id) => void studio.removeMaterial(id),
       undo: studio.undo,
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),

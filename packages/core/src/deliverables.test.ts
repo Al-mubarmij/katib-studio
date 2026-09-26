@@ -566,7 +566,7 @@ describe('Production Packet validation and fail-closed assembly', () => {
     const base = {
       id: 'link-1',
       createdAt: NOW,
-      material: { id: 'ma-1', materialId: 'missing', start: 0, end: 1, quote: 'E', prefix: '', suffix: '', state: 'detached' as const },
+      material: { id: 'ma-1', materialId: 'missing', start: 0, end: 1, quote: 'E', prefix: '', suffix: '', state: 'attached' as const },
       manuscript: { id: 'sa-1', sectionId: 's1', start: 0, end: 1, quote: 'م', prefix: '', suffix: '', state: 'detached' as const },
     }
     const document = makeDocument({ passageLinks: [base] })
@@ -574,9 +574,24 @@ describe('Production Packet validation and fail-closed assembly', () => {
     expect(result).toMatchObject({ ok: false, packet: null })
     expect(result.issues.map(({ code }) => code)).toEqual(expect.arrayContaining([
       'input.passage-link-integrity',
-      'input.detached-material-passage',
       'input.detached-manuscript-passage',
     ]))
+    expect(result.issues.find(({ code }) => code === 'input.detached-manuscript-passage')?.severity).toBe('warning')
+  })
+
+  it('keeps a link to a removed material as a factual warning, never a block (ADR 0244 §6)', async () => {
+    // Removing a material detaches the writing's links to it; the material is gone and
+    // the detached endpoint keeps its quote. That is a warning to read, not a packet refused.
+    const removed = {
+      id: 'link-1',
+      createdAt: NOW,
+      material: { id: 'ma-1', materialId: 'removed', start: 0, end: 1, quote: 'E', prefix: '', suffix: '', state: 'detached' as const },
+      manuscript: { id: 'sa-1', sectionId: 's1', start: 0, end: 1, quote: 'م', prefix: '', suffix: '', state: 'detached' as const },
+    }
+    const document = makeDocument({ passageLinks: [removed] })
+    const result = await assemble(document, packetRegistry([artifact('sources', ['sources'])]))
+    expect(result.ok).toBe(true)
+    expect(result.issues.map(({ code }) => code)).not.toContain('input.passage-link-integrity')
     expect(result.issues.find(({ code }) => code === 'input.detached-material-passage')?.severity).toBe('warning')
   })
 })

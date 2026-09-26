@@ -10,20 +10,19 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
-import { EditorPage } from './EditorPage'
+import { browserClick } from '@/testBrowserEvents'
+import { lazyViewReady } from '@/testLazyReady'
+import { EditorPage, type EditorCommandBridge } from './EditorPage'
 
 /**
- * USED and UNUSED research (ADR 0026), and the two light fields a source carries.
+ * USED and UNUSED research (ADR 0026), derived and never ticked.
  *
- * The mark and the filter used to live on the dock's own compact row (ADR 0040
- * Addendum); ADR 0040's SECOND addendum removed the dock's Materials section outright,
- * so both moved again: the usage FILTER (All · Used · Unused) now lives on the
- * companion pane's own header, and the used/unused MARK now states itself on every
- * surface that lists a material — the pane's own accordion header row AND the project
- * tree's material child row. This file drives all three the way a writer actually
- * reaches them: mount the real editor page, make a YouTube video project, and touch the
- * DOM — the tree, the pane, then (for the fields neither list holds) the material's own
- * full page, reached the same way a writer reaches it: click its tree row.
+ * The mark states itself on each surface that names one material: the project tree's
+ * material row, and the pane beside the writing, under its title (ADR 0244 §3). There is
+ * no filter any more: the pane shows one material and the tree is the one list. This
+ * file drives both the way a writer reaches them: mount the real editor page, make a
+ * YouTube video project, and touch the DOM, with every press sent the way a browser
+ * sends it (`testBrowserEvents.ts`).
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
  * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002).
@@ -61,6 +60,8 @@ class MemoryProjects implements ProjectRepository {
 let root: Root | null = null
 let host: HTMLElement | null = null
 let latest: StudioValue | null = null
+/** What the View menu's own rows call: the real registry runs exactly these. */
+let bridge: EditorCommandBridge | null = null
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -81,8 +82,7 @@ beforeEach(() => {
     configurable: true,
     value: { ready: Promise.resolve() },
   })
-  // Opening the Materials branch row now opens the pane, which reveals a freshly
-  // expanded material by scrolling its header into view — jsdom has no layout engine
+  // A material opened reveals itself by scrolling into view; jsdom has no layout engine
   // and implements no `scrollIntoView` at all.
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
     configurable: true,
@@ -96,6 +96,7 @@ afterEach(() => {
   host?.remove()
   host = null
   latest = null
+  bridge = null
   delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
   vi.unstubAllGlobals()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
@@ -123,13 +124,6 @@ function all<T extends Element>(selector: string): T[] {
   return [...(host?.querySelectorAll<T>(selector) ?? [])]
 }
 
-/** The usage filter's chip is a real `<input type="radio">` wrapped in its `<label>`. */
-function radio(label: string): HTMLInputElement {
-  const found = all<HTMLLabelElement>('label').find((el) => el.textContent?.trim() === label)
-  if (!found) throw new Error(`no radio "${label}"`)
-  return found.querySelector<HTMLInputElement>('input[type="radio"]')!
-}
-
 async function openScript() {
   function Probe() { latest = useStudio(); return null }
   host = window.document.createElement('div')
@@ -138,66 +132,48 @@ async function openScript() {
   act(() => root?.render(
     <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
       <Probe />
-      <EditorPage />
+      <EditorPage onCommandBridge={(next) => { bridge = next }} />
     </StudioProvider>,
   ))
   await act(async () => { await studio().createProjectOfType('project.long-video') })
 }
 
-describe('the tree\'s Materials branch row opens the pane now (ADR 0040 second addendum)', () => {
-  /** Add `count` materials, then click the tree's Materials branch row. */
-  async function openMaterialsBeside(count = 2) {
+describe('the tree\'s Materials row is a branch (ADR 0244 §3)', () => {
+  it('expands and collapses on a click, and opens no pane and no dock section', async () => {
     await openScript()
-    for (let i = 0; i < count; i += 1) act(() => studio().addMaterial())
-    act(() => treeRow('Materials').click())
-  }
-
-  it('opens the companion pane, never a dock section — the dock has no Materials section any more', async () => {
-    await openMaterialsBeside()
-    expect(q('.mr-pane')).toBeTruthy()
+    act(() => void studio().addMaterial())
+    const before = treeRow('Materials').getAttribute('aria-expanded')
+    browserClick(treeRow('Materials'))
+    expect(treeRow('Materials').getAttribute('aria-expanded')).not.toBe(before)
+    expect(host?.querySelector('.mr-pane')).toBeNull()
     expect(all('.ed-nav-section__toggle').some((el) => el.textContent?.trim() === 'Materials')).toBe(false)
   })
+})
 
-  it('states how many are used/unused as a mark on EACH accordion header row, not a summary count', async () => {
-    await openMaterialsBeside()
+describe('Used or Unused is the tree row\'s note, not a second line in the pane (ADR 0244 §3)', () => {
+  it('keeps the pane\'s header to the material\'s name and its acts, with no list and no filter', async () => {
+    await openScript()
+    act(() => void studio().addMaterial())
     const material = studio().activeDocument!.materials![0]!
-    const section = studio().activeDocument!.sections[0]!
-    act(() => studio().linkMaterial(material.id, section.id))
-    const marks = all('.mr-pane-section__usage').map((el) => el.textContent)
-    expect(marks).toEqual(['Used', 'Unused'])
-  })
-
-  it('filters the accordion to just the unused ones, and back — the exact All/Used/Unused chips the dock used to carry', async () => {
-    await openMaterialsBeside()
-    const material = studio().activeDocument!.materials![0]!
-    act(() => studio().linkMaterial(material.id, studio().activeDocument!.sections[0]!.id))
-
-    act(() => radio('Unused').click())
-    expect(all('.mr-pane-section')).toHaveLength(1)
-    expect(all('.mr-pane-section__usage').map((el) => el.textContent)).toEqual(['Unused'])
-
-    act(() => radio('Used').click())
-    expect(all('.mr-pane-section__usage').map((el) => el.textContent)).toEqual(['Used'])
-
-    act(() => radio('All').click())
-    expect(all('.mr-pane-section')).toHaveLength(2)
-  })
-
-  it('says so plainly when the filter has nothing to show', async () => {
-    await openMaterialsBeside()
-    act(() => radio('Used').click())
-    expect(q('.mr-pane__filter-empty').textContent).toBe('No sources are used yet.')
+    act(() => {
+      bridge?.readBeside?.(material.id)
+    })
+    // The pane is fetched the first time it opens (ADR 0129's budget).
+    await lazyViewReady(() => host, '.mr-pane')
+    // Scrivener's copyholder header holds the title and its icons; the mark is the list's,
+    // Final Cut's Used/Unused on its browser, which is the Navigator's branch here.
+    expect(host?.querySelector('.mr-pane__usage')).toBeNull()
+    expect(host?.querySelector('.mr-pane input[type="radio"]')).toBeNull()
   })
 })
 
 describe('the tree\'s material child rows carry the SAME mark (ADR 0040 second addendum)', () => {
   it('states used/unused as a plain note beside the title, derived, never ticked', async () => {
     await openScript()
-    act(() => studio().addMaterial())
-    act(() => studio().addMaterial())
-    // The row's own click now opens the PANE (ADR 0040 second addendum); the chevron
-    // is the separate act that reveals the tree's own child rows.
-    act(() => treeRow('Materials').querySelector<HTMLElement>('.pt-twisty-hit')!.click())
+    act(() => void studio().addMaterial())
+    act(() => void studio().addMaterial())
+    // The branch's own click reveals its child rows.
+    browserClick(treeRow('Materials'))
     const material = studio().activeDocument!.materials![0]!
     act(() => studio().linkMaterial(material.id, studio().activeDocument!.sections[0]!.id))
 
@@ -210,14 +186,17 @@ describe('the tree\'s material child rows carry the SAME mark (ADR 0040 second a
   })
 })
 
-describe('the tree\'s Materials branch carries its own "+" (ADR 0040 second addendum)', () => {
-  it('creates a material and opens its full page, Title focused — the addSectionAndReveal precedent', async () => {
+describe('the tree\'s Materials branch carries its own "+" (ADR 0040 second addendum; ADR 0244 §2)', () => {
+  it('adds a material that opens in the pane beside the writing', async () => {
     await openScript()
-    const addButton = q<HTMLButtonElement>('.pt-add-btn')
+    const addButton = q<HTMLButtonElement>('[data-add-material]')
     expect(addButton.getAttribute('aria-label')).toBe('Add material')
-    act(() => addButton.click())
-    const active = document.activeElement
-    expect(active instanceof HTMLInputElement && /^mv-.+-title$/.test(active.id)).toBe(true)
+    browserClick(addButton)
+    browserClick([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text'))
+    // The pane is fetched the first time it opens (ADR 0129's budget).
+    await lazyViewReady(() => host, '.mr-pane')
+    expect(q('.mr-pane .mr-pane__title').textContent).toBe('Untitled material')
+    expect(host?.querySelector('.mr-view')).toBeNull()
   })
 })
 

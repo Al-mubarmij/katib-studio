@@ -1,193 +1,122 @@
 /**
- * Precedent: research/research-materials-and-reference-readers.md — the 2026-08-21
- * audit this file's own owner-report fixes transcribe from: icon-only Add/Close
- * (Material Design 3's icon-button guidance; the studio's own `ProjectTree.tsx` "+"
- * and `NavigatorDock.tsx`/`PropertiesPanel.tsx` hide chevron), one title in the pane
- * with rename by the studio's own `useInlineRename` (no surveyed tool shows an item's
- * name twice in a row — Obsidian/Notion pane-titling, the project bar's own
- * double-click), the derived-stamp legibility fix (Zotero's own citation status and
- * Final Cut's Used/Unused filter agree: computed, never hand-set), and cutting the
- * full page's now-duplicate "Read beside" toggle (Google Docs' and Notion's single
- * open/close control, plus ADR 0039 turned back on this feature — the masthead chip,
- * View ▸ Read beside and the tree row's context menu already carry the same fact).
- *
- * Precedent (ADR 0170): research/many-sources-on-one-research-item.md — the sources
- * LIST below the body transcribes GOV.UK's `add_another` (a stack of identical rows,
- * each with its own remove, one "Add another" button after the last) and Zotero's
- * Creator rows (per-row controls at the row's end, Move Up / Move Down rather than a
- * drag handle, Shift-Enter for the next row); its PLACEMENT below the text is HTML's
- * own rule that a quotation's attribution sits outside the `<blockquote>`, with MDN's
- * worked example and every major citation style putting it after; and the measure now
- * following View ▸ Editor width is WCAG 1.4.8's "mechanism" reading, corroborated by
- * Firefox Reader View and Notion's Full width, which is the same fix
- * research/research-materials-and-reference-readers.md §5 already named in 2026-08-21.
- *
- * Precedent (ADR 0228): research/copywriting-discovery-tools-of-the-trade.md F25 — the
- * mark and its picker transcribe Dovetail's own documented act, in the tool's words as
- * the corpus records them: a writer "highlights part of the text and select[s] from
- * existing or create[s] a new tag". The studio's word for that keyword is Keyword, not
- * Tag, because "Tags" already means a YouTube upload's tags in Packaging and one word
- * carries one thing here (ADR 0039). Two honest notes the same entry forces. Dovetail
- * also groups tags by AI and Enterpret weights them by frequency; both are refused here,
- * because the writer groups and the studio counts (ADR 0004).
- *
- * Precedent (ADR 0230): the same entry's F7, for the half of it that is still alive.
- * Airstory ships two things and the corpus checked both. The WRITING application, whose
- * Cards were dragged into a draft, was sunsetted in February 2019 — SourceForge's own
- * listing, checked 2026-09-06 — so the drag half describes a retired application and
- * there is no live form to transcribe. The Airstory RESEARCHER clipper is still active,
- * and it clips text "WITH its citation automatically attached": that is the form
- * transcribed here. So the act is a BUTTON ON THE PASSAGE, where the passage already is,
- * the same shape "Link selection" takes above — not a drag, and not a menu row (a menu
- * row would need this reader's selection in the command bridge, a channel that does not
- * exist; ADR 0230 records it as a stated limit). The studio's own second half of the
- * same idea is `capturePaste` (`features/session/StudioProvider.tsx`): text pasted into
- * the writing that matches a Material records the attribution by itself. One press does
- * both at once here — the words and their citation, on one undo step.
- *
- * (The Sourcing/Rights fact groups this file used to carry — DACS Acquisition and
- * Conditions Governing Access, First Draft News' named unknowns, Aprimo's licence and
- * expiry, all cited to research/sourcing-disclosure-and-material-facts.md — were
- * retired by ADR 0170 on the owner's report that the section is not needed. Nothing a
- * writer typed into them is lost: `migrateLegacyMaterial` carries each into the sources
- * list under the label it was typed beneath.)
+ * Precedent: reference/patterns/the-reading-pane-beside-the-editor.md, the pane beside
+ * the writing (Scrivener's copyholder: one document, its title on a header bar that
+ * stays, the body scrolling alone under it, an open-in-full and a close on the header);
+ * reference/patterns/a-materials-own-page.md, the material's own page (its name renamed
+ * in place, the document read, where it came from below it, then the keywords and the
+ * links taken from it); reference/patterns/linking-a-passage-to-the-writing.md, the
+ * studio's exact link and its states; reference/patterns/an-attached-file-in-a-list.md,
+ * the acts on a material behind its ⋮; reference/patterns/the-window-splitter.md, the
+ * divider; and reference/patterns/acting-on-words-selected-in-a-source.md, the acts that
+ * appear at words selected in the source (Zotero's reader popup). ADR 0244 rebuilt this
+ * file from those records, and every word it shows is in one of them (ADR 0237).
  */
 /**
- * THE RESEARCH READING SURFACE (ADR 0031, reworked by ADR 0040) — a Material's body at
- * the size a research document actually is, in two shapes over one field stack.
+ * THE RESEARCH READING SURFACE (ADR 0031; ADR 0040; rebuilt by ADR 0244 §3).
  *
- * The problem this answers, measured rather than assumed (QA finding 16, then the
- * 2026-08-18 production run's C-001): a Material's Notes field was a card field in a
- * 232px dock column, and a 522-word note rendered 3,024px tall and pushed the whole
- * project tree below the fold. N1 bounded that field; ADR 0031 built the other half —
- * the place where the length is supposed to live — and the run then measured that place
- * rendering its own 28,235-character body at 0px computed height. This file is both
- * fixes: the reading surface, and why it now actually shows what it holds.
+ * One material, in two places:
  *
- * R1 found that every tool solving this does the same two things: the long document is
- * a real addressable document inside the project (Scrivener's Research folder, Ulysses'
- * sheet), and the editor can show it beside the draft (Scrivener's split editor,
- * Ulysses' Split View / Second Editor, Word's View Side by Side). ADR 0040 adds the
- * third thing every one of those tools also does — several references open together,
- * each collapsed to a title until asked for (Scrivener's Copyholder and merged Quick
- * Reference panels, VS Code's stacked views, DEVONthink's inspectors, Apple Notes'
- * collapsible sections) — which is the WAI-ARIA APG Accordion pattern the left dock has
- * used since N2, not a second invented shape.
+ *  - **`MaterialView`**, the material's own page in the middle of the editor, opened from
+ *    its row in the tree or by "Open in full".
+ *  - **`ReadBesidePane`**, the pane beside the writing. It shows ONE material; the list of
+ *    materials is the Navigator's Materials branch, which is the only list (ADR 0040,
+ *    "the tree branch the one list"). The accordion, the All · Used · Unused chips, the
+ *    pane's own "+" and its empty state are gone: no source has a list, a filter or an add
+ *    button inside a reading pane (`the-reading-pane-beside-the-editor.md`, "Not in the
+ *    record").
  *
- * ADR 0040's SECOND addendum (the owner tried the first shape at the keyboard) removed
- * the two remaining differences between the pane and the full page:
+ * THE FRAME IS THE DOCKS' FRAME. The pane never scrolls: a dock's header that stays (the
+ * material's name, then Done while editing, Open in full, its ⋮ and Close) over one
+ * scrolling body, with the divider a sibling of both (`materials.css`). While a link
+ * waits for its words, its band sits between the header and the body, outside the
+ * scroll, so the button that finishes it is in view wherever the writer has scrolled to.
  *
- *  1. **The pane is EDITABLE.** Read-only was ADR 0031's own caution, not an industry
- *     pattern — Scrivener's Copyholder, Word's View Side by Side and Obsidian's panes
- *     all present the reference surface as a real editor, and every Materials field
- *     already rides the provider's edit ledger wherever it is mounted (ADR 0024), so
- *     there was never a "whose caret owns ⌘Z" question to answer. So there is now
- *     exactly ONE editable field stack — Title · body · Sources, plus the passage-links
- *     block — mounted twice: `MaterialView`'s full page, and each expanded section of
- *     the pane's accordion. (A4, ADR 0077, cut Direct quotation and Rights — neither had
- *     a real consumer worth the promise of rigor they made. P5, ADR 0080, re-scoped
- *     Rights from scratch as a small named set and added Sourcing alongside it. ADR 0170
- *     retired both of those groups again on the owner's own report, turned the single
- *     Source line into a LIST, and moved it BELOW the body where a citation belongs.)
- *  2. **The dock's Materials section is gone.** A material is now LISTED only in the
- *     project tree (`ProjectTree.tsx`), EDITED in `MaterialView` or the pane, and READ
- *     beside the script in the pane. The pane's own header carries the usage filter
- *     (All · Used · Unused) that used to live on the dock, and an "Add material" action
- *     that used to be the dock's own button.
+ * THE ACTS ON WORDS ARE AT THE WORDS (`actsOnWords.tsx`, fetched the first time they
+ * show): select words in the source and "+ keyword" and "Insert into the writing" appear
+ * beside them, Zotero's reader popup (`patterns/acting-on-words-selected-in-a-source.md`).
+ * No bar holds them.
  *
- * So there are two mounts and one shared field stack now:
- *
- *  - **`MaterialView`** — the full view in the Centre, opened from the Material's own
- *    row in the project tree. Editable, because this is where a 10,000-word document is
- *    PASTED IN (R1: "paste-in is enough, import can follow").
- *  - **`ReadBesidePane`** — the Centre's ONE companion pane (ADR 0031/0013 still cap it
- *    at one pane), an accordion of every material in the project, each collapsed to a
- *    title-only row and expanded to the SAME editable field stack `MaterialView` uses.
- *    The manuscript stays the only ProseMirror canvas, so ADR 0003 is untouched.
- *  - **`MaterialFieldStack`** — the shared field stack both mounts render: Title, the
- *    body (`MaterialBody`), the sources list, and the passage-links list. An `idPrefix`
- *    keeps the two mounts' DOM ids apart — the full page and the
- *    pane can both hold the SAME material at once (one `hidden` behind the other while
- *    a project view is showing), and a bare `document.getElementById` could otherwise
- *    focus the wrong mount's field.
- *
- * THE SURFACE IS STILL A `<textarea>`, and that is a decision, not laziness. R1's own
- * smallest conventional design is that "the content model does not change, only how
- * much of it is shown at once"; what changes here is the shape and size, not the text
- * engine. Keeping the control means a selection is `selectionStart`/`selectionEnd` into
- * the very string the anchor is measured against, so ADR 0020's link-completion path is
- * LITERALLY the same code it already was — rendering prose nodes and mapping DOM ranges
- * back to UTF-16 offsets would have been a second, subtly different way to measure one
- * selection, which is the duplication ADR 0025 refused when it kept one anchor lifecycle
- * for two note kinds.
- *
- * ── WHY THE PANE RENDERED AT 0px, AND THE FIX (ADR 0040 §2) ────────────────────────
- *
- * The old pane was a column flexbox in which every section competed for the pane's own
- * height, and `.mr-body` was the only member allowed to shrink (`flex: 1;
- * min-block-size: 0` — every other child kept `min-block-size: auto`). The moment the
- * header, source line, quotation and links outgrew the pane, the flexbox took ALL of the
- * shortfall out of the one shrinkable child: the reading body — the document the pane
- * exists to show was structurally the first thing it sacrificed. The fix is not a taller
- * floor; it is refusing the competition. Nothing between the pane's own edge and the
- * text is `flex`-shrinkable or height-capped: the pane's per-material bodies grow to
- * their real content height (`useAutoGrow`) and the PANE ITSELF is the one scrolling
- * document (`.mr-pane { overflow-y: auto }`). `materials.css`'s stylesheet guard test
- * enforces that no reading-surface rule reintroduces the competition.
- *
- * A later owner-directed look at `MaterialView` found the SAME shape one level up: its
- * body sat in a fixed `block-size: 60vh; resize: vertical` box that scrolled INSIDE the
- * page that itself scrolls (`.mr-view { overflow: auto }`) — a second scroll container
- * competing with the first, precisely what the pane fix above refuses. `useAutoGrow` now
- * runs unconditionally for every mount, so the full page reads a research document at
- * its real length the same way the pane does.
+ * THE BODY IS A PAGE, NOT A TEXT BOX (`MaterialPage`). It is read, and words in it are
+ * selected with the mouse or, since the page takes a caret, with the keyboard; nothing
+ * typed changes it. "Edit" (on its ⋮) makes it editable and "Done" ends that, Scrivener's
+ * "While you can edit text in copyholders, that's not their primary usage" as an act
+ * rather than a resting state. A selection is a DOM range, and `pageText.ts` turns it
+ * into the offsets into `material.body` every anchor has always been measured in, by the
+ * grapheme rule the `<textarea>` used (ADR 0020).
  *
  * Nothing here imports, fetches, clips, matches or checks anything.
  */
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
+  type RefObject,
 } from 'react'
 import {
   graphemeBoundaries,
   hasGraphemeBoundary,
   sourcesOf,
-  type DocumentMaterialUsage,
   type MarkedPassage,
   type MaterialItem,
   type MaterialPassageLink,
   type MaterialSource,
 } from '@katib/core'
-import { Bidi, cn, autoDir } from '@katib/ui'
-import { useAutoGrow } from '@/shared/autoGrow'
+import { Bidi, autoDir } from '@katib/ui'
 import {
   ChevronDownIcon,
-  ChevronRightIcon,
   ChevronUpIcon,
+  CloseIcon,
   CloseSmallIcon,
-  PlusIcon,
+  MoreIcon,
+  OpenInFullIcon,
 } from '@/shared/icons'
+import { chooseFile } from '@/shared/chooseFile'
+import { useKebabMenu, withoutOrphanSeparators } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
-import { ChipRadioGroup } from '../ChipRadioGroup'
-import { KeywordField } from '../KeywordField'
+import { ContextMenu } from '../ContextMenu'
+import type { MenuBarItem } from '../MenuBar'
 import { Resizer } from '../Resizer'
+import { InsertPassageButton } from './InsertPassageButton'
+import { materialName } from './materialName'
+import { plainTextOf, selectInPage, selectionIn } from './pageText'
+import { webAddressHref } from './webAddress'
 import './materials.css'
+
+export { materialName }
+
+/** The acts on words selected in the source and the band a waiting link takes them in:
+ *  fetched the first time either shows (`actsOnWords.tsx`, ADR 0129's budget). */
+const SelectionActs = lazy(() => import('./actsOnWords').then((m) => ({ default: m.SelectionActs })))
+const LinkingBanner = lazy(() => import('./actsOnWords').then((m) => ({ default: m.LinkingBanner })))
+
+/** Words picked out of a material's body: two offsets into `material.body`. */
+export interface PageSelection {
+  start: number
+  end: number
+}
+
+/**
+ * Words to show in the body: the way back from a link (ADR 0244 §5) or a keyword's "Go
+ * to the words". The token is what lets the SAME words be shown twice: the offsets alone
+ * would be an unchanged value and nothing would run again.
+ */
+export interface PageReveal extends PageSelection {
+  token: number
+}
 
 export interface MaterialReaderProps {
   material: MaterialItem
   /**
-   * What this kind of project calls its main document in a sentence — "script" in a
-   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Every line
-   * here that names the writing reads it, so a copywriter's sources stop saying the
-   * video's word (the surface audit of 2026-09-25).
+   * What this kind of project calls its main document in a sentence: "script" in a
+   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data).
    */
   documentWord: string
-  /** Patch the record — the one route the dock card already uses; one undo ledger. */
+  /** Patch the record: one route, one undo ledger. */
   onEdit: (id: string, patch: MaterialPatch) => void
   /** Every exact passage link this Material owns (ADR 0020). */
   passageLinks: readonly MaterialPassageLink[]
@@ -198,373 +127,278 @@ export interface MaterialReaderProps {
   onLinkPassage: (materialId: string, start: number, end: number) => string | null
   onJumpPassage: (link: MaterialPassageLink) => void
   onUnlinkPassage: (linkId: string) => void
-  /**
-   * The passages of this Material the writer has marked with keywords (ADR 0228), and
-   * every keyword already in the document, so the picker offers what exists before it
-   * makes anything new.
-   */
+  /** The passages of this Material carrying keywords (ADR 0228), and every keyword in hand. */
   markedPassages: readonly MarkedPassage[]
   keywordSuggestions: readonly string[]
-  /** Put a keyword on the words selected in this Material's body. */
   onMarkPassage: (materialId: string, start: number, end: number, keyword: string) => void
-  /** Take one keyword off a marked passage; the last one takes the mark with it. */
   onUnmarkPassage: (passageId: string, keyword: string) => void
-  /**
-   * Put these words of this Material into the writing, cited (ADR 0230). Where they go
-   * is `EditorPage`'s to decide, because only it can see the writing.
-   */
+  /** Put these words of this Material into the writing, cited (ADR 0230). */
   onInsertPassage: (materialId: string, start: number, end: number) => void
-  /**
-   * Why there is nowhere to put them right now, or `null` when there is somewhere. The
-   * one condition this surface cannot see for itself, so it arrives already said rather
-   * than left to be guessed (ADR 0047).
-   */
+  /** Why there is nowhere to put them right now, or `null` (ADR 0047). */
   insertUnavailableReason: string | null
-  /** Open this Material beside the manuscript (or close the pane, from the pane). */
-  onReadBeside: (materialId: string) => void
-  /**
-   * The sources this Material rests on — as many as it does (ADR 0170). Four acts, one
-   * per thing the writer can do to the list, each landing its own undo step through the
-   * provider's one door.
-   */
+  /** The sources this Material rests on, as many as it does (ADR 0170). */
   onAddSource: (materialId: string) => void
   onEditSource: (materialId: string, sourceId: string, text: string) => void
   onRemoveSource: (materialId: string, sourceId: string) => void
-  /** Move one source row by `delta` places — −1 up, +1 down. */
+  /** Move one source row by `delta` places: −1 up, +1 down. */
   onMoveSource: (materialId: string, sourceId: string, delta: number) => void
+  /** Take the material out of the project; ⌘Z brings it back (ADR 0244 §6). */
+  onRemove: (materialId: string) => void
+  /** What a material that keeps its file can do with it (ADR 0244 §1). */
+  fileActs: MaterialFileActs
+  /** Bumped when a link starts, so the body takes the caret. */
+  focusToken: number
+  /** Words to show in the body, from outside it: the way back (ADR 0244 §5). */
+  reveal?: PageReveal | null
 }
 
 export interface MaterialPatch {
   title?: string
   body?: string
+  /** A material added from a web address: its address (ADR 0244 §2). */
+  address?: string
+}
+
+/** The acts on a kept file (`an-attached-file-in-a-list.md` rows 6, 8 and 9; ADR 0244 §1). */
+export interface MaterialFileActs {
+  /** Open the file in a new tab, in the browser's own viewer. */
+  open: (materialId: string) => void
+  /** Save the file back to the computer, as it was received. */
+  download: (materialId: string) => void
+  /** Take a new file in its place; the old version stays as a material of its own. */
+  replace: (materialId: string, file: File) => void
+}
+
+/** A selection the anchors can hold: words, cut at grapheme boundaries at both ends. */
+function graphemeSafe(body: string, selection: PageSelection | null): PageSelection | null {
+  if (!selection || selection.end <= selection.start) return null
+  const boundaries = graphemeBoundaries(body)
+  return hasGraphemeBoundary(boundaries, selection.start) && hasGraphemeBoundary(boundaries, selection.end)
+    ? selection
+    : null
 }
 
 /**
- * The name a Material shows under. Never an id — ADR 0013's "internal names never
- * render".
- *
- * It takes the TITLE and not the whole record, because ADR 0229's keyword board names
- * sources it has only read out of the store: its rows carry a title and no `MaterialItem`
- * to hand over. Every existing caller passes a whole Material and still satisfies this,
- * and the fallback word stays in one place rather than being written a second time.
+ * Whether the writer can change a material's text. A material that keeps the file it was
+ * made from is kept as received: its text is what the studio read from the file, and
+ * changing it would part the two (ADR 0244 §1 and §3). Every other material's text is the
+ * writer's own.
  */
-export const materialName = (material: Pick<MaterialItem, 'title'>): string =>
-  material.title.trim() || 'Untitled material'
+export const materialEditable = (material: MaterialItem): boolean => !material.file
 
-/* ---- the shared body: read it, and select in it to finish a link -------------- */
+/* ---- the body: a page read, or edited as an act ------------------------------- */
 
-interface BodyProps {
-  material: MaterialItem
-  documentWord: MaterialReaderProps['documentWord']
-  /** The mount's own DOM-id prefix, so the two mounts' bodies never share an id. */
-  idPrefix?: string
-  onEdit: MaterialReaderProps['onEdit']
-  passageTarget: MaterialReaderProps['passageTarget']
-  onCancelPassageTarget: () => void
-  onLinkPassage: MaterialReaderProps['onLinkPassage']
-  /** Focus the body when a link is started while this surface is showing. */
-  focusToken: number
-  /**
-   * True only for `ReadBesidePane`'s mount, where several sections can be open at once
-   * (ADR 0040 §1/§4): the full "Linking from the script" banner does not render here —
-   * the pane hoists ONE instance of it to its own header, because with several sections
-   * open at once a writer must first choose WHICH source. What shows instead, only
-   * while a target is pending, is a compact "Link selection" button under the text.
-   */
-  compact?: boolean
-  /**
-   * Report the body's own live selection to the parent — `MaterialView` uses it to
-   * enable "Reattach source" on a detached passage link (`PassageLinks`, below)
-   * without a second selection mechanism: ADR 0020's decision to keep this surface a
-   * `<textarea>` was exactly so a selection is always `selectionStart`/`selectionEnd`
-   * into the one string every link measures against.
-   */
-  onSelectionChange?: (selection: { start: number; end: number } | null) => void
-  /**
-   * Called with the new link's id right after `onLinkPassage` succeeds, so a keyboard
-   * writer who just finished a link lands ON it rather than losing focus to the banner
-   * that just unmounted.
-   */
-  onLinked?: (linkId: string) => void
-  /**
-   * Words to put the selection back on — what the marked-passage list's "Go to the
-   * words" does (ADR 0228). The token is what makes the SAME range reveal twice: the
-   * offsets alone would be an unchanged value and the effect would not run again. The
-   * same reason `focusToken` above is a number rather than a boolean.
-   */
-  reveal?: { start: number; end: number; token: number } | null
-}
-
-function MaterialBody({
+function MaterialPage({
   material,
   idPrefix,
+  editing,
   onEdit,
-  passageTarget,
-  onCancelPassageTarget,
-  onLinkPassage,
-  focusToken,
-  compact,
   onSelectionChange,
-  onLinked,
   reveal,
-  documentWord,
-}: BodyProps) {
-  const bodyRef = useRef<HTMLTextAreaElement>(null)
-  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
+  focusToken,
+  onDismissWords,
+  onSelecting,
+}: {
+  material: MaterialItem
+  /** The mount's own DOM-id prefix, so the pane and the page never share an id. */
+  idPrefix: string
+  editing: boolean
+  onEdit: MaterialReaderProps['onEdit']
+  /** Told the words in hand as they change; a stable setter. */
+  onSelectionChange: (selection: PageSelection | null) => void
+  reveal: PageReveal | null
+  focusToken: number
+  /** Escape in the read page: let go of the words in hand, and the acts with them. */
+  onDismissWords: () => void
+  /** A press in the read page starts a selection, and its release ends it. */
+  onSelecting: (held: boolean) => void
+}) {
+  const readRef = useRef<HTMLDivElement>(null)
+  const editRef = useRef<HTMLDivElement>(null)
+  /** The text this page last saved, so an undo from outside is told from the writer's own typing. */
+  const typedRef = useRef<string | null>(null)
+  /** Remounts the read page if anything typed got past the guard below. */
+  const [restored, setRestored] = useState(0)
+  const body = material.body
 
-  /**
-   * A valid source selection, by exactly the rule the dock card used: non-empty and
-   * grapheme-aligned at both ends, so a link can never be pinned inside a combining
-   * sequence or half an emoji.
-   */
-  const readSelection = (): { start: number; end: number } | null => {
-    const field = bodyRef.current
-    if (!field) return null
-    const { selectionStart: start, selectionEnd: end } = field
-    const boundaries = graphemeBoundaries(material.body)
-    return end > start && hasGraphemeBoundary(boundaries, start) && hasGraphemeBoundary(boundaries, end)
-      ? { start, end }
-      : null
-  }
-
-  // THE DETERMINISTIC FOCUS ORDER (ADR 0019's own practice, applied to this route):
-  // starting `Link source passage` while this surface is showing puts the caret in the
-  // text, so the writer's next act is selecting the words — never hunting for where the
-  // studio put them.
+  // The words in hand: set by a selection in THIS page, cleared by a caret in it, and
+  // kept when the document's selection moves out of it (into the keyword field, onto a
+  // button), the way a `<textarea>` kept its own.
   useEffect(() => {
-    if (focusToken > 0) bodyRef.current?.focus()
+    const onChange = () => {
+      const root = editing ? editRef.current : readRef.current
+      if (!root) return
+      const found = selectionIn(root)
+      if (found === undefined) return
+      onSelectionChange(graphemeSafe(editing ? plainTextOf(root) : body, found))
+    }
+    document.addEventListener('selectionchange', onChange)
+    return () => document.removeEventListener('selectionchange', onChange)
+  }, [editing, body, onSelectionChange])
+
+  // The read page takes a caret, so a keyboard selects words in it the way a mouse does;
+  // nothing typed reaches it. `beforeinput` is the one event every way of changing the
+  // text passes through (typing, deleting, pasting, dropping, cutting).
+  useEffect(() => {
+    const root = readRef.current
+    if (!root || editing) return
+    const refuse = (event: Event) => event.preventDefault()
+    root.addEventListener('beforeinput', refuse)
+    return () => root.removeEventListener('beforeinput', refuse)
+  }, [editing, restored])
+
+  // Editing: the page is the browser's own editable text, not a React child, so the caret
+  // stays where the writer puts it. It starts from the body, and takes the body again
+  // when it changes from outside (⌘Z).
+  useEffect(() => {
+    const root = editRef.current
+    if (!editing || !root) return
+    if (typedRef.current !== body) {
+      root.textContent = body
+      typedRef.current = body
+    }
+  }, [editing, body])
+  useEffect(() => {
+    if (editing) editRef.current?.focus()
+    else typedRef.current = null
+  }, [editing])
+
+  // Starting a link puts the caret in the page, so the writer's next act is selecting.
+  useEffect(() => {
+    if (focusToken > 0) (editing ? editRef.current : readRef.current)?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusToken])
 
-  // THE 0px ROOT FIX (ADR 0040 §2), extended to the full page: EVERY mount of this body
-  // renders at its real content height, never a flex-shrunk fraction or a fixed box
-  // scrolling inside a page that itself scrolls. `useAutoGrow` is the SAME shared
-  // observer, not a second growth mechanism invented for this surface.
-  useAutoGrow(bodyRef, [material.body])
-
-  // Reveal a marked passage: the studio's ONE jump into a Material body is this
-  // selection, the same `selectionStart`/`selectionEnd` pair every anchor here is
-  // measured in, so nothing new has to be invented to point at words.
+  // Showing words: the page scrolls them into view and selects them, so the acts on the
+  // words in hand act on these (Zotero's "Show on Page").
   useEffect(() => {
-    if (!reveal) return
-    const field = bodyRef.current
-    if (!field) return
-    field.focus()
-    field.setSelectionRange(reveal.start, reveal.end)
-    const next = { start: reveal.start, end: reveal.end }
-    setSelection(next)
-    onSelectionChange?.(next)
-    field.scrollIntoView({ block: 'nearest' })
-    // `onSelectionChange` is the parent's own stable setter; listing it would re-run
-    // this on every parent render and steal the caret back mid-typing.
+    const root = readRef.current
+    if (!reveal || editing || !root || reveal.end > body.length) return
+    root.focus({ preventScroll: true })
+    selectInPage(root, reveal.start, reveal.end)
+    onSelectionChange(graphemeSafe(body, reveal))
+    root.querySelector('.mr-page__found')?.scrollIntoView({ block: 'center' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal])
 
-  return (
-    <div className="mr-body">
-      {!compact && passageTarget && (
-        <div className="mr-target" role="status">
-          <p className="w-label mr-target__label">Linking from the {documentWord}</p>
-          <p className="mr-target__quote">
-            <Bidi className="w-prose">“{passageTarget.quote}”</Bidi>
-          </p>
-          <p className="w-note mr-target__how">
-            Select the words in this source that those words rest on, then link them.
-          </p>
-          <div className="mr-target__actions">
-            <button
-              type="button"
-              className="ed-control ed-control--accent"
-              disabled={!selection}
-              onClick={() => {
-                if (!selection) return
-                const linkId = onLinkPassage(material.id, selection.start, selection.end)
-                if (linkId) onLinked?.(linkId)
-              }}
-            >
-              Link selection
-            </button>
-            {/* Cancelling removes the banner this button sits in, so focus needs
-                somewhere to land rather than falling out to the page (the same reason
-                a completed link focuses ITS row, above) — back into the reading
-                surface itself, since that is where the writer's attention already was. */}
-            <button
-              type="button"
-              className="ed-control"
-              onClick={() => {
-                onCancelPassageTarget()
-                bodyRef.current?.focus()
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-      <textarea
-        ref={bodyRef}
-        /* The mount's own id for this body — what "add a material, then put me in it"
-           focuses in the pane (`EditorPage`'s `pendingMaterialFocus`), and prefixed the
-           same way every other field here is so the two mounts cannot collide. */
-        id={idPrefix ? `${idPrefix}-body` : undefined}
-        className="w-prose mr-text"
+  if (editing)
+    return (
+      <div
+        key="edit"
+        ref={editRef}
+        id={`${idPrefix}-body`}
+        role="textbox"
+        aria-multiline="true"
         aria-label={`${materialName(material)} — the source’s text`}
-        {...autoDir(material.body)}
-        value={material.body}
-        // Only an EMPTY body gets a placeholder — a walkthrough found the hint still
-        // sitting on the attribute at 15,000 characters, which a browser never shows
-        // over real text but assistive tech can still surface, contradicting the value
-        // it is reading.
-        placeholder={
-          material.body ? undefined : 'Paste the research document here.'
-        }
-        onChange={(event) => {
-          setSelection(null)
-          onSelectionChange?.(null)
-          onEdit(material.id, { body: event.target.value })
-        }}
-        onSelect={() => {
-          const next = readSelection()
-          setSelection(next)
-          onSelectionChange?.(next)
+        aria-placeholder="Paste the research document here."
+        contentEditable="plaintext-only"
+        suppressContentEditableWarning
+        className="w-prose mr-page mr-page--editing"
+        {...autoDir(body)}
+        onInput={(event) => {
+          const text = plainTextOf(event.currentTarget)
+          typedRef.current = text
+          onEdit(material.id, { body: text })
         }}
       />
-      {/* The pane's compact equivalent of the banner's own button (ADR 0040 §4) — the
-          banner itself lives once, at the pane's own header. */}
-      {compact && passageTarget && (
-        <button
-          type="button"
-          className="ed-control ed-control--accent mr-body__link"
-          disabled={!selection}
-          onClick={() => {
-            if (!selection) return
-            onLinkPassage(material.id, selection.start, selection.end)
-          }}
-        >
-          Link selection
-        </button>
+    )
+
+  // A kept file the studio reads no text from (a PDF, an image) shows its own name, the
+  // row's words for a file (`an-attached-file-in-a-list.md` row 2); its ⋮ opens it.
+  if (body === '' && material.file)
+    return (
+      <p className="w-meta mr-page__file" {...autoDir(material.file.name)}>
+        <Bidi>{material.file.name}</Bidi>
+      </p>
+    )
+  if (body === '') return <p className="w-empty mr-page__empty">Paste the research document here.</p>
+
+  const found = reveal && reveal.end <= body.length && reveal.end > reveal.start ? reveal : null
+  return (
+    <div
+      key={`read-${restored}`}
+      ref={readRef}
+      id={`${idPrefix}-body`}
+      role="textbox"
+      aria-readonly="true"
+      aria-multiline="true"
+      aria-label={`${materialName(material)} — the source’s text`}
+      tabIndex={0}
+      contentEditable
+      suppressContentEditableWarning
+      spellCheck={false}
+      className="w-prose mr-page"
+      {...autoDir(body)}
+      onInput={() => setRestored((count) => count + 1)}
+      // The acts appear when the selection is made, not while it is being dragged out:
+      // Zotero's popup comes with the finished selection, and one that appeared mid-drag
+      // would stand in the pointer's path.
+      onPointerDown={(event) => {
+        if (event.button !== 0) return
+        onSelecting(true)
+        const release = () => {
+          document.removeEventListener('pointerup', release, true)
+          document.removeEventListener('pointercancel', release, true)
+          onSelecting(false)
+        }
+        document.addEventListener('pointerup', release, true)
+        document.addEventListener('pointercancel', release, true)
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !window.getSelection()?.toString()) return
+        event.stopPropagation()
+        onDismissWords()
+      }}
+    >
+      {found ? (
+        <>
+          {body.slice(0, found.start)}
+          <mark className="mr-page__found">{body.slice(found.start, found.end)}</mark>
+          {body.slice(found.end)}
+        </>
+      ) : (
+        body
       )}
     </div>
   )
 }
 
-/* ---- putting a source's words into the writing (ADR 0230) --------------------- */
+/* ---- a material added from a web address: its address (ADR 0244 §2) ------------ */
 
 /**
- * ONE INSERT BUTTON, TWO PLACES (ADR 0230) — the selection bar beside `+ keyword`, and
- * every row of the marked-passage list below. Both do the same thing to the same kind of
- * range, so they are one control written once rather than two that drift.
- *
- * "The writing" is the studio's own generic word for the writer's text, and it is the
- * right one here: "the script" belongs to the video type, and a copywriter putting an
- * interview phrase into an email is not writing a script (ADR 0039).
- *
- * Greyed through the shared `Tooltip`, never a native `title`: a `title` shows nothing on
- * keyboard focus and nothing on touch, which is the whole finding ADR 0142 exists for and
- * the one the ADR 0228 merge had to correct on the control beside this one.
+ * The address a material added from a web address keeps, typed or pasted in place and
+ * opened from the ⋮ ("Open in new tab"). Like the material's name, it wears no label over
+ * it: its name is for a screen reader. An address reads left to right in either language.
  */
-function InsertPassageButton({
-  words,
-  reason,
-  onInsert,
-}: {
-  /** The words this press would put into the writing — the button's own subject. */
-  words: string
-  /** Why it cannot run, or `null` when it can. */
-  reason: string | null
-  onInsert: () => void
-}) {
-  return (
-    <Tooltip label={reason ?? undefined}>
-      <button
-        type="button"
-        className="ed-control"
-        disabled={reason !== null}
-        // With no words in hand the visible label IS the whole name; naming the source
-        // instead would promise an act on the whole document.
-        aria-label={words ? `Insert “${words}” into the writing` : undefined}
-        onClick={onInsert}
-      >
-        Insert into the writing
-      </button>
-    </Tooltip>
-  )
-}
-
-/* ---- marking a passage with a keyword (ADR 0228) ------------------------------ */
-
-/**
- * The mark, anchored to the selection the way this surface's other selection act is:
- * directly under the text, naming the words in hand, unavailable until there are any.
- * `MaterialBody` keeps this body a `<textarea>` on purpose (ADR 0020), so a selection
- * here is a plain offset pair and the control needs no measuring of its own.
- *
- * The field is the studio's one keyword picker (`KeywordField`), so the keywords already
- * in the document are offered before a new one is made, and a passage keyword and a
- * section keyword stay one word.
- */
-function MarkSelection({
+function MaterialAddress({
   material,
   idPrefix,
-  selection,
-  marked,
-  suggestions,
-  onMarkPassage,
-  onUnmarkPassage,
-  onInsertPassage,
-  insertUnavailableReason,
+  onEdit,
 }: {
   material: MaterialItem
-  /** The mount's own DOM-id prefix — the pane and the full page can show ONE material at
-   *  the same moment, and two `<datalist id>`s of the same name would be one id twice. */
   idPrefix: string
-  selection: { start: number; end: number } | null
-  marked: readonly MarkedPassage[]
-  suggestions: readonly string[]
-  onMarkPassage: MaterialReaderProps['onMarkPassage']
-  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
-  onInsertPassage: MaterialReaderProps['onInsertPassage']
-  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
+  onEdit: MaterialReaderProps['onEdit']
 }) {
-  // The mark already on these exact words, if there is one — so selecting them again
-  // shows what they carry, with each keyword's own remove.
-  const here = selection
-    ? marked.find((passage) => passage.material.start === selection.start && passage.material.end === selection.end)
-    : undefined
-  const words = selection ? material.body.slice(selection.start, selection.end) : ''
+  if (material.address === undefined) return null
   return (
-    <div className="mr-mark-selection">
-      <KeywordField
-        keywords={here?.keywords ?? []}
-        suggestions={suggestions}
-        subject={words ? `“${words}”` : materialName(material)}
-        listId={`ed-threads-${idPrefix}`}
-        onAdd={(keyword) => {
-          if (selection) onMarkPassage(material.id, selection.start, selection.end, keyword)
-        }}
-        onRemove={(keyword) => {
-          if (here) onUnmarkPassage(here.id, keyword)
-        }}
-        disabled={!selection}
-        disabledReason="Select words in this source first."
-      />
-      {/* Beside the keyword, because it is the other thing a writer does with words they
-          have just picked out of a source (ADR 0230). Same selection, same sentence when
-          there is none, so the two controls never disagree about what is in hand. */}
-      <InsertPassageButton
-        words={words}
-        reason={selection ? insertUnavailableReason : 'Select words in this source first.'}
-        onInsert={() => {
-          if (selection) onInsertPassage(material.id, selection.start, selection.end)
-        }}
-      />
-    </div>
+    <input
+      id={`${idPrefix}-address`}
+      className="mr-source__input mr-address"
+      type="url"
+      inputMode="url"
+      dir="ltr"
+      spellCheck={false}
+      autoComplete="off"
+      aria-label="Web address"
+      value={material.address}
+      onChange={(event) => onEdit(material.id, { address: event.target.value })}
+    />
   )
 }
 
 /**
- * What this Material carries, read by keyword (ADR 0228). The writer does the grouping
- * — the studio counts and lists, and infers nothing (ADR 0004): Dovetail's own AI
- * clustering is recorded in the corpus entry and refused here.
+ * What this Material carries, read by keyword (ADR 0228). The writer does the grouping;
+ * the studio counts and lists, and infers nothing (ADR 0004).
  */
 function MarkedPassages({
   material,
@@ -577,7 +411,7 @@ function MarkedPassages({
   documentWord,
 }: {
   material: MaterialItem
-  documentWord: MaterialReaderProps['documentWord']
+  documentWord: string
   marked: readonly MarkedPassage[]
   links: readonly MaterialPassageLink[]
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
@@ -596,15 +430,12 @@ function MarkedPassages({
     }
   }
   const groups = [...byKeyword.entries()].sort(([a], [b]) => a.localeCompare(b))
-  // A marked passage the writer has ALSO linked into the script says so — the same fact
-  // the links list below already carries, read from the same record rather than stored
-  // twice.
+  // A marked passage the writer has ALSO linked into the writing says so, read from the
+  // links rather than stored twice.
   const linked = new Set(
     marked
       .filter((passage) =>
-        links.some(
-          (link) => link.material.start === passage.material.start && link.material.end === passage.material.end,
-        ),
+        links.some((link) => link.material.start === passage.material.start && link.material.end === passage.material.end),
       )
       .map((passage) => passage.id),
   )
@@ -636,17 +467,9 @@ function MarkedPassages({
                   >
                     Go to the words
                   </button>
-                  {/* The act the marking was for (ADR 0230): these words, in the
-                      writing, carrying their citation. A detached passage has no words
-                      left to take, which is the same condition "Go to the words" greys
-                      on — said here rather than left to be guessed. */}
                   <InsertPassageButton
                     words={passage.material.quote}
-                    reason={
-                      passage.material.state === 'attached'
-                        ? insertUnavailableReason
-                        : 'These words are not in the source any more.'
-                    }
+                    reason={passage.material.state === 'attached' ? insertUnavailableReason : 'These words are not in the source any more.'}
                     onInsert={() => onInsertPassage(material.id, passage.material.start, passage.material.end)}
                   />
                   <button
@@ -679,16 +502,12 @@ function PassageLinks({
   documentWord,
 }: {
   material: MaterialItem
-  documentWord: MaterialReaderProps['documentWord']
+  documentWord: string
   links: readonly MaterialPassageLink[]
   onJumpPassage: (link: MaterialPassageLink) => void
   onUnlinkPassage: (linkId: string) => void
-  /**
-   * The body's own live selection, so a DETACHED source endpoint can be re-pinned to
-   * new words without leaving this list (ADR 0020's own recovery route). Absent (the
-   * pane's accordion has no reattach route of its own) simply hides the action.
-   */
-  selection?: { start: number; end: number } | null
+  /** The words in hand, so a DETACHED source end can be re-pinned to them (ADR 0020). */
+  selection: PageSelection | null
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
 }) {
   // The word at the head of a sentence: "Script attached", "Message detached".
@@ -711,8 +530,7 @@ function PassageLinks({
               <span className="w-label">In the {documentWord}</span>
               <Bidi className="w-prose">“{link.manuscript.quote}”</Bidi>
             </p>
-            {/* Both endpoints detach independently, and a detached one says so rather
-                than pretending it still points somewhere (ADR 0020). */}
+            {/* Both ends detach on their own, and a detached one says so (ADR 0020). */}
             <p className="w-meta mr-link__state">
               {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} ·{' '}
               {link.manuscript.state === 'attached' ? `${Word} attached` : `${Word} detached`}
@@ -754,49 +572,12 @@ function PassageLinks({
 }
 
 /* ---- the sources this material rests on (ADR 0170) ---------------------------
- * A material can rest on more than one place, so its sources are a LIST, and the list
- * sits BELOW the body rather than above it.
- *
- * Both halves are transcribed, not composed —
- * `research/many-sources-on-one-research-item.md`, checked 2026-09-03:
- *
- *  - **The form of "one more of these"** is the GOV.UK Design System family's own
- *    `add_another`: a stacked set of identical field groups, each carrying its own
- *    Remove control, with ONE "Add another" button after the last of them. Zotero's
- *    Creators rows — the most precisely documented repeatable-row control the pass
- *    found — are the same shape, and supply the REORDER half: Zotero moves a row with
- *    Move Up / Move Down commands, not a drag handle, and GOV.UK offers no reorder at
- *    all. So this list moves rows with two buttons and no drag, which is the honest
- *    reading of the precedent rather than the fancier one.
- *  - **Below the body** is a spec-level confirmation rather than a preference: HTML
- *    requires a quotation's attribution to sit OUTSIDE the `<blockquote>`, and MDN's own
- *    worked example puts it after; APA, MLA, Chicago, Harvard and IEEE all put a block
- *    quotation's citation after the quote. A Material holds someone else's long text —
- *    it is a reading surface wearing a form's clothes — so the citation follows the
- *    words it attributes. The Title stays on top: it NAMES the thing, and MDN's example
- *    keeps the work's name in the trailing line too, so both placements are precedented
- *    for a title and only the trailing one is precedented for a citation.
- *
- * What was here before was ADR 0080's Sourcing and Rights block — six named single
- * fields (how you got this · access limits · what you don't know · licence ·
- * restrictions · expires). ADR 0170 retires all six on the owner's own report that the
- * section is not needed. Nothing a writer typed into them is lost: `migrateLegacyMaterial`
- * (`@katib/core`) carries each non-empty one into this list as its own row, under the
- * label it was typed beneath, where the writer can read, edit and delete it.
+ * A LIST below the body: GOV.UK's `add_another` (identical rows, each with its own
+ * remove, one "Add another" after the last) with Zotero's Creator-row controls (move up,
+ * move down, Shift-Enter for the next row); below, because a quotation's attribution sits
+ * after the words it attributes (`research/many-sources-on-one-research-item.md`).
  */
 
-/**
- * One source row: the line itself, then move up · move down · remove.
- *
- * The three buttons wear `.ed-move` — the studio's OWN shipped quiet 24px icon button,
- * the one `Binder.tsx`'s section-reorder row already uses, down to the same
- * `ChevronUpIcon`/`ChevronDownIcon`, the same "Move X up/down" accessible names and the
- * same disabled-at-either-end rule. It is reused by composing the class, never copied
- * into a second rule, which is exactly what this file already does with
- * `ed-dock-collapse` on the pane's own Close button (ADR 0046: one pattern, one
- * implementation). A class carries the LOOK; each button's own `aria-label` carries what
- * it does, which is why Remove can wear the same metric without the row going ragged.
- */
 function MaterialSourceRow({
   material,
   source,
@@ -818,11 +599,8 @@ function MaterialSourceRow({
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
-  // The row's ordinal is its accessible name, not visible text: GOV.UK's own pattern
-  // gives each repeated group a visible heading, which for a ONE-field row would double
-  // the height of the very panel the owner reported as too airy. The ordinal is what a
-  // screen reader needs to tell one row from the next and to make "Move up" mean
-  // something, so it lives where that is its whole job.
+  // The row's ordinal is its accessible name, not visible text: one field per row, and
+  // the ordinal is what tells a screen reader one row from the next.
   const position = `${index + 1} of ${count}`
   return (
     <li className="mr-source">
@@ -834,10 +612,7 @@ function MaterialSourceRow({
         placeholder="Link or citation"
         aria-label={`Source ${position}`}
         onChange={(event) => onEditSource(material.id, source.id, event.target.value)}
-        // Zotero's own documented shortcut on this exact control: Shift-Enter in a
-        // creator field adds the next one. A writer entering six citations should not
-        // have to leave the keyboard five times, and plain Enter is left alone because
-        // it submits nothing here and a writer may well press it by habit.
+        // Zotero's own shortcut on this control: Shift-Enter adds the next row.
         onKeyDown={(event) => {
           if (event.key === 'Enter' && event.shiftKey) {
             event.preventDefault()
@@ -914,170 +689,237 @@ function MaterialSources({
           ))}
         </ul>
       )}
-      {/* GOV.UK's own control, in its own place: ONE button after the last row, named
-          for what it adds. It is the only text button in the group — the per-row acts
-          are icon-only for the same Material Design 3 reason this file's Add and Close
-          already are (frequent, compact, repeated). */}
-      <button
-        type="button"
-        className="ed-control mr-sources__add"
-        onClick={() => onAddSource(material.id)}
-      >
+      <button type="button" className="ed-control mr-sources__add" onClick={() => onAddSource(material.id)}>
         Add another source
       </button>
     </section>
   )
 }
 
-/* ---- the shared field stack: Title · Source · body --------------------------
- * ADR 0040's second addendum made the pane editable, so there is now exactly ONE
- * rendering of a Material's editable fields — this one — mounted twice: `MaterialView`
- * below, and each expanded `PaneSection` in the companion pane. `idPrefix` is what keeps
- * their DOM ids apart when both mounts hold the SAME material at once (the full page
- * open in the Centre while the pane sits `hidden` behind it): a global
- * `document.getElementById` lookup could otherwise land on the wrong mount's field.
- *
- * Returns a Fragment rather than a wrapping element on purpose: both mounts' parents
- * (`.mr-view` and `.mr-pane-section__body`) are already the flex columns that give this
- * stack's own children their gap and, on the full page, their centred 70ch measure — a
- * wrapper here would put a second box between them and break both.
- */
-function MaterialFieldStack({
-  material,
-  idPrefix,
-  titleClassName = 'w-page-title',
-  showTitle = true,
-  onEdit,
-  passageTarget,
-  onCancelPassageTarget,
-  onLinkPassage,
-  passageLinks,
-  onJumpPassage,
-  onUnlinkPassage,
-  focusToken,
-  compact,
-  selection,
-  onSelectionChange,
-  onLinked,
-  onRepinPassage,
-  markedPassages,
-  keywordSuggestions,
-  onMarkPassage,
-  onUnmarkPassage,
-  onInsertPassage,
-  insertUnavailableReason,
-  onAddSource,
-  onEditSource,
-  onMoveSource,
-  onRemoveSource,
-  documentWord,
-}: {
-  material: MaterialItem
-  documentWord: MaterialReaderProps['documentWord']
-  idPrefix: string
-  titleClassName?: string
-  /**
-   * The 2026-08-21 audit's (c): expanding a pane section used to show the material's
-   * name TWICE in immediate succession — once as the accordion toggle's own heading
-   * text, once again as this Title input right below it. No surveyed tool repeats an
-   * item's name like that (Obsidian/Notion pane-titling name it once). The full page
-   * has no other place the name renders, so it keeps the field; the pane omits it and
-   * the accordion header itself becomes the one place to read AND rename the title
-   * (`PaneSection`'s own `useInlineRename`, below).
-   */
-  showTitle?: boolean
-  onEdit: MaterialReaderProps['onEdit']
-  passageTarget: MaterialReaderProps['passageTarget']
-  onCancelPassageTarget: () => void
-  onLinkPassage: MaterialReaderProps['onLinkPassage']
-  passageLinks: readonly MaterialPassageLink[]
-  onJumpPassage: MaterialReaderProps['onJumpPassage']
-  onUnlinkPassage: MaterialReaderProps['onUnlinkPassage']
-  focusToken: number
-  compact?: boolean
-  selection?: { start: number; end: number } | null
-  onSelectionChange?: (selection: { start: number; end: number } | null) => void
-  onLinked?: (linkId: string) => void
-  onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
-  markedPassages: MaterialReaderProps['markedPassages']
-  keywordSuggestions: MaterialReaderProps['keywordSuggestions']
-  onMarkPassage: MaterialReaderProps['onMarkPassage']
-  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
-  onInsertPassage: MaterialReaderProps['onInsertPassage']
-  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
-  onAddSource: MaterialReaderProps['onAddSource']
-  onEditSource: MaterialReaderProps['onEditSource']
-  onMoveSource: MaterialReaderProps['onMoveSource']
-  onRemoveSource: MaterialReaderProps['onRemoveSource']
-}) {
-  const titleId = `${idPrefix}-title`
-  // Kept here rather than in the body, because the marked-passage list below is what
-  // asks for a reveal and the body is what performs it.
-  const [reveal, setReveal] = useState<{ start: number; end: number; token: number } | null>(null)
-  /**
-   * The body's own live selection, held HERE as well as reported upward. `MaterialView`
-   * needs it one level higher (a detached link's "Reattach source" sits beside the links
-   * list), and the pane does not pass the pair at all — so the mark control reads this
-   * copy and works the same in both mounts, rather than being dead in one of them.
-   */
-  const [stackSelection, setStackSelection] = useState<{ start: number; end: number } | null>(null)
+/* ---- the material's ⋮: its acts (`an-attached-file-in-a-list.md` rows 5 and 11) ---- */
+
+function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; state: ReaderState; name: string }) {
+  const shown = withoutOrphanSeparators(
+    menuRows({
+      material: reader.material,
+      editable: state.editable,
+      editing: state.editing,
+      onStartEditing: () => state.setEditing(true),
+      onRemove: reader.onRemove,
+      fileActs: reader.fileActs,
+    }),
+  )
+  const kebab = useKebabMenu(shown.length > 0)
   return (
     <>
-      {showTitle && (
-        <div className="mr-field">
-          <label className="w-label mr-field__label" htmlFor={titleId}>
-            Title
-          </label>
-          <input
-            id={titleId}
-            className={cn('mr-field__input', titleClassName)}
-            value={material.title}
-            {...autoDir(material.title)}
-            placeholder="e.g. a report or interview"
-            onChange={(event) => onEdit(material.id, { title: event.target.value })}
-          />
-        </div>
+      <Tooltip label="More actions">
+        <button
+          type="button"
+          className="ed-dock-collapse mr-menu"
+          ref={kebab.buttonRef}
+          aria-label={`More actions for ${name}`}
+          aria-haspopup="menu"
+          aria-expanded={kebab.at !== null}
+          onMouseDown={kebab.onKebabMouseDown}
+          onClick={kebab.onKebabClick}
+        >
+          <MoreIcon />
+        </button>
+      </Tooltip>
+      {kebab.at && (
+        // A fresh opening is a fresh menu, the keying rule every `ContextMenu` caller keeps.
+        <ContextMenu
+          key={`material-menu-${kebab.at.x}-${kebab.at.y}`}
+          label={name}
+          items={shown}
+          x={kebab.at.x}
+          y={kebab.at.y}
+          onClose={kebab.close}
+        />
       )}
+    </>
+  )
+}
 
-      <MaterialBody
+/**
+ * The rows of a material's ⋮. For a material that keeps its file, the file's own acts:
+ * open it, download it, replace it with a new version (`an-attached-file-in-a-list.md`
+ * rows 6, 8 and 9). Edit, while the text is the writer's and not being edited. Then, last
+ * and after a separator, Remove (`a-material-in-the-project-tree.md` row 4).
+ */
+function menuRows({
+  material,
+  editable,
+  editing,
+  onStartEditing,
+  onRemove,
+  fileActs,
+}: {
+  material: MaterialItem
+  editable: boolean
+  editing: boolean
+  onStartEditing: () => void
+  onRemove: MaterialReaderProps['onRemove']
+  fileActs: MaterialFileActs
+}): MenuBarItem[] {
+  const fileRows: MenuBarItem[] = material.file
+    ? [
+        {
+          kind: 'action',
+          id: 'material.open-file',
+          label: `Open "${materialName(material)}"`,
+          run: () => fileActs.open(material.id),
+        },
+        { kind: 'action', id: 'material.download', label: 'Download', run: () => fileActs.download(material.id) },
+        {
+          kind: 'action',
+          id: 'material.replace',
+          label: 'Replace with a new version',
+          // The file dialog opens inside the press, which a browser requires.
+          run: () =>
+            void chooseFile().then((next) => {
+              if (next) fileActs.replace(material.id, next)
+            }),
+        },
+      ]
+    : []
+  // A material added from a web address opens its page in a new tab, cut from the studio
+  // (Figma's "Open in new tab", `a-document-in-the-project-tree.md` row 2). An address a
+  // browser cannot open as a web page offers none.
+  const href = material.address === undefined ? null : webAddressHref(material.address)
+  const addressRows: MenuBarItem[] = href
+    ? [
+        {
+          kind: 'action',
+          id: 'material.open-address',
+          label: 'Open in new tab',
+          run: () => void window.open(href, '_blank', 'noopener,noreferrer'),
+        },
+      ]
+    : []
+  return [
+    ...addressRows,
+    ...fileRows,
+    ...(editable && !editing ? [{ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: onStartEditing }] : []),
+    { kind: 'separator', id: 'material.remove-separator' },
+    {
+      kind: 'action',
+      id: 'material.remove',
+      label: `Remove "${materialName(material)}"`,
+      run: () => onRemove(material.id),
+    },
+  ]
+}
+
+/* ---- what both places hold: the words in hand, what is shown, whether it is edited ---- */
+
+function useReaderState(material: MaterialItem, reveal: PageReveal | null | undefined) {
+  const editable = materialEditable(material)
+  // A new material with nothing in it yet opens ready for its text.
+  const [editing, setEditing] = useState(() => editable && material.body === '')
+  const [selection, setSelection] = useState<PageSelection | null>(null)
+  /** A selection being dragged out in the read page: its acts wait for the release. */
+  const [selecting, setSelecting] = useState(false)
+  const [shown, setShown] = useState<PageReveal | null>(reveal ?? null)
+  // Words shown from outside (the way back) end any editing, so the page can show them.
+  useEffect(() => {
+    if (!reveal) return
+    setEditing(false)
+    setShown(reveal)
+  }, [reveal])
+  const showWords = useCallback((start: number, end: number) => {
+    setEditing(false)
+    setShown((previous) => ({ start, end, token: (previous?.token ?? 0) + 1 }))
+  }, [])
+  /** Let go of the words in hand: the page's own selection collapses, and the acts go. */
+  const dismissWords = useCallback(() => {
+    const selected = window.getSelection()
+    if (selected && selected.rangeCount > 0 && !selected.isCollapsed) selected.collapseToEnd()
+    setSelection(null)
+  }, [])
+  /** The words the acts stand at: none while editing, or while a selection is still being dragged. */
+  const wordsInHand = editing || selecting ? null : selection
+  return {
+    editable,
+    editing,
+    setEditing,
+    selection,
+    setSelection,
+    setSelecting,
+    wordsInHand,
+    shown,
+    showWords,
+    dismissWords,
+  }
+}
+
+/** What `useReaderState` hands a mount. */
+type ReaderState = ReturnType<typeof useReaderState>
+
+/**
+ * THE MATERIAL ITSELF, in the order both mounts show it (`a-materials-own-page.md`, "the
+ * order"): where it came from, its text, the acts at words selected in it, its sources,
+ * then the passages marked in it and the links taken from it. One implementation for the
+ * page and the pane (ADR 0046); only the frame round it differs.
+ */
+function MaterialBody({
+  reader,
+  state,
+  idPrefix,
+  scrollerRef,
+  actsShown,
+  onRepinPassage,
+}: {
+  reader: MaterialReaderProps
+  state: ReaderState
+  idPrefix: string
+  /** The element that scrolls the text, which the acts at a selection stand in. */
+  scrollerRef: RefObject<HTMLElement | null>
+  /** Whether the acts may stand at the words: not in the pane while a link waits for them. */
+  actsShown: boolean
+  onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+}) {
+  const { material, documentWord, onEdit, markedPassages, passageLinks, onUnmarkPassage, onInsertPassage, insertUnavailableReason } =
+    reader
+  return (
+    <>
+      <MaterialAddress material={material} idPrefix={idPrefix} onEdit={onEdit} />
+      <MaterialPage
         material={material}
-        documentWord={documentWord}
         idPrefix={idPrefix}
+        editing={state.editing}
         onEdit={onEdit}
-        passageTarget={passageTarget}
-        onCancelPassageTarget={onCancelPassageTarget}
-        onLinkPassage={onLinkPassage}
-        focusToken={focusToken}
-        compact={compact}
-        onSelectionChange={(next) => {
-          setStackSelection(next)
-          onSelectionChange?.(next)
-        }}
-        onLinked={onLinked}
-        reveal={reveal}
+        onSelectionChange={state.setSelection}
+        reveal={state.shown}
+        focusToken={reader.focusToken}
+        onDismissWords={state.dismissWords}
+        onSelecting={state.setSelecting}
       />
-
-      <MarkSelection
-        material={material}
-        idPrefix={idPrefix}
-        selection={stackSelection}
-        marked={markedPassages}
-        suggestions={keywordSuggestions}
-        onMarkPassage={onMarkPassage}
-        onUnmarkPassage={onUnmarkPassage}
-        onInsertPassage={onInsertPassage}
-        insertUnavailableReason={insertUnavailableReason}
-      />
-
+      {actsShown && state.wordsInHand && (
+        <Suspense fallback={null}>
+          <SelectionActs
+            material={material}
+            idPrefix={idPrefix}
+            scrollerRef={scrollerRef}
+            selection={state.wordsInHand}
+            onDismiss={state.dismissWords}
+            marked={markedPassages}
+            suggestions={reader.keywordSuggestions}
+            onMarkPassage={reader.onMarkPassage}
+            onUnmarkPassage={onUnmarkPassage}
+            onInsertPassage={onInsertPassage}
+            insertUnavailableReason={insertUnavailableReason}
+          />
+        </Suspense>
+      )}
       <MaterialSources
         material={material}
         idPrefix={idPrefix}
-        onAddSource={onAddSource}
-        onEditSource={onEditSource}
-        onMoveSource={onMoveSource}
-        onRemoveSource={onRemoveSource}
+        onAddSource={reader.onAddSource}
+        onEditSource={reader.onEditSource}
+        onMoveSource={reader.onMoveSource}
+        onRemoveSource={reader.onRemoveSource}
       />
-
       <MarkedPassages
         material={material}
         documentWord={documentWord}
@@ -1086,159 +928,159 @@ function MaterialFieldStack({
         onUnmarkPassage={onUnmarkPassage}
         onInsertPassage={onInsertPassage}
         insertUnavailableReason={insertUnavailableReason}
-        onGoToPassage={(passage) =>
-          setReveal((previous) => ({
-            start: passage.material.start,
-            end: passage.material.end,
-            token: (previous?.token ?? 0) + 1,
-          }))
-        }
+        onGoToPassage={(passage) => state.showWords(passage.material.start, passage.material.end)}
       />
-
       <PassageLinks
         material={material}
         documentWord={documentWord}
         links={passageLinks}
-        onJumpPassage={onJumpPassage}
-        onUnlinkPassage={onUnlinkPassage}
-        selection={selection}
+        onJumpPassage={reader.onJumpPassage}
+        onUnlinkPassage={reader.onUnlinkPassage}
+        selection={state.selection}
         onRepinPassage={onRepinPassage}
       />
     </>
   )
 }
 
-/* ---- mount 1: the full view -------------------------------------------------- */
-
-/**
- * One Material as a page: its record's fields around one reading column at the
- * manuscript's own measure. This is where a long document is pasted in.
- */
-export function MaterialView({
-  material,
-  documentWord,
-  onEdit,
-  passageLinks,
-  passageTarget,
-  onCancelPassageTarget,
-  onLinkPassage,
-  onJumpPassage,
-  onUnlinkPassage,
-  markedPassages,
-  keywordSuggestions,
-  onMarkPassage,
-  onUnmarkPassage,
-  onInsertPassage,
-  insertUnavailableReason,
-  focusToken,
-  sectionLinks = [],
-  onJumpSection,
-  onUnlinkSection,
-  sourceJumpLinkId = null,
-  onSourceJumpHandled,
-  onRepinPassage,
-  onAddSource,
-  onEditSource,
-  onMoveSource,
-  onRemoveSource,
-}: MaterialReaderProps & {
-  focusToken: number
-  /**
-   * Kept for the caller's own shape (`EditorPage`'s masthead chip, View ▸ Read beside
-   * and the tree row's context menu still read/write these), but no longer rendered
-   * here — the 2026-08-21 audit's (k): this page's own "Read beside the script" button
-   * was a SECOND, look-alike control for the exact fact those three already carry
-   * (Google Docs' and Notion's own toggles are each exactly ONE control, never two;
-   * ADR 0039, "one word, one thing", turned back on this feature). Deliberately not
-   * destructured below, so nothing here reads a value it no longer uses.
-   */
-  besideOpen: boolean
-  /**
-   * The coarse Material↔Section links this Material carries (ADR 0008) — a material is
-   * inspected on its own page, not in a sidebar card. Optional, defaulting to none, so
-   * a caller that only wants the reading/editing surface owes nothing new.
-   */
-  sectionLinks?: readonly { linkId: string; sectionId: string; title: string }[]
-  onJumpSection?: (sectionId: string) => void
-  onUnlinkSection?: (linkId: string) => void
-  /** A passage link to focus and scroll to once this page is showing (the Inspector's
-   *  and the Shelf's "go to the source" findings). */
-  sourceJumpLinkId?: string | null
-  onSourceJumpHandled?: () => void
-  /**
-   * Re-pin a DETACHED source endpoint to new words (ADR 0020's recovery route). This
-   * page is the only surface left that edits a Material's own selection at all.
-   */
-  onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+/** The band a waiting link stands in, the same on the page and in the pane (ADR 0020). */
+function MaterialLinking({
+  reader,
+  state,
+  idPrefix,
+  containerRef,
+  focusLink,
+}: {
+  reader: MaterialReaderProps
+  state: ReaderState
+  idPrefix: string
+  containerRef: RefObject<HTMLElement | null>
+  focusLink: (linkId: string) => void
 }) {
-  const viewRef = useRef<HTMLDivElement>(null)
-  const [bodySelection, setBodySelection] = useState<{ start: number; end: number } | null>(null)
-  /** A link just completed HERE (below) — focus its own row the same way a jump from
-   *  elsewhere does, once it exists in `passageLinks`. */
-  const [justLinkedId, setJustLinkedId] = useState<string | null>(null)
+  if (!reader.passageTarget) return null
+  return (
+    <Suspense fallback={null}>
+      <LinkingBanner
+        documentWord={reader.documentWord}
+        target={reader.passageTarget}
+        selection={state.selection}
+        onLink={(selection) => {
+          const linkId = reader.onLinkPassage(reader.material.id, selection.start, selection.end)
+          if (linkId) focusLink(linkId)
+        }}
+        onCancel={() => {
+          reader.onCancelPassageTarget()
+          containerRef.current?.querySelector<HTMLElement>(`#${idPrefix}-body`)?.focus()
+        }}
+      />
+    </Suspense>
+  )
+}
 
-  /** Focus and reveal one passage-link row, scoped to THIS mount's own subtree (a
-   *  `ref`, not a bare `document.querySelector`): the pane can hold a
-   *  `[data-passage-link-id]` row for the very same link at the very same moment (it
-   *  stays mounted, merely `hidden`, while a project view is showing — `EditorPage`'s
-   *  `.ed-centre`), and a global selector could focus the wrong one. */
-  const focusLinkRow = useCallback((linkId: string): boolean => {
-    const row = viewRef.current?.querySelector<HTMLElement>(`[data-passage-link-id="${linkId}"]`)
-    if (!row) return false
+/** The Done that ends an edit of the text, on the page's head and the pane's header. */
+function DoneEditing({ state }: { state: ReaderState }) {
+  return state.editing ? (
+    <button type="button" className="ed-control" onClick={() => state.setEditing(false)}>
+      Done
+    </button>
+  ) : null
+}
+
+/** Put the caret in the field asked for, once this mount shows it (`takeFocus`). */
+function useTakeFocus(idPrefix: string, takeFocus: ReadBesidePaneProps['takeFocus'], onFocusTaken?: () => void) {
+  useEffect(() => {
+    if (!takeFocus) return
+    const field = document.getElementById(`${idPrefix}-${takeFocus}`)
+    if (!(field instanceof HTMLElement)) return
+    field.focus()
+    field.scrollIntoView({ block: 'nearest' })
+    onFocusTaken?.()
+  }, [idPrefix, takeFocus, onFocusTaken])
+}
+
+/** Focus a link row once it exists: a link just finished, or one asked for from outside. */
+function useFocusLinkRow(container: RefObject<HTMLElement | null>, links: readonly MaterialPassageLink[]) {
+  const [wanted, setWanted] = useState<string | null>(null)
+  useEffect(() => {
+    if (!wanted) return
+    const row = container.current?.querySelector<HTMLElement>(`[data-passage-link-id="${wanted}"]`)
+    if (!row) return
     row.querySelector<HTMLButtonElement>('button')?.focus()
     row.scrollIntoView({ block: 'nearest' })
-    return true
-  }, [])
+    setWanted(null)
+  }, [wanted, links, container])
+  return setWanted
+}
+
+/* ---- mount 1: the material's own page ------------------------------------------ */
+
+/**
+ * One Material as a page, in the middle of the editor, at the manuscript's own measure
+ * (View ▸ Editor width, ADR 0170). Its name is a heading renamed in place
+ * (`a-materials-own-page.md` Differences row 1), then the document, then where it came
+ * from, then the keywords and the links taken from it.
+ */
+export function MaterialView(
+  props: MaterialReaderProps & {
+    /** The coarse Material↔Section links this Material carries (ADR 0008). */
+    sectionLinks?: readonly { linkId: string; sectionId: string; title: string }[]
+    onJumpSection?: (sectionId: string) => void
+    onUnlinkSection?: (linkId: string) => void
+    /** A passage link to focus once this page shows (the Shelf's detached links). */
+    sourceJumpLinkId?: string | null
+    onSourceJumpHandled?: () => void
+    /** Re-pin a DETACHED source end to new words (ADR 0020's recovery route). */
+    onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+  },
+) {
+  const { material, onEdit, reveal, sectionLinks = [], onJumpSection, onUnlinkSection, sourceJumpLinkId = null, onSourceJumpHandled } =
+    props
+  const viewRef = useRef<HTMLDivElement>(null)
+  const idPrefix = `mv-${material.id}`
+  const state = useReaderState(material, reveal)
+  const focusLink = useFocusLinkRow(viewRef, props.passageLinks)
 
   useEffect(() => {
     if (!sourceJumpLinkId) return
-    if (focusLinkRow(sourceJumpLinkId)) onSourceJumpHandled?.()
-  }, [sourceJumpLinkId, passageLinks, onSourceJumpHandled, focusLinkRow])
-
-  useEffect(() => {
-    if (!justLinkedId) return
-    if (focusLinkRow(justLinkedId)) setJustLinkedId(null)
-  }, [justLinkedId, passageLinks, focusLinkRow])
+    focusLink(sourceJumpLinkId)
+    onSourceJumpHandled?.()
+  }, [sourceJumpLinkId, focusLink, onSourceJumpHandled])
 
   return (
     <div className="mr-view" ref={viewRef}>
-      <MaterialFieldStack
-        material={material}
-        documentWord={documentWord}
-        idPrefix={`mv-${material.id}`}
-        titleClassName="w-page-title"
-        onEdit={onEdit}
-        passageTarget={passageTarget}
-        onCancelPassageTarget={onCancelPassageTarget}
-        onLinkPassage={onLinkPassage}
-        passageLinks={passageLinks}
-        onJumpPassage={onJumpPassage}
-        onUnlinkPassage={onUnlinkPassage}
-        focusToken={focusToken}
-        selection={bodySelection}
-        onSelectionChange={setBodySelection}
-        onLinked={setJustLinkedId}
-        onRepinPassage={onRepinPassage}
-        markedPassages={markedPassages}
-        keywordSuggestions={keywordSuggestions}
-        onMarkPassage={onMarkPassage}
-        onUnmarkPassage={onUnmarkPassage}
-        onInsertPassage={onInsertPassage}
-        insertUnavailableReason={insertUnavailableReason}
-        onAddSource={onAddSource}
-        onEditSource={onEditSource}
-        onMoveSource={onMoveSource}
-        onRemoveSource={onRemoveSource}
+      <div className="mr-view__head">
+        <h2 className="mr-view__heading">
+          <input
+            id={`${idPrefix}-title`}
+            className="w-page-title mr-view__title"
+            value={material.title}
+            {...autoDir(material.title)}
+            aria-label="Title"
+            placeholder="e.g. a report or interview"
+            onChange={(event) => onEdit(material.id, { title: event.target.value })}
+          />
+        </h2>
+        <DoneEditing state={state} />
+        <MaterialMenu reader={props} state={state} name={materialName(material)} />
+      </div>
+
+      <MaterialLinking reader={props} state={state} idPrefix={idPrefix} containerRef={viewRef} focusLink={focusLink} />
+
+      <MaterialBody
+        reader={props}
+        state={state}
+        idPrefix={idPrefix}
+        scrollerRef={viewRef}
+        actsShown
+        onRepinPassage={props.onRepinPassage}
       />
 
-      {/* Which sections this source feeds — the coarse Material↔Section link (ADR 0008),
-          as distinct from the exact passage links above. Same chip grammar the old dock
-          card used: the name jumps, the × unlinks. */}
+      {/* Which sections this source feeds: the coarse Material↔Section link (ADR 0008),
+          as distinct from the exact passage links above. The name jumps, the × unlinks. */}
       {sectionLinks.length > 0 && (
         <section className="mr-section-links">
           <h3 className="w-card-title mr-section-links__title">
-            Linked to {sectionLinks.length}{' '}
-            {sectionLinks.length === 1 ? 'section' : 'sections'}
+            Linked to {sectionLinks.length} {sectionLinks.length === 1 ? 'section' : 'sections'}
           </h3>
           <ul className="mr-section-links__list">
             {sectionLinks.map((link) => (
@@ -1268,402 +1110,127 @@ export function MaterialView({
   )
 }
 
-/* ---- mount 2: one accordion section in the pane ------------------------------- */
+/* ---- mount 2: the pane beside the writing -------------------------------------- */
 
-/**
- * Reused verbatim from the Help glossary's own "Used and unused" entry
- * (`pages/help/helpContent.ts`, the Research page's facts list) — the 2026-08-21
- * audit's fix for (a): the mark was already correct (derived, never a toggle, the same
- * shape Zotero's citation status and Final Cut's Used/Unused filter both take), the
- * actual gap was that nothing on the mark itself SAID so. One sentence, two homes,
- * ADR 0039's rule working as intended rather than a second, drifting explanation.
- */
-const USAGE_STAMP_TITLE =
-  'The Materials panel filters to what you have drawn on and what you have not, with a count.'
-
-/**
- * ONE material's row in the pane's accordion, mirroring `NavigatorDock`'s `DockSection`
- * markup and ARIA exactly (ADR 0040 §1) — the same APG Accordion pattern, its second
- * surface: a heading whose only content is the toggle button, then the region that
- * button controls, genuinely `hidden` while collapsed. The used/unused mark (ADR 0040
- * second addendum: it left the dock's own rows) sits beside the toggle, inside the same
- * heading, as a plain sibling — never inside the button, which stays named for the
- * material alone.
- *
- * THE NAME MOVED OUT OF THE TOGGLE BUTTON (the 2026-08-21 audit's (c) and (e)): the
- * pane omits the field stack's own Title row now (`showTitle={false}` below), so the
- * heading is the ONE place left to read AND rename a material in the pane. A rename
- * field cannot live inside a `<button>` — invalid content model, the same reason
- * `DockSection`'s own × sits BESIDE its toggle rather than inside it — so the name is a
- * sibling too, double-click-renameable through the studio's own `useInlineRename`
- * (`ProjectBar.tsx`'s exact call shape: a plain element with `onDoubleClick`, no
- * separate keyboard affordance invented beyond what that shipped call site already
- * carries), committing through the same `onEdit(id, { title })` route the field used.
- * The toggle button keeps `aria-expanded`/`aria-controls` and now carries the material's
- * name as its `aria-label` instead of visible text, so its accessible name is unchanged.
- */
-function PaneSection({
-  material,
-  expanded,
-  used,
-  onToggle,
-  onEdit,
-  registerSection,
-  children,
-}: {
-  material: MaterialItem
-  expanded: boolean
-  /** Has this source made it into the writing? Derived, never ticked (ADR 0026). */
-  used: boolean
-  onToggle: () => void
-  onEdit: MaterialReaderProps['onEdit']
-  /** Hands the section's own element up so the pane can scroll it into view (reveal). */
-  registerSection: (el: HTMLElement | null) => void
-  children: ReactNode
-}) {
-  const buttonId = `mr-pane-${material.id}-toggle`
-  const regionId = `mr-pane-${material.id}-region`
-  const nameId = `mr-pane-${material.id}-name`
-  // The RAW title, not `materialName`'s fallback: starting a rename on an untitled
-  // material must open an EMPTY field (matching the Title input it replaces), never
-  // pre-fill the literal words "Untitled material" as if the writer had typed them —
-  // committing an unchanged draft would otherwise write that placeholder text in for real.
-  const rename = useInlineRename(material.title, (next) => onEdit(material.id, { title: next }))
-  return (
-    <section
-      className={cn('mr-pane-section', !expanded && 'mr-pane-section--collapsed')}
-      ref={registerSection}
-    >
-      <h3 className="mr-pane-section__heading">
-        <button
-          type="button"
-          id={buttonId}
-          className="mr-pane-section__toggle"
-          aria-expanded={expanded}
-          aria-controls={regionId}
-          aria-label={materialName(material)}
-          onClick={onToggle}
-        >
-          <ChevronRightIcon className="mr-pane-section__twisty" />
-        </button>
-        {rename.isEditing ? (
-          <input
-            ref={rename.inputRef}
-            id={nameId}
-            className="w-card-title mr-pane-section__name-input"
-            {...autoDir(rename.draft)}
-            value={rename.draft}
-            aria-label="Title"
-            placeholder="e.g. a report or interview"
-            onChange={(event) => rename.setDraft(event.target.value)}
-            onKeyDown={rename.onKeyDown}
-            onBlur={rename.commit}
-          />
-        ) : (
-          <span id={nameId} className="w-card-title mr-pane-section__name" onDoubleClick={rename.start}>
-            <Bidi>{materialName(material)}</Bidi>
-          </span>
-        )}
-        <span className="w-stamp mr-pane-section__usage" title={USAGE_STAMP_TITLE}>
-          {used ? 'Used' : 'Unused'}
-        </span>
-      </h3>
-      <div
-        id={regionId}
-        role="region"
-        aria-labelledby={buttonId}
-        className="mr-pane-section__body"
-        hidden={!expanded}
-      >
-        {children}
-      </div>
-    </section>
-  )
-}
-
-/**
- * Which sources the pane is showing. The names and the shape are Final Cut Pro's — its
- * browser Filter menu offers "All Clips" and "Unused" ("clips … not used in a project"),
- * and Premiere and Resolve carry the same idea as a usage column. Moved here from the
- * dock's own `MaterialsTab` (ADR 0040 second addendum: the dock's Materials section is
- * gone, and the pane — the survey surface — is where Final Cut keeps its own filter).
- */
-type UsageFilter = 'all' | 'used' | 'unused'
-
-const USAGE_FILTERS: { id: UsageFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'used', label: 'Used' },
-  { id: 'unused', label: 'Unused' },
-]
-
-/* ---- mount 3: the pane beside the manuscript ---------------------------------- */
-
-export interface ReadBesidePaneProps {
-  /** What this kind of project calls its main document — see `MaterialReaderProps`. */
-  documentWord: MaterialReaderProps['documentWord']
-  /** The project's materials, in project order — one accordion section each (ADR 0040). */
-  materials: readonly MaterialItem[]
-  /** Which materials are expanded right now. Any number, independently. */
-  expandedIds: ReadonlySet<string>
-  /** Expand or collapse one material — the same act its tree row and menu row do. */
-  onToggleExpanded: (materialId: string) => void
-  onEdit: MaterialReaderProps['onEdit']
-  /** One material's own passage links — mirrors how `EditorPage` resolves them today. */
-  passageLinksFor: (materialId: string) => readonly MaterialPassageLink[]
-  passageTarget: MaterialReaderProps['passageTarget']
-  onCancelPassageTarget: () => void
-  onLinkPassage: MaterialReaderProps['onLinkPassage']
-  onJumpPassage: MaterialReaderProps['onJumpPassage']
-  onUnlinkPassage: MaterialReaderProps['onUnlinkPassage']
-  /** One material's own marked passages, resolved the way its links are (ADR 0228). */
-  markedPassagesFor: (materialId: string) => readonly MarkedPassage[]
-  keywordSuggestions: MaterialReaderProps['keywordSuggestions']
-  onMarkPassage: MaterialReaderProps['onMarkPassage']
-  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
-  onInsertPassage: MaterialReaderProps['onInsertPassage']
-  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
-  onAddSource: MaterialReaderProps['onAddSource']
-  onEditSource: MaterialReaderProps['onEditSource']
-  onMoveSource: MaterialReaderProps['onMoveSource']
-  onRemoveSource: MaterialReaderProps['onRemoveSource']
+export interface ReadBesidePaneProps extends MaterialReaderProps {
+  /**
+   * Where the caret goes as a material just added appears here (every added material
+   * opens in the pane, ADR 0244 §2): its text, which a pasted one opens editing, or the
+   * address of one added from a web address. The pane takes it itself, because it loads
+   * on demand and may arrive after the call that asked (ADR 0129's budget).
+   */
+  takeFocus?: 'body' | 'address' | null
+  onFocusTaken?: () => void
   onClose: () => void
   onOpenFull: (materialId: string) => void
-  /**
-   * Which sources have made it into the writing (ADR 0026) — read the same way the
-   * dock's own list used to; the mark now lands on each accordion header row instead
-   * (ADR 0040 second addendum: the dock's Materials section is gone).
-   */
-  usage: DocumentMaterialUsage
-  /**
-   * Create a material, expand it here and focus ITS OWN Title field in the pane — the
-   * header action and the empty state's way in (ADR 0040 second addendum, replacing
-   * "Open Materials" now that there is nowhere left for that to open).
-   */
-  onAddMaterial: () => void
-  /** Bumped to steal the caret into the reading surface a link starts from. */
-  focusToken: number
-  /** Scroll this material's header into view once the pane reflects it, then it clears
-   *  itself — the state-flag-plus-effect reveal N1 used for a freshly added section,
-   *  applied here instead of a timer. */
-  revealId: string | null
-  onRevealed: () => void
-  /** Drag to resize the pane — the same pointer-event pattern the dock resizers use. */
+  /** Drag to resize the pane: the pointer pattern the docks' dividers use. */
   onResizeStart: (e: ReactPointerEvent) => void
-  /** The pane's own width, and its bounds — arrow keys and Home/End resize it too. */
+  /** The pane's width and its bounds: the keys and Home/End resize it too. */
   resizerValue: number
   resizerMin: number
   resizerMax: number
+  /** The width a double-click on the divider puts back. */
+  resizerDefault: number
   onResizerChange: (next: number) => void
 }
 
+/** The pane's own id, which its divider names as the pane it sizes (`aria-controls`). */
+const PANE_ID = 'mr-pane'
+
 /**
- * The Centre's ONE companion pane (ADR 0031/0013 cap the Centre at one pane), an
- * accordion of every material the project holds (ADR 0040), fully editable since its
- * second addendum: the manuscript stays the only ProseMirror canvas, but every
- * Materials field rides the provider's own edit ledger wherever it is mounted (ADR
- * 0024), so there was never a real reason to hold this one read-only.
+ * The pane beside the writing (ADR 0031, ADR 0244 §3): one material, named by the pane.
+ * Its divider stays mounted when the material changes; everything a material holds (the
+ * words in hand, whether it is being edited) starts afresh with the next one.
  */
-export function ReadBesidePane({
-  documentWord,
-  materials,
-  expandedIds,
-  onToggleExpanded,
-  onEdit,
-  passageLinksFor,
-  passageTarget,
-  onCancelPassageTarget,
-  onLinkPassage,
-  onJumpPassage,
-  onUnlinkPassage,
-  markedPassagesFor,
-  keywordSuggestions,
-  onMarkPassage,
-  onUnmarkPassage,
-  onInsertPassage,
-  insertUnavailableReason,
-  onAddSource,
-  onEditSource,
-  onMoveSource,
-  onRemoveSource,
-  onClose,
-  onOpenFull,
-  usage,
-  onAddMaterial,
-  focusToken,
-  revealId,
-  onRevealed,
-  onResizeStart,
-  resizerValue,
-  resizerMin,
-  resizerMax,
-  onResizerChange,
-}: ReadBesidePaneProps) {
-  const sectionEls = useRef(new Map<string, HTMLElement>())
-  const [filter, setFilter] = useState<UsageFilter>('all')
-
-  useEffect(() => {
-    if (!revealId) return
-    const el = sectionEls.current.get(revealId)
-    if (!el) return
-    el.scrollIntoView({ block: 'nearest' })
-    onRevealed()
-  }, [revealId, onRevealed])
-
-  // With several materials open at once there is no single "the" reading surface for
-  // `Link source passage` to steal the caret into, so it does so only when exactly one
-  // is expanded — a deliberate, documented narrowing of the single-material focus-steal
-  // ADR 0031 shipped. With more than one open, the writer clicks into whichever body
-  // they mean and uses that body's own "Link selection" button.
-  const soleExpandedId = expandedIds.size === 1 ? [...expandedIds][0]! : null
-
-  const usedIds = new Set(usage.materials.filter((entry) => entry.used).map((entry) => entry.materialId))
-  const shown = materials.filter((material) =>
-    filter === 'all' ? true : usedIds.has(material.id) === (filter === 'used'),
-  )
-
+export function ReadBesidePane(props: ReadBesidePaneProps) {
+  const { material, resizerValue, resizerMin, resizerMax, resizerDefault, onResizerChange, onResizeStart } = props
   return (
-    <aside className="mr-pane" aria-label={`Materials beside the ${documentWord}`}>
+    <aside id={PANE_ID} className="mr-pane" aria-label={materialName(material)}>
+      {/* The divider is a sibling of the header and the body, in a pane that does not
+          scroll, so it spans the pane's whole edge at every scroll position (ADR 0244
+          §3; `the-window-splitter.md` Differences row 2). */}
       <Resizer
         edge="start"
         label="Resize materials pane"
         value={resizerValue}
         min={resizerMin}
         max={resizerMax}
+        defaultValue={resizerDefault}
+        controls={PANE_ID}
         onChange={onResizerChange}
         onResizeStart={onResizeStart}
       />
-      <header className="mr-pane__head">
-        <h2 className="w-view-title mr-pane__title">Materials</h2>
-        {/* The two totals and the filter, moved here from the dock's own list (ADR
-            0040 second addendum) — this is the survey surface now, which is where
-            Final Cut keeps its own used/unused filter. */}
-        {materials.length > 0 && (
-          <ChipRadioGroup
-            legend="Show sources"
-            name="materials-filter"
-            options={USAGE_FILTERS}
-            value={filter}
-            onChange={setFilter}
-          />
-        )}
-        {/* Icon-only "+" (the 2026-08-21 audit's (b)): Material Design 3's own guidance
-            reserves a text button for a low-priority action and an icon button for a
-            frequent, compact one — a list pane's own "add one more" is the latter, and
-            the studio already ships this exact shape one file away
-            (`ProjectTree.tsx`'s `.pt-add-btn`, `<PlusIcon />`, `aria-label="Add
-            material"`). The word survives in `aria-label` and the tooltip, never on
-            screen. */}
-        <Tooltip label="Add material">
-          <button type="button" className="mr-pane__add" aria-label="Add material" onClick={onAddMaterial}>
-            <PlusIcon />
+      <PaneMaterial key={material.id} {...props} />
+    </aside>
+  )
+}
+
+function PaneMaterial(props: ReadBesidePaneProps) {
+  const { material, onEdit, passageTarget, onClose, onOpenFull, takeFocus, onFocusTaken, reveal } = props
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const idPrefix = `mr-pane-${material.id}`
+  const state = useReaderState(material, reveal)
+  const focusLink = useFocusLinkRow(bodyRef, props.passageLinks)
+  useTakeFocus(idPrefix, takeFocus, onFocusTaken)
+  // The RAW title, not `materialName`'s fallback: a rename of an untitled material opens
+  // an EMPTY field, never the words "Untitled material" as if the writer had typed them.
+  const rename = useInlineRename(material.title, (next) => onEdit(material.id, { title: next }))
+  const name = materialName(material)
+
+  return (
+    <>
+      <header className="ed-dock-head mr-pane__head">
+        <div className="mr-pane__titles">
+          {rename.isEditing ? (
+            <input
+              ref={rename.inputRef}
+              className="w-row-title mr-pane__title-input"
+              {...autoDir(rename.draft)}
+              value={rename.draft}
+              aria-label="Title"
+              placeholder="e.g. a report or interview"
+              onChange={(event) => rename.setDraft(event.target.value)}
+              onKeyDown={rename.onKeyDown}
+              onBlur={rename.commit}
+            />
+          ) : (
+            <h2 className="w-row-title mr-pane__title" onDoubleClick={rename.start}>
+              <Bidi>{name}</Bidi>
+            </h2>
+          )}
+        </div>
+        <DoneEditing state={state} />
+        <Tooltip label="Open in full">
+          <button
+            type="button"
+            className="ed-dock-collapse mr-pane__open"
+            aria-label="Open in full"
+            onClick={() => onOpenFull(material.id)}
+          >
+            <OpenInFullIcon />
           </button>
         </Tooltip>
-        {/* Icon-only chevron (the audit's (h)): no surveyed tool spends a labelled text
-            button on closing this kind of panel — Google Docs and Notion each use ONE
-            icon that opens and closes, Obsidian falls back to a bare collapse arrow.
-            The studio's own two docks already ship the exact idiom this reuses
-            (`NavigatorDock.tsx`'s and `PropertiesPanel.tsx`'s `.ed-dock-collapse` +
-            chevron); this pane sits on the manuscript's trailing side the same way
-            Properties does, so it takes Properties' own `ChevronRightIcon`. The
-            accessible name is unchanged. */}
-        <button
-          type="button"
-          className="ed-dock-collapse mr-pane__close"
-          aria-label="Close the materials pane"
-          onClick={onClose}
-        >
-          <ChevronRightIcon />
+        <MaterialMenu reader={props} state={state} name={name} />
+        {/* Scrivener's "x at the right of the copyholder's header bar"; Material's close
+            icon button. */}
+        <button type="button" className="ed-dock-collapse mr-pane__close" aria-label="Close the materials pane" onClick={onClose}>
+          <CloseIcon />
         </button>
       </header>
 
-      {/* ONE VOICE for one state (ADR 0031, carried through ADR 0040): the pane states
-          the pending target in the same words the dock's own banner used, hoisted here
-          rather than repeated per section — with several sections open, the writer must
-          first choose WHICH source, which is what the per-section "Link selection"
-          button below is for. */}
+      {/* Outside the scroll, with the header, and only while a link waits for its words:
+          the button that finishes it stays in view wherever the body is scrolled to. */}
       {passageTarget && (
-        <div className="mr-target" role="status">
-          <p className="w-label mr-target__label">Linking from the {documentWord}</p>
-          <p className="mr-target__quote">
-            <Bidi className="w-prose">“{passageTarget.quote}”</Bidi>
-          </p>
-          <p className="w-note mr-target__how">
-            Select the words in the source that those words rest on, then link them.
-          </p>
-          <button type="button" className="ed-control" onClick={onCancelPassageTarget}>
-            Cancel
-          </button>
+        <div className="mr-pane__link">
+          <MaterialLinking reader={props} state={state} idPrefix={idPrefix} containerRef={bodyRef} focusLink={focusLink} />
         </div>
       )}
 
-      {materials.length === 0 ? (
-        <div className="mr-pane__empty">
-          <p className="w-empty">
-            No materials yet — research you add appears here to read beside the script.
-          </p>
-          <Tooltip label="Add material">
-            <button type="button" className="mr-pane__add" aria-label="Add material" onClick={onAddMaterial}>
-              <PlusIcon />
-            </button>
-          </Tooltip>
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="w-empty mr-pane__filter-empty">
-          {filter === 'used' ? 'No sources are used yet.' : 'Every source is used.'}
-        </p>
-      ) : (
-        shown.map((material) => (
-          <PaneSection
-            key={material.id}
-            material={material}
-            expanded={expandedIds.has(material.id)}
-            used={usedIds.has(material.id)}
-            onToggle={() => onToggleExpanded(material.id)}
-            onEdit={onEdit}
-            registerSection={(el) => {
-              if (el) sectionEls.current.set(material.id, el)
-              else sectionEls.current.delete(material.id)
-            }}
-          >
-            <MaterialFieldStack
-              material={material}
-              documentWord={documentWord}
-              idPrefix={`mr-pane-${material.id}`}
-              titleClassName="w-card-title"
-              // ONE title in the pane (the audit's (c)): the accordion header above
-              // already names and renames the material, so the field stack's own Title
-              // row would repeat the identical string right below it.
-              showTitle={false}
-              onEdit={onEdit}
-              passageTarget={passageTarget}
-              onCancelPassageTarget={onCancelPassageTarget}
-              onLinkPassage={onLinkPassage}
-              passageLinks={passageLinksFor(material.id)}
-              onJumpPassage={onJumpPassage}
-              onUnlinkPassage={onUnlinkPassage}
-              focusToken={material.id === soleExpandedId ? focusToken : 0}
-              compact
-              markedPassages={markedPassagesFor(material.id)}
-              keywordSuggestions={keywordSuggestions}
-              onMarkPassage={onMarkPassage}
-              onUnmarkPassage={onUnmarkPassage}
-              onInsertPassage={onInsertPassage}
-              insertUnavailableReason={insertUnavailableReason}
-              onAddSource={onAddSource}
-              onEditSource={onEditSource}
-              onMoveSource={onMoveSource}
-              onRemoveSource={onRemoveSource}
-            />
-            <button
-              type="button"
-              className="ed-link mr-pane-section__open"
-              onClick={() => onOpenFull(material.id)}
-            >
-              Open in full
-            </button>
-          </PaneSection>
-        ))
-      )}
-    </aside>
+      {/* THE ONE SCROLL AREA (ADR 0244 §4): the docks' own `.ed-dock-head` over
+          `.ed-ms-scroll`. */}
+      <div className="mr-pane__body" ref={bodyRef}>
+        <MaterialBody reader={props} state={state} idPrefix={idPrefix} scrollerRef={bodyRef} actsShown={!passageTarget} />
+      </div>
+    </>
   )
 }

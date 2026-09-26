@@ -356,7 +356,7 @@ describe('the Packaging node (ADR 0024)', () => {
 
   it('drops the script’s existing sources into the description as plain text', async () => {
     await openPackaging()
-    act(() => studio().addMaterial())
+    act(() => void studio().addMaterial())
     const material = studio().activeDocument!.materials![0]!
     act(() => studio().editMaterial(material.id, { title: 'The report' }))
     act(() => studio().addMaterialSource(material.id))

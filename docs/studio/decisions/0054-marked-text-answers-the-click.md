@@ -1,6 +1,6 @@
 # 0054 — Marked text answers the click
 
-**Status:** Accepted (2026-08-21, the owner's test-feedback pass). **Closes OPEN-QUESTIONS
+**Status:** Accepted (2026-08-21, the owner's test-feedback pass). Its row-first way back for a source passage is revised by ADR 0244 point 5 (2026-09-26): a ⌘-click opens the source beside the writing, at the words. **Closes OPEN-QUESTIONS
 B9(1)** (the shot passage's missing canvas voice, deferred by the ADR 0025 addendum) **and
 B7f** (the three hand-copies of "reveal a Properties row" — this decision would have added
 the fourth, which is B7f's own stated trigger). **Extends ADR 0028** (the marks ladder — a

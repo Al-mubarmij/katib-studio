@@ -18,13 +18,17 @@
  *       plus when it was granted. NOTHING ELSE CHANGES — `documents` and `projects`
  *       are untouched, and a library that has never chosen a backup folder simply
  *       finds no row there, which `backupFolderStore.ts` reads as "not connected".
+ *   v4: adds `materialFiles` (ADR 0244 §1) — the bytes of the files materials keep, by
+ *       the key each material's `file` names (out-of-line keys, as `backupHandle`).
+ *       NOTHING ELSE CHANGES: a material written before it has no `file` and names no
+ *       key, and `materialFilesStore.ts` reads a key it does not hold as no bytes.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { type Project, type StudioDocument } from '@katib/core'
 
 export const DB_NAME = 'katib-studio'
-/** Bumped 2 → 3 to add the `backupHandle` store. See the schema history above. */
-export const DB_VERSION = 3
+/** Bumped 3 → 4 to add the `materialFiles` store. See the schema history above. */
+export const DB_VERSION = 4
 
 export const DOCUMENTS_STORE = 'documents'
 export const PROJECTS_STORE = 'projects'
@@ -32,12 +36,20 @@ export const UPDATED_AT_INDEX = 'by-updatedAt'
 export const BACKUP_HANDLE_STORE = 'backupHandle'
 /** The store's one fixed row — there is only ever one remembered backup folder. */
 export const BACKUP_HANDLE_KEY = 'default'
+export const MATERIAL_FILES_STORE = 'materialFiles'
 
 /** The one row `BACKUP_HANDLE_STORE` ever holds (ADR 0115). */
 export interface StoredBackupHandle {
   handle: FileSystemDirectoryHandle
   /** ISO time the writer granted this folder. */
   grantedAt: string
+}
+
+/** The bytes of one file a material keeps (ADR 0244 §1; `materialFilesStore.ts`). */
+export interface StoredMaterialFile {
+  /** The media type the browser gave the file; empty when it gave none. */
+  type: string
+  bytes: ArrayBuffer
 }
 
 /** The typed shape of the database — lets `idb` check store names, keys, and values. */
@@ -54,6 +66,10 @@ export interface KatibStudioDB extends DBSchema {
   [BACKUP_HANDLE_STORE]: {
     key: string
     value: StoredBackupHandle
+  }
+  [MATERIAL_FILES_STORE]: {
+    key: string
+    value: StoredMaterialFile
   }
 }
 
@@ -82,6 +98,11 @@ export function getDb(): Promise<IDBPDatabase<KatibStudioDB>> {
         // (out-of-line keys), the same shape `documents`/`projects` would need if they
         // ever held a single record rather than many.
         db.createObjectStore(BACKUP_HANDLE_STORE)
+      }
+      if (!db.objectStoreNames.contains(MATERIAL_FILES_STORE)) {
+        // Keyed by the key a material's `file` names, out of line like `backupHandle`:
+        // the bytes carry no id of their own.
+        db.createObjectStore(MATERIAL_FILES_STORE)
       }
     },
   })

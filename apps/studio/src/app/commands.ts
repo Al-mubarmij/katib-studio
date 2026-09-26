@@ -264,13 +264,11 @@ export interface CommandContext {
   /**
    * Remove a material outright (ADR 0040 second addendum's `edit.removeMaterial`, the
    * tree's own context-menu route now that the dock's row icon is gone). A top-level
-   * provider action, exactly the shape `removeSection` above already has. The guard
-   * against removing a still-linked material lives in the provider; its reason greys the
-   * row (`whyMaterialStays`, ADR 0047).
+   * provider action, exactly the shape `removeSection` above already has. It always
+   * acts: the writing's links to the material detach, and ⌘Z brings it back with them
+   * (ADR 0244 §6).
    */
   removeMaterial: (id: string) => void
-  /** Why the material cannot be removed yet, or null when it can. Absent where no provider is. */
-  whyMaterialStays?: (id: string) => string | null
   undo: () => void
   redo: () => void
   /** Open the ⌘K command palette — wired by the AppShell to its own `paletteOpen` state. */
@@ -1655,17 +1653,10 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Edit'],
     group: 'materials',
-    // Greyed while the material is still linked or marked, with the provider's own reason
-    // (ADR 0047): the removal says nothing when it refuses, so the row must say it first
-    // (ADR 0237 C-4, `notices-that-pass.md` step 6).
-    enabled: (c) => {
-      const id = c.editor?.selectedMaterial?.id
-      return id != null && (c.whyMaterialStays?.(id) ?? null) === null
-    },
-    whyDisabled: (c) => {
-      const id = c.editor?.selectedMaterial?.id
-      return id == null ? NEEDS_MATERIAL.whyDisabled() : (c.whyMaterialStays?.(id) ?? NEEDS_MATERIAL.whyDisabled())
-    },
+    // Removing always works (ADR 0244 §6): the writing's links to the material detach,
+    // and ⌘Z brings it back with them, so nothing greys it but having no material to
+    // name.
+    ...NEEDS_MATERIAL,
     run: (c) => {
       const id = c.editor?.selectedMaterial?.id
       if (id) c.removeMaterial(id)
@@ -2779,9 +2770,10 @@ const REGISTRY: CommandEntry[] = [
   },
 
   /**
-   * VIEW ▸ MATERIALS BESIDE THE SCRIPT — the Centre's one companion pane, wholesale
-   * (ADR 0031, reworked as an accordion of every material by ADR 0040). The masthead's
-   * Materials chip drives the exact same switch; this is its View-menu handle.
+   * VIEW ▸ MATERIALS BESIDE THE SCRIPT — the Centre's one companion pane, opened or
+   * closed (ADR 0031; one material since ADR 0244 §3, the one read last or the first).
+   * The status bar's Materials button drives the exact same switch; this is its
+   * View-menu handle.
    *
    * Never greyed by the view on screen: `toggleBesidePane` clears the project view on
    * its way (`EditorPage`), so asking for the pane from inside Packaging takes you back
@@ -2809,9 +2801,8 @@ const REGISTRY: CommandEntry[] = [
    * document's materials — exactly as `Edit ▸ Link to source` does, so adding a source
    * adds a row with no code change.
    *
-   * `checked` is now "open AND this one expanded" — the pane holds every material at
-   * once, so a tick says which are actually showing their text right now, not which one
-   * swapped in.
+   * `checked` ticks the one material the pane shows (ADR 0244 §3): asking for another
+   * puts it in that one's place, and asking for the one shown closes the pane.
    */
   (ctx): Command[] => {
     const rows: Command[] = ctx.materials.map((material) => ({
@@ -2820,7 +2811,7 @@ const REGISTRY: CommandEntry[] = [
       menu: ['View', 'Read beside'],
       ...NEEDS_PROJECT,
       checked: (c: CommandContext) =>
-        (c.editor?.besidePaneOpen ?? false) && (c.editor?.isBesideExpanded?.(material.id) ?? false),
+        c.editor?.isBeside?.(material.id) ?? false,
       run: (c: CommandContext) => c.editor?.readBeside?.(material.id),
     }))
     if (rows.length > 0) return rows
@@ -2858,7 +2849,7 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => {
       const id = c.editor?.selectedMaterial?.id
       if (!id) return false
-      return (c.editor?.besidePaneOpen ?? false) && (c.editor?.isBesideExpanded?.(id) ?? false)
+      return c.editor?.isBeside?.(id) ?? false
     },
     run: (c) => {
       const id = c.editor?.selectedMaterial?.id

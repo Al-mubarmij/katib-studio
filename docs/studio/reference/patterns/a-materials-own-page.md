@@ -61,11 +61,59 @@ _Today, from `MaterialReader.tsx` 298-1109 and 1117-1269._
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 1 | [the material's name], a heading renamed in place; the placeholder "e.g. a report or interview" while empty | A form label "Title" over a field is a form (the owner: instruments, not forms); the record's name is a heading renamed in place, as the pane's section header and the tree row already do (`useInlineRename`) | ADR 0222 §3; the pane's own idiom at 1349-1366 |
-| 2 | the document as prose, read; a `<textarea>` no longer | The reading surface is the document, in the record and in every source; a text field is the editing surface. Editing a text material stays possible (Scrivener), as an act on the page, not as the page's resting state | ADR 0040 second addendum (editable) is kept for the act, not the surface; **open point** |
-| 2 | "Paste the research document here." | Kept as the empty page's one line; no source gives an empty-material sentence, so this is the studio's own, checked against `ai-writing-signs.md` | ADR 0222 §8 |
+| 2 | the document as prose, read; a `<textarea>` no longer | The reading surface is the document, in the record and in every source; a text field is the editing surface. Editing a text material stays possible (Scrivener), as an act on the page, not as the page's resting state. The read page takes a caret so a keyboard can select words in it, as the text box allowed; nothing typed there changes it | ADR 0244 §3 (it revises ADR 0040's second addendum: the act is kept, the surface is not) |
+| 2 | Paste the research document here. | Kept as the empty page's one line, and as what an empty page shows while it is edited; no source gives an empty-material sentence, so this is the studio's own, checked against `ai-writing-signs.md` | ADR 0222 §8 |
+| 2, a kept file | the text read from the file, or [the file's name] | A material that keeps its file shows the text the studio read from it (a Word, text or Markdown file), read and never edited, since it is kept as received. A kind the studio reads no text from (a PDF, an image) shows the file's own name, the row's words for a file (`an-attached-file-in-a-list.md` row 2), and opens from the ⋮ (row 8 there); reading one beside the writing is MB-4 | ADR 0244 §1 and Stated limits |
 | 3 | Sources · Link or citation · Add another source | Kept: the corpus entry placed the attribution below the body (HTML, MDN) with GOV.UK's "Add another"; Docs and Word ask the same details in a dialog instead, which the studio does not have | `research/many-sources-on-one-research-item.md`; ADR 0170 |
 | 4 | keywords on passages, as today | The studio's keyword sits on the words it marks (ADR 0228), not on the item; Pinpoint's and Zotero's labels sit on the item. Both exist in the sources (Zotero's annotations carry tags too, not quoted). The record keeps the studio's passage keyword and does not add an item-level label | ADR 0228; ADR 0229 |
 | 5 | as today | The studio's own words; no source names these rows. "These words are not in the source any more." and "Detached" are the studio's anchoring states (ADR 0020) | ADR 0020, ADR 0228 |
 | 6 | as today | Kept; the coarse Section link and the exact passage link are two link kinds the studio has (ADR 0020 and `linkMaterial`), which no source has both of; see the journey document §2.5 | ADR 0020 |
 | 7 | Open in full | Kept in the pane; no window (ADR 0003, one continuous page) | ADR 0003 |
-| the order | name · document · Sources · keywords · linked passages; "+ keyword" and "Insert into the writing" appear at the selection, not as a row between the document and Sources | The row of two buttons under the body is a toolbar no source has; Zotero's acts appear on the selection (the annotation popup) | ADR 0237 §2; **open point**: the selection's own control is a pattern to record (`the-text-context-menu.md` holds the writing's) |
+| the order | name · document · Sources · keywords · linked passages; "+ keyword" and "Insert into the writing" appear at the selection, not as a row between the document and Sources | The row of two buttons under the body is a toolbar no source has; Zotero's acts appear at the selection, its popup (`acting-on-words-selected-in-a-source.md`) | ADR 0237 §2; ADR 0244 §3 (the rework settles the open point) |
+| 1 | Title | The accessible name of the heading that renames the material in place. The heading carries no visible label, since a label over a field is a form; the word is the one the page's field carried | ADR 0244 §3; WCAG 2.4.6 |
+| 1 | e.g. a report or interview | Kept: the heading's placeholder while the material has no name (the audit's C1) | ADR 0040 |
+| 2 | [the material's name] — the source’s text | The page's accessible name, kept from the text box it replaces (the audit's C2) | ADR 0031 |
+| 2, the act | Edit | Editing a material's text is an act, the first row of its ⋮ (Scrivener: "While you can edit text in copyholders, that's not their primary usage"; Docs puts "Edit" in a comment's menu, `comments-in-a-document.md` row 17). A material the studio keeps as received never offers it | ADR 0244 §3 |
+| 2, the act's end | Done | Ends the editing and gives the page back to reading; the button stands on the header while the text is being edited, the word the main session's brief for ADR 0244 names | ADR 0244 §3 |
+| 3 | Sources | The list's heading, kept (the audit's C11) | ADR 0170 |
+| 3 | Link or citation | A source row's placeholder, kept (the audit's C10) | ADR 0170 |
+| 3 | Source [N of M] | A source row's accessible name, its place in the list, so a screen reader tells one row from the next (the audit's C10) | ADR 0170 |
+| 3 | Move source [N of M] up | Zotero's Move Up on a Creator row, kept | ADR 0170 |
+| 3 | Move source [N of M] down | Zotero's Move Down on a Creator row, kept | ADR 0170 |
+| 3 | Remove source [N of M] | GOV.UK's remove on each repeated row, kept | ADR 0170 |
+| 3 | Add another source | GOV.UK's one "Add another" after the last row, kept | ADR 0170 |
+| 4 | [n] keyword in this source | The keywords' heading, one keyword (the audit's C8) | ADR 0228 |
+| 4 | [n] keywords in this source | The keywords' heading, more than one (the audit's C8) | ADR 0228 |
+| 4 | Passages marked [keyword] in [the material's name] | One keyword's list, named for a screen reader | ADR 0228 |
+| 5 | “[the words]” | A passage's own words, quoted, wherever the page shows one: a keyword's passage, a link's two ends, the words a link waits on | ADR 0020 |
+| 5 | Attached | A keyworded passage whose words are still in the source (ADR 0020's state) | ADR 0020, ADR 0228 |
+| 5 | Detached | A keyworded passage whose words are not in the source any more | ADR 0020, ADR 0228 |
+| 5 | Attached · Linked to the [script] | The same, when the passage is also linked into the writing | ADR 0228 |
+| 5 | Detached · Linked to the [script] | The same, detached | ADR 0228 |
+| 5 | Go to the words | Zotero's "Show on Page": the page scrolls to the passage and selects it (the audit's C8) | ADR 0228 |
+| 5 | Go to “[the words]” in [the material's name], [keyword] [n] | The same button's accessible name | ADR 0228 |
+| 5 | Remove keyword | Takes one keyword off a passage, kept | ADR 0228 |
+| 5 | Remove keyword [keyword] from “[the words]” in [the material's name] | The same button's accessible name | ADR 0228 |
+| 5 | Insert “[the words]” into the writing | The accessible name of "Insert into the writing" when words are in hand (`linking-a-passage-to-the-writing.md` row 2) | ADR 0230 |
+| 6 | [n] linked passage | The links' heading, one link (the audit's C9) | ADR 0020 |
+| 6 | [n] linked passages | The links' heading, more than one | ADR 0020 |
+| 6 | Passage links for [the material's name] | The links' list, named for a screen reader | ADR 0020 |
+| 6 | In this source | Labels the link's end in this material | ADR 0020 |
+| 6 | In the [script] | Labels the link's end in the writing, in the project type's word | ADR 0020; ADR 0002 |
+| 6 | Source attached · [Script] attached | The link's two ends, each attached or detached on its own (the states, `linking-a-passage-to-the-writing.md`) | ADR 0020 |
+| 6 | Source attached · [Script] detached | As above | ADR 0020 |
+| 6 | Source detached · [Script] attached | As above | ADR 0020 |
+| 6 | Source detached · [Script] detached | As above | ADR 0020 |
+| 6 | Go to the [script] words linked from “[the words]”, link [n] | The accessible name of "Go to the [script]" (`linking-a-passage-to-the-writing.md` row 4) | ADR 0020 |
+| 6 | Reattach source | Re-pins a detached source end to the words in hand; on the page, where the words are selected | ADR 0020 |
+| 6 | Reattach source for “[the words]” in [the material's name], link [n] | The same button's accessible name | ADR 0020 |
+| 6 | Unlink | Takes the link off, both ends | ADR 0020 |
+| 6 | Unlink “[the words]” in [the material's name] from the [script], link [n] | The same button's accessible name | ADR 0020 |
+| 6 | Linked to [n] section | The coarse Section links' heading, one section (the audit's D2) | ADR 0020 |
+| 6 | Linked to [n] sections | The same, more than one | ADR 0020 |
+| 6 | Unlink [the material's name] from [the section's title] | The chip's remove, named for a screen reader | ADR 0020 |
+| 6 | × | The chip's remove, drawn; hidden from a screen reader, which reads the name above | ADR 0020 |
+| 3, a web address | Web address | A material added from a web address keeps its address above the page, a field typed or pasted in place and read left to right in either language; the word is its accessible name, the one the `+`'s own row uses ("From a web address…", `adding-a-material.md` Differences row "1, 2, 3"), where Scrivener asks for "a URL". Nothing is fetched: a browser page cannot read another site's text, so the page's text is pasted if it is wanted | ADR 0244 §2 |
+| 8, a web address | Open in new tab | The ⋮'s first row on a material added from a web address: its page opens in a new tab, cut from the studio (Figma's "Open in new tab", `a-document-in-the-project-tree.md` row 2). An address a browser cannot open as a web page offers no row | ADR 0244 §2 |
+| 8 | More actions | The tooltip on the material's ⋮, the studio's words on its other ⋮ (the library card, the status bar) | ADR 0136; `an-attached-file-in-a-list.md` row 5 |
+| 8 | More actions for [the material's name] | The ⋮'s accessible name, as the library card's names its project | ADR 0136 |

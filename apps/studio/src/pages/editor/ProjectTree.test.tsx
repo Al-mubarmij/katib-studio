@@ -1,6 +1,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { type KebabMenu } from '@/shared/overflowCollapse'
+import { browserClick } from '@/testBrowserEvents'
 import { ProjectTree } from './ProjectTree'
 import { type TreeRow } from './projectTreeModel'
 
@@ -25,6 +27,14 @@ const ROWS: TreeRow[] = [
   { id: 'second', label: 'Second section', depth: 1, action: { kind: 'locate-section', sectionId: 'second' }, reorder: { group: 'sections', id: 'second' } },
 ]
 
+/** A menu button's contract (`useKebabMenu`) that only counts what it is asked. */
+function menuStub(at: KebabMenu['at'] = null) {
+  const onKebabMouseDown = vi.fn((event: { preventDefault(): void }) => event.preventDefault())
+  const onKebabClick = vi.fn()
+  const menu: KebabMenu = { at, buttonRef: { current: null }, onKebabMouseDown, onKebabClick, close: vi.fn() }
+  return { menu, onKebabMouseDown, onKebabClick }
+}
+
 function renderTree(overrides: Partial<Parameters<typeof ProjectTree>[0]> = {}) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
@@ -45,7 +55,7 @@ function renderTree(overrides: Partial<Parameters<typeof ProjectTree>[0]> = {}) 
         onToggle={onToggle}
         onActivate={onActivate}
         onReorder={onReorder}
-        onAddMaterial={() => undefined}
+        addMaterialMenu={menuStub().menu}
         {...overrides}
       />,
     )
@@ -115,6 +125,49 @@ describe('ProjectTree row keydown guards its own nested buttons', () => {
     })
 
     expect(onActivate).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the Materials row\'s "+" opens the ways in (ADR 0244 §2)', () => {
+  const MATERIALS: TreeRow = {
+    id: 'materials',
+    label: 'Materials',
+    depth: 0,
+    action: { kind: 'branch' },
+    expandable: false,
+    addAction: 'material',
+  }
+
+  it('is a menu button that opens its menu and leaves the row alone', () => {
+    const { menu, onKebabMouseDown, onKebabClick } = menuStub()
+    const { onActivate, onToggle } = renderTree({ rows: [MATERIALS], addMaterialMenu: menu })
+    const add = container!.querySelector<HTMLButtonElement>('[data-add-material]')!
+    expect(add.getAttribute('aria-label')).toBe('Add material')
+    expect(add.getAttribute('aria-haspopup')).toBe('menu')
+    expect(add.getAttribute('aria-expanded')).toBe('false')
+
+    browserClick(add)
+
+    expect(onKebabMouseDown).toHaveBeenCalledTimes(1)
+    expect(onKebabClick).toHaveBeenCalledTimes(1)
+    // The press is the button's: the branch neither toggles nor opens.
+    expect(onToggle).not.toHaveBeenCalled()
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  it('says its menu is open, and stays in view while it is', () => {
+    renderTree({ rows: [MATERIALS], addMaterialMenu: menuStub({ x: 10, y: 20 }).menu })
+    const add = container!.querySelector<HTMLButtonElement>('[data-add-material]')!
+    expect(add.getAttribute('aria-expanded')).toBe('true')
+    expect(add.closest('.pt-add')?.classList.contains('is-open')).toBe(true)
+  })
+
+  it('names the Materials row as the place a dragged-in file lands, and no other row', () => {
+    const [section] = ROWS as [TreeRow]
+    renderTree({ rows: [section, MATERIALS] })
+    const branches = container!.querySelectorAll('[data-materials-branch]')
+    expect(branches).toHaveLength(1)
+    expect(branches[0]?.querySelector('.pt-label')?.textContent).toBe('Materials')
   })
 })
 

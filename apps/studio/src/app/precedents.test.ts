@@ -146,14 +146,6 @@ const CENSUS: readonly string[] = [
   // corpus's own already-checked way-back convention (ADR 0141).
   // TrashCard.tsx stays outside the suffix net and is covered by this page's citation.
   'pages/library/TrashPage.tsx',
-  // The research reading surface — icon-only Add/Close, one renameable title in the
-  // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
-  // from the owner's 2026-08-21 test-pass audit. Extended by ADR 0170's second citation
-  // in the same head comment: the sources LIST below the body (GOV.UK's `add_another`
-  // stack, Zotero's Creator-row controls), its placement (HTML's own attribution rule
-  // and every major citation style), and the measure following View ▸ Editor width
-  // (WCAG 1.4.8's "mechanism", Firefox Reader View, Notion's Full width).
-  'pages/editor/materials/MaterialReader.tsx',
   // The script-timed Preview lens (ADR 0074) — its one new surface, the universal
   // video-player control bar, transcribed from the browser-native `<video>` baseline +
   // YouTube's two additions + Video.js's seek-bar, in the video-player corpus entry.
@@ -354,6 +346,15 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/comments/CommentsTab.tsx',
   // The comment's field with "@" for the project's people, from `mentioning-someone-without-access.md`.
   'pages/editor/MentionField.tsx',
+  // A material, on its own page and in the pane beside the writing, rebuilt by ADR 0244
+  // MB-1 from the pane's, the page's, the link's, the file row's and the splitter's
+  // pattern records.
+  'pages/editor/materials/MaterialReader.tsx',
+  // What the reader fetches the first time words are selected in a source, outside the
+  // suffix net: the acts at the words and the band a waiting link takes them in; and the
+  // Insert button both it and the reader show.
+  'pages/editor/materials/actsOnWords.tsx',
+  'pages/editor/materials/InsertPassageButton.tsx',
   // A section's heading line on the page, from `a-section-heading-on-the-page.md` (ADR 0242
   // SX-1): its direction, the untitled placeholder and the tool row after the title.
   'pages/editor/canvas/headingLine.ts',
@@ -393,7 +394,6 @@ const LEGACY: readonly LegacyRow[] = [
   { file: 'pages/editor/deliverables/DeliverablesView.tsx', unit: NOT_YET },
   { file: 'pages/editor/terms/TermsView.tsx', unit: NOT_YET },
   { file: 'pages/editor/keywords/KeywordBoardView.tsx', unit: NOT_YET },
-  { file: 'pages/editor/materials/MaterialReader.tsx', unit: NOT_YET },
   { file: 'pages/editor/PreviewLens.tsx', unit: NOT_YET },
   { file: 'pages/editor/TeleprompterLens.tsx', unit: NOT_YET },
   { file: 'pages/editor/packaging/PackagingView.tsx', unit: NOT_YET },
@@ -427,12 +427,13 @@ const LEGACY: readonly LegacyRow[] = [
 /**
  * LEGACY's length: 45 on the day ADR 0237 froze it, 2026-09-24, and 41 once C-2 took the
  * account setup's four rows out (Sign in, Account, Notifications, which C-2 removed, and the
- * account corner); 40 once S-12 rebuilt "You need access" from `access-ended.md`. It is
+ * account corner); 40 once S-12 rebuilt "You need access" from `access-ended.md`; 38 after
+ * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records. It is
  * lowered by one for each row a commit takes out, and never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 38
+const LEGACY_CEILING = 37
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

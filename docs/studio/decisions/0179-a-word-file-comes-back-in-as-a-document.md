@@ -1,6 +1,6 @@
 # ADR 0179 — A Word file comes back in as a document
 
-- **Status:** Accepted
+- **Status:** Accepted; §1 superseded in part by ADR 0244 point 1 (2026-09-26): a file brought in as a material is kept as well as read
 - **Date:** 2026-09-04
 - **Numbering:** 0174 and 0175 are already claimed on unpushed sibling branches, so this
   unit takes **0179** rather than 0176 — deliberately not `max + 1`, which is the one

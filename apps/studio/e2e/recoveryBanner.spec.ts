@@ -35,7 +35,10 @@ import { newProject, typeInCanvas } from './helpers'
 async function reopenWithPendingRestore(page: Page): Promise<void> {
   const doc = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('katib-studio', 3)
+      // No version: the database opens at whatever version the app made it. A version
+      // named here goes stale the next time the schema moves (`db.ts`, DB_VERSION), and
+      // asking for less than the app's own is a VersionError.
+      const req = indexedDB.open('katib-studio')
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error ?? new Error('IndexedDB request failed'))
     })

@@ -20,6 +20,7 @@ import {
   breathMarkIntegrity,
   type HeldBeat,
   type LegacyMaterialFields,
+  type MaterialFile,
   type MaterialItem,
   type MarkedPassage,
   type MaterialPassageLink,
@@ -60,6 +61,7 @@ import {
   KtbFormatError,
   type KtbBundle,
   type KtbCut,
+  type KtbMaterialFile,
 } from './ktbFormat'
 import { isTranslatorNotesEmpty, translatorNotesOf } from './translatorNotes'
 
@@ -963,6 +965,39 @@ const LEGACY_MATERIAL_KEYS: readonly (keyof LegacyMaterialFields)[] = [
  * an id (they need not be unique across the archive — no other record points at them,
  * which is why they are absent from `claim`'s own id space).
  */
+/** A material's kept file (ADR 0244 §1): its name, type, size and the key to its bytes. */
+function parseMaterialFile(value: unknown, path: string): MaterialFile | undefined {
+  if (value === undefined) return undefined
+  if (!isPlainObject(value)) invalidArchiveField(path)
+  const key = requiredString(value.key, `${path}.key`)
+  if (key === '') invalidArchiveField(`${path}.key`)
+  const size = value.size
+  if (typeof size !== 'number' || !Number.isInteger(size) || size < 0) invalidArchiveField(`${path}.size`)
+  return {
+    name: requiredString(value.name, `${path}.name`),
+    type: requiredString(value.type, `${path}.type`),
+    size,
+    key,
+  }
+}
+
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+
+/** The bytes the materials' files keep, by key (ADR 0244 §1). Absent reads as none. */
+function parseMaterialFiles(value: unknown): Record<string, KtbMaterialFile> | undefined {
+  if (value === undefined) return undefined
+  if (!isPlainObject(value)) invalidArchiveField('materialFiles')
+  const files: Record<string, KtbMaterialFile> = {}
+  for (const [key, entry] of Object.entries(value)) {
+    const path = `materialFiles.${key}`
+    if (key === '' || !isPlainObject(entry)) invalidArchiveField(path)
+    const data = requiredString(entry.data, `${path}.data`)
+    if (data.length % 4 !== 0 || !BASE64.test(data)) invalidArchiveField(`${path}.data`)
+    files[key] = { type: requiredString(entry.type, `${path}.type`), data }
+  }
+  return files
+}
+
 function parseMaterialSources(value: unknown, path: string): MaterialSource[] | undefined {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) invalidArchiveField(path)
@@ -1138,6 +1173,10 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
         body: requiredString(material.body, `${materialPath}.body`),
       }
       if (sources !== undefined) legacy.sources = sources
+      const file = parseMaterialFile(material.file, `${materialPath}.file`)
+      if (file !== undefined) legacy.file = file
+      const address = optionalString(material.address, `${materialPath}.address`)
+      if (address !== undefined) legacy.address = address
       for (const key of LEGACY_MATERIAL_KEYS) {
         const value = optionalString(material[key], `${materialPath}.${key}`)
         if (value !== undefined) legacy[key] = value
@@ -1824,10 +1863,13 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       }
       for (const link of cut.passageLinks ?? []) {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)
-        if (!materialIdsByDocument.get(docId)?.has(link.material.materialId)) invalidArchiveField(`cuts.${docId}.passageLinks.material.materialId`)
+        // A detached source end may outlive its material (ADR 0244 §6): removing a
+        // material detaches the links a Cut holds to it, the same as the live document's.
+        const sourceGone = link.material.state === 'detached' && !materialIdsByDocument.get(docId)?.has(link.material.materialId)
+        if (!sourceGone && !materialIdsByDocument.get(docId)?.has(link.material.materialId)) invalidArchiveField(`cuts.${docId}.passageLinks.material.materialId`)
         const materialText = materialsByDocument.get(docId)?.get(link.material.materialId)?.body
         if (
-          materialText === undefined || durableTextRangeIntegrity(link.material, materialText).length > 0 ||
+          (materialText === undefined && !sourceGone) || durableTextRangeIntegrity(link.material, materialText).length > 0 ||
           durableTextRangeIntegrity(link.manuscript, cut.section.body).length > 0 ||
           !isValidIsoTimestamp(link.createdAt)
         ) invalidArchiveField(`cuts.${docId}.passageLinks`)
@@ -1949,6 +1991,7 @@ export function parseKtb(text: string): KtbBundle {
     throw new KtbFormatError('Invalid .ktb file: it is missing the "documents" list.')
   }
 
+  const materialFiles = parseMaterialFiles(raw.materialFiles)
   const documentIds = new Set(
     raw.documents
       .filter(isPlainObject)
@@ -1978,5 +2021,6 @@ export function parseKtb(text: string): KtbBundle {
     takes: parseTakes(raw.takes),
     savedLines: parseSavedLines(raw.savedLines),
     projects: Array.isArray(raw.projects) ? (raw.projects as unknown as Project[]) : [],
+    ...(materialFiles ? { materialFiles } : {}),
   }
 }

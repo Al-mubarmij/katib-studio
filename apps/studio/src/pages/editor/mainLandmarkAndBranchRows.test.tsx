@@ -303,10 +303,12 @@ describe('no branch row swallows a click (C-031c)', () => {
     })
     const empties = rowsOut.filter((row) => row.action.kind === 'empty')
     // Documents has one; the open document's Sections and "Shorts to cut" have none of
-    // their own in this fixture, so each opens onto its own sentence.
+    // their own in this fixture, so each opens onto its own sentence, and so does
+    // Materials, whose way in is the "+" on its own row (ADR 0244 §3).
     expect(empties.map((row) => row.label)).toEqual([
       'No sections yet — “Add section” at the end of the page starts one.',
       'Nothing marked as a Short yet — mark a moment from the Inspector.',
+      'No materials yet',
     ])
     // Each sits UNDER the branch it belongs to, one level deeper — a child, not a peer.
     for (const empty of empties) {

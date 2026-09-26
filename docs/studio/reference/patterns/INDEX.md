@@ -137,3 +137,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [journeys/the-brief-on-a-phone.md](journeys/the-brief-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [journeys/the-cuts-tray-on-a-phone.md](journeys/the-cuts-tray-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [journeys/version-history-on-a-phone.md](journeys/version-history-on-a-phone.md) | 0110 0237 | 2026-09-25 |
+| [acting-on-words-selected-in-a-source.md](acting-on-words-selected-in-a-source.md) | MB-1 0244 | 2026-09-26 |

@@ -24,6 +24,9 @@ import { readWordFile } from './importDocx'
  * sit in the entry bundle, which is this studio's tightest budget (ADR 0129). A writer
  * who never imports anything loads none of it — the same seam the Word ENCODER already
  * sits behind (ADR 0130, ADR 0143 §2).
+ *
+ * A third act reads through the same door: a file a material keeps has its text read
+ * here, where the studio has a reader for its kind (ADR 0244 §1).
  */
 
 /* ---- an old draft becomes a document (ADR 0179) --------------------------- */
@@ -91,6 +94,33 @@ function oneReading(
   fields: readonly BriefImportField[],
 ): BriefFileReading {
   return { sections, left, fill: (into) => briefFromPassages(labelledPassages(sections, fields), fields, into) }
+}
+
+/* ---- a file a material keeps: its text, where the studio can read it (ADR 0244 §1) ---- */
+
+const TEXT_FILE = /\.(txt|md|markdown)$/u
+
+/**
+ * The text of a file a material keeps: a Word file's paragraphs, a blank line between
+ * each, and a text or Markdown file as it was written. `null` for any other kind (a PDF,
+ * an image) and for a Word file that cannot be opened: the studio has no reader for it,
+ * and the file is kept all the same.
+ */
+export async function readMaterialText(file: File): Promise<string | null> {
+  const name = file.name.toLowerCase()
+  try {
+    if (name.endsWith('.docx')) {
+      const reading = await readWordFile(new Uint8Array(await file.arrayBuffer()))
+      return reading.blocks
+        .map((block) => block.runs.map((run) => run.text).join(''))
+        .filter((text) => text.trim() !== '')
+        .join('\n\n')
+    }
+    if (TEXT_FILE.test(name)) return (await file.text()).replace(/\r\n?/gu, '\n')
+  } catch {
+    return null
+  }
+  return null
 }
 
 /** The fallback heading for a file with no title of its own. Never shown as a field. */

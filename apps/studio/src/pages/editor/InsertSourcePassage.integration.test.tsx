@@ -3,7 +3,9 @@
  * a real `StudioProvider`, driven the way a writer reaches it: pick the section you are
  * working in, open a source, select a phrase, press Insert into the writing. What lands
  * is the words and their citation, in one step the writer can take back in one.
- * `MaterialsBesidePane.integration.test.tsx` is the harness this borrows.
+ * `MaterialsBesidePane.integration.test.tsx` is the harness this borrows. The source's
+ * body is a page since ADR 0244 §3: its text is typed after "Edit", and words in it are
+ * selected as a DOM range. Every press is sent the way a browser sends it.
  *
  * WHAT jsdom CAN AND CANNOT GIVE, said rather than faked. Clicking a section row really
  * does put a caret at the start of that section's body (`locateSection` → the canvas's
@@ -29,6 +31,9 @@ import {
 import { EditorPage } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { browserClick, pressKey } from '@/testBrowserEvents'
+import { lazyViewReady } from '@/testLazyReady'
+import { selectInPage } from './materials/pageText'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -126,15 +131,12 @@ async function openAScript(): Promise<void> {
 }
 
 function click(element: HTMLElement): void {
-  act(() => {
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  })
+  browserClick(element)
 }
 
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  const proto = Object.getPrototypeOf(el) as object
-  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')!
-  descriptor.set!.call(el, value)
+function setNativeValue(el: HTMLInputElement, value: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+  descriptor.set?.call(el, value)
   act(() => {
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -149,28 +151,44 @@ function clickTreeRow(label: string): void {
   click(row)
 }
 
-/** Add a source through the tree's own "+", land on its page, and fill in its text. */
-function addSourceWithBody(title: string, body: string): string {
-  click(document.querySelector<HTMLButtonElement>('.pt-add-btn')!)
+/**
+ * Add a source through the Navigator's own "+" and its "Paste text" (ADR 0244 §2): it
+ * opens in the pane beside the writing with the caret in its text, which a new material
+ * opens ready for, and "Done" returns the page to reading. It is named through the
+ * provider, the one door the pane's header renames through.
+ */
+async function addSourceWithBody(title: string, body: string): Promise<string> {
+  click(document.querySelector<HTMLButtonElement>('[data-add-material]')!)
+  click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text')!)
+  // The pane is fetched the first time it opens (ADR 0129's budget).
+  await lazyViewReady(() => document.body, '.mr-pane')
   const active = document.activeElement
-  if (!(active instanceof HTMLInputElement)) throw new Error('Add material did not focus the new Title')
-  const materialId = active.id.replace(/^mv-/, '').replace(/-title$/, '')
-  setNativeValue(active, title)
-  setNativeValue(document.querySelector<HTMLTextAreaElement>(`#mv-${materialId}-body`)!, body)
+  if (!(active instanceof HTMLElement) || !/^mr-pane-.+-body$/.test(active.id)) {
+    throw new Error('Add material did not put the caret in the new text')
+  }
+  const materialId = active.id.replace(/^mr-pane-/, '').replace(/-body$/, '')
+  act(() => studio().editMaterial(materialId, { title }))
+  const page = sourceText(materialId)
+  act(() => {
+    page.textContent = body
+    page.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+  })
+  click([...document.querySelectorAll<HTMLButtonElement>('.mr-pane button')].find((b) => b.textContent === 'Done')!)
   return materialId
 }
 
-const sourceText = (materialId: string): HTMLTextAreaElement =>
-  document.querySelector<HTMLTextAreaElement>(`#mv-${materialId}-body`)!
+const sourceText = (materialId: string): HTMLElement => document.querySelector<HTMLElement>(`#mr-pane-${materialId}-body`)!
 
-/** Select words in the source the way a writer does, and let the surface hear it. */
-function selectInSource(field: HTMLTextAreaElement, start: number, end: number): void {
-  field.setSelectionRange(start, end)
+/**
+ * Select words in the source the way a writer does: a DOM range, then the event. The acts
+ * at them are fetched the first time they show (`actsOnWords.tsx`), so this waits for them.
+ */
+async function selectInSource(page: HTMLElement, start: number, end: number): Promise<void> {
   act(() => {
-    field.focus()
-    document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+    selectInPage(page, start, end)
+    document.dispatchEvent(new Event('selectionchange'))
   })
+  await lazyViewReady(() => document.body, '.mr-selection-acts')
 }
 
 const insertButton = (scope: string): HTMLButtonElement => {
@@ -189,10 +207,10 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     // Clicking the section puts the caret at the start of its body — the same act a
     // writer makes when they decide which part of the script they are working on.
     clickTreeRow('Hook')
-    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+    const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
 
-    selectInSource(sourceText(materialId), 0, 24)
-    click(insertButton('.mr-mark-selection'))
+    await selectInSource(sourceText(materialId), 0, 24)
+    click(insertButton('.mr-selection-acts'))
 
     expect(bodies()[0]).toBe('rainfall fell by a third')
     const link = studio().activeDocument?.passageLinks?.[0]
@@ -201,14 +219,14 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     // Both names are isolated, so an Arabic title keeps its own direction (ADR 0237).
     expect(studio().notice?.text).toBe('Inserted into \u2068Hook\u2069, linked to \u2068Interview one\u2069.')
     // The source is untouched, and the writer is still reading it.
-    expect(sourceText(materialId).value).toBe(SOURCE_BODY)
+    expect(sourceText(materialId).textContent).toBe(SOURCE_BODY)
 
     // A second passage lands AFTER the first, with one space between: the caret was put
     // after the inserted words once the canvas held them. The 2026-09-12 walk met the
     // other order — a caret placed one frame too early, on the old body, stayed at the
     // start, and every next insert landed before the last.
-    selectInSource(sourceText(materialId), 33, 38)
-    click(insertButton('.mr-mark-selection'))
+    await selectInSource(sourceText(materialId), 33, 38)
+    click(insertButton('.mr-selection-acts'))
     expect(bodies()[0]).toBe('rainfall fell by a third price')
     expect(studio().activeDocument?.passageLinks).toHaveLength(2)
   })
@@ -216,9 +234,9 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
   it('takes the words and their citation back together on one undo', async () => {
     await openAScript()
     clickTreeRow('Hook')
-    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
-    selectInSource(sourceText(materialId), 0, 8)
-    click(insertButton('.mr-mark-selection'))
+    const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
+    await selectInSource(sourceText(materialId), 0, 8)
+    click(insertButton('.mr-selection-acts'))
     expect(bodies()[0]).toBe('rainfall')
     expect(studio().activeDocument?.passageLinks).toHaveLength(1)
 
@@ -230,16 +248,14 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
   it('says on the marked passage’s own row that it is now in the script', async () => {
     await openAScript()
     clickTreeRow('Hook')
-    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
-    selectInSource(sourceText(materialId), 0, 8)
+    const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
+    await selectInSource(sourceText(materialId), 0, 8)
 
     // Mark it first, so the row exists to read the fact off (ADR 0228).
-    click(document.querySelector<HTMLButtonElement>('.mr-mark-selection .ed-thread-plus')!)
+    click(document.querySelector<HTMLButtonElement>('.mr-selection-acts .ed-thread-plus')!)
     const keyword = document.querySelector<HTMLInputElement>('.ed-thread-input')!
     setNativeValue(keyword, 'Water')
-    act(() => {
-      keyword.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-    })
+    pressKey(keyword, 'Enter')
     expect(document.querySelector('.mr-mark__state')?.textContent).toBe('Attached')
 
     click(insertButton('.mr-mark__actions'))
@@ -251,7 +267,7 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
   it('replaces a selection, and reaches the end of a section, through the door the page uses', async () => {
     await openAScript()
     clickTreeRow('Hook')
-    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+    const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => {
       studio().editSection(sectionId, { body: 'We know nothing today.' })

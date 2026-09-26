@@ -254,7 +254,7 @@ function contextFor(bridge: { job?: EditorCommandBridge['job']; documentWord?: s
     readBeside: noop,
     toggleBesidePane: noop,
     besidePaneOpen: false,
-    isBesideExpanded: () => false,
+    isBeside: () => false,
     addOnScreenText: noop,
     addQuoteCard: noop,
     canAddScreenNote: true,

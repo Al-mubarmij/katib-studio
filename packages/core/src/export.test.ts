@@ -536,34 +536,78 @@ describe('toScriptWithSources', () => {
     { id: 'm1', title: 'The 2020 Report', sources: [{ id: 's1', text: 'https://example.com/report' }], body: 'Growth was 12%.' },
     { id: 'm2', title: 'Interview', sources: [], body: '' },
   ]
+  /** A coarse Material↔Section link, the "used" the tree's note reads (ADR 0026). */
+  const usedBy = (...materialIds: string[]) =>
+    materialIds.map((materialId, index) => ({ id: `l${index}`, materialId, sectionId: 's1', createdAt: NOW }))
 
-  it('is the manuscript markdown PLUS a trailing ## Sources list built from materials', () => {
-    const doc = makeDoc({ materials })
+  it('is the manuscript markdown PLUS a trailing ## Sources list of the materials the writing uses', () => {
+    const doc = makeDoc({ materials, links: usedBy('m1', 'm2') })
     const out = toScriptWithSources(doc)
     expect(out.startsWith(toMarkdown(doc))).toBe(true)
     expect(out).toContain('\n## Sources\n\n')
-    expect(out).toContain('- **The 2020 Report** — https://example.com/report — Growth was 12%.')
+    expect(out).toContain('- **The 2020 Report** — https://example.com/report\n')
     expect(out).toContain('- **Interview**')
   })
 
-  it('omits empty parts of a source line and drops a wholly-empty material', () => {
+  /**
+   * ADR 0244 §7: the recipe's note says "Your notes on those sources are not in it.", and
+   * the file used to write each material's whole body on its line, a 3,000-word paste as a
+   * 3,000-word bullet. The body is never in the hand-off's sources.
+   */
+  it('credits a source by its title and where it came from, and never writes its body', () => {
+    const doc = makeDoc({
+      materials: [{ id: 'm1', title: 'Note', sources: [{ id: 's1', text: 'Archive, box 4' }], body: 'line one\n\nline   two' }],
+      links: usedBy('m1'),
+    })
+    const out = toScriptWithSources(doc)
+    expect(out).toContain('- **Note** — Archive, box 4')
+    expect(out).not.toContain('line one')
+    expect(out).not.toContain('line two')
+  })
+
+  /**
+   * A bibliography lists "the citations in the document" (Zotero): a material the writing
+   * does not use is not a source of it (`journeys/materials-at-the-hand-off.md`,
+   * Differences row 3). The serializer used to list every material.
+   */
+  it('lists only the materials the writing uses, by a section link or an attached passage link', () => {
     const doc = makeDoc({
       materials: [
-        { id: 'm1', title: '', sources: [{ id: 's1', text: 'just-a-source.com' }], body: '' },
-        { id: 'm2', title: '', sources: [], body: '' },
+        ...materials,
+        { id: 'm3', title: 'Quoted once', sources: [], body: 'The line the script quotes.' },
+      ],
+      links: usedBy('m1'),
+      passageLinks: [
+        {
+          id: 'p1',
+          createdAt: NOW,
+          material: { id: 'pa1', materialId: 'm3', start: 4, end: 8, quote: 'line', prefix: 'The ', suffix: ' the script quotes.', state: 'attached' },
+          manuscript: { id: 'pa2', sectionId: 's1', start: 0, end: 4, quote: 'Open', prefix: '', suffix: ' strong.', state: 'attached' },
+        },
       ],
     })
     const out = toScriptWithSources(doc)
+    expect(out).toContain('- **The 2020 Report**')
+    expect(out).toContain('- **Quoted once**')
+    expect(out).not.toContain('Interview')
+  })
+
+  it('omits empty parts of a source line and drops a used material with nothing to credit', () => {
+    const doc = makeDoc({
+      materials: [
+        { id: 'm1', title: '', sources: [{ id: 's1', text: 'just-a-source.com' }], body: '' },
+        { id: 'm2', title: '', sources: [], body: 'only a body' },
+      ],
+      links: usedBy('m1', 'm2'),
+    })
+    const out = toScriptWithSources(doc)
     expect(out).toContain('- just-a-source.com')
-    // Only the one non-empty source line is present.
+    // Only the one line with something to credit is present.
     expect(out.match(/^- /gm)?.length).toBe(1)
   })
 
-  it('collapses newlines/whitespace inside a source body onto one bullet line', () => {
-    const doc = makeDoc({
-      materials: [{ id: 'm1', title: 'Note', sources: [], body: 'line one\n\nline   two' }],
-    })
-    expect(toScriptWithSources(doc)).toContain('- **Note** — line one line two')
+  it('equals toMarkdown when the writing uses no material', () => {
+    expect(toScriptWithSources(makeDoc({ materials }))).toBe(toMarkdown(makeDoc({ materials })))
   })
 
   it('equals toMarkdown when there are no materials (additive, nothing forced)', () => {

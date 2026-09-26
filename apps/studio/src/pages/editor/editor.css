@@ -36,7 +36,7 @@
  * reason, so this studio does the same.
  *
  * `--w-reading-size` is the ONE token every reading surface already reads — `.pc-para`
- * below in `canvas.css`, `.mr-text` in `materials.css`, and this file's own `.ed-empty`
+ * below in `canvas.css`, `.mr-page` in `materials.css`, and this file's own `.ed-empty`
  * and `.ed-skim-none` rows — so overriding it once, here, on the root, reaches all of
  * them without a second control anywhere. `warraq.css` itself is untouched: Standard is
  * still its unmodified 18px definition, and simply has no override rule below.
@@ -561,7 +561,8 @@
  * both docks at their own defaults, the ordinary case F1 exists to fix. `nowrap` here
  * removes that hidden trigger entirely, so `flex-shrink` (and each child's own
  * `min-inline-size`) is the ONLY thing deciding how narrow the pane gets, all the way
- * down to the two floors' true 52rem minimum.
+ * down to the two floors, below which a side dock gives way on a desk (`besideWidth.ts`
+ * `docksGivingWay`) and the writing yields beside a dock the writer brought back.
  *
  * `nowrap` NOW MEANS EVERYWHERE (F6, C-051). The narrow breakpoint used to restore
  * `wrap` to do its stacking, and a wrapped second line is unreachable inside a stage

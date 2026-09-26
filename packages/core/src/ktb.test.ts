@@ -302,6 +302,34 @@ describe('parseKtb validation', () => {
     })
   })
 
+  /**
+   * ADR 0244 §6: removing a material detaches the passage links a Cut holds to it, so a
+   * Cut's link may name a material the document no longer has, as long as that end is
+   * detached. An attached end still needs its material.
+   */
+  it('carries a Cut\'s passage link whose source was removed, detached, and refuses an attached one', () => {
+    const bundle = makeBundle()
+    const doc = bundle.documents[0]!
+    bundle.project.sharedMaterials = []
+    bundle.materials = []
+    doc.materials = [{ id: 'mat-1', title: 'Interview one', sources: [], body: 'rainfall fell by a third' }]
+    doc.sections[0]!.body = 'We know today.'
+    const landed = insertPassageIntoSection(doc, {
+      materialId: 'mat-1', materialStart: 0, materialEnd: 8, sectionId: doc.sections[0]!.id, at: 8,
+    }, { linkId: 'link-1', materialAnchorId: 'ma-1', manuscriptAnchorId: 'sa-1', now: NOW })!
+    const link = landed.doc.passageLinks![0]!
+    const cutSection = { ...landed.doc.sections[0]!, id: 'cut-section' }
+    const cutLink = { ...link, manuscript: { ...link.manuscript, sectionId: 'cut-section' }, material: { ...link.material, state: 'detached' as const } }
+    bundle.documents[0] = { ...landed.doc, materials: [], passageLinks: undefined }
+    bundle.cuts = {
+      [doc.id]: [{ id: 'cut', docId: doc.id, section: cutSection, title: 'Cut', preview: 'kept', cutAt: NOW, passageLinks: [cutLink] }],
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.cuts?.[doc.id]?.[0]?.passageLinks?.[0]?.material.state).toBe('detached')
+    bundle.cuts[doc.id]![0]!.passageLinks = [{ ...cutLink, material: { ...cutLink.material, state: 'attached' } }]
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(bundle)))).toThrow(KtbFormatError)
+  })
+
   it('rejects malformed and duplicate Held Beats before writes', () => {
     const bundle = makeBundle()
     const doc = bundle.documents[0]!
@@ -1283,5 +1311,77 @@ describe('section links survive a .ktb round trip (ADR 0149)', () => {
     expect(() =>
       validateKtbAggregate(parseKtb(serializeKtb(bundle({ section: withoutText })))),
     ).toThrow(/sectionLinks/)
+  })
+})
+
+describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () => {
+  const file = { name: 'INSAG-7.pdf', type: 'application/pdf', size: 3, key: 'file-1' }
+  const kept = (): { doc: ReturnType<typeof createDocument>; bundle: KtbBundle } => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.materials = [{ id: 'm-file', title: 'INSAG-7.pdf', sources: [], body: '', file }]
+    const version = makeVersion(doc, NOW)
+    return {
+      doc,
+      bundle: {
+        ...makeBundle(),
+        documents: [doc],
+        versions: { [doc.id]: [version] },
+        materialFiles: { 'file-1': { type: 'application/pdf', data: 'JVBE' } },
+      },
+    }
+  }
+
+  it('carries the file on the live document, in a History version, and its bytes by key', () => {
+    const { doc, bundle } = kept()
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(parsed.documents[0]?.materials?.[0]?.file).toEqual(file)
+    expect(parsed.versions[doc.id]?.[0]?.snapshot.materials?.[0]?.file).toEqual(file)
+    expect(parsed.materialFiles).toEqual({ 'file-1': { type: 'application/pdf', data: 'JVBE' } })
+  })
+
+  it('carries the web address a material keeps as a link, in the document and through a History version (ADR 0244 §2)', () => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.materials = [{ id: 'm-link', title: 'The report online', sources: [], body: '', address: 'https://www.iaea.org' }]
+    const version = makeVersion(doc, NOW)
+    const parsed = parseKtb(serializeKtb({ ...makeBundle(), documents: [doc], versions: { [doc.id]: [version] } }))
+    expect(parsed.documents[0]?.materials?.[0]?.address).toBe('https://www.iaea.org')
+    expect(parsed.versions[doc.id]?.[0]?.snapshot.materials?.[0]?.address).toBe('https://www.iaea.org')
+    const broken = structuredClone(version)
+    ;(broken.snapshot.materials![0] as unknown as Record<string, unknown>).address = 42
+    expect(() => parseKtb(serializeKtb({ ...makeBundle(), documents: [doc], versions: { [doc.id]: [broken] } }))).toThrow(
+      /address/,
+    )
+  })
+
+  it('reads a file written before materials kept files with no bytes, and invents no key', () => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.materials = [{ id: 'm-text', title: 'Notes', sources: [], body: 'typed' }]
+    const version = makeVersion(doc, NOW)
+    const parsed = parseKtb(serializeKtb({ ...makeBundle(), documents: [doc], versions: { [doc.id]: [version] } }))
+    expect('materialFiles' in parsed).toBe(false)
+    expect('file' in parsed.versions[doc.id]![0]!.snapshot.materials![0]!).toBe(false)
+  })
+
+  it('refuses a History version whose kept file has no key or a size that is not a count', () => {
+    const { doc, bundle } = kept()
+    const broken = (patch: Record<string, unknown>): KtbBundle => {
+      const version = structuredClone(bundle.versions[doc.id]![0]!)
+      const material = version.snapshot.materials![0]!
+      version.snapshot.materials = [{ ...material, file: { ...file, ...patch } as MaterialItem['file'] }]
+      return { ...bundle, versions: { [doc.id]: [version] } }
+    }
+    expect(() => parseKtb(serializeKtb(broken({ key: '' })))).toThrow(/file\.key/)
+    expect(() => parseKtb(serializeKtb(broken({ size: -1 })))).toThrow(/file\.size/)
+    expect(() => parseKtb(serializeKtb(broken({ size: 1.5 })))).toThrow(/file\.size/)
+  })
+
+  it('refuses bytes that are not base64, and an entry that is not a record', () => {
+    const { bundle } = kept()
+    const text = (materialFiles: unknown): string => serializeKtb({ ...bundle, materialFiles } as KtbBundle)
+    expect(() => parseKtb(text({ 'file-1': { type: 'application/pdf', data: 'not base64!' } }))).toThrow(
+      /materialFiles\.file-1\.data/,
+    )
+    expect(() => parseKtb(text({ 'file-1': 'JVBE' }))).toThrow(/materialFiles\.file-1/)
+    expect(() => parseKtb(text(['JVBE']))).toThrow(/materialFiles/)
   })
 })

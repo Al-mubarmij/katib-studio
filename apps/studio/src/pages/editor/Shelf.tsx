@@ -36,6 +36,8 @@ interface ShelfProps {
   resizerValue: number
   resizerMin: number
   resizerMax: number
+  /** The size a double-click on the divider puts back. */
+  resizerDefault: number
   onResizerChange: (next: number) => void
 
   // Findings data — the deterministic writing checks.
@@ -98,6 +100,9 @@ interface ShelfProps {
   timelineTempoWpm: number
 }
 
+/** The dock's own id, which its divider names as the pane it sizes (`aria-controls`). */
+const SHELF_ID = 'ed-shelf'
+
 export function Shelf({
   activeTab,
   onTabChange,
@@ -106,6 +111,7 @@ export function Shelf({
   resizerValue,
   resizerMin,
   resizerMax,
+  resizerDefault,
   onResizerChange,
   findings,
   documentWord,
@@ -134,13 +140,15 @@ export function Shelf({
   noTranslationSectionIds,
 }: ShelfProps) {
   return (
-    <section className="ed-shelf" aria-label="Shelf">
+    <section id={SHELF_ID} className="ed-shelf" aria-label="Shelf">
       <Resizer
         edge="block-start"
         label="Resize shelf"
         value={resizerValue}
         min={resizerMin}
         max={resizerMax}
+        defaultValue={resizerDefault}
+        controls={SHELF_ID}
         onChange={onResizerChange}
         onResizeStart={onResizeStart}
       />

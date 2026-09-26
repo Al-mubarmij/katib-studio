@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest'
  *
  * jsdom applies no external stylesheet at all — the same limit `materialsPaneLayout.test.ts`
  * and `typeSystem.test.ts` already state plainly — so `getComputedStyle` on a mounted
- * `.pc-para` or `.mr-text` would report the browser's un-styled default whether the CSS
+ * `.pc-para` or `.mr-page` would report the browser's un-styled default whether the CSS
  * is right or wrong. What CAN be pinned by reading the sheet is the thing the whole
  * feature rests on: `.ed-root[data-text-size]` overrides `--w-reading-size`, the ONE
- * token both `.pc-para` (`canvas.css`) and `.mr-text` (`materials.css`) read, and neither
+ * token both `.pc-para` (`canvas.css`) and `.mr-page` (`materials.css`) read, and neither
  * of those two rules has quietly drifted onto a size of its own. `SmoothPage.integration.
  * test.tsx`'s "View ▸ Text size" block checks the other half — that the command family
  * actually sets `data-text-size` on a mounted page and that the choice persists.
@@ -64,15 +64,19 @@ describe('the text-size override (ADR 0057)', () => {
     expect(para['font-size']).toBe('var(--w-reading-size)')
   })
 
-  it('.mr-text (the research reader, both mounts) reads the SAME reading-size token, moved off the 14px chrome role it used to share with a preview snippet', () => {
-    const merged = declarationsIn(MATERIALS_CSS, '.w-prose.mr-text')
+  it('.mr-page (the research reader, both mounts) reads the SAME reading-size token, moved off the 14px chrome role it used to share with a preview snippet', () => {
+    const merged = declarationsIn(MATERIALS_CSS, '.w-prose.mr-page')
     expect(merged['font-size']).toBe('var(--w-reading-size)')
     expect(merged['line-height']).toBe('var(--w-reading-leading)')
   })
 
-  it('.mr-text keeps its own layout floor independent of the text size — nothing there depends on the 14px it used to inherit', () => {
-    const text = declarationsIn(MATERIALS_CSS, '.mr-text')
-    // `min-block-size` is in `rem` (root-relative), not tied to the reading-size token.
-    expect(text['min-block-size']).toBe('8rem')
+  it('.mr-page carries no size of its own: it reads at the reading size and, edited, takes the body\'s room', () => {
+    // Nothing here depends on the 14px it used to inherit: the page is set at
+    // `--w-reading-size` (`.w-prose.mr-page`), and a page being edited grows to the body's
+    // height with no fixed floor of its own (ADR 0244 §3, the rework: no box, no number
+    // without a source).
+    const text = declarationsIn(MATERIALS_CSS, '.mr-page--editing')
+    expect(text['min-block-size']).toBeUndefined()
+    expect(text.flex).toBe('1 0 auto')
   })
 })

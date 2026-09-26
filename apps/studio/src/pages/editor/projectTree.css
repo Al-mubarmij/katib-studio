@@ -8,7 +8,7 @@
  */
 
 /* ---- the stack ---------------------------------------------------------
- * The Navigator's sections — the tree, then Materials and Cuts — share ONE flex column,
+ * The Navigator's sections — the tree, then Cuts — share ONE flex column,
  * and the share is PROPORTIONAL: each sizes from its own content (`flex-basis: auto`)
  * and each gives up space in proportion to that content when the dock is too short for
  * all of them. That is the VS Code sidebar's own behaviour: opening a view takes room
@@ -23,16 +23,20 @@
  * Two floors are the other half of the fix. The tree stops yielding at about three rows;
  * every section's HEADER is `flex: none`, so a section can never shrink below the row
  * that says what it is and offers its chevron and its ×. Overflow lands inside each
- * section's own scrolling body — and when the floors together outgrow the dock (three
- * open sections in the 700px stacked layout), this column scrolls rather than clipping
- * one of them away. Navigation is never lost at any height.
+ * section's own scrolling body.
+ *
+ * EVERY PANE SCROLLS ONCE (ADR 0244 §4). The column itself never scrolls: a column that
+ * scrolled carried the section headers away with it, a scroll inside a scroll, which is
+ * the shape the owner reported in the materials pane. The floors yield instead, to a
+ * share of the column, so in a dock too short for both of them each section keeps its
+ * header and a part of its body, the VS Code sidebar's way.
  */
 .ed-nav-sections {
   flex: 1 1 auto;
   min-block-size: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .ed-nav-section {
@@ -48,16 +52,16 @@
    navigation rather than to whitespace under a short Materials list. */
 .ed-nav-section--tree {
   flex: 1 1 auto;
-  /* About three rows. It only binds in a very short dock (the stacked layout under
-     48rem), and even there every other section keeps its header and its body. */
-  min-block-size: 6rem;
+  /* About three rows, or less than a third of the column in a dock too short for that,
+     so the two floors and their headers always fit and the column needs no scroll. */
+  min-block-size: min(6rem, 30%);
 }
 /* Its own floor, for the same reason the tree has one. Without it a third open section
    shrank to its header plus 12px of body — expanded, and showing nothing (found in a
    fresh browser, 2026-08-17). A section that says it is open has to be open. */
 .ed-nav-section--panel {
   flex: 0 1 auto;
-  min-block-size: 6rem;
+  min-block-size: min(6rem, 30%);
 }
 /* Folded to its header: it stops competing for height entirely. */
 .ed-nav-section--collapsed {
@@ -350,6 +354,12 @@
 .pt-row.drop-after {
   box-shadow: inset 0 -2px 0 var(--w-accent-nile);
 }
+/* A file dragged in from the computer over the Materials branch or one of its materials,
+   where it will land as a material (ADR 0244 §2): the same colour, round the branch's
+   row. The page sets `data-file-over` on its root; the tree only names the row. */
+[data-file-over='materials'] .pt-row[data-materials-branch] {
+  box-shadow: inset 0 0 0 2px var(--w-accent-nile);
+}
 
 /* Drag is mouse-only, so a reorderable row carries a keyboard pair too (WCAG 2.1.1).
    Quiet until the row is hovered or holds focus, like every other row action here.
@@ -386,7 +396,8 @@
 .pt-row:hover .pt-move,
 .pt-row:focus-within .pt-move,
 .pt-row:hover .pt-add,
-.pt-row:focus-within .pt-add {
+.pt-row:focus-within .pt-add,
+.pt-add.is-open {
   opacity: 1;
   pointer-events: auto;
 }

@@ -150,7 +150,7 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
-    act(() => studio().addMaterial())
+    act(() => void studio().addMaterial())
     const materialId = studio().activeDocument!.materials![0]!.id
     act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta gamma' }))
     act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
@@ -200,7 +200,7 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
-    act(() => studio().addMaterial())
+    act(() => void studio().addMaterial())
     const materialId = studio().activeDocument!.materials![0]!.id
     act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta gamma' }))
     act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
@@ -210,6 +210,30 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     expect(title?.textContent).toBe('Interview')
     act(() => title?.click())
     expect(jumped).toHaveBeenCalledTimes(1)
+  })
+
+  /**
+   * ADR 0244 §6: removing a linked material acts, and the writing's link stays with its
+   * source end detached. The row still says so and still shows the words, and it offers
+   * no way to a source that is gone.
+   */
+  it('keeps the row of a link whose material was removed, detached, with no way to a source that is gone', async () => {
+    const { studio, host } = mountSources()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta gamma' }))
+    act(() => void studio().addMaterial())
+    const materialId = studio().activeDocument!.materials![0]!.id
+    act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta gamma' }))
+    act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })
+    await act(async () => { await studio().removeMaterial(materialId) })
+
+    const row = host.querySelector<HTMLElement>('[data-passage-link-id]')!
+    expect(row.textContent).toContain('Source detached')
+    expect(row.textContent).toContain('Source: “alpha”')
+    expect(row.querySelector('.ed-insp-source-title')?.tagName).toBe('SPAN')
+    expect(row.querySelector('[aria-label^="Go to source for"]')).toBeNull()
+    expect(row.querySelector('[aria-label^="Unlink source"]')).not.toBeNull()
   })
 })
 
@@ -720,7 +744,7 @@ describe('the source row lights on reveal (ADR 0054)', () => {
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const sectionId = studio().activeDocument!.sections[0]!.id
     act(() => studio().editSection(sectionId, { body: 'manuscript alpha beta' }))
-    act(() => studio().addMaterial())
+    act(() => void studio().addMaterial())
     const materialId = studio().activeDocument!.materials![0]!.id
     act(() => studio().editMaterial(materialId, { title: 'Interview', body: 'source alpha beta' }))
     act(() => { studio().linkMaterialPassage(materialId, 7, 12, sectionId, 11, 16) })

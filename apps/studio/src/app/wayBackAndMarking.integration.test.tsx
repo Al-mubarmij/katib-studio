@@ -218,9 +218,18 @@ const OPEN_VIEW: Record<ProjectViewId, { open: () => void | Promise<void>; backT
   keywords: { open: () => click(treeRow('Keywords')) },
   packaging: { open: () => click(treeRow('Packaging')) },
   deliverables: { open: () => click(treeRow('Deliverables')) },
-  // A source has to exist before its page can be a place. The tree's own "+" makes one
-  // and lands on that page — the C-011 behaviour, unchanged by this phase.
-  material: { open: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!) },
+  // A source has to exist before its page can be a place. The tree's own "+" makes one,
+  // which opens in the pane beside the writing (ADR 0244 §2), and the pane's "Open in
+  // full" takes it to its own page.
+  material: {
+    open: async () => {
+      click(host!.querySelector<HTMLElement>('.pt-add-btn')!)
+      click([...host!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text')!)
+      await lazyViewReady(() => host, '.mr-pane')
+      click(host!.querySelector<HTMLElement>('.mr-pane__open')!)
+      await lazyViewReady(() => host, '.mr-view')
+    },
+  },
   // Hand off has no tree row on purpose (ADR 0027): it is an action in the File menu,
   // and what it opens is an ordinary project view.
   publish: { open: () => click(menuRow('File', 'Hand off')) },

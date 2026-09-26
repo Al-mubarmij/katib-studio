@@ -115,7 +115,7 @@ function contextWithEditor(): CommandContext {
       readBeside: noop,
       toggleBesidePane: noop,
       besidePaneOpen: false,
-      isBesideExpanded: () => false,
+      isBeside: () => false,
       addOnScreenText: noop,
       addQuoteCard: noop,
       canAddScreenNote: true,

@@ -2,7 +2,9 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markPassage, updateMaterial, type MarkedPassage, type StudioDocument } from '@katib/core'
+import { lazyViewReady } from '@/testLazyReady'
 import { MaterialView } from './MaterialReader'
+import { selectInPage } from './pageText'
 
 /**
  * ADR 0230 piece three: the writer is reading a source and presses one control on a
@@ -91,8 +93,8 @@ function render(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
         onUnmarkPassage={NOOP}
         onInsertPassage={NOOP}
         insertUnavailableReason={null}
-        onReadBeside={NOOP}
-        besideOpen={false}
+        onRemove={NOOP}
+        fileActs={{ open: NOOP, download: NOOP, replace: NOOP }}
         focusToken={0}
         onAddSource={NOOP}
         onEditSource={NOOP}
@@ -104,11 +106,11 @@ function render(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) {
   })
 }
 
-const body = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>('.mr-text')!
+const body = (): HTMLElement => host.querySelector<HTMLElement>('.mr-page')!
 
-/** The insert button in the selection bar, beside `+ keyword`. */
+/** The insert button at the selection, beside `+ keyword`. */
 const selectionInsert = (): HTMLButtonElement =>
-  [...host.querySelectorAll<HTMLButtonElement>('.mr-mark-selection button')].find(
+  [...host.querySelectorAll<HTMLButtonElement>('.mr-selection-acts button')].find(
     (button) => button.textContent === 'Insert into the writing',
   )!
 
@@ -118,16 +120,16 @@ const rowInsert = (): HTMLButtonElement =>
     (button) => button.textContent === 'Insert into the writing',
   )!
 
-/** Select words in the body the way a writer does, and let the surface hear it. */
+/** Select words in the page the way a writer does (a DOM range), and let the surface hear it. */
 function select(start: number, end: number) {
-  const field = body()
-  field.setSelectionRange(start, end)
   act(() => {
-    field.focus()
-    document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
-    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+    selectInPage(body(), start, end)
+    document.dispatchEvent(new Event('selectionchange'))
   })
 }
+
+/** The acts at the words, fetched the first time they show (`actsOnWords.tsx`). */
+const actsShown = () => lazyViewReady(() => host, '.mr-selection-acts')
 
 /** Hover a control and wait out the tooltip's own pause; returns what the bubble says. */
 function hoverSays(el: Element): string | undefined {
@@ -143,20 +145,53 @@ function hoverSays(el: Element): string | undefined {
 }
 
 describe('a source passage goes into the writing, cited (ADR 0230)', () => {
-  it('offers nothing to insert until words are selected, then names the words in hand', () => {
-    vi.useFakeTimers()
+  it('offers nothing to insert until words are selected, then names the words in hand', async () => {
     render()
-    expect(selectionInsert().disabled).toBe(true)
-    expect(hoverSays(selectionInsert())).toBe('Select words in this source first.')
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
     select(0, 8)
+    await actsShown()
     expect(selectionInsert().disabled).toBe(false)
     expect(selectionInsert().getAttribute('aria-label')).toBe('Insert “rainfall” into the writing')
   })
 
-  it('passes the selected words’ own offsets, so the words that land are the words picked', () => {
+  it('shows the acts once the words are selected, not while the selection is being dragged', async () => {
+    // Zotero's popup comes with the finished selection; one that appeared mid-drag would
+    // stand in the pointer's path (Firefox extended the selection over it).
+    render()
+    act(() => {
+      body().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    select(0, 8)
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+    act(() => {
+      document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }))
+    })
+    await actsShown()
+    expect(selectionInsert().getAttribute('aria-label')).toBe('Insert “rainfall” into the writing')
+  })
+
+  it('lets go of the words on Escape, and once they are in the writing', async () => {
+    const insert = vi.fn()
+    render({ onInsertPassage: insert })
+    select(0, 8)
+    await actsShown()
+    act(() => {
+      body().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }))
+    })
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+    expect(window.getSelection()?.isCollapsed).toBe(true)
+    select(0, 8)
+    await actsShown()
+    act(() => selectionInsert().click())
+    expect(insert).toHaveBeenCalledWith('m', 0, 8)
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+  })
+
+  it('passes the selected words’ own offsets, so the words that land are the words picked', async () => {
     const insert = vi.fn()
     render({ onInsertPassage: insert })
     select(0, 24)
+    await actsShown()
     act(() => selectionInsert().click())
     expect(insert).toHaveBeenCalledWith('m', 0, 24)
   })
@@ -177,10 +212,12 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     expect(hoverSays(rowInsert())).toBe('These words are not in the source any more.')
   })
 
-  it('greys both entry points when there is nowhere in the writing to put the words', () => {
-    vi.useFakeTimers()
+  it('greys both entry points when there is nowhere in the writing to put the words', async () => {
     render({ markedPassages: [markOf('Water', 0, 8)], insertUnavailableReason: NOWHERE })
     select(0, 8)
+    // Waited for before the clock is faked: the wait runs on real time.
+    await actsShown()
+    vi.useFakeTimers()
     expect(selectionInsert().disabled).toBe(true)
     expect(rowInsert().disabled).toBe(true)
     expect(hoverSays(rowInsert())).toBe(NOWHERE)

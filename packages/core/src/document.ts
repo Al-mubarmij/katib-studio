@@ -256,6 +256,24 @@ export interface MaterialSource {
 }
 
 /**
+ * A file a material keeps as it was received (ADR 0244 §1): its own name, its type and
+ * size, and the key its bytes are kept under. The bytes are not in the document. The
+ * studio keeps them beside it on the writer's device, and a `.ktb` carries them
+ * (`KtbBundle.materialFiles`). A key never names other bytes, so a copy of the document,
+ * a History version or an older version kept as its own material can point at the same
+ * file, and removing a material never has to decide whether another still needs them.
+ */
+export interface MaterialFile {
+  /** The file's own name, as it was on the writer's computer. */
+  name: string
+  /** Its media type as the browser gave it; empty when the browser gave none. */
+  type: string
+  /** Its size in bytes. */
+  size: number
+  key: string
+}
+
+/**
  * One piece of research/reference kept alongside the draft — a source, a quote, an
  * excerpt, a link. Materials are a first-class LINKED sibling of the manuscript
  * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so the
@@ -280,6 +298,20 @@ export interface MaterialItem {
   sources: MaterialSource[]
   /** The material's text: a quote, an excerpt, or a note. */
   body: string
+  /**
+   * The file it was made from, kept as received (ADR 0244 §1). A material with a file is
+   * not edited: its text is what the studio read from the file (a Word, text or Markdown
+   * file), or none for a kind the studio cannot read (a PDF, an image).
+   */
+  file?: MaterialFile
+  /**
+   * A material added from a web address keeps the address as a link (ADR 0244 §2), opened
+   * in a new tab; present, even empty, on every such material and on no other. A browser
+   * page cannot read another site's text, so its `body` is what the writer pastes from
+   * the page, if anything. The address is where it came from, so it is the first of the
+   * sources every credit reads (`materialSourceTexts`).
+   */
+  address?: string
 }
 
 /**
@@ -1754,7 +1786,11 @@ export function materialPassageLinkIntegrity(doc: StudioDocument): MaterialPassa
     ] as const) {
       if (!anchor?.id?.trim() || ids.has(anchor.id)) issues.push({ index, endpoint, reason: 'duplicate-id' })
       else ids.add(anchor.id)
-      if (ownerText === undefined) issues.push({ index, endpoint, reason: 'owner' })
+      // A detached source end may outlive its material: removing a material detaches the
+      // writing's links to it rather than refusing (ADR 0244 §6), and the words it held
+      // are the link's own `quote`.
+      const ownerGone = endpoint === 'material' && anchor?.state === 'detached'
+      if (ownerText === undefined && !ownerGone) issues.push({ index, endpoint, reason: 'owner' })
       for (const issue of durableTextRangeIntegrity(anchor, ownerText)) {
         issues.push({
           index,
@@ -3160,8 +3196,8 @@ export function sourcesOf(material: MaterialItem): readonly MaterialSource[] {
  * one definition (ADR 0051 — one formula, one place).
  */
 export function materialSourceTexts(material: MaterialItem): string[] {
-  return sourcesOf(material)
-    .map((source) => source.text.trim())
+  return [material.address ?? '', ...sourcesOf(material).map((source) => source.text)]
+    .map((text) => text.trim())
     .filter((text) => text.length > 0)
 }
 
@@ -3210,7 +3246,7 @@ export function materialCredit(material: MaterialItem): string {
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: { title?: string; sources?: MaterialSource[]; body?: string },
+  patch: { title?: string; sources?: MaterialSource[]; body?: string; file?: MaterialFile; address?: string },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false
@@ -3311,13 +3347,6 @@ export function moveMaterialSource(
     next.splice(to, 0, moved)
     return next
   })
-}
-
-/** Remove a material by id. Returns the SAME doc reference (no-op) if not found. */
-export function removeMaterial(doc: StudioDocument, id: string): StudioDocument {
-  const materials = doc.materials ?? []
-  if (!materials.some((m) => m.id === id)) return doc
-  return { ...doc, materials: materials.filter((m) => m.id !== id) }
 }
 
 /**

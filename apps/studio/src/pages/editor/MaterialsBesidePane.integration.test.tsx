@@ -1,27 +1,16 @@
 /**
- * THE MATERIALS PANE, END TO END (ADR 0040, both addenda) — `toggleReadBeside`,
- * `toggleBesidePane`, the masthead chip, the empty state, and — since the second
- * addendum — the pane's own editable fields, its usage filter and its "Add material"
- * action, driven the way a writer actually reaches them: through the project tree, a
- * material's own full page and the manuscript's chip row, against the real `EditorPage`
- * mounted over a real `StudioProvider`. `NavigatorSections.integration.test.tsx` is the
- * harness this borrows — the same reason: acts, not pixels.
+ * THE MATERIALS PANE, END TO END (ADR 0040; one material, by ADR 0244 §3): the tree row's
+ * menu and View ▸ Read beside (`toggleReadBeside`), the status bar's Materials button
+ * (`toggleBesidePane`), the pane kept per document, Edit and Remove on its ⋮, the
+ * layout commands, and adding a material (ADR 0244 §2: the Navigator's one "+" and a
+ * file dropped on its row or the pane, each added material opening here), driven the way
+ * a writer reaches them, against the real `EditorPage` over a real `StudioProvider`.
+ * `NavigatorSections.integration.test.tsx` is the harness this borrows. Every press is
+ * sent the way a browser sends it (`testBrowserEvents.ts`).
  *
- * The dock's own per-material button is gone (the second addendum removed the dock's
- * Materials section outright), so a specific material's read-beside state is now
- * reached the way the pane's own accordion IS the per-material toggle surface once it
- * is open — its own chevron already calls `toggleReadBeside`, the very function the old
- * dock button called.
- *
- * The material's own full page no longer carries a "Read beside the script" button of
- * its own (the 2026-08-21 audit's (k): it was a second, look-alike control for the
- * exact fact the masthead's Materials chip already tracks — `MaterialReader.test.tsx`
- * pins its removal). `toggleReadBeside` keeps its OTHER routes — the masthead chip
- * (`materialsChip()` below), `View ▸ Read beside` and the tree row's context menu — so
- * tests below that used to click that button now call it through the real command
- * bridge instead (`readBeside()`, the same route the View menu and the context menu
- * both resolve to; see `EditorCommandBridge.readBeside` and `app/commands.ts`'s
- * `view.readBesideMaterial`), which is the SAME function the removed button called.
+ * The pane shows ONE material. The list is the Navigator's Materials branch; the pane has
+ * no accordion, no filter, no "+" and no empty state. With nothing to read, the Materials
+ * button puts the writer on the Navigator's "+" instead of opening an empty pane.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -38,6 +27,9 @@ import {
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { browserClick, browserDoubleClick, dropFiles, pressKey } from '@/testBrowserEvents'
+import { lazyViewReady } from '@/testLazyReady'
+import { addFromFile } from '@/features/session/materialFileActs'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -156,44 +148,29 @@ async function openAScript(): Promise<void> {
   })
 }
 
-function click(element: HTMLElement): void {
-  act(() => {
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  })
-}
+const pane = (): HTMLElement | null => document.querySelector<HTMLElement>('.mr-pane')
+/** The material the pane shows, by the heading on its header. */
+const paneTitle = (): string | null | undefined => pane()?.querySelector('.mr-pane__title')?.textContent
 
-/** The tree's Materials branch row's own chevron — expands it to reveal the child rows,
- *  without triggering the row's OWN click (which opens the pane, ADR 0040 second
- *  addendum), the same distinction `ProjectTree`'s twisty hit target exists to make. */
-function expandMaterialsBranch(): void {
-  const row = [...document.querySelectorAll<HTMLElement>('.pt-row')].find(
-    (element) => element.querySelector('.pt-label')?.textContent?.trim() === 'Materials',
-  )
-  if (!row) throw new Error('No "Materials" row in the tree')
-  click(row.querySelector<HTMLElement>('.pt-twisty-hit')!)
-}
-
-function clickTreeRow(label: string): void {
+function treeRow(label: string): HTMLElement {
   const row = [...document.querySelectorAll<HTMLElement>('.pt-row')].find(
     (element) => element.querySelector('.pt-label')?.textContent?.trim() === label,
   )
   if (!row) throw new Error(`No "${label}" row in the tree`)
-  click(row)
+  return row
 }
 
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  const proto = Object.getPrototypeOf(el) as object
-  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')!
-  descriptor.set!.call(el, value)
+function setNativeValue(el: HTMLInputElement, value: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
   act(() => {
+    descriptor.set?.call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
 
 /**
- * The status bar's Materials toggle — the manuscript's own way in (ADR 0040 §4).
- * Relocated out of the masthead by F5 (C-055) as an icon-only control, named by
- * `aria-label` rather than by visible text.
+ * The status bar's Materials toggle, the manuscript's own way in (ADR 0040 §4), named by
+ * `aria-label` since F5 made it icon-only.
  */
 function materialsChip(): HTMLButtonElement {
   const found = [...document.querySelectorAll<HTMLButtonElement>('.ed-statusbar-toggle--icon')].find(
@@ -204,21 +181,19 @@ function materialsChip(): HTMLButtonElement {
 }
 
 /**
- * Create a material through the tree's own "+" (ADR 0040 second addendum: the dock's
- * Materials section is gone, so this is the tree's own row-level add action now — the
- * `addSectionAndReveal` precedent, applied to a material). This lands on the new
- * material's OWN full page, Title focused (C-011, the 2026-08-18 run's own finding),
- * which is also the simplest way for a test to find the fresh id and name it.
+ * A named material, made through the real provider: the tests of the pane start from one
+ * that is there, and the ways a material is added (the "+", a drop) have their own tests
+ * at the end of this file. Made, then named: two acts, as the writer's are.
  */
-function addMaterialViaTree(title: string): string {
-  const addButton = document.querySelector<HTMLButtonElement>('.pt-add-btn')!
-  click(addButton)
-  const active = document.activeElement
-  if (!(active instanceof HTMLInputElement) || !/^mv-.+-title$/.test(active.id)) {
-    throw new Error("Add material did not open the new material's own page and focus its Title (C-011)")
-  }
-  setNativeValue(active, title)
-  return active.id.replace(/^mv-/, '').replace(/-title$/, '')
+function addNamedMaterial(title: string): string {
+  let id: string | null = null
+  act(() => {
+    id = studio().addMaterial()
+  })
+  if (!id) throw new Error('No material was added')
+  const made: string = id
+  act(() => studio().editMaterial(made, { title }))
+  return made
 }
 
 function editor(): EditorCommandBridge {
@@ -226,274 +201,280 @@ function editor(): EditorCommandBridge {
   return bridge
 }
 
-/** Toggle one material's read-beside state through the real command bridge — the SAME
- *  function the masthead chip, `View ▸ Read beside` and the tree row's context menu all
- *  call (`EditorCommandBridge.readBeside`), and the same one the material's own page
- *  used to call from its now-removed button. */
+/** View ▸ Read beside ▸ [material] and the tree row's menu: the real command bridge. */
 function readBeside(materialId: string): void {
   act(() => {
     editor().readBeside?.(materialId)
   })
 }
 
-const pane = (): HTMLElement | null => document.querySelector<HTMLElement>('.mr-pane')
-/** One accordion section's own toggle button, found via its name (the toggle itself
- *  went icon-only once the name became an inline-renameable sibling — `MaterialReader
- *  .tsx`'s `PaneSection`). */
-const paneToggleFor = (title: string): HTMLButtonElement | undefined => {
-  const name = [...document.querySelectorAll<HTMLElement>('.mr-pane-section__name')].find(
-    (el) => el.textContent === title,
-  )
-  return name?.closest('.mr-pane-section')?.querySelector<HTMLButtonElement>('.mr-pane-section__toggle') ?? undefined
+/** The same, when it opens the pane: the pane is fetched the first time it opens. */
+async function openBeside(materialId: string): Promise<void> {
+  readBeside(materialId)
+  await lazyViewReady(() => document.body, '.mr-pane')
 }
 
-describe('toggleReadBeside: closed → open+expand → collapse (ADR 0040)', () => {
-  it('opens the pane WITH that material expanded and revealed, from closed', async () => {
+/** The status bar's Materials button, when it opens the pane. */
+async function openWithChip(): Promise<void> {
+  browserClick(materialsChip())
+  await lazyViewReady(() => document.body, '.mr-pane')
+}
+
+/** Open the pane's ⋮ and pick a row by its words. */
+function paneMenuRow(label: string): HTMLElement {
+  browserClick(pane()!.querySelector('.mr-menu'))
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((r) => r.textContent === label)
+  if (!row) throw new Error(`no "${label}" in the pane's ⋮`)
+  return row
+}
+
+describe('read beside: one material in the pane (ADR 0244 §3)', () => {
+  it('opens the pane on that material, from closed, and returns the middle to the writing', async () => {
     await openAScript()
-    const id = addMaterialViaTree('INSAG-7 report')
+    const id = addNamedMaterial('INSAG-7 report')
+    act(() => editor().openMaterial?.(id))
+    // The page is fetched the first time a material opens (ADR 0129's budget).
+    await lazyViewReady(() => document.body, '.mr-view')
     expect(pane()).toBeNull()
 
-    readBeside(id)
+    await openBeside(id)
 
-    expect(pane()).not.toBeNull()
-    const toggle = paneToggleFor('INSAG-7 report')!
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    // The reveal — a real scrollIntoView call on the section, not a timer.
-    expect(scrollIntoViewSpy).toHaveBeenCalled()
-  })
-
-  it('expands (and reveals) a second material, leaving the first exactly as it was', async () => {
-    await openAScript()
-    const firstId = addMaterialViaTree('INSAG-7 report')
-    readBeside(firstId)
-    const secondId = addMaterialViaTree('Interview transcript')
-
-    readBeside(secondId)
-
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
-    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
-  })
-
-  it('collapses one material without closing the pane, through the pane\'s own accordion toggle', async () => {
-    await openAScript()
-    const firstId = addMaterialViaTree('INSAG-7 report')
-    readBeside(firstId)
-    const secondId = addMaterialViaTree('Interview transcript')
-    readBeside(secondId)
-
-    // The pane's own chevron IS `toggleReadBeside` for that row — the exact function
-    // the bridge call above uses too, now reached the way the pane itself already offers.
-    click(paneToggleFor('INSAG-7 report')!)
-
-    expect(pane()).not.toBeNull()
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
-    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
-  })
-
-  it('does not navigate away from the full page on collapse, only on expand', async () => {
-    await openAScript()
-    const id = addMaterialViaTree('INSAG-7 report')
-
-    // Expanding it returns the Centre to the manuscript (the pane is beside the
-    // SCRIPT), so the full page itself closes — the same "no visible change otherwise"
-    // fix the reborn D42/D43 test above covers from the other material's side.
-    readBeside(id)
+    expect(paneTitle()).toBe('INSAG-7 report')
+    expect(pane()!.getAttribute('aria-label')).toBe('INSAG-7 report')
     expect(document.querySelector('.mr-view')).toBeNull()
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
-
-    // Reopen the SAME material's own page — a writer's own tree click, unrelated to
-    // read-beside — then collapse it (as the tree row's context menu or View menu
-    // would): unlike expanding, this must NOT navigate away.
-    expandMaterialsBranch()
-    clickTreeRow('INSAG-7 report')
-    expect(document.querySelector('.mr-view')).not.toBeNull()
-
-    readBeside(id)
-    expect(document.querySelector('.mr-view')).not.toBeNull()
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('returns the Centre to the manuscript when a project view was showing (the reborn D42/D43 complaint)', async () => {
-    // The walkthrough: pressing a material's read-beside button while a DIFFERENT
-    // material's full page fills the Centre updated the hidden pane and visibly did
-    // nothing, because the pane is a child of `.ed-centre`, which stays `hidden` for as
-    // long as a project view is open — the same shape as the original production-run
-    // complaint ("the screen did not visibly change"). `.ed-centre`'s own `hidden`
-    // attribute IS `projectView !== null`, so it doubles as the assertion.
-    await openAScript()
-    const firstId = addMaterialViaTree('INSAG-7 report')
-    readBeside(firstId) // first is now expanded, pane open
-    const secondId = addMaterialViaTree('Interview transcript')
-    expect(document.querySelector('.mr-view')).not.toBeNull() // the full page is showing
-    expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(true)
-
-    readBeside(secondId) // toggles the SECOND material's own row
-
-    expect(document.querySelector('.mr-view')).toBeNull() // the full page is gone
     expect(document.querySelector('.ed-centre')!.hasAttribute('hidden')).toBe(false)
-    expect(pane()).not.toBeNull()
-    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
-  })
-})
-
-describe('the Materials chip and View ▸ Materials beside the script (ADR 0040 §4)', () => {
-  it('opens and closes the pane wholesale, and its aria-pressed follows the pane', async () => {
-    await openAScript()
-    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
-    expect(pane()).toBeNull()
-
-    click(materialsChip())
     expect(materialsChip().getAttribute('aria-pressed')).toBe('true')
-    expect(pane()).not.toBeNull()
+    // One material, never a list of them.
+    expect(pane()!.querySelectorAll('.mr-page')).toHaveLength(1)
+  })
 
-    click(materialsChip())
+  it('puts a second material in the first one\'s place', async () => {
+    await openAScript()
+    const firstId = addNamedMaterial('INSAG-7 report')
+    await openBeside(firstId)
+    const secondId = addNamedMaterial('Interview transcript')
+
+    await openBeside(secondId)
+
+    expect(paneTitle()).toBe('Interview transcript')
+    expect(document.querySelectorAll('.mr-pane')).toHaveLength(1)
+  })
+
+  it('closes the pane when asked for the material it already shows', async () => {
+    await openAScript()
+    const id = addNamedMaterial('INSAG-7 report')
+    await openBeside(id)
+    readBeside(id)
+    expect(pane()).toBeNull()
     expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('ticks the View menu\'s row for the material it shows, and only that one', async () => {
+    await openAScript()
+    const firstId = addNamedMaterial('INSAG-7 report')
+    const secondId = addNamedMaterial('Interview transcript')
+    await openBeside(firstId)
+    expect(editor().isBeside?.(firstId)).toBe(true)
+    expect(editor().isBeside?.(secondId)).toBe(false)
+    readBeside(firstId)
+    expect(editor().isBeside?.(firstId)).toBe(false)
+  })
+})
+
+describe('the Materials button in the status bar (ADR 0244 §3)', () => {
+  it('opens the pane on the first material, and closes it again', async () => {
+    await openAScript()
+    addNamedMaterial('INSAG-7 report')
+    addNamedMaterial('Interview transcript')
+
+    await openWithChip()
+    expect(paneTitle()).toBe('INSAG-7 report')
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('true')
+
+    browserClick(materialsChip())
     expect(pane()).toBeNull()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('opens with the first material expanded when nothing was expanded before', async () => {
+  it('opens on the material read last', async () => {
     await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    addMaterialViaTree('Interview transcript')
-
-    click(materialsChip())
-
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('true')
-  })
-
-  it('restores whatever was expanded before, on re-opening', async () => {
-    await openAScript()
-    addMaterialViaTree('INSAG-7 report')
-    const secondId = addMaterialViaTree('Interview transcript')
-    readBeside(secondId) // expands "Interview transcript" — its own page is open
-    click(materialsChip()) // close
+    addNamedMaterial('INSAG-7 report')
+    const secondId = addNamedMaterial('Interview transcript')
+    await openBeside(secondId)
+    browserClick(materialsChip())
     expect(pane()).toBeNull()
 
-    click(materialsChip()) // re-open
+    await openWithChip()
 
-    expect(paneToggleFor('Interview transcript')!.getAttribute('aria-expanded')).toBe('true')
-    expect(paneToggleFor('INSAG-7 report')!.getAttribute('aria-expanded')).toBe('false')
+    expect(paneTitle()).toBe('Interview transcript')
+  })
+
+  it('puts the writer on the Navigator\'s "+" when there is nothing to read yet', async () => {
+    await openAScript()
+    browserClick(materialsChip())
+
+    expect(pane()).toBeNull()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
+    expect(document.activeElement).toBe(document.querySelector('[data-add-material]'))
+  })
+
+  it('opens the Navigator first when it is hidden, then puts the writer on its "+"', async () => {
+    await openAScript()
+    act(() => editor().hidePanels())
+    expect(document.querySelector('[data-add-material]')).toBeNull()
+
+    browserClick(materialsChip())
+
+    expect(document.querySelector('.ed-dock--left')).not.toBeNull()
+    expect(document.activeElement).toBe(document.querySelector('[data-add-material]'))
   })
 })
 
-describe('the tree\'s Materials branch row: click opens the pane, chevron only expands (ADR 0040 second addendum)', () => {
-  it('opens the pane on a plain click, never a dock section — there is none any more', async () => {
+describe('the pane stays with its document (ADR 0244 §3)', () => {
+  it('keeps each document\'s pane as it was left', async () => {
     await openAScript()
-    clickTreeRow('Materials')
-    expect(pane()).not.toBeNull()
-    expect(
-      [...document.querySelectorAll('.ed-nav-section__toggle')].some(
-        (el) => el.textContent?.trim() === 'Materials',
-      ),
-    ).toBe(false)
+    addNamedMaterial('INSAG-7 report')
+    await openWithChip()
+    const firstDocId = studio().activeDocument!.id
+    expect(paneTitle()).toBe('INSAG-7 report')
+    // Saved, so the document opened again below still holds its material (ADR 0011).
+    await act(async () => {
+      await studio().save()
+    })
+
+    const format = listFormats()[0]!
+    await act(async () => {
+      await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+    })
+    expect(studio().activeDocument!.id).not.toBe(firstDocId)
+    // The new document has its own materials, none yet, and no pane.
+    expect(pane()).toBeNull()
+
+    await act(async () => {
+      await studio().openDocument(firstDocId)
+    })
+    expect(paneTitle()).toBe('INSAG-7 report')
   })
 })
 
-describe('the empty pane (ADR 0040 §5, its Add action from the second addendum)', () => {
-  it('says so, with an Add material action, never "Open Materials"', async () => {
+describe('the pane is read, and edited as an act (ADR 0244 §3)', () => {
+  it('takes Edit from its ⋮, and what is typed reaches the real provider', async () => {
     await openAScript()
+    const id = addNamedMaterial('INSAG-7 report')
+    await openBeside(id)
+    // A new, empty material opens ready for its text; Done ends that.
+    browserClick([...pane()!.querySelectorAll('button')].find((b) => b.textContent === 'Done'))
+    expect(pane()!.querySelector('.mr-page--editing')).toBeNull()
 
-    click(materialsChip())
+    browserClick(paneMenuRow('Edit'))
+    const page = pane()!.querySelector<HTMLElement>('.mr-page--editing')!
+    act(() => {
+      page.textContent = 'What the source actually said.'
+      page.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+    })
 
-    expect(pane()).not.toBeNull()
-    expect(pane()!.textContent).toContain(
-      'No materials yet — research you add appears here to read beside the script.',
-    )
-    expect([...pane()!.querySelectorAll('button')].some((b) => b.textContent === 'Open Materials')).toBe(
-      false,
-    )
-    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )!
-    expect(addButton).toBeTruthy()
+    expect(studio().activeDocument!.materials!.find((m) => m.id === id)?.body).toBe('What the source actually said.')
   })
 
-  // The 2026-08-21 audit's (c) moved the pane's own title into the accordion header
-  // itself (`showTitle={false}` on the field stack mounted in the pane), so there is no
-  // Title input left at `mr-pane-{id}-title` to focus — Source, the field stack's own
-  // first field, is what "Add material" focuses in the pane now.
-  it('creates a material, expands it IN the pane and focuses its body', async () => {
+  it('removes the material from its ⋮, closing the pane, and one undo brings both back', async () => {
     await openAScript()
-    click(materialsChip())
-    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )!
+    const id = addNamedMaterial('INSAG-7 report')
+    await openBeside(id)
 
-    click(addButton)
+    // The removal is fetched with the first one (`materialRemoval.ts`, ADR 0129).
+    const removeRow = paneMenuRow('Remove "INSAG-7 report"')
+    act(() => browserClick(removeRow))
+    await vi.waitFor(async () => {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
+      expect(studio().activeDocument!.materials!.some((m) => m.id === id)).toBe(false)
+    })
+    expect(pane()).toBeNull()
+    expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
 
-    // ADR 0170: a new material has no sources yet, and the studio does not mint a blank
-    // row just to have somewhere to put the caret — the body is what the pane is for.
-    const active = document.activeElement
-    if (!(active instanceof HTMLTextAreaElement) || !/^mr-pane-.+-body$/.test(active.id)) {
-      throw new Error("Add material from the pane did not focus the pane's OWN body")
-    }
-    // The pane never left — the full page never opened.
-    expect(document.querySelector('.mr-view')).toBeNull()
-    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-body$/, '')
-    expect(paneToggleFor('Untitled material')?.getAttribute('aria-controls')).toBe(
-      `mr-pane-${materialId}-region`,
-    )
+    act(() => studio().undo())
+    expect(paneTitle()).toBe('INSAG-7 report')
   })
 })
 
-describe('the pane\'s own fields are editable (ADR 0040 second addendum)', () => {
-  it('typing in the pane\'s body reaches the real provider, the same as the full page would', async () => {
+describe('a material that keeps its file, from the pane (ADR 0244 §1)', () => {
+  it("opens the file in a new tab and saves it back, from the pane's ⋮, with no Edit", async () => {
     await openAScript()
-    click(materialsChip())
-    const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.getAttribute('aria-label') === 'Add material',
-    )!
-    click(addButton)
-    const id = studio().activeDocument!.materials![0]!.id
+    let id: string | null = null
+    await act(async () => {
+      id = await addFromFile(studio().materialSeam, new File([new Uint8Array([37, 80, 68, 70])], 'INSAG-7.pdf', { type: 'application/pdf' }))
+    })
+    await openBeside(id!)
+    const made: Blob[] = []
+    vi.stubGlobal('URL', Object.assign(Object.create(URL) as typeof URL, {
+      createObjectURL: (blob: Blob) => {
+        made.push(blob)
+        return `blob:studio/${made.length}`
+      },
+      revokeObjectURL: () => undefined,
+    }))
+    const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+    const names: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download)
+    })
 
-    const body = document.querySelector<HTMLTextAreaElement>('.mr-pane .mr-text')!
-    setNativeValue(body, 'What the source actually said.')
-
-    expect(studio().activeDocument!.materials!.find((m) => m.id === id)?.body).toBe(
-      'What the source actually said.',
-    )
+    expect(pane()!.querySelector('.mr-page__file')?.textContent).toBe('INSAG-7.pdf')
+    browserClick(pane()!.querySelector('.mr-menu'))
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)).toEqual([
+      'Open "INSAG-7.pdf"',
+      'Download',
+      'Replace with a new version',
+      'Remove "INSAG-7.pdf"',
+    ])
+    pressKey(document.querySelector<HTMLElement>('[role="menu"]'), 'Escape')
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    const openRow = paneMenuRow('Open "INSAG-7.pdf"')
+    await act(async () => {
+      browserClick(openRow)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    // The tab opens inside the press, cut from the studio before it shows anything.
+    expect(open).toHaveBeenCalledWith('', '_blank')
+    expect(tab.opener).toBeNull()
+    expect(tab.location.href).toBe('blob:studio/1')
+    const downloadRow = paneMenuRow('Download')
+    await act(async () => {
+      browserClick(downloadRow)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(names).toEqual(['INSAG-7.pdf'])
+    expect(made.map((blob) => blob.type)).toEqual(['application/pdf', 'application/pdf'])
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 })
 
-describe('the pane\'s usage filter (ADR 0040 second addendum, moved off the dock\'s own rows)', () => {
-  it('filters the accordion All · Used · Unused, against the real linked-section state', async () => {
+describe('the tree\'s Materials row is a branch, never a way to open the pane (ADR 0244 §3)', () => {
+  it('expands and collapses its children on a click, and leaves the pane alone', async () => {
     await openAScript()
-    const firstId = addMaterialViaTree('INSAG-7 report')
-    const secondId = addMaterialViaTree('Interview transcript')
-    click(materialsChip())
-    const sectionId = studio().activeDocument!.sections[0]!.id
-    act(() => studio().linkMaterial(firstId, sectionId))
-    void secondId
+    addNamedMaterial('INSAG-7 report')
+    const materials = treeRow('Materials')
+    const expanded = materials.getAttribute('aria-expanded')
 
-    const radios = [...document.querySelectorAll<HTMLInputElement>('.mr-pane input[type="radio"]')]
-    click(radios.find((r) => r.value === 'used')!)
-    expect(
-      [...document.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
-    ).toEqual(['INSAG-7 report'])
+    browserClick(materials)
 
-    click(radios.find((r) => r.value === 'unused')!)
-    expect(
-      [...document.querySelectorAll('.mr-pane-section__name')].map((b) => b.textContent),
-    ).toEqual(['Interview transcript'])
+    expect(pane()).toBeNull()
+    expect(treeRow('Materials').getAttribute('aria-expanded')).not.toBe(expanded)
   })
 })
 
 /**
- * THE PANE IS PART OF THE LAYOUT (F6, C-052).
- *
- * `View ▸ Hide panels` and `View ▸ Default layout` both arrange the containers around
- * the writing, and both used to walk straight past the one container in the MIDDLE:
- * after "Hide panels" — the distraction-free row — the pane kept about a third of the
- * stage while every other container went away, and "Default layout" reset the pane's
- * WIDTH while leaving a pane the writer had not asked for open at its default size.
- *
- * Driven through the real command bridge, which is what the View menu, the palette and
- * the shortcut all call — there is one implementation, not three.
+ * THE PANE IS PART OF THE LAYOUT (F6, C-052). `View ▸ Hide panels` and `View ▸ Default
+ * layout` arrange the containers around the writing, and the pane is the one in the
+ * middle. Driven through the real command bridge, which the View menu, the palette and
+ * the shortcut all call.
  */
 describe('the layout commands include the companion pane (F6)', () => {
   it('closes the pane on Hide panels, along with every other container', async () => {
     await openAScript()
-    click(materialsChip())
+    addNamedMaterial('INSAG-7 report')
+    await openWithChip()
     expect(pane()).not.toBeNull()
 
     act(() => editor().hidePanels())
@@ -504,26 +485,243 @@ describe('the layout commands include the companion pane (F6)', () => {
     expect(document.querySelector('.ed-dock--right')).toBeNull()
   })
 
-  it('leaves the writer\'s own split alone, so re-opening restores it', async () => {
+  it('opens again on the same material after Hide panels', async () => {
     await openAScript()
-    click(materialsChip())
+    addNamedMaterial('INSAG-7 report')
+    await openWithChip()
     act(() => editor().hidePanels())
-    // The same promise the two docks make: hidden, not resized.
-    click(materialsChip())
-    expect(pane()).not.toBeNull()
+    await openWithChip()
+    expect(paneTitle()).toBe('INSAG-7 report')
   })
 
-  it('closes the pane on Default layout too — the arrangement a writer should land in', async () => {
+  it('closes the pane on Default layout too', async () => {
     await openAScript()
-    click(materialsChip())
+    addNamedMaterial('INSAG-7 report')
+    await openWithChip()
     expect(pane()).not.toBeNull()
 
     act(() => editor().defaultLayout())
 
     expect(pane()).toBeNull()
     expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
-    // And the rest of the default arrangement really is applied around it.
     expect(document.querySelector('.ed-dock--left')).not.toBeNull()
     expect(document.querySelector('.ed-dock--right')).not.toBeNull()
+  })
+})
+
+/**
+ * EVERY PANE SCROLLS ONCE (ADR 0244 §4): each docked pane is a header that stays over one
+ * scroll area, the docks' own `.ed-dock-head` over `.ed-ms-scroll`. jsdom lays nothing out,
+ * so the stylesheets' half is pinned by `materialsPaneLayout.test.ts` and
+ * `projectTreeLayout.test.ts`; this pins the markup's half, for every pane at once.
+ */
+describe('every docked pane keeps its header outside its one scroll area (ADR 0244 §4)', () => {
+  it('holds for the Navigator, Properties, the shelf and the materials pane', async () => {
+    await openAScript()
+    const id = addNamedMaterial('INSAG-7 report')
+    await openBeside(id)
+    if (!document.querySelector('.ed-shelf')) act(() => editor().toggleShelf())
+    // The shelf is fetched the first time it opens.
+    await lazyViewReady(() => document.body, '.ed-shelf')
+
+    const panes: [string, string, string][] = [
+      ['.ed-dock--left', '.ed-dock-head', '.ed-nav-sections'],
+      ['.ed-dock--right', '.ed-dock-head', '.ed-tabpanel'],
+      ['.ed-shelf', '.ed-shelf-head', '.ed-tabpanel'],
+      ['.mr-pane', '.mr-pane__head', '.mr-pane__body'],
+    ]
+    for (const [paneSelector, headSelector, scrollSelector] of panes) {
+      const paneEl = document.querySelector(paneSelector)
+      expect(paneEl, `${paneSelector} is showing`).not.toBeNull()
+      const head = paneEl!.querySelector(headSelector)
+      const scroll = paneEl!.querySelector(scrollSelector)
+      expect(head, `${paneSelector} has its header`).not.toBeNull()
+      expect(scroll, `${paneSelector} has its scroll area`).not.toBeNull()
+      expect(scroll!.contains(head), `${paneSelector}'s header is outside its scroll area`).toBe(false)
+      // The header comes first, and the scroll area is the pane's own, not nested in another.
+      expect(head!.compareDocumentPosition(scroll!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(scroll!.parentElement?.closest(scrollSelector)).toBeNull()
+    }
+  })
+})
+
+/**
+ * ADDING A MATERIAL (ADR 0244 §2): one "+", on the Navigator's Materials row, opens the
+ * three ways in (`adding-a-material.md` Differences row "1, 2, 3"); a file dragged in from
+ * the computer lands on that row or on the pane; and every added material opens in the
+ * pane, the caret where the writer's next act is.
+ */
+describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0244 §2)', () => {
+  const addButton = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>('[data-add-material]')!
+  const menuRows = (): string[] => [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent ?? '')
+  /** Press the "+" and pick one of its rows by its words. */
+  function addMenuRow(label: string): HTMLElement {
+    browserClick(addButton())
+    const row = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((r) => r.textContent === label)
+    if (!row) throw new Error(`no "${label}" on the "+"`)
+    return row
+  }
+  const materials = () => studio().activeDocument!.materials ?? []
+  const lastMaterial = () => materials()[materials().length - 1]!
+  const notes = () => new File(['What the source said.'], 'notes.txt', { type: 'text/plain' })
+  /** The file work (reading it, keeping its bytes) runs on the task queue: wait for the pane. */
+  async function paneShows(title: string): Promise<void> {
+    const deadline = Date.now() + 5_000
+    while (paneTitle() !== title && Date.now() < deadline) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      })
+    }
+    expect(paneTitle()).toBe(title)
+  }
+
+  it('opens the three ways in from the "+", and Escape hands the keyboard back to it', async () => {
+    await openAScript()
+    expect(addButton().getAttribute('aria-haspopup')).toBe('menu')
+    browserClick(addButton())
+    expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Add material')
+    expect(menuRows()).toEqual(['From a file…', 'From a web address…', 'Paste text'])
+    expect(addButton().getAttribute('aria-expanded')).toBe('true')
+
+    pressKey(document.querySelector<HTMLElement>('[role="menu"]'), 'Escape')
+
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(addButton())
+    expect(materials()).toHaveLength(0)
+  })
+
+  it('Paste text: a blank material opens in the pane, its page ready for the text', async () => {
+    await openAScript()
+    browserClick(addMenuRow('Paste text'))
+    await lazyViewReady(() => document.body, '.mr-pane')
+
+    const added = lastMaterial()
+    expect(materials()).toHaveLength(1)
+    expect(paneTitle()).toBe('Untitled material')
+    expect(document.querySelector('.mr-view')).toBeNull()
+    expect(document.activeElement?.id).toBe(`mr-pane-${added.id}-body`)
+    expect(pane()!.querySelector('.mr-page--editing')).not.toBeNull()
+    expect(pane()!.querySelector('.mr-address')).toBeNull()
+  })
+
+  it('From a web address: the material is kept as a link, its address typed in the pane and opened in a new tab', async () => {
+    await openAScript()
+    browserClick(addMenuRow('From a web address…'))
+    await lazyViewReady(() => document.body, '.mr-pane')
+
+    const added = lastMaterial()
+    expect(added.address).toBe('')
+    const field = document.activeElement
+    expect(field instanceof HTMLInputElement && field.id === `mr-pane-${added.id}-address`).toBe(true)
+    expect((field as HTMLInputElement).getAttribute('aria-label')).toBe('Web address')
+    // Nothing a browser can open yet, so the ⋮ offers no page to open.
+    browserClick(pane()!.querySelector('.mr-menu'))
+    expect(menuRows()).not.toContain('Open in new tab')
+    pressKey(document.querySelector<HTMLElement>('[role="menu"]'), 'Escape')
+
+    setNativeValue(field as HTMLInputElement, 'www.iaea.org/insag-7')
+    expect(lastMaterial().address).toBe('www.iaea.org/insag-7')
+    // Its title is the writer's to give, on the pane's header, as any material's is.
+    browserDoubleClick(pane()!.querySelector('.mr-pane__title'))
+    setNativeValue(pane()!.querySelector<HTMLInputElement>('.mr-pane__title-input')!, 'INSAG-7 online')
+    pressKey(pane()!.querySelector<HTMLInputElement>('.mr-pane__title-input'), 'Enter')
+    expect(lastMaterial().title).toBe('INSAG-7 online')
+
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    browserClick(pane()!.querySelector('.mr-menu'))
+    expect(menuRows()[0]).toBe('Open in new tab')
+    browserClick([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((r) => r.textContent === 'Open in new tab'))
+    expect(open).toHaveBeenCalledWith('https://www.iaea.org/insag-7', '_blank', 'noopener,noreferrer')
+    vi.restoreAllMocks()
+  })
+
+  it('From a file…: the chosen file is kept as a material, named for it, and opens in the pane', async () => {
+    await openAScript()
+    const file = notes()
+    // The computer's own dialog: the file the writer picks in it.
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      Object.defineProperty(this, 'files', { configurable: true, value: [file] })
+      this.dispatchEvent(new Event('change'))
+    })
+
+    browserClick(addMenuRow('From a file…'))
+    await paneShows('notes.txt')
+
+    expect(lastMaterial().body).toBe('What the source said.')
+    expect(lastMaterial().file?.name).toBe('notes.txt')
+    vi.restoreAllMocks()
+  })
+
+  it('a file dropped on the Materials row is added and opens in the pane; the row shows where it will land', async () => {
+    await openAScript()
+    const branch = treeRow('Materials')
+
+    const over = dropFiles(branch, [notes()], 'dragover')
+    expect(over.defaultPrevented).toBe(true)
+    expect(document.querySelector('.ed-root')?.getAttribute('data-file-over')).toBe('materials')
+    dropFiles(branch, [notes()], 'drop')
+    await paneShows('notes.txt')
+
+    expect(materials()).toHaveLength(1)
+    expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
+  })
+
+  it('a file dropped on the pane is added and takes the pane', async () => {
+    await openAScript()
+    const first = addNamedMaterial('INSAG-7 report')
+    await openBeside(first)
+
+    const over = dropFiles(pane()!.querySelector('.mr-pane__body'), [notes()], 'dragover')
+    expect(over.defaultPrevented).toBe(true)
+    expect(document.querySelector('.ed-root')?.getAttribute('data-file-over')).toBe('pane')
+    dropFiles(pane()!.querySelector('.mr-pane__body'), [notes()], 'drop')
+    await paneShows('notes.txt')
+
+    expect(materials().map((material) => material.title)).toEqual(['INSAG-7 report', 'notes.txt'])
+  })
+
+  it('takes no drop anywhere else, and no drag that carries no file', async () => {
+    await openAScript()
+    const writing = document.querySelector('.ed-centre')!
+    expect(dropFiles(writing, [notes()], 'dragover').defaultPrevented).toBe(false)
+    expect(dropFiles(writing, [notes()], 'drop').defaultPrevented).toBe(false)
+    // The tree's own reorder drag carries text, never files.
+    expect(dropFiles(treeRow('Materials'), [], 'dragover', ['text/plain']).defaultPrevented).toBe(false)
+    expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(materials()).toHaveLength(0)
+  })
+
+  it('stops outlining the row when the file leaves the page', async () => {
+    await openAScript()
+    const branch = treeRow('Materials')
+    dropFiles(branch, [notes()], 'dragover')
+    expect(document.querySelector('.ed-root')?.getAttribute('data-file-over')).toBe('materials')
+
+    dropFiles(branch, [notes()], 'dragleave')
+
+    expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
+  })
+
+  it('on a phone, takes the writer from the Navigator to the stage, where the pane is', async () => {
+    // A phone's width: the shell shows one area at a time (ADR 0110 Phase 3).
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 37.5rem)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    await openAScript()
+    const area = () => document.querySelector('[data-mobile-area]')?.getAttribute('data-mobile-area')
+    browserClick([...document.querySelectorAll<HTMLElement>('nav button')].find((button) => button.textContent === 'Navigator'))
+    expect(area()).toBe('navigator')
+
+    browserClick(addMenuRow('Paste text'))
+    await lazyViewReady(() => document.body, '.mr-pane')
+
+    expect(area()).toBe('stage')
+    expect(paneTitle()).toBe('Untitled material')
   })
 })

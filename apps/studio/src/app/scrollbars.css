@@ -87,7 +87,6 @@
  */
 :is(
     .ed-ms-scroll,
-    .ed-nav-sections,
     .ed-nav-section__body,
     .ed-binder-list,
     .ed-node-view,
@@ -100,8 +99,7 @@
     .ed-lanes-menu,
     .ed-menubar,
     .mr-view,
-    .mr-text,
-    .mr-pane,
+    .mr-pane__body,
     .br-view,
     .pk-view,
     .pb-view,
@@ -129,7 +127,6 @@
  */
 :is(
     .ed-ms-scroll,
-    .ed-nav-sections,
     .ed-nav-section__body,
     .ed-binder-list,
     .ed-node-view,
@@ -142,8 +139,7 @@
     .ed-lanes-menu,
     .ed-menubar,
     .mr-view,
-    .mr-text,
-    .mr-pane,
+    .mr-pane__body,
     .br-view,
     .pk-view,
     .pb-view,

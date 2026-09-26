@@ -49,6 +49,7 @@ import {
   type DocTakes,
   type KtbCut,
   type KtbBundle,
+  type KtbMaterialFile,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -62,10 +63,11 @@ import { type Cut } from './cutsStore'
 import { type ImportJournal } from './ktbImportJournal'
 import { type StudioStorage } from './studioStorage'
 
-/** The store slices `exportProjectToKtb`/`exportLibraryToKtb` need — read-only. */
-export type KtbExportStore = Pick<StudioStorage, 'versions' | 'cuts' | 'takes' | 'savedLines'>
+/** The store slices `exportProjectToKtb`/`exportLibraryToKtb` need — read-only. The
+ *  kept files' bytes (ADR 0244 §1) are read here and written on import. */
+export type KtbExportStore = Pick<StudioStorage, 'versions' | 'cuts' | 'takes' | 'savedLines' | 'materialFiles'>
 /** The store slices `importKtbIntoLibrary`/`recoverPendingKtbImport` need — the same
- *  four, plus the import journal itself. */
+ *  five, plus the import journal itself. */
 export type KtbImportStore = KtbExportStore & Pick<StudioStorage, 'importJournal'>
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
@@ -121,6 +123,56 @@ function isAbortError(err: unknown): boolean {
 /** The `types` filter both pickers share — a `.ktb` project file. */
 function ktbAcceptTypes(): KtbAcceptType[] {
   return [{ description: 'Katib project', accept: { [KTB_MIME]: [KTB_EXTENSION] } }]
+}
+
+/* ---- the bytes of the files materials keep (ADR 0244 §1) ------------------------
+ * A `.ktb` is one JSON file with no binary entries, so a kept file travels as base64
+ * beside the documents, by the key each material's `file` names: the encoding
+ * `exportDocx.ts` already reads images in. */
+
+/** Bytes as base64. In slices: `String.fromCharCode` takes its bytes as arguments, and an
+ *  engine caps how many one call can take. */
+function base64FromBytes(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000))
+  }
+  return btoa(binary)
+}
+
+/** The inverse, `exportDocx.ts`'s `base64Bytes`. */
+function bytesFromBase64(base64: string): ArrayBuffer {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return bytes.buffer
+}
+
+/**
+ * The bytes of every file the materials in these documents keep, in the documents and in
+ * their History, read from this device. A key whose bytes are not here (a copy whose
+ * files were never brought to this device) travels without them: the material still
+ * reads, with its text and its file's name. `undefined` when there are none, so a file
+ * with no kept files is written exactly as before.
+ */
+async function keptFilesOf(
+  store: KtbExportStore,
+  documents: readonly StudioDocument[],
+  versions: Record<string, DocumentVersion[]>,
+): Promise<Record<string, KtbMaterialFile> | undefined> {
+  const keys = new Set<string>()
+  const collect = (materials: StudioDocument['materials']): void => {
+    for (const material of materials ?? []) if (material.file) keys.add(material.file.key)
+  }
+  for (const document of documents) collect(document.materials)
+  for (const history of Object.values(versions)) for (const version of history) collect(version.snapshot.materials)
+  const files: Record<string, KtbMaterialFile> = {}
+  for (const key of keys) {
+    const kept = await store.materialFiles.get(key)
+    if (kept) files[key] = { type: kept.type, data: base64FromBytes(kept.bytes) }
+  }
+  return Object.keys(files).length > 0 ? files : undefined
 }
 
 export interface ExportLibraryOptions {
@@ -209,6 +261,7 @@ export async function exportProjectToKtb(
     const documentTakes = readTakesForDocument(document.id)
     if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) takes[document.id] = documentTakes
   }
+  const materialFiles = await keptFilesOf(opts.store, documents, versions)
   return validateKtbAggregate({
     ktbFormatVersion: 1,
     app: 'katib-studio',
@@ -220,6 +273,7 @@ export async function exportProjectToKtb(
     cuts,
     takes,
     savedLines: readLines().filter((line) => documentIds.has(line.docId)),
+    ...(materialFiles ? { materialFiles } : {}),
   })
 }
 
@@ -270,6 +324,7 @@ export async function exportLibraryToKtb(
     }
   }
 
+  const materialFiles = await keptFilesOf(opts.store, documents, versions)
   return {
     ktbFormatVersion: 1,
     app: 'katib-studio',
@@ -282,6 +337,7 @@ export async function exportLibraryToKtb(
     takes,
     savedLines: readLines(),
     projects: [...(opts.projects ?? [])],
+    ...(materialFiles ? { materialFiles } : {}),
   }
 }
 
@@ -1242,6 +1298,16 @@ export async function importKtbIntoLibrary(
       .filter((id): id is string => id !== undefined)
     return { ...project, documentIds: orderedIds }
   })
+
+  // 3b. The bytes of the files the materials keep (ADR 0244 §1), decoded before anything
+  // is written and kept before any document that names them is saved, so no document
+  // lands pointing at bytes this device does not hold. A key already here keeps its bytes:
+  // a key never names other bytes, so they are the same. A rollback leaves them, since
+  // bytes no document names take room and give no wrong answer.
+  const keptFiles = Object.entries(bundle.materialFiles ?? {}).map(
+    ([key, file]) => [key, { type: file.type, bytes: bytesFromBase64(file.data) }] as const,
+  )
+  for (const [key, file] of keptFiles) await opts.store.materialFiles.putIfAbsent(key, file)
 
   // 4. The plan is complete. Persist a verified rollback journal BEFORE the first
   // aggregate write. Fresh ids make deleting a partly written copy safe.

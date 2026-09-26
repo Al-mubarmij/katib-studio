@@ -53,14 +53,23 @@ export function foldFinalLetters(word: string): string {
 /**
  * The proclitics, longest first. Transcribed from Ghalatawi's own shipped shape
  * `(و|ف|)(ك|ب|ل|)(ال|)stem` — see `arabicText.ts` §8, which carries the citation.
+ *
+ * Built the first time a word is read, not when the module loads: a list computed at load
+ * is work the bundler must keep wherever the module is imported, and the package's index
+ * imports every module, so it held this whole file in the studio's start (ADR 0129). Read
+ * on first use, the file goes with the checks that use it.
  */
-const PROCLITICS: readonly string[] = [
-  ...new Set(
-    ['', 'و', 'ف'].flatMap((a) => ['', 'ب', 'ك', 'ل', 'س'].flatMap((b) => ['', 'ال'].map((c) => a + b + c))),
-  ),
-]
-  .filter(Boolean)
-  .sort((a, b) => b.length - a.length)
+let proclitics: readonly string[] | undefined
+function procliticsLongestFirst(): readonly string[] {
+  proclitics ??= [
+    ...new Set(
+      ['', 'و', 'ف'].flatMap((a) => ['', 'ب', 'ك', 'ل', 'س'].flatMap((b) => ['', 'ال'].map((c) => a + b + c))),
+    ),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+  return proclitics
+}
 
 /** The enclitics — the attached pronouns, which is what makes كتابه look misspelled. */
 const ENCLITICS: readonly string[] = ['ها', 'هم', 'هن', 'كم', 'كن', 'نا', 'ه', 'ك', 'ي']
@@ -74,7 +83,7 @@ const MAX_ALEFS_TO_RESEAT = 4
 /** Every form of a word with its clitics taken off, the word itself excluded. */
 function withoutClitics(word: string): string[] {
   const bases = [word]
-  for (const proclitic of PROCLITICS) {
+  for (const proclitic of procliticsLongestFirst()) {
     if (word.startsWith(proclitic) && word.length - proclitic.length >= 2) {
       bases.push(word.slice(proclitic.length))
     }

@@ -37,8 +37,8 @@ vi.setConfig({ testTimeout: 30_000 })
  * detail beside content that is already on screen and reachable another way.
  *
  * Two of the kept rows are honest deferrals rather than settled answers, and say so:
- * the derived-value stamps (`ReelsLens`, `InspectorTab`, `EditorPage`'s clocks,
- * `MaterialReader`'s stamps) are `BasisCard`'s business, not a tooltip's — ADR 0079
+ * the derived-value stamps (`ReelsLens`, `InspectorTab`, `EditorPage`'s clocks)
+ * are `BasisCard`'s business, not a tooltip's — ADR 0079
  * exists precisely because a basis hidden behind hover is the wrong shape, and moving
  * them to a nicer hover would re-bless the shape that ADR rejected. Promoting them is
  * that line of work's job, not this one's.
@@ -96,10 +96,6 @@ const KEPT: readonly KeptTitle[] = [
   {
     path: /^apps\/studio\/src\/pages\/editor\/ReelsLens\.tsx$/,
     why: 'The same estimated-position stamp on the Shorts lens, with the same sentence and the same deferral (ADR 0079).',
-  },
-  {
-    path: /^apps\/studio\/src\/pages\/editor\/materials\/MaterialReader\.tsx$/,
-    why: 'The used/unused and expiry stamps beside a source — derived stamps carrying their own method sentence, the same family as the two rows above (ADR 0079).',
   },
   {
     path: /^apps\/studio\/src\/pages\/editor\/deliverables\/DeliverablesView\.tsx$/,

@@ -49,6 +49,17 @@ export interface KtbCut {
 }
 
 /**
+ * The bytes of one file a material keeps (ADR 0244 §1), carried in the JSON as base64,
+ * the encoding `exportDocx.ts` already writes images in. The `.ktb` is one JSON file with
+ * no binary entries, so this is the one way bytes can travel in it.
+ */
+export interface KtbMaterialFile {
+  type: string
+  /** The bytes, base64-encoded. */
+  data: string
+}
+
+/**
  * The whole portable project, self-describing and format-versioned. `documents`
  * are in project order; `versions` is keyed by document id (each doc's version
  * history travels inside the file). `materials` is the project-shared bag.
@@ -81,6 +92,13 @@ export interface KtbBundle {
    * always fills this in (with `[]` when it is absent), so readers need no guard.
    */
   projects?: Project[]
+  /**
+   * The bytes of every file the materials in this file keep, by the key each material's
+   * `file` names (ADR 0244 §1). OPTIONAL like the other v1 additions: a file written
+   * before materials kept files has none, and a material whose bytes did not travel still
+   * reads, with its text and its file's name.
+   */
+  materialFiles?: Record<string, KtbMaterialFile>
 }
 
 /**

@@ -1,6 +1,6 @@
 # ADR 0182 — A brief usually arrives as a file
 
-- **Status:** Accepted
+- **Status:** Accepted; §3's "no file is stored" superseded by ADR 0244 point 1 (2026-09-26): a material keeps the file it was made from
 - **Date:** 2026-09-04
 - **Numbering:** 0176, 0178 and 0179 are claimed on sibling branches and 0177 reads as a
   gap another thread is holding unpushed, so this unit takes **0182** and leaves 0180 and

@@ -505,7 +505,7 @@ describe('the canvas history, once it is registered', () => {
       ''
     const pasted = 'Rainfall fell by a third across the delta'
 
-    act(() => harness?.studio().addMaterial())
+    act(() => void harness?.studio().addMaterial())
     const materialId = harness.studio().activeDocument?.materials?.[0]?.id
     if (!materialId) throw new Error('the material was not added')
     act(() => {
@@ -692,7 +692,7 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.comments?.[0]?.anchor.sectionId).toBe(sectionId)
   })
 
-  it('owns exact passage links through undo, Save, coarse+exact Cuts, restore, and Material removal refusal', async () => {
+  it('owns exact passage links through undo, Save, coarse+exact Cuts, restore, and Material removal that always acts (ADR 0244 §6)', async () => {
     const harness = mountStudio()
     const sectionId = await openDocument(harness)
     act(() => {
@@ -717,23 +717,80 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
     act(() => harness.studio().restoreVersion(savedVersion.id))
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
-    act(() => harness.studio().removeMaterial(materialId))
+    // Removing a linked material acts, it never refuses after the choice: the writing's
+    // passage link stays with its source end detached, the section link goes, and one ⌘Z
+    // brings the material back with both.
+    await act(async () => { await harness.studio().removeMaterial(materialId) })
+    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('detached')
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.manuscript.state).toBe('attached')
+    expect(harness.studio().activeDocument?.links).toBeUndefined()
+    act(() => harness.studio().undo())
     expect(harness.studio().activeDocument?.materials).toHaveLength(1)
-    // Remove is greyed with this reason; the refusal itself says nothing (ADR 0047).
-    expect(harness.studio().whyMaterialStays(materialId)).toMatch(/Unlink this Material/)
-    expect(harness.studio().notice?.text ?? '').not.toMatch(/Unlink this Material/)
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('attached')
+    expect(harness.studio().activeDocument?.links).toHaveLength(1)
+
     act(() => harness.studio().removeSection(sectionId))
     const cut = listCuts(harness.studio().activeDocument!.id)[0]!
     expect(cut.links).toHaveLength(1)
     expect(cut.passageLinks).toHaveLength(1)
     expect(harness.studio().activeDocument?.links).toBeUndefined()
     expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
-    act(() => harness.studio().removeMaterial(materialId))
+    // A Cut holding the links lets go of them the same way, in the same undo step.
+    await act(async () => { await harness.studio().removeMaterial(materialId) })
+    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    const letGo = listCuts(harness.studio().activeDocument!.id)[0]!
+    expect(letGo.links).toHaveLength(0)
+    expect(letGo.passageLinks?.[0]?.material.state).toBe('detached')
+    act(() => harness.studio().undo())
     expect(harness.studio().activeDocument?.materials).toHaveLength(1)
-    expect(listCuts(harness.studio().activeDocument!.id)).toHaveLength(1)
+    expect(listCuts(harness.studio().activeDocument!.id)[0]!.links).toHaveLength(1)
     act(() => harness.studio().restoreCut(cut.id))
     expect(harness.studio().activeDocument?.links?.[0]?.id).toBe(cut.links?.[0]?.id)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(cut.passageLinks?.[0]?.id)
+    expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('attached')
+  })
+
+  it('adds a material kept as a link to a web address, and says which one it added (ADR 0244 §2)', async () => {
+    const harness = mountStudio()
+    await openDocument(harness)
+    let pasted: string | null = null
+    let linked: string | null = null
+    act(() => {
+      pasted = harness.studio().addMaterial()
+    })
+    act(() => {
+      linked = harness.studio().addMaterial({ address: '' })
+    })
+    const [first, second] = harness.studio().activeDocument!.materials!
+    expect(first?.id).toBe(pasted)
+    expect(first && 'address' in first).toBe(false)
+    expect(second?.id).toBe(linked)
+    expect(second?.address).toBe('')
+
+    // Typed a letter at a time, the address is one undo step, as a title or a body is.
+    act(() => harness.studio().editMaterial(linked!, { address: 'w' }))
+    act(() => harness.studio().editMaterial(linked!, { address: 'www.iaea.org' }))
+    expect(harness.studio().activeDocument!.materials![1]?.address).toBe('www.iaea.org')
+    act(() => harness.studio().undo())
+    expect(harness.studio().activeDocument!.materials![1]?.address).toBe('')
+  })
+
+  it('removes a material whose passages carry keywords, and ⌘Z brings the keywords back (ADR 0244 §6)', async () => {
+    const harness = mountStudio()
+    await openDocument(harness)
+    act(() => void harness.studio().addMaterial())
+    const materialId = harness.studio().activeDocument!.materials![0]!.id
+    act(() => harness.studio().editMaterial(materialId, { title: 'Interview', body: 'we lost the harvest that year' }))
+    act(() => harness.studio().markMaterialPassage(materialId, 3, 7, 'loss'))
+    expect(harness.studio().activeDocument?.markedPassages).toHaveLength(1)
+    await act(async () => { await harness.studio().removeMaterial(materialId) })
+    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    expect(harness.studio().activeDocument?.markedPassages).toBeUndefined()
+    act(() => harness.studio().undo())
+    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(harness.studio().activeDocument?.markedPassages?.[0]?.keywords).toEqual(['loss'])
   })
 
   it('keeps a Cut intact when its comment identities conflict with the live document', async () => {

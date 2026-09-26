@@ -102,6 +102,41 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Find and replace chunk (gzip, on demand)',
   },
   {
+    // MB-1 (ADR 0244): a material's page and the pane beside the writing, fetched the
+    // first time a material is opened.
+    surface: "a material's page and the pane beside the writing (MB-1, ADR 0244)",
+    module: 'apps/studio/src/pages/editor/materials/MaterialReader.tsx',
+    row: 'Material reader chunk (gzip, on demand)',
+  },
+  {
+    // MB-1 (ADR 0244): the acts on a material's kept file (add, replace, open, download),
+    // fetched the first time one runs; the provider they would sit in is the entry chunk.
+    surface: "the acts on a material's kept file (MB-1, ADR 0244)",
+    module: 'apps/studio/src/features/session/materialFileActs.ts',
+    row: 'Material file acts chunk (gzip, on demand)',
+  },
+  {
+    // MB-1 (ADR 0244): the acts at words selected in a source and the band a waiting link
+    // takes them in, fetched the first time either shows; the reader keeps only the page.
+    surface: 'the acts on words selected in a source (MB-1, ADR 0244)',
+    module: 'apps/studio/src/pages/editor/materials/actsOnWords.tsx',
+    row: 'Acts on words in a source chunk (gzip, on demand)',
+  },
+  {
+    // MB-1 (ADR 0244 §6): removing a material, and what let go of it, fetched with the
+    // first removal; the provider it would sit in is the entry chunk.
+    surface: 'removing a material (MB-1, ADR 0244)',
+    module: 'apps/studio/src/features/session/materialRemoval.ts',
+    row: 'Material removal chunk (gzip, on demand)',
+  },
+  {
+    // MB-1 (ADR 0244 §1): the store of the files materials keep, fetched the first time a
+    // file is kept or read; the storage module it would sit in is the entry chunk.
+    surface: 'the store of the files materials keep (MB-1, ADR 0244)',
+    module: 'apps/studio/src/shared/persistence/materialFilesStore.ts',
+    row: 'Material files store chunk (gzip, on demand)',
+  },
+  {
     // SX-1 (ADR 0242) took the start past its budget. These four project rows replace the
     // page while they show, and none is shown when a document opens (ADR 0129's method).
     surface: 'the project views (Names and terms, Keywords, the Brief, the Sequence)',

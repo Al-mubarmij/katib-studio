@@ -40,7 +40,7 @@ import {
 import { readSavedLines, writeSavedLines } from './savedLinesStore'
 import { readTakes, writeTakes } from './takesStore'
 import { appendVersion, listVersions } from './versionsStore'
-import { createBrowserStorage } from './studioStorage'
+import { createBrowserStorage, createMemoryStorage } from './studioStorage'
 
 /** T1-8 (ADR 0235 §4): `ktbArchive.ts` no longer defaults to the real store modules —
  *  every call below now hands it the door explicitly. A fresh `createBrowserStorage()`
@@ -1814,5 +1814,69 @@ describe('suggestedKtbFileName', () => {
     expect(suggestedKtbFileName('My Library')).toBe('My Library.ktb')
     expect(suggestedKtbFileName('  ')).toBe('katib-project.ktb')
     expect(suggestedKtbFileName('a/b:c*?')).toBe('abc.ktb')
+  })
+})
+
+describe('a material that keeps its file travels with its bytes (ADR 0244 §1)', () => {
+  // "%PDF-1.7", which base64 writes as JVBERi0xLjc=.
+  const pdf = (): ArrayBuffer => new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]).buffer
+  const file = { name: 'INSAG-7.pdf', type: 'application/pdf', size: 8, key: 'file-pdf' }
+  const kept = (): StudioDocument =>
+    makeDoc({
+      id: 'kept',
+      projectId: 'series',
+      materials: [{ id: 'm-pdf', title: 'INSAG-7.pdf', sources: [], body: '', file }],
+    })
+  const series = (): Project => {
+    const project = createProject({ title: 'Series', now: '2026-01-01T00:00:00.000Z', id: 'series' })
+    project.documentIds = ['kept']
+    return project
+  }
+
+  it('writes the bytes into the file, and a copy made from it has them', async () => {
+    const source = createMemoryStorage()
+    await source.materialFiles.put('file-pdf', { type: 'application/pdf', bytes: pdf() })
+    const bundle = await exportProjectToKtb(memoryRepo([kept()]), {
+      store: source, now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project: series(),
+    })
+    expect(bundle.materialFiles).toEqual({ 'file-pdf': { type: 'application/pdf', data: 'JVBERi0xLjc=' } })
+
+    const destination = createMemoryStorage()
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(serializeKtb(bundle), repository, { store: destination, newId: sequentialIds('copy') })
+    const [summary] = await repository.list()
+    const copy = await repository.get(summary!.id)
+    expect(copy?.materials?.[0]?.file).toEqual(file)
+    const bytes = (await destination.materialFiles.get('file-pdf'))?.bytes
+    expect([...new Uint8Array(bytes ?? new ArrayBuffer(0))]).toEqual([...new Uint8Array(pdf())])
+  })
+
+  it('carries the bytes a History version names, and from a whole-library copy too', async () => {
+    const source = createMemoryStorage()
+    await source.materialFiles.put('file-old', { type: 'image/png', bytes: new Uint8Array([1, 2]).buffer })
+    const older = { ...makeVersion('kept', 'v-old'), snapshot: makeDoc({ id: 'kept', materials: [
+      { id: 'm-png', title: 'map.png', sources: [], body: '', file: { name: 'map.png', type: 'image/png', size: 2, key: 'file-old' } },
+    ] }) }
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'kept' })]), {
+      store: source, now: '2026-01-01T00:00:00.000Z', appVersion: 'test', listVersions: () => [older],
+    })
+    expect(bundle.materialFiles).toEqual({ 'file-old': { type: 'image/png', data: 'AQI=' } })
+  })
+
+  it("keeps this device's bytes for a key it already holds, and writes no bytes for a file with none", async () => {
+    const source = createMemoryStorage()
+    await source.materialFiles.put('file-pdf', { type: 'application/pdf', bytes: pdf() })
+    const bundle = await exportProjectToKtb(memoryRepo([kept()]), {
+      store: source, now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project: series(),
+    })
+    const here = createMemoryStorage()
+    await here.materialFiles.put('file-pdf', { type: 'application/pdf', bytes: new Uint8Array([7]).buffer })
+    await importKtbIntoLibrary(serializeKtb(bundle), memoryRepo(), { store: here, newId: sequentialIds('again') })
+    expect([...new Uint8Array((await here.materialFiles.get('file-pdf'))!.bytes)]).toEqual([7])
+
+    const plain = await exportProjectToKtb(memoryRepo([makeDoc({ id: 'kept', projectId: 'series' })]), {
+      store: source, now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project: series(),
+    })
+    expect('materialFiles' in plain).toBe(false)
   })
 })

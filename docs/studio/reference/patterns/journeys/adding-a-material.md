@@ -36,19 +36,19 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-09-25.
 
 | # | Where | The person does | Meets | Where in the code |
 |---|---|---|---|---|
-| 1 | app | clicks `+` on the tree's Materials row (or, in the pane, the header's `+` or the empty state's `+`) | a blank material: "Untitled material", "Unused" | `ProjectTree.tsx` 479-490; `MaterialReader.tsx` 1556-1560, 1604-1608 |
-| 2 | app | from the tree: lands on the material's page with the Title field focused; from the pane: the material expands in the pane with its body focused | `a-materials-own-page.md` or the pane | `EditorPage.tsx` 4195-4255 |
-| 3 | app | pastes the text into "Paste the research document here." | the body `<textarea>` grows to the paste | `MaterialReader.tsx` 298-448 |
-| 4 | app | types the title (the page's Title field; the pane's double-click rename) | — | 1026-1040, 1349-1366 |
-| 5 | app | fills "Link or citation" under Sources if wished, "Add another source" for more | Sources | 800-930 |
+| 1 | app | clicks `+` on the tree's Materials row, or drops a file on that row or on the pane | the menu "Add material": From a file… · From a web address… · Paste text | `ProjectTree.tsx`; `EditorPage.tsx` `addMaterialRows`, `onFileDrop` |
+| 2 | app | picks a file in the computer's own dialog, or picks "From a web address…" or "Paste text" | the new material, open in the pane beside the writing: named for the file; or "Untitled material" with the caret in its "Web address" or in its text | `EditorPage.tsx` `showAdded`; `MaterialReader.tsx` |
+| 3 | app | pastes the text into "Paste the research document here.", or types the page's address and opens it from the ⋮ ("Open in new tab") | the page, then Done | `MaterialReader.tsx` |
+| 4 | app | renames it by double-clicking the pane's header, if wished | — | `MaterialReader.tsx` `PaneMaterial` |
+| 5 | app | fills "Link or citation" under Sources if wished, "Add another source" for more | Sources | `MaterialReader.tsx` |
 
-**Counts today:** 3 steps to a pasted material with a name (the `+`, the paste, the title) · 2 typed fields (the text, the title); a third (the source) if filled. No file, no web address, no drag: dead ends, each "not found" in the studio. Two `+` buttons with two destinations for one act.
+**Counts today:** a file: 2 steps (the `+`, the file) · 0 typed fields; a drop: 1 step. A web address: 2 steps · 1 typed field (2 with the title). A paste: 3 steps to a material with a name (the `+`, the paste, the title) · 2 typed fields; a third (the source) if filled. One `+`, one destination: the pane.
 
 ## Differences
 
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
-| 2 | one `+` on the tree's Materials row opens the ways in: From a file… · From a web address… · Paste text; a dropped file lands on the branch | The record's three ways; the studio's `+` is the one control (NotebookLM's "Add sources"). The pane's two `+` go, with the pane's list (`../patterns/the-reading-pane-beside-the-editor.md`) | ADR 0039; ADR 0237 §2; **open point**: the readers for PDF and images and the fetch of a page are units of their own; .docx, .md and .txt already read (ADR 0179, ADR 0182) |
-| 3 | the item is named for the file or the page; a paste is "Untitled material" until typed | Scrivener and Obsidian keep the file's name | ADR 0040 |
-| 4 | the page opens with the material read, its name a heading renamed in place | `../patterns/a-materials-own-page.md` | ADR 0222 §3 |
+| 2 | one `+` on the tree's Materials row opens the ways in: From a file… · From a web address… · Paste text; a dropped file lands on that row or on the pane | The record's three ways; the studio's `+` is the one control (NotebookLM's "Add sources"). The pane's two `+` go, with the pane's list (`../patterns/the-reading-pane-beside-the-editor.md`). A web address is kept as a link and never fetched: a browser page cannot read another site's text, so the text is pasted if it is wanted | ADR 0244 §1 and §2; ADR 0039; ADR 0237 §2; reading a PDF or an image beside the writing is MB-4; .docx, .md and .txt already read (ADR 0179, ADR 0182) |
+| 3 | the item is named for the file; a paste or a web address is "Untitled material" until typed | Scrivener and Obsidian keep the file's name; the studio reads no page, so it has no page title to take | ADR 0040; ADR 0244 §2 |
+| 4 | the new material opens in the pane beside the writing, not on a page of its own: its name a heading renamed in place | Every added material opens in the pane, where it is read beside the writing (Scrivener's copyholder); its own page stays one press away ("Open in full") | ADR 0244 §2; ADR 0222 §3 |
 | 5 | Sources, as today | The corpus's placement of attribution below the body | `research/many-sources-on-one-research-item.md`; ADR 0170 |
