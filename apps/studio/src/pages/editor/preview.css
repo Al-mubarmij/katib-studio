@@ -95,6 +95,12 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* An Arabic section title keeps its letters joined (ADR 0243 §3); the cue carries
+   `lang` from `autoDir(block.header)`. */
+.pv-cue:lang(ar) {
+  text-transform: none;
+  letter-spacing: normal;
+}
 
 /* The section label as the jump-to-script control (ADR 0076) — the studio's own `tp-cue-open`
    shape (teleprompter.css): a bare button that inherits the cue's type and underlines on

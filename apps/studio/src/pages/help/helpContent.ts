@@ -1063,7 +1063,7 @@ function handoffPage(): HelpPage {
         // research/view-headers-and-standing-explainers.md: no surveyed tool prints a
         // standing explanation permanently under a title.
         kind: 'para',
-        text: 'Every file inside starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names are plain ASCII so every unzipping tool agrees about them; your own words — Arabic included — are in the files and in the name of the zip itself.',
+        text: 'Every file inside starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names keep your title as you wrote it, Arabic included, and the zip marks them as UTF-8, so an unzipping tool shows them as written.',
       },
       {
         kind: 'facts',

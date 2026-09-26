@@ -15,7 +15,7 @@ import {
 } from '@katib/core'
 import { deliverablesProfileFor, projectTypeFor } from '@katib/packs'
 import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, passageLang } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { MarkedText } from '@/shared/MarkedText'
@@ -60,7 +60,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   // The lens reads the live document straight off the session (the same shortcut the
   // Inspector's Takes group and the Cuts tray take), so the marked set can never drift
   // out of step with the page — there is one copy of the truth.
-  const { activeDocument, activeFormat, activeProject, documents, promoteShort } = useStudio()
+  const { activeDocument, activeFormat, activeProject, documents, promoteShort, projectLanguage } = useStudio()
   // The writer's own pace, before any early return — a hook may not sit behind a
   // conditional. The clips below and the header above them use the same value.
   const { pace } = usePreferences()
@@ -125,6 +125,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
 
       {clips.map((section) => {
         const label = section.title.trim() || 'Untitled section'
+        // The role's word is the page's, in the project's language, and a role that
+        // language's structure names no part for has none (ADR 0243 §2).
+        const roleWord = section.role ? roleLabel(section.role, activeFormat, projectLanguage.language) : ''
         // WHERE this short appears in the video (ADR 0051): front time — the sum of the
         // estimated lengths of every section before it, at the SAME pace the duration
         // beside it uses. An estimate stacked on estimates, so it wears a `~` and says so.
@@ -140,8 +143,10 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
             <div className="ed-reels-heading">
               {/* The Format's own human label for the slot, never the raw internal id
                   — the same answer the manuscript's heading gives. */}
-              {section.role ? (
-                <span className="ed-section-marker">{roleLabel(section.role, activeFormat)}</span>
+              {roleWord ? (
+                <span className="ed-section-marker" lang={passageLang(roleWord)}>
+                  {roleWord}
+                </span>
               ) : null}
               <h2 className="w-view-title ed-reels-title" {...autoDir(label)}>
                 {label}

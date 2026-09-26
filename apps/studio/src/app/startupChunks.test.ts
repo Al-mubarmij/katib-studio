@@ -114,6 +114,13 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Import older writing chunk (gzip, on demand)',
   },
   {
+    // What setting a project's language does to the open document: loaded the first time
+    // a writer sets one, so the start carries only the choice, not the reshape.
+    surface: "setting a project's language (AR-1, ADR 0243)",
+    module: 'apps/studio/src/features/session/projectLanguageAct.ts',
+    row: 'Project language act chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

@@ -425,7 +425,9 @@ export function ProseCanvas({
     redo,
     takesForSection,
     liveRole,
+    projectLanguage,
   } = useStudio()
+  const contentLanguage = projectLanguage.language
 
   // Nothing to mount an editor over until there is at least one section. The page then
   // shows the calm empty state instead.
@@ -445,14 +447,28 @@ export function ProseCanvas({
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
-  // "— HOOK Hook", twice over, down the whole page.
+  // "— HOOK Hook", twice over, down the whole page. The word is the role's name in the
+  // project's language, its part in that language's own structure (ADR 0243 §2), and a
+  // title still holding the role's name in ANY language the pack names it in is the same
+  // thing said once, so a section seeded in one language shows no marker in another. A
+  // role that structure names no part for has no word there, so it shows no marker.
   const marker = useCallback(
     (section: { role?: string; title: string }) => {
-      if (!section.role) return ''
-      const label = roleLabel(section.role, activeFormat)
-      return label.trim().toLowerCase() === section.title.trim().toLowerCase() ? '' : label
+      const role = section.role
+      if (!role) return ''
+      const label = roleLabel(role, activeFormat, contentLanguage)
+      const slot = activeFormat?.structureTemplate.find((candidate) => candidate.role === role)
+      const title = section.title.trim().toLowerCase()
+      const forms = [
+        label,
+        ...(slot ? [slot.label, ...Object.values(slot.labels ?? {})] : []),
+        ...Object.values(activeFormat?.structureIn ?? {}).flatMap((parts) =>
+          parts.filter((part) => part.role === role).map((part) => part.title),
+        ),
+      ].filter((form) => form.trim() !== '')
+      return forms.some((form) => form.trim().toLowerCase() === title) ? '' : label
     },
-    [activeFormat],
+    [activeFormat, contentLanguage],
   )
 
   // What the writer typed, on its way back into the studio. Only what actually changed
@@ -1174,7 +1190,9 @@ export function ProseCanvas({
               stands where the lens will be — the app shell's own wording for the same
               wait (ADR 0046, one implementation, two render sites). */}
           <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-            {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
+            {skim && (
+              <SkimView sections={sections} format={activeFormat} language={contentLanguage} onPick={pickSection} />
+            )}
             {reels && <ReelsLens onPick={pickSection} />}
             {coverage && <CoverageView onPick={pickSection} />}
             {prompter && <TeleprompterLens onPick={pickSection} />}

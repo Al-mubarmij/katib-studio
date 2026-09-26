@@ -422,10 +422,12 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
     expect(editorHandoff).toMatch(/nothing here can be edited/i)
   })
 
-  it('the Hand off page states the ASCII-filename fact (was PublishView’s own file-naming paragraph)', () => {
+  it('the Hand off page states the file-name fact (was PublishView’s own file-naming paragraph)', () => {
     const handoff = textOf('handoff')
-    expect(handoff).toMatch(/plain ASCII/i)
-    expect(handoff).toMatch(/arabic included/i)
+    // Since ADR 0243 an Arabic title stays Arabic in the file names, marked as UTF-8.
+    expect(handoff).toMatch(/as you wrote it, arabic included/i)
+    expect(handoff).toMatch(/UTF-8/)
+    expect(handoff).not.toMatch(/plain ASCII/i)
   })
 
   /* ---- the owner's review extension (2026-08-21): citation prose, not just ledes -- */

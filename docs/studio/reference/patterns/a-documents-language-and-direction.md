@@ -69,4 +69,7 @@ below is quoted from the source named; an element no source gives is left out._
 | 6, 7 | (none) | the studio declares no application language; chrome is English | FR-U216, D11 |
 | 8 | `dir="auto"` on every paragraph, heading text and title; `languageOfText` for `lang` | the same first-strong rule, as the default not an option | ADR 0164, ADR 0240 §5 |
 | 9, 10 | (none on the page; the hand-off reverses table columns in code for an Arabic delivery) | tables are not on the page; the delivery's tables follow the delivery language | ADR 0104 |
-| 11–15 | (none today) | no declared, remembered language or direction exists; the hand-off's "Delivery language" is computed and forgotten | owner decision (grounding record §6) |
+| 11, 12 | File ▸ Language: Automatic, Arabic, Arabic (Egyptian), Arabic (Levantine), Arabic (Gulf), Arabic (Moroccan / Maghrebi), English, Arabic and English | the project declares a language, not a direction, once, and remembers it; Automatic is element 11's Auto and stores nothing; direction still follows each paragraph (element 8); the menu's home is Docs' | ADR 0243 §1 |
+| 13 | (none) | the choice is set once per project, not switched while writing | ADR 0243 §1 |
+| 14 | the status bar names the choice in force (Automatic included); pressing it opens File ▸ Language's rows | the indicator that is the control; the hand-off's "Delivery language" starts on the same choice | ADR 0243 §1 |
+| 15 | (none) | the choice lives with the project and travels in a `.ktb` and a shared project; the writing carries no front matter | ADR 0243 §1 |

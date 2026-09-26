@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import {
   withProjectBrief,
+  withProjectLanguages,
+  projectLanguagesOf,
   promotedShortSectionIds,
   derivedSourceState,
   derivedStampOf,
@@ -733,6 +735,39 @@ describe('a multi-document project through a Project Copy', () => {
     })
     expect(saved).not.toHaveLength(0)
     for (const item of saved) expect(item).not.toHaveProperty('sharedId')
+  })
+
+  it('carries the project\'s language into the imported copy (ADR 0243 §1)', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const project = withProjectLanguages(
+      { ...createProject({ id: 'project-1', now: '2026-09-26T00:00:00.000Z' }), documentIds: [script.id] },
+      ['arz'],
+    )
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [{ ...script, projectId: project.id }],
+      materials: [],
+      versions: {},
+    })
+    const saved: Project[] = []
+    await importKtbIntoLibrary(bundle, memoryRepo(), { store: testStore,
+      newId: sequentialIds('fresh'),
+      projectRepository: {
+        list: () => Promise.resolve([...saved]),
+        save: (item) => {
+          saved.push(item)
+          return Promise.resolve()
+        },
+        delete: () => Promise.resolve(),
+      },
+    })
+    const imported = saved.find((item) => item.documentIds.length > 0)
+    expect(imported).toBeDefined()
+    expect(imported!.id).not.toBe('project-1')
+    expect(projectLanguagesOf(imported!)).toEqual(['arz'])
   })
 })
 

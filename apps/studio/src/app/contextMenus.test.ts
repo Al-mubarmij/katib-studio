@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { TEXT_MARK_KINDS } from '@katib/core'
+import { PROJECT_LANGUAGE_CHOICES } from '@katib/packs'
 import {
   CONTEXT_MENUS,
   ENTRY_ACT_IDS,
@@ -57,6 +58,10 @@ function contextWithEditor(): CommandContext {
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'A project',
+    // The status bar's language menu is File ▸ Language's rows (ADR 0243 §1).
+    languageChoices: PROJECT_LANGUAGE_CHOICES,
+    projectLanguageId: 'automatic',
+    setProjectLanguage: noop,
     exportEntries: [],
     editor: {
       selectedSection: { id: 's1', title: 'Hook', hasContent: true, reel: false },

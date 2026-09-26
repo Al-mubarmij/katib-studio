@@ -1,0 +1,76 @@
+# ADR 0243 — An Arabic project reads as Arabic: its language is known, remembered and shown, and its page starts from Arabic's own structure
+
+- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose. The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface.
+- **Date:** 2026-09-25
+- **Numbering:** 0243, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
+- **Builds on:** ADR 0183 (the two languages are equals), ADR 0125 (logical CSS), ADR 0240 §5 (each passage marked with its language), ADR 0219 (a delivery's section titles in the delivery's language), ADR 0203 (a project in both languages), ADR 0002 (packs are data), ADR 0242 (the section heading's own direction), ADR 0246 (proved on screen).
+- **Evidence:**
+  - `reference/arabic-project-journey-2026-09-25.md` and its audit `reference/arabic-audit-2026-09-25.md`;
+  - the records `patterns/a-documents-language-and-direction.md` and `patterns/find-in-arabic-text.md`;
+  - the journeys `patterns/journeys/writing-a-project-in-arabic.md` and `a-project-in-both-languages.md`;
+  - the main session's browser walk `reference/first-hand-arabic-walk-2026-09-25.md`;
+  - two word passes of 2026-09-26: `research/arabic-video-script-structure.md` (how Arabic video creators divide a script) and `research/arabic-on-page-words-first-pass.md` (the first pass, whose translated words the owner turned down).
+
+## Context
+
+The owner, 2026-09-25: "the project section are highly english only [...] arabic section title has a padding on the right and looks very bad [...] you need to make full end to end solutions".
+
+The project stores no language (`document.ts:3452`). It reads language at three levels:
+- each passage, drawn as `lang`;
+- each document, with the Arabic share gating the pace caution and the hand-off's default delivery language;
+- the page as a whole, fixed at `lang="en" dir="ltr"`.
+
+Nothing is remembered, so the hand-off's "Delivery language" control (`PublishView.tsx:764-777`) computes the language afresh and forgets it on reload. Every seed is English. An Arabic writer therefore takes six more steps and types six more fields than an English one: four headings, the document title and a pace. Every file of an Arabic-titled document is named `untitled.*` (`export.ts:1093-1101`). The pass found 14 places where Arabic breaks the layout. Six of them are the section heading's and the tree's, which ADR 0242 fixes.
+
+No precedent asks for a language when a document is made. Docs, Pages and Obsidian read it, Word detects it, and each gives one control to set it and remembers the choice.
+
+The first word pass translated the studio's English role names. The owner turned that down on 2026-09-26: "don't translate, think in arabic, what are these like in arabic, they need to be an integrated solution and ignore my last choice because it's just patching and translating". On classical rhetoric, the khutba and Arabic journalism as sources: "no not these you mentioned theyre not applicable". The second pass read how Arabic video creators divide their own scripts. Thmanyah's 28 feeds hold 13,736 chapters. «البداية» appears 690 times, 686 of them first. The middle parts are titled by their content. «ما بعد الحلقة» sits at the end. The hook is the opening's first line, and the call to act sits inside the close. Context and Payoff are not named parts.
+
+## Decision
+
+1. **A project has a language, read and remembered.**
+   - It is Automatic by default: read from the writing, as today.
+   - The writer can set it once to Arabic (optionally with its variety, the four the register entry settles), English, or both.
+   - The setting is remembered with the project and sent with it in a `.ktb` and a shared project.
+   - It lives in one place, File ▸ Language (Docs' home). The status bar shows it, and pressing it opens the same choice (Obsidian's indicator that is the control).
+   - The hand-off's "Delivery language" defaults to it.
+   - The studio never asks for a language when a project is made.
+2. **An Arabic project starts from Arabic's own structure, not a translation of the English one.** A Format declares it as data (`Format.structureIn`, ADR 0002). The owner chose both on 2026-09-26:
+   - **The long video:** «المقدمة», then the episode's points, each titled by its content and seeded empty, then «الخاتمة».
+   - **The Short:** «مقدمة», «فكرة», «ختام». A Short promoted from a video opens on «مقدمة».
+
+   Also:
+   - The document's seeded title is «النص» (the owner's word for Script), and it is re-worded only while it is still the seed's own word.
+   - Setting the language re-seeds only what is still the seed's own, and one ⌘Z takes back the language and the document together. A title the writer typed is never touched.
+   - The role's word beside a heading shows from the first letter the writer types, in the project's language, on every page. A part with an empty title shows no word.
+   - Context, Payoff beat and Sponsor read have no Arabic part. On an Arabic page they show no word, and they stay in the Inspector's English Role choice.
+   - The pack's `SectionSlot.labels` stay the delivery's words (ADR 0219). They no longer seed, and no longer name a role on the page.
+   - The deliverables' column heads and the file names follow the project's language.
+   - The studio writes no Arabic word of its own. Every Arabic word is the owner's or a named source's.
+3. **Arabic keeps its letters joined and its lines whole.**
+   - Where writer text carries tracking or capitals, a `:lang(ar)` reset sets `letter-spacing: normal` and `text-transform: none`: `.w-stamp`, `.pc-marker`, `.ed-delivery-marker`, `.tp-cue`, `.pv-cue` and `.pc-title`.
+   - Every element that truncates or clamps writer text takes `dir` from its text (`autoDir`), so the ellipsis falls at the logical end: the Promise strip's halves, the short frames' titles, the Trash titles, the packaging preview's title and snippet, and the preview's quote.
+   - Arabic body text takes 0.1 more leading than Latin (Material's figure; the UAE's guide sets none, and the pass records both).
+4. **One rule for digits in the chrome:** Western digits, `en-US`, wherever the chrome counts: the Inspector, the status bar, the prompter and version history. The writer's own outputs follow the hand-off's Numerals choice, as today.
+5. **An Arabic title stays Arabic in its file names.** The zip already writes the UTF-8 flag (the production-naming entry, Part 2), so `untitled.*` goes. Help says what the file names now are.
+
+## Units
+
+| # | Unit | State |
+|---|---|---|
+| AR-1 | Points 1 to 5, on SX-1, proved on screen (`e2e/arabic-project.spec.ts`: 36 checks in Chromium, Firefox and WebKit, three sizes, English and Arabic) | landed 2026-09-26 |
+| AR-2 | An Arabic structure for the written formats (newsletter, thread, article and the rest), found from Arabic writers' own practice as the video's was, then chosen by the owner | planned |
+
+## Stated limits
+
+- The chrome (menus, buttons, labels) stays English until the owner's word on D11. This includes the tree's role note and "Untitled section" in Skim, Reels and the tree. The audit's §C lists what an Arabic interface would need, for that day.
+- Only the long video and the Short declare an Arabic structure. An Arabic project of another type still seeds the pack's English section titles until AR-2.
+- Between about 600 and 1080 px wide, the status bar's four readouts (format, language, clocks, length) share the room and each ends in an ellipsis. On the desk sizes (1280 and up) every readout is whole. No record names which readout gives way first. The phone and tablet shape (ADR 0247) replaces the bar below 840.
+- The shot list's field names are built as "[column head] for this shot", so an Arabic head gives a name in two languages, such as «الإلقاء» for this shot (`DeliverablesView.tsx:554`). These are names for a screen reader, not visible text, and they are queued.
+- A Translation still does not show its source beside the target (ADR 0203's own limit). That is a separate row.
+
+## Consequences
+
+- An Arabic writer's project is Arabic wherever its content is: the parts they didn't type, the title, the files and the hand-off.
+- Its layout keeps Arabic letters joined and its lines whole.
+- Of the six extra steps, only setting a pace is left.

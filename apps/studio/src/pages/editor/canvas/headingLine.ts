@@ -32,13 +32,13 @@
  * heading's accessible name stays the role's word and the title, and the tool row's
  * buttons are not read as part of it. The node view reads three things off the
  * decorations on its heading: the direction from this plugin, the tool
- * row from the chrome (`chrome.ts`), and, on a shared project's page, the role's word
- * (`sharedMarkers.ts`).
+ * row from the chrome (`chrome.ts`), and the role's word as the title reads now
+ * (`headingMarkers.ts`).
  */
 import { DOMSerializer, type Node as PMNode } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
 import { Decoration, DecorationSet, type NodeView, type NodeViewConstructor } from 'prosemirror-view'
-import { firstStrongDirection, type ParagraphDirection } from '@katib/core'
+import { firstStrongDirection, languageOfText, type ParagraphDirection } from '@katib/core'
 import { attrString } from './schema'
 
 /** The tool row a heading shows: its key, and how to build it when the key changes. */
@@ -110,15 +110,25 @@ function specOf(decorations: readonly Decoration[]): HeadingLineSpec {
   return merged
 }
 
-/** The role's word this heading shows: a shared page's decoration, else the attribute. */
+/** The role's word this heading shows: its decoration's (`headingMarkers.ts`), else the attribute. */
 function markerOf(node: PMNode, spec: HeadingLineSpec): string {
   return spec.marker ?? attrString(node, 'marker')
 }
 
-/** The schema's own `<h2>` for this heading, showing `marker`. */
+/**
+ * The schema's own `<h2>` for this heading, showing `marker`.
+ *
+ * The role's word is the studio's, in the project's language (ADR 0243 §2), so it says
+ * which language it is in when that differs from the page's, by core's one rule
+ * (`languageOfText`, ADR 0164): an Arabic role's word takes `lang="ar"`, which is what
+ * sets it without the Latin marker's letter-spacing and capitals (`canvas.css`) and what a
+ * screen reader reads it by. The title beside it gets its own mark from the passage plugin.
+ */
 function renderHeading(node: PMNode, marker: string): { h2: HTMLElement; text: HTMLElement } {
   const shown = marker === attrString(node, 'marker') ? node : node.type.create({ ...node.attrs, marker })
   const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM!(shown))
+  const lang = marker ? languageOfText(marker, document.documentElement.lang) : null
+  if (lang) dom.querySelector(':scope > .pc-marker')?.setAttribute('lang', lang)
   return { h2: dom, text: contentDOM as HTMLElement }
 }
 

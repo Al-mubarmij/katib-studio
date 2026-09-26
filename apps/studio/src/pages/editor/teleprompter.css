@@ -147,6 +147,12 @@
   text-transform: uppercase;
   color: var(--w-ink-secondary);
 }
+/* An Arabic section title keeps its letters joined (ADR 0243 §3); the cue carries
+   `lang` from `autoDir(block.header)`. */
+.tp-cue:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
 
 .tp-cue-open {
   padding: 0;

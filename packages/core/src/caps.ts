@@ -41,6 +41,7 @@
  */
 import { type CountedIn, type LengthCap, type LengthUnit } from './types'
 import { countGraphemes } from './textRange'
+import { chromeCount } from './numerals'
 
 /** Everything one counted slot's readout states. Numbers and facts, never a verdict. */
 export interface CapCount {
@@ -178,10 +179,10 @@ export function capUnitWord(unit: LengthUnit | undefined, count: number): string
 export function capSentence(count: CapCount, unit?: LengthUnit): string {
   if (count.over) {
     const word = capUnitWord(unit, count.overBy)
-    return `${count.overBy.toLocaleString('en-US')} ${word} too many of ${count.max.toLocaleString('en-US')}.`
+    return `${chromeCount(count.overBy)} ${word} too many of ${chromeCount(count.max)}.`
   }
   const word = capUnitWord(unit, count.remaining)
-  return `${count.remaining.toLocaleString('en-US')} ${word} left of ${count.max.toLocaleString('en-US')}.`
+  return `${chromeCount(count.remaining)} ${word} left of ${chromeCount(count.max)}.`
 }
 
 /**
@@ -192,8 +193,8 @@ export function capPostureSentence(cap: LengthCap, destination: string): string 
   if (!cap.posture) return null
   const unit = capUnitWord(cap.unit, cap.max)
   return cap.posture === 'refuses'
-    ? `${destination} will not accept more than ${cap.max.toLocaleString('en-US')} ${unit}.`
-    : `${destination} accepts the whole thing and shows about the first ${(cap.visibleEstimate ?? cap.max).toLocaleString('en-US')} ${unit}.`
+    ? `${destination} will not accept more than ${chromeCount(cap.max)} ${unit}.`
+    : `${destination} accepts the whole thing and shows about the first ${chromeCount(cap.visibleEstimate ?? cap.max)} ${unit}.`
 }
 
 /**

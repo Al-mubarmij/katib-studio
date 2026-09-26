@@ -12,3 +12,9 @@ Moved 2026-09-26 (SX-1, ADR 0242), to make room for one new corpus entry:
 
 - ADR 0045 — docked-panel depth measured across ten published systems (VS Code, IntelliJ, Primer, Zed, Fluent 2, Material 3, Spectrum, Carbon, Atlassian); the flat-tone-step + seam convention, with the mockup at `../reference/panel-depth-mockup-2026-08-19.html`.
 - [../reference/repurposing-link-model-2026-08-27.md](../reference/repurposing-link-model-2026-08-27.md) — row 50's link-model design: every derived section keeps a birth record (source section id + the exact words it was cut from), so staleness is a real text comparison shown in place, reconciled only by explicit gestures
+
+Moved 2026-09-26 (AR-1, ADR 0243), to make room for two new corpus entries; each keeps a short row with its link in the index:
+
+_Three concurrent discovery passes grounding the owner-adopted mobile initiative (ADR 0110). The acceptance criteria they define live in [`../reference/mobile-ux-acceptance-criteria-2026-08-25.md`](../reference/mobile-ux-acceptance-criteria-2026-08-25.md); the decision is [ADR 0110](../decisions/0110-native-mobile-shell.md). All three were previously absent from the corpus, so web research was warranted; each cites Apple HIG, Material 3, WCAG 2.2, MDN and named real apps directly._
+- [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor surface on a phone. **Formatting → a keyboard accessory bar** pinned above the keyboard is the converged pattern for serious prose (iA Writer's Keyboard Bar, Ulysses' Markup Bar, Apple Notes' Aa, Notion, Word's mobile ribbon — six apps, one shape)
+- [Help-viewer typography and the shortcut chip](help-viewer-typography.md) — the in-app Help window's type roles audited against real software (Apple HIG: hierarchy by weight at shared sizes; JetBrains' published 7-role IDE spec: zero colour differentiation) and against the studio's own shipped roles

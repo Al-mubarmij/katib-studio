@@ -167,6 +167,12 @@
     "gzip": true
   },
   {
+    "name": "Project language act chunk (gzip, on demand)",
+    "path": "dist/assets/projectLanguageAct-*.js",
+    "limit": "0.9 kB",
+    "gzip": true
+  },
+  {
     "name": "Sign in window chunk (gzip, on demand)",
     "path": "dist/assets/SignInWindow-*.js",
     "limit": "4 kB",

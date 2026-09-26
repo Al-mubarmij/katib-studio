@@ -38,6 +38,7 @@ import {
 import { type StudioDocument } from './document'
 import { normalisePaceDefaults, type PaceDefaults } from './pace'
 import { type Format } from './types'
+import { chromeCount } from './numerals'
 
 /**
  * How much of a spoken minute is words. The rest is the pause, the breath and the beat
@@ -267,9 +268,7 @@ export function targetReadout(
  * `readout.wpm`; both are `targetWpm` under the hood.
  */
 export function targetMethod(basis: PaceBasis, readout: TargetReadout): string {
-  return `${basis.sentence} ${readout.minutes} minutes is about ${readout.budgetWords.toLocaleString(
-    'en-US',
-  )} words after 15% off for pauses and breaths — a rough guide, not a limit; nothing here stops you writing.`
+  return `${basis.sentence} ${readout.minutes} minutes is about ${chromeCount(readout.budgetWords)} words after 15% off for pauses and breaths — a rough guide, not a limit; nothing here stops you writing.`
 }
 
 /**

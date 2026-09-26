@@ -40,7 +40,7 @@ indexed in `../../INDEX.md` (read-only pass)._
 
 | # | Where | The person does | Meets | Record | Words |
 |---|---|---|---|---|---|
-| 1 | app | Deliverables ▸ Translations ▸ picks a language from the pack's list | the picker | — | "Add a language…"; "Arabic", "English", …; a variety "Egyptian", "Levantine", "Gulf", "Moroccan (Maghrebi)"; Numerals |
+| 1 | app | Deliverables ▸ Translations ▸ picks a language from the pack's list | the picker | — | "Add a language…"; "Arabic", "English", …; a variety "Egyptian", "Levantine", "Gulf", "Moroccan / Maghrebi"; Numerals |
 | 2 | app | writes each section's paragraphs in the second language, in a field under the section's title, with the source not on screen | the Translations view | — | "Nothing here yet. Add a language, then write the script in it, paragraph by paragraph." |
 | 3 | app | keeps a phrase as-is; writes a note for the translator or on the language | the same view | — | "Stop keeping … as-is"; "Note for the translator" |
 | 4 | app | reads the pair check | the Findings panel | — | "Both languages" (ADR 0203 §2) |

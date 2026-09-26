@@ -44,7 +44,7 @@ _Today, from `ProjectTree.tsx` and `projectTree.css`._
 | Studio today | Element | The record |
 |---|---|---|
 | `.pt-label` > `<bdi>` with the title, or "Untitled section"; `text-overflow: ellipsis` on the label box, which has no `dir`, so an Arabic title loses its beginning (S7) | 1 | the truncating box carries the title's direction (`autoDir`), so the title keeps its beginning; the whole title on hover, as `projectTree.css:170-171` already promises and no row keeps |
-| `.pt-note`: the role's English label when the title differs | 1 | kept as the studio's own (ADR 0097); its words are the Arabic pass's |
+| `.pt-note`: the role's English label when the title differs | 1 | kept as the studio's own (ADR 0097); the tree is chrome, so the note stays English in an Arabic project too (D11; ADR 0243 limits, 2026-09-26) |
 | click → `locateSection`: lens off, smooth scroll, caret, pulse | 2 | kept |
 | `.is-current` (scroll-spy), a physical left bar | 3 | kept; the bar's side is the Arabic pass's note (chrome is LTR by ruling) |
 | the whole row `draggable`, `cursor: grab`; `.is-dragging` at half opacity; `.drop-before`/`.drop-after` a 2 px inset line; drop → `reorderSections`; nothing after | 4 | kept; after the drop the moved unit pulses on the page (ADR 0023) and the row keeps focus; undo from the stack |

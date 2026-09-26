@@ -6,6 +6,7 @@ import {
   capUnitWord,
   type CapCount,
   type LengthCap,
+  chromeCount,
 } from '@katib/core'
 
 /**
@@ -88,10 +89,10 @@ function countMessage(count: CapCount, cap: LengthCap, destination: string, seve
   // many of 5,000" reads as the character limit the writer can see they are under.
   const unit = several ? ` ${countedWord(count)}` : ''
   if (count.over) {
-    return `${count.overBy.toLocaleString('en-US')}${unit || ` ${capUnitWord(cap.unit, count.overBy)}`} too many — ${destination}’s limit is ${count.max.toLocaleString('en-US')}.`
+    return `${chromeCount(count.overBy)}${unit || ` ${capUnitWord(cap.unit, count.overBy)}`} too many — ${destination}’s limit is ${chromeCount(count.max)}.`
   }
   return several
-    ? `${count.remaining.toLocaleString('en-US')}${unit} left of ${count.max.toLocaleString('en-US')}.`
+    ? `${chromeCount(count.remaining)}${unit} left of ${chromeCount(count.max)}.`
     : capSentence(count, cap.unit)
 }
 
@@ -119,7 +120,7 @@ export function CharacterCount({ counts, cap, destination, id, threshold = 0.75 
       <span id={id} className="pk-visually-hidden">
         You can enter up to{' '}
         {counts
-          .map((count) => `${count.max.toLocaleString('en-US')} ${several ? countedWord(count) : capUnitWord(cap.unit, count.max)}`)
+          .map((count) => `${chromeCount(count.max)} ${several ? countedWord(count) : capUnitWord(cap.unit, count.max)}`)
           .join(', and up to ')}
         .
       </span>
@@ -137,7 +138,7 @@ export function CharacterCount({ counts, cap, destination, id, threshold = 0.75 
           second cap is declared is that the two diverge. */}
       {several ? (
         <span className="w-meta pk-count pk-count--second" aria-hidden="true">
-          {counts.map((count) => `${count.used.toLocaleString('en-US')} ${countedWord(count)}`).join(' · ')}
+          {counts.map((count) => `${chromeCount(count.used)} ${countedWord(count)}`).join(' · ')}
         </span>
       ) : null}
     </>

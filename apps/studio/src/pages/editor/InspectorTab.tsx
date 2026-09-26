@@ -63,6 +63,8 @@ import {
   type StoryPromise,
   type StudioDocument,
   type Take,
+  roleWordIn,
+  chromeCount,
 } from '@katib/core'
 import { ladderFor, projectTypeFor } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
@@ -201,8 +203,12 @@ const titleCase = (s: string): string =>
  * from it (see `ProseCanvas`), and "different" can only be judged against the
  * human label, never the raw id.
  */
-export const roleLabel = (role: string, format: Format | null): string =>
-  format?.structureTemplate.find((slot) => slot.role === role)?.label ?? titleCase(role)
+export const roleLabel = (role: string, format: Format | null, language?: string | null): string => {
+  // The word beside a heading follows the project's language: the role's part in that
+  // language's own structure, where the pack declares one (ADR 0243 §2). The Inspector's
+  // own Role select passes none and stays chrome.
+  return (format ? roleWordIn(format, role, language) : null) ?? titleCase(role)
+}
 
 /**
  * The selected section's lane assignment. This is the same familiar tag control the
@@ -1909,11 +1915,11 @@ function TargetGroup() {
           <div className="ed-insp-row">
             <span className="w-label ed-insp-key">Words</span>
             <span className="w-value ed-insp-val">
-              {readout.words.toLocaleString('en-US')} of{' '}
-              {readout.budgetWords.toLocaleString('en-US')}
+              {chromeCount(readout.words)} of{' '}
+              {chromeCount(readout.budgetWords)}
               {readout.over
-                ? ` — ${Math.abs(readout.remainingWords).toLocaleString('en-US')} over`
-                : ` — ${readout.remainingWords.toLocaleString('en-US')} to go`}
+                ? ` — ${chromeCount(Math.abs(readout.remainingWords))} over`
+                : ` — ${chromeCount(readout.remainingWords)} to go`}
             </span>
           </div>
           <div className="ed-insp-row">
@@ -2148,7 +2154,7 @@ export function InspectorTab({
             </div>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />
-            <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
+            <Row label="Words">{chromeCount(countWords(section.body))}</Row>
             <SectionCapRow section={section} format={format} />
             {/* "Runtime" is how long this beat PLAYS, counted at the speaking clock the
                 `tempo` prop carries. For a Newsletter, Thread or Article there is nothing

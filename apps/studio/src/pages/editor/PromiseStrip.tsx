@@ -1,4 +1,4 @@
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 
 /**
@@ -80,7 +80,7 @@ export function PromiseStrip({
               is how that promise is sold and the hook is how it opens (ADR 0026). Read
               live from the Brief, like the other two from Packaging and the script. */}
           {idea && (
-            <span className="promise-strip__idea">
+            <span className="promise-strip__idea" {...autoDir(idea)}>
               <Bidi>{idea}</Bidi>
             </span>
           )}
@@ -89,7 +89,7 @@ export function PromiseStrip({
               this is what the promise is FOR. */}
           {idea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
           {strategy && (
-            <span className="promise-strip__aim">
+            <span className="promise-strip__aim" {...autoDir(strategy)}>
               <Bidi>{strategy}</Bidi>
             </span>
           )}
@@ -97,13 +97,13 @@ export function PromiseStrip({
             <span className="promise-strip__sep" aria-hidden="true" />
           )}
           {title && (
-            <span className="promise-strip__title">
+            <span className="promise-strip__title" {...autoDir(title)}>
               <Bidi>{title}</Bidi>
             </span>
           )}
           {title && hook && <span className="promise-strip__sep" aria-hidden="true" />}
           {hook && (
-            <span className="promise-strip__hook">
+            <span className="promise-strip__hook" {...autoDir(hook)}>
               <Bidi>{hook}</Bidi>
             </span>
           )}

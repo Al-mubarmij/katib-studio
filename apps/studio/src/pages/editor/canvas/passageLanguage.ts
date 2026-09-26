@@ -17,8 +17,9 @@
  * WHERE EACH MARK SITS.
  *  · The title and each paragraph: a node decoration, so `<h1>` and `<p>` carry `lang`.
  *  · A section heading: an inline decoration over its TEXT only. The heading's `<h2>`
- *    also holds the role marker, an interface word in the page's own language
- *    (`canvasSchema.ts`), which must not be marked Arabic because the title beside it is.
+ *    also holds the role's word, which says its own language (`headingLine.ts`, ADR 0243
+ *    §2) and must not take the title's: an English role beside an Arabic title stays
+ *    English, and an Arabic role beside an English title stays Arabic.
  *
  * WHAT IT COSTS PER KEYSTROKE (ADR 0153). The set is built once, over the whole page,
  * when the page opens. After that a transaction re-reads only the textblocks its steps

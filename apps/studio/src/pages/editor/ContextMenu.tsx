@@ -67,6 +67,8 @@ export type ContextMenuKind =
   | 'tree-material'
   | 'panel'
   | 'deliverable'
+  /** The status bar's language (ADR 0243 §1): File ▸ Language's own rows. */
+  | 'language'
 
 /** One resolved menu: what it acts on, and the registry rows that act on it. */
 export interface BuiltContextMenu {

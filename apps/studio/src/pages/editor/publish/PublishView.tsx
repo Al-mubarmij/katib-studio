@@ -162,6 +162,12 @@ export interface PublishViewProps {
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
   /**
+   * The one language the writer set the project to (ADR 0243 §1), which the delivery
+   * language starts on; null or absent for Automatic and for both, where it is read from
+   * the writing, as it always was.
+   */
+  projectLanguage?: string | null
+  /**
    * The OPEN document's saved versions, newest or oldest first — order does not matter,
    * `versionPanelFrom` sorts by `createdAt` itself. Only a recipe that declares a version
    * panel reads them (ADR 0198); every other project type ignores them entirely.
@@ -233,10 +239,12 @@ export function PublishView(props: PublishViewProps) {
    * real translation for (`isPublishLanguageCatalogued`) — never an option that would
    * silently hand back English chrome while claiming to be something else.
    *
-   * `languageCode` STARTS on the exact default ADR 0101 shipped with no picker at all:
-   * Arabic when the open document's own manuscript is predominantly Arabic script (the
-   * same `documentIsPredominantlyArabic` gate the bidi caution elsewhere already
-   * reads), English otherwise — and the writer is free to change it from there. This is
+   * `languageCode` STARTS on the project's own language when the writer set one
+   * (ADR 0243 §1) and a catalog delivers it. Otherwise it starts on the default ADR 0101
+   * shipped with no picker at all: Arabic when the open document's own manuscript is
+   * predominantly Arabic script (the same `documentIsPredominantlyArabic` gate the bidi
+   * caution elsewhere already reads), English otherwise. Either way the writer is free
+   * to change it from there. This is
    * plain `useState`, not derived from `doc` on every render, because a picked value
    * must not silently snap back if the document's own script share changes underneath
    * an open Hand-off view.
@@ -249,9 +257,13 @@ export function PublishView(props: PublishViewProps) {
     () => (deliverablesProfile?.languages ?? []).filter((option) => isPublishLanguageCatalogued(option.code)),
     [deliverablesProfile],
   )
-  const [languageCode, setLanguageCode] = useState<string>(() =>
-    documentIsPredominantlyArabic(doc) ? 'ar' : 'en',
-  )
+  // The project's own language first, when the writer set one (ADR 0243 §1) and this
+  // build can deliver in it; otherwise the writing decides.
+  const [languageCode, setLanguageCode] = useState<string>(() => {
+    const declared = props.projectLanguage
+    if (declared && isPublishLanguageCatalogued(declared)) return declared
+    return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
+  })
   const language = useMemo(() => publishLanguageFor(languageCode), [languageCode])
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
   /**

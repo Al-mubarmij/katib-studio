@@ -13,7 +13,7 @@ import { EditorView } from 'prosemirror-view'
 import { type CanvasChrome } from './chrome'
 import { headingDirection } from './headingLine'
 import { canvasPlugins } from './keymap'
-import { sharedMarkersPlugin } from './sharedMarkers'
+import { headingMarkersPlugin } from './headingMarkers'
 import { docToProse } from './sync'
 
 let view: EditorView | null = null
@@ -37,12 +37,20 @@ function chromeFor(ids: readonly string[], over: Partial<CanvasChrome> = {}): Ca
 
 type Section = { id: string; title: string; body: string; role?: string; paragraphDirections?: { start: number; end: number; dir: 'rtl' | 'ltr' }[] }
 
-function mount(sections: Section[], options: { marker?: (s: { role?: string; title: string }) => string; chrome?: CanvasChrome; shared?: string } = {}) {
+type MarkerRule = (s: { role?: string; title: string }) => string
+
+function mount(sections: Section[], options: { marker?: MarkerRule; chrome?: CanvasChrome; shared?: string; live?: MarkerRule } = {}) {
   const box = { current: options.chrome ?? chromeFor(sections.map((s) => s.id)) }
   const host = document.createElement('div')
   document.body.append(host)
   const plugins = canvasPlugins(box)
-  const extra = options.shared === undefined ? [] : [sharedMarkersPlugin(() => () => options.shared ?? '')]
+  const live = options.live
+  const extra =
+    options.shared !== undefined
+      ? [headingMarkersPlugin(() => () => options.shared ?? '')]
+      : live
+        ? [headingMarkersPlugin(() => live)]
+        : []
   const editor = new EditorView(host, {
     state: EditorState.create({ doc: docToProse({ title: 'Piece', sections }, { marker: options.marker }), plugins: [...plugins, ...extra] }),
   })
@@ -191,6 +199,21 @@ describe('the role’s word on the heading (ADR 0242 §3)', () => {
     const marker = sectionEl(editor, 'a').querySelector('.pc-marker')!
     press(marker)
     expect(handlers.onEditRole).toHaveBeenCalledWith('a')
+  })
+
+  it('follows the title as the writer types it: shown from the letter that makes it theirs', () => {
+    // The page's own rule: the word shows only when the title says something else.
+    const rule: MarkerRule = (s) => (s.role && s.title.trim() !== 'Hook' ? 'Hook' : '')
+    const { editor } = mount([{ id: 'a', title: 'Hook', body: 'words', role: 'hook' }], { marker: rule, live: rule })
+    const shown = () => sectionEl(editor, 'a').querySelector('.pc-marker')?.textContent ?? ''
+    expect(shown()).toBe('')
+    const title = titleOf(editor, 'a')
+    const end = headingStart(editor, 'a') + 4
+    editor.dispatch(editor.state.tr.insertText('s', end))
+    expect(shown()).toBe('Hook')
+    expect(titleOf(editor, 'a')).toBe(title)
+    editor.dispatch(editor.state.tr.delete(end, end + 1))
+    expect(shown()).toBe('')
   })
 
   it('on a shared page, is drawn from its decoration and changed in place, keeping the title', () => {

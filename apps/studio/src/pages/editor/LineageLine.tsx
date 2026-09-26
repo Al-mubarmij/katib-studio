@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { derivedSourceState, derivedStampOf } from '@katib/core'
+import { chromeCount, derivedSourceState, derivedStampOf } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { HelpLink } from '@/shared/helpLink'
@@ -50,7 +50,7 @@ function when(iso: string | null): string {
 
 /** "1 time" / "3 times" — the count is a fact, and the sentence has to read like one. */
 function times(count: number): string {
-  return count === 1 ? 'once' : `${count.toLocaleString()} times`
+  return count === 1 ? 'once' : `${chromeCount(count)} times`
 }
 
 export function LineageLine() {

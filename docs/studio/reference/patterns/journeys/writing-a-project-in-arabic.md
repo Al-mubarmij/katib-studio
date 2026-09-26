@@ -89,3 +89,5 @@ headings, the document title, the pace). The English writer walks steps 1, 4, 5,
 | studio 6 | English role words inside the Arabic | chrome is English | D11, FR-U216 |
 | studio 9 | one extra step to an honest runtime | the studio stores no Arabic default, on purpose | ADR 0042 §2; `pace.ts:106` |
 | studio 11 | file names lose the title | `slugify` keeps `[a-z0-9-]` only | owner decision (audit B3.2) |
+
+_Main session, 2026-09-26, after AR-1 (ADR 0243): steps 2 and 3 now take one act, File ▸ Language or the status bar's language, and the page re-seeds as «النص» with «المقدمة», the episode's points and «الخاتمة»; no heading is renamed. Step 6: the role's word beside a heading is Arabic, from the first letter typed; the tree's note stays English (chrome). Step 11: an Arabic title stays Arabic in its file names. The Differences rows studio 2, 3, 6 and 11 are closed by those points; step 9 (the pace) is unchanged. Walked in the Browser pane at 1315×837 on 2026-09-26._

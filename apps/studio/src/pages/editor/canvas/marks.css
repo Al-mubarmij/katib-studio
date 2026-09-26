@@ -517,6 +517,12 @@
   color: var(--w-ink-primary);
   border-color: var(--w-chart-2);
 }
+/* Ready for an Arabic delivery word: no tracking, which breaks the joins, and no
+   capitals, which Arabic has none of (ADR 0243 §3). */
+.ed-delivery-marker:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
 
 /* ---- the inline pronunciation guide (ADR 0073) ---------------------------- */
 /*

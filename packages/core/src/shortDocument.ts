@@ -48,6 +48,7 @@
 import { type Format } from './types'
 import { type DocumentAncestry, type Section, type StudioDocument } from './document'
 import { type ShortPlan } from './documentDeliverables'
+import { roleWordIn } from './structureInLanguage'
 import {
   emptyPackaging,
   setPackagingText,
@@ -64,6 +65,12 @@ export interface PromoteShortOptions {
   plan: ShortPlan
   /** The Format the new document is written in — pack DATA, named by the profile. */
   format: Format
+  /**
+   * The project's language, when it is set to one (ADR 0243 §2): the opening part takes
+   * its name in that language's own structure for the Format. Absent or null is the
+   * pack's own name.
+   */
+  language?: string | null
   now: string
   /** Injected id source, so the result is deterministic under test. */
   mintId: () => string
@@ -80,11 +87,13 @@ export interface PromoteShortOptions {
  * Hook" over the hook text and "Hook" again over the marked section, which is exactly the
  * duplication ADR 0026 refused in the outline.
  */
-function openingSlot(format: Format): { role?: string; label: string } {
+function openingSlot(format: Format, language: string | null | undefined): { role?: string; label: string } {
   const slot = format.structureTemplate[0]
   return {
     ...(slot?.role === undefined ? {} : { role: slot.role }),
-    label: slot?.label ?? 'Opening',
+    // In the project's language, the opening's name in that language's own structure
+    // (an Arabic Short opens on «مقدمة», ADR 0243 §2).
+    label: (slot ? roleWordIn(format, slot.role, language) : null) ?? 'Opening',
   }
 }
 
@@ -110,9 +119,9 @@ function promotedPackaging(plan: ShortPlan): Packaging | undefined {
  * owns membership, ADR 0012/0016).
  */
 export function promoteShortToDocument(options: PromoteShortOptions): StudioDocument {
-  const { source, section, plan, format, now, mintId } = options
+  const { source, section, plan, format, now, mintId, language } = options
   const hook = plan.hook.trim()
-  const opening = openingSlot(format)
+  const opening = openingSlot(format, language)
   const sections: Section[] = []
   if (hook) {
     sections.push({

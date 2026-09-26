@@ -6,12 +6,14 @@ import {
   exportFilename,
   exportMenuEntries,
   exportPresetFacts,
+  fileNameStem,
   isTextExportPreset,
   manuscriptBlocks,
   manuscriptPrintHtml,
   MARK_HIGHLIGHT_HEX,
   MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
+  slugify,
   toAutocue,
   toEmailHtml,
   toMarkdown,
@@ -232,6 +234,26 @@ describe('exportDocument', () => {
   it('falls back to "untitled" when the title has no safe characters left after stripping', () => {
     const doc = makeDoc({ title: '!!! ??? *** ///' })
     expect(exportDocument(doc, 'export.plaintext').filename).toBe('untitled.txt')
+  })
+
+  it('keeps an Arabic title Arabic in the file name, marks and digits included (ADR 0243 §5)', () => {
+    expect(exportDocument(makeDoc({ title: 'لماذا انفجر تشيرنوبل' }), 'export.markdown').filename).toBe(
+      'لماذا-انفجر-تشيرنوبل.md',
+    )
+    expect(exportFilename(makeDoc({ title: 'الحلقة ٣: مُفاعِل RBMK' }), 'export.docx')).toBe('الحلقة-٣-مُفاعِل-rbmk.docx')
+    // Arabic punctuation goes the way ASCII punctuation does.
+    expect(exportFilename(makeDoc({ title: 'لماذا؟ الجزء، الأول' }), 'export.pdf')).toBe('لماذا-الجزء-الأول.pdf')
+  })
+
+  it('names a title with no Arabic in it exactly as slugify always has', () => {
+    for (const title of ['My Great Piece', 'Episode #3: The "Big" Reveal! (Draft)', 'Café au lait', '']) {
+      expect(fileNameStem(title)).toBe(slugify(title))
+    }
+  })
+
+  it('writes one set of bytes for one title, however it was typed (NFC)', () => {
+    // ALEF WITH HAMZA ABOVE, precomposed and decomposed.
+    expect(fileNameStem('\u0623\u0628')).toBe(fileNameStem('\u0627\u0654\u0628'))
   })
 
   it('is deterministic (same input yields identical output every call)', () => {

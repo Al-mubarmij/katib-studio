@@ -115,11 +115,11 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)
 
-_Three concurrent discovery passes grounding the owner-adopted mobile initiative (ADR 0110). The acceptance criteria they define live in [`../reference/mobile-ux-acceptance-criteria-2026-08-25.md`](../reference/mobile-ux-acceptance-criteria-2026-08-25.md); the decision is [ADR 0110](../decisions/0110-native-mobile-shell.md). All three were previously absent from the corpus, so web research was warranted; each cites Apple HIG, Material 3, WCAG 2.2, MDN and named real apps directly._
+_Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0247's, from the 2026-09-25 passes in `../reference/`; the full note is in [the archive](../reference/research-index-archive-2026-09.md)._
 
 - [Mobile app shell and navigation](mobile-app-shell-and-navigation.md) — collapsing a five-panel workspace onto a phone.
 - [Touch targets, gestures, and responsive strategy](touch-targets-gestures-and-responsive-strategy.md) — branching phone behaviour without touching desktop
-- [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor surface on a phone. **Formatting → a keyboard accessory bar** pinned above the keyboard is the converged pattern for serious prose (iA Writer's Keyboard Bar, Ulysses' Markup Bar, Apple Notes' Aa, Notion, Word's mobile ribbon — six apps, one shape)
+- [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor on a phone; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 
 - [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
 - [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
@@ -163,6 +163,9 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [Spark, Worry Ledger, constraint family, and the Obvious List](craft-instruments-spark-worry-constraint-obvious.md) — grounds the four remaining craft instruments in what can be attested, names the software forms to transcribe, and the two mechanics no tool anywhere ships. Checked 2026-09-04
 - [Mechanical source/target pair checks — the whole landscape](source-target-pair-checks.md) — what shipped software checks across a piece written in two languages, non-scored and mechanical; Weblate read first-party, the rest search-summary only. Grounds ADR 0203. Checked 2026-09-05.
 - [Creative brief field names, and document-to-form import](brief-fields-and-document-to-form-import.md) — the canon’s own names for a brief’s fields in both languages, and what real importers do with a passage matching no field. Grounds ADR 0182. Checked 2026-09-04.
+- [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the inventory and heuristic method, and published spacing, chrome, line length and target size; no manuscript tool marks a heading with a dash; 2026-09-26
+- [How Arabic video creators divide a script, and what they call each part](arabic-video-script-structure.md) — Thmanyah's 28 feeds, 13,736 chapters: «البداية» opens, the middle is titled by content; the owner's structure for ADR 0243; 2026-09-26
+- [Arabic words for the studio's on-page strings, a first pass](arabic-on-page-words-first-pass.md) — translated role words, turned down by the owner for Arabic's own structure (ADR 0243); 2026-09-26
 
 ## Research kept outside the corpus (listed so it is not re-bought)
 
@@ -175,7 +178,7 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - `../reference/production-run-2026-08-18-review/FIX-PHASES.md` — each fix phase's cited research base; the full row, with which F6 sections moved into the corpus, is in [the archive](../reference/research-index-archive-2026-09.md).
 - `../reference/deployment-and-potential-assessment-2026-08-23.md` — business, not UI: hosting and selling costs, market base rates; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - `../reference/repurposing-link-model-2026-08-27.md` — row 50's link model; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [Help-viewer typography and the shortcut chip](help-viewer-typography.md) — the in-app Help window's type roles audited against real software (Apple HIG: hierarchy by weight at shared sizes; JetBrains' published 7-role IDE spec: zero colour differentiation) and against the studio's own shipped roles
+- [Help-viewer typography and the shortcut chip](help-viewer-typography.md) — the Help window's type roles; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [What a web-app tab actually weighs — measured baselines](web-app-memory-footprints.md) — a MEASUREMENT pass answering "is ~300 MB while typing still a lot?" after ADR 0153
 - [React closure-scope retention — the mechanism, and the fix classes](react-closure-scope-retention.md) — grounds the memory-fix phase's Unit 2 (Root 1 of the verified memory investigation: ~6.5 KB retained per keystroke, forever)
 - [A destination's published cap, and what counting it honestly requires](destination-caps-and-counting.md) — grounds ADR 0208 (the counted slot); its own summary is in the entry.
@@ -190,4 +193,3 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [Scope confirmation and acceptance blocks](scope-confirmation-and-acceptance-blocks.md) — HoneyBook shows the signature and date in place; PandaDoc a one-word status with the who and when in an audit trail; the plainer is HoneyBook's (C0 instrument 1, ADR 0226)
 - [The podcast project type: the work, the tools, the hand-off](../reference/podcast-grounding-work-2026-09-25.md) — three discovery passes in `../reference/podcast-grounding-*-2026-09-25.md` (ADR 0238), with six Arabic shows' feeds; checked 2026-09-25
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
-- [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the inventory and heuristic method, and published spacing, chrome, line length and target size; no manuscript tool marks a heading with a dash; 2026-09-26

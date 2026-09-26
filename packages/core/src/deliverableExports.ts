@@ -16,9 +16,8 @@
  *  · the caption file has NO timecodes and says so in its own body, because a
  *    timecode here would be a fabrication (see `captions.ts`).
  *
- * Filenames are ASCII-slugged from the document title by the same `slugify` the
- * manuscript exports use, so an Arabic title yields a safe filename rather than one
- * the operating system or a ZIP reader will argue about.
+ * Filenames come from the document title by the same `fileNameStem` the manuscript
+ * exports use: filesystem-safe, and an Arabic title stays Arabic (ADR 0243 §5).
  */
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
@@ -65,6 +64,7 @@ import {
   MARK_TEXT_COLOR_HEX,
   escapeHtml,
   runsToHtml,
+  fileNameStem,
   slugify,
   type ExportedFile,
 } from './export'
@@ -300,7 +300,7 @@ export function shotListCsv(
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   return {
-    filename: `${slugify(doc.title)}-shot-list.csv`,
+    filename: `${fileNameStem(doc.title)}-shot-list.csv`,
     mime: CSV_MIME,
     content: toCsv(shotTable(doc, deliverablesOf(doc), labels, spans, language, chrome)),
   }
@@ -436,7 +436,7 @@ export function shotListHtml(
 ): ExportedFile {
   const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, spans, language, chrome)
   return {
-    filename: `${slugify(doc.title)}-shot-list.html`,
+    filename: `${fileNameStem(doc.title)}-shot-list.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
@@ -516,7 +516,7 @@ export function onScreenTextCsv(
   spans?: HandoffSpans,
 ): ExportedFile {
   return {
-    filename: `${slugify(doc.title)}-on-screen-text.csv`,
+    filename: `${fileNameStem(doc.title)}-on-screen-text.csv`,
     mime: CSV_MIME,
     content: toCsv(onScreenTextTable(doc, labels, language, chrome, spans)),
   }
@@ -531,7 +531,7 @@ export function onScreenTextHtml(
 ): ExportedFile {
   const [header = [], ...rows] = onScreenTextTable(doc, labels, language, chrome, spans)
   return {
-    filename: `${slugify(doc.title)}-on-screen-text.html`,
+    filename: `${fileNameStem(doc.title)}-on-screen-text.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
@@ -600,7 +600,7 @@ export function quoteCardsText(
     return lines.join('\n')
   })
   const content = blocks.length > 0 ? `${doc.title}\n\n${blocks.join('\n\n')}\n` : ''
-  return { filename: `${slugify(doc.title)}-quote-cards.txt`, mime: 'text/plain', content }
+  return { filename: `${fileNameStem(doc.title)}-quote-cards.txt`, mime: 'text/plain', content }
 }
 
 /**
@@ -633,7 +633,7 @@ export function quoteCardsHtml(
     ]
   })
   return {
-    filename: `${slugify(doc.title)}-quote-cards.html`,
+    filename: `${fileNameStem(doc.title)}-quote-cards.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
@@ -701,7 +701,7 @@ function captionFile(
   const content = draft ? `${header}\n\n${draft}` : ''
   const langSlug = translationLanguage ? `-${slugify(translationLanguage)}` : ''
   return {
-    filename: `${slugify(doc.title)}-captions${langSlug}-untimed.txt`,
+    filename: `${fileNameStem(doc.title)}-captions${langSlug}-untimed.txt`,
     mime: 'text/plain',
     content,
   }
@@ -788,7 +788,7 @@ export function pronunciationCsv(
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   return {
-    filename: `${slugify(doc.title)}-pronunciation.csv`,
+    filename: `${fileNameStem(doc.title)}-pronunciation.csv`,
     mime: CSV_MIME,
     content: toCsv(pronunciationTable(doc, chrome)),
   }
@@ -801,7 +801,7 @@ export function pronunciationHtml(
 ): ExportedFile {
   const [header = [], ...rows] = pronunciationTable(doc, chrome)
   return {
-    filename: `${slugify(doc.title)}-pronunciation.html`,
+    filename: `${fileNameStem(doc.title)}-pronunciation.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,
@@ -939,7 +939,7 @@ export function shortsCsv(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ): ExportedFile {
   return {
-    filename: `${slugify(doc.title)}-shorts.csv`,
+    filename: `${fileNameStem(doc.title)}-shorts.csv`,
     mime: CSV_MIME,
     content: toCsv(shortsTable(doc, labels, format, pace, language)),
   }
@@ -1302,7 +1302,7 @@ export function editorHandoffHtml(
     '</html>',
     '',
   ].join('\n')
-  return { filename: `${slugify(doc.title)}-editor-handoff.html`, mime: 'text/html', content }
+  return { filename: `${fileNameStem(doc.title)}-editor-handoff.html`, mime: 'text/html', content }
 }
 
 export function shortsHtml(
@@ -1315,7 +1315,7 @@ export function shortsHtml(
 ): ExportedFile {
   const [header = [], ...rows] = shortsTable(doc, labels, format, pace, language)
   return {
-    filename: `${slugify(doc.title)}-shorts.html`,
+    filename: `${fileNameStem(doc.title)}-shorts.html`,
     mime: 'text/html',
     content: tablePage({
       documentTitle: doc.title,

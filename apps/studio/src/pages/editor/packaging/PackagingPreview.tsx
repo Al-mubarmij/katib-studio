@@ -1,4 +1,4 @@
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type PackagingSafeZone, type PackagingSurface } from '@katib/packs'
 
 /**
@@ -165,7 +165,7 @@ function NeighbourTile() {
 
 function TitleSlot({ title, emptyTitleHint }: { title: string; emptyTitleHint: string }) {
   return title ? (
-    <p className="w-row-title pk-frame__title">
+    <p className="w-row-title pk-frame__title" {...autoDir(title)}>
       <Bidi>{title}</Bidi>
     </p>
   ) : (
@@ -248,7 +248,7 @@ export function PackagingPreview({
         <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
         <ChromePlaceholders />
         {snippet ? (
-          <p className="w-meta pk-frame__snippet">
+          <p className="w-meta pk-frame__snippet" {...autoDir(snippet)}>
             <Bidi>{snippet}</Bidi>
           </p>
         ) : (

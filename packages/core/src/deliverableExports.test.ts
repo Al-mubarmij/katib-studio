@@ -237,8 +237,8 @@ describe('the shot list CSV', () => {
     expect(file.content).toContain('"لقطة أرشيفية لغرفة التحكم"')
   })
 
-  it('names the file from an ASCII slug even when the title is Arabic', () => {
-    expect(shotListCsv(doc({ title: 'لماذا انفجرت' }), LABELS).filename).toBe('untitled-shot-list.csv')
+  it('names the file from the title, and an Arabic title stays Arabic (ADR 0243 §5)', () => {
+    expect(shotListCsv(doc({ title: 'لماذا انفجرت' }), LABELS).filename).toBe('لماذا-انفجرت-shot-list.csv')
     expect(shotListCsv(doc(), LABELS).filename).toBe('why-chernobyl-exploded-shot-list.csv')
   })
 })

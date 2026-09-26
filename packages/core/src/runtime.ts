@@ -15,6 +15,7 @@
  * measured identically.
  */
 import { type Block, type BlockKind, type LengthUnit } from './types'
+import { chromeCount } from './numerals'
 
 export const DEFAULT_WPM = 240
 
@@ -176,7 +177,7 @@ export function formatMinutes(mins: number): string {
  * retired; runtime rides alongside.
  */
 export function formatRuntime(words: number, minutes: number): string {
-  return `${words.toLocaleString('en-US')} words · ${formatMinutes(minutes)}`
+  return `${chromeCount(words)} words · ${formatMinutes(minutes)}`
 }
 
 /** "1:45" / "0:45" — mm:ss, for hard-capped short formats. */
@@ -274,7 +275,7 @@ export function formatTickerReadout(
   // counts ordinary (ADR 0207): a name candidate really is one word, and the bar said so
   // ungrammatically. The plural rule is the one the `posts` and `lines` cases below
   // already use, applied to the count every unit prints.
-  const w = `${words.toLocaleString('en-US')} word${words === 1 ? '' : 's'}`
+  const w = `${chromeCount(words)} word${words === 1 ? '' : 's'}`
   switch (unit) {
     case 'sec':
       return `${w} · ${formatSeconds(minutes * 60)}`
@@ -291,7 +292,7 @@ export function formatTickerReadout(
     case 'chars':
       return characters === undefined
         ? formatRuntime(words, minutes)
-        : `${w} · ${characters.toLocaleString('en-US')} character${characters === 1 ? '' : 's'}`
+        : `${w} · ${chromeCount(characters)} character${characters === 1 ? '' : 's'}`
     // The third reserved unit to be spent, and the Thread's case one medium over: the
     // Naming sheet (ADR 0207). A sheet of name and tagline candidates has no clock to
     // read — nobody performs a shortlist — and its length is how many candidates are on

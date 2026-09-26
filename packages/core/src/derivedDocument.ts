@@ -60,8 +60,9 @@
  *
  * PURE: every id and timestamp is injected, so a test gets the same document twice.
  */
-import { type Format, type SectionSlot } from './types'
+import { type Format } from './types'
 import { type Section, type SectionLink, type StudioDocument } from './document'
+import { seedStructure } from './structureInLanguage'
 import { type DocumentVersion } from './version'
 import { marksOf } from './textMarks'
 
@@ -95,6 +96,12 @@ export interface DeriveDocumentOptions {
   /** The Format the new document is written in — pack DATA the source's Format declared. */
   target: Format
   /**
+   * The project's language, when it is set to one (ADR 0243 §2): the new document is
+   * built on the target's own structure in that language (`Format.structureIn`), its
+   * parts under that language's names. Absent or null is the pack's own structure.
+   */
+  language?: string | null
+  /**
    * The source's newest saved version at the moment of the copy, when it has one. This is
    * what makes the stamp a point in the source's history rather than only its name.
    */
@@ -103,9 +110,32 @@ export interface DeriveDocumentOptions {
   mintId: () => string
 }
 
+/** One part of the new document's structure: its job, its name, and how many it takes. */
+interface SkeletonPart {
+  role?: string
+  label: string
+  max?: number
+}
+
+/**
+ * The parts the new document is built on: the target's structure in the project's
+ * language (the pack's own when none is declared, ADR 0243 §2), each with its role's cap.
+ */
+function skeletonOf(target: Format, language: string | null | undefined): SkeletonPart[] {
+  return seedStructure(target, language).map((part) => {
+    const max =
+      part.role === undefined ? undefined : target.structureTemplate.find((slot) => slot.role === part.role)?.max
+    return {
+      ...(part.role === undefined ? {} : { role: part.role }),
+      label: part.title,
+      ...(max === undefined ? {} : { max }),
+    }
+  })
+}
+
 /** A Format's repeatable slot: the one with no `max`. That is what "the body" means here. */
-function bodySlotIndex(skeleton: readonly SectionSlot[]): number {
-  return skeleton.findIndex((slot) => slot.max === undefined)
+function bodySlotIndex(skeleton: readonly SkeletonPart[]): number {
+  return skeleton.findIndex((slot) => slot.role !== undefined && slot.max === undefined)
 }
 
 /** Copy one section's words, verbatim, under a fresh identity. */
@@ -171,19 +201,19 @@ function derivedTitle(source: StudioDocument, target: Format): string {
  * membership, ADR 0012/0016).
  */
 export function deriveDocumentFromSource(options: DeriveDocumentOptions): StudioDocument {
-  const { source, target, sourceVersion, now, mintId, sourceLaneRole } = options
+  const { source, target, sourceVersion, now, mintId, sourceLaneRole, language } = options
   /** The lane a source section declares by BEING one, or nothing at all. */
   const laneOf = (section: Section): string | undefined =>
     sourceLaneRole !== undefined && section.role === sourceLaneRole
       ? section.title.trim() || undefined
       : undefined
-  const skeleton = target.structureTemplate.filter((slot) => slot.seed !== false)
+  const skeleton = skeletonOf(target, language)
   const bodyIndex = bodySlotIndex(skeleton)
 
   // One group per skeleton slot, each starting as that slot's empty placeholder. A group
   // that takes words replaces its placeholder; a group nothing matched keeps it.
   const groups: Section[][] = skeleton.map((slot) => [
-    { id: mintId(), role: slot.role, title: slot.label, body: '' },
+    { id: mintId(), ...(slot.role === undefined ? {} : { role: slot.role }), title: slot.label, body: '' },
   ])
   const used: number[] = skeleton.map(() => 0)
   const tail: Section[] = []

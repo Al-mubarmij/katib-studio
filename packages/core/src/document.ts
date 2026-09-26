@@ -109,6 +109,7 @@ import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 // module's document, never the reverse (ADR 0177).
 import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
+import { seedStructure } from './structureInLanguage'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
 export type DocStatus = 'draft' | 'revised' | 'final'
@@ -831,6 +832,12 @@ export interface CreateDocumentOptions {
   id?: string
   /** What this document starts out holding. Absent means the usual empty structure. */
   content?: DocumentSeedContent
+  /**
+   * The project's language (ADR 0243 §2): the document starts from the Format's own
+   * structure in it (`seedStructure`), where the pack declares one. Absent or null,
+   * Automatic or both, or a language with no structure of its own: the pack's own.
+   */
+  language?: string | null
 }
 
 /**
@@ -854,14 +861,12 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
         body: section.body,
         ...(section.reel === true ? { reel: true as const } : {}),
       }))
-    : format.structureTemplate
-        .filter((slot) => slot.seed !== false)
-        .map((slot) => ({
-          id: newId(),
-          role: slot.role,
-          title: slot.label,
-          body: '',
-        }))
+    : seedStructure(format, opts.language).map((part) => ({
+        id: newId(),
+        ...(part.role === undefined ? {} : { role: part.role }),
+        title: part.title,
+        body: '',
+      }))
   const materials: MaterialItem[] = (opts.content?.materials ?? []).map((material) => ({
     id: newId(),
     title: material.title,

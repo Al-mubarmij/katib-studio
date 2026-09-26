@@ -64,7 +64,7 @@ import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
-import { sharedMarkersPlugin } from './sharedMarkers'
+import { headingMarkersPlugin } from './headingMarkers'
 import { NO_COLOUR } from './swatches'
 import {
   canvasDocFromSnapshot,
@@ -896,10 +896,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const shared = wiringRef.current.manuscript ?? null
     sharedRef.current = shared
 
-    const plugins = canvasPlugins(chromeBox, wiringRef.current.atMenu)
+    // The role's word beside each heading follows its title as it is typed, on every page
+    // (`headingMarkers.ts`).
+    const plugins = [...canvasPlugins(chromeBox, wiringRef.current.atMenu), headingMarkersPlugin(() => wiringRef.current.marker)]
     const view = new EditorView(mount, {
       state: shared
-        ? shared.attach([...plugins, sharedMarkersPlugin(() => wiringRef.current.marker)])
+        ? shared.attach(plugins)
         : EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins }),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
@@ -1052,11 +1054,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // Ordinary typing must never come through here at all: that is the echo guard's job.
   const source = wiring.doc
   const marker = wiring.marker
+  // The markers are drawn from `marker`, so a new one (the project's language moved,
+  // ADR 0243 §2) redraws them even when the document itself did not change.
+  const drawnMarkerRef = useRef(marker)
   useEffect(() => {
     const view = viewRef.current
     // A shared document's page is never patched from here: the studio's own changes reach
     // the shared state through the storage door, and the page follows that state (S-6a).
     if (!view || !source || sharedRef.current) return
+    const markerMoved = drawnMarkerRef.current !== marker
+    drawnMarkerRef.current = marker
     // The identity fast path (ADR 0153, Unit 3), strictly in FRONT of the signature
     // check: on an ordinary keystroke the returning document matches the snapshot the
     // dispatch just pushed out, field by field, and the whole-document serialization
@@ -1064,11 +1071,13 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // restore, a role change, the first run after a mount — mismatches and falls
     // through to the exact code that always ran here.
     const last = lastSnapshotRef.current
-    if (last && canvasSnapshotsMatch(last, source)) return
-    if (canvasSignature(source) === echoSignature()) return
+    if (!markerMoved && last && canvasSnapshotsMatch(last, source)) return
+    if (!markerMoved && canvasSignature(source) === echoSignature()) return
     const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
     const tr = buildCanvasPatch(view.state, plan, { marker })
     if (tr) view.dispatch(tr)
+    // A new rule for the role's word redraws the markers even when nothing else moved.
+    else if (markerMoved) view.dispatch(view.state.tr)
     // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.

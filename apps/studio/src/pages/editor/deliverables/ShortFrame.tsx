@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type DeliverablesProfile } from '@katib/packs'
 
 /**
@@ -114,7 +114,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
 
       <div className="dl-sframe__body">
         {title.trim() ? (
-          <p className="w-row-title dl-sframe__title">
+          <p className="w-row-title dl-sframe__title" {...autoDir(title)}>
             <Bidi>{title}</Bidi>
           </p>
         ) : (
@@ -122,7 +122,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
         )}
         <MockChrome />
         {caption.trim() ? (
-          <p className="w-meta dl-sframe__caption">
+          <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
             <Bidi>{caption}</Bidi>
           </p>
         ) : (
@@ -157,7 +157,7 @@ export function TeaserFrame({ frame, picture, caption }: TeaserFrameProps) {
       <div className="dl-sframe__body dl-tframe__body">
         <MockChrome />
         {caption.trim() ? (
-          <p className="w-meta dl-sframe__caption">
+          <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
             <Bidi>{caption}</Bidi>
           </p>
         ) : (

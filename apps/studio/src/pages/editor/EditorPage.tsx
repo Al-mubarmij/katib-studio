@@ -102,6 +102,7 @@ import {
   type Section,
   type StudioDocument,
   type TextMarkKind,
+  chromeCount,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -1164,6 +1165,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     livePeople,
     // The open document's shared project, if it is in one: its versions are the server's too (S-7).
     liveRole,
+    // The language the project is set to (ADR 0243 §1): the status bar's word, and the
+    // hand-off's first Delivery language.
+    projectLanguage,
   } = useStudio()
   const peopleIn = useCallback(
     (documentId: string) => livePeople.filter((person) => person.documentId === documentId),
@@ -5367,6 +5371,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   const statusKebabNeeded = statusMenuRows.some((i) => i.kind === 'action')
   const statusKebab = useKebabMenu(statusKebabNeeded)
+  // The project's language in the status bar opens File ▸ Language's own rows, the way the
+  // "More actions" button opens its menu (ADR 0243 §1). Only the shell can build the rows.
+  const languageMenu = useKebabMenu(contextMenu !== undefined)
+  const languageRows = contextMenu && languageMenu.at ? contextMenu.build('language') : null
 
   if (!activeDocument) return null
 
@@ -5420,9 +5428,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // status bar and a Properties panel open on the same document could disagree.
   const targetLive = targetReadout(activeDocument, target, activeFormat, pace)
   const targetLine = targetLive
-    ? `Target ${targetLive.minutes} min · ${targetLive.words.toLocaleString('en-US')} / ${targetLive.budgetWords.toLocaleString('en-US')} words${
+    ? `Target ${targetLive.minutes} min · ${chromeCount(targetLive.words)} / ${chromeCount(targetLive.budgetWords)} words${
         targetLive.over
-          ? ` · ${Math.abs(targetLive.remainingWords).toLocaleString('en-US')} over`
+          ? ` · ${chromeCount(Math.abs(targetLive.remainingWords))} over`
           : ''
       }`
     : ''
@@ -5895,6 +5903,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             packaging={packaging}
             packagingProfile={packagingProfile}
             activeId={activeDeliverableId}
+            language={projectLanguage.language}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
             onSetScreenNoteHold={setScreenNoteHold}
@@ -5996,6 +6005,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
             versions={historyVersions}
+            projectLanguage={projectLanguage.language}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -6240,7 +6250,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           became registry commands and joined the cluster as a second bounded run
           beside the lenses. ADR 0013 caps this bar at SIX SLOTS and it holds five —
           format · save-state · clocks · length · target, of which SAVE-STATE and
-          TARGET are the conditional ones (not the last two). The thirteen toggles are
+          TARGET are the conditional ones (not the last two). The project's language
+          (ADR 0243 §1) is counted WITH the format, the accounting ADR 0015 made for the
+          two clocks and ADR 0114 for save and storage: the format and the language are
+          two facts answering the one question "what am I writing", so they sit side by
+          side in one slot rather than opening a seventh. The thirteen toggles are
           ONE of the remaining slots, not twelve of them: a single trailing cluster
           of view controls, which is how VS Code groups its own, read as one thing and
           counted as one. That is the same move ADR 0033 made when it counted Shelf +
@@ -6301,6 +6315,36 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           </button>
         </Tooltip>
         <span className="ed-statusbar-item">{formatLabel}</span>
+        {/* THE PROJECT'S LANGUAGE (ADR 0243 §1), beside the format and counted in its slot
+            (the footer's comment above has the arithmetic). It names the choice in force,
+            Automatic included, and pressing it opens the same rows as File ▸ Language:
+            the indicator that is the control (Obsidian's, `reference/patterns/a-documents-
+            language-and-direction.md`, element 14). Word keeps its language in the same bar. */}
+        {contextMenu ? (
+          <Tooltip label="Language">
+            <button
+              type="button"
+              className="ed-statusbar-toggle ed-statusbar-language"
+              aria-haspopup="menu"
+              aria-expanded={languageMenu.at !== null}
+              ref={languageMenu.buttonRef}
+              onMouseDown={languageMenu.onKebabMouseDown}
+              onClick={languageMenu.onKebabClick}
+            >
+              <span className="ed-statusbar-language-name">{projectLanguage.label}</span>
+            </button>
+          </Tooltip>
+        ) : null}
+        {languageRows && languageMenu.at ? (
+          <ContextMenu
+            key={`statusbar-language-${languageMenu.at.x}-${languageMenu.at.y}`}
+            label={languageRows.label}
+            items={languageRows.items}
+            x={languageMenu.at.x}
+            y={languageMenu.at.y}
+            onClose={languageMenu.close}
+          />
+        ) : null}
         {liveSaveState !== null ? (
           <>
             <span className="ed-statusbar-sep" aria-hidden="true" />

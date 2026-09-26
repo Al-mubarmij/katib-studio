@@ -129,6 +129,7 @@ import {
 import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
+  deliverablesVocabOverlayFor,
   type DeliverableNodeSpec,
   type DeliverablesProfile,
   type PackagingProfile,
@@ -204,6 +205,11 @@ export interface DeliverablesViewProps {
   ownWords: readonly LexiconEntry[]
   /** Which child node is showing; null for the overview. */
   activeId: string | null
+  /**
+   * The project's language (ADR 0243 §2): the shot list's column heads take the pack's
+   * words in it, the ones its files already carry. Absent, Automatic or both: English.
+   */
+  language?: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
   onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
   /** Set (or clear, with null) a screen note's authored hold in seconds (ADR 0078). */
@@ -372,11 +378,15 @@ function ShotList({
   onLocateSection,
   newShotRowId,
   onNewShotRowRevealed,
+  language,
 }: NodeProps) {
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   // A profile declares these only if it is shot (ADR 0213), and the shot-list node is
   // offered only by a profile that does — `profileDataGaps` fails the build otherwise.
-  const columns = profile.shotColumns ?? NO_SHOT_COLUMNS
+  // In a project set to a language the pack has words for, the heads are those words,
+  // the same ones the shot list's files carry (ADR 0243 §2).
+  const columns =
+    deliverablesVocabOverlayFor(profile.id, language)?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const deliveryMarks = profile.deliveryMarks ?? []
   const hasDelivery = deliveryMarks.length > 0
@@ -473,14 +483,16 @@ function ShotList({
             <thead>
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
-                <th scope="col" className="w-label">{columns.passage}</th>
-                <th scope="col" className="w-label dl-table__time">{columns.start}</th>
-                <th scope="col" className="w-label dl-table__time">{columns.end}</th>
-                {hasDelivery && <th scope="col" className="w-label">{columns.delivery}</th>}
-                <th scope="col" className="w-label">{columns.visual}</th>
-                <th scope="col" className="w-label">{columns.footageType}</th>
-                <th scope="col" className="w-label">{columns.source}</th>
-                <th scope="col" className="w-label">{columns.notes}</th>
+                <th scope="col" className="w-label" lang={passageLang(columns.passage)}>{columns.passage}</th>
+                <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.start)}>{columns.start}</th>
+                <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.end)}>{columns.end}</th>
+                {hasDelivery && (
+                  <th scope="col" className="w-label" lang={passageLang(columns.delivery)}>{columns.delivery}</th>
+                )}
+                <th scope="col" className="w-label" lang={passageLang(columns.visual)}>{columns.visual}</th>
+                <th scope="col" className="w-label" lang={passageLang(columns.footageType)}>{columns.footageType}</th>
+                <th scope="col" className="w-label" lang={passageLang(columns.source)}>{columns.source}</th>
+                <th scope="col" className="w-label" lang={passageLang(columns.notes)}>{columns.notes}</th>
                 <th scope="col" className="w-label dl-shot-remove-col">Remove</th>
               </tr>
             </thead>

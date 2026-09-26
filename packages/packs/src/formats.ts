@@ -16,6 +16,14 @@
  * Payoff beat, Sponsor read, P.S., Closing post and Closing ask — those ship under their
  * English label, and ADR 0219 §4 says what closing each would take.
  *
+ * `labels` never seeds a document. A project in another language starts from that
+ * language's own structure, `Format.structureIn` (ADR 0243 §2): its own parts and names,
+ * each carrying the role its features read, never this list with its words swapped
+ * (the owner's ruling, 2026-09-26). The Video script and the Short declare Arabic's, as
+ * the owner chose it on 2026-09-26 from the Arabic script-structure pass
+ * (`arabic-script-structure.md`, 2026-09-26); each is cited where it is declared. Every
+ * other Format declares none yet and starts an Arabic document from the list below.
+ *
  * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
  * Message, the source document of the Campaign project type (ADR 0158). It is where this
  * file's video assumption first shows itself — every Format above it points
@@ -83,6 +91,34 @@ export const LONG_VIDEO_FORMAT: Format = {
     },
     { role: 'cta', label: 'CTA', labels: { ar: 'دعوة لاتخاذ إجراء' }, max: 1 },
   ],
+  /**
+   * AN ARABIC VIDEO SCRIPT'S OWN PARTS (ADR 0243 §2): an opening, the episode's points,
+   * and a close. The owner chose this structure on 2026-09-26 from the Arabic
+   * script-structure pass (`arabic-script-structure.md`, 2026-09-26, §4 Structure 2 and
+   * §7 Set B), the shape Arabic writers use when they explain or commission a script:
+   * «المقدمة» … «الخاتمة» in the Da7ee7 team's own workshop (F1), channel owners' job posts
+   * on Mostaql (F3, F6), a Saudi podcast producer's guide (F14), and more (F8, F17).
+   *
+   *  · «المقدمة» does the hook's job. In Arabic practice the hook is the opening's first
+   *    line, not a part of its own («هوك قوي للبداية», F5; the opening carries «أكثر
+   *    المواضيع إثارة وتشويق», F14), and the pin already reads the hook section's first line.
+   *  · One middle part with the ordinary `section` role and no name: Arabic teams title a
+   *    middle part by what it says (F9, F10), and the parts are «محاور الحلقة», the
+   *    episode's points (F6, F14). Its heading starts empty, for the writer's title.
+   *  · «الخاتمة» holds the one ask: the Arabic close carries it (F4, F15), with a summary
+   *    (F14, F17) and what comes next (F4).
+   *
+   * `context` and `payoff` seed no part: no Arabic source names either as a part (§6).
+   * Both stay in the Role choice, so a writer can mark a middle part as the payoff and the
+   * promise pairs keep working.
+   */
+  structureIn: {
+    ar: [
+      { role: 'hook', title: 'المقدمة' },
+      { role: 'section', title: '' },
+      { role: 'cta', title: 'الخاتمة' },
+    ],
+  },
   /**
    * THE SHELF'S LANES — what the bottom dock shows that nothing else does (revised N5,
    * design audit §C, cited there as DA-C).
@@ -221,6 +257,26 @@ export const SHORT_VIDEO_FORMAT: Format = {
     { role: 'turn', label: 'Turn', labels: { ar: 'نقطة التحول' } },
     { role: 'cta', label: 'CTA', labels: { ar: 'دعوة لاتخاذ إجراء' }, max: 1 },
   ],
+  /**
+   * AN ARABIC SHORT'S OWN PARTS (ADR 0243 §2): «مقدمة · فكرة · ختام», one agency's three
+   * parts for a Reel, «قسّم السكريبت إلى 3 أجزاء: مقدمة، فكرة، ختام» (Engaz Media, «كيفية
+   * صناعة ريلز فيسبوك تجذب آلاف المشاهدات لنشاطك التجاري؟», 2025,
+   * engazmedia.com/صناعة-ريلز-فيسبوك-تجذب-آلاف-المشاهدات, fetched 2026-09-26;
+   * `arabic-script-structure.md` F12, §4 Structure 3, §7 Set S1). The owner chose it on
+   * 2026-09-26.
+   *
+   * Each part takes the Short's role for the same job, in the same order: the opening
+   * earns the scroll (`cold-open`, the slot a promoted Short's hook lands in), the idea is
+   * the point the Short turns on (`turn`, the Short's one middle job), and the close holds
+   * the one ask (`cta`).
+   */
+  structureIn: {
+    ar: [
+      { role: 'cold-open', title: 'مقدمة' },
+      { role: 'turn', title: 'فكرة' },
+      { role: 'cta', title: 'ختام' },
+    ],
+  },
   // Same de-duplication as the Video script above (DA-C): the tree and the Shorts lens
   // already carry `sections` and `reels`. A Short is one cut, so its whole shelf is the
   // two readings that have no other home.

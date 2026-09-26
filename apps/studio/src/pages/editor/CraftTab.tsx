@@ -35,6 +35,7 @@ import {
   type IdeaQuestionSetId,
   type Section,
   type WordingRule,
+  chromeCount,
 } from '@katib/core'
 // Its own path, not the barrel: the barrel sits in the entry chunk, and this module
 // joins its catalogues at module scope, so re-exported there its credits ride in the
@@ -468,7 +469,7 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
                 key={s.id}
                 className="ed-craft-ruler-span"
                 style={{ '--ed-span': `${Math.max(0, s.endPct - s.startPct)}%` } as CSSProperties}
-                title={`${s.title.trim() || 'Untitled section'} — ${s.words.toLocaleString('en-US')} words`}
+                title={`${s.title.trim() || 'Untitled section'} — ${chromeCount(s.words)} words`}
               />
             ))}
             {view.markers.map((m) => (
@@ -505,7 +506,7 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
               promise the Craft drawer already states once (Help "craft" page), so only
               the live value stays here. */}
           <p className="w-note ed-craft-note">
-            {view.totalWords.toLocaleString('en-US')} words measured.
+            {chromeCount(view.totalWords)} words measured.
           </p>
         </>
       )}

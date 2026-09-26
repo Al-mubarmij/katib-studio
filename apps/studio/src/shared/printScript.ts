@@ -1,7 +1,7 @@
 import {
   PRINT_SHEET_CLASS,
   manuscriptPrintHtml,
-  slugify,
+  fileNameStem,
   type ManuscriptNoteOptions,
   type StudioDocument,
 } from '@katib/core'
@@ -61,7 +61,7 @@ export function printScript(
   // print dialog's Save-as-PDF step, so the file lands named after the script rather
   // than after the app. Restored the moment printing is over.
   const previousTitle = page.title
-  page.title = slugify(doc.title)
+  page.title = fileNameStem(doc.title)
 
   // One record rather than two `let`s: `cleanUp` has to be able to cancel the very
   // timer that would otherwise call it, and the timer cannot exist until `cleanUp`

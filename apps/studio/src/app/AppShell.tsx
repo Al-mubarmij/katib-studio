@@ -16,6 +16,7 @@ import {
   listFormats,
   standaloneFormatsFor,
   listOfferedProjectTypes,
+  PROJECT_LANGUAGE_CHOICES,
   projectTypeFor,
 } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -646,6 +647,11 @@ function AppShellInner() {
       formatsAtLimit,
       standaloneFormatIds,
       projectTitle: studio.activeProject?.title ?? null,
+      // File ▸ Language's rows and the one in force (ADR 0243 §1): pack DATA, like the
+      // formats and the project types above.
+      languageChoices: PROJECT_LANGUAGE_CHOICES,
+      projectLanguageId: studio.projectLanguage.id,
+      setProjectLanguage: studio.setProjectLanguage,
       exportEntries,
       editor: editorBridge,
       newProjectOfType: (typeId) => void studio.createProjectOfType(typeId),

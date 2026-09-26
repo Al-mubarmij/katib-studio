@@ -104,6 +104,10 @@
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
   box-shadow: var(--w-shadow-popover);
+  /* The menu's own face, set here rather than inherited: a menu opened from the status
+     bar (the language, "More actions") would otherwise take the bar's monospace, and one
+     menu would read as two applications (ADR 0243 §1; the row metric in controls.css). */
+  font-family: var(--w-font-ui);
 }
 
 /* The right-click menu is the same drop, anchored to the pointer instead of to a

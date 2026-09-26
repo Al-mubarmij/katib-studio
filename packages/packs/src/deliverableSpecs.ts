@@ -455,7 +455,7 @@ export interface DeliverablesProfile {
  * second production kind reads the same list rather than keeping a second copy of it. A
  * kind that genuinely writes in a different set declares its own array instead.
  */
-const WRITTEN_LANGUAGES: readonly LanguageOption[] = [
+export const WRITTEN_LANGUAGES: readonly LanguageOption[] = [
   { code: 'ar', label: 'Arabic', dir: 'rtl' },
   { code: 'en', label: 'English', dir: 'ltr' },
   { code: 'es', label: 'Spanish', dir: 'ltr' },
@@ -490,12 +490,15 @@ const WRITTEN_LANGUAGES: readonly LanguageOption[] = [
  * favour of `apc`, so Levantine stores `apc`. A campaign reads the same list: which
  * Arabic an ad speaks is the same question a subtitle asks.
  */
-const ARABIC_REGISTERS: readonly RegisterOption[] = [
+export const ARABIC_REGISTERS: readonly RegisterOption[] = [
   { id: 'ar', label: 'Modern Standard (Fusha)' },
   { id: 'arz', label: 'Egyptian' },
   { id: 'apc', label: 'Levantine' },
   { id: 'afb', label: 'Gulf' },
-  { id: 'ary', label: 'Moroccan (Maghrebi)' },
+  // "Moroccan / Maghrebi", the register record's own form for `ary`
+  // (research/register-and-language-variety.md): the variety is named after its language
+  // as "Arabic (Moroccan / Maghrebi)", and a bracket inside that bracket read as a fault.
+  { id: 'ary', label: 'Moroccan / Maghrebi' },
 ]
 
 /**

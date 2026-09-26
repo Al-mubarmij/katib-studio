@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { PROJECT_LANGUAGE_CHOICES } from '@katib/packs'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarItem, MenuBarMenu } from '@/pages/editor/MenuBar'
 import { buildMenus, type CommandContext } from './commands'
@@ -120,6 +121,10 @@ function fullCtx(): CommandContext {
     repurposeTargets: [{ id: 'format.newsletter', label: 'Newsletter' }],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',
+    // File ▸ Language's rows (ADR 0243 §1), so the fullest menu holds them.
+    languageChoices: PROJECT_LANGUAGE_CHOICES,
+    projectLanguageId: 'automatic',
+    setProjectLanguage: () => {},
     exportEntries: [{ id: 'export.markdown', label: 'Markdown', preset: 'export.markdown' }],
     editor: editorBridge(),
     newProjectOfType: () => {},

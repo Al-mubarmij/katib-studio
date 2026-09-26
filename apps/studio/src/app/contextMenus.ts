@@ -295,6 +295,18 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
     label: 'Deliverable',
     rows: ['file.publish', SEPARATOR, 'edit.addOnScreenText', 'edit.addQuoteCard', 'edit.addShotRow'],
   },
+
+  /**
+   * THE STATUS BAR'S LANGUAGE (ADR 0243 §1). Pressing the language the status bar shows
+   * opens the choice itself, as Obsidian's direction indicator is the control
+   * (`reference/patterns/a-documents-language-and-direction.md`, element 14). Its rows are
+   * File ▸ Language's own, taken as the whole menu path, so the two can never offer
+   * different choices or tick different ones.
+   */
+  language: {
+    label: 'Language',
+    rows: [{ menuPath: ['File', 'Language'] }],
+  },
 }
 
 /**

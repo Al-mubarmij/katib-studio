@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { type Format, type Section, countWords } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, passageLang } from '@katib/ui'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -22,6 +22,8 @@ interface SkimViewProps {
   sections: Section[]
   /** The active Format owns the writer-facing labels for section roles. */
   format: Format | null
+  /** The project's language, for the role word beside each heading (ADR 0243 §2). */
+  language?: string | null
   /** Leave skim and reveal this section in the editable manuscript. */
   onPick: (id: string) => void
 }
@@ -46,7 +48,7 @@ interface OpeningLineCacheEntry {
   line: string
 }
 
-export function SkimView({ sections, format, onPick }: SkimViewProps) {
+export function SkimView({ sections, format, language, onPick }: SkimViewProps) {
   // Skim re-renders whenever the live document changes, but `openingLine`'s regex
   // match only needs to redo for a section whose body actually changed. Cache each
   // section's opening line by id, keyed on the body it was computed from.
@@ -81,6 +83,7 @@ export function SkimView({ sections, format, onPick }: SkimViewProps) {
         const words = countWords(section.body)
         const line = lines.get(section.id) ?? ''
         const label = section.title || 'Untitled section'
+        const role = section.role ? roleLabel(section.role, format, language) : null
         return (
           <button
             key={section.id}
@@ -92,8 +95,10 @@ export function SkimView({ sections, format, onPick }: SkimViewProps) {
             {/* The scene-marker heading, reusing the manuscript's marker look so the
                 overview reads in the same voice as the page. */}
             <span className="ed-skim-head">
-              {section.role ? (
-                <span className="ed-section-marker">{roleLabel(section.role, format)}</span>
+              {role ? (
+                <span className="ed-section-marker" lang={passageLang(role)}>
+                  {role}
+                </span>
               ) : null}
               <span className="w-view-title ed-skim-title" {...autoDir(label)}>
                 {label}

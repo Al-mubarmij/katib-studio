@@ -108,6 +108,7 @@ import {
   withDocumentSetAside,
   withLiveDocument,
   withProjectBrief,
+  withProjectLanguages,
   withProjectLexicon,
   withReadBackConfirmation,
   packagingOf,
@@ -250,8 +251,11 @@ import {
   landingSeed,
   listFormats,
   liveDocumentFormatFor,
+  projectLanguageChoiceById,
+  projectLanguageChoiceFor,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
+  type ProjectLanguageChoice,
   type ProjectTypeDocumentSeed,
 } from '@katib/packs'
 // T1-8 (ADR 0235 §4/§5): every store below is now reached through the one storage
@@ -939,6 +943,17 @@ export interface StudioValue {
    * refused: the writer puts another one in the hand-off first.
    */
   setDocumentAside: (id: string, aside: boolean) => void
+  /**
+   * THE LANGUAGE THE OPEN PROJECT IS WRITTEN IN (ADR 0243 §1): the choice in force, from
+   * File ▸ Language or the status bar. Automatic, the default, stores nothing and leaves
+   * the writing to decide, as it always has.
+   */
+  projectLanguage: ProjectLanguageChoice
+  /**
+   * Set the open project's language to the choice with this id. One undoable step on the
+   * project record, like every other project-level fact; an unknown id changes nothing.
+   */
+  setProjectLanguage: (choiceId: string) => void
   /**
    * The one line of why on this document (ADR 0232) — typed, so it coalesces into one
    * undo step per document the way every other field in this studio does. Emptying it
@@ -2150,6 +2165,50 @@ export function StudioProvider({
   )
 
   /**
+   * SET THE PROJECT'S LANGUAGE (ADR 0243 §1) — the cull acts' sibling, and the same three
+   * lines, because it moves the same half: the PROJECT. One explicit press on a named row
+   * (File ▸ Language, or the status bar's choice), never a keystroke, so it rides the one
+   * ledger and ⌘Z takes it back; the store write goes through `writeProject` without
+   * touching `dirty`. A shared project's record carries it to everyone in the project.
+   *
+   * THE OPEN DOCUMENT FOLLOWS IN THE SAME STEP (ADR 0243 §2), as `projectLanguageAct.ts`
+   * says: a script still as the studio seeded it takes the chosen language's own
+   * structure, and the document's name follows where it is still the seed's. It is an edit
+   * of the open document, so it goes dirty and saves when the writer saves, and the one ⌘Z
+   * takes both halves back. A title the writer typed is never touched. The project's other
+   * documents keep theirs; each is changed by hand.
+   *
+   * That half loads the first time a writer sets a language (ADR 0129's method), so the
+   * step lands once it has; the document and project are read again then.
+   */
+  const applyProjectLanguage = useCallback(
+    async (choiceId: string) => {
+      const choice = projectLanguageChoiceById(choiceId)
+      if (!choice) return
+      const before = activeDocRef.current
+      const owner = before ? projectOf(before) : undefined
+      if (!owner || withProjectLanguages(owner, choice.codes) === owner) return
+      const { documentInProjectLanguage } = await import('./projectLanguageAct')
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = withProjectLanguages(project, choice.codes)
+      if (nextProject === project) return
+      const nextDoc = documentInProjectLanguage(doc, project, choice.language)
+      const filed = takesRef.current
+      commitSnapshot({ doc, takes: filed, project }, { doc: nextDoc, takes: filed, project: nextProject })
+    },
+    [commitSnapshot, projectOf],
+  )
+  const setProjectLanguage = useCallback(
+    (choiceId: string) => {
+      void applyProjectLanguage(choiceId)
+    },
+    [applyProjectLanguage],
+  )
+
+  /**
    * THE ONE LINE OF WHY (ADR 0232) — the two acts above with one difference, and it is
    * the difference that matters: this one is TYPED, so it carries a coalesce key.
    *
@@ -2678,9 +2737,14 @@ export function StudioProvider({
       if (!protectVisibleWork('start a new document')) return
       try {
         const format = formatFor(formatId)
+        // The project's language picks the structure a document starts from, that
+        // language's own where the pack declares one (ADR 0243 §2); a project that never
+        // chose starts from the pack's own, as it always has.
+        const owner = projectsRef.current.find((candidate) => candidate.id === projectId)
         const created = createDocument(format, {
           now: nowIso(),
           ...(content ? { content } : {}),
+          language: projectLanguageChoiceFor(owner).language,
         })
         // A project type may name the document it seeds ("Script"), so the tree reads
         // as the production rather than as three "Untitled"s. A blank New still uses
@@ -2759,6 +2823,8 @@ export function StudioProvider({
           section,
           plan: shortPlanFor(deliverablesOf(doc), sectionId),
           format,
+          // Its opening is named in the project's language (ADR 0243 §2).
+          language: projectLanguageChoiceFor(project).language,
           now: nowIso(),
           mintId: () => crypto.randomUUID(),
         })
@@ -2824,11 +2890,15 @@ export function StudioProvider({
       // Newest first, which is what `listVersions` promises. A script that has never been
       // saved has none, and the stamp records the copy without inventing a version.
       const newestVersion = listVersions(doc.id)[0]
+      // The new document is built on the target's own structure in the project's language
+      // (ADR 0243 §2), as a new document of the project is.
+      const owner = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
       let filed: StudioDocument
       try {
         const derived = deriveDocumentFromSource({
           source: doc,
           target,
+          language: projectLanguageChoiceFor(owner).language,
           // The source Format's lane role, when it declares one (ADR 0193): a section
           // cut from a Pillar arrives already carrying that Pillar's name as a thread.
           ...(sourceFormat.laneRole === undefined ? {} : { sourceLaneRole: sourceFormat.laneRole }),
@@ -6148,6 +6218,11 @@ export function StudioProvider({
     readonly { promiseId: string; byTitle: string }[]
   >([])
   const activeProjectTypeId = activeProject ? projectTypeIdOf(activeProject) : null
+  // The open project's language (ADR 0243 §1): Automatic when nothing is stored.
+  const projectLanguage = useMemo(
+    () => projectLanguageChoiceFor(activeProject),
+    [activeProject],
+  )
   const siblingIds = useMemo(() => {
     if (!activeDocument) return ''
     const projectId = projectIdOf(activeDocument)
@@ -6339,6 +6414,8 @@ export function StudioProvider({
       liveDocument,
       useDocumentInHandoff,
       setDocumentAside,
+      projectLanguage,
+      setProjectLanguage,
       setDocumentReason,
       editProjectTerms,
       renameTermEverywhere,
@@ -6551,6 +6628,8 @@ export function StudioProvider({
       liveDocument,
       useDocumentInHandoff,
       setDocumentAside,
+      projectLanguage,
+      setProjectLanguage,
       setDocumentReason,
       editProjectTerms,
       renameTermEverywhere,

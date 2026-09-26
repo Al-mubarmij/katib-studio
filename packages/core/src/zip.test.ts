@@ -100,6 +100,14 @@ describe('zipArchive', () => {
     }
   })
 
+  it('writes an Arabic entry name as UTF-8, flagged as such (ADR 0243 §5)', () => {
+    const name = 'لماذا-انفجر-تشيرنوبل/قائمة-اللقطات.csv'
+    const archive = zipArchive([{ path: name, content: 'x' }], STAMP)
+    const entry = readCentralDirectory(archive).find((row) => row.name === name)
+    expect(entry).toBeDefined()
+    expect((entry?.flags ?? 0) & 0x0800).toBe(0x0800)
+  })
+
   it('round-trips the exact bytes of a file, Arabic included', () => {
     const arabic = 'لماذا انفجرت تشيرنوبل\nسطر ثانٍ\n'
     const archive = zipArchive([{ path: 'p/script.txt', content: arabic }], STAMP)

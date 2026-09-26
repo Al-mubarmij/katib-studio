@@ -22,6 +22,7 @@ import {
   type AutocueGuide,
   type AutocueLine,
   type TextRun,
+  chromeCount,
 } from '@katib/core'
 import { Bidi, cn, autoDir, passageLang } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -778,7 +779,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // carries only the figures — the method and the honest "estimate" wording move into
   // the BasisCard below, the surface ADR 0079 built for exactly this disclosure. The
   // honesty is relocated, not deleted (ADR 0004).
-  const readoutText = `${words.toLocaleString()} words · ${tempo} wpm${
+  const readoutText = `${chromeCount(words)} words · ${tempo} wpm${
     factor !== 1 ? ` · ${speedLabel}` : ''
   }`
   const readoutDetail = ` Playback paces the whole read to this clock — an estimate, not a measurement of you.${

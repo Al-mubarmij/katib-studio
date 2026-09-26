@@ -170,6 +170,13 @@
   text-transform: uppercase;
   color: var(--w-ink-secondary);
 }
+/* A stamp holding Arabic (a search hit's section title, which `Bidi` marks `lang="ar"`)
+   sets its letters as written: tracking breaks the joins, and Arabic has no capitals
+   (`arabic-script-standards-and-typography.md` §7.3; ADR 0243 §3). */
+.w-stamp:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
 
 /* The same stamp when it names the thing the surface exists to find — the kind column
    in Findings, a format on a library row, the section a search hit matched. */

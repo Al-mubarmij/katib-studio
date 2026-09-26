@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import type { DocumentVersion } from '@katib/core'
+import { chromeCount, type DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
 import { cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -247,7 +247,7 @@ function EntryRow({ entry, picked, limit, underDay, onPick, onName, onRestore, o
         </ul>
       )}
       {entry.kind === 'saved' && (
-        <div className="w-meta ed-versions-meta">{entry.version.wordCount.toLocaleString()} words</div>
+        <div className="w-meta ed-versions-meta">{chromeCount(entry.version.wordCount)} words</div>
       )}
       {note && (
         <p className="w-prose ed-versions-note-text" {...autoDir(note)}>

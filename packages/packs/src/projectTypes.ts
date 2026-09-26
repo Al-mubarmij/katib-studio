@@ -96,6 +96,13 @@ export type ProjectDocumentNodeId = 'packaging' | 'deliverables'
 export interface ProjectTypeDocumentSeed {
   /** Plain writer-facing name, e.g. "Script". Never an internal id. */
   title: string
+  /**
+   * The same name in another language, by code, where a named source gives it (ADR 0243
+   * §2, read through core's `wordInLanguage`): what the document is titled in a project
+   * set to that language, and what its title becomes when the language is set while the
+   * title is still this one.
+   */
+  titleLabels?: Readonly<Record<string, string>>
   /** The Format it is written in, by pack id (e.g. `format.long-video`). */
   formatId: string
   /**
@@ -397,7 +404,11 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   id: 'project.long-video',
   label: 'YouTube video',
   blurb: 'A video script, its packaging, and what the edit needs.',
-  documents: [{ title: 'Script', formatId: 'format.long-video', landing: true }],
+  // «النص»: the Script's name in Arabic is split by register, not by variety: «النص» or
+  // «السيناريو» in formal Arabic, «السكريبت» in creators' own
+  // (`research/arabic-video-production-naming-conventions.md`, Script; re-checked by
+  // variety on 2026-09-26, `arabic-words-found.md` §10). The owner chose «النص», 2026-09-26.
+  documents: [{ title: 'Script', titleLabels: { ar: 'النص' }, formatId: 'format.long-video', landing: true }],
   // One video's job holds exactly ONE script (ADR 0029). It already seeded one; this is
   // what makes that intent enforceable rather than accidental. A follow-up video is a
   // new project, and everything cut FROM this script is still welcome here.

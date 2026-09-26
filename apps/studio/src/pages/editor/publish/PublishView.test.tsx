@@ -771,7 +771,7 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     }
   }
 
-  function renderDocument(doc: StudioDocument): void {
+  function renderDocument(doc: StudioDocument, projectLanguage: string | null = null): void {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -800,6 +800,7 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
               packagingProfile={null}
               dirty={false}
               versions={[]}
+              projectLanguage={projectLanguage}
               now={() => NOW}
             />
           </HelpLinkProvider>
@@ -875,6 +876,21 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     expect(text).toContain('هذه مسودة بلا توقيت')
     // None of the equivalent English recipe words survive in this packet.
     expect(text).not.toContain('Everything needed to record, edit and publish this video')
+  })
+
+  it('starts on the project\'s language when the writer set one, whatever the letters say (ADR 0243 §1)', () => {
+    renderDocument(makeDocument(), 'ar')
+    expect(languageSelect().value).toBe('ar')
+    act(() => root?.unmount())
+    host?.remove()
+    renderDocument(makeArabicDocument(), 'en')
+    expect(languageSelect().value).toBe('en')
+  })
+
+  it('reads the writing, as before, when the project is Automatic or in both languages', () => {
+    // Both name no one language, so the hand-off gets null, the same as Automatic.
+    renderDocument(makeArabicDocument(), null)
+    expect(languageSelect().value).toBe('ar')
   })
 
   it('an Arabic document defaults the picker to Arabic, and the writer can OVERRIDE it back to English', async () => {

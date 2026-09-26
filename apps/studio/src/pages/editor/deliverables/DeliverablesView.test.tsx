@@ -288,6 +288,23 @@ describe('the shot list', () => {
     expect(onEditShotRow).toHaveBeenCalledWith(rowId, 'delivery', 'delivery.to-camera-2')
   })
 
+  it('heads the columns in the project\'s language where the pack has the words, and each head says its language (ADR 0243 §2)', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
+    render(document, 'deliverable.shot-list', { language: 'ar' })
+    const heads = [...host.querySelectorAll<HTMLElement>('.dl-table thead th')]
+    // The pack's own Arabic shot-list words (`LONG_VIDEO_VOCAB_AR`, the ones its files
+    // already carry); "#" is a sign and "Remove" is the interface's own word.
+    expect(heads.map((th) => th.textContent)).toEqual([
+      '#', 'المقطع', 'البداية', 'النهاية', 'الإلقاء', 'الصورة', 'نوع اللقطة', 'المصدر', 'ملاحظات', 'Remove',
+    ])
+    expect(heads.find((th) => th.textContent === 'المقطع')?.getAttribute('lang')).toBe('ar')
+    expect(heads.find((th) => th.textContent === 'Remove')?.hasAttribute('lang')).toBe(false)
+
+    // Automatic, both languages, or English: the heads are as they always were.
+    render(document, 'deliverable.shot-list', { language: null })
+    expect([...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)[1]).toBe('Passage')
+  })
+
   it('the Delivery column disappears when the production declares no vocabulary', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })

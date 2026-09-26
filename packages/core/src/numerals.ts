@@ -109,3 +109,16 @@ export function foldDigitsToWestern(text: string): string {
   }
   return out
 }
+
+/**
+ * A COUNT THE STUDIO'S OWN CHROME PRINTS — words, characters, times, a limit — in Western
+ * digits with en-US grouping, whatever the browser's locale (ADR 0243 §4). There were two
+ * rules, `'en-US'` in the Inspector and the status bar and the browser's locale in the
+ * prompter and version history, so one Arabic machine read "١٬٢٠٠ words" in one place
+ * and "1,200 words" in the next, inside English chrome. This is the one rule, and the
+ * one place it is written. The writer's own outputs are not chrome: they follow the
+ * hand-off's Numerals choice (`toNumerals`), as before.
+ */
+export function chromeCount(count: number): string {
+  return count.toLocaleString('en-US')
+}

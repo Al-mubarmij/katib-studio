@@ -157,6 +157,15 @@ export interface CommandContext {
   standaloneFormatIds: readonly string[]
   /** The open project's name, for the rows that say which project they act on. */
   projectTitle: string | null
+  /**
+   * The languages a project can be set to (ADR 0243 §1) — DATA (`PROJECT_LANGUAGE_CHOICES`),
+   * so File ▸ Language is one row per choice. Absent where no provider is.
+   */
+  languageChoices?: readonly { id: string; label: string }[]
+  /** The id of the open project's choice; `automatic` when it stores none. */
+  projectLanguageId?: string
+  /** Set the open project's language to the choice with this id. */
+  setProjectLanguage?: (choiceId: string) => void
   /** The active format's export rows — DATA, so File ▸ Export follows the format. */
   exportEntries: readonly ExportMenuEntry[]
   /** What the editor screen contributes; null while the library is showing. */
@@ -1228,6 +1237,29 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.showDeletedDocuments(),
   },
+  /**
+   * FILE ▸ LANGUAGE (ADR 0243 §1) — the project's language, set once and remembered.
+   * Google Docs keeps the document's language at File ▸ Language, so this studio does
+   * (`reference/patterns/a-documents-language-and-direction.md`); the status bar shows the
+   * one in force and opens these same rows (Obsidian's indicator that is the control).
+   * Automatic, the first row and the default, stores nothing: the writing decides, as it
+   * always has. Nothing asks for a language when a project is made.
+   *
+   * One radio run: the ✓ is on the choice in force. Its own group after the document's
+   * history, where Docs puts it, before Delete's fence. It acts on the PROJECT, so it
+   * needs a project open, and a role that may edit it.
+   */
+  (ctx): Command[] =>
+    (ctx.languageChoices ?? []).map((choice) => ({
+      id: `file.language.${choice.id.replace(/\s+/g, '-')}`,
+      needs: 'edit',
+      label: choice.label,
+      menu: ['File', 'Language'],
+      group: 'language',
+      checked: (c: CommandContext) => (c.projectLanguageId ?? 'automatic') === choice.id,
+      ...NEEDS_PROJECT,
+      run: (c: CommandContext) => c.setProjectLanguage?.(choice.id),
+    })),
   {
     id: 'file.delete',
     needs: 'edit',

@@ -1414,6 +1414,12 @@ body.ed-resizing-rows {
   line-height: 1;
   color: var(--w-accent-nile);
 }
+/* The role word in Arabic (ADR 0243 §2) keeps its letters joined: the marker carries
+   the word's own `lang` (ADR 0243 §3). */
+.ed-section-marker:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
 /* ---- type -------------------------------------------------------------
  * The type roles live in `@katib/ui`'s `type.css` — one class per kind of text
  * (w-card-title · w-sub · w-row-title · w-view-title · w-label · w-value · w-prose ·
@@ -1778,6 +1784,17 @@ button.ed-chip--outline:hover:not(:disabled) {
 .ed-statusbar-toggle--icon {
   padding-inline: var(--w-space-1);
   justify-content: center;
+}
+/* The project's language (ADR 0243 §1) shares the format's slot, so it gives way as the
+   format does: in a narrow window its name ends in an ellipsis, like `.ed-statusbar-item`
+   beside it, before any view toggle has to leave the bar for the kebab. */
+.ed-statusbar-language {
+  min-inline-size: 0;
+}
+.ed-statusbar-language-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* the save-state reads a touch stronger than the surrounding facts (neutral
    emphasis, not a status colour — ADR 0004) */

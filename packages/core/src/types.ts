@@ -230,6 +230,18 @@ export interface SectionSlot {
   seed?: boolean
 }
 
+/** One part of a Format's structure in a language of its own (`Format.structureIn`). */
+export interface StructurePart {
+  /** The job it does: one of the Format's roles, or absent for a part with none. */
+  role?: string
+  /**
+   * Its name: what a new section of it is titled, and its role's word on the page. Empty
+   * for a part the writer names by what it says, as Arabic practice names an episode's
+   * middle parts: its heading starts empty, and its role has no word on the page.
+   */
+  title: string
+}
+
 /**
  * A Format is pure DATA. One record reshapes the length ticker, the editor
  * surface, the starting structure — and (as they land) the preview / ship /
@@ -285,6 +297,25 @@ export interface Format {
   editorSurface: EditorSurface
   /** The empty structure a new document of this Format starts from. */
   structureTemplate: SectionSlot[]
+  /**
+   * THE STRUCTURE A NEW DOCUMENT STARTS FROM IN ANOTHER LANGUAGE, by BCP 47 code (ADR 0243
+   * §2, the owner's ruling of 2026-09-26: "don't translate, think in arabic").
+   *
+   * Each language's list is its own: the parts that language's own writing practice builds
+   * this kind of piece from, in its order, under its names. It is never `structureTemplate`
+   * with its words swapped, so it may hold more parts or fewer, and name them its own way.
+   * What joins the two is the role: each part says which of `structureTemplate`'s jobs it
+   * does, so every feature that reads a role (the hook's checks, the call to action's cap,
+   * the shot list's sections) finds it whatever the part is called. A part with no role is
+   * a part of that language's piece the English one has no job for.
+   *
+   * The language's structure is its whole vocabulary on the page: a role it gives no named
+   * part has no word there, so no English role word stands beside an Arabic heading.
+   *
+   * Absent for a language means the pack's own structure, in English. Read only through
+   * core's `seedStructure`, `roleWordIn` and `withStructureIn` (`structureInLanguage.ts`).
+   */
+  structureIn?: Readonly<Record<string, readonly StructurePart[]>>
   timelineLanes: TimelineLane[]
   /** Preview lens ids; the first is the Format's native default. */
   previewLenses: string[]

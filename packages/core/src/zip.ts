@@ -39,7 +39,10 @@ export interface ZipEntry {
   content: string | Uint8Array
 }
 
-const encoder = new TextEncoder()
+// Made inside the one function that writes, not when the module loads: a constructor
+// call at the top of a module is code the bundler must keep wherever the module is
+// reachable, and this one is reachable from the studio's start through the core index,
+// which only the hand-off (on demand) actually uses (ADR 0129's method).
 
 /* ---- CRC-32 ---------------------------------------------------------------
  * The checksum every ZIP entry carries. The table is built once on first use
@@ -190,6 +193,7 @@ function directoryNames(paths: readonly string[]): string[] {
  * whichever the reader happens to keep.
  */
 export function zipArchive(entries: readonly ZipEntry[], generatedAt: string): Uint8Array {
+  const encoder = new TextEncoder()
   const files: PreparedEntry[] = []
   const seen = new Set<string>()
   for (const entry of entries) {

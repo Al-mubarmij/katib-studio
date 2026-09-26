@@ -1101,6 +1101,28 @@ export function slugify(title: string): string {
   return slug || 'untitled'
 }
 
+const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
+const LETTER_MARK_OR_DIGIT = /[\p{L}\p{M}\p{N}]/u
+
+/**
+ * The stem of a file's name, from a document title (ADR 0243 §5): `slugify`'s rule, with
+ * the Arabic script's letters, marks and digits kept beside the Latin ones, so an Arabic
+ * title downloads as `لماذا-انفجر-تشيرنوبل.md` rather than `untitled.md`. A download name
+ * goes to the operating system, which takes UTF-8 (`publishArchiveFilename` keeps the
+ * project's own words for the same reason), and `zip.ts` flags every entry name as UTF-8.
+ * A title with no Arabic in it is named exactly as before. NFC, so one title always makes
+ * the same bytes whatever keyboard typed it. "untitled" when nothing survives.
+ *
+ * `slugify` itself stays ASCII: it also makes the copy deck's string keys, a separate
+ * question (ADR 0219).
+ */
+export function fileNameStem(title: string): string {
+  const kept = [...title.normalize('NFC').trim().toLowerCase().replace(/\s+/g, '-')]
+    .filter((char) => /[a-z0-9-]/.test(char) || (ARABIC_SCRIPT.test(char) && LETTER_MARK_OR_DIGIT.test(char)))
+    .join('')
+  return kept.replace(/-+/g, '-').replace(/^-|-$/g, '') || 'untitled'
+}
+
 /**
  * What the app layer needs to know about a preset without owning the registry:
  * which mechanism delivers it, what the file is called, and what to call the row.
@@ -1132,14 +1154,14 @@ export function isTextExportPreset(preset: ExportPresetId): preset is TextExport
  * routes need the NAME without a string body: the print route hands it to the browser
  * as the suggested "Save as PDF" stem, and the Word route names a `Uint8Array`.
  *
- * `slugify()` unchanged, so `.pdf` and `.docx` are named exactly as `.txt` and `.md`
+ * `fileNameStem()`, so `.pdf` and `.docx` are named exactly as `.txt` and `.md`
  * already are — one naming rule for every single-file export. (ADR 0107's bilingual
  * Arabic naming governs entry names INSIDE a Hand-off ZIP, a different container with
  * a different problem; changing what a single-file download is called would be a sweep
  * across all seven presets, not something one new preset decides on its own.)
  */
 export function exportFilename(doc: StudioDocument, preset: ExportPresetId): string {
-  return `${slugify(doc.title)}.${EXPORT_PRESETS[preset].extension}`
+  return `${fileNameStem(doc.title)}.${EXPORT_PRESETS[preset].extension}`
 }
 
 /**
@@ -1154,7 +1176,7 @@ export function exportDocument(doc: StudioDocument, preset: TextExportPresetId):
   const info = EXPORT_PRESETS[preset]
   if (!info.serialize) throw new Error(`${preset} does not produce text — check its route first.`)
   return {
-    filename: `${slugify(doc.title)}.${info.extension}`,
+    filename: `${fileNameStem(doc.title)}.${info.extension}`,
     mime: info.mime,
     content: info.serialize(doc),
   }

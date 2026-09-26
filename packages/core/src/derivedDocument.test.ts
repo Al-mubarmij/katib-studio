@@ -570,6 +570,58 @@ describe('sectionLinks — every derived section keeps a birth record', () => {
   })
 })
 
+describe('a derived or promoted document in the project\'s language (ADR 0243 §2)', () => {
+  // A language with its own structure for the target, under the private-use code `qaa` and
+  // made-up names: the rule is proved, not a language's words. It names no P.S. part.
+  const LETTER_IN_QAA: Format = {
+    ...LETTER_FORMAT,
+    structureIn: { qaa: [{ role: 'subject', title: 'Line' }, { role: 'section', title: '' }] },
+  }
+  const THREAD_IN_QAA: Format = {
+    ...THREAD_FORMAT,
+    structureIn: { qaa: [{ role: 'hook', title: 'Opening' }, { role: 'point', title: '' }, { role: 'cta', title: 'Close' }] },
+  }
+
+  it('builds the new document on the target\'s structure in that language, the words landing by role', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: LETTER_IN_QAA,
+      language: 'qaa',
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => [s.role, s.title])).toEqual([
+      ['subject', 'Line'],
+      ['section', 'Hook'],
+      ['section', 'Context'],
+      ['section', 'The turn'],
+      ['section', 'CTA'],
+    ])
+  })
+
+  it('keeps the pack\'s own structure for a project in no one language', () => {
+    const made = deriveDocumentFromSource({ source: script(), target: LETTER_IN_QAA, now: NOW, mintId: counter() })
+    expect(made.sections.map((s) => s.title)).toEqual(['Subject', 'Hook', 'Context', 'The turn', 'CTA', 'P.S.'])
+  })
+
+  it('names a promoted Short\'s opening by its part in that language', () => {
+    const source = script()
+    const made = promoteShortToDocument({
+      source,
+      section: source.sections[2]!,
+      plan: { title: 'The turn', hook: 'Watch this.', coverLine: '', caption: '' },
+      format: THREAD_IN_QAA,
+      language: 'qaa',
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.map((s) => [s.role ?? null, s.title, s.body])).toEqual([
+      ['hook', 'Opening', 'Watch this.'],
+      [null, 'The turn', 'Then the graphite tips.'],
+    ])
+  })
+})
+
 describe('linkedSectionState — two string comparisons, every surface falls out', () => {
   const LINK = {
     sourceSectionId: 's1',

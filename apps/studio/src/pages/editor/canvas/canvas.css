@@ -56,6 +56,12 @@
   letter-spacing: -0.01em;
   color: var(--w-ink-primary);
 }
+/* An Arabic title keeps its letters joined: tracking, tight or loose, pulls them apart
+   (`arabic-script-standards-and-typography.md` §7.3). The title carries its own `lang`
+   from the passage-language decoration (ADR 0240 §5; ADR 0243 §3). */
+.pc-title:lang(ar) {
+  letter-spacing: normal;
+}
 
 /* ---- a section ---------------------------------------------------------- */
 /* THE HEADING'S NUMBERS, from the heading styles the record's sources ship
@@ -130,6 +136,13 @@
 }
 .pc-marker:hover {
   color: var(--w-accent-nile-hover);
+}
+/* The role word in Arabic (ADR 0243 §2) is set as it is written: no tracking, which
+   breaks the joins, and no capitals, which Arabic has none of (ADR 0243 §3). It applies
+   when the marker says its word's language. */
+.pc-marker:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
 }
 .pc-marker:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -259,6 +272,12 @@
   font-size: var(--w-reading-size);
   line-height: var(--w-reading-leading);
   color: var(--w-ink-primary);
+}
+/* Arabic body text takes 0.1 more leading than Latin: its marks sit above and below the
+   line (Material's figure; the UAE's guide sets none, and the pass records both). The
+   paragraph carries `lang="ar"` from the passage-language decoration (ADR 0243 §3). */
+.pc-para:lang(ar) {
+  line-height: calc(var(--w-reading-leading) + 0.1);
 }
 /* One blank line between paragraphs, matching the blank line in the stored body. */
 .pc-para + .pc-para {
