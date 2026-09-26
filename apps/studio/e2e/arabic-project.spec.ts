@@ -184,7 +184,9 @@ for (const size of SIZES) {
     }) => {
       await newProject(page)
       if (size.bothDocks) await openBothDocks(page)
-      await expect(languageButton(page)).toHaveText('Automatic')
+      // Made in the language the New project window opens on before any choice: the device's
+      // (the suite's browsers speak English).
+      await expect(languageButton(page)).toHaveText('English')
 
       await chooseInFileMenu(page, 'Arabic')
       await expect(languageButton(page)).toHaveText('Arabic')

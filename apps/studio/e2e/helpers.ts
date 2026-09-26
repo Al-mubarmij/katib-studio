@@ -8,20 +8,13 @@ import { expect, type Page } from '@playwright/test'
 
 /** Fresh project from the front door; lands in the editor with the canvas ready.
  * The way in is the launcher's corner "New project" control (§G16; ADR 0138 addendum),
- * generically named because the type choice is a second step. Since the Campaign joined
- * the packs (ADR 0158) there really are two kinds, so the control opens a menu and the
- * type is a second press; the branch below keeps working either way. */
-export async function newProject(page: Page): Promise<void> {
+ * which opens the New project window (ADR 0243): the kind, then Create. */
+export async function newProject(page: Page, kind = 'YouTube video'): Promise<void> {
   await page.goto('/')
   await page.getByRole('button', { name: 'New project' }).click()
-  const typeMenu = page.getByRole('menu', { name: 'New project' })
-  const offersTypes = await typeMenu
-    .waitFor({ state: 'visible', timeout: 2000 })
-    .then(() => true)
-    .catch(() => false)
-  if (offersTypes) {
-    await typeMenu.getByRole('menuitem', { name: /YouTube video/ }).click()
-  }
+  const window = page.getByRole('dialog', { name: 'New project' })
+  await window.getByRole('radio', { name: kind, exact: true }).check()
+  await window.getByRole('button', { name: 'Create' }).click()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 

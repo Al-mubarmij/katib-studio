@@ -1,5 +1,7 @@
 # A window on a phone: Preferences, Help, Sign in, Share
 
+_2026-09-26: New project now opens a window on the desk, or a full-height sheet on a phone, with the project types, a Language dropdown (one row on a phone) and Create (ADR 0243 §1; `a-create-button-and-its-menu.md`). Where a row below describes New project as a menu of types, or says no language is asked at creation, it predates that._
+
 _A pattern record (ADR 0237), for a surface the phone's path needs and no record held. Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26._
 
 - **Pattern:** the desk's floating windows (`StudioWindow`) become full-height sheets on a phone. A window whose desk form has a rail of categories (Preferences, Help) becomes a list inside the sheet: tapping a category pushes its page, with Back to the list, as in the phone's own Settings. A window with one short form (Sign in, About) keeps its content and takes the sheet's large height.

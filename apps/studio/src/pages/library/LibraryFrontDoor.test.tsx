@@ -14,8 +14,9 @@
  *
  * The way in took the surveyed CORNER form on 2026-08-27 (§G16; ADR 0138 addendum;
  * owner register row 35): a fixed header control named for the generic act ("New
- * project"), never a row or tile naming one production kind — with one offered kind it
- * creates directly, with more it opens the type menu as a second step.
+ * project"), never a row or tile naming one production kind. Its second step is the New
+ * project window (ADR 0243; the owner's ruling of 2026-09-26): the kinds and the Language,
+ * then Create, as Pages' template chooser.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -24,13 +25,11 @@ import { tooltipTextOf } from '@/testTooltip'
 import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 
 /**
- * The corner control has two branches — a direct press with ONE offered kind, a type
- * menu with more (§G16) — and the packs now ship TWO (YouTube video and Campaign, ADR
- * 0158), so it is the ONE-kind branch that needs standing in for. `override` replaces
- * what the page reads at the very seam it reads it (`listOfferedProjectTypes`), never by
- * hardcoding a type in the page (ADR 0002). Left null (the default), every other test
- * sees the real pack data untouched — which is now the menu branch, the one a writer
- * actually meets.
+ * The New project window lists what the packs offer (`listOfferedProjectTypes`, two kinds
+ * today: YouTube video and Campaign, ADR 0158). `override` replaces the list at the very
+ * seam the window reads it, never by hardcoding a type in the window (ADR 0002), to show
+ * the window follows the data with one kind as with two. Left null (the default), every
+ * other test sees the real pack data untouched.
  */
 const offered = vi.hoisted(() => ({ override: null as unknown[] | null }))
 vi.mock('@katib/packs', async (importOriginal) => {
@@ -53,6 +52,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
+import { NewProjectWindow } from './NewProjectWindow'
 import { AccountProvider } from '@/features/account/react/AccountContext'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -141,6 +141,8 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
             way it already wraps its own `StudioProvider`. */}
         <AccountProvider>
           <LibraryPage />
+          {/* The shell mounts the New project window beside the library (`AppShell.tsx`). */}
+          <NewProjectWindow />
         </AccountProvider>
       </StudioProvider>,
     )
@@ -156,26 +158,38 @@ function newProjectControl(): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>('.library__new')
 }
 
-/** The rows of the corner control's open type menu, in offer order. */
-function typeMenuRows(): HTMLButtonElement[] {
-  return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+/** The open New project window, or null. */
+function newProjectWindow(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="dialog"][aria-label="New project"]')
+}
+
+/** The window's kinds, in offer order: each one's radio and its name. */
+function windowKinds(): { radio: HTMLInputElement; name: string }[] {
+  return [...(newProjectWindow()?.querySelectorAll<HTMLInputElement>('input[name="np-type"]') ?? [])].map((radio) => ({
+    radio,
+    name: radio.closest('label')?.querySelector('.np-choice__name')?.textContent ?? '',
+  }))
+}
+
+/** A button of the window, by its words. */
+function windowButton(name: string): HTMLButtonElement {
+  const button = [...(newProjectWindow()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+    (candidate) => candidate.textContent?.trim() === name,
+  )
+  if (!button) throw new Error(`the New project window has no ${name}`)
+  return button
 }
 
 /**
- * Make a project of one offered kind through whichever branch the corner control is in
- * (§G16) — a direct press while ONE kind is offered, the type menu once a second is.
- * Every test that only needs "a project now exists" goes through this, so none of them
- * has to know which branch the packs currently put the control in.
+ * Make a project of one offered kind the way a writer does: New project, the kind, Create.
+ * Every test that only needs "a project now exists" goes through this.
  */
 async function makeProjectOfKind(label: string): Promise<void> {
-  const control = newProjectControl()!
-  await click(control)
-  if (control.getAttribute('aria-haspopup') !== 'menu') return
-  const row = typeMenuRows().find(
-    (candidate) => candidate.querySelector('.ed-menu-label')?.textContent === label,
-  )
-  expect(row, `no "${label}" row in the type menu`).not.toBeUndefined()
-  await click(row!)
+  await click(newProjectControl()!)
+  const kind = windowKinds().find((candidate) => candidate.name === label)
+  expect(kind, `no "${label}" in the New project window`).not.toBeUndefined()
+  await click(kind!.radio)
+  await click(windowButton('Create'))
 }
 
 function projectRows(): HTMLElement[] {
@@ -217,18 +231,17 @@ describe('the front door offers exactly the three things a chooser offers', () =
 
   /**
    * THE TYPE CHOICE IS A SECOND STEP (§G16: Canva's picker, Notion's blank-vs-
-   * template). With ONE offered kind the button collapses to a direct action — the same
-   * rule `File ▸ Add document ▸` follows with a single Format (G5) — and with more, the
-   * SAME control opens the type menu.
-   *
-   * The branches swapped places when the Campaign landed (ADR 0158): the packs offer
-   * two production kinds now, so the MENU is what a writer meets and the direct press is
-   * the branch that needs standing in for (`offered.override`, see the mock above).
+   * template), and it is the New project window (ADR 0243): Pages' template chooser, the
+   * kinds with the first picked and a Language, then Create. The window lists exactly
+   * what the packs offer, so pack and window can never disagree; it opens with one kind
+   * as with two (`offered.override`, see the mock above), since the language is still to
+   * choose.
    */
-  it('with one offered kind the control is a plain button; a second kind makes it a menu', async () => {
+  it('opens the New project window: the offered kinds, the first picked, and Create makes it', async () => {
     offered.override = [listOfferedProjectTypes()[0]!]
     await openTheFrontDoor()
-    expect(newProjectControl()?.getAttribute('aria-haspopup')).toBeNull()
+    await click(newProjectControl()!)
+    expect(windowKinds().map((kind) => kind.name)).toEqual([listOfferedProjectTypes()[0]!.label])
 
     act(() => root?.unmount())
     host?.remove()
@@ -236,17 +249,46 @@ describe('the front door offers exactly the three things a chooser offers', () =
     const { projects } = await openTheFrontDoor()
 
     const control = newProjectControl()
-    expect(control?.getAttribute('aria-haspopup')).toBe('menu')
+    expect(control?.getAttribute('aria-haspopup')).toBe('dialog')
     await click(control!)
-    const rows = typeMenuRows()
-    expect(rows.map((row) => row.querySelector('.ed-menu-label')?.textContent)).toEqual(
-      listOfferedProjectTypes().map((type) => type.label),
+    expect(newProjectWindow()).not.toBeNull()
+    expect(windowKinds().map((kind) => kind.name)).toEqual(listOfferedProjectTypes().map((type) => type.label))
+    expect(windowKinds().map((kind) => kind.radio.checked)).toEqual(
+      listOfferedProjectTypes().map((_, index) => index === 0),
     )
-    // The composed state — corner control + open type menu — scans clean.
+    // Nothing is made until Create.
+    expect(projects.saved).toHaveLength(0)
+    // The composed state — the library behind, the window open — scans clean.
     await expectAxeClean(host!)
-    // Choosing a kind creates it, through the same provider route as the direct press.
-    await click(rows[0]!)
+    await click(windowButton('Create'))
+    expect(newProjectWindow()).toBeNull()
     expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(listOfferedProjectTypes()[0]!.id)
+  })
+
+  it('Cancel and Escape close the window and make nothing', async () => {
+    const { projects } = await openTheFrontDoor()
+    await click(newProjectControl()!)
+    await click(windowButton('Cancel'))
+    expect(newProjectWindow()).toBeNull()
+    await click(newProjectControl()!)
+    act(() => {
+      newProjectWindow()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(newProjectWindow()).toBeNull()
+    expect(projects.saved).toHaveLength(0)
+  })
+
+  it('Enter on a kind makes it, as Return presses a chooser\'s default button', async () => {
+    const { projects } = await openTheFrontDoor()
+    await click(newProjectControl()!)
+    const second = windowKinds()[1]!
+    await click(second.radio)
+    await act(() => {
+      second.radio.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      return Promise.resolve()
+    })
+    expect(newProjectWindow()).toBeNull()
+    expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(listOfferedProjectTypes()[1]!.id)
   })
 
   it('gives the import half its place — Add a Project Copy reaches the .ktb picker', async () => {
@@ -309,7 +351,7 @@ describe('making a project', () => {
       expect(projects.saved).toHaveLength(1)
       expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(type.id)
       expect(projects.saved[0]?.title).toBe(type.label)
-      // The kind's own seeds, created by the same route File ▸ New project uses.
+      // The kind's own seeds, created by the same route File ▸ New project… uses.
       expect(documents.docs.size).toBe(type.documents.length)
       expect([...documents.docs.values()].map((doc) => doc.formatId)).toEqual(
         type.documents.map((seed) => seed.formatId),

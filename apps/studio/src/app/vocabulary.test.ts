@@ -66,9 +66,9 @@ vi.setConfig({ testTimeout: 30_000 })
  * is licensed as an ADJECTIVE on a medium and refused as a bare noun, which is Google's
  * own published trademark rule and, per the corpus survey, what every tool that ships a
  * platform-named template actually does. So the ban carries a lookahead rather than a
- * home list alone — and it has to, because the one place the type label is READ from is
- * the computed `File ▸ New project` row, which the registry check below reaches and no
- * home regex ever could.
+ * home list alone — and it has to, because the type label is read wherever a project's
+ * kind is shown (the New project window's rows, a project's row in the library), which no
+ * home regex ever could list.
  *
  * The registry is checked separately, because a command label is COMPUTED — a function
  * of the context — so no amount of source scanning would see the string a writer reads
@@ -688,7 +688,7 @@ describe('one word, one thing (ADR 0030; ADR 0039)', () => {
     // The licensed adjective form — the project type's label, and any sentence using it.
     expect(youtube.banned.test('YouTube video')).toBe(false)
     expect(youtube.banned.test('A YouTube video project holds exactly one Script')).toBe(false)
-    expect(youtube.banned.test('File ▸ New project ▸ YouTube video')).toBe(false)
+    expect(youtube.banned.test('New project: YouTube video')).toBe(false)
     // The bare noun — refused outside the destination's own record.
     expect(youtube.banned.test('YouTube')).toBe(true)
     expect(youtube.banned.test('Published to YouTube')).toBe(true)
@@ -756,7 +756,6 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: [{ id: 'format.long-video', label: 'Video script' }],
-    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     standaloneFormatIds: [],
     repurposeTargets: [],
@@ -764,7 +763,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    newProjectOfType: () => {},
+    openNewProjectWindow: () => {},
     addDocument: () => {},
     save: () => {},
     deleteDocument: () => {},

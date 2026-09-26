@@ -126,6 +126,12 @@
   flex: none;
 }
 
+/* New project: a list of kinds and a Language, About's content-sized shape a little wider
+   for the pop-up and the two buttons at its foot. */
+.sw-panel--new-project {
+  inline-size: min(30rem, 100%);
+}
+
 .sw-body {
   flex: 1;
   min-block-size: 0;
@@ -632,7 +638,14 @@
   padding-inline: var(--w-space-4) var(--w-space-2);
 }
 
-.sw-panel--sheet .sw-close {
+/* A sheet that ends in an act: Cancel and the act at the two edges, the title between. */
+.sw-panel--sheet .sw-header:has(.sw-confirm) {
+  padding-inline: var(--w-space-2);
+}
+
+.sw-panel--sheet .sw-close,
+.sw-panel--sheet .sw-cancel,
+.sw-panel--sheet .sw-confirm {
   min-block-size: var(--w-touch-target);
 }
 

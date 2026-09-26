@@ -268,13 +268,23 @@ export async function writeAndSave(page: Page, text: string): Promise<void> {
 }
 
 /**
+ * A new project by touch: New project (the phone's create button, or from 600 the library's
+ * own button) opens the New project window (ADR 0243); the kind's row, then Create.
+ */
+export async function newProjectByTouch(page: Page, kind = 'YouTube video'): Promise<void> {
+  await page.getByRole('button', { name: 'New project' }).tap()
+  const window = page.getByRole('dialog', { name: 'New project' })
+  await window.locator('label.np-choice').filter({ hasText: new RegExp(`^${kind}$`) }).tap()
+  await window.getByRole('button', { name: 'Create' }).tap()
+  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+}
+
+/**
  * A new project from the library's create button, of the first type, back on the library
  * after, renamed to `title`. The rename goes through the row's own menu, as a writer's does.
  */
 export async function projectNamed(page: Page, title: string): Promise<void> {
-  await page.getByRole('button', { name: 'New project' }).tap()
-  await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  await newProjectByTouch(page)
   await page.goto('/')
   // The new project still carries the name the studio gave it ("YouTube video — [date]").
   const row = page

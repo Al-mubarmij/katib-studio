@@ -77,8 +77,8 @@ _`Feeds` is the unit or ADR the record serves._
 | [typing-at-the-edge-of-an-annotated-range.md](typing-at-the-edge-of-an-annotated-range.md) | 0139 0035 | 2026-09-25 |
 | [stepping-out-of-a-mark.md](stepping-out-of-a-mark.md) | 0139 0035 | 2026-09-25 |
 | [journeys/writing-around-annotated-words.md](journeys/writing-around-annotated-words.md) | 0139 0035 | 2026-09-25 |
-| [a-create-button-and-its-menu.md](a-create-button-and-its-menu.md) | 0110 0237 | 2026-09-25 |
-| [a-document-menu-in-the-title.md](a-document-menu-in-the-title.md) | 0110 0237 | 2026-09-25 |
+| [a-create-button-and-its-menu.md](a-create-button-and-its-menu.md) | 0110 0237 | 2026-09-26 |
+| [a-document-menu-in-the-title.md](a-document-menu-in-the-title.md) | 0110 0237 | 2026-09-26 |
 | [a-long-press-menu-on-a-row.md](a-long-press-menu-on-a-row.md) | 0110 0237 | 2026-09-25 |
 | [a-phones-first-run.md](a-phones-first-run.md) | 0110 0237 | 2026-09-25 |
 | [a-sheet-and-its-heights.md](a-sheet-and-its-heights.md) | 0110 0237 | 2026-09-25 |

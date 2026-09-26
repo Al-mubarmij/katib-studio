@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   BLANK_PROJECT_TYPE,
   TUTORIAL_PROJECT_TYPE,
@@ -10,7 +10,7 @@ import {
 import { buildMenus, type CommandContext } from './commands'
 
 /**
- * WHAT `File ▸ New project` OFFERS — and what it deliberately does not.
+ * WHAT NEW PROJECT OFFERS — and what it deliberately does not.
  *
  * The studio's front door names PRODUCTIONS. Two registered types are not productions,
  * and both are `hidden` for that reason rather than deleted:
@@ -23,13 +23,13 @@ import { buildMenus, type CommandContext } from './commands'
  * Which leaves two rows: **YouTube video** and **Campaign** (ADR 0158, roadmap row 0 —
  * the first production kind that is not a video). That is a real state of the product,
  * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
- * turns up in the menu and fails, and a type quietly hidden disappears from it and fails.
+ * turns up in the offer and fails, and a type quietly hidden disappears from it and fails.
  * The list grows when the next production kind ships; growing it means changing this one
  * line ON PURPOSE, which is the whole point of pinning it.
  *
- * The menu is checked through `buildMenus` rather than by reading the pack, because a row
- * a writer reads is built from the command registry — the pack list and the menu could in
- * principle disagree, and this is the test that says they may not.
+ * The kinds are chosen in the New project window (ADR 0243), which reads this same list
+ * (`listOfferedProjectTypes`); `LibraryFrontDoor.test.tsx` pins the window's rows against
+ * it. What the menu holds is one row, File ▸ New project…, that opens the window.
  */
 
 /** The types the studio offers today, in pack order. A stored id NEVER moves (ADR 0023 §2). */
@@ -51,8 +51,6 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: listFormats().map((format) => ({ id: format.id, label: format.label })),
-    // Exactly what `AppShell` hands the registry: the OFFERED types, in pack order.
-    projectTypes: listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label })),
     formatsAtLimit: [],
     standaloneFormatIds: [],
     repurposeTargets: [],
@@ -60,7 +58,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Writing',
     exportEntries: [],
     editor: null,
-    newProjectOfType: () => {},
+    openNewProjectWindow: () => {},
     addDocument: () => {},
     save: () => {},
     deleteDocument: () => {},
@@ -98,31 +96,30 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
   }
 }
 
-/** The rows a writer actually reads under File ▸ New project, after grouping. */
-function newProjectRows(context: CommandContext): string[] {
+/** The File menu's New project rows, after grouping: its own row, and any submenu of that name. */
+function fileMenu(context: CommandContext) {
   const file = buildMenus(context).find((menu) => menu.label === 'File')
   expect(file).toBeDefined()
-  const rows: string[] = []
-  for (const item of file!.items) {
-    if (item.kind !== 'submenu') continue
-    if (item.label !== 'New project') continue
-    // `item.items` is `MenuBarItem[]` (a submenu's own row can now be a further
-    // submenu — ADR 0135's 2026-08-27 addendum), so a separator is filtered rather
-    // than assumed absent; "New project" never actually carries one.
-    rows.push(...item.items.flatMap((row) => (row.kind === 'separator' ? [] : [row.label])))
-  }
-  return rows
+  return file!.items
 }
 
-describe('File ▸ New project offers exactly the non-hidden types', () => {
+describe('New project offers exactly the non-hidden types', () => {
   it('offers two production kinds today, and names them', () => {
     expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
       OFFERED,
     )
   })
 
-  it('puts exactly those rows in the menu, so pack and menu can never disagree', () => {
-    expect(newProjectRows(ctx())).toEqual(OFFERED.map((type) => type.label))
+  it('puts one row in the menu, File ▸ New project…, which opens the window that offers them', () => {
+    const items = fileMenu(ctx())
+    // No submenu of kinds any more: the kinds are the window's (ADR 0243).
+    expect(items.some((item) => item.kind === 'submenu' && item.label === 'New project')).toBe(false)
+    const row = items.find((item) => item.kind === 'action' && item.id === 'file.newProject')
+    expect(row && row.kind === 'action' ? row.label : null).toBe('New project…')
+    const openNewProjectWindow = vi.fn()
+    const live = fileMenu(ctx({ openNewProjectWindow })).find((item) => item.kind === 'action' && item.id === 'file.newProject')
+    if (live?.kind === 'action') live.run()
+    expect(openNewProjectWindow).toHaveBeenCalledOnce()
   })
 
   it('withholds the two types that are not productions', () => {

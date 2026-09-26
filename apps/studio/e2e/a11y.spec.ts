@@ -34,6 +34,13 @@ test('library front door is axe-clean', async ({ page }) => {
   await expectClean(page, 'library')
 })
 
+test('the New project window is axe-clean', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New project' }).click()
+  await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
+  await expectClean(page, 'the New project window')
+})
+
 test('editor with an open project is axe-clean', async ({ page }) => {
   await newProject(page)
   await expectClean(page, 'editor')

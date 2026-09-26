@@ -116,3 +116,7 @@ PH-1's phone parts load only on a phone, or only on first use. By this ADR's pre
 - the library's search results 0.6 kB, the Trash page 0.8 kB, the Trash card 1.1 kB and Duplicate 0.5 kB.
 
 Measured at landing: entry JS 194.83 of 195; all JS a writer loads 337.72 of 340; every JS chunk 636.75 of 640; CSS a writer loads 28.30 of 30; every CSS file 37.00 of 40. No limit on `main` moved.
+
+## Addendum, 2026-09-26 (ADR 0243) — the New project window
+
+An on-demand chunk joins by this ADR's ten-per-cent method, with its own row pinned in `startupChunks.test.ts`: the New project window, 1.45 kB (measured 1.30 when it landed). The window, its foot and the remembered language load when New project is first pressed, which kept the start at 194.81 of 195 kB. No limit moved.

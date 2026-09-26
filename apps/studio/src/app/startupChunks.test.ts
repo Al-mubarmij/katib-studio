@@ -164,6 +164,13 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: "Invitation's Open chunk (gzip, on demand)",
   },
   {
+    // The New project window (ADR 0243; the owner's ruling of 2026-09-26): the kinds and the
+    // Language, fetched the first time New project is pressed, so the start carries none of it.
+    surface: 'the New project window (ADR 0243)',
+    module: 'apps/studio/src/pages/library/NewProjectWindow.tsx',
+    row: 'New project window chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

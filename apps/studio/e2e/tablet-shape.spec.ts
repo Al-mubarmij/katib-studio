@@ -18,6 +18,7 @@ import {
   expectInsideWindow,
   expectTargets,
   longPress,
+  newProjectByTouch,
   openStudio,
 } from './phoneHelpers'
 
@@ -39,9 +40,7 @@ for (const size of TABLET_SIZES) {
 
     test('a held press on a project opens its menu, as the ⋮ does', async ({ page }) => {
       await openStudio(page)
-      await page.getByRole('button', { name: 'New project' }).tap()
-      await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-      await expect(page.locator('.ProseMirror').first()).toBeVisible()
+      await newProjectByTouch(page)
       await page.goto('/')
       const open = page.getByRole('button', { name: /^Open YouTube video/ }).first()
       await expect(open).toBeVisible()
@@ -66,10 +65,8 @@ test.describe(`a project at ${MEDIUM.width}×${MEDIUM.height}`, () => {
 
   test('the project\'s tree is a sidebar beside the page, shown by default, and hides', async ({ page }) => {
     await openStudio(page)
-    await page.getByRole('button', { name: 'New project' }).tap()
-    await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
+    await newProjectByTouch(page)
     const surface = page.locator('.ProseMirror').first()
-    await expect(surface).toBeVisible()
     const tree = page.getByRole('tree', { name: 'Project' })
     await expect(tree).toBeVisible()
     const sidebar = await boxOf(tree)
@@ -93,9 +90,7 @@ test.describe(`a project at ${EXPANDED.width}×${EXPANDED.height}`, () => {
 
   test('from 840 the desk, as it stands, with touch sizes', async ({ page }) => {
     await openStudio(page)
-    await page.getByRole('button', { name: 'New project' }).tap()
-    await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-    await expect(page.locator('.ProseMirror').first()).toBeVisible()
+    await newProjectByTouch(page)
     const menubar = page.getByRole('menubar', { name: 'Main menu' })
     await expect(menubar).toBeVisible()
     await expect(page.locator('.phone-bar')).toHaveCount(0)

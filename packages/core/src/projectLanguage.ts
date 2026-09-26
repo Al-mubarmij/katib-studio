@@ -3,9 +3,10 @@
  *
  * Until this, nothing stored a language: every passage, every document and the hand-off
  * read it from the letters (`passageLanguage.ts`, `documentIsPredominantlyArabic`). That
- * stays the default, and it has a name, Automatic, which is the absence of this record.
- * No precedent asks for a language when a document is made; Docs, Word and Obsidian read
- * it and give one control that sets it and remembers the choice
+ * reading has a name, Automatic, which is the absence of this record. The language is
+ * chosen when the project is made, in the New project window, as Pages chooses it
+ * in its template chooser (the owner's ruling of 2026-09-26), and changed afterwards from
+ * one control that remembers the choice, as Docs, Word and Obsidian give
  * (`reference/patterns/a-documents-language-and-direction.md`). This is where the choice
  * is remembered.
  *

@@ -47,7 +47,7 @@ describe('PathSeparator (ADR 0147) — Google’s accessible path separator, one
   })
 
   it('wraps each separator without changing one visible character', () => {
-    const sentence = 'The shortest way in: File > New project > YouTube video.'
+    const sentence = 'The shortest way in: New project > YouTube video > Create.'
     const el = mount(<p>{withPathSeparators(sentence)}</p>)
     // What the eye sees is exactly the input string.
     expect(el.textContent).toBe(sentence)

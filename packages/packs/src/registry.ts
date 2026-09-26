@@ -121,11 +121,11 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
 }
 
 /**
- * The types `File ▸ New project` offers — every registered type that is not hidden.
+ * The types the New project window offers — every registered type that is not hidden.
  *
  * Separate from `listProjectTypes` on purpose: one answers "what may be OFFERED" and
  * the other "what EXISTS". Collapsing them would either put the tutorial and the blank
- * fallback in the New project menu, or make a tutorial project on disk unresolvable, and
+ * fallback in the New project window, or make a tutorial project on disk unresolvable, and
  * both are wrong.
  *
  * It is deliberately the ONE filter: every surface that lists creatable types reads this,

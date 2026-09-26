@@ -113,7 +113,6 @@ function fullCtx(): CommandContext {
       { id: 'format.short-video', label: 'Short', standaloneCreation: true },
       { id: 'format.newsletter', label: 'Newsletter' },
     ],
-    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     // The type's half of the from-scratch declaration (ADR 0207). This file tests the
     // menu's SHAPE, so it offers what its own `formats` list declares.
@@ -127,7 +126,7 @@ function fullCtx(): CommandContext {
     setProjectLanguage: () => {},
     exportEntries: [{ id: 'export.markdown', label: 'Markdown', preset: 'export.markdown' }],
     editor: editorBridge(),
-    newProjectOfType: () => {},
+    openNewProjectWindow: () => {},
     addDocument: () => {},
     save: () => {},
     deleteDocument: () => {},
@@ -329,16 +328,12 @@ describe('one leading word, one idea (C-049)', () => {
     const topSubmenus = topItems.filter((item) => item.kind === 'submenu')
     const topLabels = topSubmenus.map((item) => labelOf(item))
     expect(topLabels).toContain('Add document')
-    expect(topLabels).toContain('New project')
+    // New project is one row now, which opens its window (ADR 0243): the kinds are chosen there.
+    expect(topLabels).not.toContain('New project')
+    expect(topItems.map((item) => labelOf(item))).toContain('New project…')
     // Neither creation row lives at the top level any more — both moved one level in.
     expect(topLabels).not.toContain('Add document from Script')
     expect(topItems.map((item) => labelOf(item))).not.toContain('Add a Short')
-
-    const newProject = topSubmenus.find((item) => labelOf(item) === 'New project')
-    expect(
-      newProject?.kind === 'submenu' &&
-        newProject.items.every((row) => row.kind !== 'separator' && row.id.startsWith('file.newProject.')),
-    ).toBe(true)
 
     const addDocument = topSubmenus.find((item) => labelOf(item) === 'Add document')
     if (addDocument?.kind !== 'submenu') throw new Error('"Add document" is not a submenu')

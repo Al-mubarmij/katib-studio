@@ -8,8 +8,9 @@ import { COMPACT_QUERY } from '@/shared/useCompactShell'
 
 /**
  * The create button (ADR 0247 point 4; `a-create-button-and-its-menu.md`): a plus in the
- * bottom trailing corner, named by the desk's act ("New project"), whose menu opens as a
- * sheet from the bottom with the kinds first and the ways to bring work in after.
+ * bottom trailing corner, named by the desk's act. In a project ("Add document") its menu
+ * opens as a sheet from the bottom, the kinds first and the ways to bring work in after; in
+ * the library ("New project") it opens the New project window instead (ADR 0243).
  */
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -41,20 +42,24 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-const video = vi.fn()
+const short = vi.fn()
 const ITEMS: MenuBarItem[] = [
-  { kind: 'action', id: 'video', label: 'YouTube video', run: video },
-  { kind: 'action', id: 'campaign', label: 'Campaign', run: vi.fn() },
+  { kind: 'action', id: 'short', label: 'Add a Short', run: short },
+  { kind: 'action', id: 'newsletter', label: 'Add a Newsletter', run: vi.fn() },
   { kind: 'separator', id: 'sep' },
-  { kind: 'action', id: 'ktb', label: 'Add a Project Copy (.ktb)…', run: vi.fn() },
+  { kind: 'action', id: 'import', label: 'Import older writing (.txt, .md, .docx)…', run: vi.fn() },
 ]
 
-function mount() {
+function mount(onPress?: () => void) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  act(() => root?.render(<CreateButton label="New project" items={ITEMS} />))
+  act(() =>
+    root?.render(
+      onPress ? <CreateButton label="New project" onPress={onPress} /> : <CreateButton label="Add document" items={ITEMS} />,
+    ),
+  )
 }
 
 const button = () => document.querySelector<HTMLButtonElement>('.phone-create')
@@ -62,7 +67,7 @@ const button = () => document.querySelector<HTMLButtonElement>('.phone-create')
 describe('the create button (ADR 0247 point 4)', () => {
   it('is a button named by the desk\'s act, that opens a menu', async () => {
     mount()
-    expect(button()?.getAttribute('aria-label')).toBe('New project')
+    expect(button()?.getAttribute('aria-label')).toBe('Add document')
     expect(button()?.getAttribute('aria-haspopup')).toBe('menu')
     expect(button()?.getAttribute('aria-expanded')).toBe('false')
     expect(button()?.querySelector('svg')).not.toBeNull()
@@ -79,17 +84,29 @@ describe('the create button (ADR 0247 point 4)', () => {
       })
     }
     const menu = document.querySelector('.phone-sheet [role="menu"]')
-    expect(menu?.getAttribute('aria-label')).toBe('New project')
+    expect(menu?.getAttribute('aria-label')).toBe('Add document')
     expect([...(menu?.querySelectorAll('[role="menuitem"]') ?? [])].map((row) => row.textContent)).toEqual([
-      'YouTube video',
-      'Campaign',
-      'Add a Project Copy (.ktb)…',
+      'Add a Short',
+      'Add a Newsletter',
+      'Import older writing (.txt, .md, .docx)…',
     ])
     expect(button()?.getAttribute('aria-expanded')).toBe('true')
     await expectAxeClean(document.body)
     const first = menu?.querySelector<HTMLButtonElement>('[role="menuitem"]')
     act(() => first?.click())
-    expect(video).toHaveBeenCalledOnce()
+    expect(short).toHaveBeenCalledOnce()
+    expect(document.querySelector('.phone-sheet')).toBeNull()
+  })
+
+  it('in the library, opens the New project window rather than a menu', async () => {
+    const open = vi.fn()
+    mount(open)
+    expect(button()?.getAttribute('aria-label')).toBe('New project')
+    expect(button()?.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(button()?.hasAttribute('aria-expanded')).toBe(false)
+    await expectAxeClean(container!)
+    act(() => button()?.click())
+    expect(open).toHaveBeenCalledOnce()
     expect(document.querySelector('.phone-sheet')).toBeNull()
   })
 })

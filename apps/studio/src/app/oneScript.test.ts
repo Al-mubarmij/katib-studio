@@ -60,7 +60,6 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
       label: format.label,
       ...(format.standaloneCreation === true ? { standaloneCreation: true } : {}),
     })),
-    projectTypes: [],
     formatsAtLimit: [],
     // Read from the pack exactly as the shell reads it (ADR 0207), so these rows are the
     // real ones a YouTube video project offers rather than a list written here.
@@ -70,7 +69,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    newProjectOfType: () => {},
+    openNewProjectWindow: () => {},
     addDocument: () => {},
     save: () => {},
     deleteDocument: () => {},

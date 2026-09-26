@@ -8,7 +8,7 @@
  * The keyboard is a hardware one on a phone or a tablet, or a switch or screen reader's.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { openStudio, topBarOf } from './phoneHelpers'
+import { newProjectByTouch, openStudio, topBarOf } from './phoneHelpers'
 
 /**
  * Tab thirty times, and the keyboard never lands on the page behind the sheet: it is in the
@@ -33,12 +33,10 @@ async function expectTrapped(page: Page, opener: Locator): Promise<void> {
 }
 
 async function openNewProject(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'New project' }).tap()
-  await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  await newProjectByTouch(page)
 }
 
-test('the create button\'s menu, a sheet, traps focus and hands it back', async ({ page }) => {
+test('the New project window, a sheet, traps focus and hands it back', async ({ page }) => {
   await openStudio(page)
   const create = page.getByRole('button', { name: 'New project' })
   await create.tap()

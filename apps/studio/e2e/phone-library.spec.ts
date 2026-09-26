@@ -52,7 +52,7 @@ for (const size of PHONE_SIZES) {
       await expectInsideWindow(page, [bar])
     })
 
-    test('the create button sits at the bottom trailing corner and opens its menu as a sheet from the bottom', async ({ page }) => {
+    test('the create button sits at the bottom trailing corner and opens the New project window as a full-height sheet', async ({ page }) => {
       await openStudio(page)
       const create = page.getByRole('button', { name: 'New project' })
       const box = await boxOf(create)
@@ -62,36 +62,43 @@ for (const size of PHONE_SIZES) {
       expect(size.width - (box.x + box.width)).toBeGreaterThanOrEqual(15.5)
       expect(size.width - (box.x + box.width)).toBeLessThanOrEqual(24.5)
       expect(size.height - (box.y + box.height)).toBeGreaterThanOrEqual(15.5)
+      await expect(create).toHaveAttribute('aria-haspopup', 'dialog')
       await create.tap()
-      const menu = page.getByRole('menu', { name: 'New project' })
-      await expect(menu).toBeVisible()
-      // The types first, then the two ways to bring work in, in the desk's File-menu words.
-      await expect(menu.getByRole('menuitem')).toHaveText([
-        'YouTube video',
-        'Campaign',
-        'Add a Project Copy (.ktb)…',
-        'Import older writing (.txt, .md, .docx)…',
-      ])
-      await expectRows(menu.getByRole('menuitem'))
-      const sheet = await boxOf(menu)
-      // A sheet from the bottom: full width, its foot on the window's foot.
+      const window = page.getByRole('dialog', { name: 'New project' })
+      await expect(window).toBeVisible()
+      // The kinds, as rows; the window's own checks are `phone-new-project-language.spec.ts`.
+      await expect(window.getByRole('radio')).toHaveCount(2)
+      await expectRows(window.getByRole('radiogroup', { name: 'Project type' }).locator('label.np-choice'))
+      const sheet = await boxOf(window)
+      // A full-height sheet: full width, its foot on the window's foot.
       expect(sheet.x).toBeLessThanOrEqual(0.5)
       expect(sheet.width).toBeGreaterThanOrEqual(size.width - 0.5)
       expect(Math.abs(sheet.y + sheet.height - size.height)).toBeLessThanOrEqual(1)
       await page.keyboard.press('Escape')
-      await expect(menu).toBeHidden()
+      await expect(window).toBeHidden()
       // The browser's own Back also closes it, and stays in the studio.
       await create.tap()
-      await expect(menu).toBeVisible()
+      await expect(window).toBeVisible()
       await page.goBack()
-      await expect(menu).toBeHidden()
+      await expect(window).toBeHidden()
       await expect(topBarOf(page).getByRole('heading', { name: 'Library' })).toBeVisible()
     })
 
-    test('a first project is two taps from the library to the page', async ({ page }) => {
+    test('the two ways to bring work in are in the library\'s More, in the desk\'s words', async ({ page }) => {
+      await openStudio(page)
+      await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+      const more = page.getByRole('menu', { name: 'More' })
+      await expect(more).toBeVisible()
+      await expect(more.getByRole('menuitem').first()).toHaveText('Add a Project Copy (.ktb)…')
+      await expect(more.getByRole('menuitem').nth(1)).toHaveText('Import older writing (.txt, .md, .docx)…')
+      await more.getByRole('menuitem', { name: 'Import older writing (.txt, .md, .docx)…' }).tap()
+      await expect(page.locator('.library-import')).toBeVisible()
+    })
+
+    test('a first project is two taps from the library to the page: New project, then Create', async ({ page }) => {
       await openStudio(page)
       await page.getByRole('button', { name: 'New project' }).tap()
-      await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
+      await page.getByRole('dialog', { name: 'New project' }).getByRole('button', { name: 'Create' }).tap()
       await expect(page.locator('.ProseMirror').first()).toBeVisible()
     })
 
@@ -285,8 +292,11 @@ for (const size of PHONE_SIZES) {
       await more.tap()
       const menu = page.getByRole('menu', { name: 'More' })
       // `every-command-on-a-phone.md`'s Library ▸ More, less "Back up now", whose scope
-      // (`NEEDS_PROJECT`) puts it in an open project's More.
+      // (`NEEDS_PROJECT`) puts it in an open project's More; with the two ways to bring work
+      // in first, since the create button opens the New project window (ADR 0243).
       await expect(menu.getByRole('menuitem')).toHaveText([
+        'Add a Project Copy (.ktb)…',
+        'Import older writing (.txt, .md, .docx)…',
         'Preferences…',
         'Command palette',
         'Studio help',

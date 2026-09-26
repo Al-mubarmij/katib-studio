@@ -3,8 +3,8 @@
  *
  * Under 600px the library is the stack's first screen: a top bar named "Library" with no
  * brand block, search at the top of one list of full-width rows, the Trash the list's last
- * row pushing its own screen, a row's acts from its ⋮, and New project the create button
- * with the desk's own words in its menu. The desk's library is pinned by
+ * row pushing its own screen, a row's acts from its ⋮, and New project the create button,
+ * which opens the New project window as a sheet (ADR 0243). The desk's library is pinned by
  * `LibraryFrontDoor.test.tsx`, which runs with no `matchMedia` and so at the expanded width.
  */
 import { act } from 'react'
@@ -14,6 +14,7 @@ import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 import {
   createDocument,
   createProject,
+  projectLanguagesOf,
   withProjectType,
   type DocumentRepository,
   type DocumentSummary,
@@ -22,6 +23,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
+import { NewProjectWindow } from './NewProjectWindow'
 import { AccountProvider } from '@/features/account/react/AccountContext'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -135,6 +137,8 @@ async function openTheLibrary(projects = new Projects(), documents = new Documen
       <StudioProvider storage={createBrowserStorage({ documents, projects })}>
         <AccountProvider>
           <LibraryPage />
+          {/* The shell mounts the New project window beside the library (`AppShell.tsx`). */}
+          <NewProjectWindow />
         </AccountProvider>
       </StudioProvider>,
     )
@@ -179,24 +183,50 @@ describe('the Library on a phone (ADR 0247 point 4)', () => {
     await expectAxeClean(host!)
   })
 
-  it('puts New project in the create button, its menu the kinds and the two ways to bring work in', async () => {
+  it('puts New project in the create button, which opens the New project window as a sheet', async () => {
     const { projects } = await openTheLibrary()
     const create = document.querySelector<HTMLButtonElement>('.phone-create')!
     expect(create.getAttribute('aria-label')).toBe('New project')
+    expect(create.getAttribute('aria-haspopup')).toBe('dialog')
     await click(create)
-    // The menu's sheet is fetched where a phone first draws one.
-    for (let i = 0; i < 50 && menuRows().length === 0; i++) {
+    const sheet = document.querySelector<HTMLElement>('[role="dialog"][aria-label="New project"]')!
+    expect(sheet.classList.contains('sw-panel--sheet')).toBe(true)
+    // Cancel and Create in its top bar, on either side of the title (the sheet's own bar).
+    const bar = [...sheet.querySelectorAll<HTMLElement>('.sw-header > .sw-cancel, .sw-header > h2, .sw-header > .sw-confirm')]
+    expect(bar.map((part) => part.textContent?.trim())).toEqual(['Cancel', 'New project', 'Create'])
+    // The kinds, the first ticked, and Language as one row showing the choice.
+    const kinds = [...sheet.querySelectorAll<HTMLInputElement>('input[name="np-type"]')]
+    expect(kinds.map((radio) => radio.closest('label')?.querySelector('.np-choice__name')?.textContent)).toEqual(
+      listOfferedProjectTypes().map((type) => type.label),
+    )
+    expect(kinds.map((radio) => radio.checked)).toEqual(listOfferedProjectTypes().map((_, index) => index === 0))
+    const languageRow = sheet.querySelector<HTMLButtonElement>('#np-language-row')!
+    expect(languageRow.textContent).toBe('Language English')
+    expect(sheet.querySelector('select')).toBeNull()
+    await expectAxeClean(host!)
+
+    // The row opens the languages in place, with Back; a tap on one goes back with it.
+    await click(languageRow)
+    const page = sheet.querySelector<HTMLElement>('.np-page')!
+    expect(page.hidden).toBe(false)
+    const arabic = [...page.querySelectorAll<HTMLInputElement>('input[name="np-language"]')].find(
+      (radio) => radio.closest('label')?.querySelector('.np-choice__name')?.textContent === 'Arabic',
+    )!
+    await act(() => {
+      arabic.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      return Promise.resolve()
+    })
+    expect(page.hidden).toBe(true)
+    expect(sheet.querySelector('#np-language-row')?.textContent).toBe('Language Arabic')
+
+    await click([...sheet.querySelectorAll<HTMLButtonElement>('.sw-header > button')].find((b) => b.textContent === 'Create')!)
+    for (let i = 0; i < 50 && projects.saved.length === 0; i++) {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 5))
       })
     }
-    expect(menuLabels()).toEqual([
-      ...listOfferedProjectTypes().map((type) => type.label),
-      'Add a Project Copy (.ktb)…',
-      'Import older writing (.txt, .md, .docx)…',
-    ])
-    await click(menuRows()[0]!)
     expect(projects.saved).toHaveLength(1)
+    expect(projectLanguagesOf(projects.saved[0]!)).toEqual(['ar'])
   })
 
   it('lists each project as a full-width row that opens it, and the Trash as the last row', async () => {

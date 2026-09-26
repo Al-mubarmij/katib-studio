@@ -92,3 +92,22 @@ export function projectLanguageChoiceFor(project: ProjectLanguageCarrier | null 
 export function projectLanguageChoiceById(id: string): ProjectLanguageChoice | undefined {
   return PROJECT_LANGUAGE_CHOICES.find((choice) => choice.id === id)
 }
+
+/**
+ * THE LANGUAGE A NEW PROJECT STARTS IN, the New project window's Language when it opens (the
+ * owner's ruling of 2026-09-26: the language is chosen when the project is made, as Pages
+ * chooses it in its template chooser). The one the writer chose last, when a row still holds
+ * it. Before any choice, the device's language, as Pages takes the system's: Arabic when the
+ * device's first language is Arabic (`ar`, `ar-EG`, …), English otherwise.
+ */
+export function newProjectLanguageChoice(
+  remembered: string | null | undefined,
+  deviceLanguages: readonly string[],
+): ProjectLanguageChoice {
+  const chosen = remembered ? projectLanguageChoiceById(remembered) : undefined
+  if (chosen) return chosen
+  const primary = (deviceLanguages[0] ?? '').trim().toLowerCase().split('-')[0]
+  const device = projectLanguageChoiceById(primary === 'ar' ? 'ar' : 'en')
+  if (!device) throw new Error('the language choices have no Arabic or English row')
+  return device
+}

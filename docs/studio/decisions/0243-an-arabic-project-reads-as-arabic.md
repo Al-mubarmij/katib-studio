@@ -1,6 +1,6 @@
 # ADR 0243 — An Arabic project reads as Arabic: its language is known, remembered and shown, and its page starts from Arabic's own structure
 
-- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose. The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface.
+- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface.
 - **Date:** 2026-09-25
 - **Numbering:** 0243, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0183 (the two languages are equals), ADR 0125 (logical CSS), ADR 0240 §5 (each passage marked with its language), ADR 0219 (a delivery's section titles in the delivery's language), ADR 0203 (a project in both languages), ADR 0002 (packs are data), ADR 0242 (the section heading's own direction), ADR 0246 (proved on screen).
@@ -22,19 +22,18 @@ The project stores no language (`document.ts:3452`). It reads language at three 
 
 Nothing is remembered, so the hand-off's "Delivery language" control (`PublishView.tsx:764-777`) computes the language afresh and forgets it on reload. Every seed is English. An Arabic writer therefore takes six more steps and types six more fields than an English one: four headings, the document title and a pace. Every file of an Arabic-titled document is named `untitled.*` (`export.ts:1093-1101`). The pass found 14 places where Arabic breaks the layout. Six of them are the section heading's and the tree's, which ADR 0242 fixes.
 
-No precedent asks for a language when a document is made. Docs, Pages and Obsidian read it, Word detects it, and each gives one control to set it and remembers the choice.
+Pages chooses a document's language in its New Document window, from a Language pop-up beside the templates, before the document exists; Xcode and Android Studio do the same for a project's language. Docs and Obsidian read it, Word detects it, and each gives one control to change it later and remembers the choice.
 
 The first word pass translated the studio's English role names. The owner turned that down on 2026-09-26: "don't translate, think in arabic, what are these like in arabic, they need to be an integrated solution and ignore my last choice because it's just patching and translating". On classical rhetoric, the khutba and Arabic journalism as sources: "no not these you mentioned theyre not applicable". The second pass read how Arabic video creators divide their own scripts. Thmanyah's 28 feeds hold 13,736 chapters. «البداية» appears 690 times, 686 of them first. The middle parts are titled by their content. «ما بعد الحلقة» sits at the end. The hook is the opening's first line, and the call to act sits inside the close. Context and Payoff are not named parts.
 
 ## Decision
 
 1. **A project has a language, read and remembered.**
-   - It is Automatic by default: read from the writing, as today.
+   - It is chosen when the project is made (the owner, 2026-09-26): New project opens a window with the project types and a Language dropdown, then Create (Pages' New Document window, Xcode, Android Studio, Final Cut's New Project). On a phone the window is a full-height sheet, Cancel and Create in its top bar, Language one row that opens its list. The dropdown starts on the last language chosen, or before any on the device's own language (Arabic when the device's first language is Arabic, else English). Automatic stays one of its rows.
    - The writer can set it once to Arabic (optionally with its variety, the four the register entry settles), English, or both.
    - The setting is remembered with the project and sent with it in a `.ktb` and a shared project.
-   - It lives in one place, File ▸ Language (Docs' home). The status bar shows it, and pressing it opens the same choice (Obsidian's indicator that is the control).
+   - After that it changes in one place, File ▸ Language (Docs' home). The status bar shows it, and pressing it opens the same choice (Obsidian's indicator that is the control).
    - The hand-off's "Delivery language" defaults to it.
-   - The studio never asks for a language when a project is made.
 2. **An Arabic project starts from Arabic's own structure, not a translation of the English one.** A Format declares it as data (`Format.structureIn`, ADR 0002). The owner chose both on 2026-09-26:
    - **The long video:** «المقدمة», then the episode's points, each titled by its content and seeded empty, then «الخاتمة».
    - **The Short:** «مقدمة», «فكرة», «ختام». A Short promoted from a video opens on «مقدمة».

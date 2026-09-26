@@ -40,16 +40,10 @@ import {
   type Project,
   type SearchHit,
 } from '@katib/core'
-import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
+import { listFormats, projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
-// The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
-// Same cross-page import ProjectRow already makes, within ADR 0002's enforced law
-// (layers import only downward); promoting the menu machinery into shared/ stays the
-// named follow-up in ADR 0138 if a third page ever needs it.
-import { ContextMenu } from '@/pages/editor/ContextMenu'
-import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import type { MenuRows } from '@/pages/phone/MoreButton'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
@@ -173,7 +167,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
     searchLibrary,
     projects,
     activeProject,
-    createProjectOfType,
+    openNewProjectWindow,
     openProject,
     renameProject,
     deleteProject,
@@ -192,13 +186,9 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
     noticeFoot,
   } = useStudio()
 
-  // The production kinds a writer may start, and the Formats older writing can be
-  // imported as — both DATA (ADR 0002), read once. `listOfferedProjectTypes` is THE
-  // filter every creatable surface reads, so the tutorial and the resolver's blank
-  // fallback stay out of the offer while remaining fully resolvable. Today it holds
-  // exactly one kind; the surface is a LIST so a second one needs no redesign here.
+  // The Formats older writing can be imported as — DATA (ADR 0002), read once. The
+  // production kinds a writer may start are the New project window's (ADR 0243).
   const storage = useStudioStorage()
-  const projectTypes = useMemo(() => listOfferedProjectTypes(), [])
   const formats = useMemo(() => listFormats(), [])
 
   /**
@@ -488,45 +478,12 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
   // writing counts (S-12): it is searched in this device's copy of it.
   const hasWriting = !loadingLibrary && (documents.length > 0 || (listings?.length ?? 0) > 0)
 
-  // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed
-  // card-grid launcher — Figma, Canva, Notion, Craft — puts "new" in a FIXED
-  // corner/header control, never a tile or row inside the grid, and defers the TYPE
-  // choice to a second step rather than baking a type name into the button's own
-  // label. With one offered kind the button creates it directly — the same
-  // collapse-to-a-direct-action rule `File ▸ Add document ▸`'s own from-scratch rows
-  // follow with a single declared Format (G5, and ADR 0135's 2026-08-27 addendum);
-  // a second kind in the pack DATA makes the SAME button open a type menu (Canva/
-  // Notion's own second step) through the studio's one popover implementation
-  // (ADR 0046). The data makes the transition, not a hand edit (ADR 0002) — the
-  // registry's `file.newProject.<type>` rows are untouched.
-  const hasTypeChoice = projectTypes.length > 1
-  const [newProjectMenuAt, setNewProjectMenuAt] = useState<{ x: number; y: number } | null>(null)
-  const newProjectButtonRef = useRef<HTMLButtonElement | null>(null)
-  const suppressReopenRef = useRef(false)
-  const newProjectMenuItems: MenuBarItem[] = projectTypes.map((type) => ({
-    kind: 'action',
-    id: `library-new-${type.id}`,
-    label: type.label,
-    run: () => void createProjectOfType(type.id),
-  }))
-  const onNewProject = () => {
-    if (!hasTypeChoice) {
-      const only = projectTypes[0]
-      if (only) void createProjectOfType(only.id)
-      return
-    }
-    // The toolbar's own close-then-reopen latch (ADR 0136): clicking the trigger
-    // while its menu is open must CLOSE it (the document mousedown already did), not
-    // reopen it on the click that follows.
-    if (suppressReopenRef.current) {
-      suppressReopenRef.current = false
-      return
-    }
-    const rect = newProjectButtonRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-    setNewProjectMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-  }
+  // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed card-grid
+  // launcher puts "new" in a FIXED corner/header control, never a tile inside the grid,
+  // and defers the TYPE choice to a second step. That step is the New project window
+  // (ADR 0243; the owner's ruling of 2026-09-26), as Pages' New opens its template chooser:
+  // the kinds, from the pack DATA (ADR 0002), and the Language, then Create. The same
+  // window as File ▸ New project…; on a phone, the create button opens it as a sheet.
 
   // One search field, one older-writing panel, one results list, one "Projects" head and
   // one offline banner, for the desk's library and the phone's alike.
@@ -688,7 +645,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
       <Suspense fallback={null}>
         <PhoneLibrary
           {...{ more, searchField, backCatalogue, projectsHead, offlineBanner, listStatus, listRows, showsTrash }}
-          {...{ showTrash, setShowTrash, trashProps, newProjectMenuItems }}
+          {...{ showTrash, setShowTrash, trashProps }}
           searchSection={isSearchActive && searchSection}
           trashCount={trashCountLabel(trashCount)}
         />
@@ -746,17 +703,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
             >
               Import older writing (.txt, .md, .docx)…
             </button>
-            <button
-              type="button"
-              className="library__new"
-              ref={newProjectButtonRef}
-              aria-haspopup={hasTypeChoice ? 'menu' : undefined}
-              aria-expanded={hasTypeChoice ? newProjectMenuAt !== null : undefined}
-              onMouseDown={() => {
-                if (hasTypeChoice && newProjectMenuAt !== null) suppressReopenRef.current = true
-              }}
-              onClick={onNewProject}
-            >
+            <button type="button" className="library__new" aria-haspopup="dialog" onClick={openNewProjectWindow}>
               <PlusIcon size={14} />
               New project
             </button>
@@ -772,20 +719,6 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
           <AccountCorner size="library" />
         </div>
       </header>
-
-      {/* The type-choice second step — rendered only when the packs offer more than
-          one kind (today they offer one, so the button above creates it directly).
-          ContextMenu ITSELF, never a second menu implementation (ADR 0046). */}
-      {newProjectMenuAt && (
-        <ContextMenu
-          key={`library-new-menu-${newProjectMenuAt.x}-${newProjectMenuAt.y}`}
-          label="New project"
-          items={newProjectMenuItems}
-          x={newProjectMenuAt.x}
-          y={newProjectMenuAt.y}
-          onClose={() => setNewProjectMenuAt(null)}
-        />
-      )}
 
       {searchField}
 

@@ -112,6 +112,7 @@ import {
   withLiveDocument,
   withProjectBrief,
   withProjectLanguages,
+  wordInLanguage,
   withProjectLexicon,
   withReadBackConfirmation,
   packagingOf,
@@ -645,12 +646,22 @@ export interface StudioValue {
    * `typeId` records the production kind (ADR 0023); omitting it makes a plain project,
    * exactly as before types existed.
    */
-  createProject: (title?: string, typeId?: string) => Promise<string | null>
+  createProject: (title?: string, typeId?: string, languageId?: string) => Promise<string | null>
   /**
-   * File ▸ New project ▸ <type> — make a typed project, seed the documents its type
-   * declares, and land in the one you write first (ADR 0023).
+   * The New project window's Create — make a typed project, seed the documents its type
+   * declares, and land in the one you write first (ADR 0023). `languageId` is the window's
+   * Language (a `PROJECT_LANGUAGE_CHOICES` id): the project is made in it, its documents
+   * seeded in that language's own parts. Omitted, it is Automatic, as the tutorial is made.
    */
-  createProjectOfType: (typeId: string) => Promise<void>
+  createProjectOfType: (typeId: string, languageId?: string) => Promise<void>
+  /**
+   * The New project window (the owner's ruling of 2026-09-26: Pages' template chooser):
+   * the library's New project button, the phone's create button and File ▸ New project…
+   * open it, over the library or a project alike.
+   */
+  newProjectWindowOpen: boolean
+  openNewProjectWindow: () => void
+  closeNewProjectWindow: () => void
   /** Open a project: go INSIDE it and land on its first document (ADR 0023). */
   openProject: (projectId: string) => Promise<void>
   /**
@@ -3687,6 +3698,9 @@ export function StudioProvider({
   )
 
   const openBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(true), [])
+  const [newProjectWindowOpen, setNewProjectWindowOpen] = useState(false)
+  const openNewProjectWindow = useCallback(() => setNewProjectWindowOpen(true), [])
+  const closeNewProjectWindow = useCallback(() => setNewProjectWindowOpen(false), [])
   const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
 
   // Deliberately sequential: a large older archive must report exactly which file
@@ -3753,7 +3767,7 @@ export function StudioProvider({
   // notice, never an unhandled rejection, and none of these ever reject.
 
   const createProjectAction = useCallback(
-    async (title?: string, typeId?: string): Promise<string | null> => {
+    async (title?: string, typeId?: string, languageId?: string): Promise<string | null> => {
       try {
         const blank = createProjectPure({
           id: crypto.randomUUID(),
@@ -3764,8 +3778,15 @@ export function StudioProvider({
         })
         // The chosen type is recorded once, at creation, in the forward-compat bag
         // (ADR 0023). A project made with no type is the plain type and stores nothing.
-        const project = typeId ? withProjectType(blank, typeId) : blank
+        const typed = typeId ? withProjectType(blank, typeId) : blank
+        // And the language chosen with it (the owner's ruling of 2026-09-26), stored as File ▸
+        // Language stores it (ADR 0243 §1); Automatic stores nothing.
+        const language = languageId ? projectLanguageChoiceById(languageId) : undefined
+        const project = language ? withProjectLanguages(typed, language.codes) : typed
         await projectsRepo.save(project)
+        // The documents seeded next read the project's language from this list, so it holds
+        // the new project before they are made, not a render later.
+        projectsRef.current = [...projectsRef.current.filter((known) => known.id !== project.id), project]
         setJustCreatedProjectId(project.id)
         await refreshProjects()
         return project.id
@@ -3784,7 +3805,7 @@ export function StudioProvider({
   const tutorialActionsRef = useRef<StudioValue | null>(null)
 
   /**
-   * File ▸ New project ▸ <type> — make a typed project and go straight to work in it
+   * The New project window's Create — make a typed project and go straight to work in it
    * (ADR 0023). The type is DATA (a pack): it says which documents the project starts
    * with and which one you land in, so nothing here is hardcoded per production kind.
    *
@@ -3792,7 +3813,7 @@ export function StudioProvider({
    * filed, persisted and opened by exactly the same route as the File menu's
    * from-scratch add (`Add a Short`, ADR 0135) — one path, one set of guarantees. A
    * type that seeds nothing simply drops a project into the library, which is what
-   * File ▸ New project has always done.
+   * New project has always done.
    *
    * The TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034
    * addendum 4, owner ruling) — the worked-example half a `ProjectTypeSeedContent` cannot
@@ -3801,7 +3822,7 @@ export function StudioProvider({
    * nothing, exactly as a fresh document is left.
    */
   const createProjectOfType = useCallback(
-    async (typeId: string): Promise<void> => {
+    async (typeId: string, languageId?: string): Promise<void> => {
       const type = projectTypeFor(typeId)
       // A type that seeds documents names the project after the production ("Long
       // video"); a type that seeds nothing keeps the plain "Untitled project" the
@@ -3809,11 +3830,17 @@ export function StudioProvider({
       const projectId = await createProjectAction(
         type.documents.length > 0 ? type.label : undefined,
         type.id,
+        languageId,
       )
       if (!projectId) return
       const seeds = type.documents
       if (seeds.length === 0) return
       const landing = landingSeed(type)
+      // Each seed is named in the project's language where the pack gives the word («النص»
+      // for "Script", ADR 0243 §2); its parts follow the same language in `createDocument`.
+      const language = (languageId ? projectLanguageChoiceById(languageId) : undefined)?.language ?? null
+      const seedTitle = (seed: ProjectTypeDocumentSeed) =>
+        wordInLanguage({ label: seed.title, labels: seed.titleLabels }, language)
       // A seed either carries its content or fetches it (ADR 0196). The tutorial's is the
       // only one large enough to be worth fetching, and nobody who never opens Help pays
       // for it.
@@ -3823,13 +3850,13 @@ export function StudioProvider({
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seed.title, await seedContent(seed))
+        await createDocumentAction(seed.formatId, projectId, seedTitle(seed), await seedContent(seed))
       }
       if (landing) {
         await createDocumentAction(
           landing.formatId,
           projectId,
-          landing.title,
+          seedTitle(landing),
           await seedContent(landing),
         )
       }
@@ -6511,6 +6538,9 @@ export function StudioProvider({
       projects,
       createProject: createProjectAction,
       createProjectOfType,
+      newProjectWindowOpen,
+      openNewProjectWindow,
+      closeNewProjectWindow,
       openProject,
       activeProject,
       renameProject: renameProjectAction,
@@ -6728,6 +6758,9 @@ export function StudioProvider({
       projects,
       createProjectAction,
       createProjectOfType,
+      newProjectWindowOpen,
+      openNewProjectWindow,
+      closeNewProjectWindow,
       openProject,
       activeProject,
       renameProjectAction,

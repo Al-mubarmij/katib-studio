@@ -17,15 +17,9 @@ import { focusCanvas, newProject } from './helpers'
 const ENGLISH = 'Bread baked before dawn, every day.'
 const ARABIC = 'خبز يُخبز قبل الفجر، كل يوم.'
 
-/** Fresh Campaign from the front door — the second entry in the New project menu. */
+/** Fresh Campaign from the front door — the second kind in the New project window. */
 async function newCampaign(page: Page): Promise<void> {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'New project' }).click()
-  await page
-    .getByRole('menu', { name: 'New project' })
-    .getByRole('menuitem', { name: /Campaign/ })
-    .click()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  await newProject(page, 'Campaign')
 }
 
 /**

@@ -17,6 +17,11 @@
  *
  * `focusin` rather than `focus`: it bubbles, so one listener at the document covers every
  * control in the app, which is what the DOM's own docs recommend for exactly this.
+ *
+ * And the control last PRESSED. Safari, and WebKit on a phone, does not focus a button it
+ * presses, so a window a tapped button opens found the body and gave the keyboard back
+ * nowhere (measured: `mobile.spec.ts`, the New project sheet in the iPhone profile). A
+ * `pointerdown` on a control that can hold the keyboard is remembered as if it had taken it.
  */
 
 let lastFocused: HTMLElement | null = null
@@ -27,6 +32,15 @@ function remember(event: FocusEvent): void {
   if (target instanceof HTMLElement && target !== document.body) lastFocused = target
 }
 
+/** The controls a press may leave unfocused that can still be handed the keyboard back. */
+const PRESSABLE = 'button, a[href], summary, select, input, textarea, [tabindex]'
+
+function rememberPress(event: Event): void {
+  const target = event.target
+  const control = target instanceof Element ? target.closest<HTMLElement>(PRESSABLE) : null
+  if (control && control !== document.body) lastFocused = control
+}
+
 /**
  * Start remembering. Called once by the app shell; calling it again while it is already
  * watching is a no-op, and the returned function stops it (for tests, and for a shell
@@ -35,10 +49,12 @@ function remember(event: FocusEvent): void {
 export function watchFocusHistory(): () => void {
   if (!watching) {
     document.addEventListener('focusin', remember)
+    document.addEventListener('pointerdown', rememberPress, true)
     watching = true
   }
   return () => {
     document.removeEventListener('focusin', remember)
+    document.removeEventListener('pointerdown', rememberPress, true)
     watching = false
     lastFocused = null
   }

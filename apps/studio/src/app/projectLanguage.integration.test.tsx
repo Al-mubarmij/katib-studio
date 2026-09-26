@@ -4,7 +4,8 @@
  * The one control is File ▸ Language, Google Docs' home for it; the status bar names the
  * choice in force and pressing it opens the same rows, the indicator that is the control
  * (Obsidian's; `reference/patterns/a-documents-language-and-direction.md`, element 14).
- * Automatic is the default and nothing asks for a language when a project is made.
+ * The language is first chosen when the project is made, in the New project window (the
+ * owner's ruling of 2026-09-26); a project made with none, as the tutorial is, is Automatic.
  *
  * Through the REAL shell, over a real `StudioProvider`, because the claim is what happens
  * when a writer presses something: the menu bar and the status bar must be the same rows,
@@ -399,5 +400,157 @@ describe('an Arabic project\'s own structure and words (ADR 0243 §2)', () => {
       ['turn', 'فكرة'],
       ['cta', 'ختام'],
     ])
+  })
+})
+
+/* ---- the language is chosen when the project is made (the owner's ruling, 2026-09-26) -- */
+
+/** File ▸ New project…, opened by the presses a writer makes; the window, once it has loaded. */
+async function openNewProjectWindow(): Promise<HTMLElement> {
+  const file = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-menu-top') ?? [])].find(
+    (button) => button.textContent?.trim() === 'File',
+  )
+  if (!file) throw new Error('no File menu')
+  press(file)
+  const drop = document.querySelector<HTMLElement>('.ed-menu-drop')
+  // One row, no submenu: the kinds and the language are the window's (ADR 0243).
+  expect([...(drop?.querySelectorAll<HTMLElement>('.ed-menu-item.has-sub') ?? [])].map(labelOf)).not.toContain(
+    'New project',
+  )
+  const row = [...(drop?.querySelectorAll<HTMLElement>('.ed-menu-item') ?? [])].find(
+    (item) => labelOf(item) === 'New project…',
+  )
+  if (!row) throw new Error('File has no New project… row')
+  press(row)
+  await lazyViewReady(() => host, '.sw-panel--new-project')
+  return host!.querySelector<HTMLElement>('.sw-panel--new-project')!
+}
+
+const languageSelect = (window: HTMLElement): HTMLSelectElement =>
+  window.querySelector<HTMLSelectElement>('.np-language__select')!
+const typeChoices = (window: HTMLElement): HTMLInputElement[] => [
+  ...window.querySelectorAll<HTMLInputElement>('input[name="np-type"]'),
+]
+const typeName = (radio: HTMLInputElement): string =>
+  radio.closest('label')?.querySelector('.np-choice__name')?.textContent ?? ''
+const buttonNamed = (window: HTMLElement, name: string): HTMLButtonElement =>
+  [...window.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === name)!
+
+/** Pick a row of the Language pop-up, as a writer's choice in it is delivered. */
+function chooseLanguage(window: HTMLElement, id: string): void {
+  const select = languageSelect(window)
+  act(() => {
+    select.value = id
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
+/** The device's languages, as `navigator.languages` gives them. */
+function deviceSpeaks(languages: readonly string[]): void {
+  Object.defineProperty(navigator, 'languages', { configurable: true, get: () => languages })
+}
+
+describe('a project is made in the language chosen in the New project window', () => {
+  afterEach(() => {
+    delete (navigator as { languages?: unknown }).languages
+  })
+
+  it('opens from File ▸ New project… on the offered types, the first picked, and File ▸ Language\'s rows, on the device\'s language', async () => {
+    deviceSpeaks(['en-US'])
+    await openNewProject()
+    const window = await openNewProjectWindow()
+    expect(window.getAttribute('aria-label')).toBe('New project')
+    expect(typeChoices(window).map(typeName)).toEqual(['YouTube video', 'Campaign'])
+    expect(typeChoices(window).map((radio) => radio.checked)).toEqual([true, false])
+    expect([...languageSelect(window).options].map((option) => option.textContent)).toEqual(ROWS)
+    expect(languageSelect(window).value).toBe('en')
+    // The keyboard lands on the picked type, where Enter creates it.
+    expect(document.activeElement).toBe(typeChoices(window)[0])
+  })
+
+  it('opens on Arabic when the device\'s first language is Arabic', async () => {
+    deviceSpeaks(['ar-EG', 'en-US'])
+    await openNewProject()
+    const window = await openNewProjectWindow()
+    expect(languageSelect(window).value).toBe('ar')
+  })
+
+  it('Create makes the project in the chosen Arabic, and the next window opens on it', async () => {
+    deviceSpeaks(['en-US'])
+    await openNewProject()
+    const window = await openNewProjectWindow()
+    chooseLanguage(window, 'ar')
+    const before = studio().activeProject!.id
+    press(buttonNamed(window, 'Create'))
+    await flush()
+    await lazyViewReady(() => host)
+
+    expect(host?.querySelector('.sw-panel--new-project')).toBeNull()
+    expect(studio().activeProject!.id).not.toBe(before)
+    expect(activeProjectLanguages()).toEqual(['ar'])
+    expect(indicator().textContent).toBe('Arabic')
+    expect(studio().activeDocument?.title).toBe('النص')
+    expect(studio().activeDocument?.sections.map((section) => [section.role ?? null, section.title])).toEqual([
+      ['hook', 'المقدمة'],
+      ['section', ''],
+      ['cta', 'الخاتمة'],
+    ])
+    // Born in Arabic, not changed to it: nothing to save and nothing to undo.
+    expect(studio().dirty).toBe(false)
+
+    // A fresh studio opens the window on the writer's last choice.
+    unmount()
+    await mount()
+    await act(async () => {
+      await studio().openProject(before)
+    })
+    await flush()
+    await lazyViewReady(() => host)
+    expect(languageSelect(await openNewProjectWindow()).value).toBe('ar')
+  })
+
+  it('Cancel makes nothing and remembers nothing', async () => {
+    deviceSpeaks(['en-US'])
+    await openNewProject()
+    const count = projects.items.size
+    const window = await openNewProjectWindow()
+    chooseLanguage(window, 'ar')
+    press(buttonNamed(window, 'Cancel'))
+    await flush()
+    expect(host?.querySelector('.sw-panel--new-project')).toBeNull()
+    expect(projects.items.size).toBe(count)
+    expect(languageSelect(await openNewProjectWindow()).value).toBe('en')
+  })
+
+  it('a double-click on a type makes it at once', async () => {
+    deviceSpeaks(['en-US'])
+    await openNewProject()
+    const window = await openNewProjectWindow()
+    const campaign = typeChoices(window).find((radio) => typeName(radio) === 'Campaign')!
+    act(() => {
+      campaign.closest('label')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    await flush()
+    await lazyViewReady(() => host)
+    expect(host?.querySelector('.sw-panel--new-project')).toBeNull()
+    expect(studio().activeProject?.metadata?.projectTypeId).toBe('project.campaign')
+    expect(activeProjectLanguages()).toEqual(['en'])
+  })
+
+  it('English makes the project in English, and File ▸ Language still changes it afterwards', async () => {
+    deviceSpeaks(['en-US'])
+    await openNewProject()
+    press(buttonNamed(await openNewProjectWindow(), 'Create'))
+    await flush()
+    await lazyViewReady(() => host)
+    expect(activeProjectLanguages()).toEqual(['en'])
+    expect(indicator().textContent).toBe('English')
+    expect(studio().activeDocument?.title).toBe('Script')
+    expect(sectionTitles()).toEqual(['Hook', 'Context', 'Payoff beat', 'CTA'])
+
+    press(fileLanguageRows().find((row) => labelOf(row) === 'Arabic')!)
+    await flush()
+    expect(activeProjectLanguages()).toEqual(['ar'])
+    expect(studio().activeDocument?.title).toBe('النص')
   })
 })

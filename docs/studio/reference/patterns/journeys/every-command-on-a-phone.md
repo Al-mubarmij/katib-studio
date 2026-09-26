@@ -1,5 +1,7 @@
 # Every menu command on a phone
 
+_2026-09-26: New project now opens a window on the desk, or a full-height sheet on a phone, with the project types, a Language dropdown (one row on a phone) and Create (ADR 0243 §1; `a-create-button-and-its-menu.md`). Where a row below describes New project as a menu of types, or says no language is asked at creation, it predates that._
+
 _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26. It places each entry of `apps/studio/src/app/commands.ts` (read 2026-09-25; line numbers as read) on the phone, by the screen the command acts on._
 
 - **Journey:** a writer on a phone reaches any command the desk's menu bar holds.

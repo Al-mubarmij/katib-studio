@@ -1,5 +1,7 @@
 # Writing a project in Arabic
 
+_2026-09-26: New project now opens a window on the desk, or a full-height sheet on a phone, with the project types, a Language dropdown (one row on a phone) and Create (ADR 0243 §1; `a-create-button-and-its-menu.md`). Where a row below describes New project as a menu of types, or says no language is asked at creation, it predates that._
+
 _A journey record (ADR 0237), written from the precedents' own documentation as the corpus
 holds it, then walked against the studio. Drafted 2026-09-25 by the Arabic grounding pass;
 not yet indexed in `../../INDEX.md` (read-only pass)._

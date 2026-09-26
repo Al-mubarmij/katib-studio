@@ -134,11 +134,6 @@ export interface CommandContext {
    */
   formats: readonly { id: string; label: string; standaloneCreation?: boolean }[]
   /**
-   * The project types that can be started — DATA (a pack), so File ▸ New project is one
-   * row per production kind with no code change when another is added (ADR 0023).
-   */
-  projectTypes: readonly { id: string; label: string }[]
-  /**
    * The Formats the open project may not take ANOTHER document of, because its type
    * declares a limit of one and it already has one (ADR 0029 — one project is one
    * video's job). Empty in the library and for a type with no limit.
@@ -173,10 +168,10 @@ export interface CommandContext {
 
   // The studio actions themselves (all from the provider, wired by the AppShell).
   /**
-   * Start a project of a chosen TYPE and go to work inside it: the type seeds its
-   * documents and you land in the one you write first (ADR 0023).
+   * Open the New project window (ADR 0243): the project's TYPE and its language are
+   * chosen there, and Create goes to work inside it (ADR 0023).
    */
-  newProjectOfType: (typeId: string) => void
+  openNewProjectWindow: () => void
   /** Add a blank document to the project you are inside, in the chosen format. */
   addDocument: (formatId: string) => void
   /**
@@ -699,16 +694,18 @@ const REGISTRY: CommandEntry[] = [
   // rows work from anywhere: starting a new project from inside another one simply
   // takes you into the new one, which is what every project-based tool does.
   //
-  // One row per project TYPE, from the pack DATA — adding a type adds a row with no
-  // code change here, exactly as the Format rows below do (ADR 0002).
-  (ctx): Command[] =>
-    ctx.projectTypes.map((type) => ({
-      id: `file.newProject.${type.id}`,
-      label: type.label,
-      menu: ['File', 'New project'],
-      group: 'new',
-      run: (c: CommandContext) => c.newProjectOfType(type.id),
-    })),
+  // ONE row, which opens the New project window (ADR 0243; the owner's ruling of
+  // 2026-09-26): the project TYPE and its language are chosen there, as Pages' File ▸ New…
+  // opens its template chooser with a Language pop-up. The types are still pack DATA, read
+  // by the window (`listOfferedProjectTypes`), so adding a type adds a row there with no
+  // code change (ADR 0002). The ellipsis says the row asks for more before it acts.
+  {
+    id: 'file.newProject',
+    label: 'New project…',
+    menu: ['File'],
+    group: 'new',
+    run: (c) => c.openNewProjectWindow(),
+  },
   /**
    * ADD A DOCUMENT — ONE File-menu entry point, holding both ways a document is born
    * (ADR 0135's 2026-08-27 addendum, owner register row 31: "Add a Short should be a
@@ -2944,12 +2941,12 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'help.tutorial',
     // Scrivener puts its interactive tutorial on the Help menu, and so does this. It is
-    // not in `File ▸ New project` on purpose: that menu lists the kinds of production a
+    // not in the New project window on purpose: that window lists the kinds of production a
     // writer chooses between, and a tutorial is not one of them (the type carries
     // `hidden` for exactly this).
     //
     // It makes a REAL project — same records, same tree, same Save, deletable like any
-    // other — so it goes through `newProjectOfType` like every other type rather than
+    // other — so it goes through `createProjectOfType` like every other type rather than
     // through a route of its own.
     label: 'Open the tutorial project',
     menu: ['Help'],

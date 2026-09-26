@@ -15,7 +15,6 @@ import {
   formatsAtDocumentLimit,
   listFormats,
   standaloneFormatsFor,
-  listOfferedProjectTypes,
   PROJECT_LANGUAGE_CHOICES,
   projectTypeFor,
 } from '@katib/packs'
@@ -105,6 +104,10 @@ const NoAccessWindow = lazy(() =>
 /** File ▸ Move to trash's confirmation (S-12b), the owner's, from the open shared project. */
 const MoveToTrashWindow = lazy(() =>
   import('@/pages/share/MoveToTrashWindow').then((m) => ({ default: m.MoveToTrashWindow })),
+)
+/** The New project window (ADR 0243): the library's New project button and File ▸ New project…. */
+const NewProjectWindow = lazy(() =>
+  import('@/pages/library/NewProjectWindow').then((m) => ({ default: m.NewProjectWindow })),
 )
 /** Offline changes (S-12b): the question on signing out with them, and the list of them. */
 const SignOutWithChangesWindow = lazy(() =>
@@ -209,14 +212,6 @@ function AppShellInner() {
         label: f.label,
         ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
       })),
-    [],
-  )
-  // The project types are DATA too (ADR 0023) — File ▸ New project is one row per
-  // production kind, and adding a kind adds a row with no code change here. It reads
-  // the OFFERED types rather than every registered one, so the tutorial type (which is
-  // reached from Help) stays out of this menu while remaining fully resolvable (N6).
-  const projectTypes = useMemo(
-    () => listOfferedProjectTypes().map((t) => ({ id: t.id, label: t.label })),
     [],
   )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
@@ -355,6 +350,12 @@ function AppShellInner() {
   // File ▸ Move to trash's confirmation (S-12b): open while the shared project is.
   const [trashConfirmOpen, setTrashConfirmOpen] = useState(false)
   const [trashConfirmEverOpened, setTrashConfirmEverOpened] = useState(false)
+  // The New project window (ADR 0243): its state is the provider's, since the library's
+  // own button opens it too; the same latch as the windows below.
+  const [newProjectEverOpened, setNewProjectEverOpened] = useState(false)
+  useEffect(() => {
+    if (studio.newProjectWindowOpen) setNewProjectEverOpened(true)
+  }, [studio.newProjectWindowOpen])
   // Lazy-mount latch (ADR 0130): the Help window's chunk loads on the FIRST open and
   // the window then STAYS mounted, so closing keeps the exact open→false transition
   // it has always had — focus return and close semantics (ADR 0124) never see the
@@ -598,7 +599,8 @@ function AppShellInner() {
       deletedShown ||
       trashConfirmShown ||
       account.signOutAsked ||
-      offlineListOpen
+      offlineListOpen ||
+      studio.newProjectWindowOpen
   }, [
     preferencesOpen,
     helpOpen,
@@ -611,6 +613,7 @@ function AppShellInner() {
     trashConfirmShown,
     account.signOutAsked,
     offlineListOpen,
+    studio.newProjectWindowOpen,
   ])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
@@ -644,18 +647,17 @@ function AppShellInner() {
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,
-      projectTypes,
       formatsAtLimit,
       standaloneFormatIds,
       projectTitle: studio.activeProject?.title ?? null,
       // File ▸ Language's rows and the one in force (ADR 0243 §1): pack DATA, like the
-      // formats and the project types above.
+      // formats above.
       languageChoices: PROJECT_LANGUAGE_CHOICES,
       projectLanguageId: studio.projectLanguage.id,
       setProjectLanguage: studio.setProjectLanguage,
       exportEntries,
       editor: editorBridge,
-      newProjectOfType: (typeId) => void studio.createProjectOfType(typeId),
+      openNewProjectWindow: studio.openNewProjectWindow,
       // "Add document" acts on the project you are inside — and since ADR 0049 §2 that
       // is the ONLY way a blank document is made: `createDocument` requires a project id
       // and no longer falls back to the invisible one. The row is already greyed outside
@@ -728,7 +730,6 @@ function AppShellInner() {
       studio,
       hasLineToSave,
       formats,
-      projectTypes,
       formatsAtLimit,
       standaloneFormatIds,
       exportEntries,
@@ -913,7 +914,8 @@ function AppShellInner() {
     deletedShown ||
     trashConfirmShown ||
     account.signOutAsked ||
-    offlineListOpen
+    offlineListOpen ||
+    studio.newProjectWindowOpen
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -1036,6 +1038,12 @@ function AppShellInner() {
         {trashConfirmEverOpened && (
           <Suspense fallback={null}>
             <MoveToTrashWindow open={trashConfirmShown} onClose={() => setTrashConfirmOpen(false)} onConfirm={confirmMoveToTrash} />
+          </Suspense>
+        )}
+        {/* New project (ADR 0243) — the same latch. */}
+        {newProjectEverOpened && (
+          <Suspense fallback={null}>
+            <NewProjectWindow />
           </Suspense>
         )}
         {/* Offline changes (S-12b) — the same latch, one chunk for both windows. */}

@@ -8,7 +8,7 @@
  * to look, would repeat that failure at the exact moment this phase exists to end it.
  *
  * It also pins the tutorial project's ONE deliberate asymmetry: it is a registered,
- * resolvable project type that `File ▸ New project` must not offer.
+ * resolvable project type that the New project window must not offer.
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -42,7 +42,6 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: [{ id: 'format.long-video', label: 'Video script' }],
-    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     standaloneFormatIds: [],
     repurposeTargets: [],
@@ -50,7 +49,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'A project',
     exportEntries: [],
     editor: null,
-    newProjectOfType: noop,
+    openNewProjectWindow: noop,
     addDocument: noop,
     save: noop,
     deleteDocument: noop,
@@ -191,7 +190,7 @@ describe('the tutorial project', () => {
     expect(projectTypeFor('project.tutorial').id).toBe('project.tutorial')
   })
 
-  it('is NOT offered in File ▸ New project — it is not a kind of work', () => {
+  it('is NOT offered in the New project window — it is not a kind of work', () => {
     expect(listOfferedProjectTypes().map((type) => type.id)).not.toContain('project.tutorial')
     expect(listOfferedProjectTypes().map((type) => type.id)).toContain('project.long-video')
   })

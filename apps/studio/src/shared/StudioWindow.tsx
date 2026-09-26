@@ -32,6 +32,14 @@
  * A window with a rail (Preferences, Help) takes its phone parts from `windowPages.tsx`: its
  * rail becomes the sheet's first list, and a row pushes its page with Back to the list, as the
  * phone's own Settings does. Precedent: `reference/patterns/a-window-on-a-phone.md`.
+ *
+ * A WINDOW THAT ENDS IN AN ACT (New project) brings its own header controls: `headerStart`
+ * before the title and `headerEnd` in Close's place, `null` for none. On a phone they are
+ * Cancel and the act, the sheet's top bar (Apple's HIG, Sheets); on the desk the window puts
+ * Cancel and the act at its own foot, as Pages' template chooser does, and has no Close.
+ * When the act takes the writer somewhere else (Create opens the new project), the keyboard
+ * goes with it rather than back to what opened the window (`returnsFocus`), as the APG's
+ * dialog pattern allows when the workflow moves on: the new project's page takes the caret.
  */
 import {
   lazy,
@@ -69,13 +77,35 @@ export interface StudioWindowProps {
     | 'deleted-documents'
     | 'move-to-trash'
     | 'offline-changes'
+    | 'new-project'
+  /** What stands before the title (the head comment's window that ends in an act). */
+  headerStart?: ReactNode
+  /** What stands in Close's place; `null` for nothing. Left out, Close. */
+  headerEnd?: ReactNode
+  /** False when the window closes by an act that takes the writer elsewhere: the keyboard is
+   *  then left for that place rather than given back to what opened the window. */
+  returnsFocus?: boolean
 }
 
-export function StudioWindow({ open, title, onClose, children, variant }: StudioWindowProps) {
+export function StudioWindow({
+  open,
+  title,
+  onClose,
+  children,
+  variant,
+  headerStart,
+  headerEnd,
+  returnsFocus = true,
+}: StudioWindowProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   // Where the keyboard was before the window took it — the same discipline the command
   // palette uses, so closing always gives it back rather than dropping it on <body>.
   const previouslyFocused = useRef<HTMLElement | null>(null)
+  // Read when the window has closed, a frame after the close's own render (below).
+  const returnsFocusRef = useRef(returnsFocus)
+  useEffect(() => {
+    returnsFocusRef.current = returnsFocus
+  }, [returnsFocus])
   // The sheet's form on a phone (see the head comment): one height, the full one, so the
   // grabber's press and a swipe down both close it.
   const sheet = useCompactShell()
@@ -118,10 +148,29 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
         // Still on the page (StrictMode's rehearsal of an unmount, in development): the
         // window never closed, so it keeps the keyboard.
         if (panel?.isConnected) return
+        // The window's act took the writer elsewhere; that place takes the keyboard.
+        if (!returnsFocusRef.current) return
         target?.focus()
       })
     }
   }, [open])
+
+  // Escape from outside the panel. WebKit's Tab moves only between text fields, so in a window
+  // with none it walks the keyboard out to the browser's own chrome and leaves it on <body>,
+  // where the panel's own Escape (below) never hears it. A native modal dialog still closes on
+  // Escape there, and so does this one (ADR 0124: Escape always works).
+  useEffect(() => {
+    if (!open) return
+    const onDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const active = document.activeElement
+      if (active && active !== document.body) return
+      event.preventDefault()
+      onClose()
+    }
+    document.addEventListener('keydown', onDocumentKeyDown)
+    return () => document.removeEventListener('keydown', onDocumentKeyDown)
+  }, [open, onClose])
 
   // The shared trap (ADR 0124, extracted from this file's own original
   // implementation) handles Tab/Shift+Tab; Escape stays this window's own business,
@@ -174,10 +223,15 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
               <WindowSheet panelRef={panelRef} onClose={onClose} />
             </Suspense>
           ) : null}
+          {headerStart}
           <h2 className="w-page-title sw-title">{title}</h2>
-          <button type="button" className="ed-control sw-close" onClick={onClose}>
-            Close
-          </button>
+          {headerEnd === undefined ? (
+            <button type="button" className="ed-control sw-close" onClick={onClose}>
+              Close
+            </button>
+          ) : (
+            headerEnd
+          )}
         </div>
         <div className="sw-body">{children}</div>
       </div>

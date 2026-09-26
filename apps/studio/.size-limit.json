@@ -29,6 +29,7 @@
       "!dist/assets/DeletedDocumentsWindow-*.js",
       "!dist/assets/MoveToTrashWindow-*.js",
       "!dist/assets/OfflineChangesWindow-*.js",
+      "!dist/assets/NewProjectWindow-*.js",
       "!dist/assets/sharingClient-*.js",
       "!dist/assets/moveProjectToServer-*.js",
       "!dist/assets/seed-*.js",
@@ -323,6 +324,12 @@
       "dist/assets/sharedManuscript-*.js"
     ],
     "limit": "40 kB",
+    "gzip": true
+  },
+  {
+    "name": "New project window chunk (gzip, on demand)",
+    "path": "dist/assets/NewProjectWindow-*.js",
+    "limit": "1.45 kB",
     "gzip": true
   },
   {

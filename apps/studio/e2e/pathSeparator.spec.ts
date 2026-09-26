@@ -44,7 +44,7 @@ test('Help prose announces "and then" at each menu-path separator, visible text 
   const para = page.locator('.hw-para', { hasText: 'The shortest way in' })
   await expect(para).toBeVisible()
   // What the eye sees is exactly what ADR 0108 shipped — the wrap changes nothing visible.
-  await expect(para).toContainText('File > New project > YouTube video')
+  await expect(para).toContainText('New project > YouTube video > Create')
   // What the accessibility tree carries: one named separator per bracket.
   const separators = para.locator('span[aria-label]')
   await expect(separators).toHaveCount(2)

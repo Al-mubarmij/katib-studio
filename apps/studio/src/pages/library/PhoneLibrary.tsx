@@ -3,9 +3,9 @@
  * the Library is the stack's first screen. Its top bar holds its title, Sign in and More; search
  * sits at the top of the list; the projects are full-width rows with the Trash as the list's
  * last row, and the Trash a pushed screen whose one history entry the browser's Back pops; New
- * project is the button at the bottom trailing corner, its menu the kinds and the two ways to
- * bring work in. The brand block goes (the home screen's icon carries the name), and the empty
- * state has no "above" to point to.
+ * project is the button at the bottom trailing corner, which opens the New project window as a
+ * sheet (ADR 0243), and the two ways to bring work in are in More. The brand block goes (the
+ * home screen's icon carries the name), and the empty state has no "above" to point to.
  *
  * `LibraryPage.tsx` keeps the library's state and hands in the pieces both widths share (the
  * search field, the older-writing panel, the results, the Projects head, the list's rows and
@@ -26,7 +26,6 @@ import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { CreateButton } from '@/pages/phone/CreateButton'
-import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { MoreButton, type MenuRows } from '@/pages/phone/MoreButton'
 import { PhoneProjectRow, PhoneSharedRow } from './PhoneProjectRow'
 import { type ProjectRowProps } from './ProjectRow'
@@ -55,8 +54,6 @@ export interface PhoneLibraryProps {
   showTrash: boolean
   setShowTrash: (show: boolean) => void
   trashProps: Omit<TrashPageProps, 'bar' | 'className' | 'row'>
-  /** The kinds a writer may start, the create menu's first rows. */
-  newProjectMenuItems: readonly MenuBarItem[]
 }
 
 /** A Trash item's row on a phone: Restore and Delete forever behind a swipe (`TrashCard.tsx`). */
@@ -92,9 +89,8 @@ export default function PhoneLibrary({
   showTrash,
   setShowTrash,
   trashProps,
-  newProjectMenuItems,
 }: PhoneLibraryProps) {
-  const { loadingLibrary, importProject, openBackCatalogueImport, createProjectOfType } = useStudio()
+  const { loadingLibrary, openNewProjectWindow, createProjectOfType } = useStudio()
   const back = () => setShowTrash(false)
   useHistoryLayer(showTrash, back)
 
@@ -111,20 +107,6 @@ export default function PhoneLibrary({
   }
 
   const rows = listRows(PhoneProjectRow, PhoneSharedRow)
-  // The create button's menu: the kinds, then the two ways to bring work in, in the desk's
-  // File-menu words (`a-create-button-and-its-menu.md` row 3).
-  const createItems: MenuBarItem[] = [
-    ...newProjectMenuItems,
-    { kind: 'separator', id: 'library-new-sep' },
-    { kind: 'action', id: 'library-import-project', label: 'Add a Project Copy (.ktb)…', run: () => void importProject() },
-    {
-      kind: 'action',
-      id: 'library-import-writing',
-      label: 'Import older writing (.txt, .md, .docx)…',
-      run: openBackCatalogueImport,
-    },
-  ]
-
   return (
     <main className="library library--phone">
       <TopBar
@@ -183,7 +165,7 @@ export default function PhoneLibrary({
           )}
         </section>
       )}
-      <CreateButton label="New project" items={createItems} />
+      <CreateButton label="New project" onPress={openNewProjectWindow} />
       {offlineBanner}
     </main>
   )

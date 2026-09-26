@@ -38,8 +38,8 @@ import { buildMenus, resolveCommands, type CommandContext } from './commands'
  *  2. **a surface that offered it.** The front door's five loose-document tiles went in
  *     the step before this one; `File ▸ New ▸ <format>`, their menu-bar twin, went with
  *     this one. So from the library there is no document-create command at all, and the
- *     one creating route that IS reachable — `File ▸ New project ▸ <type>` — makes the
- *     project first and files its seeds inside it.
+ *     one creating route that IS reachable — File ▸ New project…, its window's Create —
+ *     makes the project first and files its seeds inside it.
  *
  * The stated limit: none of this can stop a future surface from passing
  * `DEFAULT_PROJECT_ID` on purpose. Nothing could, short of deleting the constant, which
@@ -101,7 +101,6 @@ function libraryCtx(): CommandContext {
       label: format.label,
       ...(format.standaloneCreation === true ? { standaloneCreation: true } : {}),
     })),
-    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     // What the shell hands the library: no project means no type to ask, so every Format
     // that declares the capability is listed and every row greys itself (ADR 0207 keeps
@@ -112,7 +111,7 @@ function libraryCtx(): CommandContext {
     projectTitle: null,
     exportEntries: [],
     editor: null,
-    newProjectOfType: noop,
+    openNewProjectWindow: noop,
     addDocument: noop,
     repurposeTargets: [],
     newFromScript: noop,
@@ -157,13 +156,14 @@ describe('nothing in the library view makes a loose document', () => {
     // loose-create rows back by the side door they originally came in through.
     const ids = resolveCommands(libraryCtx()).map((command) => command.id)
     expect(ids.filter((id) => id.startsWith('file.new.'))).toEqual([])
-    // …and the File menu really has no "New ▸" flyout, only "New project ▸".
+    // …and the File menu really has no "New ▸" flyout, only "New project…", which opens its
+    // window (ADR 0243).
     const file = buildMenus(libraryCtx()).find((menu) => menu.label === 'File')
     const submenus = (file?.items ?? [])
       .filter((item) => item.kind === 'submenu')
       .map((item) => item.label)
     expect(submenus).not.toContain('New')
-    expect(submenus).toContain('New project')
+    expect((file?.items ?? []).map((item) => (item.kind === 'separator' ? '' : item.label))).toContain('New project…')
   })
 
   it('greys every from-scratch add row, with the standing reason (ADR 0047)', () => {

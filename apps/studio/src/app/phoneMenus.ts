@@ -84,9 +84,14 @@ type Entry =
   | { group: string; entries: readonly Entry[] }
   | 'break'
 
-/** The library's More: the settings, then help. "Back up now" is the document's: it backs up
- *  the open project (its scope, `NEEDS_PROJECT`; the main session's ruling, 2026-09-26). */
+/** The library's More: the two ways to bring work in, the settings, then help. The two
+ *  imports were the create button's menu until that button opened the New project window
+ *  (ADR 0243); on the desk they are the library's own header buttons. "Back up now" is the
+ *  document's: it backs up the open project (its scope, `NEEDS_PROJECT`; the main session's
+ *  ruling, 2026-09-26). */
 const LIBRARY: readonly Entry[] = [
+  { ids: ['file.importProject', 'file.importWriting'] },
+  'break',
   { ids: ['file.preferences'] },
   'break',
   { ids: ['view.commandPalette', 'help.home', 'help.tutorial', 'help.about'] },

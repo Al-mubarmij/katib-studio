@@ -45,6 +45,21 @@ describe('the shell remembers where the keyboard was', () => {
     expect(lastFocusedElement()).toBe(trigger)
   })
 
+  it('holds a control that was pressed but not focused, as Safari presses a button', () => {
+    stop = watchFocusHistory()
+    const create = button('New project')
+    const icon = document.createElement('span')
+    create.append(icon)
+    icon.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(document.activeElement).toBe(document.body)
+    expect(lastFocusedElement()).toBe(create)
+    // A press on something that cannot hold the keyboard changes nothing.
+    const text = document.createElement('p')
+    document.body.append(text)
+    text.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(lastFocusedElement()).toBe(create)
+  })
+
   it('forgets a control that has left the page, rather than handing back a detached node', () => {
     stop = watchFocusHistory()
     const row = button('Studio help')

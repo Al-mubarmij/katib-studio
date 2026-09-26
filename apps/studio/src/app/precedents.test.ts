@@ -376,6 +376,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/phone/CreateButton.tsx',
   'pages/phone/MoreButton.tsx',
   'pages/phone/editorScreens.tsx',
+  // The New project window (ADR 0243; the owner's ruling of 2026-09-26), from the create
+  // button's record, which holds Pages', Xcode's, Android Studio's and Final Cut's New Project.
+  'pages/library/NewProjectWindow.tsx',
 ]
 
 interface LegacyRow {

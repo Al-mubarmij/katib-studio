@@ -23,6 +23,7 @@ import {
   PHONE_SIZES,
   boxOf,
   expectNoSidewaysScroll,
+  newProjectByTouch,
   openStudio,
   projectNamed,
   topBarOf,
@@ -68,7 +69,13 @@ for (const size of PHONE_SIZES) {
       test(`${language}: no screen, sheet or menu scrolls sideways`, async ({ page }) => {
         await openStudio(page)
         await expectNoSidewaysScroll(page, 'the library')
-        await throughMenu(page, page.getByRole('button', { name: 'New project' }), 'New project')
+        // The New project window, a full-height sheet (ADR 0243).
+        await page.getByRole('button', { name: 'New project' }).tap()
+        const newProjectSheet = page.getByRole('dialog', { name: 'New project' })
+        await expect(newProjectSheet).toBeVisible()
+        await expectNoSidewaysScroll(page, 'the New project window')
+        await page.keyboard.press('Escape')
+        await expect(newProjectSheet).toBeHidden()
         await projectNamed(page, words.title)
         await expectNoSidewaysScroll(page, 'the library with a project')
         await throughMenu(page, topBarOf(page).getByRole('button', { name: 'More' }), 'More')
@@ -135,9 +142,7 @@ for (const size of PHONE_SIZES) {
 
       test(`${language}: the formatting bar fits, and Link, Comment and More actions are reachable in either direction`, async ({ page }) => {
         await openStudio(page)
-        await page.getByRole('button', { name: 'New project' }).tap()
-        await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-        await expect(page.locator('.ProseMirror').first()).toBeVisible()
+        await newProjectByTouch(page)
         await writeLine(page, words.text)
         const toolbar = page.getByRole('toolbar', { name: 'Formatting' })
 

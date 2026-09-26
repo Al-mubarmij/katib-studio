@@ -27,7 +27,6 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     canUndo: false,
     canRedo: false,
     formats: [{ id: 'format.long-video', label: 'Video script' }],
-    projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
     standaloneFormatIds: [],
     repurposeTargets: [],
@@ -94,7 +93,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
       canPublish: true,
       publish: noop,
     },
-    newProjectOfType: noop,
+    openNewProjectWindow: noop,
     addDocument: noop,
     save: noop,
     deleteDocument: noop,
@@ -150,8 +149,10 @@ const labels = (items: readonly MenuBarItem[]) =>
   items.filter((item) => item.kind !== 'separator').map((item) => item.label)
 
 describe("the library's More (every-command-on-a-phone.md, Library)", () => {
-  it('holds Preferences and Help, in the desk\'s words', () => {
+  it('holds the two ways to bring work in, Preferences and Help, in the desk\'s words', () => {
     expect(labels(buildPhoneMore('library', LIBRARY()))).toEqual([
+      'Add a Project Copy (.ktb)…',
+      'Import older writing (.txt, .md, .docx)…',
       'Preferences…',
       'Command palette',
       'Studio help',
