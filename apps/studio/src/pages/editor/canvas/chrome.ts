@@ -539,8 +539,15 @@ export function chromePlugin(box: ChromeBox): Plugin {
        * a writer selecting words that begin inside a comment would have "opened" the
        * comment mid-gesture. `handleClick` is the engine's own "this was a click, not
        * a drag, and here is the resolved position", delivered after the caret has been
-       * placed. Nothing is prevented and `false` is always returned: this handler only
-       * OBSERVES — claiming the event is what would fight the caret (ADR 0003).
+       * placed. A plain click is only observed: `false`, and the engine's caret stands.
+       *
+       * THE CHORD IS CLAIMED once it has opened a record (CX-1). Cmd on a Mac and Ctrl
+       * elsewhere are also ProseMirror's own select-the-node modifier: a chorded click the
+       * handlers leave unclaimed goes on to `selectClickedNode`, which selects the whole
+       * paragraph around the words. The caret never lands, a letter typed next replaces
+       * the paragraph, and the picked comment lets go, because its words no longer hold
+       * the selection. So the chord on marked words lands the caret itself and returns
+       * `true`; on unmarked words it stays the engine's.
        *
        * THE CARET FIRST, WHERE THE ENGINE RESOLVED THE CLICK, whenever the click then asks
        * for something (C-4 round 5). The engine leaves a plain click's caret to the browser
@@ -580,7 +587,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
         if (records.length === 0) return false
         landCaret(view, pos)
         open(records, { x: event.clientX, y: event.clientY })
-        return false
+        return true
       },
 
       /**

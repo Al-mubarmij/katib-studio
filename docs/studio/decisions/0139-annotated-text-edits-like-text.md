@@ -38,8 +38,10 @@ anchors are not marks.
 plain click falls through to nothing but the caret the engine already placed. Shift
 stays a refusal in both handlers — Shift+click extends the selection, a meaning
 Apple's own Pages help fixes and this canvas already honours — and Alt stays refused
-too. Everything else ADR 0054 §3 built is kept: the handler still only OBSERVES
-(returns `false`, prevents nothing, the caret always lands — ADR 0003), the one shared
+too. Everything else ADR 0054 §3 built is kept: the caret always lands (ADR 0003).
+A ⌘-click (Ctrl-click off a Mac) that opens a record lands the caret itself and claims the click,
+because ⌘ is also ProseMirror's own select-the-node key and an unclaimed click selected the whole
+paragraph (CX-1, 2026-09-26); every other click is only observed (returns `false`, prevents nothing), the one shared
 decoration builder still means a hidden or detached mark is not a click target, the
 multi-record chooser still works, and each kind still routes to its one home.
 

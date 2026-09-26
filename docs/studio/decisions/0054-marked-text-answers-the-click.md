@@ -56,8 +56,9 @@ compounds; three rules were falsified in place to prove their tests bite.
 ProseMirror's own `handleClick` (fired after the caret settles — the reason mousedown was
 not used is in the code) resolves every anchored record covering the clicked position from
 the ONE decoration builder the paint itself uses — so the click can never see a mark that
-is hidden by View ▸ Marks or detached. The handler never claims the event: the caret lands
-as always (Docs and Word both do both).
+is hidden by View ▸ Marks or detached. The caret lands as always (Docs and Word both do both).
+A click that opens a record lands the caret itself and claims the event, since an unclaimed ⌘-click
+lets ProseMirror select the whole paragraph (ADR 0139, CX-1, 2026-09-26); every other click is only observed.
 
 - **One record** → its one home: a comment or source link reveals the Properties dock and
   **lights that record's own card** (Scrivener's shape; Word's emphasis); a screen note or

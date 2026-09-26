@@ -668,7 +668,7 @@ describe('the marks the canvas draws', () => {
    * would call. The pure resolution (`anchoredRecordsAt`) is covered beside it in
    * `rangeComments.test.ts`.
    */
-  it('reports the record behind a Cmd/Ctrl-clicked mark, and never claims the click', () => {
+  it('reports the record behind a Cmd/Ctrl-clicked mark, lands the caret and claims the chord', () => {
     const opened: { records: readonly AnchoredRecordRef[]; at: { x: number; y: number } }[] = []
     const { view: editor } = mount(
       chromeWith({
@@ -680,16 +680,18 @@ describe('the marks the canvas draws', () => {
     // Cmd on a Mac — and Ctrl, the same chord's Windows/Linux half, must work too.
     const meta = new MouseEvent('click', { clientX: 12, clientY: 30, metaKey: true })
     const claimed = editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, meta))
-    // Falsy, always: `someProp` returns the first TRUTHY answer, so a handler that
-    // claimed the click would surface as `true` here. It must not — the handler only
-    // observes, and the caret must still land (ADR 0003, kept by ADR 0139).
-    expect(claimed).toBeFalsy()
+    // Claimed (CX-1): the same chord is ProseMirror's own select-the-node modifier, and
+    // left unclaimed it goes on to select the whole paragraph, so the caret never lands
+    // (ADR 0139). The handler lands the caret where the click resolved and claims it.
+    expect(claimed).toBe(true)
+    expect(editor.state.selection.empty).toBe(true)
+    expect(editor.state.selection.head).toBe(inComment.from + 1)
     expect(opened).toEqual([{ records: [{ kind: 'comment', id: 'c1' }], at: { x: 12, y: 30 } }])
     editor.someProp('handleClick', (f) => f(editor, inComment.from + 1, new MouseEvent('click', { ctrlKey: true })))
     expect(opened).toHaveLength(2)
-    // A chorded press on unmarked words reports nothing at all.
+    // A chorded press on unmarked words reports nothing at all, and stays the engine's.
     const inPlainText = matchRanges(editor.state.doc, { sectionId: 'b', field: 'body', start: 6, end: 10 })[0]!
-    editor.someProp('handleClick', (f) => f(editor, inPlainText.from + 1, meta))
+    expect(editor.someProp('handleClick', (f) => f(editor, inPlainText.from + 1, meta))).toBeFalsy()
     expect(opened).toHaveLength(2)
   })
 

@@ -19,6 +19,8 @@
  *    host, playwright.config.ts) picks it the same way — for a comment the two
  *    chords now land on the same `pickComment` call, so this suite checks the
  *    shared outcome rather than a difference that no longer exists;
+ *  · a Cmd+click on a comment already picked keeps it picked, and so does a second one
+ *    on the same words, as in Word and Docs (CX-1), English AND Arabic;
  *  · an edit away from the boundary leaves the mark's coverage alone.
  *
  * Real-driver facts this file works around, on purpose: macOS has no caret-moving
@@ -27,17 +29,36 @@
  * end of an RTL run needs the opposite arrow from the LTR case — the helper tries
  * both rather than hard-coding either engine's answer.
  *
- * A real-driver fact left UNRESOLVED, not worked around: a real Cmd/Ctrl+click on a
- * comment that is STILL PICKED from an earlier step in the same test releases it
- * instead of leaving it picked — the browser's own click widens `window.getSelection()`
- * to the whole paragraph before the pick lands, and `chrome.ts`'s release check
- * (`commentHolds`) reads that wide, not-yet-collapsed selection and lets go. A fresh
- * pick, or the same comment picked once already released (Escape, ADR 0019 §5, used
- * below), is unaffected. Reported, not fixed here — this suite proves the writer-facing
- * chord, not this one edit-history-dependent repeat-click path.
+ * A machine-speed fact too: ProseMirror counts a press within 500 ms and 10 px of the one
+ * before as a double click, by its own clock, whatever `event.detail` the browser sends
+ * (`prosemirror-view`'s `input.ts`). A double click never reaches `handleClick`, so it
+ * picks nothing, and a third press selects the paragraph. This suite presses the same few
+ * pixels of a short mark faster than a writer's separate clicks come (the Arabic test's
+ * second try in Firefox came 481–496 ms after the first, and picked nothing), so every
+ * press on a mark waits that window out first (`pressMark`).
+ *
+ * Cmd on a Mac, Ctrl elsewhere, is also ProseMirror's own select-the-node modifier. Until
+ * CX-1, a chorded click the canvas left unclaimed went on to select the whole paragraph
+ * around the words (`ProseMirror-selectednode`, seen in all three engines): the caret
+ * never landed, a letter typed next replaced the paragraph, and a picked comment let go,
+ * because its words no longer held the selection. `chrome.ts`'s `handleClick` now lands
+ * the caret and claims the chord once it has opened a record, so the chord is tried here
+ * on a comment the edits before it already picked, twice.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject } from './helpers'
+
+/** ProseMirror's double-click window (the top of this file), with a margin. */
+const DOUBLE_CLICK_WINDOW_MS = 550
+let lastPressAt = 0
+
+/** Press the first mark at `position`, once ProseMirror's double-click window is over. */
+async function pressMark(page: Page, position?: { x: number; y: number }, modifiers: 'Meta'[] = []): Promise<void> {
+  const wait = lastPressAt + DOUBLE_CLICK_WINDOW_MS - Date.now()
+  if (wait > 0) await page.waitForTimeout(wait)
+  await page.locator('.pc-comment').first().click({ position, modifiers })
+  lastPressAt = Date.now()
+}
 
 /** The text every `.pc-comment` span covers, joined — one comment, one answer. */
 const markText = (page: Page) =>
@@ -108,13 +129,30 @@ async function plainClickAtMarkEnd(page: Page, direction: 'ltr' | 'rtl'): Promis
   const mark = page.locator('.pc-comment').first()
   const box = await mark.boundingBox()
   if (!box) throw new Error('mark not visible')
-  await mark.click({ position: { x: direction === 'ltr' ? box.width - 2 : 2, y: box.height / 2 } })
+  await pressMark(page, { x: direction === 'ltr' ? box.width - 2 : 2, y: box.height / 2 })
   await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
   await page.waitForTimeout(400)
   // The plain click both places the caret and picks the comment (ADR 0237 C-4): the
   // mark and its card in the margin light (`CommentCard.tsx`'s `is-picked`, set on
   // both by `chrome.ts`'s `handleClick`, the non-modifier branch).
   await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
+}
+
+/**
+ * Cmd+click the mark and prove the comment is picked once the click has settled: the mark
+ * and its card light, and the card's Reply field shows (ADR 0237 C-4). The settle is the
+ * same 400 ms `plainClickAtMarkEnd` waits, so a pick that lets go after the click has
+ * landed is caught, not read before it happens. The caret landed in the words: no block
+ * wears ProseMirror's selected-node class (CX-1, the top of this file).
+ */
+async function metaClickKeepsPicked(page: Page): Promise<void> {
+  await pressMark(page, undefined, ['Meta'])
+  await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
+  await page.waitForTimeout(400)
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
+  await expect(page.locator('.ed-comment-margin').getByRole('textbox', { name: 'Reply' })).toBeVisible()
+  await expect(page.locator('.ProseMirror .ProseMirror-selectednode')).toHaveCount(0)
+  expect(await page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true)
 }
 
 /** The live selection's offset inside `expectedText`, or -1 if the caret is not a
@@ -153,14 +191,14 @@ async function clickInsideMark(page: Page, expectedText: string): Promise<number
   const box = await mark.boundingBox()
   if (!box) throw new Error('mark not visible')
   for (const fraction of [0.5, 0.4, 0.6]) {
-    await mark.click({ position: { x: box.width * fraction, y: box.height / 2 } })
+    await pressMark(page, { x: box.width * fraction, y: box.height / 2 })
     await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
     const offset = await interiorOffset(page, expectedText)
     if (offset > 0) return offset
   }
   for (const edgeX of [box.width - 2, 2]) {
     for (const key of ['ArrowLeft', 'ArrowRight']) {
-      await mark.click({ position: { x: edgeX, y: box.height / 2 } })
+      await pressMark(page, { x: edgeX, y: box.height / 2 })
       await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
       await page.keyboard.press(key)
       const offset = await interiorOffset(page, expectedText)
@@ -218,14 +256,15 @@ test('typing at a comment\'s edge stays outside the mark; plain click only place
   // Cmd+click follows the mark to its record: the comment picks — the mark and its
   // card in the margin light, and the card's Reply field shows (ADR 0237 C-4; the
   // comments record's Steps 4). The edits just above already picked this same comment
-  // (a plain click on it, or a caret moved into its words, both pick it); Escape lets
-  // go of that pick first (ADR 0019 §5), so the chord is proven doing its own
-  // documented job — opening a comment that is not already picked — rather than the
-  // separate, still-open question of what a repeat chord on an already-picked one does.
-  await page.keyboard.press('Escape')
-  await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })
+  // (a plain click on it, or a caret moved into its words, both pick it), so the chord
+  // lands on a comment already picked and keeps it; a second chord on the same words
+  // keeps it again, as Word and Docs do. Escape from the writing still lets go
+  // (ADR 0019 §5).
   await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
-  await expect(page.locator('.ed-comment-margin').getByRole('textbox', { name: 'Reply' })).toBeVisible()
+  await metaClickKeepsPicked(page)
+  await metaClickKeepsPicked(page)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(0)
 })
 
 test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragraph', async ({ page }) => {
@@ -289,9 +328,11 @@ test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragr
 
   // Cmd+click still follows the mark to its record: the mark and its card in the
   // margin light, and the card's Reply field shows. The edits above already picked
-  // this same comment; Escape lets go first (ADR 0019 §5), same as the English test.
-  await page.keyboard.press('Escape')
-  await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })
+  // this same comment; the chord keeps it, twice over, and Escape still lets go, same
+  // as the English test.
   await expect(page.locator('.pc-comment.is-picked')).toHaveCount(1)
-  await expect(page.locator('.ed-comment-margin').getByRole('textbox', { name: 'Reply' })).toBeVisible()
+  await metaClickKeepsPicked(page)
+  await metaClickKeepsPicked(page)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.pc-comment.is-picked')).toHaveCount(0)
 })

@@ -1055,15 +1055,22 @@ describe('a picked comment lets go (rows 9, 10, 35 and 38)', () => {
   describe('a press lands where it is pressed', () => {
     const focusable = '[tabindex], button, a[href], input, textarea, select, [contenteditable="true"]'
     const pageView = () => views.filter((one) => !one.isDestroyed).at(-1)!
-    /** A browser's click on `el`; `caret` is where the browser puts its own caret, in the writing. */
-    function browserClick(el: Element | null | undefined, options: { caret?: number; metaKey?: boolean } = {}) {
+    /**
+     * A browser's click on `el`; `caret` is where the browser puts its own caret, in the writing.
+     * `chord` holds Ctrl: jsdom is not a Mac to the engine, so Ctrl is both the studio's open
+     * chord and the engine's own select-the-node modifier here, as ⌘ is on a Mac.
+     */
+    function browserClick(el: Element | null | undefined, options: { caret?: number; chord?: boolean } = {}) {
       if (!el) throw new Error('nothing to click')
-      const init = { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: 120, clientY: 450, metaKey: options.metaKey ?? false }
+      const init = { bubbles: true, cancelable: true, button: 0, detail: 1, clientX: 120, clientY: 450, ctrlKey: options.chord ?? false }
       const view = pageView()
       const posAtCoords = view.posAtCoords.bind(view)
       if (options.caret !== undefined) {
         const pos = options.caret
-        view.posAtCoords = () => ({ pos, inside: -1 })
+        // `inside` is the block the point stands in, as the engine reports it: a ⌘-click
+        // the handlers leave unclaimed selects that block (CX-1).
+        const inside = view.state.doc.resolve(pos).before()
+        view.posAtCoords = () => ({ pos, inside })
       }
       const down = new MouseEvent('mousedown', init)
       act(() => {
@@ -1095,7 +1102,7 @@ describe('a picked comment lets go (rows 9, 10, 35 and 38)', () => {
       ['in the expanded lane', 'expand'],
       ['in the minimized lane', 'minimize'],
       ['with the Comments tab open', 'tab'],
-      ['on a ⌘-click, which opens the comment', 'open'],
+      ['on a ⌘-click (Ctrl off a Mac), which opens the comment', 'open'],
     ] as const)('puts the caret where a click on a comment’s words lands, %s', async (_name, how) => {
       const { first, second, commentId } = await openTwoSectionsWithAComment()
       if (how === 'minimize') act(() => bridge?.setCommentsView?.('minimize'))
@@ -1105,7 +1112,7 @@ describe('a picked comment lets go (rows 9, 10, 35 and 38)', () => {
       }
       caretAt(second, 3)
       const at = bodyPos(first, 4)
-      browserClick(wordsOf(commentId), { caret: at, metaKey: how === 'open' })
+      browserClick(wordsOf(commentId), { caret: at, chord: how === 'open' })
       await settle()
 
       const view = pageView()
