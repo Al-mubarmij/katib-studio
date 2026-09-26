@@ -40,6 +40,10 @@
   --w-text-subtitle: 18px;
   --w-leading-subtitle: 1.5;
   --w-text-title: 22px;
+  /* A phone's own sizes: Apple's default text styles at the standard text size (HIG,
+     Typography): Body and Headline 17pt, Subheadline 15pt. The desk's sizes stay above. */
+  --w-text-phone-body: 17px;
+  --w-text-phone-sub: 15px;
   --w-leading-title: 1.4;
   --w-text-page: 28px;
   --w-leading-page: 1.3;

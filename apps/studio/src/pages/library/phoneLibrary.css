@@ -221,3 +221,12 @@
   padding-block: var(--w-space-3);
   padding-inline: var(--w-space-4);
 }
+
+/* The row's two lines at a phone's sizes (`--w-text-phone-body`, `--w-text-phone-sub`):
+   Apple's Body for the name and Subheadline for the line under it. */
+.phone-row__title {
+  font-size: var(--w-text-phone-body);
+}
+.phone-row__meta {
+  font-size: var(--w-text-phone-sub);
+}
