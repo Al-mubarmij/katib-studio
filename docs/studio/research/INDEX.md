@@ -120,6 +120,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Mobile app shell and navigation](mobile-app-shell-and-navigation.md) — collapsing a five-panel workspace onto a phone.
 - [Touch targets, gestures, and responsive strategy](touch-targets-gestures-and-responsive-strategy.md) — branching phone behaviour without touching desktop
 - [Mobile text editing and RTL](mobile-text-editing-and-rtl.md) — the editor on a phone; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
+- [Phone app map, bars, and device-only data](phone-app-map-and-notices.md) — 2026-09-26
 
 - [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
 - [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
