@@ -38,6 +38,7 @@ import { PeopleHere } from '@/features/sharing/react/PeopleHere'
 import { RolePill } from '@/features/sharing/react/RolePill'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { useAccountMover } from '@/features/sharing/react/useAccountMover'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
@@ -192,6 +193,8 @@ function AppShellInner() {
   // two windows' open state, to mount them and to stand the keyboard aside while either
   // is open, the same as every other studio window.
   const account = useAccountContext()
+  // Signed in, every project made here goes to the account (ACCT-2, the one mover).
+  useAccountMover(account)
 
   // The desk's menu bar is the desk's, from 840 (ADR 0247 point 8). Under it each screen has
   // its own top bar and More, built from the same registry (`phoneMenus.ts`): the library's

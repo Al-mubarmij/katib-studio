@@ -55,6 +55,33 @@ export function keptHere(page: Page): Promise<KeptHere> {
   })
 }
 
+/** The names of the projects this browser keeps as the writer's own (`katib-studio`'s
+ *  `projects`), the default project aside; a project on the account is not among them. */
+export function ownProjects(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const known = await indexedDB.databases()
+    if (!known.some((database) => database.name === 'katib-studio')) return []
+    return new Promise<string[]>((resolve, reject) => {
+      const opening = indexedDB.open('katib-studio')
+      opening.onerror = () => reject(opening.error ?? new Error('katib-studio did not open'))
+      opening.onsuccess = () => {
+        const db = opening.result
+        if (!db.objectStoreNames.contains('projects')) {
+          db.close()
+          resolve([])
+          return
+        }
+        const read = db.transaction('projects').objectStore('projects').getAll()
+        read.onsuccess = () => {
+          db.close()
+          resolve((read.result as { title: string }[]).map(({ title }) => title).sort())
+        }
+        read.onerror = () => reject(read.error ?? new Error('katib-studio could not be read'))
+      }
+    })
+  })
+}
+
 /** The account menu's Sign out (`account-menu.md` row 7). */
 export async function signOutFromMenu(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Open user menu' }).click()

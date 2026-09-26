@@ -21,11 +21,12 @@
  * link's access, and the first view's footer.
  *
  * The first act that needs the server (Send, a change to general access, Copy link) takes the
- * project there (`moveProjectToServer.ts`), and from then on the project IS the shared one
- * (S-12): the server's id is kept on it for a moment (`linkProjectToServer`), and then the
- * writer's own copy becomes this device's copy of the shared project (`live.adopt`), never a
- * second project. Nothing is said about it: the project simply becomes shared, as a Google
- * Doc does.
+ * project there through the one mover (ACCT-2, `features/sharing/moveToAccount.ts`), the same
+ * way a project made signed in goes to the account, and from then on the project IS the shared
+ * one (S-12): the writer's own copy becomes this device's copy of the shared project
+ * (`live.moveToAccount`), never a second project, and the page open in it becomes the
+ * account's (`pageToAccount`). Nothing is said about it: the project simply becomes shared, as
+ * a Google Doc does.
  *
  * The note is called a note, Docs' own word for what goes with a request for access: the
  * studio's word "message" is the campaign's Format (ADR 0158, `vocabulary.test.ts`).
@@ -47,15 +48,13 @@
  * §1 points 2 and 9, the checkpoint's screens 3, 4, 6 and 13).
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
-import { groupDocumentsByProject, type Project } from '@katib/core'
+import type { Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
-import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { shownName } from '@/shared/shownName'
-import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { focusableWithin } from '@/shared/focusableWithin'
 import { useSharedProjectActions } from './useSharedProjectActions'
@@ -114,9 +113,7 @@ function RoleOptions() {
 export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const studio = useStudio()
   const { showNotice } = studio
-  const storage = useStudioStorage()
   const account = useAccountContext()
-  const openSharedProject = useOpenSharedProject(account)
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const sharedId = project?.sharedId ?? null
 
@@ -200,25 +197,14 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     if (!project) return Promise.resolve(null)
     if (!moving.current) {
       moving.current = (async () => {
-        // What is on this machine is what moves: unsaved words are saved first.
-        if (studio.dirty) await studio.save()
-        const documentIds =
-          groupDocumentsByProject(studio.documents, studio.projects)
-            .find((group) => group.project.id === project.id)
-            ?.documents.map((document) => document.id) ?? []
-        const { moveProjectToServer } = await import('./moveProjectToServer')
-        const outcome = await moveProjectToServer(project, documentIds, storage, person ? { id: person.id, name: shownName(person) } : undefined)
+        // The one mover (ACCT-2): the page open in the project becomes the account's as it
+        // lands, with what was typed on it, so what is written next is shared as it is written.
+        const outcome = await studio.moveToAccount(project.id)
         if (!outcome.ok) {
           showNotice(errorNotice(outcome.message))
           return null
         }
-        await studio.linkProjectToServer(project.id, outcome.value)
-        // From now on the project is the server's (S-6a), and this device's copy of it is the
-        // shared project's (S-12): the studio goes on in it there, in the same document, so
-        // what is written next is shared as it is written.
-        if (person) await storage.live.adopt({ ...project, sharedId: outcome.value }, person.id, person.name)
-        openSharedProject(outcome.value, studio.activeDocument?.id)
-        return outcome.value
+        return outcome.sharedId
       })().finally(() => {
         moving.current = null
       })

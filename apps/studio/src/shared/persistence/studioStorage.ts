@@ -221,6 +221,9 @@ export type LiveChange =
    *  forever. The project is closed here and this device's copy of it is gone (S-12: removal
    *  only ends access); the provider shows "You need access" (`access-ended.md`). */
   | { kind: 'ended'; sharedId: string; projectId: string; title: string }
+  /** A project reached the person's list on the server from here (ACCT-2): the library reads
+   *  the list again. */
+  | { kind: 'listed' }
 
 /**
  * Everything of a shared project, read off the server's copy this studio holds (S-8): what
@@ -254,6 +257,16 @@ export interface LivePerson {
 export type LiveOpenOutcome =
   | { ok: true; projectId: string; documentId: string | null }
   | { ok: false; reason: 'failed' }
+
+/**
+ * A project's move to the account (ACCT-2; `live.moveToAccount`): its id there, or why it is not
+ * there yet. `unreachable`: no answer, or the project could not be read back yet, to be tried
+ * again; `storage-full` and `too-large`: the server will not take it; `refused`: any other
+ * refusal; `gone`: the project is no longer in this browser. `message` is Share's sentence.
+ */
+export type AccountMove =
+  | { ok: true; sharedId: string }
+  | { ok: false; reason: 'unreachable' | 'storage-full' | 'too-large' | 'refused' | 'gone'; message: string }
 
 /**
  * A shared document's manuscript, for the one canvas that edits it (S-6a): the canvas mounts
@@ -457,6 +470,18 @@ export interface StudioStorage {
      * not be opened, or a document could not join, and nothing local was removed.
      */
     adopt: (project: Project, userId: string, name: string) => Promise<boolean>
+    /**
+     * ONE MOVER (ACCT-2; ADR 0248 point 5, `moving-work-to-the-account.md`): a project of the
+     * writer's own goes to their account, whole (`features/sharing/moveProjectToServer.ts`), and
+     * becomes the account's (`adopt`), anything saved here after it was sent going with it. On
+     * success the project is open here, and a page of it that was open stays the writer's own
+     * page until `handOver`, so nothing typed in the meantime is lost: what it saves goes to the
+     * account's copy. One move at a time per project; a second call waits for the first.
+     */
+    moveToAccount: (projectId: string, person: { id: string; name: string }) => Promise<AccountMove>
+    /** The pages of a project that just moved become the account's (ACCT-2): its manuscripts,
+     *  its saving states and its changes reach the page again. */
+    handOver: (sharedId: string) => void
     /** Every document of this person's shared projects as this device's copies hold them (and as
      *  the server has them, for one open here), each with its project's id on the server: the
      *  library's search finds the writing of a shared project, which then opens through the server
@@ -528,6 +553,8 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     forget: () => Promise.resolve(),
     leaveDevice: () => Promise.resolve(),
     adopt: () => Promise.resolve(false),
+    moveToAccount: () => Promise.resolve({ ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }),
+    handOver: () => {},
     copiedDocuments: () => Promise.resolve([]),
     deletedDocuments: () => null,
     restoreDocument: () => false,

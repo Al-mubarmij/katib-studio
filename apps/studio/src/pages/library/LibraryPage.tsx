@@ -184,6 +184,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
     refreshProjects,
     refreshLibrary,
     noticeFoot,
+    accountListRead,
   } = useStudio()
 
   // The Formats older writing can be imported as — DATA (ADR 0002), read once. The
@@ -269,10 +270,11 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
   // shared project is one card, from the server's list, whatever this device holds of it.
   const account = useAccountContext()
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
-  // Read again after this person leaves, renames or moves a shared project to the Trash here.
+  // Read again after this person leaves, renames or moves a shared project to the Trash here,
+  // and each time a project reaches the account from here (ACCT-2, the one mover).
   const [listingsRead, setListingsRead] = useState(0)
   const reread = () => setListingsRead((read) => read + 1)
-  const serverListings = useSharedProjects(account.status, listingsRead)
+  const serverListings = useSharedProjects(account.status, listingsRead + accountListRead)
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
   searchPerson.current = myId

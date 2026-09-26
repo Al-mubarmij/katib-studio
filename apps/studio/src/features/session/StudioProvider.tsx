@@ -260,6 +260,7 @@ import {
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
   type ProjectLanguageChoice,
+  type ProjectType,
   type ProjectTypeDocumentSeed,
 } from '@katib/packs'
 // T1-8 (ADR 0235 §4/§5): every store below is now reached through the one storage
@@ -274,7 +275,7 @@ import { type StoragePersistedStatus } from '@/shared/persistence/storagePersist
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
-import { StudioStorageContext, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { rebaseChange } from './ownChange'
@@ -292,6 +293,7 @@ import type { MaterialRemovalSeam } from './materialRemoval'
 export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
 import { NoticeToast } from '@/shared/NoticeToast'
 import { useCompactShell } from '@/shared/useCompactShell'
+import { flushSync } from 'react-dom'
 import {
   anyRedo,
   anyUndo,
@@ -315,6 +317,15 @@ export type { Notice } from './notice'
 export type { CanvasHistory } from './undoRoute'
 
 export type StudioView = 'library' | 'editor'
+
+/** What the provider asks of the account's mover (`features/sharing/moveToAccount.ts`). */
+export interface AccountMoverHandle {
+  made: (projectId: string) => void
+  move: (projectId: string) => Promise<AccountMove>
+}
+
+/** Share's sentence when the project cannot reach the account from here. */
+const NOT_MOVED: AccountMove = { ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }
 
 export interface CrashRestore {
   available: boolean
@@ -684,6 +695,26 @@ export interface StudioValue {
    * came back from the server and a step after it failed).
    */
   linkProjectToServer: (id: string, sharedId: string | null) => Promise<void>
+  /**
+   * THE ONE MOVER (ACCT-2; ADR 0248 point 5): signed in, the account's mover
+   * (`features/sharing/react/useAccountMover.ts`) is set here, and every project made in this
+   * studio (New project, the tutorial, an import, a duplicate) goes to it; `null` signed out,
+   * when nothing moves.
+   */
+  setAccountMover: (mover: AccountMoverHandle | null) => void
+  /** Share: the project goes to the account now; its id there, or why not in Share's words. */
+  moveToAccount: (projectId: string) => Promise<AccountMove>
+  /** A project just made outside this provider (a shared project's Duplicate) goes to the
+   *  account, as one made here does; nothing signed out. */
+  keepOnAccount: (projectId: string) => void
+  /**
+   * A project moved to the account (ACCT-2): if a page of it is open, what was typed since it
+   * last saved goes into the account's copy and the page becomes the account's in the same
+   * moment, so no keystroke falls between the two; otherwise the project is let go here.
+   */
+  pageToAccount: (projectId: string, sharedId: string) => void
+  /** Goes up each time a project reaches the person's list from here: the library reads it again. */
+  accountListRead: number
   /**
    * Move a project to durable Trash, with the work inside it (ADR 0141). It succeeds on
    * a project that still holds documents — that is the whole point — and never on the
@@ -1638,6 +1669,9 @@ export function StudioProvider({
   useEffect(() => {
     activeDocRef.current = activeDocument
   }, [activeDocument])
+  // THE ONE MOVER (ACCT-2): set while someone is signed in (`useAccountMover`); every project
+  // made here goes to it.
+  const accountMoverRef = useRef<AccountMoverHandle | null>(null)
 
   // The same trick for the library list, so the delete flow can read a document's
   // title without being re-created every time the list changes.
@@ -2716,6 +2750,7 @@ export function StudioProvider({
   // open document, the library's lists, the projects, the takes, the cuts and the saved
   // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
   const [liveTick, setLiveTick] = useState(0)
+  const [accountListRead, setAccountListRead] = useState(0)
   const [accessEndedFor, setAccessEndedFor] = useState<string | null>(null)
   // Closing the open document (declared further down), for a project whose access ended (S-8).
   const closeActiveRef = useRef<() => void>(() => {})
@@ -2805,6 +2840,9 @@ export function StudioProvider({
             void refreshProjects()
             return
           }
+          case 'listed':
+            setAccountListRead((read) => read + 1)
+            return
         }
       }),
     [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, documentsInProjectOrder],
@@ -3110,24 +3148,10 @@ export function StudioProvider({
     if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
   }, [])
 
-  const openDocument = useCallback(
-    async (id: string) => {
-      if (!protectVisibleWork('open another document')) return
-      saveOnTheWayOut()
-      let loaded: StudioDocument | undefined
-      try {
-        loaded = await repository.get(id)
-      } catch {
-        setNotice(errorNotice('Sorry, that document could not be opened.'))
-        return
-      }
-      if (!loaded) {
-        // A click that does nothing is worse than bad news: say what happened, and
-        // re-read the library so the card for the missing document goes away.
-        setNotice(errorNotice('Sorry, that document could not be opened.'))
-        await refreshLibrary()
-        return
-      }
+  /** A document read from the door, put on the page (`openDocument`, `pageToAccount`). */
+  const showDocument = useCallback(
+    (loaded: StudioDocument) => {
+      const { id } = loaded
       // Fold any legacy freeform notes into the Materials model, and any legacy single
       // `source` line plus the retired Sourcing/Rights facts into each material's
       // sources list (ADR 0170), on open — both lossless and idempotent. These are
@@ -3149,13 +3173,37 @@ export function StudioProvider({
       activeDocRef.current = doc
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
+      dirtyRef.current = false
       setDirty(false)
       // A shared project keeps no crash backup (ADR 0236 §1 point 5): a backup under the
       // same id is this machine's own copy from before it was shared, never newer work.
       setBackup(found && found.backedUpAt > doc.updatedAt && live.saveState(id) === null ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, saveOnTheWayOut, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
+    [resetHistory, settleTakes, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
+  )
+
+  const openDocument = useCallback(
+    async (id: string) => {
+      if (!protectVisibleWork('open another document')) return
+      saveOnTheWayOut()
+      let loaded: StudioDocument | undefined
+      try {
+        loaded = await repository.get(id)
+      } catch {
+        setNotice(errorNotice('Sorry, that document could not be opened.'))
+        return
+      }
+      if (!loaded) {
+        // A click that does nothing is worse than bad news: say what happened, and
+        // re-read the library so the card for the missing document goes away.
+        setNotice(errorNotice('Sorry, that document could not be opened.'))
+        await refreshLibrary()
+        return
+      }
+      showDocument(loaded)
+    },
+    [repository, refreshLibrary, protectVisibleWork, saveOnTheWayOut, showDocument],
   )
 
   useEffect(() => {
@@ -3666,12 +3714,14 @@ export function StudioProvider({
         await import('@/shared/persistence/ktbArchive')
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
-      const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
+      const { imported, projectsCreated, projectIds } = await importKtbIntoLibrary(text, repository, {
         projectRepository: projectsRepo,
         store: storage,
       })
       await refreshLibrary()
       await refreshProjects()
+      // Signed in, each project the file brought goes to the account (ACCT-2).
+      for (const projectId of projectIds) accountMoverRef.current?.made(projectId)
       // Saved Lines live outside the document store, so an additive archive import
       // updates their durable store directly. Refresh this in-memory mirror too; the
       // newly recovered memory should be available now, not only after an app reload.
@@ -3707,8 +3757,10 @@ export function StudioProvider({
       if (!project) return
       try {
         const { duplicateProject: duplicate } = await import('./duplicateProject')
-        await duplicate(project, repository, projectsRepo, storage, nowIso())
+        const { projectId } = await duplicate(project, repository, projectsRepo, storage, nowIso())
         setSavedLines(readSavedLines())
+        // Signed in, the copy goes to the account (ACCT-2).
+        if (projectId !== null) accountMoverRef.current?.made(projectId)
       } catch {
         setNotice(errorNotice('Sorry, that project could not be created.'))
       }
@@ -3842,18 +3894,9 @@ export function StudioProvider({
    * is opened clean afterwards: history reset and saved, so the writer's first ⌘Z does
    * nothing, exactly as a fresh document is left.
    */
-  const createProjectOfType = useCallback(
-    async (typeId: string, languageId?: string): Promise<void> => {
-      const type = projectTypeFor(typeId)
-      // A type that seeds documents names the project after the production ("Long
-      // video"); a type that seeds nothing keeps the plain "Untitled project" the
-      // library's own + affordance uses, so both routes read the same in the list.
-      const projectId = await createProjectAction(
-        type.documents.length > 0 ? type.label : undefined,
-        type.id,
-        languageId,
-      )
-      if (!projectId) return
+  /** A new project's documents, from its type (`createProjectOfType`). */
+  const seedProjectOfType = useCallback(
+    async (type: ProjectType, projectId: string, languageId: string | undefined): Promise<void> => {
       const seeds = type.documents
       if (seeds.length === 0) return
       const landing = landingSeed(type)
@@ -3921,7 +3964,6 @@ export function StudioProvider({
       }
     },
     [
-      createProjectAction,
       createDocumentAction,
       resetHistory,
       repository,
@@ -3931,6 +3973,28 @@ export function StudioProvider({
       newFromScriptAction,
       openDocument,
     ],
+  )
+
+  const createProjectOfType = useCallback(
+    async (typeId: string, languageId?: string): Promise<void> => {
+      const type = projectTypeFor(typeId)
+      // A type that seeds documents names the project after the production ("Long
+      // video"); a type that seeds nothing keeps the plain "Untitled project" the
+      // library's own + affordance uses, so both routes read the same in the list.
+      const projectId = await createProjectAction(
+        type.documents.length > 0 ? type.label : undefined,
+        type.id,
+        languageId,
+      )
+      if (!projectId) return
+      try {
+        await seedProjectOfType(type, projectId, languageId)
+      } finally {
+        // Signed in, the project goes to the account once it holds what it starts with (ACCT-2).
+        accountMoverRef.current?.made(projectId)
+      }
+    },
+    [createProjectAction, seedProjectOfType],
   )
 
   /**
@@ -3969,6 +4033,31 @@ export function StudioProvider({
       }
     },
     [projectsRepo, refreshProjects],
+  )
+
+  const setAccountMover = useCallback((mover: AccountMoverHandle | null) => {
+    accountMoverRef.current = mover
+  }, [])
+  const moveToAccount = useCallback((projectId: string) => accountMoverRef.current?.move(projectId) ?? Promise.resolve(NOT_MOVED), [])
+  const keepOnAccount = useCallback((projectId: string) => accountMoverRef.current?.made(projectId), [])
+  const pageToAccount = useCallback(
+    (projectId: string, sharedId: string) => {
+      live.handOver(sharedId)
+      const doc = activeDocRef.current
+      if (doc === null || projectIdOf(doc) !== projectId) {
+        live.release(sharedId)
+        return
+      }
+      // The words typed since the page last saved go into the account's copy, and the page is
+      // rebuilt on it in the same task: nothing typed can fall between the two.
+      if (dirtyRef.current) live.write(doc, { manuscript: true })
+      live.keepOnly(sharedId)
+      const next = live.read(doc.id)
+      if (!next) return
+      flushSync(() => showDocument(next))
+      clearBackup(doc.id)
+    },
+    [live, showDocument, clearBackup],
   )
 
   const linkProjectToServerAction = useCallback(
@@ -6566,6 +6655,11 @@ export function StudioProvider({
       activeProject,
       renameProject: renameProjectAction,
       linkProjectToServer: linkProjectToServerAction,
+      setAccountMover,
+      moveToAccount,
+      keepOnAccount,
+      pageToAccount,
+      accountListRead,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
       duplicateProject,
@@ -6786,6 +6880,11 @@ export function StudioProvider({
       activeProject,
       renameProjectAction,
       linkProjectToServerAction,
+      setAccountMover,
+      moveToAccount,
+      keepOnAccount,
+      pageToAccount,
+      accountListRead,
       nameProjectAction,
       deleteProjectAction,
       duplicateProject,

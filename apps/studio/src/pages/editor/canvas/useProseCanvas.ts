@@ -878,6 +878,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
 
   // A shared document's page is built on the shared state, never patched from `doc`.
   const sharedRef = useRef<LiveManuscript | null>(null)
+  // The caret of a page taken down while it had the keyboard, for the page built next for the
+  // same document (it became the account's page, ACCT-2): the writer types on where they were.
+  const carriedRef = useRef<{ documentId: string; anchor: { sectionId: string; offset: number }; head: { sectionId: string; offset: number } } | null>(null)
 
   // One view per open document. Keyed on the document id (empty when there is nothing
   // to edit), so opening another document builds a fresh page and a fresh history; and on
@@ -997,7 +1000,14 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // something else already holds focus (a field, a panel, the project-name box the
     // first save opens) taking it away would be a far worse surprise than a caret that
     // did not move.
-    if (wiringRef.current.autoFocus !== false) {
+    const carried = carriedRef.current?.documentId === source.id ? carriedRef.current : null
+    carriedRef.current = null
+    const anchor = carried ? bodyPointPosition(view.state.doc, carried.anchor.sectionId, carried.anchor.offset) : null
+    const head = carried ? bodyPointPosition(view.state.doc, carried.head.sectionId, carried.head.offset) : null
+    if (anchor !== null && head !== null) {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
+      view.focus()
+    } else if (wiringRef.current.autoFocus !== false) {
       const active = document.activeElement
       const idle = active === null || active === document.body
       const at = firstBodyPos(view.state.doc)
@@ -1008,6 +1018,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     }
 
     return () => {
+      const anchorAt = view.hasFocus() ? bodyOffsetAt(view.state, view.state.selection.anchor) : null
+      const headAt = anchorAt ? bodyOffsetAt(view.state, view.state.selection.head) : null
+      carriedRef.current = anchorAt && headAt ? { documentId: source.id, anchor: anchorAt, head: headAt } : null
       const register = wiringRef.current.registerSection
       if (register) for (const id of registeredRef.current) register(id, null)
       registeredRef.current = new Set()

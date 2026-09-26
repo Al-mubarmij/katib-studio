@@ -106,6 +106,7 @@ import {
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
+  AccountMove,
   DeletedDocument,
   LiveChange,
   LiveManuscript,
@@ -152,6 +153,11 @@ export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 
 
 /** The writer's own view state: the document they last had open in each shared project. */
 const LAST_DOCUMENT_KEY = 'katib.sharedProjects.lastDocument'
+
+/** The writer's own projects this device sent to the account itself and has not yet made the
+ *  account's (ACCT-2), by the local project's id: the server's copy is the one sent from here,
+ *  so whatever was saved here since is newer, and goes to the server (`adoptOpen`). */
+const MOVED_HERE_KEY = 'katib.sharedProjects.movedHere'
 
 /** How often this person's place goes out at most while they type or move: ten times a
  *  second, the rate the old co-writing link sent it at (ADR 0235, T1-4). */
@@ -230,6 +236,13 @@ interface Held {
   /** A change made offline was refused and said (S-6b): the work did not all sync, so the
    *  notice that it did is not said after it. */
   refusedOffline: boolean
+  /**
+   * The project is moving to the account from this device while a page of it may be open
+   * (ACCT-2): until `handOver`, its pages stay the writer's own (no shared manuscript, no saving
+   * state, no change told to the page, and the page's own writes kept on the page), so nothing
+   * typed while it moves is lost; a Save still reaches the project here.
+   */
+  handingOver: boolean
 }
 
 /** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
@@ -340,11 +353,17 @@ const PROJECT_LEVEL = new Set(['project', 'sharedMaterials'])
 
 export function createSharedProjectsDoor(
   own: StudioStorage,
-  emit: (change: LiveChange) => void,
+  tell: (change: LiveChange) => void,
   options: SharedProjectsEngineOptions,
 ): SharedProjectsDoor {
   const { codec } = options
   const helds = new Map<string, Held>()
+  /** Every change to the studio, but a document's own while its project hands over (ACCT-2):
+   *  the page shows the writer's own words until it becomes the account's. */
+  const emit = (change: LiveChange): void => {
+    if (change.kind === 'document' && handingOver(change.documentId)) return
+    tell(change)
+  }
   /** Every shared project this studio has opened: its record is the server's, never the
    *  writer's own, even after it closes here (S-12, `projects.save`). */
   const opened = new Set<string>()
@@ -374,6 +393,20 @@ export function createSharedProjectsDoor(
     if (Object.keys(kept).length !== Object.keys(all).length) own.viewState.set(LAST_DOCUMENT_KEY, JSON.stringify(kept))
   }
 
+  function movedHere(): string[] {
+    try {
+      const parsed = JSON.parse(own.viewState.get(MOVED_HERE_KEY) ?? '[]') as unknown
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+    } catch {
+      return []
+    }
+  }
+
+  function markMovedHere(projectId: string, moved: boolean): void {
+    const all = movedHere().filter((id) => id !== projectId)
+    own.viewState.set(MOVED_HERE_KEY, JSON.stringify(moved ? [...all, projectId] : all))
+  }
+
   // ---- which shared project holds what -----------------------------------------------------
 
   function liveHelds(): Held[] {
@@ -394,6 +427,11 @@ export function createSharedProjectsDoor(
 
   function holderOfDocument(document: StudioDocument): Held | null {
     return holderOfId(document.id) ?? liveHelds().find((held) => held.projectId !== null && held.projectId === document.projectId) ?? null
+  }
+
+  /** The document is in a project still handing over to the account (ACCT-2). */
+  function handingOver(documentId: string): boolean {
+    return holderOfId(documentId)?.handingOver === true
   }
 
   function holderOfProject(projectId: string): Held | null {
@@ -1138,6 +1176,7 @@ export function createSharedProjectsDoor(
       keptOffline: new Set(),
       review: null,
       refusedOffline: false,
+      handingOver: false,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
@@ -1205,8 +1244,20 @@ export function createSharedProjectsDoor(
     }
   }
 
+  /** Each project being adopted, so the library's migration and a move never run it twice. */
+  const adopting = new Map<string, Promise<boolean>>()
+
   /** The migration of a linked local copy (the door's `live.adopt`, `studioStorage.ts`). */
-  async function adopt(project: Project, userId: string, name: string): Promise<boolean> {
+  function adopt(project: Project, userId: string, name: string): Promise<boolean> {
+    let running = adopting.get(project.id)
+    if (!running) {
+      running = adoptOnce(project, userId, name).finally(() => adopting.delete(project.id))
+      adopting.set(project.id, running)
+    }
+    return running
+  }
+
+  async function adoptOnce(project: Project, userId: string, name: string): Promise<boolean> {
     const sharedId = project.sharedId
     if (sharedId === undefined) return false
     // Only a project of the writer's own still linked here is adopted; the shared project's own
@@ -1235,9 +1286,14 @@ export function createSharedProjectsDoor(
       const document = await own.documents.get(summary.id)
       if (document) local.push(document)
     }
+    // A project this device sent itself (ACCT-2): the server holds what was sent, so a
+    // document saved here since is newer, and goes to the server whole.
+    const sentFromHere = movedHere().includes(project.id)
     for (const document of local) {
       const server = read(held, document.id)
-      if (server) {
+      if (server && sentFromHere) {
+        if (writingOf(server) !== writingOf(document) || server.updatedAt !== document.updatedAt) write(document, { manuscript: true })
+      } else if (server) {
         // The server's writing wins; the local copy's, where it differs, is kept as a version
         // of the document on this device, which its history lists beside the server's.
         if (writingOf(server) !== writingOf(document)) own.versions.appendVersion(makeVersion(document, document.updatedAt))
@@ -1251,9 +1307,86 @@ export function createSharedProjectsDoor(
     if (!(await settled(held, ADOPT_SETTLE_MS))) return false
     for (const document of local) await own.documents.delete(document.id)
     await own.projects.delete(project.id)
+    markMovedHere(project.id, false)
+    leaveWhatCameAlong(held)
     emit({ kind: 'projects' })
     emit({ kind: 'documents' })
     return true
+  }
+
+  /**
+   * What the project brought to the server that this browser still kept apart (ACCT-1's seed):
+   * a saved version the project now holds as its own, and a document of this browser's Trash
+   * the project now holds as a deleted one. Each goes from the writer's own stores, so Version
+   * history and the Trash show it once.
+   */
+  function leaveWhatCameAlong(held: Held): void {
+    const deleted = new Set((deletedDocuments(held.projectId ?? '') ?? []).map((document) => document.id))
+    for (const record of own.trash.listTrash()) if (deleted.has(record.document.id)) own.trash.eraseTrashPermanently(record.id)
+    for (const documentId of projectDocumentIds(held.client)) {
+      const kept = new Set(readVersions<DocumentVersion>(held.client, documentId).map((version) => version.id))
+      const mine = own.versions.listVersions(documentId)
+      if (mine.some((version) => kept.has(version.id))) own.versions.replaceVersionsVerified(documentId, mine.filter((version) => !kept.has(version.id)))
+    }
+  }
+
+  // ---- the one mover (ACCT-2) ----------------------------------------------------------------
+
+  /** Each project on its way to the account, so a second call waits for the first. */
+  const moving = new Map<string, Promise<AccountMove>>()
+
+  /** The door's `live.moveToAccount` (`studioStorage.ts`). */
+  function moveToAccount(projectId: string, person: { id: string; name: string }): Promise<AccountMove> {
+    let running = moving.get(projectId)
+    if (!running) {
+      running = moveOnce(projectId, person).finally(() => moving.delete(projectId))
+      moving.set(projectId, running)
+    }
+    return running
+  }
+
+  async function moveOnce(projectId: string, person: { id: string; name: string }): Promise<AccountMove> {
+    const failed = 'The project could not be shared. Try again.'
+    const project = (await own.projects.list().catch((): Project[] => [])).find((candidate) => candidate.id === projectId)
+    if (!project) return { ok: false, reason: 'gone', message: failed }
+    let sharedId = project.sharedId
+    if (sharedId === undefined) {
+      // The seed's code is fetched the first time a project moves, as the first share's was.
+      const { moveProjectToServer, projectDocumentIdsHere } = await import('./moveProjectToServer')
+      const sent = await moveProjectToServer(project, await projectDocumentIdsHere(project, own), own, {
+        toManuscript: (document): unknown => codec.toManuscript(document).toJSON(),
+        sharer: person,
+      })
+      if (!sent.ok) return { ok: false, reason: sent.reason, message: sent.message }
+      sharedId = sent.value
+      markMovedHere(project.id, true)
+      await own.projects.save({ ...project, sharedId })
+      emit({ kind: 'projects' })
+      emit({ kind: 'listed' })
+    }
+    // Held before it is live, so no page of it becomes the account's before `handOver`.
+    let held = helds.get(sharedId)
+    if (held && held.userId !== person.id) {
+      close(held)
+      held = undefined
+    }
+    held ??= start(sharedId, person.id, person.name)
+    held.handingOver = true
+    const adopted = await adopt({ ...project, sharedId }, person.id, person.name)
+    if (!adopted) {
+      held.handingOver = false
+      emit({ kind: 'saveState' })
+      return { ok: false, reason: 'unreachable', message: failed }
+    }
+    return { ok: true, sharedId }
+  }
+
+  /** The door's `live.handOver`: the project's pages become the account's. */
+  function handOver(sharedId: string): void {
+    const held = helds.get(sharedId)
+    if (!held?.handingOver) return
+    held.handingOver = false
+    emit({ kind: 'saveState' })
   }
 
   /** Everything of an open shared project, as `read.ts` reads it back (S-8). */
@@ -1310,7 +1443,7 @@ export function createSharedProjectsDoor(
 
   function saveState(documentId: string): LiveSaveState | null {
     const held = holderOfId(documentId)
-    if (!held) return null
+    if (!held || held.handingOver) return null
     if (held.client.status() !== 'live') return 'offline'
     return held.client.unconfirmed() > 0 || held.pendingAdds.size > 0 ? 'saving' : 'saved'
   }
@@ -1319,13 +1452,13 @@ export function createSharedProjectsDoor(
    *  whether this device's copy holds every change seen. */
   function saveDetail(documentId: string): { waiting: number; onDevice: boolean } | null {
     const held = holderOfId(documentId)
-    if (!held) return null
+    if (!held || held.handingOver) return null
     return { waiting: held.client.unconfirmed() + held.pendingAdds.size, onDevice: held.copied >= held.changes }
   }
 
   function binding(documentId: string): LiveManuscript | null {
     const held = holderOfId(documentId)
-    if (!held || !held.client.documentState(documentId) || !inProject(held, documentId)) return null
+    if (!held || held.handingOver || !held.client.documentState(documentId) || !inProject(held, documentId)) return null
     let found = held.bindings.get(documentId)
     if (!found) {
       found = new Binding(held, documentId, (id) => rememberLast(held.sharedId, id), {
@@ -1590,7 +1723,8 @@ export function createSharedProjectsDoor(
       hasUnsent: () => [...helds.values()].some((held) => held.client.unconfirmed() > 0 || held.pendingAdds.size > 0),
       deletedDocuments,
       restoreDocument: restoreDeleted,
-      write,
+      // A page still the writer's own while its project hands over keeps its words (ACCT-2).
+      write: (document, options) => (holderOfDocument(document)?.handingOver === true ? false : write(document, options)),
       moveSection(documentId, sectionId, before) {
         const held = holderOfId(documentId)
         if (!held || !held.client.documentState(documentId)) return false
@@ -1638,6 +1772,8 @@ export function createSharedProjectsDoor(
       forget: (sharedId, userId) => removeFromDevice(userId, new Set([sharedId])),
       leaveDevice,
       adopt,
+      moveToAccount,
+      handOver,
       role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
       me(documentId) {
         const held = holderOfId(documentId)

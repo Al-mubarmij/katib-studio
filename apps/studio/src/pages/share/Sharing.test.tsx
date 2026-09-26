@@ -1,15 +1,17 @@
 /**
  * Sharing in the studio (S-5 brief's proof list): the Share button only when accounts are shown;
  * the Share dialog's four parts, and what a viewer sees of them; the first share, which builds
- * the project from a real project on this machine with several documents and records, sends
- * it, and links the local project to the id the server answers with, saying nothing about where
- * it goes (S-12); Leave from the person's own row, confirmed by "Remove my access" (S-12);
+ * the project from a real project on this machine with several documents and records and sends
+ * it through the one mover (ACCT-2), and the project becomes the shared one, saying nothing
+ * about where it goes (S-12); Leave from the person's own row, confirmed by "Remove my access" (S-12);
  * "You need access" and its request with a note (S-12, `access-ended.md`), and the sign-in a
  * signed-out person is asked for when the address holds a link.
  *
  * A real `StudioProvider` over the memory door (`createMemoryStorage`) and a real
- * `AccountProvider`; only `fetch` is faked (`features/sharing/testing/fakeSharingServer.ts`),
- * S-4's own way (`pages/account/AccountFlow.test.tsx`).
+ * `AccountProvider`, with the one mover the app's shell mounts; only `fetch` is faked
+ * (`features/sharing/testing/fakeSharingServer.ts`), S-4's own way
+ * (`pages/account/AccountFlow.test.tsx`). The first share goes through the shared projects'
+ * door to the real project server behind a fake socket (`fakeProjectServer.ts`).
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -20,7 +22,11 @@ import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/st
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
+import { useAccountMover } from '@/features/sharing/react/useAccountMover'
+import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
+import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
+import { createDoor } from './sharedManuscript'
 import { ShareWindow } from './ShareWindow'
 import { NoAccessWindow } from './NoAccessWindow'
 
@@ -122,12 +128,14 @@ async function storageWith(sharedId?: string): Promise<StudioStorage> {
 
 function ShareHarness({ onClose }: { onClose: () => void }) {
   latest = useStudio()
+  // The one mover, as the app's shell mounts it (ACCT-2).
+  useAccountMover(useAccountContext())
   const project = latest.projects.find((candidate) => candidate.id === 'p1') ?? null
   return <ShareWindow open onClose={onClose} project={project} />
 }
 
-async function mountShare(server: FakeSharingServer, storage: StudioStorage, onClose: () => void = () => {}) {
-  vi.stubGlobal('fetch', fakeSharingFetch(server))
+async function mountShare(server: FakeSharingServer, storage: StudioStorage, onClose: () => void = () => {}, fetch: typeof globalThis.fetch | ReturnType<typeof fakeSharingFetch> = fakeSharingFetch(server)) {
+  vi.stubGlobal('fetch', fetch)
   root = createRoot(container)
   act(() => {
     root!.render(
@@ -235,11 +243,40 @@ describe('the Share button', () => {
   })
 })
 
-describe('the first share', () => {
-  it('builds the project from this machine, sends it, and links the local project, saying nothing about where it goes', async () => {
+const hasSqlite = await import('node:sqlite').then(
+  () => true,
+  () => false,
+)
+
+describe.skipIf(!hasSqlite)('the first share', () => {
+  it('builds the project from this machine, sends it through the one mover, and it becomes the shared project, saying nothing about where it goes', async () => {
     const server = sharingServer({ person: ME, people: {} })
-    const storage = await storageWith()
-    await mountShare(server, storage)
+    const own = await storageWith()
+    // The server the project lands on is made from what the studio sends, as the Worker makes it.
+    let projects: FakeProjectServer | null = null
+    const answer = fakeSharingFetch(server)
+    const withProjects = vi.fn(async (input: string, init: RequestInit = {}) => {
+      const response = await answer(input, init)
+      if (new URL(input).pathname === '/api/projects' && init.method === 'POST') {
+        projects = await FakeProjectServer.create(server.createdId, ME.id, JSON.parse(init.body as string))
+      }
+      return response
+    })
+    class Sockets {
+      static readonly CONNECTING = 0
+      static readonly OPEN = 1
+      static readonly CLOSING = 2
+      static readonly CLOSED = 3
+      constructor(url: string) {
+        if (!projects) throw new Error('no project on the server yet')
+        return new (projects.socketsFor({ userId: ME.id, name: ME.name, role: 'owner' }))(url)
+      }
+    }
+    const door = withSharedProjects(own, (writer, emit) =>
+      Promise.resolve(createDoor(writer, emit, { serverUrl: 'https://share.test', WebSocketImpl: Sockets as unknown as typeof WebSocket, backoffMs: () => 10 })),
+    )
+    await mountShare(server, door, () => {}, withProjects)
+    await until(() => document.body.textContent?.includes('Mona (you)') === true, 'the people')
     // The project simply becomes shared (S-12): no note about a server or a copy.
     expect(document.body.textContent).not.toContain('Katib server')
     expect(document.body.textContent).not.toContain('keeps a copy')
@@ -279,11 +316,16 @@ describe('the first share', () => {
     const sent = server.calls.find((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST')!.body
     expect(sent).toEqual({ emails: ['sam@example.com', 'rana@example.com'], role: 'editor', notify: true, note: 'Have a look.', lang: 'en' })
 
-    await until(() => latest?.projects.find((project) => project.id === 'p1')?.sharedId === 'srv-1', 'the local project linked')
-    expect((await storage.projects.list()).find((project) => project.id === 'p1')?.sharedId).toBe('srv-1')
+    // One project, the account's: this browser's own copy is gone (the library lists the
+    // account's projects from the server), and nothing was said.
+    for (const deadline = Date.now() + 10_000; Date.now() < deadline && (await own.projects.list()).length > 0; ) await flush()
+    expect(await own.projects.list()).toEqual([])
+    expect(await own.documents.list()).toEqual([])
+    expect(latest!.notice?.text ?? '').toBe('')
     await flush()
     expect(document.body.textContent).not.toContain('Katib server')
-  })
+    door.live.keepOnly(null)
+  }, 30_000)
 })
 
 describe('the Share dialog of a shared project', () => {

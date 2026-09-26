@@ -877,6 +877,8 @@ export interface ImportKtbResult {
   imported: number
   /** How many NEW projects the file brought with it (the default is never recreated). */
   projectsCreated: number
+  /** Their ids here, so a signed-in studio moves each to the account (ACCT-2). */
+  projectIds: string[]
 }
 
 
@@ -1409,7 +1411,7 @@ export async function importKtbIntoLibrary(
       }
     }
     opts.store.importJournal.clearImportJournal()
-    return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length }
+    return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length, projectIds: plannedProjects.map((project) => project.id) }
   } catch (error) {
     try {
       await rollbackJournal(journal, repository, opts.store, projectRepository)

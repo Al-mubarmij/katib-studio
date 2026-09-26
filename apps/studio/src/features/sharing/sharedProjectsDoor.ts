@@ -147,6 +147,12 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
         const engine = await loaded()
         return engine ? engine.live.adopt(project, userId, name) : false
       },
+      // A move to the account opens the project through the server, so the shared door loads.
+      async moveToAccount(projectId, person) {
+        const engine = await loaded()
+        return engine ? engine.live.moveToAccount(projectId, person) : { ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }
+      },
+      handOver: (sharedId) => shared?.live.handOver(sharedId),
       deletedDocuments: (projectId) => shared?.live.deletedDocuments(projectId) ?? null,
       restoreDocument: (documentId) => shared?.live.restoreDocument(documentId) ?? false,
     },

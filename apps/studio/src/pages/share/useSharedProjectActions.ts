@@ -145,7 +145,8 @@ export function useSharedProjectActions(): SharedProjectActions {
       // The one Duplicate a writer's own project takes too, "[name] (Copy)"; the history
       // stays with the shared project.
       const { duplicateProject } = await import('@/features/session/duplicateProject')
-      const imported = await duplicateProject(held.project, storage.documents, storage.projects, storage, new Date().toISOString())
+      const { imported, projectId } = await duplicateProject(held.project, storage.documents, storage.projects, storage, new Date().toISOString())
+      if (projectId !== null) studioRef.current.keepOnAccount(projectId)
       return imported > 0 || held.documents.length === 0
     })
     await refresh()

@@ -47,11 +47,11 @@ const FAMILY = [
   { row: 'Move to trash window chunk (gzip, on demand)', glob: 'dist/assets/MoveToTrashWindow-*.js', module: 'apps/studio/src/pages/share/MoveToTrashWindow.tsx', importer: 'apps/studio/src/app/AppShell.tsx', reach: "import('@/pages/share/MoveToTrashWindow')" },
   { row: 'Offline changes windows chunk (gzip, on demand)', glob: 'dist/assets/OfflineChangesWindow-*.js', module: 'apps/studio/src/pages/share/OfflineChangesWindow.tsx', importer: 'apps/studio/src/app/AppShell.tsx', reach: "import('@/pages/share/OfflineChangesWindow')" },
   { row: 'Sharing client chunk (gzip, on demand)', glob: 'dist/assets/sharingClient-*.js', module: 'apps/studio/src/features/sharing/sharingClient.ts', importer: 'apps/studio/src/features/sharing/react/useSharedProjects.ts', reach: "import('../sharingClient')" },
-  { row: 'First share chunk (gzip, on demand)', glob: 'dist/assets/moveProjectToServer-*.js', module: 'apps/studio/src/pages/share/moveProjectToServer.ts', importer: 'apps/studio/src/pages/share/ShareWindow.tsx', reach: "import('./moveProjectToServer')" },
+  // The seed of a project moving to the account (ACCT-2), fetched the first time one moves.
+  { row: 'First share chunk (gzip, on demand)', glob: 'dist/assets/moveProjectToServer-*.js', module: 'apps/studio/src/features/sharing/moveProjectToServer.ts', importer: 'apps/studio/src/features/sharing/sharedProjectsEngine.ts', reach: "import('./moveProjectToServer')" },
   { row: 'Shared project chunk (gzip, on demand)', glob: 'dist/assets/sharedManuscript-*.js', module: 'apps/studio/src/pages/share/sharedManuscript.ts', importer: 'apps/studio/src/main.tsx', reach: "import('@/pages/share/sharedManuscript')" },
-  // Shared by the first share and the shared project's door, so named after its first
-  // module, the seed: the first share imports it, and the door imports what it brings.
-  { row: "Shared projects' common code chunk (gzip, on demand)", glob: 'dist/assets/seed-*.js', module: 'packages/core/src/sharedProject/seed.ts', importer: 'apps/studio/src/pages/share/moveProjectToServer.ts', reach: 'buildProjectSeed' },
+  // The one mover (ACCT-2), loaded once someone signs in.
+  { row: 'Moving work to the account chunk (gzip, on demand)', glob: 'dist/assets/moveToAccount-*.js', module: 'apps/studio/src/features/sharing/moveToAccount.ts', importer: 'apps/studio/src/features/sharing/react/useAccountMover.ts', reach: "import('../moveToAccount')" },
 ] as const
 
 describe("the shared projects' on-demand chunks (S-6a)", () => {

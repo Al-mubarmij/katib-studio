@@ -32,8 +32,8 @@
       "!dist/assets/NewProjectWindow-*.js",
       "!dist/assets/sharingClient-*.js",
       "!dist/assets/moveProjectToServer-*.js",
-      "!dist/assets/seed-*.js",
       "!dist/assets/sharedManuscript-*.js",
+      "!dist/assets/moveToAccount-*.js",
       "!dist/assets/commentParts-*.js",
       "!dist/assets/CommentCard-*.js",
       "!dist/assets/CommentsTab-*.js",
@@ -294,7 +294,7 @@
   {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
-    "limit": "4 kB",
+    "limit": "4.5 kB",
     "gzip": true
   },
   {
@@ -306,13 +306,13 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "16 kB",
+    "limit": "21.5 kB",
     "gzip": true
   },
   {
-    "name": "Shared projects' common code chunk (gzip, on demand)",
-    "path": "dist/assets/seed-*.js",
-    "limit": "5 kB",
+    "name": "Moving work to the account chunk (gzip, on demand)",
+    "path": "dist/assets/moveToAccount-*.js",
+    "limit": "1 kB",
     "gzip": true
   },
   {
@@ -329,8 +329,8 @@
       "dist/assets/OfflineChangesWindow-*.js",
       "dist/assets/sharingClient-*.js",
       "dist/assets/moveProjectToServer-*.js",
-      "dist/assets/seed-*.js",
-      "dist/assets/sharedManuscript-*.js"
+      "dist/assets/sharedManuscript-*.js",
+      "dist/assets/moveToAccount-*.js"
     ],
     "limit": "40 kB",
     "gzip": true

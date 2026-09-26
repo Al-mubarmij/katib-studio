@@ -79,6 +79,8 @@ export class ShareStandIn {
   /** Browsers the server cannot be reached from: their requests fail as a network does, and
    *  their sockets are closed and refused (`cut`). */
   private readonly unreachable = new Set<BrowserContext>()
+  /** How long a studio's `POST /api/projects` waits before the server answers it (`holdCreates`). */
+  private createDelayMs = 0
   /** Each browser's open sockets, for `cut`. */
   private readonly socketsOf = new Map<BrowserContext, Set<ProjectSocket & { open: boolean }>>()
 
@@ -122,6 +124,19 @@ export class ShareStandIn {
   /** The network is back for this browser. */
   restore(context: BrowserContext): void {
     this.unreachable.delete(context)
+  }
+
+  /** Every project a studio sends from now on is answered `ms` late, as over a slow network. */
+  holdCreates(ms: number): void {
+    this.createDelayMs = ms
+  }
+
+  /** `owner` adds `person`, who has an account, to the project at `role`, with no email. */
+  async share(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer'): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const body = JSON.stringify({ emails: [person.email], role, notify: false, note: '', lang: 'en' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, owner, body)
+    if (response?.status !== 200) throw new Error(`${person.email} was not added: ${response?.status}`)
   }
 
   /** Every object's timers stopped and its sockets closed. */
@@ -273,6 +288,7 @@ export class ShareStandIn {
       return json({ error: 'not-found' }, 404)
     }
 
+    if (method === 'POST' && url.pathname === '/api/projects' && this.createDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.createDelayMs))
     const read = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
     const response = await this.worker(url, method, new Headers(request.headers()), person, read ? undefined : (request.postData() ?? undefined))
     if (!response) return json({ error: 'not-found' }, 404)

@@ -19,7 +19,8 @@ export function nameOfCopy(title: string): string {
 
 /**
  * Copy `project` and its documents from `documents` into this library, as a project named
- * `nameOfCopy`. Hands back how many documents the copy holds.
+ * `nameOfCopy`. Hands back how many documents the copy holds, and the copy's id, which a
+ * signed-in studio hands to the one mover (ACCT-2), as it does every project it makes.
  */
 export async function duplicateProject(
   project: Project,
@@ -27,7 +28,7 @@ export async function duplicateProject(
   projects: ProjectRepository,
   store: StudioStorage,
   now: string,
-): Promise<number> {
+): Promise<{ imported: number; projectId: string | null }> {
   // The archive is fetched as every other `.ktb` act fetches it (ADR 0190), through the
   // stores it is handed (the storage door, ADR 0235 §4).
   const { exportProjectToKtb, importKtbIntoLibrary, KATIB_APP_VERSION } = await import('@/shared/persistence/ktbArchive')
@@ -40,6 +41,6 @@ export async function duplicateProject(
     listVersions: () => [],
   })
   const named = { ...bundle, project: { ...bundle.project, title: nameOfCopy(project.title) } }
-  const { imported } = await importKtbIntoLibrary(JSON.stringify(named), documents, { projectRepository: projects, store })
-  return imported
+  const { imported, projectIds } = await importKtbIntoLibrary(JSON.stringify(named), documents, { projectRepository: projects, store })
+  return { imported, projectId: projectIds[0] ?? null }
 }

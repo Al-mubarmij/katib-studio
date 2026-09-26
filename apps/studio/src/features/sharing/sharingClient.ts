@@ -226,19 +226,27 @@ export async function fetchLinkAccess(projectId: string): Promise<LinkAnswer> {
   }
 }
 
+/** Why a project did not reach the server (ACCT-2): `unreachable` when no answer came, the
+ *  server failed or this studio must update first, to be tried again; the others its refusal. */
+export type CreateRefusal = 'unreachable' | 'storage-full' | 'too-large' | 'refused'
+
+/** The server's answer to a project sent to it: its id there, or why not, with Share's sentence. */
+export type CreateAnswer = { ok: true; value: string } | { ok: false; message: string; reason: CreateRefusal }
+
 /** `POST /api/projects` — the project moved to the server; its id there. */
-export async function createSharedProject(seed: unknown): Promise<Outcome<string>> {
+export async function createSharedProject(seed: unknown): Promise<CreateAnswer> {
   const failed = 'The project could not be shared. Try again.'
   try {
     const response = await sendDocument('POST', '/api/projects', seed)
     const body = await readJson(response)
     if (response.ok && isRecord(body) && isString(body.id)) return { ok: true, value: body.id }
     const limit = limitMessage(body)
-    if (limit) return { ok: false, message: limit }
-    if (response.status === 413) return { ok: false, message: 'This project is too large to share.' }
-    return { ok: false, message: failed }
+    if (limit) return { ok: false, message: limit, reason: isRecord(body) && body.error === 'storage-full' ? 'storage-full' : 'refused' }
+    if (response.status === 413) return { ok: false, message: 'This project is too large to share.', reason: 'too-large' }
+    const later = response.status >= 500 || response.status === 426 || response.status === 401
+    return { ok: false, message: failed, reason: later ? 'unreachable' : 'refused' }
   } catch {
-    return { ok: false, message: failed }
+    return { ok: false, message: failed, reason: 'unreachable' }
   }
 }
 
