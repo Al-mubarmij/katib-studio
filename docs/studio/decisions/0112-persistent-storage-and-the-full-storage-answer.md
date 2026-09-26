@@ -4,7 +4,7 @@
 implemented exactly from the committed binding spec
 [`../reference/data-safety-grounding-2026-08-25.md`](../reference/data-safety-grounding-2026-08-25.md)
 §1 (persistent storage) and §5 (quota resilience), with sources in
-[`../research/local-first-data-safety.md`](../research/local-first-data-safety.md) §1/§5.
+[`../research/local-first-data-safety.md`](../research/local-first-data-safety.md) §1/§5. Amended by ADR 0248 (2026-09-26): `persist()` is asked for at each start on a signed-out device; a signed-in writer's projects are on their account.
 
 ## Context
 

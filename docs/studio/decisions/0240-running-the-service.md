@@ -1,6 +1,6 @@
 # ADR 0240 — Running the service: told when it fails, a restore that has been tried, a version on the wire, limits on use, and every passage in its language
 
-- **Status:** Accepted (2026-09-25). The owner's go, "continue do all of what you said", on fixing the unmapped pass's first five findings as one unit before S-11's walk. The three numbers the design leaves to the owner (point 4) are decided as recommended, under ADR 0223 §3: the owner overturns any by a line.
+- **Status:** Accepted (2026-09-25). The owner's go, "continue do all of what you said", on fixing the unmapped pass's first five findings as one unit before S-11's walk. The three numbers the design leaves to the owner (point 4) are decided as recommended, under ADR 0223 §3: the owner overturns any by a line. Amended by ADR 0248 (2026-09-26): the hourly cap on sharing counts a project when someone else is first added, never the move at sign-in.
 - **Date:** 2026-09-25
 - **Numbering:** 0240, claimed on the `adr-numbers` ledger from the branch `unit/running-the-service` before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0236 (shared projects on the server; §5 sign-in open to everyone), ADR 0235 (the relay and its L-1 pages), ADR 0113 (the update prompt), ADR 0164 (the hand-off page's `lang`), ADR 0237 (every surface copies a pattern record), ADR 0046 (one pattern, one guard).

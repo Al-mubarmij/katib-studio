@@ -62,7 +62,7 @@ never from here.
 
 **`T1`, shared projects (roadmap rank 8, ADR 0236), ruled by the owner on 2026-09-23:** "i want
 the full thing, no basic or generic or custom, people work together as a team in a lot of softwares".
-A writer signs in only to share; a shared project moves to the studio's server and a team works in
+A writer signs in to share and, since ADR 0248, to keep every project on their account; a shared project moves to the studio's server and a team works in
 it in the same studio, live: every document and every record beside the text, faces and carets,
 editor, commenter and viewer, saving as it changes, a version history, offline on each device. The
 server can read a shared project, as Google Docs' can. The technology is Cloudflare (Workers, a

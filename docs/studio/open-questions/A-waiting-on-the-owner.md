@@ -43,12 +43,14 @@ The session works to your word meanwhile. Proposed line: **"Agents: Opus 5.5 tak
 units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
 orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line lacks `pnpm --filter @katib/monitor test` after the share test (ADR 0240 G-3), and its Deploy section ADR 0240 §1's order: a unit that raises the protocol deploys the server first. Its line "No browser, no dev server, no commit inside an agent (ADR 0222 §9)" should read **"No Browser pane, no dev server, no commit inside an agent; a builder runs its unit's real-browser checks until they pass (ADR 0246)."**
 
+ADR 0248 makes its autosave rule untrue. Paste: **"No autosave in a signed-out writer's own project on the desk; a project on the account, and any project on a phone, saves as it changes (ADR 0011, ADR 0236, ADR 0247, ADR 0248)."**
+
 ### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
 
-The owner ordered co-writing and the reader's link built on 2026-09-17, so the work can now
-leave the writer's machine when the writer shares it. NOW §1 still says "The work stays on the
-writer's own machine", and only the owner changes that text. Proposed: **"The work stays on
-the writer's own machine unless the writer chooses to share it."** Accept it or correct it. On 2026-09-26 the owner ruled that a signed-in writer's projects stay on their account (ADR 0248), so the proposal becomes: **"The work stays with the writer: on their own device, and on their account once they sign in."**
+NOW §1 still says "The work stays on the writer's own machine", and only the owner changes
+that text. Shared projects (ADR 0236) and projects kept on the account (ADR 0248) make it
+untrue. Proposed: **"The work stays with the writer: on their own device, and on their account
+once they sign in."** Accept it or correct it.
 Nothing waits on it. Decided unless a line overturns it: the privacy page names **Monzir
 Zaroug (Monzir Bashir)** as the one who holds the data, the name given for the copyright line
 (A15).

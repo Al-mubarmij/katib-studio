@@ -7,7 +7,7 @@
 in [`../research/local-first-data-safety.md`](../research/local-first-data-safety.md) §3.
 Builds on ADR 0112 (`storagePersisted`, the persist path), ADR 0113 (PWA installability),
 and ADR 0114 (the honest storage surface, whose own "Automatic backups: none yet" absence
-row this unit finally makes real).
+row this unit finally makes real). Amended by ADR 0248 (2026-09-26): the banner asking for a backup copy goes for everyone; the backup folder stays for a signed-out desk only.
 
 ## Context
 
