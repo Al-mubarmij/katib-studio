@@ -79,6 +79,11 @@
   margin-block-start: calc(var(--w-reading-size) * 24 / 11);
   scroll-margin-block-start: var(--w-space-6);
 }
+/* On a phone a section's title is Apple's Title 2 over Body, 22 over 17 (HIG Typography):
+   the desk's 16/11 is Word's printed-page ratio and made a 26px title on a 375px screen. */
+.ed-root--compact .pc-section {
+  --pc-heading-size: calc(var(--w-reading-size) * 22 / 17);
+}
 
 /* THE HEADING LINE (ADR 0242 §1): the heading, then the section's tool row, in one row in
    the direction of the title (`headingLine.ts` sets `dir` on the line and the heading from

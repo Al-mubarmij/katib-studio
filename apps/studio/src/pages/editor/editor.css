@@ -60,6 +60,23 @@
 .ed-root[data-text-size='largest'] {
   --w-reading-size: 22px;
 }
+/* A PHONE READS AT A PHONE'S SIZES, not the desk's (the owner, 2026-09-26). The page's
+   text is Apple's Body and its next two steps (HIG Typography, Dynamic Type: 17, 19, 21);
+   a section's title follows Apple's Title 2 over Body (22 over 17, `canvas.css`), and the
+   column pads 16px, Material's compact margin. At the desk's 18px in a 32px-padded column
+   a line held 28 characters on a 375px phone. */
+.ed-root--compact {
+  --w-reading-size: 17px;
+}
+.ed-root--compact[data-text-size='large'] {
+  --w-reading-size: 19px;
+}
+.ed-root--compact[data-text-size='largest'] {
+  --w-reading-size: 21px;
+}
+.ed-root--compact .ed-column {
+  padding-inline: var(--w-space-4);
+}
 
 /* ---- top bar ----------------------------------------------------------- */
 /* THE BAR IS THE WINDOW'S FRAME, not more canvas (N5, second pass).
