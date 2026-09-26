@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { Bidi, cn, autoDir } from '@katib/ui'
 import { DownloadIcon, MoreIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
@@ -12,7 +12,6 @@ import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
 import { projectCountLabel, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
-import { useInlineConfirm, type InlineConfirm } from '@/shared/useInlineConfirm'
 import { formatShortcut } from '@/shared/shortcutLabel'
 
 /**
@@ -25,15 +24,15 @@ import { formatShortcut } from '@/shared/shortcutLabel'
  */
 const RENAME_SHORTCUT = formatShortcut('F2')
 
-interface ProjectRowProps {
+export interface ProjectRowProps {
   row: ProjectRowModel
   /**
-   * Why this project cannot be deleted, or null when it can be.
+   * Why this project cannot be moved to the Trash, or null when it can be.
    *
    * It was `canDelete: boolean`, and the button simply VANISHED when it was false —
    * against ADR 0047's law that a control which does not apply is greyed and says why,
-   * never hidden. The rule survives the move into the ⋯ menu: the Delete row stays in
-   * the menu, greyed (`aria-disabled`), carrying this sentence as its `title`.
+   * never hidden. The rule survives the move into the ⋯ menu: the Move to trash row stays
+   * in the menu, greyed (`aria-disabled`), carrying this sentence as its reason.
    *
    * A sentence rather than a flag, because there used to be three genuinely different
    * reasons. Since ADR 0141 there is ONE — the fallback project, which can never go.
@@ -48,7 +47,10 @@ interface ProjectRowProps {
   /** Go INSIDE the project and land on its first document (ADR 0023). */
   onOpen: () => void
   onRename: (title: string) => void
+  /** Move to trash, at once, with the notice's Undo (the library journey's row 6). */
   onDelete: () => void
+  /** A copy beside it, with its documents (the library journey's row 5). */
+  onDuplicate: () => void
   onExport: () => void
 }
 
@@ -119,27 +121,6 @@ export function CardMenu({ title, items, ref }: { title: string; items: MenuBarI
 }
 
 /**
- * A card's corner while a two-click act waits for its second click (`useInlineConfirm`,
- * C-026): the question, the act's own button and Cancel.
- */
-function ConfirmCorner({ confirm, question, act, detail }: { confirm: InlineConfirm; question: ReactNode; act: string; detail?: string }) {
-  return (
-    <div className="project-actions project-actions--confirm" ref={confirm.ref as RefObject<HTMLDivElement>}>
-      <span className="w-meta project-confirm-text">
-        {question}
-        {detail !== undefined && ` ${detail}`}
-      </span>
-      <button type="button" className="icon-btn icon-btn--danger" onClick={confirm.confirm}>
-        {act}
-      </button>
-      <button type="button" className="icon-btn" onClick={confirm.cancel}>
-        Cancel
-      </button>
-    </div>
-  )
-}
-
-/**
  * ONE PROJECT ON THE FRONT DOOR (ADR 0049 §3, re-formed as a CARD by ADR 0138) — its
  * name, what kind of production it is, how much is in it, when it was last worked on,
  * and a ⋯ menu holding what you can do to it.
@@ -160,11 +141,13 @@ function ConfirmCorner({ confirm, question, act, detail }: { confirm: InlineConf
  *    `position: relative` above the stretch so it keeps its own clicks. There is no
  *    separate Open button any more — the heading IS the way in.
  *  · THE ⋯ MENU — `MoreIcon` + `ContextMenu`, the studio's ONE kebab-and-popover pair
- *    (ADR 0136/0046 — never a second menu implementation), holding Rename… /
- *    Download a copy (.ktb)… / ⎯ / Delete… — Material 3's card-overflow rule plus the
- *    house destructive-last-fenced rule. Download keeps ADR 0134's exact words as a
- *    menu ROW (the surface type Excalidraw's precedent was actually checked on) with
- *    Lucide's download glyph as decorative reinforcement.
+ *    (ADR 0136/0046 — never a second menu implementation), holding Rename… / Duplicate /
+ *    Download a copy (.ktb)… / ⎯ / Move to trash — Material 3's card-overflow rule plus
+ *    the house destructive-last-fenced rule, with the library journey's rows 5 and 6
+ *    (`reference/patterns/journeys/the-library.md`; ADR 0247 point 4, the same rows at
+ *    every width). Download keeps ADR 0134's exact words as a menu ROW (the surface type
+ *    Excalidraw's precedent was actually checked on) with Lucide's download glyph as
+ *    decorative reinforcement.
  *
  * RENAMING is the ⋯ menu's Rename… row, or F2 while the card's own control has focus;
  * then type, Enter to keep it, Escape to put it back. It is NOT a double-click on the
@@ -183,12 +166,11 @@ function ConfirmCorner({ confirm, question, act, detail }: { confirm: InlineConf
  * else on a single click, which is why those work and this one could not: the real house
  * rule is that a double-click renames a name that has no other job.
  *
- * Deleting
- * still takes two clicks, never one and never a modal: the menu's Delete… row swaps
- * the card's own corner to "Delete “X”? [Delete] [Cancel]" (C-026, `useInlineConfirm`
- * — the same hook, its new host). Since ADR 0141 that Delete moves the project to
- * Trash with the work inside it, so the confirm's second click is reversible — from
- * the notice's own Undo, and permanently from the Trash page.
+ * MOVE TO TRASH acts at once, with no confirm: since ADR 0141 it moves the project to the
+ * Trash with the work inside it, and the notice it raises offers Undo, so the act is
+ * reversible where it happens (the library journey's row 6: Notion and Drive do not
+ * confirm, and the studio's own document delete does not). Only Delete forever, in the
+ * Trash, keeps its confirm. DUPLICATE makes a copy beside it (row 5), through the provider.
  */
 export function ProjectRow({
   row,
@@ -197,11 +179,22 @@ export function ProjectRow({
   onOpen,
   onRename,
   onDelete,
+  onDuplicate,
   onExport,
 }: ProjectRowProps) {
   const { project, typeLabel, documentCount, lastWorkedAt } = row
   const rename = useInlineRename(project.title, onRename, autoRename)
-  const del = useInlineConfirm(onDelete)
+  // A finger held on the card opens the card's own menu where it is (ADR 0247 point 9;
+  // `a-long-press-menu-on-a-row.md`): a tablet's touch, never a mouse, which keeps its ⋯. The
+  // hold's code is fetched only on a device with a touch screen, so a desk never loads it.
+  const cardMenu = useRef<CardMenuHandle>(null)
+  const held = useCallback((element: HTMLButtonElement | null) => {
+    if (!element || !window.matchMedia?.('(any-pointer: coarse)').matches) return
+    const attached = import('@/shared/phone/useLongPress').then((module) =>
+      module.attachLongPress(element, ({ x, y }) => cardMenu.current?.openAt(x, y)),
+    )
+    return () => void attached.then((detach) => detach())
+  }, [])
 
   const menuItems: MenuBarItem[] = [
     {
@@ -216,6 +209,7 @@ export function ProjectRow({
       shortcut: RENAME_SHORTCUT,
       run: rename.start,
     },
+    { kind: 'action', id: 'project-duplicate', label: 'Duplicate', run: onDuplicate },
     {
       kind: 'action',
       id: 'project-export',
@@ -227,15 +221,14 @@ export function ProjectRow({
       run: onExport,
     },
     { kind: 'separator', id: 'project-menu-sep' },
-    // "Delete…" with its "…" because a confirm step comes first (unlike document Delete,
-    // which is undoable and correctly takes none — commands.ts's own recorded rule).
+    // No "…": the act runs at once and its notice carries Undo (the head comment).
     {
       kind: 'action',
-      id: 'project-delete',
-      label: 'Delete…',
+      id: 'project-trash',
+      label: 'Move to trash',
       disabled: deleteBlockedReason !== null,
       disabledReason: deleteBlockedReason ?? undefined,
-      run: del.request,
+      run: onDelete,
     },
   ]
 
@@ -267,6 +260,7 @@ export function ProjectRow({
               className="project-open"
               aria-label={`Open ${project.title}`}
               aria-keyshortcuts={RENAME_SHORTCUT}
+              ref={held}
               onClick={onOpen}
               onKeyDown={(event) => {
                 if (event.key !== 'F2') return
@@ -279,21 +273,9 @@ export function ProjectRow({
           </h2>
         )}
 
-        {del.isConfirming ? (
-          <ConfirmCorner
-            confirm={del}
-            act="Delete"
-            question={
-              <>
-                Delete <Bidi>{project.title}</Bidi>?
-              </>
-            }
-          />
-        ) : (
-          <div className="project-actions">
-            <CardMenu title={project.title} items={menuItems} />
-          </div>
-        )}
+        <div className="project-actions">
+          <CardMenu ref={cardMenu} title={project.title} items={menuItems} />
+        </div>
       </div>
 
       {/* The facts a chooser card carries, in plain words: what kind of production

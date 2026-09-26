@@ -389,6 +389,7 @@ describe('the front door\'s rows (F5, C-076)', () => {
             lastWorkedAt: NOW_ISO,
           }}
           deleteBlockedReason={null}
+          onDuplicate={() => undefined}
           onOpen={() => undefined}
           onRename={() => undefined}
           onDelete={() => undefined}

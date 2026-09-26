@@ -32,8 +32,9 @@
  *     precache list, ADR 0113/vite-plugin-pwa) — never the writer's work — so it is not
  *     a project-data storage touch even if a future edit had it name one of these
  *     globals directly.
- *   - A DYNAMIC `import('@/shared/persistence/ktbArchive')` (five call sites, all in
- *     `features/session/StudioProvider.tsx`) is allowed by name: ADR 0190 lazy-loads
+ *   - A DYNAMIC `import('@/shared/persistence/ktbArchive')` (five call sites in
+ *     `features/session/StudioProvider.tsx`, one in `features/session/duplicateProject.ts`)
+ *     is allowed by name: ADR 0190 lazy-loads
  *     the whole `.ktb` archive off the startup chunk, a bundle-size concern that
  *     predates and is orthogonal to this door. `ktbArchive.ts` is not one of
  *     `StudioStorage`'s members (T1-8's brief names thirteen; the archive is not among

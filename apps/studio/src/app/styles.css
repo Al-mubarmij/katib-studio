@@ -92,7 +92,10 @@ code {
   block-size: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Clip, not hide: a box that hides its overflow is still a scroll box, which a focus or a
+     scroll-into-view moves sideways; a clipped one cannot move (ADR 0247, the 99px slide at
+     375). */
+  overflow: clip;
   /* Keep all chrome and content clear of notches and the home-indicator strip when the
      page draws edge-to-edge on a phone (viewport-fit=cover, index.html). box-sizing is
      border-box, so the padding insets the content within the 100dvh rather than growing

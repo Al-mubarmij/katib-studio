@@ -12,12 +12,13 @@
  * five wear their own buttons and no kebab renders, and narrow (500px) where the
  * trailing actions tuck away in declaration order, keeping their accessible names
  * and greyed-with-reason states inside the menu. Why 500: the bar's full content
- * measures ~522px, and the compact-shell breakpoint is 600px — so a window kept
- * ABOVE 600 always fits the whole bar today, and the width that actually squeezes it
- * sits below the breakpoint, where the same toolbar still renders (measured in
- * Chromium, 2026-08-27). The collapse also serves any future squeeze of the bar's
- * own pane (a beside-split, a wider action set) — width is width, wherever it comes
- * from.
+ * measures ~522px (measured in Chromium, 2026-08-27), so a window of 600 or more always
+ * fits the whole bar today, and the width that actually squeezes it is a phone's, under
+ * 600, where the same toolbar still renders until PH-2 gives the phone the bar above
+ * the keyboard (ADR 0247). There the menu is the phone's: a greyed row carries its
+ * reason as its second line, not in a tooltip. The collapse also serves any future
+ * squeeze of the bar's own pane (a beside-split, a wider action set) — width is width,
+ * wherever it comes from.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject, typeInCanvas } from './helpers'
@@ -77,13 +78,12 @@ test('narrow: trailing actions collapse into the kebab, names and reasons intact
   await expect(menu).toBeVisible()
   const collapsedRow = menu.getByRole('menuitem', { name: FIVE[4], exact: true })
   await expect(collapsedRow).toBeVisible()
-  // The collapsed row keeps the registry's greyed state and its reason (no selection).
+  // The collapsed row keeps the registry's greyed state and its reason (no selection),
+  // shown under a phone's width as the row's second line and read as its description.
   await expect(collapsedRow).toHaveAttribute('aria-disabled', 'true')
-  await collapsedRow.hover()
-  await expect(page.locator('.w-tooltip')).toHaveText(
-    'Select the word at its first mention in the script first.',
-    { timeout: 2_000 },
-  )
+  const reason = 'Select the word at its first mention in the script first.'
+  await expect(collapsedRow.locator('.ed-menu-reason')).toHaveText(reason)
+  await expect(collapsedRow).toHaveAccessibleDescription(reason)
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
 

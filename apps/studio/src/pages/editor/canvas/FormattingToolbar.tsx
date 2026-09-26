@@ -42,7 +42,12 @@
  * ── HOW THE COLLAPSE DECIDES (the studio's first responsive item-collapse) ─────────
  *
  * Priority order = declaration order: the trailing action is the first to tuck away,
- * matching "the actions you reach for least are the first to go" (§G12). The
+ * matching "the actions you reach for least are the first to go" (§G12). Past the five
+ * actions the same order goes on: Comment, then Link, then the direction pair, each
+ * becoming a row of the same menu with its glyph, its greyed reason and, for a direction,
+ * its tick. So the bar fits a phone's window, where the desk's bar ran 99px past 375
+ * (ADR 0247), until PH-2's bar above the keyboard takes this bar's place there; the marks
+ * never tuck, and with the kebab they need about 335px. The
  * mechanism — the converging measure loop, the `ResizeObserver` reset, the kebab's
  * anchor-and-latch state — began here and now lives in `shared/overflowCollapse.ts`
  * (its head comment carries the full story), extracted when the status bar became
@@ -118,7 +123,7 @@ import {
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu, type BuiltContextMenu } from '../ContextMenu'
-import { type MenuBarItem } from '../MenuBar'
+import { type MenuBarAction, type MenuBarItem } from '../MenuBar'
 import { FormatMarkControls } from './FormatMarkControls'
 import { type SwatchMemory } from './swatches'
 
@@ -230,10 +235,65 @@ export function FormattingToolbar({
   const rows = built?.items ?? []
   const glyphActionCount = rows.filter((i) => i.kind === 'action' && ACTION_ICONS[i.id]).length
 
+  // The bar's own controls that tuck away after the five actions, in on-screen order, each
+  // as the menu row it becomes (head comment): the direction pair, then Link and Comment.
+  const tail: { key: string; group: 'direction' | 'anchored'; row: MenuBarAction }[] = []
+  if (direction) {
+    for (const { dir, label, Glyph } of DIRECTION_BUTTONS) {
+      tail.push({
+        key: `direction-${dir}`,
+        group: 'direction',
+        row: {
+          kind: 'action',
+          id: `format.direction.${dir}`,
+          label,
+          checked: direction.value === dir,
+          disabled: !direction.availability.enabled || undefined,
+          disabledReason: direction.availability.whyDisabled,
+          icon: <Glyph />,
+          run: () => direction.onSet(direction.value === dir ? null : dir),
+        },
+      })
+    }
+  }
+  if (onLinkSourcePassage) {
+    tail.push({
+      key: 'link',
+      group: 'anchored',
+      row: {
+        kind: 'action',
+        id: 'edit.linkSourcePassage',
+        label: 'Link source passage',
+        disabled: !anchored.enabled || undefined,
+        disabledReason: anchored.whyDisabled,
+        icon: <LinkIcon />,
+        run: onLinkSourcePassage,
+      },
+    })
+  }
+  if (onAddComment) {
+    tail.push({
+      key: 'comment',
+      group: 'anchored',
+      row: {
+        kind: 'action',
+        id: 'edit.addComment',
+        label: 'Add comment',
+        shortcut: formatShortcut(ADD_COMMENT_SHORTCUT),
+        disabled: !anchored.enabled || undefined,
+        disabledReason: anchored.whyDisabled,
+        icon: <CommentIcon />,
+        run: onAddComment,
+      },
+    })
+  }
+
   // ── The responsive collapse (head comment; §G12) — the shared mechanism, since the
   // status bar became its second consumer (`shared/overflowCollapse.ts`) ────────────
-  const { rootRef, hiddenCount } = useOverflowCollapse<HTMLDivElement>(glyphActionCount)
+  const { rootRef, hiddenCount } = useOverflowCollapse<HTMLDivElement>(glyphActionCount + tail.length)
   const visibleTarget = Math.max(0, glyphActionCount - hiddenCount)
+  const tuckedTail = tail.slice(tail.length - Math.max(0, hiddenCount - glyphActionCount))
+  const tucked = new Set(tuckedTail.map((item) => item.key))
 
   // Split the rows: glyph-wearing actions up to the visible quota render as the bar's
   // own buttons; the rest (the collapsed tail, plus any row with no checked glyph)
@@ -256,7 +316,18 @@ export function FormattingToolbar({
     }
   }
   const barRows = withoutOrphanSeparators(barSlice)
-  const menuRows = withoutOrphanSeparators(menuSlice).map((item) => {
+  // The menu holds what was pushed off, in the bar's own order: the direction pair, Link and
+  // Comment, then the actions, a rule between the groups as on the bar.
+  const tailRows: MenuBarItem[] = []
+  tuckedTail.forEach((item, index) => {
+    if (index > 0 && tuckedTail[index - 1]?.group !== item.group) tailRows.push({ kind: 'separator', id: `tucked-${item.group}` })
+    tailRows.push(item.row)
+  })
+  const menuRows = withoutOrphanSeparators<MenuBarItem>([
+    ...tailRows,
+    { kind: 'separator', id: 'tucked-actions' },
+    ...menuSlice,
+  ]).map((item) => {
     if (item.kind !== 'action') return item
     const Glyph = ACTION_ICONS[item.id]
     // The collapsed row keeps the glyph its button wears — Material's own menu-row
@@ -339,7 +410,7 @@ export function FormattingToolbar({
         emphasisAllowed={emphasisAllowed}
         emphasisOffered={emphasisOffered}
       />
-      {direction && (
+      {direction && DIRECTION_BUTTONS.some(({ dir }) => !tucked.has(`direction-${dir}`)) && (
         <>
           <span className="pc-toolbar-sep" aria-hidden="true" />
           {/* PARAGRAPH DIRECTION (ADR 0175) — the one Arabic control every shipping
@@ -351,7 +422,7 @@ export function FormattingToolbar({
               Pressing the one already pressed hands the paragraph back to auto — the
               studio's own second-press-goes-home rule, which is also the only way to
               reach auto again once a direction is set. */}
-          {DIRECTION_BUTTONS.map(({ dir, label, Glyph }) => (
+          {DIRECTION_BUTTONS.filter(({ dir }) => !tucked.has(`direction-${dir}`)).map(({ dir, label, Glyph }) => (
             <Tooltip
               key={dir}
               label={direction.availability.enabled ? label : direction.availability.whyDisabled}
@@ -374,8 +445,10 @@ export function FormattingToolbar({
           ))}
         </>
       )}
-      <span className="pc-toolbar-sep" aria-hidden="true" />
-      {onLinkSourcePassage && (
+      {((onLinkSourcePassage && !tucked.has('link')) || (onAddComment && !tucked.has('comment'))) && (
+        <span className="pc-toolbar-sep" aria-hidden="true" />
+      )}
+      {onLinkSourcePassage && !tucked.has('link') && (
         <Tooltip label={anchored.enabled ? 'Link source passage' : anchored.whyDisabled}>
           <button
             type="button"
@@ -391,7 +464,7 @@ export function FormattingToolbar({
           </button>
         </Tooltip>
       )}
-      {onAddComment && (
+      {onAddComment && !tucked.has('comment') && (
         <Tooltip
           label={
             anchored.enabled
@@ -414,9 +487,7 @@ export function FormattingToolbar({
           </button>
         </Tooltip>
       )}
-      {built && barRows.length + menuRows.length > 0 && (
-        <span className="pc-toolbar-sep" aria-hidden="true" />
-      )}
+      {(barRows.length > 0 || kebabNeeded) && <span className="pc-toolbar-sep" aria-hidden="true" />}
       {/* The five selection actions as the bar's own ICON buttons (ADR 0136 addendum,
           owner register row 30): each one the registry row itself — its label as the
           accessible name, its greyed-with-reason state, its own run — wearing the
@@ -481,11 +552,11 @@ export function FormattingToolbar({
           menu's rows stay out of the bar's roving arrow order, and `onKeyDown` already
           stands aside for them; the menu is `position: fixed`, so where it sits in the
           DOM does not move it. */}
-      {built && kebabNeeded && kebab.at && (
+      {kebabNeeded && kebab.at && (
         <ContextMenu
           // A fresh opening is a fresh menu, the same keying rule `EditorPage` uses.
           key={`overflow-${kebab.at.x}-${kebab.at.y}`}
-          label={built.label}
+          label={built?.label ?? 'More actions'}
           items={menuRows}
           x={kebab.at.x}
           y={kebab.at.y}

@@ -137,8 +137,8 @@ interface MenuBarProps {
   inert?: boolean
   /**
    * A control cluster pinned to the bar's trailing end (S-4: the account corner) —
-   * optional, so `MobileMenu` and every existing caller of `buildMenus`/this component
-   * stay unchanged when nothing is passed. Handed in as a node, not decided here, for
+   * optional, so every existing caller of `buildMenus`/this component stays unchanged
+   * when nothing is passed. Handed in as a node, not decided here, for
    * the same reason the menus themselves are: this file renders, it does not decide.
    */
   corner?: ReactNode

@@ -76,7 +76,6 @@
    here because this page's fields have their own rhythm; the MARKUP is the shared native
    pattern, which is what ADR 0046 asks for. */
 .br-choices {
-  list-style: none;
   margin: 0;
   padding: 0;
   display: flex;

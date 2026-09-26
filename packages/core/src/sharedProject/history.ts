@@ -21,6 +21,9 @@ import { documentChanges, readDocument, type NewKey, type RecordsView } from './
 import type { RecordOp, RecordProperties } from './records'
 import { documentRecordId } from './seed'
 
+/** How long after a change the project server writes its history snapshot (its one home). */
+export { HISTORY_EVERY_MS } from '../historyCadence'
+
 /**
  * The collections whose records a version of a document holds. A function rather than a
  * constant, so a studio chunk that imports this folder for something else carries none of

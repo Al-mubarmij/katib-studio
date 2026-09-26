@@ -12,6 +12,10 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A30. A line for an empty Home Screen library (ADR 0247; NEW, 2026-09-26)
+
+An iPhone's Home Screen app keeps its own storage, so it opens empty though Safari holds the projects. Say so? Draft: "Projects made in Safari stay there. Download a copy (.ktb) there, then add it here."
+
 ### A29. One alert only you can turn on (ADR 0240; NEW, 2026-09-25)
 
 Everything else went live on 2026-09-25. Left: Incident Alerts to hello@ in the Cloudflare dashboard, a setting on your account.

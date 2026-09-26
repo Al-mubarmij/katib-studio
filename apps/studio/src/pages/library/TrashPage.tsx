@@ -26,7 +26,8 @@
  * The way back is the corpus's own already-checked convention
  * (`research/sub-surfaces-and-the-way-back.md`): a leading-edge control that goes up
  * exactly one level and NAMES its destination, the same shape and the same markup the
- * project bar's back link uses.
+ * project bar's back link uses. The library draws it above the page's title and hands the
+ * two in as the page's head (`bar`), as the phone's library hands in its top bar.
  *
  * SINCE S-12 the rows, the permanent delete and Empty trash follow the pattern record of a
  * shared item's Trash, for every project (`TrashCard.tsx`, which cites it): each row's name and
@@ -39,10 +40,9 @@
  * is the orphan the front door's old delete guard was written against (ADR 0049). Restore
  * the project and the document comes back with it.
  */
-import { useMemo } from 'react'
+import { useMemo, type ComponentType, type ReactNode } from 'react'
 import { useStudio } from '@/features/session/StudioProvider'
-import { BackControl } from '@/shared/BackControl'
-import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry } from './TrashCard'
+import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry, type TrashRowProps } from './TrashCard'
 import './library.css'
 
 /** A shared project its owner moved to the Trash (S-12), from the owner's list on the server. */
@@ -52,16 +52,26 @@ export interface TrashedSharedProject {
   trashedAt: number
 }
 
-interface TrashPageProps {
-  /** Back to the launcher — the one level up this page has. */
-  onBack: () => void
+export interface TrashPageProps {
+  /**
+   * The page's head, with Back to the launcher, the one level up this page has: the desk's
+   * header (`LibraryPage.tsx`), or on a phone the top bar (ADR 0247 point 4).
+   */
+  bar: ReactNode
+  /**
+   * On a phone the Trash is a pushed screen of the stack, and the phone's library also hands in
+   * its screens' class (styled by its own sheet) and the swipe row for its rows, so the desk
+   * never loads either.
+   */
+  className?: string
+  row?: ComponentType<TrashRowProps>
   /** The owner's shared projects in the Trash (S-12); none when signed out. */
   sharedTrash?: readonly TrashedSharedProject[]
   onRestoreShared?: (sharedId: string) => void
   onDeleteSharedForever?: (sharedId: string) => void
 }
 
-export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
+export function TrashPage({ bar, className, row, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
   const {
     trashedDocuments,
     trashedProjects,
@@ -99,22 +109,8 @@ export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteS
   }
 
   return (
-    <main className="library">
-      <header className="library__header">
-        <div className="library__heading">
-          {/* The one shared back control (shared/BackControl.tsx, ADR 0147) — the same
-              implementation the project bar uses, actually shared now. This comment
-              used to CLAIM "never a second implementation" over a hand-written copy. */}
-          <BackControl
-            className="library__back"
-            accessibleName="Back to your projects"
-            onBack={onBack}
-          >
-            <span className="library__back-label">Library</span>
-          </BackControl>
-          <h1 className="w-page-title library__title">Trash</h1>
-        </div>
-      </header>
+    <main className={className ? `library ${className}` : 'library'}>
+      {bar}
 
       <section className="library__section">
         {entries.length === 0 ? (
@@ -125,7 +121,7 @@ export function TrashPage({ onBack, sharedTrash = [], onRestoreShared, onDeleteS
             <EmptyTrash onEmpty={() => entries.forEach(deleteForever)} />
             <ul className="doc-list">
               {entries.map((entry) => (
-                <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} onRestore={() => restore(entry)} onDeleteForever={() => deleteForever(entry)} />
+                <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} row={row} onRestore={() => restore(entry)} onDeleteForever={() => deleteForever(entry)} />
               ))}
             </ul>
           </>

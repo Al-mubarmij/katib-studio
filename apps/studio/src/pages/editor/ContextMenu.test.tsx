@@ -9,8 +9,8 @@
  * resolves (its `tree-material` spec: an Open action, a checkable Read-beside toggle, a
  * separator, then a disabled Remove — the same row kinds every real spec here mixes).
  * It is hand-written rather than imported from `app/contextMenus.ts`, because `pages/`
- * may not import from `app/` (ADR 0002's layering law) — `MobileMenu.test.tsx` and
- * `MenuBar.reachability.test.tsx` build their own fixture menus for the same reason.
+ * may not import from `app/` (ADR 0002's layering law) — `MenuBar.reachability.test.tsx`
+ * builds its own fixture menus for the same reason.
  *
  * This file's job is the axe seam this phase exists to add, not a full behavioural
  * suite: the keyboard walk, Escape, click-outside and focus-return this component

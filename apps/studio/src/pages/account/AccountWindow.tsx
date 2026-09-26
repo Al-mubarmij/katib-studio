@@ -165,7 +165,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
 
   // Opened at the Notifications section: the current choice takes the caret once it has been
   // read, "which opens the same choice" (`notification-settings.md` step 2).
-  const choicesRef = useRef<HTMLUListElement | null>(null)
+  const choicesRef = useRef<HTMLDivElement | null>(null)
   const choiceFocused = useRef(false)
   useEffect(() => {
     if (!open) {
@@ -529,62 +529,56 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
           <h3 className="w-view-title acct-heading">Notifications</h3>
           <fieldset className="pw-fieldset">
             <legend className="w-label pw-legend">Comments</legend>
-            <ul
+            <div
               ref={choicesRef}
               className="pw-choices"
               role="radiogroup"
               aria-label="Comments"
               aria-describedby={notificationsFailed ? notificationsErrorId : undefined}
             >
-              <li className="pw-choice">
-                <label className="pw-choice-label">
-                  <input
-                    type="radio"
-                    name="comment-emails"
-                    value="all"
-                    checked={choice === 'all'}
-                    disabled={choice === null}
-                    onChange={() => void choose('all')}
-                  />
-                  <span className="pw-choice-text">
-                    <span className="w-value pw-choice-name">All comments</span>
-                    <span className="w-note pw-choice-blurb">You'll be notified about all new comments.</span>
-                  </span>
-                </label>
-              </li>
-              <li className="pw-choice">
-                <label className="pw-choice-label">
-                  <input
-                    type="radio"
-                    name="comment-emails"
-                    value="replies"
-                    checked={choice === 'replies'}
-                    disabled={choice === null}
-                    onChange={() => void choose('replies')}
-                  />
-                  <span className="pw-choice-text">
-                    <span className="w-value pw-choice-name">Comments for you</span>
-                    <span className="w-note pw-choice-blurb">You'll be notified about @mentions and comments involving you.</span>
-                  </span>
-                </label>
-              </li>
-              <li className="pw-choice">
-                <label className="pw-choice-label">
-                  <input
-                    type="radio"
-                    name="comment-emails"
-                    value="none"
-                    checked={choice === 'none'}
-                    disabled={choice === null}
-                    onChange={() => void choose('none')}
-                  />
-                  <span className="pw-choice-text">
-                    <span className="w-value pw-choice-name">None</span>
-                    <span className="w-note pw-choice-blurb">Never receive emails about comments.</span>
-                  </span>
-                </label>
-              </li>
-            </ul>
+              <label className="pw-choice-label">
+                <input
+                  type="radio"
+                  name="comment-emails"
+                  value="all"
+                  checked={choice === 'all'}
+                  disabled={choice === null}
+                  onChange={() => void choose('all')}
+                />
+                <span className="pw-choice-text">
+                  <span className="w-value pw-choice-name">All comments</span>
+                  <span className="w-note pw-choice-blurb">You'll be notified about all new comments.</span>
+                </span>
+              </label>
+              <label className="pw-choice-label">
+                <input
+                  type="radio"
+                  name="comment-emails"
+                  value="replies"
+                  checked={choice === 'replies'}
+                  disabled={choice === null}
+                  onChange={() => void choose('replies')}
+                />
+                <span className="pw-choice-text">
+                  <span className="w-value pw-choice-name">Comments for you</span>
+                  <span className="w-note pw-choice-blurb">You'll be notified about @mentions and comments involving you.</span>
+                </span>
+              </label>
+              <label className="pw-choice-label">
+                <input
+                  type="radio"
+                  name="comment-emails"
+                  value="none"
+                  checked={choice === 'none'}
+                  disabled={choice === null}
+                  onChange={() => void choose('none')}
+                />
+                <span className="pw-choice-text">
+                  <span className="w-value pw-choice-name">None</span>
+                  <span className="w-note pw-choice-blurb">Never receive emails about comments.</span>
+                </span>
+              </label>
+            </div>
             {notificationsFailed && (
               <div id={notificationsErrorId} className="acct-group" role="alert">
                 <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>

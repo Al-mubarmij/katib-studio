@@ -30,6 +30,7 @@ import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { browserClick, browserDoubleClick, dropFiles, pressKey } from '@/testBrowserEvents'
 import { lazyViewReady } from '@/testLazyReady'
 import { addFromFile } from '@/features/session/materialFileActs'
+import { COMPACT_QUERY } from '@/shared/useCompactShell'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -705,23 +706,24 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
   })
 
-  it('on a phone, takes the writer from the Navigator to the stage, where the pane is', async () => {
-    // A phone's width: the shell shows one area at a time (ADR 0110 Phase 3).
+  it('on a phone, takes the writer from the project screen to the document screen, where the pane is', async () => {
+    // A phone's width: the stack shows the project's screen or a document's (ADR 0247).
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === '(max-width: 37.5rem)',
+      matches: query === COMPACT_QUERY,
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }))
     await openAScript()
-    const area = () => document.querySelector('[data-mobile-area]')?.getAttribute('data-mobile-area')
-    browserClick([...document.querySelectorAll<HTMLElement>('nav button')].find((button) => button.textContent === 'Navigator'))
-    expect(area()).toBe('navigator')
+    const screen = () => document.querySelector('[data-phone-screen]')?.getAttribute('data-phone-screen')
+    await lazyViewReady(() => document.body, '.phone-bar__back')
+    browserClick(document.querySelector<HTMLElement>('.phone-bar__back'))
+    expect(screen()).toBe('project')
 
     browserClick(addMenuRow('Paste text'))
     await lazyViewReady(() => document.body, '.mr-pane')
 
-    expect(area()).toBe('stage')
+    expect(screen()).toBe('document')
     expect(paneTitle()).toBe('Untitled material')
   })
 })

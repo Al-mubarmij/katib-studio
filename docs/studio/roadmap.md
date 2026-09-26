@@ -51,7 +51,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 41 | road-4 | road | Short as its own project type, with its own start and its own set | planned | — | 0135 | — |
 | 42 | road-5 | road | A guard that makes the gap impossible to hide | landed | — | 0157 | — |
 | 43 | mobile-shipped | mobile | The native mobile shell, rows 1, 2, 3, 5 and 7 | landed | — | 0110 | — |
-| 44 | PH | mobile | The phone and tablet studio: the phone apps' shape, the page on a phone, the instruments on a phone, then the wall lifts | planned | PH-0 landed 2026-09-26; PH-1 the shape (its first stage building); PH-2 the page; PH-3 the instruments | 0247 0110 0150 | 2026-09-26 |
+| 44 | PH | mobile | The phone and tablet studio: the phone apps' shape, the page on a phone, the instruments on a phone, then the wall lifts | planned | PH-0 landed 2026-09-26; PH-1, the shape, landed 2026-09-26; PH-2 the page, next; PH-3 the instruments | 0247 0110 0150 | 2026-09-26 |
 | 45 | pencil | pencil | Apple Pencil in English and Arabic, and hardware gestures in the browser | planned | — | — | 2026-08-30 |
 | 46 | web-shipped | website | The public website, rows 0, 1, 2, 3 and 5 | landed | — | 0151 | — |
 | 47 | web-4 | website | Assets: the screenshot pipeline and Satori OG with a bilingual RTL template | planned | — | 0151 | — |

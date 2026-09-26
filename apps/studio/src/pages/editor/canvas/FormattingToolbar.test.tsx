@@ -378,7 +378,7 @@ describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
     expect(observed).toContain(bar())
   })
 
-  it('an overflowing bar tucks the trailing actions into the kebab, names and reasons intact', () => {
+  it('an overflowing bar tucks the trailing actions, then Comment and Link, into the kebab, names and reasons intact', () => {
     mount({
       onLinkSourcePassage: () => undefined,
       onAddComment: () => undefined,
@@ -390,7 +390,7 @@ describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
     // The mocked bar never fits, so the loop converges at everything tucked away —
     // the jsdom-stable endpoint (partial tucks are geometry, the e2e suite's claim).
     const labels = buttons().map((b) => b.getAttribute('aria-label'))
-    for (const name of FIVE_LABELS) expect(labels).not.toContain(name)
+    for (const name of [...FIVE_LABELS, 'Link source passage', 'Add comment']) expect(labels).not.toContain(name)
     const more = named('More actions')
     expect(more.getAttribute('aria-haspopup')).toBe('menu')
     expect(more.getAttribute('aria-expanded')).toBe('false')
@@ -402,11 +402,79 @@ describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
     expect(menu).toBeTruthy()
     expect(named('More actions').getAttribute('aria-expanded')).toBe('true')
     const rows = [...menu!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
-    expect(rows.map((r) => r.textContent)).toEqual([...FIVE_LABELS])
+    // In the bar's own order: Link and Comment, then the five.
+    expect(rows.map((r) => r.querySelector('.ed-menu-label')?.textContent)).toEqual([
+      'Link source passage',
+      'Add comment',
+      ...FIVE_LABELS,
+    ])
     expect(menu!.querySelector('[role="separator"]')).toBeTruthy()
-    const greyed = rows[4]!
+    const greyed = rows[6]!
     expect(greyed.getAttribute('aria-disabled')).toBe('true')
     expect(tooltipTextOf(greyed)).toBe('Select the word at its first mention in the script first.')
+  })
+
+  it('tucks the five actions first, then Comment, then Link, then the direction pair, each a row of the same menu', () => {
+    const onSet = vi.fn()
+    const onLinkSourcePassage = vi.fn()
+    mount({
+      onLinkSourcePassage,
+      onAddComment: () => undefined,
+      overflowMenu: actionsStub().built,
+      direction: { value: 'rtl', availability: LIVE, onSet },
+    })
+    // A bar with room for `slots` buttons of 30px: the geometry the loop reads, by count.
+    let slots = 12
+    const onBar = () => buttons().filter((b) => b.closest('[role="menu"]') === null)
+    Object.defineProperty(bar(), 'scrollWidth', { configurable: true, get: () => onBar().length * 30 })
+    Object.defineProperty(bar(), 'clientWidth', { configurable: true, get: () => slots * 30 })
+    act(() => fireResize.forEach((fire) => fire()))
+
+    // Nine marks and the kebab leave room for two: the direction pair stays, Link and
+    // Comment go after the five.
+    const MARKS = buttons().slice(0, 9).map((b) => b.getAttribute('aria-label'))
+    expect(onBar().map((b) => b.getAttribute('aria-label'))).toEqual([
+      ...MARKS,
+      'Right-to-left text direction',
+      'Left-to-right text direction',
+      'More actions',
+    ])
+    act(() => named('More actions').click())
+    const menuLabels = () =>
+      [...host!.querySelectorAll('[role="menu"][aria-label="More actions"] .ed-menu-label')].map((l) => l.textContent)
+    expect(menuLabels()).toEqual(['Link source passage', 'Add comment', ...FIVE_LABELS])
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+
+    // Room for the marks and the kebab only: the pair goes too, as ticked rows, a rule
+    // between each group.
+    slots = 10
+    act(() => fireResize.forEach((fire) => fire()))
+    expect(onBar().map((b) => b.getAttribute('aria-label'))).toEqual([...MARKS, 'More actions'])
+    act(() => named('More actions').click())
+    const menu = host!.querySelector('[role="menu"][aria-label="More actions"]')!
+    expect(menuLabels()).toEqual([
+      'Right-to-left text direction',
+      'Left-to-right text direction',
+      'Link source passage',
+      'Add comment',
+      ...FIVE_LABELS,
+    ])
+    const ticks = [...menu.querySelectorAll('[role="menuitemcheckbox"]')]
+    expect(ticks.map((t) => t.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+    for (const row of menu.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]')) {
+      expect(row.querySelector('.ed-menu-icon svg'), `${row.textContent} wears its glyph`).toBeTruthy()
+    }
+    expect(menu.querySelectorAll('[role="separator"]').length).toBeGreaterThanOrEqual(3)
+    act(() => (ticks[1] as HTMLButtonElement).click())
+    expect(onSet).toHaveBeenCalledWith('ltr')
+    act(() => named('More actions').click())
+    const link = [...host!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+      (r) => r.querySelector('.ed-menu-label')?.textContent === 'Link source passage',
+    )!
+    act(() => link.click())
+    expect(onLinkSourcePassage).toHaveBeenCalledTimes(1)
   })
 
   it('activating a collapsed live row runs it and closes the menu', () => {

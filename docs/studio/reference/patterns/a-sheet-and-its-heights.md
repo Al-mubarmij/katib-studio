@@ -44,4 +44,8 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 |---|---|---|---|
 | 1 | the built Menu sheet draws a grabber that does nothing ("presentational… not yet wired", `MobileMenu.tsx:185`) | a grabber that does not drag or cycle is a control that lies | wire it, or remove it |
 | 5 | the built Inspector and Shelf are not sheets: each replaces the page at full height and keeps its desktop header and collapse chevron (`EditorPage.tsx:5763`, `:5839`; `reference/first-hand-phone-walk-2026-09-25.md`) | ADR 0110 §2 and AC-2.3 decided nonmodal sheets; the build did not follow them | the sheet this record describes |
-| 3 | the built Menu sheet closes with "Close menu" (`MobileMenu.tsx:165`, `:191`) | the words are the studio's accessible name for the glyph; the glyph is Apple's close control | kept, for any sheet that has no Done |
+| 3 | Close menu | a sheet that is a menu (a screen's More, the create button's menu, a row's menu) closes by its glyph, and these are the glyph's name; the words were the built Menu sheet's (`MobileMenu.tsx`), and the glyph is Apple's close control | ADR 0247 point 3, for menu sheets only |
+| 1 | Drag handle | the grabber's name to a screen reader; Apple's grabber has no words, and Material names this control the drag handle (Material 3, Bottom sheets) | ADR 0247 point 3 |
+| 3 | Hide properties | the Inspector sheet's close; the desk dock's own collapse button for the same panel (`PropertiesPanel.tsx`) | ADR 0247 point 3 |
+| 3 | Hide shelf | the Shelf sheet's close; the desk dock's own collapse button for the same panel (`Shelf.tsx`) | ADR 0247 point 3 |
+| 3 | Close | the status sheet's close, and a window's on a phone; the desk's word for closing a window (`StudioWindow.tsx`) | ADR 0247 point 3 |

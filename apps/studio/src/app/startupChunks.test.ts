@@ -207,6 +207,42 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   },
 ]
 
+/**
+ * The chunks the phone and the tablet made (PH-1, ADR 0247), each on a row of its own by
+ * ADR 0129's ten-per-cent method and left out of the `every JS chunk` total, with the phone's
+ * summed on one family row, as `sharedProjectsBudget.test.ts` holds the shared projects'.
+ * Vite names a chunk after the module an `import()` reaches, or, for a chunk several on-demand
+ * modules share, after its first module; `reach` is how `importer` reaches it, so a rename
+ * fails here instead of leaving a row that measures nothing. `phone` marks the family's: the
+ * parts drawn under 840, with the window pages Preferences and Help take their shell from.
+ */
+const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer: string; reach: string; phone: boolean }[] = [
+  { row: 'Library search results chunk (gzip, on demand)', glob: 'dist/assets/SearchResults-*.js', module: 'apps/studio/src/pages/library/SearchResults.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./SearchResults')", phone: false },
+  { row: 'Trash page chunk (gzip, on demand)', glob: 'dist/assets/TrashPage-*.js', module: 'apps/studio/src/pages/library/TrashPage.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./TrashPage')", phone: false },
+  { row: 'Trash card chunk (gzip, on demand)', glob: 'dist/assets/TrashCard-*.js', module: 'apps/studio/src/pages/library/TrashCard.tsx', importer: 'apps/studio/src/pages/library/TrashPage.tsx', reach: "from './TrashCard'", phone: false },
+  { row: 'Duplicate chunk (gzip, on demand)', glob: 'dist/assets/duplicateProject-*.js', module: 'apps/studio/src/features/session/duplicateProject.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./duplicateProject')", phone: false },
+  { row: 'Phone saving chunk (gzip, on demand)', glob: 'dist/assets/phoneSaving-*.js', module: 'apps/studio/src/features/session/phoneSaving.tsx', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./phoneSaving')", phone: true },
+  { row: 'Phone library chunk (gzip, on demand)', glob: 'dist/assets/PhoneLibrary-*.js', module: 'apps/studio/src/pages/library/PhoneLibrary.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./PhoneLibrary')", phone: true },
+  { row: 'Phone menus chunk (gzip, on demand)', glob: 'dist/assets/phoneMenus-*.js', module: 'apps/studio/src/app/phoneMenus.ts', importer: 'apps/studio/src/app/AppShell.tsx', reach: "import('./phoneMenus')", phone: true },
+  { row: "Editor's phone screens chunk (gzip, on demand)", glob: 'dist/assets/editorScreens-*.js', module: 'apps/studio/src/pages/phone/editorScreens.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/editorScreens')", phone: true },
+  { row: 'Top bar and More chunk (gzip, on demand)', glob: 'dist/assets/MoreButton-*.js', module: 'apps/studio/src/pages/phone/MoreButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './MoreButton'", phone: true },
+  { row: 'Sheet chunk (gzip, on demand)', glob: 'dist/assets/Sheet-*.js', module: 'apps/studio/src/shared/phone/Sheet.tsx', importer: 'apps/studio/src/pages/editor/ContextMenu.tsx', reach: "import('@/shared/phone/Sheet')", phone: true },
+  { row: "Sheet's grabber chunk (gzip, on demand)", glob: 'dist/assets/sheetDrag-*.js', module: 'apps/studio/src/shared/phone/sheetDrag.tsx', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './sheetDrag'", phone: true },
+  { row: 'History stack chunk (gzip, on demand)', glob: 'dist/assets/historyStack-*.js', module: 'apps/studio/src/shared/phone/historyStack.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/phone/historyStack')", phone: true },
+  { row: 'Window pages chunk (gzip, on demand)', glob: 'dist/assets/windowPages-*.js', module: 'apps/studio/src/shared/windowPages.tsx', importer: 'apps/studio/src/shared/StudioWindow.tsx', reach: "import('./windowPages')", phone: true },
+  { row: 'Long press chunk (gzip, on demand)', glob: 'dist/assets/useLongPress-*.js', module: 'apps/studio/src/shared/phone/useLongPress.ts', importer: 'apps/studio/src/pages/library/ProjectRow.tsx', reach: "import('@/shared/phone/useLongPress')", phone: true },
+]
+
+/** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
+const PHONE_CSS: readonly { glob: string; source: string }[] = [
+  { glob: 'dist/assets/phone-*.css', source: 'apps/studio/src/shared/phone/phone.css' },
+  { glob: 'dist/assets/PhoneLibrary-*.css', source: 'apps/studio/src/pages/library/phoneLibrary.css' },
+  { glob: 'dist/assets/MoreButton-*.css', source: 'apps/studio/src/pages/phone/phoneMenu.css' },
+  { glob: 'dist/assets/editorScreens-*.css', source: 'apps/studio/src/pages/phone/editorScreens.css' },
+]
+
+const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'
+
 /** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */
 const ALWAYS_LOADED_GLOBS = [
   'dist/assets/index-*.js',
@@ -392,11 +428,52 @@ describe('the startup path holds only what a writer needs before choosing anythi
     // Comments tab and Find and replace, C-4; the project views and the import area, SX-1;
     // ADR 0129), which the checks above pin.
     const family = budget.find((entry) => entry.name === 'Shared projects, all on-demand chunks (gzip)')
-    const ownRows = ON_DEMAND.map(({ row }) => budget.find((entry) => entry.name === row))
-    const measured = [family, ...ownRows].flatMap((entry) => (Array.isArray(entry?.path) ? entry.path : [entry?.path]))
+    const ownRows = [...ON_DEMAND, ...PH1_CHUNKS].map(({ row }) => budget.find((entry) => entry.name === row))
+    const phone = budget.find((entry) => entry.name === PHONE_FAMILY_ROW)
+    const measured = [family, phone, ...ownRows].flatMap((entry) => (Array.isArray(entry?.path) ? entry.path : [entry?.path]))
     for (const excluded of paths.slice(1)) {
       expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)
       expect(measured, `${String(excluded)} is left out of the total and measured nowhere`).toContain(String(excluded).slice(1))
+    }
+    // And the styles: `every CSS file` leaves out only the phone studio's, which its family's
+    // row sums (PH-1).
+    const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
+    const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
+    expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
+    const phonePaths = Array.isArray(phone?.path) ? phone.path : [phone?.path]
+    for (const excluded of cssPaths.slice(1)) {
+      expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)
+      expect(phonePaths, `${String(excluded)} is left out of the CSS total and measured nowhere`).toContain(String(excluded).slice(1))
+    }
+  })
+
+  it('each chunk the phone and the tablet made has a row of its own, measuring a chunk named after a real module, fetched only when used (PH-1)', () => {
+    const every = budget.find((entry) => entry.name === 'every JS chunk (gzip)')?.path ?? []
+    const writerLoads = budget.find((entry) => entry.name === 'all JS a writer loads (gzip)')?.path ?? []
+    for (const chunk of PH1_CHUNKS) {
+      const entry = budget.find((row) => row.name === chunk.row)
+      expect(entry, `${chunk.row} is a row`).toBeDefined()
+      expect(entry!.path).toBe(chunk.glob)
+      expect(entry!.limit, `${chunk.row} has a limit — excluded is not unwatched`).toBeDefined()
+      const file = join(REPO_ROOT, chunk.module)
+      expect(existsSync(file), `${chunk.module} is the module ${chunk.glob} is named after`).toBe(true)
+      expect(readFileSync(join(REPO_ROOT, chunk.importer), 'utf8'), `${chunk.importer} reaches ${chunk.module}`).toContain(chunk.reach)
+      expect(loadedWalk.staticFiles.has(file), `${chunk.module} is reachable by plain static imports from the startup path`).toBe(false)
+      expect(every, `${chunk.glob} is left out of the total`).toContain(`!${chunk.glob}`)
+      expect(writerLoads, `${chunk.glob} is on demand`).not.toContain(chunk.glob)
+    }
+  })
+
+  it("the phone studio's chunks and their styles are summed on one row, and none is loaded at the start (PH-1)", () => {
+    const phone = budget.find((entry) => entry.name === PHONE_FAMILY_ROW)
+    expect(phone?.limit).toBeDefined()
+    const globs = [...PH1_CHUNKS.filter((chunk) => chunk.phone).map((chunk) => chunk.glob), ...PHONE_CSS.map((sheet) => sheet.glob)]
+    // A sum, so its order does not matter.
+    expect([...(Array.isArray(phone?.path) ? phone.path : [phone?.path])].sort()).toEqual([...globs].sort())
+    const cssAtStart = budget.find((entry) => entry.name === 'CSS a writer loads (gzip)')?.path ?? []
+    for (const sheet of PHONE_CSS) {
+      expect(existsSync(join(REPO_ROOT, sheet.source)), `${sheet.source} is the stylesheet ${sheet.glob} carries`).toBe(true)
+      expect(cssAtStart, `${sheet.glob} is on demand`).not.toContain(sheet.glob)
     }
   })
 

@@ -142,16 +142,10 @@ export function useSharedProjectActions(): SharedProjectActions {
     const copied = await withOpen(sharedId, async () => {
       const held = storage.live.content(sharedId)
       if (!held) return false
-      const { exportProjectToKtb, importKtbIntoLibrary, KATIB_APP_VERSION } = await import('@/shared/persistence/ktbArchive')
-      const bundle = await exportProjectToKtb(storage.documents, {
-        project: held.project,
-        store: storage,
-        appVersion: KATIB_APP_VERSION,
-        now: new Date().toISOString(),
-        // The history stays with the shared project.
-        listVersions: () => [],
-      })
-      const { imported } = await importKtbIntoLibrary(JSON.stringify(bundle), storage.documents, { projectRepository: storage.projects, store: storage })
+      // The one Duplicate a writer's own project takes too, "[name] (Copy)"; the history
+      // stays with the shared project.
+      const { duplicateProject } = await import('@/features/session/duplicateProject')
+      const imported = await duplicateProject(held.project, storage.documents, storage.projects, storage, new Date().toISOString())
       return imported > 0 || held.documents.length === 0
     })
     await refresh()

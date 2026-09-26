@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { studioWebManifest } from './webManifest'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
 
 /**
  * The PWA manifest guard (ADR 0113, spec §2). `vite.config.ts` is not reachable
@@ -33,13 +38,16 @@ describe('the PWA manifest (ADR 0113)', () => {
     expect(maskable[0]?.src).toBe('icon-maskable-512.png')
   })
 
-  it('reuses the Warraq paper page token for both colors, rather than inventing one', () => {
-    // packages/ui/src/tokens/warraq.css:72 --w-surface-page (paper theme). Same
-    // exception as webManifest.ts itself: a resolved hex is the token here, not a
-    // bypass of it (ADR 0004/ADR 0113).
-    // eslint-disable-next-line no-restricted-syntax -- see comment above
-    const PAPER_SURFACE = '#F6F3EC'
-    expect(studioWebManifest.background_color).toBe(PAPER_SURFACE)
-    expect(studioWebManifest.theme_color).toBe(PAPER_SURFACE)
+  it('reuses the Ink page token for both colors, the first screen the studio paints, rather than inventing one', () => {
+    // ADR 0247 point 9: the manifest's colours become Ink's, to match the first screen (Ink
+    // is the studio's default palette). Read from the token file itself, so the manifest
+    // cannot drift from `[data-theme='ink']`'s `--w-surface-page`. Same exception as
+    // webManifest.ts: a resolved hex is the token here, not a bypass of it (ADR 0004/0113).
+    const tokens = readFileSync(resolve(HERE, '../../../../packages/ui/src/tokens/warraq.css'), 'utf8')
+    const inkBlock = tokens.slice(tokens.indexOf("[data-theme='ink'] {"))
+    const inkPage = /--w-surface-page:\s*(#[0-9A-Fa-f]{6});/.exec(inkBlock)?.[1]
+    expect(inkPage).toBeDefined()
+    expect(studioWebManifest.background_color).toBe(inkPage)
+    expect(studioWebManifest.theme_color).toBe(inkPage)
   })
 })

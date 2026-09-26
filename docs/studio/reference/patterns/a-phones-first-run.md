@@ -45,8 +45,9 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25 (finish
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 2 | "No projects yet — make your first one above." (`LibraryPage.tsx:687`) | the studio's words; "above" is wrong once the New project button sits at the bottom of a phone's screen | for the main session: drop "above" on every width, or keep the button above on every width (one sentence, one place) |
-| 3 | "New project" (`LibraryPage.tsx`, the `library__new` button) | the studio's word; "Start Writing" is Apple's | ADR 0039 |
-| 4 | "Open the tutorial project" (`commands.ts:2791`) | the studio's own tutorial, as the HIG's optional, findable tutorial | ADR 0039 |
+| 2 | No projects yet — make your first one. | the desk's sentence (`LibraryPage.tsx`) less "above", which is wrong once the New project button sits at the bottom of a phone's screen; the desk, whose button is above the list, keeps it | ADR 0247 point 4 |
+| 3 | New project | the studio's word (`LibraryPage.tsx`, the `library__new` button); "Start Writing" is Apple's | ADR 0039 |
+| 4 | Open the tutorial project | the studio's own tutorial (`commands.ts:2791`), as the HIG's optional, findable tutorial | ADR 0039 |
 | 1 | the brand block, "Katib Studio" with the mark, about 400px tall above everything (`LibraryPage.tsx:529-531`; `reference/first-hand-phone-walk-2026-09-25.md`) | the HIG keeps branding out of the launch; the home-screen icon already carries the name | the brand block goes on a phone; the screen's title is the library's |
 | 5 | one line, shown once in a home-screen app whose library is empty while the browser's may not be: the writer's projects stay in the browser they were made in, and move with "Download a copy (.ktb)…" there and "Add a Project Copy (.ktb)…" here | WebKit keeps a home-screen web app apart from Safari; a writer who made projects in Safari meets an empty library and may think the work is lost | for the owner: the wording, and whether the studio says it at all; no source gives words for it |
+| 1 | Library | the desk's word for the list of projects, the one its Back names ("← Library", `the-navigation-stack.md` row 1) | ADR 0039 |

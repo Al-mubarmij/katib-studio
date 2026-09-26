@@ -13,30 +13,33 @@ import type { ManifestOptions } from 'vite-plugin-pwa'
  *  - `name`/`short_name` — "Katib Studio" matches `index.html`'s own `<title>`.
  *    `short_name` is a TECHNICAL field (the home-screen label under the ~12-char
  *    budget Chromium recommends), not a branding decision — see ADR 0113.
- *  - `background_color`/`theme_color` — `#F6F3EC`, the Warraq paper page token
- *    (`--w-surface-page`, `packages/ui/src/tokens/warraq.css:72`) — reused, not
- *    invented. A plain manifest cannot consume a CSS custom property, so the
- *    resolved hex is copied here with this comment as its citation.
+ *  - `background_color`/`theme_color` — `#101114`, Ink's page token (`--w-surface-page`
+ *    under `[data-theme='ink']`, `packages/ui/src/tokens/warraq.css`) — reused, not
+ *    invented. Ink is the studio's default palette, so it is the first screen the
+ *    studio paints, and the installed app's splash and bar now match it (ADR 0247
+ *    point 9; they were Paper's `#F6F3EC` until then). A plain manifest cannot consume a
+ *    CSS custom property, so the resolved hex is copied here with this comment as its
+ *    citation, and `webManifest.test.ts` reads it back from the token file.
  *  - `icons` — the identity mark's PNG exports in `public/`, verbatim from the
  *    owner-delivered package (ADR 0152 part c; supersedes ADR 0113's provisional
  *    letterform): two `any`-purpose sizes (the Chromium installability minimum)
  *    plus the dedicated `maskable` variant for Android's adaptive-icon safe zone.
  */
-// The Warraq paper page token's resolved value (`--w-surface-page`,
-// `packages/ui/src/tokens/warraq.css:72`) — a manifest is read by the browser's
+// Ink's page token's resolved value (`--w-surface-page` under `[data-theme='ink']`,
+// `packages/ui/src/tokens/warraq.css`) — a manifest is read by the browser's
 // installability system outside the CSS cascade, so it cannot write `var(--w-...)`;
 // this is the one place in the studio a hex literal is the token, not a bypass of
 // it (ADR 0004/ADR 0113 exception, recorded here rather than the rule turned off).
 // eslint-disable-next-line no-restricted-syntax -- see comment above
-const PAPER_SURFACE = '#F6F3EC'
+const INK_SURFACE = '#101114'
 
 export const studioWebManifest: Partial<ManifestOptions> = {
   name: 'Katib Studio',
   short_name: 'Katib',
   start_url: '/',
   display: 'standalone',
-  background_color: PAPER_SURFACE,
-  theme_color: PAPER_SURFACE,
+  background_color: INK_SURFACE,
+  theme_color: INK_SURFACE,
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

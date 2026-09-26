@@ -23,16 +23,32 @@
  * keyboard back to wherever it came from when it closes. What goes INSIDE — a rail of
  * categories, a rail of pages — is each window's own business, because a fixed set of
  * settings and a searchable set of documents are not the same navigation problem.
+ *
+ * ON A PHONE (ADR 0247 point 3), under 600px, every window is a full-height sheet: the
+ * window's width, from under the top safe area to the foot, with a grabber above its title
+ * that closes it on a swipe down or a press, and one entry in the browser's history, so the
+ * browser's Back closes it too (a page pushed inside it takes its own entry above this one).
+ * Its title and its Close keep the desk's words. From 600 up, the centred window, as before.
+ * A window with a rail (Preferences, Help) takes its phone parts from `windowPages.tsx`: its
+ * rail becomes the sheet's first list, and a row pushes its page with Back to the list, as the
+ * phone's own Settings does. Precedent: `reference/patterns/a-window-on-a-phone.md`.
  */
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
+import { cn } from '@katib/ui'
 import { focusableWithin } from './focusableWithin'
 import { lastFocusedElement } from './focusHistory'
+import { useCompactShell } from './useCompactShell'
 import { useFocusTrap } from './useFocusTrap'
+
+// The sheet's grabber and history entry (`windowPages.tsx`), fetched when a window opens on a phone.
+const WindowSheet = lazy(() => import('./windowPages'))
 
 export interface StudioWindowProps {
   open: boolean
@@ -60,6 +76,9 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
   // Where the keyboard was before the window took it — the same discipline the command
   // palette uses, so closing always gives it back rather than dropping it on <body>.
   const previouslyFocused = useRef<HTMLElement | null>(null)
+  // The sheet's form on a phone (see the head comment): one height, the full one, so the
+  // grabber's press and a swipe down both close it.
+  const sheet = useCompactShell()
 
   useEffect(() => {
     if (!open) return
@@ -126,7 +145,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
     // inside the trapped panel. Naming it would announce a button that is not one.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className="sw-backdrop"
+      className={cn('sw-backdrop', sheet && 'sw-backdrop--sheet')}
       onMouseDown={(event) => {
         // Only the scrim itself dismisses — a mouse-up that drifts off a control inside
         // the panel must not close the window out from under the writer.
@@ -138,7 +157,7 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={panelRef}
-        className={`sw-panel sw-panel--${variant}`}
+        className={cn('sw-panel', `sw-panel--${variant}`, sheet && 'sw-panel--sheet')}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -150,6 +169,11 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
             not inside a dialog. The APG's own dialog examples use a plain div for the
             title bar for the same reason. */}
         <div className="sw-header">
+          {sheet ? (
+            <Suspense fallback={null}>
+              <WindowSheet panelRef={panelRef} onClose={onClose} />
+            </Suspense>
+          ) : null}
           <h2 className="w-page-title sw-title">{title}</h2>
           <button type="button" className="ed-control sw-close" onClick={onClose}>
             Close

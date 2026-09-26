@@ -30,6 +30,8 @@ import {
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type SetStateAction,
 } from 'react'
 import {
   ContextMenu,
@@ -247,6 +249,26 @@ const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) =>
 const ReadBesidePane = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.ReadBesidePane })))
 /** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
 const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
+/** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets and the
+ *  status readout, one module fetched only at a phone's or a tablet's width (ADR 0129's
+ *  budget), with the stack's history entries (`historyStack.ts`). The desk loads none of it. */
+const touchScreens = () => import('@/pages/phone/editorScreens')
+const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorTopBar })))
+const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
+const DocumentStatus = lazy(() => touchScreens().then((m) => ({ default: m.DocumentStatus })))
+const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) => ({ default: m.HistoryLayer })))
+
+/** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
+function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
+  if (!sheet) return children
+  return (
+    <Suspense fallback={null}>
+      <PanelSheet title={sheet.title} closeLabel={sheet.closeLabel} onClose={sheet.onClose}>
+        {children}
+      </PanelSheet>
+    </Suspense>
+  )
+}
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
@@ -271,8 +293,8 @@ import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryMode
 import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
-import { DOCKS_STACKED_QUERY, useCompactShell, useMediaMatch } from '@/shared/useCompactShell'
-import { MobileTabBar, type MobileArea } from './MobileTabBar'
+import { useWindowClass } from '@/shared/useCompactShell'
+import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import './editor.css'
 
 /**
@@ -1580,7 +1602,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // the rhythm strip are things you pull, never things that lead (Charter).
   const [showNavigator, setShowNavigatorChoice] = useState(true)
   const [showProperties, setShowPropertiesChoice] = useState(true)
-  const [showShelf, setShowShelf] = useState(false)
+  const [showShelf, setShowShelfChoice] = useState(false)
+  /**
+   * UNDER 840 (ADR 0247 points 1, 3 and 8). The window's class decides the shape: the desk from
+   * 840; from 600 to 839 the tablet's sidebar and page; under 600 the phone's stack, the
+   * project's screen (its list) and the document's (its page), one at a time. Under 840 the
+   * Inspector and the Shelf are sheets over the page, one at a time (`touchSheet`), not docks,
+   * so the desk's own choices (`showProperties`, `showShelf`, which a saved layout carries)
+   * wait as the writer left them for the desk.
+   */
+  const windowClass = useWindowClass()
+  const isCompact = windowClass === 'compact'
+  const touchShell = windowClass !== 'expanded'
+  const touchShellRef = useRef(touchShell)
+  touchShellRef.current = touchShell
+  const isCompactRef = useRef(isCompact)
+  isCompactRef.current = isCompact
+  const [phoneScreen, setPhoneScreen] = useState<'project' | 'document'>('document')
+  const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | null>(null)
+  const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
   /**
    * THE DOCKS THAT GIVE WAY TO THE PANE BESIDE THE WRITING (ADR 0244 §3; `besideWidth.ts`
    * `docksGivingWay`). `showNavigator` and `showProperties` stay the writer's own choice,
@@ -1593,20 +1633,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [propertiesKept, setPropertiesKept] = useState(false)
   const givingWayRef = useRef<DocksGivingWay>(NO_DOCK_GIVES_WAY)
   const setShowNavigator = useCallback((show: boolean) => {
+    // Under 600 the Navigator is the project's own screen: showing it goes there, and
+    // hiding it goes back to the page. The desk's choice waits as the writer left it.
+    if (isCompactRef.current) {
+      setPhoneScreen(show ? 'project' : 'document')
+      return
+    }
     setShowNavigatorChoice(show)
     setNavigatorKept((kept) => show && (kept || givingWayRef.current.navigator))
   }, [])
   const setShowProperties = useCallback((show: boolean) => {
+    // Under 840 the Inspector is a sheet: showing it raises the sheet.
+    if (touchShellRef.current) {
+      setTouchSheet((open) => (show ? 'properties' : open === 'properties' ? null : open))
+      return
+    }
     setShowPropertiesChoice(show)
     setPropertiesKept((kept) => show && (kept || givingWayRef.current.properties))
   }, [])
-
-  // The mobile single-surface shell (ADR 0110 Phase 3). `isCompact` is the live phone-width
-  // gate; `mobileArea` is which ONE workspace area is showing on a phone. Both are inert on
-  // desktop — `isCompact` is always false there, so `mobileArea` never decides which dock
-  // renders (the render conditions below fall back to the desktop show-toggles).
-  const isCompact = useCompactShell()
-  const [mobileArea, setMobileArea] = useState<MobileArea>('stage')
+  /** The Shelf's show and hide, the same way: its sheet under 840, the desk's choice from 840. */
+  const setShowShelf = useCallback((next: SetStateAction<boolean>) => {
+    if (touchShellRef.current) {
+      setTouchSheet((open) => {
+        const show = typeof next === 'function' ? next(open === 'shelf') : next
+        return show ? 'shelf' : open === 'shelf' ? null : open
+      })
+      return
+    }
+    setShowShelfChoice(next)
+  }, [])
   // The Navigator is one project tree plus, when a node asks for them, the auxiliary
   // sections stacked under it (ADR 0023 and its N2 addendum). Two separate facts, on
   // purpose: which sections are OPEN in the dock at all, and which are folded to their
@@ -1664,11 +1719,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
 
   // On a phone, opening a project view (Deliverables, Packaging, Brief, Hand off…) — by any
-  // route: the tree, a menu command, the project bar — brings the writer to the stage that
-  // shows it (ADR 0110 Phase 3). It fires only when `projectView` itself changes, so tapping
-  // "Navigator" while a project view stays open does not yank the writer back to the stage.
+  // route: the list's row, a More row, the palette — pushes the document's screen, which
+  // shows it (ADR 0247 point 1). It fires only when `projectView` itself changes, so going
+  // Back to the list while a project view stays open does not push it again.
   useEffect(() => {
-    if (isCompact && projectView !== null) setMobileArea('stage')
+    if (isCompact && projectView !== null) setPhoneScreen('document')
   }, [isCompact, projectView])
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
@@ -2040,9 +2095,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new text size is a new measure
     [textSize],
   )
-  // A dock gives way only where the docks are columns beside the stage: stacked as rows
-  // (`editor.css`, 48rem) or on a phone, hiding one gives the stage no width.
-  const docksAreColumns = !useMediaMatch(DOCKS_STACKED_QUERY) && !isCompact
+  // A dock gives way only where the docks are columns beside the stage, from 840: under it the
+  // Inspector is a sheet, and the Navigator a screen (a phone) or a sidebar the writer hides (a
+  // tablet), so hiding one gives the pane nothing it lacks.
+  const docksAreColumns = !touchShell
   const paneFloor = Math.min(besideWidth, readingFloorPx(bodyRoom.readingPx))
   const docksGive =
     besideShowing && docksAreColumns
@@ -2057,7 +2113,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   givingWayRef.current = docksGive
   /** What the desk draws: the writer's choice, less a dock that has given way to the pane. */
   const navigatorShown = showNavigator && !docksGive.navigator
-  const propertiesShown = showProperties && !docksGive.properties
+  const propertiesShown = touchShell ? touchSheet === 'properties' : showProperties && !docksGive.properties
   // The pane closed or the room came back: a dock the writer kept gives way again next time.
   const roomForEveryDock =
     !besideShowing ||
@@ -2084,7 +2140,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const stageWidth =
     bodyRoom.width > 0
-      ? bodyRoom.width - (docksAreColumns ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0) : 0)
+      ? bodyRoom.width -
+        (docksAreColumns
+          ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0)
+          : windowClass === 'medium' && navigatorShown
+            ? leftWidth
+            : 0)
       : 0
   const besideMax = besideMaxOnStage(stageWidth, bodyRoom.remPx)
   const besideShown = clamp(besideWidth, BESIDE_MIN, besideMax)
@@ -2159,7 +2220,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShelfHeight(SHELF_DEFAULT)
     setBesideWidth(BESIDE_DEFAULT)
     setEditorWidth('standard')
-  }, [setEditorWidth, setShowNavigator, setShowProperties])
+  }, [setEditorWidth, setShowNavigator, setShowProperties, setShowShelf])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
   // are so returning to them keeps the writer's chosen arrangement. Which is why this
@@ -2170,7 +2231,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShowProperties(false)
     setShowShelf(false)
     setBesideOpen(false)
-  }, [setShowNavigator, setShowProperties])
+  }, [setShowNavigator, setShowProperties, setShowShelf])
 
   const saveCurrentLayout = useCallback(() => {
     writeSavedLayout(
@@ -2222,7 +2283,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShelfTab(layout.shelfTab)
     setEditorWidth(layout.editorWidth)
     setBesideWidth(layout.besideWidth)
-  }, [setEditorWidth, setShowNavigator, setShowProperties, viewState])
+  }, [setEditorWidth, setShowNavigator, setShowProperties, setShowShelf, viewState])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
   // moves on the window until pointer-up. The side docks drag across (width), the
@@ -2941,7 +3002,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       runChecksOver(after)
       if (!finding.sectionId.startsWith('packaging:')) {
         scrollToSection(finding.sectionId)
-        if (isCompact) setMobileArea('stage')
+        if (isCompact) setPhoneScreen('document')
       }
     },
     [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
@@ -3048,7 +3109,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShowShelf(true)
     setShelfTab('findings')
     runChecksNow()
-  }, [runChecksNow])
+  }, [runChecksNow, setShowShelf])
 
   // File ▸ Version history: open the Properties dock on Version history.
   const openVersions = useCallback(() => {
@@ -3527,7 +3588,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const pickComment = useCallback((id: string, from?: 'icon') => pickCommentIn(id, 'page', from), [pickCommentIn])
   // The tab holds the field only while it is on screen, and holds it too while the page
   // shows no cards to hold it (View ▸ Comments ▸ Hide comments).
-  const commentsTabShown = (isCompact ? mobileArea === 'inspector' : propertiesShown) && propertiesTab === 'comments'
+  const commentsTabShown = propertiesShown && propertiesTab === 'comments'
   const replyInCommentsTab = commentsTabShown && (pickedIn === 'list' || !marks.comments)
   /**
    * LETTING GO OF THE PICKED COMMENT (the comments record's Differences row for rows 9, 10, 35
@@ -3632,7 +3693,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const goToComment = useCallback(
     (comment: RangeComment, options?: { reply?: boolean }) => {
-      if (isCompact) setMobileArea('stage')
+      if (isCompact) setPhoneScreen('document')
       transitionReadLens('manuscript')
       setProjectView(null)
       setPickedSectionId(comment.anchor.sectionId)
@@ -3663,7 +3724,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       if (quietRow.current === id) return
       const comment = activeDocument?.comments?.find((candidate) => candidate.id === id)
       if (!comment) return
-      if (isCompact) setMobileArea('stage')
+      if (isCompact) setPhoneScreen('document')
       transitionReadLens('manuscript')
       setProjectView(null)
       setMarks((current) => (current.comments ? current : { ...current, comments: true }))
@@ -4630,7 +4691,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showBeside(id)
       setPendingMaterialFocus(field ? { id, field } : null)
       // On a phone the "+" is in the Navigator's own area; the pane is on the stage.
-      if (isCompact) setMobileArea('stage')
+      if (isCompact) setPhoneScreen('document')
     },
     [isCompact, showBeside],
   )
@@ -4747,7 +4808,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * bar), and both status-bar toggles (or a screen reader is told "Shelf, pressed"
    * with no shelf rendered). One value, so they cannot drift apart again.
    */
-  const shelfOnScreen = showShelf && projectView === null
+  /** Whether the Shelf is up: its sheet under 840, the desk's choice from 840. */
+  const shelfShown = touchShell ? touchSheet === 'shelf' : showShelf
+  const shelfOnScreen = shelfShown && projectView === null
 
   /**
    * And the same question about the WRITING, for the same reason (F5's review). A project
@@ -5116,7 +5179,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         : null,
       showSections: navigatorShown,
       showProperties: propertiesShown,
-      showShelf,
+      showShelf: shelfShown,
       hasSavedLayout,
       focusLens,
       skimLens,
@@ -5292,7 +5355,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       propertiesShown,
       setShowNavigator,
       setShowProperties,
-      showShelf,
+      setShowShelf,
+      shelfShown,
       hasSavedLayout,
       focusLens,
       skimLens,
@@ -5601,6 +5665,72 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     '--ed-measure': width.measure,
   } as CSSProperties
 
+  /**
+   * UNDER 840: EACH SCREEN'S TOP BAR, AND THE STATUS READOUT (ADR 0247 points 1, 2, 7, 8).
+   * On a phone the project's screen names the project, with Back to the Library and the
+   * project's More; the document's screen names what its page shows (the list's current
+   * row), with Back to the project and the document's own buttons. On a tablet the one screen
+   * of sidebar and page keeps the desk's Back and adds the sidebar button. Each screen of the
+   * stack holds one browser history entry, the project's under the document's, so the
+   * system's Back goes back one screen (`historyStack.ts`). Nothing here reaches the desk.
+   */
+  const onProjectScreen = isCompact && phoneScreen === 'project'
+  const buildMore = contextMenu?.buildMore
+  const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
+  const touchBar = touchShell ? (
+    <Suspense fallback={null}>
+      {onProjectScreen ? (
+        <EditorTopBar
+          title={activeProjectTitle}
+          back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
+          more={buildMore ? () => buildMore('project') : undefined}
+        />
+      ) : (
+        <EditorTopBar
+          title={pageTitle}
+          back={
+            isCompact
+              ? { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }
+              : backTarget
+          }
+          navigator={isCompact ? undefined : { shown: navigatorShown, onToggle: () => setShowNavigator(!navigatorShown) }}
+          acts={contextMenu?.buildBarActs?.() ?? null}
+          propertiesOpen={touchSheet === 'properties'}
+          more={buildMore ? () => buildMore(isCompact ? 'document' : 'sidebar-and-page') : undefined}
+        />
+      )}
+      <ScreenLayer onBack={closeDocument} />
+      {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
+    </Suspense>
+  ) : null
+  const readingClock = `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`
+  const touchStatus =
+    touchShell && !onProjectScreen ? (
+      <Suspense fallback={null}>
+        <DocumentStatus figure={statesAPace(activeFormat) ? readingClock : readout} sheetTitle={formatLabel}>
+          <li>
+            <span>{formatLabel}</span>
+            <span>{projectLanguage.label}</span>
+          </li>
+          {liveSaveState !== null ? (
+            <li>
+              <SaveStatus state={liveSaveState} waiting={liveSaveDetail?.waiting ?? 0} onDevice={liveSaveDetail?.onDevice ?? false} />
+            </li>
+          ) : saveState ? (
+            <li>{saveState}</li>
+          ) : null}
+          {statesAPace(activeFormat) ? <li>{readingClock}</li> : null}
+          <li>{readout}</li>
+          {spokenSurface ? (
+            <li>
+              <span>{RUNTIME_TARGET_LABEL}</span>
+              <span>{targetLine || '—'}</span>
+            </li>
+          ) : null}
+        </DocumentStatus>
+      </Suspense>
+    ) : null
+
   // THE SESSION-RECOVERY BANNER (G20; OPEN-QUESTIONS §B7c, owner register row 40).
   // Built here, same as `findBar` below, and handed to `ProseCanvas` as a slot rendered
   // below the formatting toolbar — never an overlay on top of it (C-021 reconciled:
@@ -5655,7 +5785,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           too, purely so a test can read it back — there is no CSS rule keyed to
           `[data-text-size="standard"]`, so it changes nothing. */}
       <div
-        className="ed-root"
+        className={cn('ed-root', touchShell && 'ed-root--touch', isCompact && 'ed-root--compact')}
         data-text-size={textSize}
         data-file-over={fileOver ?? undefined}
         onContextMenu={onEditorContextMenu}
@@ -5663,6 +5793,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         onDragLeave={onFileDragLeave}
         onDrop={onFileDrop}
       >
+      {touchShell ? touchBar : (
       <ProjectBar
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
@@ -5696,6 +5827,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         pinsPromise={briefProfile?.promiseFieldId !== undefined}
         promisePlaceholder={activeProjectType.packagingProfileId !== undefined}
       />
+      )}
 
       {/* The shelf's own ROW needs no class: it is `auto`, so with the shelf down it
           simply has nothing in it and takes no height. `.no-shelf` says something
@@ -5709,16 +5841,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         className={cn(
           'ed-body',
           !navigatorShown && 'no-navigator',
-          !propertiesShown && 'no-properties',
-          !shelfOnScreen && 'no-shelf',
+          (touchShell || !propertiesShown) && 'no-properties',
+          (touchShell || !shelfOnScreen) && 'no-shelf',
         )}
         style={bodyStyle}
-        // On a phone, which single area is showing drives the CSS single-surface shell
-        // (editor.css). Absent on desktop, where `isCompact` is false and the grid rules.
-        data-mobile-area={isCompact ? mobileArea : undefined}
+        // On a phone, which of the stack's two screens is showing: the project's list or the
+        // document's page (`editor.css`). Absent from 600 up.
+        data-phone-screen={isCompact ? phoneScreen : undefined}
       >
-        {(isCompact ? mobileArea === 'navigator' : navigatorShown) && (
+        {(isCompact ? phoneScreen === 'project' : navigatorShown) && (
           <NavigatorDock
+            touch={touchShell}
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
             resizerValue={leftWidth}
@@ -5735,15 +5868,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onToggleNode={toggleNode}
             onActivateNode={(row, moveFocus) => {
               activateTreeRow(row, moveFocus)
-              // On a phone the Navigator is its own surface, so activating a row moves the
-              // writer to where the row points (ADR 0110 Phase 3): a version row reveals the
-              // Inspector; a branch/panel/empty row stays in the Navigator; everything else
-              // (a section, a document, a deliverable, a material) shows in the stage.
+              // On a phone the list is the project's own screen, so a row pushes the
+              // document's screen where it points (ADR 0247 point 1): a version row there
+              // with the Inspector's sheet up; a branch, panel or empty row stays on the list;
+              // everything else (a section, a document, a deliverable, a material) on its page.
               if (!isCompact) return
               const kind = row.action.kind
-              if (kind === 'reveal') setMobileArea('inspector')
-              else if (kind !== 'branch' && kind !== 'empty' && kind !== 'open-panel')
-                setMobileArea('stage')
+              if (kind === 'reveal') {
+                setPhoneScreen('document')
+                setTouchSheet('properties')
+              } else if (kind !== 'branch' && kind !== 'empty' && kind !== 'open-panel') setPhoneScreen('document')
             }}
             onReorderNode={moveSectionAndShow}
             panels={navigatorPanels}
@@ -6175,7 +6309,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </div>
         )}
 
-        {(isCompact ? mobileArea === 'inspector' : propertiesShown) && (
+        {propertiesShown && (
+          <PanelFrame sheet={touchShell ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
           <PropertiesPanel
             activeTab={propertiesTab}
             onTabChange={setPropertiesTab}
@@ -6211,8 +6346,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             commentReplyHere={replyInCommentsTab}
             commentLinkTo={commentLinkTo}
             onJumpPassage={(link) => {
-              // On a phone the Inspector is its own surface, so a jump brings the stage back.
-              if (isCompact) setMobileArea('stage')
               transitionReadLens('manuscript')
               requestAnimationFrame(() => {
                 if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
@@ -6221,8 +6354,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
             onJumpSourcePassage={(link) => {
               transitionReadLens('manuscript')
-              // On a phone the Inspector is its own surface, so the way back brings the stage.
-              if (isCompact) setMobileArea('stage')
               // The source beside the writing, at the words (ADR 0244 §5). A detached
               // source end opens the material's own page on its link row instead, where
               // "Reattach source" is.
@@ -6233,10 +6364,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The Keywords card's click-through to every section a keyword is on
             // (ADR 0079, IDE-001/002) — the same jump a locator row in the project
             // tree already takes, never a second mechanism.
-            onJumpToSection={(id) => {
-              locateSection(id)
-              if (isCompact) setMobileArea('stage')
-            }}
+            onJumpToSection={(id) => locateSection(id)}
             onRepinManuscriptPassage={(linkId, sectionId, start, end) => reattachMaterialPassage(linkId, 'manuscript', sectionId, start, end)}
             passageSelection={liveBodySelection}
             revealSourceLink={revealSourceLink}
@@ -6251,13 +6379,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             revealLockDraft={revealLockDraft}
             onLockDraftRevealed={clearPropertiesReveal}
           />
+          </PanelFrame>
         )}
 
         {/* The Shelf is positioned ALONG the manuscript (findings to jump to, the
             rhythm strip). With a project view in the middle there is no manuscript
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
-        {(isCompact ? mobileArea === 'shelf' && projectView === null : shelfOnScreen) && (
+        {shelfOnScreen && (
+          <PanelFrame sheet={touchShell ? { title: 'Shelf', closeLabel: 'Hide shelf', onClose: closeTouchSheet } : null}>
           <Suspense fallback={null}>
           <Shelf
             activeTab={shelfTab}
@@ -6274,8 +6404,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onRunChecks={runChecksNow}
             arabicManuscript={arabicManuscript}
             readsWholeJob={jobPlan !== null}
-            // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
-            // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
               // A must-say line that is MISSING has no place in the manuscript to jump to,
               // so its finding points at the brief that asks for it (ADR 0191) — and this
@@ -6283,11 +6411,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               // read the line. Every other finding is in the writing, and scrolls to it.
               if (id.startsWith('brief:')) {
                 setProjectView('brief')
-                if (isCompact) setMobileArea('stage')
                 return
               }
               scrollToSection(id)
-              if (isCompact) setMobileArea('stage')
             }}
             onFixFinding={fixFinding}
             onAddOwnWord={addWordToTerms}
@@ -6299,7 +6425,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               link.material.state === 'detached' || link.manuscript.state === 'detached',
             )}
             onJumpSourceLink={(link) => {
-              if (isCompact) setMobileArea('stage')
               if (link.manuscript.state === 'attached') {
                 transitionReadLens('manuscript')
                 setPickedSectionId(link.manuscript.sectionId)
@@ -6317,10 +6442,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             screenNotes={(deliverables?.screenNotes ?? []).filter(
               (note) => note.anchor.state === 'detached',
             )}
-            onJumpScreenNote={(note) => {
-              locateSection(note.anchor.sectionId)
-              if (isCompact) setMobileArea('stage')
-            }}
+            onJumpScreenNote={(note) => locateSection(note.anchor.sectionId)}
             shotRows={
               deliverables
                 ? shotListRows(activeDocument, deliverables).filter((row) => row.detached)
@@ -6336,6 +6458,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             noTranslationSectionIds={noTranslationSectionIds}
           />
           </Suspense>
+          </PanelFrame>
         )}
       </div>
 
@@ -6388,11 +6511,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onClose={addMaterialMenu.close}
         />
       ) : null}
-
-      {/* The mobile bottom navigation — the single-surface shell's area switch, only on a
-          phone (ADR 0110 Phase 3). Fixed to the foot of the viewport; the status bar below
-          is hidden at this width (editor.css), so the two bottom bars never stack. */}
-      {isCompact && <MobileTabBar active={mobileArea} onSelect={setMobileArea} />}
 
       {/* The bottom status bar (the mockup's `.statusbar`): format · save-state · both
           clocks · length, and — since N5 — two quiet panel toggles at the trailing end.
@@ -6475,6 +6593,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           (`clockTempos` falls back to the core speaking rate for any Format that names
           no spoken clock of its own). The test is now the SURFACE — is this written to
           be read aloud — so every Format states one honest clock here. */}
+      {/* Under 840 the status bar's facts are the readout's and its sheet's (ADR 0247 point 7). */}
+      {touchShell ? touchStatus : (
       <footer className="ed-statusbar" ref={statusBarRef}>
         {/* The Navigator toggle sits at the bar's LEADING corner — the owner's decision
             (2026-08-21), over the majority one-cluster convention and recorded as such
@@ -6730,6 +6850,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           )}
         </span>
       </footer>
+      )}
       </div>
     </CommentDraftsContext.Provider>
   )

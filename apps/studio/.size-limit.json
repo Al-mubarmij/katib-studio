@@ -43,7 +43,21 @@
       "!dist/assets/materialRemoval-*.js",
       "!dist/assets/materialFilesStore-*.js",
       "!dist/assets/projectViews-*.js",
-      "!dist/assets/BackCatalogueImport-*.js"
+      "!dist/assets/BackCatalogueImport-*.js",
+      "!dist/assets/SearchResults-*.js",
+      "!dist/assets/TrashPage-*.js",
+      "!dist/assets/TrashCard-*.js",
+      "!dist/assets/PhoneLibrary-*.js",
+      "!dist/assets/phoneMenus-*.js",
+      "!dist/assets/editorScreens-*.js",
+      "!dist/assets/MoreButton-*.js",
+      "!dist/assets/Sheet-*.js",
+      "!dist/assets/sheetDrag-*.js",
+      "!dist/assets/historyStack-*.js",
+      "!dist/assets/windowPages-*.js",
+      "!dist/assets/useLongPress-*.js",
+      "!dist/assets/duplicateProject-*.js",
+      "!dist/assets/phoneSaving-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -312,6 +326,111 @@
     "gzip": true
   },
   {
+    "name": "Library search results chunk (gzip, on demand)",
+    "path": "dist/assets/SearchResults-*.js",
+    "limit": "0.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Trash page chunk (gzip, on demand)",
+    "path": "dist/assets/TrashPage-*.js",
+    "limit": "0.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Trash card chunk (gzip, on demand)",
+    "path": "dist/assets/TrashCard-*.js",
+    "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone library chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneLibrary-*.js",
+    "limit": "3.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone menus chunk (gzip, on demand)",
+    "path": "dist/assets/phoneMenus-*.js",
+    "limit": "1.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Editor's phone screens chunk (gzip, on demand)",
+    "path": "dist/assets/editorScreens-*.js",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "Top bar and More chunk (gzip, on demand)",
+    "path": "dist/assets/MoreButton-*.js",
+    "limit": "0.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "Sheet chunk (gzip, on demand)",
+    "path": "dist/assets/Sheet-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Sheet's grabber chunk (gzip, on demand)",
+    "path": "dist/assets/sheetDrag-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "History stack chunk (gzip, on demand)",
+    "path": "dist/assets/historyStack-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Window pages chunk (gzip, on demand)",
+    "path": "dist/assets/windowPages-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Long press chunk (gzip, on demand)",
+    "path": "dist/assets/useLongPress-*.js",
+    "limit": "0.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Duplicate chunk (gzip, on demand)",
+    "path": "dist/assets/duplicateProject-*.js",
+    "limit": "0.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone saving chunk (gzip, on demand)",
+    "path": "dist/assets/phoneSaving-*.js",
+    "limit": "0.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone studio, all on-demand chunks (gzip)",
+    "path": [
+      "dist/assets/PhoneLibrary-*.js",
+      "dist/assets/phoneMenus-*.js",
+      "dist/assets/editorScreens-*.js",
+      "dist/assets/MoreButton-*.js",
+      "dist/assets/Sheet-*.js",
+      "dist/assets/sheetDrag-*.js",
+      "dist/assets/historyStack-*.js",
+      "dist/assets/windowPages-*.js",
+      "dist/assets/useLongPress-*.js",
+      "dist/assets/phoneSaving-*.js",
+      "dist/assets/phone-*.css",
+      "dist/assets/PhoneLibrary-*.css",
+      "dist/assets/MoreButton-*.css",
+      "dist/assets/editorScreens-*.css"
+    ],
+    "limit": "16.3 kB",
+    "gzip": true
+  },
+  {
     "name": "CSS a writer loads (gzip)",
     "path": [
       "dist/assets/index-*.css",
@@ -322,7 +441,13 @@
   },
   {
     "name": "every CSS file (gzip)",
-    "path": "dist/assets/*.css",
+    "path": [
+      "dist/assets/*.css",
+      "!dist/assets/phone-*.css",
+      "!dist/assets/PhoneLibrary-*.css",
+      "!dist/assets/MoreButton-*.css",
+      "!dist/assets/editorScreens-*.css"
+    ],
     "limit": "40 kB",
     "gzip": true
   }

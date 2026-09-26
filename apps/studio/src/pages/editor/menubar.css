@@ -248,6 +248,47 @@
   margin-inline-start: 0;
 }
 
+/* ---- the same menu for a finger (`ContextMenu.tsx`'s head; ADR 0247) -----
+ * Under a coarse pointer every row is 48px (ADR 0247 point 9) and the bar's own menus are
+ * 44px targets; on a phone a dimmed row carries its reason as a second line, a group opens
+ * in place under a back row, a destructive row is red, and a long menu is a sheet. */
+@media (pointer: coarse) {
+  .ed-menu-item {
+    min-block-size: var(--w-space-12);
+  }
+  .ed-menu-top {
+    min-block-size: var(--w-touch-target);
+    min-inline-size: var(--w-touch-target);
+  }
+}
+.ed-context-menu--touch.ed-menu-drop {
+  min-inline-size: 15rem;
+  max-inline-size: calc(100vw - 2 * var(--w-space-3));
+}
+.ed-context-menu--touch .ed-menu-item {
+  white-space: normal;
+}
+.ed-context-menu--sheet {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--w-space-1);
+  font-family: var(--w-font-ui);
+}
+.ed-menu-label--reasoned {
+  display: flex;
+  flex-direction: column;
+}
+.ed-menu-reason {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-faint);
+}
+.ed-menu-back {
+  color: var(--w-accent-nile);
+}
+.ed-menu-item--destructive {
+  color: var(--w-status-block);
+}
+
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
  * Pressed is its own state, distinct from the sunken hover: the shared pressed
  * ground — the accent flash a native menu row gives on activation — and never on a

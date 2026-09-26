@@ -8,6 +8,9 @@
  */
 import { documentWordCount, type StudioDocument } from './document'
 
+/** How often a project that saves as it changes keeps a version (its one home). */
+export { HISTORY_EVERY_MS } from './historyCadence'
+
 export interface DocumentVersion {
   id: string
   docId: string

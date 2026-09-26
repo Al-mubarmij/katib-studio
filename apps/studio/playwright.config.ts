@@ -29,6 +29,14 @@ import { defineConfig, devices, webkit } from '@playwright/test'
  *  meet on one server (ADR 0246 §2). */
 const PORT = process.env.E2E_PORT ?? '4300'
 
+/** The phone's checks (ADR 0247): `mobile.spec.ts` (a modal sheet holds the keyboard) and
+ *  every `phone-*.spec.ts`, run only in the phone profiles. */
+const PHONE_SPECS = /(mobile|phone-[a-z-]+)\.spec\.ts$/
+/** The tablet's checks, `tablet-*.spec.ts`, run only in the tablet profiles. */
+const TABLET_SPECS = /tablet-[a-z-]+\.spec\.ts$/
+/** What the desk's three engines leave to the handheld profiles. */
+const HANDHELD_SPECS = [PHONE_SPECS, TABLET_SPECS]
+
 /**
  * WebKit on macOS starts with AppKit's window-open animation off. Playwright's WebKit gives each
  * page an off-screen window, and there that window's open animation (`_NSWindowTransformAnimation`)
@@ -39,7 +47,8 @@ const PORT = process.env.E2E_PORT ?? '4300'
  * (`keyboard.spec.ts:133`, `teleprompter.spec.ts:76`), and a plain page with no studio code hangs
  * the same way. The setting rides on the command line, so it lives only in the test browser's own
  * process; Playwright refuses an argument without a leading dash, such as the value `NO`, so a
- * two-line launcher, `e2e/webkit.sh`, adds it.
+ * two-line launcher, `e2e/webkit.sh`, adds it. Every WebKit profile launches through it: the
+ * desk's, the phone's and the tablet's.
  */
 const webkitLaunch =
   process.platform === 'darwin'
@@ -67,11 +76,18 @@ export default defineConfig({
         timeout: 180_000,
       },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /mobile\.spec\.ts/ },
-    { name: 'firefox', use: { browserName: 'firefox' }, testIgnore: /mobile\.spec\.ts/ },
-    { name: 'webkit', use: { browserName: 'webkit', launchOptions: webkitLaunch }, testIgnore: /mobile\.spec\.ts/ },
-    // Pixel 7: coarse pointer + 393px — the mobile layout's own gates. Chromium-based;
-    // mobile WebKit emulation adds no engine coverage the desktop webkit project lacks.
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: HANDHELD_SPECS },
+    { name: 'firefox', use: { browserName: 'firefox' }, testIgnore: HANDHELD_SPECS },
+    { name: 'webkit', use: { browserName: 'webkit', launchOptions: webkitLaunch }, testIgnore: HANDHELD_SPECS },
+    // Pixel 7: coarse pointer, touch, Android Chrome's user agent — the phone's own gates.
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: PHONE_SPECS },
+    // An iPhone in WebKit: the engine Safari on iOS runs, with touch and a coarse pointer
+    // (checked 2026-09-26: `(pointer: coarse)` matches and `(hover: hover)` does not). ADR 0247
+    // runs every phone check in both profiles; Playwright gives Firefox no mobile emulation.
+    { name: 'mobile-webkit', use: { ...devices['iPhone 13'], launchOptions: webkitLaunch }, testMatch: PHONE_SPECS },
+    // Tablets, touch and a coarse pointer, each check setting its own window width (744 and
+    // 1024, ADR 0247): an iPad in WebKit and an Android tablet in Chromium.
+    { name: 'tablet-webkit', use: { ...devices['iPad Mini'], launchOptions: webkitLaunch }, testMatch: TABLET_SPECS },
+    { name: 'tablet-chromium', use: { ...devices['Galaxy Tab S4'] }, testMatch: TABLET_SPECS },
   ],
 })

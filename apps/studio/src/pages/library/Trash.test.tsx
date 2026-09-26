@@ -156,21 +156,21 @@ function titles(): (string | undefined)[] {
   return rows().map((row) => row.querySelector('.doc-title')?.textContent ?? undefined)
 }
 
-/** ⋯ ▸ Delete… then the card's own inline confirm — the whole shipped delete gesture. */
+/** ⋯ ▸ Move to trash — the whole shipped gesture, at once (the library journey's row 6). */
 async function deleteProjectFromCard(title: string): Promise<void> {
   await click(document.querySelector<HTMLButtonElement>(`[aria-label="More actions for ${title}"]`)!)
-  const del = [
+  const trash = [
     ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]'),
-  ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Delete…')!
-  await click(del)
-  const confirm = [
-    ...document.querySelectorAll<HTMLButtonElement>('.project-actions--confirm button'),
-  ].find((b) => b.textContent === 'Delete')!
-  await click(confirm)
+  ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Move to trash')!
+  await click(trash)
 }
 
+/** The card opens the Trash page, which is fetched the first time (`LibraryPage.tsx`). */
 async function openTrash(): Promise<void> {
   await click(trashCard()!)
+  for (let tries = 0; tries < 100 && document.querySelector('.library__title') === null; tries++) {
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+  }
 }
 
 describe('the landing page shows ONE Trash card, not a list of deleted things', () => {

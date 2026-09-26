@@ -608,7 +608,7 @@ describe('a document whose project is gone', () => {
  * "No documents" whose only documents are in Trash.
  */
 describe('the front door’s own delete guard', () => {
-  /** Open a card's ⋯ menu and return its Delete… row. */
+  /** Open a card's ⋯ menu and return its Move to trash row. */
   async function deleteRowFor(title: string): Promise<HTMLButtonElement> {
     const kebab = document.querySelector<HTMLButtonElement>(
       `[aria-label="More actions for ${title}"]`,
@@ -617,8 +617,8 @@ describe('the front door’s own delete guard', () => {
     await click(kebab!)
     const row = [
       ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]'),
-    ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Delete…')
-    expect(row, 'no Delete… row in the ⋯ menu').not.toBeUndefined()
+    ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Move to trash')
+    expect(row, 'no Move to trash row in the ⋯ menu').not.toBeUndefined()
     return row!
   }
 
@@ -682,5 +682,46 @@ describe('the front door’s own delete guard', () => {
     expect(del.getAttribute('aria-disabled')).toBeNull()
     // And with nothing in it, the card states no "last worked on" time it cannot know.
     expect(document.querySelector('.project-updated')).toBeNull()
+  })
+})
+
+/**
+ * DUPLICATE (the library journey's row 5; ADR 0247 point 4): a copy beside the project,
+ * with its documents, through the provider's one copy route.
+ */
+describe('Duplicate on a project of the writer’s own', () => {
+  it('puts a second card beside it, named “[name] (Copy)”, with the project’s documents in the copy', async () => {
+    const projects = new Projects()
+    const documents = new Documents()
+    void projects.save(
+      withProjectType(
+        createProject({ id: 'rome', title: 'Rome’s roads', now: '2026-08-01T00:00:00.000Z' }),
+        listOfferedProjectTypes()[0]!.id,
+      ),
+    )
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'rome-script', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'rome',
+    })
+    await openTheFrontDoor(projects, documents)
+    await click(document.querySelector<HTMLButtonElement>('[aria-label="More actions for Rome’s roads"]')!)
+    const duplicate = [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]'),
+    ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Duplicate')!
+    await click(duplicate)
+    for (let tries = 0; tries < 100 && projects.saved.length < 2; tries++) {
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+    }
+    for (let tries = 0; tries < 100 && !document.querySelector('[aria-label="Open Rome’s roads (Copy)"]'); tries++) {
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+    }
+    expect(projects.saved).toHaveLength(2)
+    const copy = projects.saved.find((project) => project.id !== 'rome')!
+    // The journey's row 5: "the same name with a mark", Descript's "(Copy)".
+    expect(copy.title).toBe('Rome’s roads (Copy)')
+    expect(projects.saved.find((project) => project.id === 'rome')?.title).toBe('Rome’s roads')
+    expect([...documents.docs.values()].filter((document) => document.projectId === copy.id)).toHaveLength(1)
+    expect(document.querySelectorAll('[aria-label="Open Rome’s roads"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[aria-label="Open Rome’s roads (Copy)"]')).toHaveLength(1)
   })
 })

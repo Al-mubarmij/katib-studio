@@ -62,6 +62,7 @@ import { Step, Transform } from 'prosemirror-transform'
 import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
 import {
   ACCESS_ENDED_CLOSE_CODE,
+  HISTORY_EVERY_MS,
   decodeClientFrame,
   effectiveRole,
   collectionsView,
@@ -103,9 +104,6 @@ import {
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
-
-/** How long after a change the history snapshot is written, if nobody leaves first. */
-export const HISTORY_EVERY_MS = 10 * 60 * 1000
 
 /** How soon a failed history write is tried again. */
 export const HISTORY_RETRY_MS = 60 * 1000
@@ -1079,7 +1077,10 @@ export class ProjectRoomCore {
     this.store.trimChanges(Math.min(this.changeLogFloor(), seq - MAX_STEPS_BEHIND))
   }
 
-  /** The history is written `HISTORY_EVERY_MS` after a change, unless it is already due. */
+  /**
+   * The history is written `HISTORY_EVERY_MS` after a change, unless it is already due: the
+   * figure a phone's own saves keep versions by too (`@katib/core`'s `historyCadence.ts`).
+   */
   private async armHistory(): Promise<void> {
     if (this.store.meta(HISTORY_DUE) !== null) return
     await this.armHistoryAt(this.deps.nowMs() + HISTORY_EVERY_MS)

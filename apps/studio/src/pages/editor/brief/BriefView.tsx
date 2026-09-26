@@ -290,40 +290,36 @@ function ChoiceField({
   const choices = field.choices ?? []
   const chosen = choices.some((choice) => choice.id === value) ? value : ''
   return (
-    <ul className="br-choices" role="radiogroup" aria-labelledby={`${id}-label`}>
-      <li className="br-choice">
-        <label className="br-choice__label">
+    <div className="br-choices" role="radiogroup" aria-labelledby={`${id}-label`}>
+      <label className="br-choice__label">
+        <input
+          type="radio"
+          name={id}
+          value=""
+          checked={chosen === ''}
+          aria-describedby={`${id}-help`}
+          onChange={() => onChoose('')}
+        />
+        <span className="br-choice__text">
+          <span className="w-value br-choice__name">Not decided yet</span>
+        </span>
+      </label>
+      {choices.map((choice) => (
+        <label className="br-choice__label" key={choice.id}>
           <input
             type="radio"
             name={id}
-            value=""
-            checked={chosen === ''}
-            aria-describedby={`${id}-help`}
-            onChange={() => onChoose('')}
+            value={choice.id}
+            checked={chosen === choice.id}
+            onChange={() => onChoose(choice.id)}
           />
           <span className="br-choice__text">
-            <span className="w-value br-choice__name">Not decided yet</span>
+            <span className="w-value br-choice__name">{choice.label}</span>
+            <span className="w-note br-choice__help">{choice.help}</span>
           </span>
         </label>
-      </li>
-      {choices.map((choice) => (
-        <li className="br-choice" key={choice.id}>
-          <label className="br-choice__label">
-            <input
-              type="radio"
-              name={id}
-              value={choice.id}
-              checked={chosen === choice.id}
-              onChange={() => onChoose(choice.id)}
-            />
-            <span className="br-choice__text">
-              <span className="w-value br-choice__name">{choice.label}</span>
-              <span className="w-note br-choice__help">{choice.help}</span>
-            </span>
-          </label>
-        </li>
       ))}
-    </ul>
+    </div>
   )
 }
 

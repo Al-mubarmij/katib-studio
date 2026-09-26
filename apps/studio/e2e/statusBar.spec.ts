@@ -11,10 +11,10 @@
  *
  * Two widths, the same discipline as `toolbar.spec.ts`. Wide is the suite's 1280
  * default, where every cluster toggle wears its own button and no kebab renders.
- * Narrow is 601: the mobile shell replaces the whole bar at 600 and below
- * (`editor.css`, the 37.5rem block), so 601 is the narrowest width at which this bar
- * exists at all. The THIRTEEN-toggle bar measured ~633px of rigid content there
- * (Chromium/WebKit, 2026-08-27 probe) and clipped before the kebab shipped — that
+ * Narrow is 840: under 840 the phone's and the tablet's shell gives the bar's place to
+ * one status readout (ADR 0247), so 840 is the narrowest width at which this bar exists
+ * at all; until PH-1 it was 601. The THIRTEEN-toggle bar measured ~633px of rigid
+ * content at 601 (Chromium/WebKit, 2026-08-27 probe) and clipped before the kebab shipped — that
  * red run is in the ADR addendum. Since the row-54 merge (2026-08-28, the Findings
  * toggle folded into an icon-wearing Shelf) the TWELVE-toggle icon-only cluster
  * fits at 601, so the narrow claim flipped from "overflows into the kebab" to
@@ -58,11 +58,11 @@ test('narrow: at the narrowest desktop width the twelve fit — nothing clips, n
   await newProject(page)
   await expect(bar(page).getByRole('button', { name: 'Properties' })).toBeVisible()
 
-  await page.setViewportSize({ width: 601, height: 720 })
+  await page.setViewportSize({ width: 840, height: 720 })
   // The merged, fully icon-only cluster (row 54) fits the narrowest width at which
-  // this bar exists — the thirteen-toggle bar needed the kebab here (the head
-  // comment's story), the twelve-toggle bar does not, so the kebab has nothing to
-  // hold: every control sits on the bar itself.
+  // this bar exists — the thirteen-toggle bar needed the kebab at 601 (the head
+  // comment's story), the twelve-toggle bar fits even there, so the kebab has nothing
+  // to hold: every control sits on the bar itself.
   for (const name of CLUSTER) {
     await expect(bar(page).getByRole('button', { name, exact: true })).toBeVisible()
   }

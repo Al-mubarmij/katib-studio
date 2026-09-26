@@ -188,6 +188,33 @@ const PATTERNS: SharedPattern[] = [
     nativeEscape: (file) => file.hasNativeRadio,
   },
   {
+    pattern: 'a menu of commands',
+    // One menu across sizes (ADR 0247 point 2): a menu on a phone is the same pattern as a
+    // menu on the desk, rendered for a finger, as Apple's UIMenu and Material's menu are
+    // each one component. The phone's own menu component was folded into ContextMenu
+    // (PH-1), so a menu's rows, its keys and its placement have one home; the menu bar
+    // is the other, because a menu BAR's drops and flyouts are its own pattern (APG
+    // Menubar), drawn from the same registry in the same row classes.
+    roles: ['menu'],
+    classes: [],
+    from: 'ContextMenu (pages/editor/ContextMenu.tsx) for every menu of commands opened from a button, a right-click, a held row or a create button, on the desk and on a phone; MenuBar (pages/editor/MenuBar.tsx) for the menu bar\'s own drops (ADR 0046; ADR 0247 point 2)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/ContextMenu\.tsx$/, /^apps\/studio\/src\/pages\/editor\/MenuBar\.tsx$/],
+    exceptions: [
+      {
+        path: /^apps\/studio\/src\/features\/account\/react\/AccountCorner\.tsx$/,
+        why: "the account menu, rebuilt from its own pattern record by ADR 0237 C-2: its rows are the account's name and address above Account settings and Sign out, not registry commands, and it takes its name from its button (APG menu button). Closing it means ContextMenu learning a heading row and a labelled-by name, a change to the shared menu that is its own piece of work.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/ManuscriptMasthead\.tsx$/,
+        why: "the Keywords lane picker is a set of menuitemradio choices, one checked, which ContextMenu has no row for; closing it means radio rows in the one menu, a change to the shared menu that is its own piece of work.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/canvas\/FormatMarkControls\.tsx$/,
+        why: "the highlight swatches are a row of colour chips, each a menuitemradio named by its colour, laid out as a grid rather than a list of commands; ContextMenu has no chip row, and closing it means one, a change to the shared menu that is its own piece of work.",
+      },
+    ],
+  },
+  {
     pattern: 'a floating menu hidden until it is measured',
     // Not markup — a STYLE, and that is exactly why it needed a guard. A menu that
     // measures itself after mounting is `visibility: hidden` for one frame so it is

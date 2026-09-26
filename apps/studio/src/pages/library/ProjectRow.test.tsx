@@ -10,11 +10,9 @@ import { type ProjectRowModel } from './projectsView'
  * One project on the front door — a CARD since ADR 0138 (owner rulings 2026-08-27):
  * what it says about itself, press-anywhere-to-open through the ONE control on the
  * heading (Inclusive Components' Cards pattern — the separate Open button is gone),
- * and the per-project acts behind the ⋯ menu (Rename… / Download a copy (.ktb)… /
- * ⎯ / Delete…). Deleting stays a two-step inline confirm, never a one-click delete
- * and never a modal (C-026): the menu's Delete… row swaps the card's corner to
- * "Delete “X”? [Delete] [Cancel]"; Escape, an outside click, or Cancel back out with
- * nothing done.
+ * and the per-project acts behind the ⋯ menu (Rename… / Duplicate / Download a copy
+ * (.ktb)… / ⎯ / Move to trash), the library journey's rows 5 and 6 (ADR 0247 point 4):
+ * Move to trash acts at once, and the provider's notice carries Undo.
  */
 
 const NOW = '2026-08-13T00:00:00.000Z'
@@ -47,6 +45,7 @@ interface RenderOptions {
   deleteBlockedReason?: string | null
   onOpen?: () => void
   onExport?: () => void
+  onDuplicate?: () => void
   onRename?: (title: string) => void
 }
 
@@ -60,6 +59,7 @@ function renderRow(onDelete: () => void, options: RenderOptions = {}) {
           onOpen={options.onOpen ?? (() => undefined)}
           onRename={options.onRename ?? (() => undefined)}
           onDelete={onDelete}
+          onDuplicate={options.onDuplicate ?? (() => undefined)}
           onExport={options.onExport ?? (() => undefined)}
         />
       </ul>,
@@ -238,12 +238,12 @@ describe('the way in — the card itself', () => {
  * card-overflow order with the destructive row fenced last.
  */
 describe('the card\'s ⋯ menu', () => {
-  it('opens the shared menu with Rename… / Download a copy (.ktb)… / ⎯ / Delete…', () => {
+  it('opens the shared menu with Rename… / Duplicate / Download a copy (.ktb)… / ⎯ / Move to trash', () => {
     renderRow(() => undefined)
     expect(kebab().getAttribute('aria-haspopup')).toBe('menu')
     expect(kebab().getAttribute('aria-expanded')).toBe('false')
     const labels = openMenu().map((el) => el.querySelector('.ed-menu-label')?.textContent)
-    expect(labels).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Delete…'])
+    expect(labels).toEqual(['Rename…', 'Duplicate', 'Download a copy (.ktb)…', 'Move to trash'])
     expect(kebab().getAttribute('aria-expanded')).toBe('true')
     // The destructive row is fenced from the rest (the house separator rule).
     expect(document.querySelector('[role="menu"] [role="separator"]')).not.toBeNull()
@@ -284,96 +284,62 @@ describe('the card\'s ⋯ menu', () => {
     act(() => menuRow('Rename…').click())
     expect(host.querySelector<HTMLInputElement>('.project-name-input')).not.toBeNull()
   })
+
+  it('Duplicate runs the copy (the library journey\'s row 5)', () => {
+    const onDuplicate = vi.fn()
+    renderRow(() => undefined, { onDuplicate })
+    openMenu()
+    act(() => menuRow('Duplicate').click())
+    expect(onDuplicate).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
 })
 
 /**
  * GREYED, NEVER HIDDEN (ADR 0047) — the rule moved into the menu WITH the act. The
- * Delete… row stays in the menu on a project that cannot go, greyed, carrying the
- * true reason; the click is refused rather than opening the confirm step.
+ * Move to trash row stays in the menu on a project that cannot go, greyed, carrying the
+ * true reason; the click is refused.
  */
-describe('the Delete… row on a project that cannot be deleted', () => {
-  const WHY = 'This project still holds its documents — move them out first.'
+describe('the Move to trash row on a project that cannot go', () => {
+  const WHY = 'This is where writing with no project of its own lives — it cannot be deleted.'
 
   it('stays in the menu, greyed, carrying the reason', () => {
-    renderRow(() => undefined, {
-      model: { ...row, documentCount: 3 },
-      deleteBlockedReason: WHY,
-    })
+    renderRow(() => undefined, { deleteBlockedReason: WHY })
     openMenu()
-    const del = menuRow('Delete…')
-    expect(del.getAttribute('aria-disabled')).toBe('true')
-    expect(tooltipTextOf(del)).toBe(WHY)
+    const trash = menuRow('Move to trash')
+    expect(trash.getAttribute('aria-disabled')).toBe('true')
+    expect(tooltipTextOf(trash)).toBe(WHY)
   })
 
-  it('refuses the click rather than opening the confirm step', () => {
+  it('refuses the click', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete, { model: { ...row, documentCount: 3 }, deleteBlockedReason: WHY })
+    renderRow(onDelete, { deleteBlockedReason: WHY })
     openMenu()
-    act(() => menuRow('Delete…').click())
+    act(() => menuRow('Move to trash').click())
     expect(onDelete).not.toHaveBeenCalled()
-    expect(host.querySelector('.project-actions--confirm')).toBeNull()
   })
 
   it('carries no aria-disabled and no reason when the project CAN go', () => {
     renderRow(() => undefined)
     openMenu()
-    const del = menuRow('Delete…')
-    expect(del.getAttribute('aria-disabled')).toBeNull()
-    expect(tooltipTextOf(del)).toBeNull()
+    const trash = menuRow('Move to trash')
+    expect(trash.getAttribute('aria-disabled')).toBeNull()
+    expect(tooltipTextOf(trash)).toBeNull()
   })
 })
 
-describe('deleting: two clicks, never one', () => {
-  /** Through the real route: ⋯ menu → Delete… row → the card's confirm step. */
-  function requestDelete(onDelete: () => void, options: RenderOptions = {}) {
-    renderRow(onDelete, options)
+/**
+ * MOVE TO TRASH ACTS AT ONCE (the library journey's row 6; ADR 0247 point 4): the act is
+ * reversible where it happens, from the notice's Undo, so the card asks nothing first.
+ */
+describe('Move to trash: one click, then the notice\'s Undo', () => {
+  it('runs the act on its row, with no confirm step in the card', () => {
+    const onDelete = vi.fn()
+    renderRow(onDelete)
     openMenu()
-    act(() => menuRow('Delete…').click())
-  }
-
-  it('the Delete… row does nothing by itself — it only opens the confirm step', () => {
-    const onDelete = vi.fn()
-    requestDelete(onDelete)
-    expect(onDelete).not.toHaveBeenCalled()
-    expect(host.querySelector('.project-actions--confirm')).not.toBeNull()
-    expect(host.textContent).toContain('Delete')
-  })
-
-  it('acts only on the second click, on the Delete button of the confirm step', () => {
-    const onDelete = vi.fn()
-    requestDelete(onDelete)
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.project-actions--confirm button')]
-    const confirmBtn = buttons.find((b) => b.textContent === 'Delete')!
-    act(() => confirmBtn.click())
+    act(() => menuRow('Move to trash').click())
     expect(onDelete).toHaveBeenCalledTimes(1)
-  })
-
-  it('Cancel backs out with nothing done, and the card\'s ⋯ control comes back', () => {
-    const onDelete = vi.fn()
-    requestDelete(onDelete)
-    const cancelBtn = [...host.querySelectorAll<HTMLButtonElement>('.project-actions--confirm button')]
-      .find((b) => b.textContent === 'Cancel')!
-    act(() => cancelBtn.click())
-    expect(onDelete).not.toHaveBeenCalled()
     expect(host.querySelector('.project-actions--confirm')).toBeNull()
-    expect(host.querySelector('[aria-label="More actions for Empty Series"]')).not.toBeNull()
-  })
-
-  it('Escape cancels the confirm step exactly like Cancel does', () => {
-    const onDelete = vi.fn()
-    requestDelete(onDelete)
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
-    expect(onDelete).not.toHaveBeenCalled()
-    expect(host.querySelector('.project-actions--confirm')).toBeNull()
-  })
-
-  it('a click outside the card cancels the confirm step', () => {
-    const onDelete = vi.fn()
-    requestDelete(onDelete)
-    act(() => {
-      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
-    })
-    expect(onDelete).not.toHaveBeenCalled()
-    expect(host.querySelector('.project-actions--confirm')).toBeNull()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
   })
 })

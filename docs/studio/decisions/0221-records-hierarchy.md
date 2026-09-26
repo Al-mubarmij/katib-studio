@@ -62,7 +62,7 @@ The roadmap carries the rest as rows R2 to R5, each one commit: **R2** decisions
 
 ### 4. What waits on the owner
 
-Named in the audit and not decided here: whether the native mobile shell of ADR 0110 is still the plan against the phone wall of ADR 0150 (the acceptance file assumes yes); whether `reference/visual-identity-concepts-2026-08-27.md` goes to the owner queue or closes; and the 31 MB of downloaded documents, which remain A24's question. Five ADRs the inventories flagged as unresolvable without the owner (0014, 0025, 0031, 0091, 0145) are resolved in R2 by `git blame` under ADR 0222 §2 first; only what blame cannot settle comes back.
+Named in the audit and not decided here: whether the native mobile shell of ADR 0110 is still the plan against the phone wall of ADR 0150 (the acceptance file assumes yes; settled by ADR 0247 on 2026-09-26: the phone's own shape, built in four units, and the wall lifts when it is built); whether `reference/visual-identity-concepts-2026-08-27.md` goes to the owner queue or closes; and the 31 MB of downloaded documents, which remain A24's question. Five ADRs the inventories flagged as unresolvable without the owner (0014, 0025, 0031, 0091, 0145) are resolved in R2 by `git blame` under ADR 0222 §2 first; only what blame cannot settle comes back.
 
 ## Consequences
 

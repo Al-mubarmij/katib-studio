@@ -761,13 +761,13 @@ function OptionsField({
           already says whose convention the 3–5 is. */}
       {isTitle ? <CapSource caps={[profile.title]} /> : null}
 
-      <ul className="pk-options" role="radiogroup" aria-labelledby={`pk-${config.kind}-label`}>
+      <div className="pk-options" role="radiogroup" aria-labelledby={`pk-${config.kind}-label`}>
         {options.map((option, index) => {
           const counts = isTitle ? capCounts(option.text, profile.title) : null
           const words = isTitle ? 0 : thumbnailWordCount(option.text)
           const countId = `pk-${config.kind}-count-${option.id}`
           return (
-            <li className="pk-option" key={option.id}>
+            <div className="pk-option" key={option.id}>
               <label className="w-label pk-option__primary">
                 <input
                   type="radio"
@@ -816,10 +816,10 @@ function OptionsField({
                   </span>
                 )}
               </div>
-            </li>
+            </div>
           )
         })}
-      </ul>
+      </div>
 
       <button
         type="button"

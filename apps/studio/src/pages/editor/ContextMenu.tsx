@@ -1,14 +1,22 @@
 import {
+  Fragment,
+  lazy,
+  Suspense,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { createPortal } from 'react-dom'
+import { cn } from '@katib/ui'
 import { floatingMenuStyle } from '@/shared/floatingMenu'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
-import { MenuCheck, type MenuBarAction, type MenuBarItem } from './MenuBar'
+import { useCompactShell } from '@/shared/useCompactShell'
+import { MenuCheck, type MenuBarAction, type MenuBarItem, type MenuBarSubmenu } from './MenuBar'
 import './menubar.css'
 
 /**
@@ -42,7 +50,34 @@ import './menubar.css'
  * Like `MenuBar`, this file RENDERS and decides nothing. It does not know what a
  * command is; it is handed rows and a point.
  *
- * NO SUBMENUS (the record's Steps 5: Microsoft, "Avoid using submenus").
+ * NO SUBMENUS on the desk (the record's Steps 5: Microsoft, "Avoid using submenus").
+ *
+ * ON A PHONE (ADR 0247 point 2), the same menu, drawn for a finger: one menu across sizes, as
+ * Apple's UIMenu and Material's menu are each one component. What changes, chosen by the
+ * window's class (`useCompactShell`) and the pointer, and nothing else:
+ *
+ *  · Its rows are 48px under a coarse pointer (`menubar.css`; ADR 0247 point 9), and a phone
+ *    prints no desk shortcut in them (`the-overflow-menu.md` row 2).
+ *  · A dimmed row says why as its second line, the row's subtitle, where the desk shows a
+ *    tooltip. Apple, `UIMenuElement.subtitle` (iOS 15): "The subtitle to display alongside
+ *    the menu element's title."; Material's menus give an item no supporting text, so Apple's
+ *    form is the one copied. The reason is the row's description; its name stays its label.
+ *  · A group row ("View") opens its rows in place of the menu, one level deep, with a back row
+ *    at their head, named "Back to [title]" (the overflow record's row 3).
+ *  · Where it opens: below its button (`anchor`, a screen's More or a row's ⋮), and as a sheet
+ *    from the bottom when it is too long for the room below (the overflow record's step 1);
+ *    beside the finger on a held row (`opensAtPointer`, `a-long-press-menu-on-a-row.md`
+ *    step 1); as a sheet from the bottom for the create button (`sheet`,
+ *    `a-create-button-and-its-menu.md` step 1). The sheet is `shared/phone/Sheet.tsx`,
+ *    fetched where a phone first draws one, closed by "Close menu", a swipe down or the
+ *    system back. A drop holds one browser history entry, so the system back closes it too.
+ *  · A destructive row (`destructive`), last, is drawn in red (the overflow record's row 6).
+ *
+ * The desk renders and behaves exactly as it did.
+ *
+ * Precedent, on a phone: `reference/patterns/the-overflow-menu.md`, with
+ * `reference/patterns/a-long-press-menu-on-a-row.md` and
+ * `reference/patterns/a-create-button-and-its-menu.md` for where it opens.
  *
  * WHY THE POSITION IS PHYSICAL, in a codebase whose law is logical properties only:
  * this menu is anchored to a POINTER, and a pointer's position is physical — it does
@@ -81,6 +116,18 @@ export interface BuiltContextMenu {
  * knows where the pointer is; only the shell can turn a kind into rows, because only
  * the shell holds the command context.
  */
+/** A screen under 840 (ADR 0247): the phone's project and document screens, or the
+ *  tablet's one screen of sidebar and page. */
+export type EditorScreen = 'project' | 'document' | 'sidebar-and-page'
+
+/** A document screen's top-bar buttons, as the registry's own rows (ADR 0247 point 2). */
+export interface ScreenBarActs {
+  undo: MenuBarAction
+  redo: MenuBarAction
+  save: MenuBarAction
+  properties: MenuBarAction
+}
+
 export interface ContextMenuSeam {
   build: (kind: ContextMenuKind) => BuiltContextMenu
   /**
@@ -121,12 +168,19 @@ export interface ContextMenuSeam {
   /** The same fact, for a MATERIAL row (ADR 0040 second addendum) — `tree-material`'s
    *  own hold-back gate reads this instead of `selectedSectionId`. */
   selectedMaterialId: string | null
+  /**
+   * A screen's More under 840 (ADR 0247 point 2), and a document screen's top-bar buttons,
+   * from the same registry, resolved here for the same reason as `build`: only the shell
+   * holds the command context. Absent where no shell hands them in (a test's page).
+   */
+  buildMore?: (screen: EditorScreen) => MenuBarItem[]
+  buildBarActs?: () => ScreenBarActs | null
 }
 
 export interface ContextMenuProps {
   /** Names what the menu acts on, for screen readers: "Selection", "Section", … */
   label: string
-  items: MenuBarItem[]
+  items: readonly MenuBarItem[]
   /** Viewport coordinates of the click — `clientX` / `clientY`, unmodified. */
   x: number
   y: number
@@ -139,7 +193,26 @@ export interface ContextMenuProps {
    * it stays beside its button.
    */
   opensAtPointer?: boolean
+  /**
+   * The button that opened it, on a phone (a screen's More, a row's ⋮): a press on it is the
+   * button's own to handle, and the keyboard goes back to it on close.
+   */
+  anchor?: HTMLElement | null
+  /** On a phone, a sheet from the bottom from the first frame: the create button's menu. */
+  sheet?: boolean
+  /** Rows drawn in red, on a phone: a destructive act, last. */
+  destructive?: readonly string[]
 }
+
+/** The phone's sheet and a drop's history entry, fetched where a phone first draws them. */
+const MenuSheet = lazy(() => import('@/shared/phone/Sheet').then((module) => ({ default: module.Sheet })))
+const HistoryLayer = lazy(() =>
+  import('@/shared/phone/historyStack').then((module) => ({ default: module.HistoryLayer })),
+)
+
+const NO_ROWS: readonly string[] = []
+/** The back row's key, at the head of a group opened in place on a phone. */
+const BACK_ROW = 'context-menu-back'
 
 /** Keep the whole menu on screen: never closer to an edge of the window than this. */
 const VIEWPORT_MARGIN = 8
@@ -172,16 +245,37 @@ function focusAndReveal(el: HTMLElement | null | undefined): void {
   el.scrollIntoView({ block: 'nearest' })
 }
 
-export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = false }: ContextMenuProps) {
+export function ContextMenu({
+  label,
+  items,
+  x,
+  y,
+  onClose,
+  opensAtPointer = false,
+  anchor = null,
+  sheet = false,
+  destructive = NO_ROWS,
+}: ContextMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
+  // On a phone (the head comment): the group opened in place, and whether a drop outgrew
+  // the room below its button and became a sheet.
+  const touch = useCompactShell()
+  const [group, setGroup] = useState<MenuBarSubmenu | null>(null)
+  const [tooLong, setTooLong] = useState(false)
+  const asSheet = touch && (sheet || tooLong)
+  const reasonBase = useId()
+  const shown = group ? group.items : items
 
   // DISABLED ROWS INCLUDED (F4, C-041). They used to be filtered out, so the keyboard
   // could not reach a greyed row and therefore could never read why it is greyed —
   // WAI-ARIA's Menu pattern says a disabled item stays focusable and simply cannot be
-  // activated, which `activate` already enforces.
-  const keys = items.filter((it): it is MenuBarAction => it.kind === 'action').map((it) => it.id)
+  // activated, which `activate` already enforces. On a phone a group row and the back row
+  // are rows too.
+  const keys = (group ? [BACK_ROW] : []).concat(
+    shown.filter((it) => it.kind === 'action' || (touch && it.kind === 'submenu')).map((it) => it.id),
+  )
 
   /**
    * Place AFTER mount, because placing correctly needs the RENDERED size: a menu opened
@@ -204,9 +298,14 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
    */
   useLayoutEffect(() => {
     const el = rootRef.current
-    if (!el) return
+    if (!el || asSheet) return
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
     const { width, height } = el.getBoundingClientRect()
+    // On a phone, a menu below its button that the room below cannot hold is a sheet.
+    if (touch && !opensAtPointer && height > window.innerHeight - y - VIEWPORT_MARGIN) {
+      setTooLong(true)
+      return
+    }
 
     // The pointer's distance from the INLINE-START edge, which is the right-hand edge
     // when the document runs right-to-left.
@@ -227,7 +326,7 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
         '--ctx-block-start': blockStart,
       } as CSSProperties
     })
-  }, [x, y, opensAtPointer])
+  }, [x, y, opensAtPointer, asSheet, touch])
 
   /**
    * The keyboard lands on the first runnable row, the way opening a menu from the bar
@@ -244,15 +343,18 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
    * Arrow, Home, End and Enter were dead, and only the window-level Escape worked.
    * Waiting for `placed` means the element is visible by the time focus is asked for.
    */
-  const focusedOnce = useRef(false)
+  // Once per opening, and on a phone once more for each group opened in place; a sheet is
+  // never hidden for a frame, so it needs no measure first.
+  const focusedFor = useRef<string | null>(null)
   useLayoutEffect(() => {
-    if (focusedOnce.current || placed === null) return
+    const view = group?.id ?? ''
+    if (focusedFor.current === view || (placed === null && !asSheet)) return
     const first = keys[0]
     if (!first) return
     focusAndReveal(itemRefs.current.get(first))
     // Latch only if focus actually moved — never claim success on a no-op.
-    if (document.activeElement === itemRefs.current.get(first)) focusedOnce.current = true
-  }, [keys, placed])
+    if (document.activeElement === itemRefs.current.get(first)) focusedFor.current = view
+  }, [keys, placed, group, asSheet])
 
   /**
    * Give the keyboard back where it came from — but ONLY when it would otherwise be
@@ -284,9 +386,12 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
    * an assumption.
    */
   const returnFocusTo = useRef<HTMLElement | null>(null)
+  const anchorRef = useRef(anchor)
   useEffect(() => {
+    // The button that opened it, when it has one: Safari never focuses a tapped button, so
+    // what had the keyboard may be nothing.
     returnFocusTo.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
+      anchorRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
     return () => {
       const active = document.activeElement
       const stranded =
@@ -315,9 +420,16 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
    * first, which closes this menu, and the `contextmenu` that follows opens the next
    * one. One gesture, one menu, no race.
    */
+  //
+  // A sheet closes by its own means (its scrim, its close, a swipe, Escape, the system
+  // back), and a phone's menu does not close when the window scrolls or resizes under it:
+  // the browser's bars and the keyboard move the window on their own, and a sheet's rows
+  // scroll inside it.
   useEffect(() => {
+    if (asSheet) return
     const onDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) onClose()
+      const target = event.target as Node
+      if (rootRef.current && !rootRef.current.contains(target) && !anchor?.contains(target)) onClose()
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -325,9 +437,15 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
         onClose()
       }
     }
-    // Scrolling or resizing under an open menu would leave it pointing at nothing.
     document.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
+    if (touch) {
+      return () => {
+        document.removeEventListener('mousedown', onDown)
+        window.removeEventListener('keydown', onKey)
+      }
+    }
+    // Scrolling or resizing under an open menu would leave it pointing at nothing.
     window.addEventListener('resize', onClose)
     window.addEventListener('scroll', onClose, true)
     return () => {
@@ -336,7 +454,7 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
       window.removeEventListener('resize', onClose)
       window.removeEventListener('scroll', onClose, true)
     }
-  }, [onClose])
+  }, [onClose, asSheet, anchor, touch])
 
   const move = (currentId: string, dir: 1 | -1) => {
     if (keys.length === 0) return
@@ -355,15 +473,15 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
     item.run()
   }
 
-  const onItemKeyDown = (item: MenuBarAction, e: ReactKeyboardEvent<HTMLButtonElement>) => {
+  const onItemKeyDown = (id: string, act: () => void, e: ReactKeyboardEvent<HTMLButtonElement>) => {
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        move(item.id, 1)
+        move(id, 1)
         break
       case 'ArrowUp':
         e.preventDefault()
-        move(item.id, -1)
+        move(id, -1)
         break
       case 'Home':
         e.preventDefault()
@@ -376,53 +494,104 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
       case 'Enter':
       case ' ':
         e.preventDefault()
-        activate(item)
+        act()
         break
       default:
         break
     }
   }
 
-  return (
+  const rowRef = (id: string) => (el: HTMLButtonElement | null) => {
+    itemRefs.current.set(id, el)
+  }
+
+  const menu = (
     // In the APG Menu pattern focus lives on the menu ITEMS, never on the container;
     // the container owns the roving tabindex rather than being a tab stop itself.
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus
     <div
       ref={rootRef}
-      className="ed-menu-drop ed-context-menu"
+      className={cn(
+        asSheet ? 'ed-context-menu--sheet' : 'ed-menu-drop ed-context-menu',
+        touch && 'ed-context-menu--touch',
+      )}
       role="menu"
-      aria-label={label}
+      aria-label={group ? group.label : label}
       // A right-click ON the menu is a mis-aim, not a request for the browser's menu
       // about the menu. Swallow it and leave this one standing.
       onContextMenu={(event) => event.preventDefault()}
       // Hidden until placed, so it is never seen at the wrong point for one frame.
-      style={floatingMenuStyle(placed)}
+      style={asSheet ? undefined : floatingMenuStyle(placed)}
     >
-      {items.map((item) => {
+      {group ? (
+        <button
+          type="button"
+          role="menuitem"
+          className="ed-menuitem ed-menu-item ed-menu-back"
+          tabIndex={-1}
+          aria-label={`Back to ${label}`}
+          ref={rowRef(BACK_ROW)}
+          onClick={() => setGroup(null)}
+          onKeyDown={(e) => onItemKeyDown(BACK_ROW, () => setGroup(null), e)}
+        >
+          <span className="ed-menu-icon" aria-hidden="true">
+            <ChevronLeftIcon size={16} />
+          </span>
+          <span className="ed-menu-label">{label}</span>
+        </button>
+      ) : null}
+      {shown.map((item) => {
         if (item.kind === 'separator') {
           return <div key={item.id} className="ed-menu-sep" role="separator" />
         }
-        if (item.kind === 'submenu') return null
+        if (item.kind === 'submenu') {
+          // The desk draws no submenu here; a phone opens the group in place.
+          if (!touch) return null
+          const open = () => {
+            if (!item.disabled) setGroup(item)
+          }
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              className="ed-menuitem ed-menu-item"
+              tabIndex={-1}
+              aria-haspopup="menu"
+              aria-disabled={item.disabled || undefined}
+              ref={rowRef(item.id)}
+              onClick={open}
+              onKeyDown={(e) => onItemKeyDown(item.id, open, e)}
+            >
+              <span className="ed-menu-label">{item.label}</span>
+              <span className="ed-menu-arrow" aria-hidden="true">
+                <ChevronRightIcon size={16} />
+              </span>
+            </button>
+          )
+        }
         const checkable = item.checked !== undefined
-        return (
-          <Tooltip key={item.id} label={item.disabled ? item.disabledReason : item.help}>
+        // On a phone the reason is the row's second line and its description.
+        const reason = touch && item.disabled ? item.disabledReason : undefined
+        const reasonId = `${reasonBase}-${item.id}`
+        const row = (
           <button
             type="button"
             role={checkable ? 'menuitemcheckbox' : 'menuitem'}
             aria-checked={checkable ? item.checked : undefined}
-            aria-keyshortcuts={item.shortcut}
-            className="ed-menuitem ed-menu-item"
+            aria-keyshortcuts={touch ? undefined : item.shortcut}
+            className={cn('ed-menuitem ed-menu-item', destructive.includes(item.id) && 'ed-menu-item--destructive')}
             tabIndex={-1}
             // `aria-disabled`, not the `disabled` attribute: a natively disabled
             // button takes no pointer events, so the greyed reason never appears and
             // would be present and unreadable (F4, C-041). Same rule as the menu bar,
             // and one stylesheet rule greys both.
             aria-disabled={item.disabled || undefined}
-            ref={(el) => {
-              itemRefs.current.set(item.id, el)
-            }}
+            aria-label={reason ? item.label : undefined}
+            aria-describedby={reason ? reasonId : undefined}
+            ref={rowRef(item.id)}
             onClick={() => activate(item)}
-            onKeyDown={(e) => onItemKeyDown(item, e)}
+            onKeyDown={(e) => onItemKeyDown(item.id, () => activate(item), e)}
           >
             {/* The menu bar's own tick, for the other menus' toggle rows; the text
                 menu has none (`MenuCheck`). */}
@@ -434,16 +603,52 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
                 {item.icon}
               </span>
             ) : null}
-            <span className="ed-menu-label">{item.label}</span>
-            {item.shortcut ? (
+            {reason ? (
+              <span className="ed-menu-label ed-menu-label--reasoned">
+                <span>{item.label}</span>
+                <span id={reasonId} className="ed-menu-reason">
+                  {reason}
+                </span>
+              </span>
+            ) : (
+              <span className="ed-menu-label">{item.label}</span>
+            )}
+            {item.shortcut && !touch ? (
               <span className="w-meta ed-menu-shortcut" aria-hidden="true">
                 {item.shortcut}
               </span>
             ) : null}
           </button>
+        )
+        return touch ? (
+          <Fragment key={item.id}>{row}</Fragment>
+        ) : (
+          <Tooltip key={item.id} label={item.disabled ? item.disabledReason : item.help}>
+            {row}
           </Tooltip>
         )
       })}
     </div>
+  )
+
+  if (!touch) return menu
+  if (asSheet) {
+    return (
+      <Suspense fallback={null}>
+        <MenuSheet open onClose={onClose} title={label} modal close={{ label: 'Close menu', form: 'glyph' }} opener={anchor}>
+          {menu}
+        </MenuSheet>
+      </Suspense>
+    )
+  }
+  // On a phone the drop floats over the page from the body, so no transformed row or
+  // scrolling screen can carry or clip it, and holds one history entry while open.
+  return (
+    <>
+      {createPortal(menu, document.body)}
+      <Suspense fallback={null}>
+        <HistoryLayer onBack={onClose} />
+      </Suspense>
+    </>
   )
 }

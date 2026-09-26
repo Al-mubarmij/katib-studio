@@ -37,13 +37,19 @@ interface BackControlProps {
   onBack: () => void
   /** The visible label element, with the caller's own class and bidi handling. */
   children: ReactNode
+  /**
+   * The glyph before the label: the desk's `←` unless a caller draws another. The phone's
+   * top bar draws a leading chevron, Apple's Back and Material's up arrow in one
+   * (`reference/patterns/the-navigation-stack.md` Elements row 1; ADR 0247).
+   */
+  glyph?: ReactNode
 }
 
-export function BackControl({ className, accessibleName, onBack, children }: BackControlProps) {
+export function BackControl({ className, accessibleName, onBack, children, glyph = '←' }: BackControlProps) {
   return (
     <Tooltip label={accessibleName}>
       <button type="button" className={className} onClick={onBack} aria-label={accessibleName}>
-        <span aria-hidden="true">←</span>
+        <span aria-hidden="true">{glyph}</span>
         {children}
       </button>
     </Tooltip>

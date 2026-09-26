@@ -24,7 +24,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { withKbdChips } from '@/shared/KbdChip'
-import { StudioWindow } from '@/shared/StudioWindow'
+import { StudioWindow, WindowListRow, WindowPageBar, useWindowPages } from '@/shared/windowPages'
 import {
   buildHelpPages,
   helpSections,
@@ -104,14 +104,27 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
   const [query, setQuery] = useState('')
   const [pageId, setPageId] = useState<string>(pages[0]?.id ?? '')
   const paneRef = useRef<HTMLDivElement>(null)
+  // ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md` rows 3 and 4)
+  // the window is a full-height sheet (`StudioWindow`), and its search and list of pages
+  // are the sheet's first screen: a page pushes in, with Back to the list. An opening at a
+  // topic lands on that page.
+  const sheet = useWindowPages(open)
+  const { phone, push } = sheet
+  const openPage = (id: string) => {
+    setPageId(id)
+    if (phone) push(pageButtonId(id))
+  }
 
   // Opening at a topic, or opening again after a different topic, both land here. The
   // guard on `open` is what keeps a writer's place while they read: changing pages
   // inside the window must not be undone by this effect.
   useEffect(() => {
     if (!open) return
-    if (topic && pages.some((page) => page.id === topic)) setPageId(topic)
-  }, [open, topic, pages])
+    if (topic && pages.some((page) => page.id === topic)) {
+      setPageId(topic)
+      if (phone) push(pageButtonId(topic))
+    }
+  }, [open, topic, pages, phone, push])
 
   const matches = useMemo(() => searchHelpPages(pages, query), [pages, query])
 
@@ -135,8 +148,9 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
 
   return (
     <StudioWindow open={open} title="Studio help" onClose={onClose} variant="help">
-      <div className="hw">
-        <div className="hw-rail">
+      <div className="hw" ref={sheet.rootRef}>
+        {phone && sheet.pushed ? <WindowPageBar windowTitle="Studio help" onBack={sheet.pop} /> : null}
+        <div className="hw-rail" hidden={phone && sheet.pushed}>
           <label className="w-label hw-search-label">
             Search help
             <input
@@ -157,11 +171,20 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
               sections.map((section) => (
                 <div key={section} className="hw-group">
                   <h3 className="w-card-title hw-group-title">{section}</h3>
-                  <ul className="hw-pages">
+                  <ul className={phone ? 'hw-pages sw-list' : 'hw-pages'}>
                     {matches
                       .filter((page) => page.section === section)
                       .map((page) => {
                         const isCurrent = page.id === current?.id
+                        if (phone) {
+                          return (
+                            <li key={page.id}>
+                              <WindowListRow id={pageButtonId(page.id)} onOpen={() => openPage(page.id)}>
+                                {page.title}
+                              </WindowListRow>
+                            </li>
+                          )
+                        }
                         return (
                           <li key={page.id}>
                             <button
@@ -171,7 +194,7 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
                                 isCurrent ? 'ed-menuitem hw-page is-current' : 'ed-menuitem hw-page'
                               }
                               aria-current={isCurrent ? 'page' : undefined}
-                              onClick={() => setPageId(page.id)}
+                              onClick={() => openPage(page.id)}
                             >
                               {page.title}
                             </button>
@@ -193,7 +216,14 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
           the current article's title, because there is no title to point at before
           one is chosen and a dangling `aria-labelledby` is worse than a plain name.
         */}
-        <div className="hw-pane" ref={paneRef} tabIndex={0} role="region" aria-label="Help article">
+        <div
+          className="hw-pane"
+          ref={paneRef}
+          tabIndex={0}
+          role="region"
+          aria-label="Help article"
+          hidden={phone && !sheet.pushed}
+        >
           {current ? (
             <article className="hw-article" aria-labelledby={`hw-title-${current.id}`}>
               <h3 className="w-page-title hw-title" id={`hw-title-${current.id}`}>

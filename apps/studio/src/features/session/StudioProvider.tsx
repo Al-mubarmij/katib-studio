@@ -10,7 +10,9 @@
  *  - Between saves, a debounced crash-backup to localStorage means nothing is lost.
  */
 import {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
   useEffect,
@@ -19,6 +21,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import type { PhoneVersions } from './phoneSaving'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
@@ -286,6 +289,7 @@ import type { MaterialRemovalSeam } from './materialRemoval'
 /** What the on-demand acts on materials need from the studio: their files, their removal. */
 export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
 import { NoticeToast } from '@/shared/NoticeToast'
+import { useCompactShell } from '@/shared/useCompactShell'
 import {
   anyRedo,
   anyUndo,
@@ -387,6 +391,17 @@ const QUOTA_EXCEEDED_MESSAGE =
 
 /** No one else here: the writer's own project, or a shared one with nobody else in it. */
 const NO_PEOPLE: readonly LivePerson[] = []
+
+/**
+ * Why a save runs, which decides whether it keeps a version. A Save the writer presses keeps
+ * one every time (ADR 0011), and so does a phone's save on the way out of a document; a
+ * phone's save after a pause waits for its version by the shared project's rule
+ * (`phoneSaving.tsx`).
+ */
+type SaveReason = 'pressed' | 'pause' | 'leaving'
+
+/** A phone's saving and its versions, fetched under 600px only (`phoneSaving.tsx`). */
+const PhoneSaving = lazy(() => import('./phoneSaving'))
 
 /**
  * The one sentence for a change a shared project's server would not take (S-6b), or null
@@ -600,6 +615,12 @@ export interface StudioValue {
   exportActiveDocument: (preset: ExportPresetId) => Promise<void>
   /** Add one picked `.ktb` Project as a fresh, identity-reminted copy. */
   importProject: () => Promise<void>
+  /**
+   * Make a copy of one of the writer's own projects beside it, with its documents, by the
+   * same copy a `.ktb` file carries (the shared project's own Duplicate, S-12; the
+   * library journey's row 5, ADR 0247 point 4). The copy keeps the name.
+   */
+  duplicateProject: (id: string) => Promise<void>
   /** Open the Library-only TXT/Markdown back-catalogue import work area. */
   openBackCatalogueImport: () => void
   closeBackCatalogueImport: () => void
@@ -1165,6 +1186,11 @@ export interface StudioValue {
   saving: boolean
   save: () => Promise<void>
   lastSavedAt: string | null
+  /**
+   * Whether the open document saves as it changes, with nothing for Save to do: a shared
+   * project's always (ADR 0236 §1 point 5), and a writer's own on a phone (ADR 0247 point 7).
+   */
+  savesAsItChanges: boolean
   /**
    * For a document in a shared project, which saves as it changes (ADR 0236 §1 point 5):
    * whether its changes have reached the server. `null` for the writer's own, which waits
@@ -1894,6 +1920,10 @@ export function StudioProvider({
   // (and a Try again button) always run the CURRENT version, and so `save` can be offered
   // as its own retry action without referring to itself before it exists.
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  // The same, for a save a phone makes on its own, with its reason (`SaveReason`).
+  const saveForRef = useRef<(reason: SaveReason) => Promise<void>>(() => Promise.resolve())
+  // What a phone's saving (`phoneSaving.tsx`) hands the provider while it is drawn.
+  const phoneVersionsRef = useRef<PhoneVersions | null>(null)
   // Late-bound, for the same reason `saveRef` is: a notice's action runs long after the
   // callback that offered it was built, and must run the CURRENT open (ADR 0037 §4).
   const openDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
@@ -1922,6 +1952,29 @@ export function StudioProvider({
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
+  /**
+   * A PHONE SAVES AS IT CHANGES (ADR 0247 point 7; the owner, 2026-09-26: "Save
+   * automatically"). Under 600px a writer's own project saves itself a moment after the
+   * writing stops, through the same save as ⌘S, as a shared project already saves as it
+   * changes (ADR 0236); the desk and the tablet keep the Save the writer presses and its
+   * crash backup (ADR 0011). Leaving the document, or the page going out of sight (the phone
+   * locked, another app in front), saves at once. Its versions follow the shared project's
+   * rule, not one per save. The timers are `phoneSaving.tsx`'s, drawn with the provider's
+   * children under 600px.
+   */
+  const savesOnItsOwn = useCompactShell()
+  const savesOnItsOwnRef = useRef(savesOnItsOwn)
+  useEffect(() => {
+    savesOnItsOwnRef.current = savesOnItsOwn
+  }, [savesOnItsOwn])
+  /**
+   * On the way out of a document, or out of sight: a phone saves what was written in the last
+   * moment, and whatever it saved since its last version is kept as one.
+   */
+  const saveOnTheWayOut = useCallback(() => {
+    if (savesOnItsOwnRef.current && dirtyRef.current) void saveForRef.current('leaving')
+    else phoneVersionsRef.current?.keepWaiting()
+  }, [])
   const editSeqRef = useRef(0)
 
   /** The shared preflight for every lifecycle action that can hide or replace work. */
@@ -2355,6 +2408,29 @@ export function StudioProvider({
   // tab to re-read the store; ordinary saves already re-render via document state.
   const [versionsRev, setVersionsRev] = useState(0)
   const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
+
+  /** Keep `doc` as a version on top of `parentId`, the one it was saved over. */
+  const keepVersionOf = useCallback(
+    (doc: StudioDocument, parentId: string | null) => {
+      const version = makeVersion(doc, doc.updatedAt, undefined, parentId ?? undefined)
+      appendVersion(version)
+      if (activeDocRef.current?.id === doc.id) currentVersionIdRef.current = version.id
+      // A phone's saved changes waiting for their version have it now.
+      phoneVersionsRef.current?.forget(doc.id)
+    },
+    [appendVersion],
+  )
+  /** A phone's waiting changes kept as a version (`phoneSaving.tsx`), on the one their document sits on. */
+  const keepPhoneVersion = useCallback(
+    (doc: StudioDocument) => {
+      keepVersionOf(doc, activeDocRef.current?.id === doc.id ? currentVersionIdRef.current : null)
+      bumpVersions()
+    },
+    [keepVersionOf, bumpVersions],
+  )
+  const registerPhoneVersions = useCallback((versions: PhoneVersions | null) => {
+    phoneVersionsRef.current = versions
+  }, [])
 
   /**
    * Re-pin every take to a section and say so when one could not be placed. Run on
@@ -3005,6 +3081,7 @@ export function StudioProvider({
   const openDocument = useCallback(
     async (id: string) => {
       if (!protectVisibleWork('open another document')) return
+      saveOnTheWayOut()
       let loaded: StudioDocument | undefined
       try {
         loaded = await repository.get(id)
@@ -3046,7 +3123,7 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt && live.saveState(id) === null ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
+    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, saveOnTheWayOut, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
   )
 
   useEffect(() => {
@@ -3076,9 +3153,10 @@ export function StudioProvider({
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
     // restored on reopen — the explicit-save model must still never lose work (S2).
     if (!protectVisibleWork('close this document')) return
+    saveOnTheWayOut()
     closeActive()
     void refreshLibrary()
-  }, [closeActive, refreshLibrary, protectVisibleWork])
+  }, [closeActive, refreshLibrary, protectVisibleWork, saveOnTheWayOut])
 
   // A document deleted inside a shared project (S-12) goes back through the server; the others
   // from the writer's own Trash.
@@ -3585,6 +3663,28 @@ export function StudioProvider({
       )
     }
   }, [repository, refreshLibrary, projectsRepo, refreshProjects, protectVisibleWork, readSavedLines, storage])
+
+  /**
+   * Duplicate (the library journey's row 5): the one act a shared project's Duplicate takes
+   * too (`duplicateProject.ts`), fetched when a writer duplicates. The copy is named
+   * "[name] (Copy)", its ids are fresh, and the history stays with the original.
+   */
+  const duplicateProject = useCallback(
+    async (id: string) => {
+      const project = projectsRef.current.find((candidate) => candidate.id === id)
+      if (!project) return
+      try {
+        const { duplicateProject: duplicate } = await import('./duplicateProject')
+        await duplicate(project, repository, projectsRepo, storage, nowIso())
+        setSavedLines(readSavedLines())
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be created.'))
+      }
+      await refreshLibrary()
+      await refreshProjects()
+    },
+    [repository, projectsRepo, storage, refreshLibrary, refreshProjects, readSavedLines],
+  )
 
   const openBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(true), [])
   const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
@@ -5873,13 +5973,16 @@ export function StudioProvider({
     }
   }, [stepTo, hereNow])
 
-  const save = useCallback(async () => {
+  const saveFor = useCallback(async (reason: SaveReason) => {
     const doc = activeDocRef.current
     if (!doc) return
     // A shared project saves as it changes: there is nothing for Save to do (ADR 0236 §1).
     if (live.saveState(doc.id) !== null) return
     if (!reportHeldBeatIntegrity(doc)) return
     const seqAtStart = editSeqRef.current
+    // The version this save goes on top of, read before the write: a save on the way out
+    // finishes after the next document has opened and moved the pointer on.
+    const parentId = currentVersionIdRef.current
     setSaving(true)
     try {
       const stamped = { ...doc, updatedAt: nowIso() }
@@ -5891,19 +5994,14 @@ export function StudioProvider({
         setTakes(settled)
       }
       await repository.save(stamped)
-      // Record a restorable version, on every Save. The new snapshot chains from the
-      // version we're currently on, then becomes the current one — so a save after a
-      // restore branches from the restored node (the version graph). There is no "nothing
-      // changed" skip: Save runs only on unsaved changes (`file.save`'s `enabled`), and
-      // `stamped` carries this Save's own time, so it never equals an earlier snapshot.
-      const version = makeVersion(
-        stamped,
-        stamped.updatedAt,
-        undefined,
-        currentVersionIdRef.current ?? undefined,
-      )
-      appendVersion(version)
-      currentVersionIdRef.current = version.id
+      // Record a restorable version, on every Save the writer presses, and on a phone's own
+      // save by its rule (`SaveReason`). The new snapshot chains from the version we're
+      // currently on, then becomes the current one — so a save after a restore branches from
+      // the restored node (the version graph). There is no "nothing changed" skip: Save runs
+      // only on unsaved changes (`file.save`'s `enabled`), and `stamped` carries this Save's
+      // own time, so it never equals an earlier snapshot.
+      if (reason === 'pause' && phoneVersionsRef.current) phoneVersionsRef.current.hold(stamped)
+      else keepVersionOf(stamped, parentId)
       setLastSavedAt(stamped.updatedAt)
       setSavedTick((n) => n + 1)
       // The ONE gesture-tied persist() request (ADR 0112): the writer's first
@@ -5958,10 +6056,20 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, keepVersionOf, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner])
+  /** Save, as the writer presses it: File ▸ Save, ⌘S, a notice's Try again. */
+  const save = useCallback(() => saveFor('pressed'), [saveFor])
   useEffect(() => {
     saveRef.current = save
-  }, [save])
+    saveForRef.current = saveFor
+  }, [save, saveFor])
+
+  // A phone saves as it changes (`savesOnItsOwn`, above; `phoneSaving.tsx`): the open document
+  // while it has changes of the writer's own project to save, each edit restarting the pause.
+  const savesAsItChanges = liveSaveState !== null || savesOnItsOwn
+  const pausedEdit =
+    savesOnItsOwn && dirty && !saving && activeDocument && live.saveState(activeDocument.id) === null ? activeDocument : null
+  const saveAfterAPause = useCallback(() => void saveForRef.current('pause'), [])
 
   /**
    * Reconcile every Cut that will survive a document restore with the restored
@@ -6076,6 +6184,9 @@ export function StudioProvider({
       const v = getVersion(versionId)
       if (!v) return
       if (!reportHeldBeatIntegrity(v.snapshot)) return
+      // A phone's saved changes waiting for their version are kept first, so the history
+      // holds them before the document steps back.
+      phoneVersionsRef.current?.keepWaiting()
       if (!restoreDocumentWithCuts(cur, v.snapshot)) return
       // Sit on the restored node so the next save BRANCHES from it, not from the newest
       // save — this is "branch from any past node".
@@ -6104,6 +6215,8 @@ export function StudioProvider({
       const version = makeVersion(doc, nowIso(), label, currentVersionIdRef.current ?? undefined)
       appendVersion(version)
       currentVersionIdRef.current = version.id
+      // The named version holds everything a phone saved since its last one.
+      phoneVersionsRef.current?.forget()
       bumpVersions()
       // Isolated, because a writer's Arabic draft name inside an English sentence
             // must not drag the punctuation around it (the studio's own rule for notices).
@@ -6404,6 +6517,7 @@ export function StudioProvider({
       linkProjectToServer: linkProjectToServerAction,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
+      duplicateProject,
       trashedProjects,
       restoreProject,
       eraseProjectPermanently,
@@ -6523,6 +6637,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      savesAsItChanges,
       liveSaveState,
       liveSaveDetail,
       liveRole,
@@ -6619,6 +6734,7 @@ export function StudioProvider({
       linkProjectToServerAction,
       nameProjectAction,
       deleteProjectAction,
+      duplicateProject,
       trashedProjects,
       restoreProject,
       eraseProjectPermanently,
@@ -6736,6 +6852,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      savesAsItChanges,
       liveSaveState,
       liveSaveDetail,
       liveRole,
@@ -6809,6 +6926,17 @@ export function StudioProvider({
       <StudioContext.Provider value={value}>
         {children}
         <NoticeToast notice={notice} onDismiss={dismissNotice} footRef={setNoticeFoot} />
+        {savesOnItsOwn ? (
+          <Suspense fallback={null}>
+            <PhoneSaving
+              pausedEdit={pausedEdit}
+              save={saveAfterAPause}
+              onHidden={saveOnTheWayOut}
+              keep={keepPhoneVersion}
+              register={registerPhoneVersions}
+            />
+          </Suspense>
+        ) : null}
       </StudioContext.Provider>
     </StudioStorageContext.Provider>
   )

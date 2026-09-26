@@ -430,6 +430,32 @@ export function DeliverablesIcon({ className, size = DEFAULT_ICON_SIZE }: IconPr
 }
 
 /**
+ * Undo — a hooked arrow turning back to the leading side, Lucide's `undo-2` in this set's
+ * stroke: the glyph Notes and Pages on iPhone and Google Docs on Android put in a document's
+ * top bar (ADR 0247; `every-command-on-a-phone.md`, the top bar's rows). The button that wears
+ * it is named "Undo" and says so on hover. Like the back arrow, it would mirror under an RTL
+ * chrome, which the studio does not have (`BackControl.tsx`'s note).
+ */
+export function UndoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M9 14 4 9l5-5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** {@link UndoIcon}'s mirror, Lucide's `redo-2`: the held Undo's Redo row wears it. */
+export function RedoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="m15 14 5-5-5-5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
  * The panel-toggle glyph: a rectangle with its LEADING third filled — VS Code's title-bar
  * Primary Side Bar button and Xcode's Navigator button (the left of its three-button
  * toolbar cluster) both draw this exact shape for "the panel on this side, on or off"

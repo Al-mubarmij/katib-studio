@@ -233,3 +233,7 @@ bar at 1327px, no kebab. Three engines: `e2e/toolbar.spec.ts` and
 `e2e/statusBar.spec.ts` 15/15 — the narrow tuck-and-return contract intact for both
 consumers, which inherit the fix through the one shared implementation (ADR 0046's
 point, working as intended).
+
+## Addendum, 2026-09-26 (ADR 0247, PH-1) — the collapse at a phone's width
+
+At 375px the toolbar ran 99px past the window, so Link, Comment and its own ⋮ could not be reached. The collapse now goes further. After the five actions, Comment folds into the ⋮, then Link, then the two direction buttons. Each becomes a menu row with its icon and its greyed reason, and the direction rows show a tick. The formatting marks never fold, so the bar needs about 335px. PH-2 replaces the toolbar on a phone with the bar above the keyboard (ADR 0247 point 5). `e2e/phone-frames.spec.ts` checks that every control is reachable at 375 and 430, in both directions.

@@ -60,21 +60,14 @@ describe('a docked panel is part of the window (ADR 0045)', () => {
     expect(block(EDITOR_CSS, '.ed-shelf')).toContain('border-block-start: 1px solid var(--w-line-seam)')
   })
 
-  it('the seam follows the layout when the panels stack', () => {
-    // Below 48rem the four containers become one column — Navigator, writing,
-    // Properties, Shelf — so the edge each dock shares with the writing turns
-    // horizontal. Left on their inline edges the lines would be drawn against the
-    // window frame, the one place this rule says never to draw them.
-    const stacked = /@media \(max-width: 48rem\) \{\s*\.ed-dock--left[\s\S]*?\n\}/.exec(EDITOR_CSS)?.[0] ?? ''
-    expect(stacked).toContain('border-inline-end: 0')
-    expect(stacked).toContain('border-block-end: 1px solid var(--w-line-seam)')
-    expect(stacked).toContain('border-inline-start: 0')
-    expect(stacked).toContain('border-block-start: 1px solid var(--w-line-seam)')
-    // And it is written AFTER the rules it overrides, or it loses to them silently at
-    // equal specificity — the trap this stylesheet has already recorded twice.
-    expect(EDITOR_CSS.indexOf(stacked)).toBeGreaterThan(
-      EDITOR_CSS.indexOf('.ed-dock--right {\n  border-inline-start'),
-    )
+  it('the seam follows the shape under 840 (ADR 0247)', () => {
+    // On a tablet the Navigator is a sidebar beside the page, so it keeps the desk's one
+    // seam at the edge it shares with the writing. On a phone it is the project's own
+    // screen, meeting only the window's frame, so it draws none: a line there would be
+    // drawn against the frame, the one place this rule says never to draw one. The
+    // Properties and the Shelf are sheets under 840, with no seam to draw.
+    expect(block(EDITOR_CSS, '.ed-root--touch .ed-dock--left')).not.toContain('border')
+    expect(block(EDITOR_CSS, '.ed-root--compact .ed-dock--left')).toContain('border-inline-end: 0')
   })
 
   it('the panel surface is a flat colour, not a gradient (owner review, 2026-08-19)', () => {

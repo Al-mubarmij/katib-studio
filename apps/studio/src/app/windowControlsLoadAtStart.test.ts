@@ -70,7 +70,6 @@ const CHECKED: readonly string[] = [
   'features/sharing/react',
   'pages/editor/ContextMenu.tsx',
   'pages/editor/MenuBar.tsx',
-  'pages/editor/MobileMenu.tsx',
 ]
 
 const stripCssComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '')

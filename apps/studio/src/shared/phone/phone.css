@@ -1,0 +1,426 @@
+/*
+ * The phone's shared parts (ADR 0247; PH-1): the sheet and its grabber, the top bar, a row's
+ * swipe act, and a window's list and pushed page. Each is only ever rendered at the widths that
+ * ask for it (`useCompactShell.ts`), so none of these rules can reach the desk. Sizes: rows 48px
+ * (ADR 0247 point 9), every target the 44px token (`app/mobile.css`), bars and sheets padded by
+ * the safe-area insets. The status readout's rules are in `statusReadout.css`, with its part.
+ *
+ * Nothing here scrolls sideways: a box that cuts off what it holds uses `overflow: clip`, never
+ * `hidden`, which leaves a scroll box a focus can move (the frames' rule, `app/styles.css`;
+ * checked on every screen by `e2e/phone-frames.spec.ts`). The ellipsis draws the same under
+ * clip in Chromium and WebKit (measured 2026-09-26).
+ */
+
+/* ---- The sheet (`Sheet.tsx`; `reference/patterns/a-sheet-and-its-heights.md`) ---- */
+
+.phone-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-modal);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* A nonmodal sheet leaves the page above it live: only the sheet takes a touch. */
+.phone-sheet-layer--nonmodal {
+  z-index: var(--w-z-drawer);
+  pointer-events: none;
+}
+
+.phone-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: var(--w-surface-scrim);
+}
+
+.phone-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-block-size: calc(100dvh - env(safe-area-inset-top));
+  padding-block-end: env(safe-area-inset-bottom);
+  pointer-events: auto;
+  background: var(--w-surface-overlay);
+  border-start-start-radius: var(--w-radius-card);
+  border-start-end-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+  color: var(--w-ink-primary);
+}
+
+/* The heights: as tall as its rows; about half the screen (Apple's medium detent, Material's
+   50% cap); the full height under the top safe area. */
+.phone-sheet--medium {
+  block-size: 50dvh;
+}
+.phone-sheet--large {
+  block-size: calc(100dvh - env(safe-area-inset-top));
+}
+
+.phone-sheet__head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-block-size: var(--w-space-12);
+  padding-block-start: var(--w-space-2);
+  padding-inline: var(--w-space-4) var(--w-space-1);
+}
+
+/* The grabber: drawn as a short bar, its hit region the 44px token, centred at the top edge
+   (both insets and auto margins, so it centres in either direction). `touch-action: none`
+   gives the finger's drag to the sheet, not to the page's scroll. */
+.phone-sheet__grabber {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: var(--w-space-12);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.phone-sheet__grabber::before {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--w-space-2);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 2.25rem;
+  block-size: 4px;
+  border-radius: var(--w-radius-full);
+  background: var(--w-line-strong);
+}
+
+.phone-sheet__title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.phone-sheet__spacer {
+  flex: 1;
+}
+
+.phone-sheet__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--w-touch-target);
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-2);
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.phone-sheet__close--word {
+  color: var(--w-accent-nile);
+  font-weight: var(--w-weight-semibold);
+}
+
+.phone-sheet__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.phone-sheet__grabber:focus-visible,
+.phone-sheet__close:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- The top bar (`TopBar.tsx`; `reference/patterns/the-navigation-stack.md`) ---- */
+
+.phone-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--w-z-topbar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-topbar-height);
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: max(var(--w-space-1), env(safe-area-inset-left)) max(var(--w-space-1), env(safe-area-inset-right));
+  background: var(--w-surface-bar);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+
+.phone-bar__back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  max-inline-size: 40%;
+  min-block-size: var(--w-touch-target);
+  min-inline-size: var(--w-touch-target);
+  padding-inline: var(--w-space-1) var(--w-space-2);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-bar__back > span[aria-hidden] {
+  display: inline-flex;
+}
+.phone-bar__back-label {
+  /* A clipped box is no scroll box, so it keeps no zero minimum of its own in the back's row. */
+  min-inline-size: 0;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.phone-bar__title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding-inline: var(--w-space-3) var(--w-space-1);
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.phone-bar__back + .phone-bar__title {
+  padding-inline-start: var(--w-space-1);
+  font-size: var(--w-text-body);
+}
+
+.phone-bar__acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+
+.phone-bar__back:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- A row's swipe act (`SwipeRow.tsx`; `reference/patterns/swipe-actions-on-a-row.md`) ---- */
+
+.swipe-row {
+  position: relative;
+  overflow: clip;
+  /* The list scrolls upright; a sideways move is the row's. */
+  touch-action: pan-y;
+}
+
+.swipe-row__content {
+  position: relative;
+  z-index: 1;
+  background: var(--w-surface-page);
+  transition: transform 180ms ease;
+}
+.swipe-row.is-sliding .swipe-row__content {
+  transform: translateX(calc(-1 * var(--swipe-offset, 0px)));
+}
+.swipe-row.is-dragging .swipe-row__content {
+  transition: none;
+}
+/* In a right-to-left row the leading edge is the right. */
+.swipe-row.is-sliding:dir(rtl) .swipe-row__content {
+  transform: translateX(var(--swipe-offset, 0px));
+}
+
+/* The acts wait under the row at its trailing end, as tall as the row. */
+.swipe-row__acts {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+}
+
+.swipe-row__act {
+  min-inline-size: calc(2 * var(--w-touch-target));
+  padding-inline: var(--w-space-3);
+  border: none;
+  background: var(--w-surface-sunken);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.swipe-row__act--destructive {
+  background: var(--w-status-block);
+  color: var(--w-ink-on-status);
+}
+.swipe-row__act:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- A window with a rail (`windowPages.tsx`; `reference/patterns/a-window-on-a-phone.md`) ----
+   The rail as the sheet's first list, the pushed page and its bar. Every rule hangs off
+   `.sw-panel--sheet`, the class the window wears under 600px, except the list and the page
+   bar, which only a phone's window draws. */
+
+.sw-panel--sheet .pw,
+.sw-panel--sheet .hw {
+  flex-direction: column;
+}
+
+/* The list and the pushed page take turns: the one not shown is `hidden`, which the rail's
+   and the pane's own `display` would otherwise outrank. */
+.sw-panel--sheet .pw > [hidden],
+.sw-panel--sheet .hw > [hidden] {
+  display: none;
+}
+
+/* Help's rail is the list screen itself on a phone: the whole sheet, not a capped strip. */
+.sw-panel--sheet .hw-rail {
+  flex: 1;
+  inline-size: 100%;
+  max-block-size: none;
+  padding: 0;
+  overflow-y: auto;
+  border: none;
+  background: none;
+}
+
+/* The pane is the sheet's page: the whole width, scrolling on its own. */
+.sw-panel--sheet .pw-pane,
+.sw-panel--sheet .hw-pane {
+  padding-block: var(--w-space-2) var(--w-space-6);
+  padding-inline: var(--w-space-4);
+}
+
+/* The list a rail becomes: full-width rows of 48px (ADR 0247 point 9), hairlines between,
+   a chevron at the trailing end for a row that pushes a page. */
+.sw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+
+.sw-list > li {
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+
+.sw-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  inline-size: 100%;
+  min-block-size: var(--w-space-12);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  border: none;
+  background: transparent;
+  color: var(--w-ink-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.sw-list__row:active {
+  background-color: var(--w-press-surface);
+}
+
+.sw-list__row:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+.sw-list__glyph {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-ink-faint);
+}
+
+/* Help's list keeps its search above it and its groups' titles between. */
+.sw-panel--sheet .hw-search-label {
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-4);
+}
+
+.sw-panel--sheet .hw-search {
+  min-block-size: var(--w-touch-target);
+}
+
+.sw-panel--sheet .hw-nav {
+  margin-block-start: 0;
+}
+
+.sw-panel--sheet .hw-group-title {
+  padding-block: var(--w-space-3) var(--w-space-1);
+  padding-inline: var(--w-space-4);
+  margin: 0;
+}
+
+.sw-panel--sheet .hw-empty {
+  padding-inline: var(--w-space-4);
+}
+
+/* A pushed page's bar: Back at the leading edge, the page's heading beside it. */
+.sw-page-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-space-1) var(--w-space-4);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+
+.sw-page-bar__back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-inline-size: var(--w-touch-target);
+  min-block-size: var(--w-touch-target);
+  padding-block: 0;
+  padding-inline: var(--w-space-1) var(--w-space-2);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-accent-nile);
+  font-family: var(--w-font-ui);
+  cursor: pointer;
+}
+
+.sw-page-bar__back > span[aria-hidden] {
+  display: inline-flex;
+}
+
+.sw-page-bar__back:active {
+  background-color: var(--w-press-surface);
+}
+
+.sw-page-bar__back:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+.sw-page-bar__title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

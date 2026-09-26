@@ -86,7 +86,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 321,
+    line: 318,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
@@ -295,19 +295,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 139,
+    line: 141,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 206,
+    line: 207,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 207,
+    line: 208,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },
@@ -334,21 +334,21 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 551,
+    line: 550,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, which comment emails "All comments" brings, in the words of `notification-settings.md` row 4 (ADR 0237 C-2) — the Preferences choice row\'s shape, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 567,
+    line: 564,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "Comments for you" means, in the words of `notification-settings.md` row 6\'s Differences (ADR 0237 C-2, the C-2 second pass) — the same shape as the row above, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 583,
+    line: 578,
     classes: 'w-note pw-choice-blurb',
     reason:
       'A radio option\'s own one-line caption, what "None" means, in the words of `notification-settings.md` row 8\'s Differences (ADR 0237 C-2) — the same shape as the row above, beside the choice it names.',

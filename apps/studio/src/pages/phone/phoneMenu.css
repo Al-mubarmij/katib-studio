@@ -1,0 +1,57 @@
+/*
+ * A screen's More and the create button (ADR 0247 points 2 and 4; `MoreButton.tsx`,
+ * `CreateButton.tsx`). Rendered only at the widths that ask for them, so none of these rules
+ * reaches the desk. The menus they open are the studio's one menu (`ContextMenu.tsx`), whose
+ * phone rows are styled with it (`pages/editor/menubar.css`).
+ */
+
+/* ---- A More button (`MoreButton.tsx`): the bar's last button, and a row's ⋮ ---- */
+.phone-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--w-touch-target);
+  min-block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.phone-more[aria-expanded='true'] {
+  background: var(--w-press-surface);
+}
+.phone-more:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- The create button (`CreateButton.tsx`; `reference/patterns/a-create-button-and-its-menu.md`) ----
+   Material's medium FAB: 56px, 16px in from the trailing edge, above the bottom safe area,
+   staying put while the list scrolls. */
+.phone-create {
+  position: fixed;
+  inset-block-end: calc(var(--w-space-4) + env(safe-area-inset-bottom));
+  inset-inline-end: calc(var(--w-space-4) + env(safe-area-inset-right));
+  z-index: var(--w-z-banner);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border: none;
+  border-radius: var(--w-radius-card);
+  background: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+  box-shadow: var(--w-shadow-popover);
+  cursor: pointer;
+}
+.phone-create:active {
+  transform: translateY(var(--w-press-shift));
+}
+.phone-create:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}

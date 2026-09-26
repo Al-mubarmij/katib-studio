@@ -19,6 +19,7 @@ import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { PreferencesWindow } from './PreferencesWindow'
+import { expectAxeClean } from '@/testA11y'
 
 /**
  * THE PREFERENCES ▸ BACKUPS PANE'S NEW STORAGE FACTS (ADR 0114) — draw.io's
@@ -247,5 +248,23 @@ describe('Preferences ▸ Backups — the automatic backup folder (ADR 0115)', (
     expect(
       all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Back up now'),
     ).toBe(false)
+  })
+})
+
+describe('Preferences ▸ Appearance — its choices are a radio group (ADR 0247, PH-1)', () => {
+  it('holds the radios themselves, as the APG radio group does, and passes axe on the desk', async () => {
+    await openBackupsPane()
+    const appearanceTab = all<HTMLButtonElement>('[role="tab"]').find(
+      (el) => el.textContent?.trim() === 'Appearance',
+    )
+    act(() => appearanceTab?.click())
+    const groups = all<HTMLElement>('[role="radiogroup"]').filter((group) => !group.closest('[hidden]'))
+    expect(groups.length).toBeGreaterThan(0)
+    for (const group of groups) {
+      expect(group.tagName).not.toBe('UL')
+      expect(group.querySelector('li')).toBeNull()
+      expect(group.querySelectorAll(':scope > label > input[type="radio"]').length).toBeGreaterThan(1)
+    }
+    await expectAxeClean(host!)
   })
 })

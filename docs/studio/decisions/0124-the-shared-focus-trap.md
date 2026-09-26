@@ -1,6 +1,6 @@
 # 0124 — The shared focus trap: CommandPalette and MobileMenu stop lying to the screen reader
 
-**Status:** Accepted (2026-08-26). Unit 2 of the accessibility & real-browser hardening
+**Status:** Accepted (2026-08-26). `MobileMenu`, one of the trap's two first users, was removed by ADR 0247 (PH-1, 2026-09-26); the phone's sheets and menus use the same trap. Unit 2 of the accessibility & real-browser hardening
 phase (ADR 0122). Grounded by
 [`../research/keyboard-and-popover-contracts.md`](../research/keyboard-and-popover-contracts.md)'s
 2026-08-26 extension (the APG modal-dialog table); build spec

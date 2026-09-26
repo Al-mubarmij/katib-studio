@@ -32,7 +32,7 @@
  * Precedent: Google Drive's Trash with Figma's permanent delete, copied from
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` (ADR 0237).
  */
-import { useId, useState, type ReactNode, type RefObject } from 'react'
+import { useId, useState, type ComponentType, type ReactNode, type RefObject } from 'react'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -62,7 +62,7 @@ interface TrashCardProps {
   contents?: ReactNode
 }
 
-export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = null, contents }: TrashCardProps) {
+export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = null, contents, row: Row = TrashRow }: TrashCardProps & TrashRowSeam) {
   const forever = useInlineConfirm(onDeleteForever ?? (() => {}))
   const nameId = useId()
   const contentsId = useId()
@@ -71,7 +71,7 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
   const title = <Bidi className="w-subject doc-title">{entry.title}</Bidi>
 
   return (
-    <li className={contents === undefined ? 'doc-row' : 'doc-row doc-row--readable'} ref={forever.ref as RefObject<HTMLLIElement>}>
+    <Row className={contents === undefined ? 'doc-row' : 'doc-row doc-row--readable'} rowRef={forever.ref} onRestore={restoreLimit === null ? onRestore : undefined} onDeleteForever={onDeleteForever && forever.request}>
       <div className="doc-main">
         <span id={nameId} className="doc-title-wrap">
           {contents === undefined ? (
@@ -141,7 +141,7 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
           {contents}
         </div>
       )}
-    </li>
+    </Row>
   )
 }
 
@@ -166,4 +166,31 @@ export function EmptyTrash({ onEmpty }: { onEmpty: () => void }) {
 /** How long a shared project stays in the Trash (S-12b): said while the Trash holds one. */
 export function SharedTrashRetention() {
   return <p className="w-note trash-retention">Shared projects remain in Trash for 30 days, then they’re deleted forever.</p>
+}
+
+/**
+ * The row a Trash item is drawn in. On the desk, the list item. On a phone (ADR 0247 point 4),
+ * the phone's library hands in its row that swipes (`PhoneLibrary.tsx`, so the desk never loads
+ * it): a swipe towards the leading edge shows Restore and Delete forever at the row's trailing
+ * end (`swipe-actions-on-a-row.md`, its row 1), the same two acts, Delete forever keeping its
+ * confirm; a full swipe only opens the row. `onRestore` is absent while Restore is unavailable.
+ */
+export interface TrashRowSeam {
+  row?: ComponentType<TrashRowProps>
+}
+
+export interface TrashRowProps {
+  className: string
+  rowRef: RefObject<HTMLElement | null>
+  onRestore?: () => void
+  onDeleteForever?: () => void
+  children: ReactNode
+}
+
+function TrashRow({ className, rowRef, children }: TrashRowProps) {
+  return (
+    <li className={className} ref={rowRef as RefObject<HTMLLIElement>}>
+      {children}
+    </li>
+  )
 }

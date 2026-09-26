@@ -46,7 +46,7 @@ import {
 } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
-import { StudioWindow } from '@/shared/StudioWindow'
+import { StudioWindow, WindowListRow, WindowPageBar, useWindowPages } from '@/shared/windowPages'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import {
@@ -101,10 +101,13 @@ const panelId = (id: string) => `pw-panel-${id}`
 /**
  * One choice in a group, as a row that carries its own explanation.
  *
- * `<ul role="radiogroup">` of native radios, each beside its own text — the shape ADR
- * 0032 settled for Packaging's candidates and then for the quote-card chooser, after a
- * segmented control was found unable to carry a sentence per option. Reusing it here
- * is the point: a writer meets the same control for the same kind of question.
+ * A radio group of native radios, each beside its own text — the shape ADR 0032 settled
+ * for Packaging's candidates and then for the quote-card chooser, after a segmented
+ * control was found unable to carry a sentence per option. Reusing it here is the point:
+ * a writer meets the same control for the same kind of question. The group's children
+ * are the radios themselves, as the APG radio group has them
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/radio/): a group is not a list, and list
+ * items inside it are not list items (axe `listitem`).
  */
 function ChoiceGroup<T extends string>({
   legend,
@@ -122,26 +125,24 @@ function ChoiceGroup<T extends string>({
   return (
     <fieldset className="pw-fieldset">
       <legend className="w-label pw-legend">{legend}</legend>
-      <ul className="pw-choices" role="radiogroup" aria-label={legend}>
+      <div className="pw-choices" role="radiogroup" aria-label={legend}>
         {options.map((option) => (
-          <li key={option.id} className="pw-choice">
-            <label className="pw-choice-label">
-              <input
-                type="radio"
-                name={name}
-                value={option.id}
-                checked={value === option.id}
-                disabled={option.disabled}
-                onChange={() => onChange(option.id)}
-              />
-              <span className="pw-choice-text">
-                <span className="w-value pw-choice-name">{option.label}</span>
-                <span className="w-note pw-choice-blurb">{option.blurb}</span>
-              </span>
-            </label>
-          </li>
+          <label key={option.id} className="pw-choice-label">
+            <input
+              type="radio"
+              name={name}
+              value={option.id}
+              checked={value === option.id}
+              disabled={option.disabled}
+              onChange={() => onChange(option.id)}
+            />
+            <span className="pw-choice-text">
+              <span className="w-value pw-choice-name">{option.label}</span>
+              <span className="w-note pw-choice-blurb">{option.blurb}</span>
+            </span>
+          </label>
         ))}
-      </ul>
+      </div>
     </fieldset>
   )
 }
@@ -244,6 +245,13 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
+  // ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md` rows 3 and 4)
+  // the window is a full-height sheet (`StudioWindow`), and the rail becomes its first list:
+  // a category pushes its page, with Back to the list, as the phone's own Settings does.
+  const pages = useWindowPages(open)
+  const { phone: onPhone, pushed: pagePushed, push: pushPage } = pages
+  const rowId = (id: string) => `pw-row-${id}`
+  const categoryLabel = CATEGORIES.find((entry) => entry.id === category)?.label
 
   // A fresh read each time the Backups pane is actually opened — cheap, and it means a
   // writer who frees up disk space and reopens Preferences sees a current number rather
@@ -279,12 +287,17 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
       setCategory('general')
       return
     }
+    // On a phone the pace fields are on General's page, pushed first.
+    if (onPhone && !pagePushed) {
+      pushPage('pw-row-general')
+      return
+    }
     const input = document.getElementById('pw-pace-speaking')
     if (!(input instanceof HTMLInputElement)) return
     clearPaceFocusRequest()
     input.focus()
     input.scrollIntoView({ block: 'nearest' })
-  }, [open, paceFocusRequested, category, clearPaceFocusRequest])
+  }, [open, paceFocusRequested, category, clearPaceFocusRequest, onPhone, pagePushed, pushPage])
 
   /**
    * The shortcuts the writer asked for, grouped by menu path. Grouping and filtering
@@ -305,61 +318,86 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
 
   return (
     <StudioWindow open={open} title="Preferences" onClose={onClose} variant="preferences">
-      <div className="pw">
-        <div
-          className="pw-rail"
-          role="tablist"
-          aria-orientation="vertical"
-          aria-label="Preference categories"
-        >
-          {CATEGORIES.map((entry) => {
-            const selected = entry.id === category
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                id={tabId(entry.id)}
-                role="tab"
-                aria-selected={selected}
-                aria-controls={panelId(entry.id)}
-                // One tab stop for the whole rail, arrows move within it — the APG
-                // Tabs pattern, the sibling of the Tree View and Accordion patterns
-                // the Navigator already follows.
-                tabIndex={selected ? 0 : -1}
-                className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
-                onClick={() => setCategory(entry.id)}
-                onKeyDown={(event) => {
-                  const index = CATEGORIES.findIndex((c) => c.id === category)
-                  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-                    event.preventDefault()
-                    const next = CATEGORIES[(index + 1) % CATEGORIES.length]
-                    if (next) {
-                      setCategory(next.id)
-                      document.getElementById(tabId(next.id))?.focus()
+      <div className="pw" ref={pages.rootRef}>
+        {pages.phone ? (
+          pages.pushed ? (
+            <WindowPageBar windowTitle="Preferences" heading={categoryLabel} onBack={pages.pop} />
+          ) : (
+            <ul className="sw-list" aria-label="Preference categories">
+              {CATEGORIES.map((entry) => (
+                <li key={entry.id}>
+                  <WindowListRow
+                    id={rowId(entry.id)}
+                    onOpen={() => {
+                      setCategory(entry.id)
+                      pages.push(rowId(entry.id))
+                    }}
+                  >
+                    {entry.label}
+                  </WindowListRow>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <div
+            className="pw-rail"
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label="Preference categories"
+          >
+            {CATEGORIES.map((entry) => {
+              const selected = entry.id === category
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  id={tabId(entry.id)}
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={panelId(entry.id)}
+                  // One tab stop for the whole rail, arrows move within it — the APG
+                  // Tabs pattern, the sibling of the Tree View and Accordion patterns
+                  // the Navigator already follows.
+                  tabIndex={selected ? 0 : -1}
+                  className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
+                  onClick={() => setCategory(entry.id)}
+                  onKeyDown={(event) => {
+                    const index = CATEGORIES.findIndex((c) => c.id === category)
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                      event.preventDefault()
+                      const next = CATEGORIES[(index + 1) % CATEGORIES.length]
+                      if (next) {
+                        setCategory(next.id)
+                        document.getElementById(tabId(next.id))?.focus()
+                      }
+                    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+                      event.preventDefault()
+                      const previous =
+                        CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
+                      if (previous) {
+                        setCategory(previous.id)
+                        document.getElementById(tabId(previous.id))?.focus()
+                      }
                     }
-                  } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-                    event.preventDefault()
-                    const previous =
-                      CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
-                    if (previous) {
-                      setCategory(previous.id)
-                      document.getElementById(tabId(previous.id))?.focus()
-                    }
-                  }
-                }}
-              >
-                {entry.label}
-              </button>
-            )
-          })}
-        </div>
+                  }}
+                >
+                  {entry.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
+        {/* On a phone the page is a region named for its category, shown once pushed. */}
         <div
           className="pw-pane"
           id={panelId(category)}
-          role="tabpanel"
-          aria-labelledby={tabId(category)}
+          role={pages.phone ? 'region' : 'tabpanel'}
+          aria-labelledby={pages.phone ? undefined : tabId(category)}
+          aria-label={pages.phone ? categoryLabel : undefined}
           tabIndex={0}
+          hidden={pages.phone && !pages.pushed}
         >
           {category === 'general' ? (
             <section className="pw-section">

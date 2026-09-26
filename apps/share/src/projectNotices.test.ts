@@ -8,9 +8,9 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { commentToRecord } from '@katib/core/sharedProject'
+import { HISTORY_EVERY_MS, commentToRecord } from '@katib/core/sharedProject'
 import { NOTICE_WAIT_MS } from './commentNotices'
-import { HISTORY_EVERY_MS, readProjectSeed } from './projectRoom'
+import { readProjectSeed } from './projectRoom'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import { Harness, makeDoc, sqliteProjectSql, type Pipe } from './testSupport/projectRoomFakes'
 

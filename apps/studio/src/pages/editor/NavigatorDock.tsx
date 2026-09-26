@@ -56,11 +56,19 @@ import {
  * uses. Collapsible from its header (mirrors View ▸ Show navigator) and resizable from
  * its inline-end edge.
  *
+ * UNDER 840 (`touch`, ADR 0247 points 1 and 8) the dock is the phone's project screen or the
+ * tablet's sidebar, and the screen's top bar holds what its header did: the project's title
+ * on a phone, the sidebar button on a tablet. So the header, the tree's own fold heading and
+ * the divider stand down (the tablet's divider is the desk's, from 840:
+ * `the-tablet-sidebar-and-split-layouts.md`, element 5); the panels keep their sections.
+ *
  * Precedent: research/view-switchers-and-window-chrome.md — the dock-chrome and
  * panel-cluster conventions (VS Code, Xcode, Final Cut Pro) this dock's frame and
  * collapse/close controls transcribe, beside the Explorer/Binder tree cited above.
  */
 interface NavigatorDockProps {
+  /** Under 840: the phone's project screen or the tablet's sidebar (the head comment). */
+  touch?: boolean
   onCollapse: () => void
   /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
@@ -196,6 +204,7 @@ function DockSection({ id, expanded, onToggle, onClose, variant, children }: Doc
 const NAVIGATOR_ID = 'ed-navigator'
 
 export function NavigatorDock({
+  touch = false,
   onCollapse,
   onResizeStart,
   resizerValue,
@@ -220,46 +229,57 @@ export function NavigatorDock({
   cuts,
   onRestoreCut,
 }: NavigatorDockProps) {
+  const tree = (
+    <ProjectTree
+      rows={rows}
+      focusedId={treeFocusedId}
+      onFocusedIdChange={onTreeFocusedIdChange}
+      // The writer's last tree click, UNLESS the surface now showing has no row
+      // of its own (Hand off — F6, C-044): then the previous row would keep
+      // reading as selected for a page it no longer names (P10, ADR 0096).
+      selectedId={treeSelectionFor(rows, treeSelectedId)}
+      expanded={expanded}
+      onToggle={onToggleNode}
+      onActivate={onActivateNode}
+      onReorder={onReorderNode}
+      addMaterialMenu={addMaterialMenu}
+      peopleIn={peopleIn}
+    />
+  )
   return (
     <aside id={NAVIGATOR_ID} className="ed-dock ed-dock--left" aria-label="Navigator">
-      <header className="ed-dock-head">
-        <span className="w-card-title ed-dock-title">Navigator</span>
-        <button
-          type="button"
-          className="ed-dock-collapse"
-          aria-label="Hide navigator"
-          onClick={onCollapse}
-        >
-          <ChevronLeftIcon />
-        </button>
-      </header>
+      {touch ? null : (
+        <header className="ed-dock-head">
+          <span className="w-card-title ed-dock-title">Navigator</span>
+          <button
+            type="button"
+            className="ed-dock-collapse"
+            aria-label="Hide navigator"
+            onClick={onCollapse}
+          >
+            <ChevronLeftIcon />
+          </button>
+        </header>
+      )}
 
       {/* The stack. Every open section is here at once, each scrolling its own body;
           when the floors together outgrow the dock, THIS column scrolls, which is what
           keeps a section from being squeezed out of existence at a short height. */}
       <div className="ed-nav-sections">
-        <DockSection
-          id="tree"
-          variant="tree"
-          expanded={!collapsedSections.has('tree')}
-          onToggle={() => onToggleSection('tree')}
-        >
-          <ProjectTree
-            rows={rows}
-            focusedId={treeFocusedId}
-            onFocusedIdChange={onTreeFocusedIdChange}
-            // The writer's last tree click, UNLESS the surface now showing has no row
-            // of its own (Hand off — F6, C-044): then the previous row would keep
-            // reading as selected for a page it no longer names (P10, ADR 0096).
-            selectedId={treeSelectionFor(rows, treeSelectedId)}
-            expanded={expanded}
-            onToggle={onToggleNode}
-            onActivate={onActivateNode}
-            onReorder={onReorderNode}
-            addMaterialMenu={addMaterialMenu}
-            peopleIn={peopleIn}
-          />
-        </DockSection>
+        {touch ? (
+          <section className="ed-nav-section ed-nav-section--tree">
+            <div className="ed-nav-section__body">{tree}</div>
+          </section>
+        ) : (
+          <DockSection
+            id="tree"
+            variant="tree"
+            expanded={!collapsedSections.has('tree')}
+            onToggle={() => onToggleSection('tree')}
+          >
+            {tree}
+          </DockSection>
+        )}
 
         {NAVIGATOR_PANELS.filter((panel) => panels.includes(panel)).map((panel) => (
           <DockSection
@@ -275,17 +295,19 @@ export function NavigatorDock({
         ))}
       </div>
 
-      <Resizer
-        edge="end"
-        label="Resize navigator"
-        value={resizerValue}
-        min={resizerMin}
-        max={resizerMax}
-        defaultValue={resizerDefault}
-        controls={NAVIGATOR_ID}
-        onChange={onResizerChange}
-        onResizeStart={onResizeStart}
-      />
+      {touch ? null : (
+        <Resizer
+          edge="end"
+          label="Resize navigator"
+          value={resizerValue}
+          min={resizerMin}
+          max={resizerMax}
+          defaultValue={resizerDefault}
+          controls={NAVIGATOR_ID}
+          onChange={onResizerChange}
+          onResizeStart={onResizeStart}
+        />
+      )}
     </aside>
   )
 }

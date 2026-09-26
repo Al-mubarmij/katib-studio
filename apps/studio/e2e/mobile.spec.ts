@@ -1,21 +1,67 @@
 /**
- * The mobile layout under a real coarse-pointer device profile (Pixel 7) — the sheet
- * dialog's keyboard contract, which ADR 0124 fixed and jsdom could only assert half of.
+ * THE PHONE'S MENUS AND MODAL SHEETS KEEP THE KEYBOARD (ADR 0124, ADR 0126; ADR 0247 points 2
+ * and 3), under real coarse-pointer device profiles (Pixel 7, iPhone 13): the contract jsdom
+ * can only assert half of. A modal sheet keeps Tab off the page behind it, closes on Escape and
+ * hands focus back to what opened it; a More that opens below its button takes the keyboard to
+ * its first row and hands it back on Escape (the APG menu button).
+ *
+ * The keyboard is a hardware one on a phone or a tablet, or a switch or screen reader's.
  */
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
+import { openStudio, topBarOf } from './phoneHelpers'
 
-test('the mobile menu sheet opens, traps focus, and hands focus back (ADR 0124)', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'New project' }).tap()
-  await page.locator('.ProseMirror').first().waitFor()
-  const trigger = page.getByRole('button', { name: /^Menu$/ })
-  await trigger.tap()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  for (let i = 0; i < 30; i++) await page.keyboard.press('Tab')
-  const inDialog = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))
-  expect(inDialog).toBe(true)
+/**
+ * Tab thirty times, and the keyboard never lands on the page behind the sheet: it is in the
+ * sheet, or on the page's body when the engine walks out to its own chrome, as a native modal
+ * dialog lets it (the desk windows' contract, `keyboard.spec.ts`, ADR 0126). Escape closes the
+ * sheet and focus goes back to what opened it.
+ */
+async function expectTrapped(page: Page, opener: Locator): Promise<void> {
+  const sheet = page.locator('[role="dialog"][aria-modal="true"]')
+  await expect(sheet).toBeVisible()
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab')
+    const where = await page.evaluate(() => {
+      const active = document.activeElement
+      return active?.closest('[role="dialog"][aria-modal="true"]') ? 'sheet' : active === document.body || active === null ? 'body' : 'behind'
+    })
+    expect(where, `press ${i + 1}: in the sheet or on the body, never behind it`).not.toBe('behind')
+  }
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toBeHidden()
-  const focusReturned = await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Menu')
-  expect(focusReturned).toBe(true)
+  await expect(sheet).toBeHidden()
+  await expect(opener).toBeFocused()
+}
+
+async function openNewProject(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'New project' }).tap()
+  await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
+  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+}
+
+test('the create button\'s menu, a sheet, traps focus and hands it back', async ({ page }) => {
+  await openStudio(page)
+  const create = page.getByRole('button', { name: 'New project' })
+  await create.tap()
+  await expectTrapped(page, create)
+})
+
+test('the status sheet traps focus and hands it back', async ({ page }) => {
+  await openStudio(page)
+  await openNewProject(page)
+  const readout = page.locator('.phone-status')
+  await readout.tap()
+  await expectTrapped(page, readout)
+})
+
+test('the document\'s More takes the keyboard to its first row and hands it back on Escape', async ({ page }) => {
+  await openStudio(page)
+  await openNewProject(page)
+  const more = topBarOf(page).getByRole('button', { name: 'More' })
+  await more.tap()
+  const menu = page.getByRole('menu', { name: 'More' })
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(more).toBeFocused()
 })

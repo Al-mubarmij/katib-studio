@@ -35,13 +35,13 @@ function mediaBlock(prelude: string): string {
 
 describe('library front door on a phone (ADR 0110 Phase 2)', () => {
   it('stacks the Trash row — title over actions — at compact width', () => {
-    const block = mediaBlock('@media (max-width: 37.5rem) {')
+    const block = mediaBlock('@media (width < 37.5rem) {')
     expect(block).toContain('flex-direction: column')
     expect(block).toContain('.doc-row')
   })
 
   it('reveals the quiet actions on narrow OR touch, where there is no hover', () => {
-    const block = mediaBlock('@media (max-width: 37.5rem), (pointer: coarse)')
+    const block = mediaBlock('@media (width < 37.5rem), (pointer: coarse)')
     expect(block).toMatch(/opacity:\s*1/)
     expect(block).toMatch(/pointer-events:\s*auto/)
     // Both quiet families by name: the Trash row's actions AND the card's ⋯ control.

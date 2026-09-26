@@ -218,7 +218,7 @@ describe("the library's shared projects (S-12)", () => {
     closeMenu()
     // The writer's own project keeps its own card.
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="More actions for Notes"]')!.click())
-    expect([...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].map(labelOf)).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Delete…'])
+    expect([...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].map(labelOf)).toEqual(['Rename…', 'Duplicate', 'Download a copy (.ktb)…', 'Move to trash'])
     closeMenu()
   })
 
@@ -279,6 +279,35 @@ describe("the library's shared projects (S-12)", () => {
     await until(() => container.querySelector('.library__title')?.textContent === 'Trash', 'the Trash')
     expect([...container.querySelectorAll('.doc-row .doc-title')].map((title) => title.textContent)).toEqual(['Episode 12'])
     expect(container.querySelector('.trash-retention')?.textContent).toBe('Shared projects remain in Trash for 30 days, then they’re deleted forever.')
+  })
+
+  it('duplicates a shared project into a project of the writer’s own, named “[name] (Copy)”, as an own one is (the journey’s row 5)', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    const memory = createMemoryStorage()
+    // The shared project as the server holds it, open here: the project and its one document.
+    const held = { project: project('p1', 'Episode 12', 'srv-1'), documents: [doc('p1')], takes: {}, cuts: {}, savedLines: [], versions: {} }
+    const storage: StudioStorage = {
+      ...memory,
+      live: {
+        ...memory.live,
+        content: (sharedId) => (sharedId === 'srv-1' ? held : null),
+        open: () => Promise.resolve({ ok: true, projectId: 'p1', documentId: 'p1-doc' }),
+        release: () => {},
+      },
+    }
+    await mountLibrary(server, '?preview=shared', storage)
+    await until(() => sharedCard('Episode 12') !== null, 'the shared projects')
+    const duplicate = rowNamed(rowsOf('Episode 12'), 'Duplicate')
+    act(() => duplicate.click())
+    await until(() => container.querySelector('button[aria-label="Open Episode 12 (Copy)"]') !== null, 'the copy')
+
+    const copy = (await storage.projects.list()).find((candidate) => candidate.title === 'Episode 12 (Copy)')!
+    // A project of the writer's own: no link to the server, its own ids, the document with it.
+    expect(copy.sharedId).toBeUndefined()
+    expect(copy.id).not.toBe('p1')
+    expect((await storage.documents.list()).filter((summary) => summary.projectId === copy.id)).toHaveLength(1)
+    // The shared project keeps its name.
+    expect(sharedCard('Episode 12')).not.toBeNull()
   })
 
   it("says at the foot of the library, back online, that a project's offline changes have not synced, until Later (S-12b)", async () => {

@@ -358,6 +358,24 @@ const FROM_PATTERN: readonly string[] = [
   // A section's heading line on the page, from `a-section-heading-on-the-page.md` (ADR 0242
   // SX-1): its direction, the untitled placeholder and the tool row after the title.
   'pages/editor/canvas/headingLine.ts',
+  // The phone and the tablet (ADR 0247 PH-1), each part outside the suffix net, from the
+  // phone pattern records of the mobile grounding: the stack's top bar and its history, the
+  // sheet and its grabber, a row's long press and swipe, the status readout; the library's
+  // screen and rows, its create button and each screen's More; a window's pages; and the
+  // editor's screens under 840.
+  'shared/phone/TopBar.tsx',
+  'shared/phone/historyStack.ts',
+  'shared/phone/Sheet.tsx',
+  'shared/phone/sheetDrag.tsx',
+  'shared/phone/useLongPress.ts',
+  'shared/phone/SwipeRow.tsx',
+  'shared/phone/StatusReadout.tsx',
+  'shared/windowPages.tsx',
+  'pages/library/PhoneLibrary.tsx',
+  'pages/library/PhoneProjectRow.tsx',
+  'pages/phone/CreateButton.tsx',
+  'pages/phone/MoreButton.tsx',
+  'pages/phone/editorScreens.tsx',
 ]
 
 interface LegacyRow {
@@ -674,11 +692,29 @@ function tableUnder(markdown: string, heading: string): { columns: string[]; row
   return { columns: columns.map((name) => name.toLowerCase().replace(/’/g, "'")), rows }
 }
 
+/**
+ * Whether a head fact is filled. Its value is the rest of its own line, or, when that line
+ * is empty, the nested list under it (records with many sources write them one to a
+ * line). A nested list that is empty, or holds only the template's `[hint]`, is unfilled.
+ */
+function headFactFilled(markdown: string, fact: string): boolean {
+  const lines = markdown.split('\n')
+  const head = new RegExp(`^(\\s*)[-*]\\s+\\*\\*${fact}:\\*\\*(.*)$`)
+  const at = lines.findIndex((line) => head.test(line))
+  if (at < 0) return false
+  const [, indent = '', value = ''] = head.exec(lines[at]!)!
+  if (!unfilled(value)) return true
+  const nested: string[] = []
+  for (const line of lines.slice(at + 1)) {
+    const item = /^(\s*)[-*]\s+(.*)$/.exec(line)
+    if (!item || item[1]!.length <= indent.length) break
+    nested.push(item[2]!)
+  }
+  return nested.some((item) => !unfilled(item))
+}
+
 function parseRecord(markdown: string): PatternRecord {
-  const missing = HEAD_FACTS.filter((fact) => {
-    const match = markdown.match(new RegExp(`^\\s*[-*]\\s+\\*\\*${fact}:\\*\\*(.*)$`, 'm'))
-    return !match || unfilled(match[1] ?? '')
-  })
+  const missing = HEAD_FACTS.filter((fact) => !headFactFilled(markdown, fact))
   const problems: string[] = []
   const words: string[] = []
 
@@ -1177,6 +1213,26 @@ export function FixtureWindow({ email, busy, error }: { email: string; busy: boo
     ])
     const hint = RECORD.replace('- **Date:** 2026-09-24', '- **Date:** [the day it was seen, as YYYY-MM-DD]')
     expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, hint))[0]).toContain('has no Date in its head')
+  })
+
+  it('a head fact written as a nested list, one source to a line, is filled', () => {
+    const nested = RECORD.replace(
+      '- **Sources:** https://example.com/patterns/sign-in\n',
+      '- **Sources:**\n  - Example, Sign in, https://example.com/patterns/sign-in\n  - Example, Codes, https://example.com/patterns/codes\n',
+    )
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, nested))).toEqual([])
+  })
+
+  it('break 2b: an empty nested list, or one holding only the template\'s hint, stays unfilled', () => {
+    const empty = RECORD.replace('- **Sources:** https://example.com/patterns/sign-in\n', '- **Sources:**\n- **Other:** a fact of its own\n')
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, empty))).toEqual([
+      `${RECORD_FILE} has no Sources in its head: a pattern record states the pattern, its sources with their addresses, and the date (ADR 0237)`,
+    ])
+    const hint = RECORD.replace(
+      '- **Sources:** https://example.com/patterns/sign-in\n',
+      '- **Sources:**\n  - [each source\'s name and address]\n',
+    )
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, hint))[0]).toContain('has no Sources in its head')
   })
 
   it('break 3: LEGACY over its ceiling fails', () => {

@@ -18,7 +18,9 @@
   block-size: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Clip, not hide (the shell's own rule, `app/styles.css`): nothing inside may scroll the
+     editor's frame sideways or down, whatever it brings into view. */
+  overflow: clip;
   background-color: var(--w-surface-ground);
   color: var(--w-ink-primary);
   font-family: var(--w-font-ui);
@@ -366,159 +368,35 @@
     'shelf';
 }
 
-/* At narrow desktop/tablet widths, fixed side-dock columns can consume the entire
-   manuscript. Keep the existing four containers and controls, but recompose them in
-   normal flow and the same order as the DOM/focus sequence: Navigator, manuscript,
-   Properties, Shelf. Each receives the full viewport width; the body scrolls vertically,
-   never horizontally. */
-@media (max-width: 48rem) {
-  .ed-body,
-  .ed-body.no-navigator,
-  .ed-body.no-properties,
-  .ed-body.no-navigator.no-properties {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(28rem, auto) 12rem auto;
-    grid-template-areas:
-      'nav nav'
-      'stage stage'
-      'props props'
-      'shelf shelf';
-    overflow-x: hidden;
-    overflow-y: auto;
-    align-content: start;
-  }
-  .ed-body.no-navigator {
-    grid-template-rows: minmax(28rem, auto) 12rem auto;
-    grid-template-areas:
-      'stage stage'
-      'props props'
-      'shelf shelf';
-  }
-  .ed-body.no-properties {
-    grid-template-rows: auto minmax(28rem, auto) auto;
-    grid-template-areas:
-      'nav nav'
-      'stage stage'
-      'shelf shelf';
-  }
-  .ed-body.no-navigator.no-properties {
-    grid-template-rows: minmax(28rem, 1fr) auto;
-    grid-template-areas:
-      'stage stage'
-      'shelf shelf';
-  }
-  .ed-manuscript {
-    min-inline-size: 0;
-    min-block-size: 28rem;
-  }
-  .ed-shelf {
-    max-inline-size: 100%;
-  }
-  .ed-dock .ed-resizer--start,
-  .ed-dock .ed-resizer--end {
-    display: none;
-  }
+/* ---- Under 840: the phone's stack and the tablet's sidebar (ADR 0247 points 1, 3, 8) ----
+   EditorPage marks the root with the window's class (`useWindowClass`). Under 840 the
+   Inspector and the Shelf rise as sheets over the page (`Sheet.tsx`), so the body holds only
+   the Navigator and the stage: on a tablet the sidebar beside the page, which the writer
+   hides from the top bar; on a phone one of the stack's two screens at a time, the project's
+   list or the document's page (`data-phone-screen`). The stage stays MOUNTED behind the list,
+   only hidden, so the caret, the lens and the undo history survive the trip (ADR 0003).
+   Precedent: `reference/patterns/the-navigation-stack.md`,
+   `reference/patterns/the-tablet-sidebar-and-split-layouts.md`. */
+.ed-root--touch .ed-body {
+  display: flex;
+  grid-template: none;
 }
-
-@media (max-width: 30rem) {
-  .ed-body,
-  .ed-body.no-navigator,
-  .ed-body.no-properties {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(28rem, auto) 12rem auto;
-    grid-template-areas:
-      'nav'
-      'stage'
-      'props'
-      'shelf';
-  }
-  .ed-body.no-navigator {
-    grid-template-rows: minmax(28rem, auto) 12rem auto;
-    grid-template-areas:
-      'stage'
-      'props'
-      'shelf';
-  }
-  .ed-body.no-properties {
-    grid-template-rows: auto minmax(28rem, auto) auto;
-    grid-template-areas:
-      'nav'
-      'stage'
-      'shelf';
-  }
-  .ed-body.no-navigator.no-properties {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(28rem, 1fr) auto;
-    grid-template-areas:
-      'stage'
-      'shelf';
-  }
+.ed-root--touch .ed-centre,
+.ed-root--touch .ed-project-stage {
+  flex: 1 1 auto;
 }
-
-/* ---- Mobile: the single-surface shell (ADR 0110 Phase 3) ------------------
-   Precedent: reference/mobile-ux-acceptance-criteria-2026-08-25.md (AC-2.1/2.2, AC-8.1) +
-   research/mobile-app-shell-and-navigation.md (Scrivener iOS keeps the SAME areas as desktop
-   and shows ONE at a time). At phone width the studio stops stacking all its docks — the
-   textbook "shrunk desktop" failure both Apple and Material name — and shows ONE workspace area
-   at a time, chosen by the fixed bottom nav (MobileTabBar). The five ADR-0013 containers map to
-   four surfaces: the Canvas and the project views SHARE the stage (they already swap the same
-   grid slot on desktop), and Navigator / Inspector / Shelf are the other three. On a phone only
-   the ACTIVE dock is even mounted (EditorPage gates them on `mobileArea`), so this block only
-   has to (a) drop the desktop grid for one filling column, (b) hide the stage when another area
-   is up, and (c) reserve the bottom nav's height. A wider desktop matches none of it. 37.5rem is
-   the studio's phone/compact line (Material's Compact upper bound). */
-@media (max-width: 37.5rem) {
-  /* One filling column instead of the desktop grid. `display: flex` makes every
-     grid-template-* rule from the wider-tablet blocks above inert, so only what is written
-     here decides the layout. */
-  .ed-body {
-    display: flex;
-    flex-direction: column;
-    /* Clear the fixed bottom nav so no pane hides behind it. The bar itself pads the
-       home-indicator safe area and the shell already padded it once, so only the bar's own
-       visible height is reserved here. */
-    padding-block-end: var(--w-mobile-tabbar-h);
-  }
-  /* Whichever single area is mounted fills the column. */
-  .ed-dock--left,
-  .ed-centre,
-  .ed-project-stage,
-  .ed-dock--right,
-  .ed-shelf {
-    flex: 1 1 auto;
-    min-block-size: 0;
-    min-inline-size: 0;
-    max-inline-size: none;
-  }
-  /* The stage (manuscript or a project view) stands down while another area is the active
-     surface — kept MOUNTED so the caret, lens and undo history survive the trip (ADR 0003),
-     just not shown. */
-  .ed-body:not([data-mobile-area='stage']) .ed-centre,
-  .ed-body:not([data-mobile-area='stage']) .ed-project-stage {
-    display: none;
-  }
-  /* No dock resizers on a phone; and no status bar — its dock toggles are the bottom nav's
-     job now, and its readouts clip at this width (they need a mobile home in a later phase). */
-  .ed-dock .ed-resizer--start,
-  .ed-dock .ed-resizer--end {
-    display: none;
-  }
-  .ed-statusbar {
-    display: none;
-  }
-
-  /* The top bar on a phone: the project name TRUNCATES within the row (flex: 1, min: 0)
-     instead of running off the trailing edge at its 22rem desktop width, and the desktop-
-     only promise strip and type qualifier stand down so the name and the two controls
-     (back, Hand off) fit (ADR 0110 Phase 5). */
-  .ed-project-name {
-    flex: 1 1 auto;
-    max-inline-size: none;
-  }
-  .ed-topbar .promise-strip,
-  .ed-project-type {
-    display: none;
-  }
+.ed-root--touch .ed-dock--left {
+  flex: none;
+  inline-size: var(--ed-left-w, 232px);
+}
+.ed-root--compact .ed-dock--left {
+  flex: 1 1 auto;
+  inline-size: auto;
+  border-inline-end: 0;
+}
+.ed-root--compact .ed-body[data-phone-screen='project'] .ed-centre,
+.ed-root--compact .ed-body[data-phone-screen='project'] .ed-project-stage {
+  display: none;
 }
 .ed-dock--left {
   grid-area: nav;
@@ -731,53 +609,8 @@
 .ed-dock--right {
   border-inline-start: 1px solid var(--w-line-seam);
 }
-/* STACKED, THE SEAM MOVES WITH THE LAYOUT (ADR 0045). Below 48rem the four containers
-   recompose into one column in DOM order — Navigator, manuscript, Properties, Shelf —
-   so the edge each dock shares with the writing is a horizontal one. Left on their
-   inline edges the lines would be drawn against the window frame instead, which is the
-   one place ADR 0045 says never to draw them.
-
-   THIS QUERY SITS HERE, directly after the rules it overrides, and not up in the main
-   `max-width: 48rem` block with the rest of the responsive layout — the same trap the
-   Navigator's space budget and the shelf's old inset both documented in this file: the
-   seams above are declared BELOW that block at equal specificity, so a border set up
-   there is silently overridden and the stacked layout keeps the wrong edge. */
-@media (max-width: 48rem) {
-  .ed-dock--left {
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--w-line-seam);
-  }
-  .ed-dock--right {
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--w-line-seam);
-  }
-}
 
 
-/* The Navigator's 700px SPACE BUDGET (the walkthrough's residual, left for the owner on
- * 2026-08-16 and settled by N2). The stacked layout used to give the dock a hard 12rem
- * row for the tree AND whichever panel was open — cramped by arithmetic, whatever the
- * sections actually held.
- *
- * The budget is now stated in terms of what the dock HOLDS: 20rem is the tree's floor
- * plus one open section's floor with room over for both to breathe, so opening Materials
- * at 700px no longer squeezes the tree the moment it appears. It is bounded at half the
- * viewport, because the manuscript is the reason the page exists, and past that the
- * section stack scrolls itself. Each section still shares the height proportionally,
- * with its own floor and its own scrolling body, exactly as at desktop width.
- *
- * The row is `auto` rather than a fixed `12rem` so this floor is what decides, and the
- * dock is not stretched by an empty grid track when the writer has closed everything.
- *
- * It sits HERE, after the dock frame, rather than in the media query above with the rest
- * of the responsive rules: `.ed-dock`'s own `min-block-size: 0` is written below that
- * query at the same specificity, so a floor declared up there is silently overridden. */
-@media (max-width: 48rem) {
-  .ed-dock--left {
-    min-block-size: 20rem;
-    max-block-size: 50vh;
-  }
-}
 /* the conventional panel title bar — panel name + a collapse control */
 /* THE TOP LIGHT EDGE COMES OFF (ADR 0045). N5's white top edge was the cue that said
    "this object has a lit top edge" — true of a card lying on a surface, and false of a

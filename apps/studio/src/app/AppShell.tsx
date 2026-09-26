@@ -27,8 +27,7 @@ import { selectedText, useHasSelectedText, watchSelection } from '@/shared/selec
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
-import { MobileMenu } from '@/pages/editor/MobileMenu'
-import { useCompactShell } from '@/shared/useCompactShell'
+import { useWindowClass } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { NoticeBanner } from '@/shared/NoticeToast'
@@ -123,6 +122,7 @@ import {
   type CommandContext,
 } from './commands'
 import { ENTRY_ACT_IDS, buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
+import type * as PhoneMenus from './phoneMenus'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -190,9 +190,10 @@ function AppShellInner() {
   // is open, the same as every other studio window.
   const account = useAccountContext()
 
-  // On a phone the desktop menu bar collapses to a single "Menu" overflow (ADR 0110 Phase 5).
-  // Width-gated, so a full-width mouse desktop always gets the real menu bar.
-  const isCompact = useCompactShell()
+  // The desk's menu bar is the desk's, from 840 (ADR 0247 point 8). Under it each screen has
+  // its own top bar and More, built from the same registry (`phoneMenus.ts`): the library's
+  // handed to it below, the editor's screens through the context-menu seam.
+  const windowClass = useWindowClass()
 
   // What the editor screen contributes while it is mounted. Null in the library, which
   // is exactly what greys out the editor-only rows there.
@@ -638,7 +639,7 @@ function AppShellInner() {
       sourceRoleLabel: sourceRoleLabelFor(studio.activeFormat) ?? defaultSourceRoleLabel(),
       dirty: studio.dirty,
       saving: studio.saving,
-      savesAsItChanges: studio.liveSaveState !== null,
+      savesAsItChanges: studio.savesAsItChanges,
       projectRole: studio.liveRole,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
@@ -741,8 +742,24 @@ function AppShellInner() {
   )
 
   // The menu model, rebuilt from the registry on every render so a row can never show
-  // stale text or a stale greyed-out state.
-  const menus = useMemo(() => buildMenus(ctx), [ctx])
+  // stale text or a stale greyed-out state. Only the desk draws the bar.
+  const deskMenus = windowClass === 'expanded'
+  const menus = useMemo(() => (deskMenus ? buildMenus(ctx) : []), [ctx, deskMenus])
+
+  // The phone's and the tablet's menus (`phoneMenus.ts`), fetched the first time the window
+  // is under 840, so the desk's start never carries them (ADR 0129). Until they land a More
+  // is empty and the top bar has no acts; the seam changes once as they do, so the bar draws.
+  const [phoneMenus, setPhoneMenus] = useState<typeof PhoneMenus | null>(null)
+  useEffect(() => {
+    if (deskMenus || phoneMenus) return
+    let live = true
+    void import('./phoneMenus').then((module) => {
+      if (live) setPhoneMenus(module)
+    })
+    return () => {
+      live = false
+    }
+  }, [deskMenus, phoneMenus])
 
   // The same registry again, for Preferences ▸ Shortcuts (N6). Built here because the
   // window is a page and a page may not import `commands.ts` (ADR 0002) — so it is
@@ -787,15 +804,17 @@ function AppShellInner() {
   }, [ctx])
 
   const stableSeamActions = useMemo<
-    Pick<ContextMenuSeam, 'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu'>
+    Pick<ContextMenuSeam, 'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu' | 'buildMore' | 'buildBarActs'>
   >(
     () => ({
       build: (kind) => buildContextMenu(kind, renderCtxRef.current),
       buildToolbarOverflow: () => buildToolbarOverflowMenu(renderCtxRef.current),
       buildAtMenu: () => buildAtMenu(renderCtxRef.current),
       buildSlashMenu: () => buildSlashMenu(renderCtxRef.current),
+      buildMore: (screen) => phoneMenus?.buildPhoneMore(screen, renderCtxRef.current) ?? [],
+      buildBarActs: () => phoneMenus?.buildPhoneBarActs(renderCtxRef.current) ?? null,
     }),
-    [],
+    [phoneMenus],
   )
 
   // Reactive per render, but keyed on PRIMITIVE ids — not on `ctx` itself — so this
@@ -815,6 +834,9 @@ function AppShellInner() {
     }),
     [stableSeamActions, seamSelectedSectionId, seamSelectedMaterialId],
   )
+
+  // The library's More on a phone (ADR 0247 point 2): its rows read the context as it opens.
+  const libraryMore = useCallback(() => phoneMenus?.buildPhoneMore('library', renderCtxRef.current) ?? [], [phoneMenus])
 
   // While a menu is open it owns the keyboard (arrows, Enter, Escape), so the app-wide
   // shortcuts stand aside.
@@ -877,8 +899,8 @@ function AppShellInner() {
   // alone cannot hold there (Safari's native Tab policy visits only text fields and
   // tabindexed elements, stepping around the trap's wrap boundary and out into the
   // content behind the scrim). The dialogs are the shell's own later siblings, so they
-  // stay live. The mobile sheet handles its own containment (its trap plus this bar's
-  // scrim), so it is deliberately not in this list.
+  // stay live. A phone's sheets handle their own containment (a modal one's trap and
+  // scrim, `Sheet.tsx`), so they are deliberately not in this list.
   const modalOpen =
     paletteOpen ||
     preferencesOpen ||
@@ -904,17 +926,11 @@ function AppShellInner() {
             it reaches Preferences and Help), and the two import acts have on-page
             buttons on the library itself. Apple's dim-don't-remove rule (ADR 0047)
             still governs the bar INSIDE the workspace — it was never a claim about
-            the chooser. The COMPACT shell keeps its Menu sheet on the library on
-            purpose: a phone has no ⌘K, so hiding the sheet would orphan Preferences
-            and Help there — and the launch-surface evidence was checked on the
-            DESKTOP surface type only (G10's own rule: a precedent citation is valid
-            only for the surface type it was checked on). The account corner does NOT
-            ride along on the compact/mobile sheet (S-4 stays within the brief's own two
-            named corners, `pages/editor/MenuBar.tsx` and the library's header) — a later
-            unit's call, not a silent omission. */}
-        {isCompact ? (
-          <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
-        ) : studio.view === 'editor' ? (
+            the chooser. Under 840 no screen carries the bar (ADR 0247 points 2 and 8):
+            each screen's own top bar holds its More, from the same registry — the
+            library's handed to it below (Preferences and Help, which a phone with no
+            ⌘K reaches there), the editor's screens' through the context-menu seam. */}
+        {deskMenus && studio.view === 'editor' ? (
           <MenuBar
             menus={menus}
             onOpenChange={onMenuOpenChange}
@@ -948,7 +964,12 @@ function AppShellInner() {
               <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
             </Suspense>
           ) : (
-            <LibraryPage onShare={shareCard} onReviewOfflineChanges={() => setOfflineListOpen(true)} />
+            <LibraryPage
+              onShare={shareCard}
+              onReviewOfflineChanges={() => setOfflineListOpen(true)}
+              // The library's More on a phone, built as it opens (`phoneMenus.ts`).
+              more={libraryMore}
+            />
           )}
         </div>
         <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />

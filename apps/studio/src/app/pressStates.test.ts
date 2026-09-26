@@ -80,8 +80,6 @@ const PRESSED_FILES = [
   'apps/studio/src/pages/editor/editor.css',
   'apps/studio/src/pages/editor/materials/materials.css',
   'apps/studio/src/pages/editor/menubar.css',
-  'apps/studio/src/pages/editor/mobileMenu.css',
-  'apps/studio/src/pages/editor/mobileTabBar.css',
   'apps/studio/src/pages/editor/projectTree.css',
   'apps/studio/src/pages/editor/properties.css',
   'apps/studio/src/pages/editor/takes.css',

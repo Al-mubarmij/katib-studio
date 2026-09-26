@@ -30,7 +30,7 @@
  * Trash through ONE fixed, named control that opens a page of its own, never through
  * deleted things listed on the front door (ADR 0141). See `TrashPage.tsx`.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import {
   isDefaultProject,
@@ -50,29 +50,44 @@ import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/s
 // named follow-up in ADR 0138 if a third page ever needs it.
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
+import type { MenuRows } from '@/pages/phone/MoreButton'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { BackControl } from '@/shared/BackControl'
 import { shownName } from '@/shared/shownName'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
-import { ProjectRow } from './ProjectRow'
-import { SharedProjectCard } from './SharedProjectCard'
+import { ProjectRow, type ProjectRowProps } from './ProjectRow'
+import { SharedProjectCard, type SharedProjectCardProps } from './SharedProjectCard'
 import { useStudioStorage, type SharedCopy, type SharedCopyListing } from '@/shared/persistence/studioStorage'
 import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
 import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
-import { SearchResults } from './SearchResults'
-import { TrashPage } from './TrashPage'
 import './library.css'
+
+// The phone's library (ADR 0247 point 4), its own chunk: fetched only under 600px, so the
+// desk never downloads the phone's parts (the entry's budget, `.size-limit.json`).
+const PhoneLibrary = lazy(() => import('./PhoneLibrary'))
 
 /** The work area for importing older writing, fetched the first time a writer opens it
  *  (ADR 0129's budget, the shape AppShell's windows use). */
 const BackCatalogueImport = lazy(() =>
   import('./BackCatalogueImport').then((m) => ({ default: m.BackCatalogueImport })),
 )
+
+/** The search's results, fetched with the first search (ADR 0129's budget, the room the phone's
+ *  library takes, ADR 0247). The results wait on a pause in typing anyway (`SEARCH_DEBOUNCE_MS`),
+ *  so the fetch is never seen. */
+const SearchResults = lazy(() => import('./SearchResults').then((m) => ({ default: m.SearchResults })))
+
+/** The Trash page, fetched the first time a writer opens it (the same budget). The library stays
+ *  on screen until it has arrived (the Trash card's press is a transition), so the fetch is never
+ *  seen. */
+const TrashPage = lazy(() => import('./TrashPage').then((m) => ({ default: m.TrashPage })))
 
 /** Wait for a pause in typing before hitting the search index. */
 const SEARCH_DEBOUNCE_MS = 250
@@ -113,6 +128,12 @@ export interface LibraryPageProps {
   /** The offline changes banner's "Tap to review" (S-12b): the shell opens the list of the
    *  projects whose changes have not synced. */
   onReviewOfflineChanges?: () => void
+  /**
+   * The library's More on a phone (ADR 0247 point 2): its rows, built from the one command
+   * registry by the shell (`app/phoneMenus.ts`), since a page may not read the registry. The
+   * phone's top bar shows More only once the shell hands them in.
+   */
+  more?: MenuRows
 }
 
 /**
@@ -143,7 +164,7 @@ export interface LibraryPageProps {
  * act lives on its own card. Apple's dim-don't-remove rule (ADR 0047) still governs
  * menus INSIDE the workspace; it was never a claim about the chooser screen.
  */
-export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProps = {}) {
+export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPageProps = {}) {
   const {
     documents,
     trashedDocuments,
@@ -156,6 +177,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
     openProject,
     renameProject,
     deleteProject,
+    duplicateProject,
     trashedProjects,
     exportProject,
     importProject,
@@ -188,6 +210,11 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
    * (`research/sub-surfaces-and-the-way-back.md` on the landmark rule).
    */
   const [showTrash, setShowTrash] = useState(false)
+
+  // ON A PHONE (ADR 0247 point 4) the Library is the stack's first screen, drawn by
+  // `PhoneLibrary.tsx` from the same state and the same shared pieces; wider, the library
+  // below is unchanged. Compact is the studio's one width source (ADR 0247 point 8).
+  const phone = useCompactShell()
 
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
@@ -501,20 +528,175 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
     setNewProjectMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
   }
 
-  // The drill-down REPLACES the launcher rather than sitting under it — the way every
-  // surveyed trash surface opens, and what keeps exactly one `main` landmark live.
-  if (showTrash) {
-    return (
-      <TrashPage
-        onBack={() => setShowTrash(false)}
-        sharedTrash={sharedTrash}
-        onRestoreShared={(sharedId) => thenReread(actions.restore(sharedId))}
-        onDeleteSharedForever={(sharedId) => thenReread(actions.deleteForever(sharedId))}
+  // One search field, one older-writing panel, one results list, one "Projects" head and
+  // one offline banner, for the desk's library and the phone's alike.
+  const searchField = hasWriting && (
+    <div className="library-search" role="search">
+      <span className="library-search__icon" aria-hidden="true">
+        <SearchIcon />
+      </span>
+      <input
+        id="library-search-input"
+        type="search"
+        className="ed-input library-search__input"
+        aria-label="Search all your writing"
+        placeholder="Search all your writing…"
+        {...autoDir(searchInput)}
+        // Virtual-keyboard hints (ADR 0110 Phase 6a, AC-4.5): request the search
+        // keyboard variant and label its Enter key "search". Both affect on-screen
+        // keyboards only, so desktop physical typing is unchanged.
+        inputMode="search"
+        enterKeyHint="search"
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
       />
+      {searchInput.length > 0 && (
+        <button
+          type="button"
+          className="library-search__clear"
+          aria-label="Clear search"
+          onClick={() => setSearchInput('')}
+        >
+          <CloseIcon size={14} />
+        </button>
+      )}
+    </div>
+  )
+
+  const backCatalogue = backCatalogueImportOpen && (
+    <Suspense fallback={null}>
+      <BackCatalogueImport
+        projects={importDestinations}
+        formats={formats}
+        defaultProjectId={importDefaultProjectId}
+        onImport={importBackCatalogue}
+        onClose={closeBackCatalogueImport}
+      />
+    </Suspense>
+  )
+
+  const searchSection = (
+    <section className="library__section">
+      <div className="library__section-head">
+        <span className="w-card-title library__section-label">Search results</span>
+      </div>
+      <Suspense fallback={null}>
+        <SearchResults
+          query={trimmedQuery}
+          hits={searchResults ?? []}
+          isSearching={isSearching}
+          onOpen={openHit}
+          projectNameOf={projectNameOf}
+        />
+      </Suspense>
+    </section>
+  )
+
+  const projectsHead = (
+    <div className="library__section-head">
+      <span className="w-card-title library__section-label">Projects</span>
+      {entries.length > 0 && (
+        <span className="w-meta library__section-count">{entries.length}</span>
+      )}
+      {/* "Shared with me" (S-5): Drive's own name, for the projects someone else
+          owns. Offered once the server's list is here, so only to a signed-in writer. */}
+      {listings !== null && (
+        <button
+          type="button"
+          className="library__filter"
+          aria-pressed={sharedWithMeOnly}
+          onClick={() => setSharedWithMeOnly((on) => !on)}
+        >
+          Shared with me
+        </button>
+      )}
+    </div>
+  )
+
+  // The list's rows, the writer's own projects and the shared ones in one order, each
+  // project drawn by the row it is handed: the desk's cards, or the phone's rows.
+  const listRows = (Row: ComponentType<ProjectRowProps>, Shared: ComponentType<SharedProjectCardProps>) =>
+    entries.map((entry) => {
+      if (entry.kind === 'local') {
+        const { project } = entry.row
+        return (
+          <Row
+            key={project.id}
+            row={entry.row}
+            deleteBlockedReason={deleteBlockedReason(project)}
+            autoRename={project.id === justCreatedProjectId}
+            onOpen={() => openEntry(project)}
+            onRename={(title) => void renameProject(project.id, title)}
+            onDelete={() => void deleteProject(project.id)}
+            onDuplicate={() => void duplicateProject(project.id)}
+            onExport={() => void exportProject(project.id)}
+          />
+        )
+      }
+      const { listing } = entry
+      return (
+        <Shared
+          key={`server-${listing.id}`}
+          listing={listing}
+          mine={entry.mine}
+          typeLabel={typeLabelOf(listing.type ?? null) ?? copyTypes.get(listing.id) ?? null}
+          renameBlockedReason={roleLimit(listing.role, 'edit')}
+          onOpen={() => openSharedProject(listing.id)}
+          onCopyLink={() => void actions.copyLink(listing.id)}
+          onShare={() => onShare?.({ sharedId: listing.id, title: listing.name })}
+          onDuplicate={() => void actions.duplicate(listing.id)}
+          onRename={(title) => thenReread(actions.rename(listing.id, title))}
+          onMoveToTrash={() => thenReread(actions.moveToTrash(listing.id))}
+          onLeave={() => thenReread(actions.leave(listing.id))}
+        />
+      )
+    })
+
+  // What the list says in place of its rows while it loads, or when nothing is shared with
+  // the person; `null` when it shows its rows (or says it has none, in each width's words).
+  const listStatus = loadingLibrary ? (
+    <p className="library-status">Loading your projects…</p>
+  ) : sharedWithMeOnly && listings !== null && entries.length === 0 ? (
+    <p className="w-empty library-empty">Nothing is shared with you yet.</p>
+  ) : null
+
+  // The Trash is left off only on the true first run (see the desk's Trash card below).
+  const showsTrash = rows.length > 0 || trashCount > 0
+  const trashProps = {
+    sharedTrash,
+    onRestoreShared: (sharedId: string) => thenReread(actions.restore(sharedId)),
+    onDeleteSharedForever: (sharedId: string) => thenReread(actions.deleteForever(sharedId)),
+  }
+
+  // The offline banner is a row in the one notice region's foot, under the toast
+  // (S-12b; the region is the provider's, ADR 0237 C-4).
+  const offlineBanner =
+    noticeFoot && unsynced.length > 0 && laterFor !== unsyncedKey
+      ? createPortal(
+          <OfflineChangesBanner
+            projects={unsynced}
+            onOpen={(id) => openSharedProject(id)}
+            onReview={onReviewOfflineChanges}
+            onLater={() => setLaterFor(unsyncedKey)}
+          />,
+          noticeFoot,
+        )
+      : null
+
+  if (phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneLibrary
+          {...{ more, searchField, backCatalogue, projectsHead, offlineBanner, listStatus, listRows, showsTrash }}
+          {...{ showTrash, setShowTrash, trashProps, newProjectMenuItems }}
+          searchSection={isSearchActive && searchSection}
+          trashCount={trashCountLabel(trashCount)}
+        />
+      </Suspense>
     )
   }
 
-  return (
+  const library = (
     <main className="library">
       <header className="library__header">
         <div className="library__heading">
@@ -605,131 +787,25 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
         />
       )}
 
-      {hasWriting && (
-        <div className="library-search" role="search">
-          <span className="library-search__icon" aria-hidden="true">
-            <SearchIcon />
-          </span>
-          <input
-            id="library-search-input"
-            type="search"
-            className="ed-input library-search__input"
-            aria-label="Search all your writing"
-            placeholder="Search all your writing…"
-            {...autoDir(searchInput)}
-            // Virtual-keyboard hints (ADR 0110 Phase 6a, AC-4.5): request the search
-            // keyboard variant and label its Enter key "search". Both affect on-screen
-            // keyboards only, so desktop physical typing is unchanged.
-            inputMode="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-          />
-          {searchInput.length > 0 && (
-            <button
-              type="button"
-              className="library-search__clear"
-              aria-label="Clear search"
-              onClick={() => setSearchInput('')}
-            >
-              <CloseIcon size={14} />
-            </button>
-          )}
-        </div>
-      )}
+      {searchField}
 
-      {backCatalogueImportOpen && (
-        <Suspense fallback={null}>
-          <BackCatalogueImport
-            projects={importDestinations}
-            formats={formats}
-            defaultProjectId={importDefaultProjectId}
-            onImport={importBackCatalogue}
-            onClose={closeBackCatalogueImport}
-          />
-        </Suspense>
-      )}
+      {backCatalogue}
 
       {isSearchActive ? (
-        <section className="library__section">
-          <div className="library__section-head">
-            <span className="w-card-title library__section-label">Search results</span>
-          </div>
-          <SearchResults
-            query={trimmedQuery}
-            hits={searchResults ?? []}
-            isSearching={isSearching}
-            onOpen={openHit}
-            projectNameOf={projectNameOf}
-          />
-        </section>
+        searchSection
       ) : (
         <>
           <section className="library__section">
-            <div className="library__section-head">
-              <span className="w-card-title library__section-label">Projects</span>
-              {entries.length > 0 && (
-                <span className="w-meta library__section-count">{entries.length}</span>
-              )}
-              {/* "Shared with me" (S-5): Drive's own name, for the projects someone else
-                  owns. Offered once the server's list is here, so only to a signed-in writer. */}
-              {listings !== null && (
-                <button
-                  type="button"
-                  className="library__filter"
-                  aria-pressed={sharedWithMeOnly}
-                  onClick={() => setSharedWithMeOnly((on) => !on)}
-                >
-                  Shared with me
-                </button>
-              )}
-            </div>
+            {projectsHead}
 
-            {loadingLibrary ? (
-              <p className="library-status">Loading your projects…</p>
-            ) : sharedWithMeOnly && listings !== null && entries.length === 0 ? (
-              <p className="w-empty library-empty">Nothing is shared with you yet.</p>
-            ) : entries.length === 0 ? (
-              <p className="w-empty library-empty">
-                No projects yet — make your first one above.
-              </p>
-            ) : (
-              <ul className="project-list">
-                {entries.map((entry) => {
-                  if (entry.kind === 'local') {
-                    return (
-                      <ProjectRow
-                        key={entry.row.project.id}
-                        row={entry.row}
-                        deleteBlockedReason={deleteBlockedReason(entry.row.project)}
-                        autoRename={entry.row.project.id === justCreatedProjectId}
-                        onOpen={() => openEntry(entry.row.project)}
-                        onRename={(title) => void renameProject(entry.row.project.id, title)}
-                        onDelete={() => void deleteProject(entry.row.project.id)}
-                        onExport={() => void exportProject(entry.row.project.id)}
-                      />
-                    )
-                  }
-                  const { listing } = entry
-                  return (
-                    <SharedProjectCard
-                      key={`server-${listing.id}`}
-                      listing={listing}
-                      mine={entry.mine}
-                      typeLabel={typeLabelOf(listing.type ?? null) ?? copyTypes.get(listing.id) ?? null}
-                      renameBlockedReason={roleLimit(listing.role, 'edit')}
-                      onOpen={() => openSharedProject(listing.id)}
-                      onCopyLink={() => void actions.copyLink(listing.id)}
-                      onShare={() => onShare?.({ sharedId: listing.id, title: listing.name })}
-                      onDuplicate={() => void actions.duplicate(listing.id)}
-                      onRename={(title) => thenReread(actions.rename(listing.id, title))}
-                      onMoveToTrash={() => thenReread(actions.moveToTrash(listing.id))}
-                      onLeave={() => thenReread(actions.leave(listing.id))}
-                    />
-                  )
-                })}
-              </ul>
-            )}
+            {listStatus ??
+              (entries.length === 0 ? (
+                <p className="w-empty library-empty">
+                  No projects yet — make your first one above.
+                </p>
+              ) : (
+                <ul className="project-list">{listRows(ProjectRow, SharedProjectCard)}</ul>
+              ))}
           </section>
 
           {/* THE TRASH — ONE CARD, NOT A LIST OF DELETED THINGS (ADR 0141; owner
@@ -745,12 +821,12 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
               It is left off only on the true first run — a studio with no projects
               and nothing thrown away has nothing to say about a bin, and NN/g's
               first-run rule says orient before you offer anything else. */}
-          {(rows.length > 0 || trashCount > 0) && (
+          {showsTrash && (
             <section className="library__section library__trash">
               <button
                 type="button"
                 className="trash-card"
-                onClick={() => setShowTrash(true)}
+                onClick={() => startTransition(() => setShowTrash(true))}
                 aria-label={`Trash, ${trashCountLabel(trashCount)}`}
               >
                 <span className="trash-card__glyph" aria-hidden="true">
@@ -767,19 +843,39 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
         </>
       )}
 
-      {/* The offline banner is a row in the one notice region's foot, under the toast
-          (S-12b; the region is the provider's, ADR 0237 C-4). */}
-      {noticeFoot && unsynced.length > 0 && laterFor !== unsyncedKey
-        ? createPortal(
-            <OfflineChangesBanner
-              projects={unsynced}
-              onOpen={(id) => openSharedProject(id)}
-              onReview={onReviewOfflineChanges}
-              onLater={() => setLaterFor(unsyncedKey)}
-            />,
-            noticeFoot,
-          )
-        : null}
+      {offlineBanner}
     </main>
+  )
+
+  // The drill-down REPLACES the launcher rather than sitting under it — the way every
+  // surveyed trash surface opens, and what keeps exactly one `main` landmark live. One
+  // boundary holds both, so the launcher stays until the Trash page has arrived.
+  return (
+    <Suspense fallback={null}>
+      {showTrash ? (
+        <TrashPage
+          bar={
+            <header className="library__header">
+              <div className="library__heading">
+                {/* The one shared back control (shared/BackControl.tsx, ADR 0147) — the same
+                    implementation the project bar uses, actually shared now. This comment
+                    used to CLAIM "never a second implementation" over a hand-written copy. */}
+                <BackControl
+                  className="library__back"
+                  accessibleName="Back to your projects"
+                  onBack={() => setShowTrash(false)}
+                >
+                  <span className="library__back-label">Library</span>
+                </BackControl>
+                <h1 className="w-page-title library__title">Trash</h1>
+              </div>
+            </header>
+          }
+          {...trashProps}
+        />
+      ) : (
+        library
+      )}
+    </Suspense>
   )
 }

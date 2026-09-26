@@ -1,0 +1,256 @@
+/**
+ * A phone saves as it changes and keeps versions by the shared project's rule (ADR 0247
+ * point 7; ADR 0236 §4): a save two seconds after a pause writes the document, a version is
+ * kept once a change has stood `HISTORY_EVERY_MS`, and again on leaving the document or when
+ * the page goes out of sight. The desk's Save keeps one every time (ADR 0011).
+ *
+ * The real provider in a real (headless) React tree, with the clock under the test's hand.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listFormats } from '@katib/packs'
+import {
+  DEFAULT_PROJECT_ID,
+  HISTORY_EVERY_MS,
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type StudioDocument,
+} from '@katib/core'
+import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { COMPACT_QUERY } from '@/shared/useCompactShell'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+class MemoryDocuments implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  writes = 0
+
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve(
+      [...this.docs.values()].map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+        formatId: doc.formatId,
+        status: doc.status,
+        updatedAt: doc.updatedAt,
+        wordCount: 0,
+        projectId: doc.projectId,
+      })),
+    )
+  }
+
+  get(id: string): Promise<StudioDocument | undefined> {
+    return Promise.resolve(this.docs.get(id))
+  }
+
+  save(doc: StudioDocument): Promise<void> {
+    this.writes += 1
+    this.docs.set(doc.id, doc)
+    return Promise.resolve()
+  }
+
+  delete(id: string): Promise<void> {
+    this.docs.delete(id)
+    return Promise.resolve()
+  }
+}
+
+const projects = new Map<string, Project>()
+const projectRepository: ProjectRepository = {
+  list: () => Promise.resolve([...projects.values()]),
+  save: (project) => {
+    projects.set(project.id, project)
+    return Promise.resolve()
+  },
+  delete: (id) => {
+    projects.delete(id)
+    return Promise.resolve()
+  },
+}
+
+let root: Root | null = null
+let container: HTMLElement | null = null
+let latest: StudioValue | null = null
+let repository = new MemoryDocuments()
+const studio = (): StudioValue => {
+  if (!latest) throw new Error('the studio never rendered')
+  return latest
+}
+
+/** The window's width: a phone's (under 600) or the desk's. */
+function windowIs(width: 'phone' | 'desk') {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: width === 'phone' && query === COMPACT_QUERY,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+}
+
+async function mount() {
+  function Probe() {
+    latest = useStudio()
+    return null
+  }
+  repository = new MemoryDocuments()
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => {
+    root?.render(
+      <StudioProvider storage={createBrowserStorage({ documents: repository, projects: projectRepository })}>
+        <Probe />
+      </StudioProvider>,
+    )
+  })
+  // A phone's saving is fetched when it is first drawn (`phoneSaving.tsx`).
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+}
+
+/** Open a fresh document and hand back its id and its first section's. */
+async function openADocument(): Promise<{ docId: string; sectionId: string }> {
+  const format = listFormats()[0]
+  if (!format) throw new Error('no formats')
+  await act(async () => {
+    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+  })
+  const doc = studio().activeDocument
+  const first = doc?.sections[0]
+  if (!doc || !first) throw new Error('the new document has no sections')
+  return { docId: doc.id, sectionId: first.id }
+}
+
+/** Let the clock run, with every timer and promise it wakes. */
+async function wait(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
+
+/** Write, then rest long enough for a phone's save after a pause. */
+async function writeAndRest(sectionId: string, body: string) {
+  act(() => studio().editSection(sectionId, { body }))
+  await wait(2_500)
+}
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  projects.clear()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+})
+
+afterEach(() => {
+  if (root) act(() => root?.unmount())
+  root = null
+  container?.remove()
+  container = null
+  latest = null
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+describe("a phone's versions keep the shared project's rule (ADR 0247 point 7)", () => {
+  it('many saves inside ten minutes keep one version, once the first change has stood that long', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    const before = studio().versions(docId).length
+
+    // A save after each pause, a minute apart, for nine minutes: every one is written...
+    for (let minute = 1; minute <= 9; minute += 1) {
+      await writeAndRest(sectionId, `Minute ${minute}.`)
+      await wait(60_000 - 2_500)
+    }
+    expect(studio().dirty).toBe(false)
+    expect(repository.writes).toBeGreaterThanOrEqual(9)
+    expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Minute 9.')
+    // ...and none of them is a version yet.
+    expect(studio().versions(docId)).toHaveLength(before)
+
+    // Ten minutes after the first saved change, one version holds the latest save.
+    await wait(HISTORY_EVERY_MS)
+    const versions = studio().versions(docId)
+    expect(versions).toHaveLength(before + 1)
+    expect(versions[0]?.snapshot.sections[0]?.body).toBe('Minute 9.')
+  })
+
+  it('leaving the document keeps one version for what changed since the last', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    const before = studio().versions(docId).length
+    await writeAndRest(sectionId, 'Saved after a pause.')
+    // The last words, not yet saved when the writer leaves.
+    act(() => studio().editSection(sectionId, { body: 'Saved after a pause, and on the way out.' }))
+    expect(studio().versions(docId)).toHaveLength(before)
+
+    act(() => studio().closeDocument())
+    await wait(0)
+
+    const versions = studio().versions(docId)
+    expect(versions).toHaveLength(before + 1)
+    expect(versions[0]?.snapshot.sections[0]?.body).toBe('Saved after a pause, and on the way out.')
+    expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Saved after a pause, and on the way out.')
+    // Nothing waits after it: the ten minutes pass without another.
+    await wait(HISTORY_EVERY_MS)
+    expect(studio().versions(docId)).toHaveLength(before + 1)
+  })
+
+  it('the page going out of sight keeps one version, and a second time only if something changed', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    const before = studio().versions(docId).length
+    await writeAndRest(sectionId, 'Written, then the phone locks.')
+
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await wait(0)
+    expect(studio().versions(docId)).toHaveLength(before + 1)
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await wait(0)
+    expect(studio().versions(docId)).toHaveLength(before + 1)
+    hidden.mockRestore()
+  })
+
+  it("the desk's Save keeps a version every time, and nothing saves on its own", async () => {
+    windowIs('desk')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    const before = studio().versions(docId).length
+
+    act(() => studio().editSection(sectionId, { body: 'Pressed once.' }))
+    await wait(HISTORY_EVERY_MS)
+    // Ten minutes on, the desk has written nothing by itself.
+    expect(studio().dirty).toBe(true)
+    expect(studio().versions(docId)).toHaveLength(before)
+
+    await act(async () => {
+      await studio().save()
+    })
+    act(() => studio().editSection(sectionId, { body: 'Pressed twice.' }))
+    await act(async () => {
+      await studio().save()
+    })
+    const versions = studio().versions(docId)
+    expect(versions).toHaveLength(before + 2)
+    expect(versions[0]?.snapshot.sections[0]?.body).toBe('Pressed twice.')
+    expect(versions[0]?.parentId).toBe(versions[1]?.id)
+  })
+})

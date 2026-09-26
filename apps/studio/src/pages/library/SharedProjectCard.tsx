@@ -52,25 +52,16 @@ export interface SharedProjectCardProps {
   onLeave: () => void
 }
 
-export function SharedProjectCard({
-  listing,
-  mine,
-  typeLabel,
-  renameBlockedReason,
-  onOpen,
-  onCopyLink,
-  onShare,
-  onDuplicate,
-  onRename,
-  onMoveToTrash,
-  onLeave,
-}: SharedProjectCardProps) {
-  const rename = useInlineRename(listing.name, onRename)
-  const trashing = useInlineConfirm(onMoveToTrash)
-  const leaving = useInlineConfirm(onLeave)
-  const menu = useRef<CardMenuHandle | null>(null)
-
-  const items: MenuBarItem[] = [
+/**
+ * The card's menu, in the record's order, the person's role deciding its last row. Shared
+ * with the phone's row for a shared project (`PhoneProjectRow.tsx`), so one project has one
+ * menu at every width.
+ */
+export function sharedProjectMenu(
+  { mine, renameBlockedReason, onOpen, onCopyLink, onShare, onDuplicate }: SharedProjectCardProps,
+  acts: { rename: () => void; moveToTrash: () => void; leave: () => void },
+): MenuBarItem[] {
+  return [
     { kind: 'action', id: 'shared-open', label: 'Open', run: onOpen },
     { kind: 'action', id: 'shared-copy-link', label: 'Copy link', run: onCopyLink },
     { kind: 'action', id: 'shared-share', label: 'Share', run: onShare },
@@ -81,13 +72,27 @@ export function SharedProjectCard({
       label: 'Rename',
       disabled: renameBlockedReason !== null,
       disabledReason: renameBlockedReason ?? undefined,
-      run: rename.start,
+      run: acts.rename,
     },
     { kind: 'separator', id: 'shared-menu-sep' },
     mine
-      ? { kind: 'action', id: 'shared-move-to-trash', label: 'Move to trash', run: trashing.request }
-      : { kind: 'action', id: 'shared-leave', label: 'Leave', run: leaving.request },
+      ? { kind: 'action', id: 'shared-move-to-trash', label: 'Move to trash', run: acts.moveToTrash }
+      : { kind: 'action', id: 'shared-leave', label: 'Leave', run: acts.leave },
   ]
+}
+
+export function SharedProjectCard(props: SharedProjectCardProps) {
+  const { listing, mine, typeLabel, onOpen, onRename, onMoveToTrash, onLeave } = props
+  const rename = useInlineRename(listing.name, onRename)
+  const trashing = useInlineConfirm(onMoveToTrash)
+  const leaving = useInlineConfirm(onLeave)
+  const menu = useRef<CardMenuHandle | null>(null)
+
+  const items = sharedProjectMenu(props, {
+    rename: rename.start,
+    moveToTrash: trashing.request,
+    leave: leaving.request,
+  })
 
   const confirming = trashing.isConfirming ? trashing : leaving.isConfirming ? leaving : null
 

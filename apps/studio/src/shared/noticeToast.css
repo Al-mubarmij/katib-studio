@@ -35,11 +35,6 @@
   inset-block-end: calc(24px + 2 * var(--w-space-1) + 1px + var(--w-space-3));
 }
 
-/* And clear of the phone's tab bar, which declares its own height (`mobileTabBar.css`). */
-:root:has(.mobile-tabbar) .toast-region {
-  inset-block-end: calc(var(--w-mobile-tabbar-h) + env(safe-area-inset-bottom) + var(--w-space-3));
-}
-
 /* An opaque rectangle with rounded corners in the inverse surface, with a shadow, never
    reshaped (M3; row 1): no pill, and no ring for a failure, which no source has. The text
    comes first and the action and Dismiss at the end, so the logical properties mirror the

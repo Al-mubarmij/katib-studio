@@ -43,3 +43,7 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 |---|---|---|---|
 | 2 | the rows of the desktop card's menu: "Rename…", "Download a copy (.ktb)…" and the rows the desktop journey adds (`reference/patterns/journeys/the-library.md`, Differences rows 3, 5 and 6) | one word, one thing | ADR 0039 |
 | — | the built card opens its menu from ⋮ only (`ProjectRow.tsx:87`); a long press does nothing (`reference/first-hand-phone-walk-2026-09-25.md`) | Pages, Notes and Files all answer the long press | this record |
+| 2 | Project | the menu's name, for the long press and the ⋮ alike: the desk card's menu (`ProjectRow.tsx`, its `ContextMenu` label) | ADR 0039 |
+| 1 | Open [title] | the row's own control, which opens the item; the desk card's name for it (`ProjectRow.tsx`) | ADR 0039 |
+| 1 | · | between the row's facts (its type, how many documents, when last worked on), as on the desk card (`ProjectRow.tsx`); hidden from a screen reader | ADR 0039 |
+| 2 | Project name | the name field that Rename… opens in place on the row; the desk card's (`ProjectRow.tsx`) | ADR 0039 |

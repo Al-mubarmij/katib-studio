@@ -1,0 +1,33 @@
+/*
+ * The status readout on a phone (ADR 0247 point 7; `StatusReadout.tsx`,
+ * `reference/patterns/a-status-readout.md`): a small pill near the foot of the page, off the
+ * text column, above the bottom safe area; its hit region the 44px token. Its own file, so the
+ * rules load with the part, and only where the editor draws it.
+ */
+
+.phone-status {
+  position: fixed;
+  inset-block-end: calc(var(--w-space-3) + env(safe-area-inset-bottom));
+  inset-inline-end: calc(var(--w-space-3) + env(safe-area-inset-right));
+  z-index: var(--w-z-banner);
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-full);
+  background: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-popover);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.phone-status:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+.phone-status-sheet .phone-sheet__body {
+  padding-inline: var(--w-space-4);
+  padding-block-end: var(--w-space-4);
+}
