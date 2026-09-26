@@ -93,6 +93,7 @@ import { logFailure, logRejections } from './failureLog'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
+import { hourOf, invitationsAllowed, LIMITS, type LimitRefusal } from './limits'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -323,15 +324,35 @@ async function invite(ctx: RouteContext): Promise<Response> {
 
   const role: GrantableRole = body.role
   const at = deps.nowMs()
-  const added: string[] = []
-  const invited: string[] = []
+  // G-2 (`limits.ts`): who the Send would reach is worked out first, and nothing is stored or
+  // sent when a limit stops it. The sender and anyone already in the project are reached by none.
+  const waiting = new Set((await deps.store.pending(projectId)).map((row) => row.email))
+  const plan: { address: string; userId: string | null }[] = []
   const already: string[] = []
   for (const address of addresses) {
-    if (address === person.email.toLowerCase()) {
+    const userId = address === person.email.toLowerCase() ? person.id : await deps.store.userIdByEmail(address)
+    if (userId !== null && (userId === person.id || (await deps.store.memberRole(projectId, userId)) !== null)) {
       already.push(address)
       continue
     }
-    const userId = await deps.store.userIdByEmail(address)
+    plan.push({ address, userId })
+  }
+  const newMembers = plan.filter((entry) => entry.userId !== null).length
+  const newWaiting = plan.filter((entry) => entry.userId === null && !waiting.has(entry.address)).length
+  const limit = await limitOfSending(deps, person.id, plan.length, at)
+  if (limit) return limitAnswer(limit, cors)
+  const counts = await deps.store.projectCounts(projectId)
+  if (counts && (counts.members + newMembers > LIMITS.peoplePerProject || counts.waiting + newWaiting > LIMITS.waitingPerProject)) {
+    return limitAnswer('project-full', cors)
+  }
+  if (plan.length > 0 && counts && counts.firstSharedAt === null) {
+    const first = await limitOfFirstShare(deps, person.id, at)
+    if (first) return limitAnswer(first, cors)
+  }
+
+  const added: string[] = []
+  const invited: string[] = []
+  for (const { address, userId } of plan) {
     if (userId) {
       if (await deps.store.addMember(projectId, userId, role, at)) added.push(address)
       else already.push(address)
@@ -340,6 +361,8 @@ async function invite(ctx: RouteContext): Promise<Response> {
     await deps.store.putPending({ id: deps.newId(), projectId, email: address, role, invitedBy: person.id, at })
     invited.push(address)
   }
+  await deps.store.addSent(person.id, hourOf(at), added.length + invited.length)
+  if (added.length + invited.length > 0) await deps.store.markFirstShared(projectId, person.id, at, hourOf(at))
 
   if (body.notify) {
     const project = (await deps.store.project(projectId))!
@@ -441,7 +464,17 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   // The note is optional (`access-ended.md` row 3); anything but text is none.
   const note = typeof body?.note === 'string' ? body.note.trim() : ''
   if (note.length > MAX_NOTE_LENGTH) return jsonResponse({ error: 'bad-request' }, 400, cors)
-  await deps.store.requestAccess(projectId, person.id, deps.nowMs())
+  const at = deps.nowMs()
+  // G-2: asking again while the first request still waits sends no second email, and counts
+  // nothing; a new request counts as one invitation (`limits.ts`).
+  if (await deps.store.requestWaiting(projectId, person.id)) {
+    await deps.store.requestAccess(projectId, person.id, at)
+    return jsonResponse({ ok: true }, 200, cors)
+  }
+  const limit = await limitOfSending(deps, person.id, 1, at)
+  if (limit) return limitAnswer(limit, cors)
+  await deps.store.requestAccess(projectId, person.id, at)
+  await deps.store.addSent(person.id, hourOf(at), 1)
   const people = await deps.store.people(projectId)
   await sendAll(deps, people
     .filter((row) => may(row.role, 'share'))
@@ -477,9 +510,22 @@ async function approve(ctx: RouteContext): Promise<Response> {
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
   if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const at = deps.nowMs()
+  // G-2: an approval answers a request and sends nothing of the sharer's own, so it is not
+  // counted as an invitation; it adds someone to the project, so the project's people and the
+  // first share are counted (`limits.ts`).
+  if (!(await deps.store.requestWaiting(projectId, userId))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  const joining = (await deps.store.memberRole(projectId, userId)) === null
+  const counts = await deps.store.projectCounts(projectId)
+  if (joining && counts && counts.members + 1 > LIMITS.peoplePerProject) return limitAnswer('project-full', cors)
+  if (joining && counts && counts.firstSharedAt === null) {
+    const first = await limitOfFirstShare(deps, person.id, at)
+    if (first) return limitAnswer(first, cors)
+  }
   if (!(await deps.store.resolveRequest(projectId, userId, 'granted'))) return jsonResponse({ error: 'not-found' }, 404, cors)
   // A member who asked to edit keeps their place with the role chosen now (never the owner's).
-  if (!(await deps.store.addMember(projectId, userId, body.role, deps.nowMs()))) await deps.store.setMemberRole(projectId, userId, body.role)
+  if (!(await deps.store.addMember(projectId, userId, body.role, at))) await deps.store.setMemberRole(projectId, userId, body.role)
+  if (joining) await deps.store.markFirstShared(projectId, person.id, at, hourOf(at))
   const [project, requester] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
   if (project && requester) {
     await sendAll(deps, [
@@ -522,7 +568,12 @@ async function offerOwnership(ctx: RouteContext): Promise<Response> {
   // shared with; never to the owner.
   const target = await deps.store.memberRole(projectId, body.userId)
   if (!target || target === 'owner') return jsonResponse({ error: 'not-found' }, 404, cors)
-  await deps.store.putTransfer(projectId, { fromUserId: person.id, toUserId: body.userId, createdAt: deps.nowMs() })
+  // G-2: an ownership offer emails the person asked, and counts as one invitation.
+  const at = deps.nowMs()
+  const limit = await limitOfSending(deps, person.id, 1, at)
+  if (limit) return limitAnswer(limit, cors)
+  await deps.store.putTransfer(projectId, { fromUserId: person.id, toUserId: body.userId, createdAt: at })
+  await deps.store.addSent(person.id, hourOf(at), 1)
   const [project, next] = await Promise.all([deps.store.project(projectId), deps.store.person(body.userId)])
   if (project && next) {
     await sendAll(deps, [
@@ -626,6 +677,31 @@ async function takeOffServer({ deps, cors }: RouteContext, projectId: string): P
   if (!(await purgeRoom(deps.rooms, projectId))) return jsonResponse({ error: 'not-deleted' }, 500, cors)
   await deps.store.deleteProject(projectId)
   return jsonResponse({ ok: true }, 200, cors)
+}
+
+// ---------------------------------------------------------------------------
+// Limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it; `limits.ts`)
+// ---------------------------------------------------------------------------
+
+/** `sharing-quota` when `count` more invitations would pass what this person may send in any 24
+ *  hours (fewer in the account's first month); `null` when they may. */
+async function limitOfSending(deps: SharingRouteDeps, userId: string, count: number, at: number): Promise<LimitRefusal | null> {
+  if (count <= 0) return null
+  const [createdAt, sent] = await Promise.all([deps.store.accountCreatedAt(userId), deps.store.sentSince(userId, hourOf(at) - 24)])
+  return sent + count > invitationsAllowed(createdAt, at) ? 'sharing-quota' : null
+}
+
+/** `sharing-quota` when this person has already first shared as many projects this hour as they
+ *  may; `null` when they may share one more. */
+async function limitOfFirstShare(deps: SharingRouteDeps, userId: string, at: number): Promise<LimitRefusal | null> {
+  return (await deps.store.sharedInHour(userId, hourOf(at))) >= LIMITS.sharesAnHour ? 'sharing-quota' : null
+}
+
+/** The answer when a limit is reached: 429 for a rate, 409 for a project that is full, 413 for
+ *  storage; the studio reads `error` and says the pattern record's words. */
+export function limitAnswer(reason: LimitRefusal, cors: Record<string, string>): Response {
+  const status = reason === 'sharing-quota' ? 429 : reason === 'project-full' ? 409 : 413
+  return jsonResponse({ error: reason }, status, cors)
 }
 
 // ---------------------------------------------------------------------------

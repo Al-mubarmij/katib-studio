@@ -35,7 +35,8 @@ import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import { protocolRefusal } from './protocolRefusal'
 import { shownName, type ProjectCreator } from './projectsStore'
-import { handleSharingRequest, type SharingRouteDeps } from './sharingRoutes'
+import { handleSharingRequest, limitAnswer, type SharingRouteDeps } from './sharingRoutes'
+import { LIMITS, utf8Bytes } from './limits'
 
 /** The one shape this file needs from the `PROJECT` Durable Object namespace. */
 export interface ProjectRoomNamespace {
@@ -167,9 +168,14 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   }
   const reading = readProjectSeed(body)
   if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
+  // G-2 (`limits.ts`): the projects a person owns hold up to 15 GB. A project arriving is
+  // counted at what it sends until its object measures it. There is no hourly cap here: a
+  // project counts toward sharing when someone else is first added to it (ADR 0248 point 9).
+  const bytes = utf8Bytes(JSON.stringify(body))
+  if ((await deps.projects.bytesOwnedBy(person.id)) + bytes > LIMITS.storageBytes) return limitAnswer('storage-full', corsHeaders)
 
   const id = deps.newProjectId()
-  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs(), type: typeOfSeed(reading.seed) })
+  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs(), type: typeOfSeed(reading.seed), bytes })
   const room = deps.rooms.get(deps.rooms.idFromName(id))
   let filled: Response
   try {

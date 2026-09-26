@@ -408,9 +408,9 @@ export function createSharedProjectsDoor(
   }
 
   /** Tells the provider, once, that the server would not take a change of this person's. */
-  function refuse(held: Held, reason: LiveRefusal): void {
+  function refuse(held: Held, reason: LiveRefusal, documentId?: string): void {
     if (held.offlineWork) held.refusedOffline = true
-    emit({ kind: 'refused', reason, role: held.client.role() })
+    emit({ kind: 'refused', reason, role: held.client.role(), ...(documentId === undefined ? {} : { documentId }) })
   }
 
   /**
@@ -999,7 +999,8 @@ export function createSharedProjectsDoor(
         // else wrote; a section that is gone by the time their move arrives, which leaves
         // the page as it is; a change too large to keep.
         if (event.reason === 'not-allowed') refuse(held, comment ? 'others-comment' : 'not-allowed')
-        else if (event.reason === 'too-large' || (event.reason === 'gone' && move)) refuse(held, event.reason)
+        // G-2: the owner's projects hold all the room they may; the new document is not added.
+        else if (event.reason === 'too-large' || event.reason === 'storage-full' || (event.reason === 'gone' && move)) refuse(held, event.reason, documentId)
         return
       }
       case 'moved':

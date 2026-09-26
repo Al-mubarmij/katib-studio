@@ -194,7 +194,7 @@ export interface DeletedDocument {
  *  does not allow it, it changes a comment someone else wrote (a commenter's), the section it
  *  moves is gone, it is too large to keep, or it would take a document out of its shared
  *  project (`stays-in-project`, the door's own rule). */
-export type LiveRefusal = 'not-allowed' | 'others-comment' | 'gone' | 'too-large' | 'stays-in-project'
+export type LiveRefusal = 'not-allowed' | 'others-comment' | 'gone' | 'too-large' | 'stays-in-project' | 'storage-full'
 
 /**
  * Something that changed in a shared project and not by this studio's own hand: someone
@@ -215,7 +215,8 @@ export type LiveChange =
   | { kind: 'people' }
   | { kind: 'role' }
   | { kind: 'synced'; conflicts: boolean; review: { documentId: string; versionId: string } | null }
-  | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
+  /** `documentId`: a new document the server did not add, gone from the project again (G-2). */
+  | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null; documentId?: string }
   /** The server ended this person's access (S-8): they were removed, or the owner deleted it
    *  forever. The project is closed here and this device's copy of it is gone (S-12: removal
    *  only ends access); the provider shows "You need access" (`access-ended.md`). */

@@ -630,7 +630,7 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
   it('tells the list of projects when history is written, and not when nothing changed', async () => {
     const { harness } = await setup()
     await harness.core.writeHistory()
-    expect(harness.touched).toEqual([{ projectId: PROJECT, at: harness.now }])
+    expect(harness.touched).toEqual([{ projectId: PROJECT, at: harness.now, bytes: expect.any(Number) }])
     await harness.core.writeHistory()
     expect(harness.touched).toHaveLength(1)
   })

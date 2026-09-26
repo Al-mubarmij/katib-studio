@@ -30,6 +30,7 @@ import {
 import type { NoticeDirectory } from './commentNoticeMailer'
 import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
 import { parseEmailLang } from './signInCodeEmail'
+import { readAccountTime } from './limits'
 
 /** `access_request.state`'s three values (`migrations/0003_shared_projects.sql`'s own CHECK). */
 export type AccessRequestState = 'pending' | 'granted' | 'declined'
@@ -56,7 +57,7 @@ export const PROJECTS_SQL = {
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
   /** S-3: a new shared project, general access off, and its owner's `owner` row. */
-  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type) VALUES (?, ?, ?, 'off', ?, ?, ?)`,
+  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type, bytes) VALUES (?, ?, ?, 'off', ?, ?, ?, ?)`,
   insertOwner: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)`,
   /** S-3: takes back a project whose content could not be stored; its member rows go with it. */
   deleteProject: `DELETE FROM shared_project WHERE id = ?`,
@@ -199,6 +200,36 @@ export const PROJECTS_SQL = {
   noticeChoiceOf: `SELECT comments, lang FROM notification_choice WHERE user_id = ?`,
   putNoticeChoice: `INSERT INTO notification_choice (user_id, comments, lang, updated_at) VALUES (?, ?, ?, ?)
     ON CONFLICT (user_id) DO UPDATE SET comments = excluded.comments, lang = excluded.lang, updated_at = excluded.updated_at`,
+  // ---- G-2: limits on use (`0009_limits.sql`, `limits.ts`) ----
+  /** When the person's account was made (Better Auth's `date` column). */
+  accountCreatedAt: `SELECT createdAt AS created_at FROM "user" WHERE id = ?`,
+  /** What a person sent in the hours after `?` (the last 24 buckets, with the current one). */
+  sentSince: `SELECT COALESCE(SUM(count), 0) AS n FROM sent_by_person WHERE user_id = ? AND hour > ?`,
+  addSent: `INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)
+    ON CONFLICT (user_id, hour) DO UPDATE SET count = sent_by_person.count + excluded.count`,
+  /** The projects a person first shared with someone else in one hour. */
+  sharedInHour: `SELECT COALESCE(SUM(count), 0) AS n FROM shared_by_person WHERE user_id = ? AND hour = ?`,
+  addShared: `INSERT INTO shared_by_person (user_id, hour, count) VALUES (?, ?, 1)
+    ON CONFLICT (user_id, hour) DO UPDATE SET count = shared_by_person.count + 1`,
+  /** Someone else is first added to the project: once, the first time. */
+  markFirstShared: `UPDATE shared_project SET first_shared_at = ? WHERE id = ? AND first_shared_at IS NULL`,
+  /** A project's people, its invitations waiting, and whether someone else was ever added. */
+  projectCounts: `SELECT p.first_shared_at AS first_shared_at,
+      (SELECT COUNT(*) FROM project_member m WHERE m.project_id = p.id) AS members,
+      (SELECT COUNT(*) FROM invitation i WHERE i.project_id = p.id AND i.accepted_at IS NULL) AS waiting
+    FROM shared_project p WHERE p.id = ?`,
+  /** What the projects a person owns hold on the server. */
+  bytesOwnedBy: `SELECT COALESCE(SUM(bytes), 0) AS n FROM shared_project WHERE owner_user_id = ?`,
+  /** What the projects of this project's owner hold, this one among them. */
+  bytesOfOwnerOf: `SELECT COALESCE(SUM(b.bytes), 0) AS n FROM shared_project p JOIN shared_project b ON b.owner_user_id = p.owner_user_id WHERE p.id = ?`,
+  setBytes: `UPDATE shared_project SET bytes = ? WHERE id = ?`,
+  /** A request from this person still waiting on the project. */
+  requestWaiting: `SELECT 1 AS waiting FROM access_request WHERE project_id = ? AND user_id = ? AND state = 'pending'`,
+  trimSentBefore: `DELETE FROM sent_by_person WHERE hour < ?`,
+  trimSharedBefore: `DELETE FROM shared_by_person WHERE hour < ?`,
+  /** A person's counts go with their account. */
+  deleteSentOf: `DELETE FROM sent_by_person WHERE user_id = ?`,
+  deleteSharedOf: `DELETE FROM shared_by_person WHERE user_id = ?`,
 } as const
 
 export interface AccessRow {
@@ -220,13 +251,17 @@ export interface NewSharedProject {
   at: number
   /** S-12b: the studio's project type, as the project's own record names it, or `null`. */
   type: string | null
+  /** G-2: what it holds on arriving, until its object writes the real figure; 0 when unsaid. */
+  bytes?: number
 }
 
 /** What `POST /api/projects` (S-3, `projectRoutes.ts`) needs: the project's row with its owner, and
- *  taking it back when its content could not be stored. */
+ *  taking it back when its content could not be stored; since G-2, what the projects a person
+ *  owns already hold, for the 15 GB (`limits.ts`). */
 export interface ProjectCreator {
   createProject(project: NewSharedProject): Promise<void>
   deleteProject(projectId: string): Promise<void>
+  bytesOwnedBy(userId: string): Promise<number>
 }
 
 /** S-4: "Download your data" (`GET /api/account/export`, `accountRoutes.ts`) — everything
@@ -272,8 +307,8 @@ export interface ProjectStore extends ProjectAccessReader, ProjectCreator, Accou
   claimPending(userId: string, at: number): Promise<void>
   /**
    * In one batch: deletes every project this person owns, every ownership transfer to or
-   * from them, their memberships, their choice of comment emails (S-9) and their requests for
-   * access, and clears them as the sender of any invitation.
+   * from them, their memberships, their choice of comment emails (S-9), their requests for
+   * access and their counts on the limits (G-2), and clears them as the sender of any invitation.
    */
   removePersonFromProjects(userId: string): Promise<void>
 }
@@ -294,13 +329,18 @@ export class D1ProjectStore implements ProjectStore {
   async createProject(project: NewSharedProject): Promise<void> {
     // One batch, one transaction: the project never exists without its owner.
     await this.db.batch([
-      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at, project.type),
+      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at, project.type, project.bytes ?? 0),
       this.db.prepare(PROJECTS_SQL.insertOwner).bind(project.id, project.ownerUserId, project.at),
     ])
   }
 
   async deleteProject(projectId: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
+
+  async bytesOwnedBy(userId: string): Promise<number> {
+    const row = await this.db.prepare(PROJECTS_SQL.bytesOwnedBy).bind(userId).first<{ n: number }>()
+    return Number(row?.n ?? 0)
   }
 
   async claimPending(userId: string, at: number): Promise<void> {
@@ -320,6 +360,9 @@ export class D1ProjectStore implements ProjectStore {
       this.db.prepare(PROJECTS_SQL.deleteNoticeChoice).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteAccessRequests).bind(userId),
       this.db.prepare(PROJECTS_SQL.clearInvitedBy).bind(userId),
+      // G-2: what they sent and shared was counted for them alone.
+      this.db.prepare(PROJECTS_SQL.deleteSentOf).bind(userId),
+      this.db.prepare(PROJECTS_SQL.deleteSharedOf).bind(userId),
     ])
   }
 
@@ -499,6 +542,29 @@ export interface SharingStore extends ProjectAccessReader {
   trashedBefore(at: number): Promise<string[]>
   /** The project's row, and with it the owner's (ON DELETE CASCADE). */
   deleteProject(projectId: string): Promise<void>
+  // ---- G-2: limits on use (`limits.ts`) ----
+  /** When the person's account was made, or `null` when it cannot be read. */
+  accountCreatedAt(userId: string): Promise<number | null>
+  /** What the person sent in the hours after `afterHour`. */
+  sentSince(userId: string, afterHour: number): Promise<number>
+  addSent(userId: string, hour: number, count: number): Promise<void>
+  /** The projects the person first shared with someone else in `hour`. */
+  sharedInHour(userId: string, hour: number): Promise<number>
+  /** Someone other than the owner is added to the project: `true` the first time only, which is
+   *  then counted for `userId` in `hour`. */
+  markFirstShared(projectId: string, userId: string, at: number, hour: number): Promise<boolean>
+  /** The project's people, its invitations waiting, and whether it was ever shared with someone
+   *  else; `null` for no such project. */
+  projectCounts(projectId: string): Promise<ProjectCounts | null>
+  /** A request from this person is waiting on the project. */
+  requestWaiting(projectId: string, userId: string): Promise<boolean>
+}
+
+/** A project's counts for its limits (G-2). */
+export interface ProjectCounts {
+  members: number
+  waiting: number
+  firstSharedAt: number | null
 }
 
 interface ListingRow {
@@ -746,6 +812,63 @@ export class D1SharingStore implements SharingStore {
   /** S-12: the project's name in every person's list, from its own record (`projectRoom.ts`). */
   async rename(projectId: string, name: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.renameProject).bind(name, projectId).run()
+  }
+
+  // ---- G-2: limits on use ----
+
+  async accountCreatedAt(userId: string): Promise<number | null> {
+    const row = await this.db.prepare(PROJECTS_SQL.accountCreatedAt).bind(userId).first<{ created_at: unknown }>()
+    return row ? readAccountTime(row.created_at) : null
+  }
+
+  async sentSince(userId: string, afterHour: number): Promise<number> {
+    const row = await this.db.prepare(PROJECTS_SQL.sentSince).bind(userId, afterHour).first<{ n: number }>()
+    return Number(row?.n ?? 0)
+  }
+
+  async addSent(userId: string, hour: number, count: number): Promise<void> {
+    if (count <= 0) return
+    await this.db.prepare(PROJECTS_SQL.addSent).bind(userId, hour, count).run()
+  }
+
+  async sharedInHour(userId: string, hour: number): Promise<number> {
+    const row = await this.db.prepare(PROJECTS_SQL.sharedInHour).bind(userId, hour).first<{ n: number }>()
+    return Number(row?.n ?? 0)
+  }
+
+  async markFirstShared(projectId: string, userId: string, at: number, hour: number): Promise<boolean> {
+    const marked = (await this.db.prepare(PROJECTS_SQL.markFirstShared).bind(at, projectId).run()).meta.changes > 0
+    if (marked) await this.db.prepare(PROJECTS_SQL.addShared).bind(userId, hour).run()
+    return marked
+  }
+
+  async projectCounts(projectId: string): Promise<ProjectCounts | null> {
+    const row = await this.db
+      .prepare(PROJECTS_SQL.projectCounts)
+      .bind(projectId)
+      .first<{ first_shared_at: number | null; members: number; waiting: number }>()
+    return row ? { members: Number(row.members), waiting: Number(row.waiting), firstSharedAt: row.first_shared_at ?? null } : null
+  }
+
+  async requestWaiting(projectId: string, userId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.requestWaiting).bind(projectId, userId).first<{ waiting: number }>()) !== null
+  }
+
+  /** What the projects of this project's owner hold, this one among them (the object's check
+   *  before a new document, `projectRoom.ts`). */
+  async bytesOfOwnerOf(projectId: string): Promise<number> {
+    const row = await this.db.prepare(PROJECTS_SQL.bytesOfOwnerOf).bind(projectId).first<{ n: number }>()
+    return Number(row?.n ?? 0)
+  }
+
+  /** What the project holds on the server, as its object measured it at its last history write. */
+  async setBytes(projectId: string, bytes: number): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.setBytes).bind(Math.max(0, Math.round(bytes)), projectId).run()
+  }
+
+  /** The daily purge: the hourly counts older than `hour`. */
+  async trimCountsBefore(hour: number): Promise<void> {
+    await this.db.batch([this.db.prepare(PROJECTS_SQL.trimSentBefore).bind(hour), this.db.prepare(PROJECTS_SQL.trimSharedBefore).bind(hour)])
   }
 }
 

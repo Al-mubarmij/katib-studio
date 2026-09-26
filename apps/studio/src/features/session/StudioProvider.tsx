@@ -417,6 +417,9 @@ function refusalText(reason: LiveRefusal): string | null {
       return "That section is gone, so it wasn't moved."
     case 'too-large':
       return 'That change is too large to save to the project.'
+    // G-2: a new document at the owner's storage limit (`a-limit-on-use.md`).
+    case 'storage-full':
+      return 'Your projects are over the 15 GB limit.'
     case 'not-allowed':
     case 'others-comment':
     case 'stays-in-project':
@@ -2766,6 +2769,22 @@ export function StudioProvider({
           case 'refused': {
             const text = refusalText(change.reason)
             if (text) setNotice(errorNotice(text))
+            // A new document the server did not add is gone from the project again (G-2). If
+            // it is open, the project's next document opens, as after the open one is moved to
+            // Trash (`deleteDocument`), and only a project with nothing else sends you out.
+            const open = activeDocRef.current
+            if (change.documentId !== undefined && open?.id === change.documentId) {
+              const next = documentsInProjectOrder(projectIdOf(open), open.id)[0]
+              activeDocRef.current = null
+              dirtyRef.current = false
+              setDirty(false)
+              setBackup(null)
+              if (!next) closeActiveRef.current()
+              else
+                void openDocumentRef.current(next.id).then(() => {
+                  if (!activeDocRef.current) closeActiveRef.current()
+                })
+            }
             return
           }
           // The server ended this person's access (S-8): removed, or the project deleted
@@ -2786,7 +2805,7 @@ export function StudioProvider({
           }
         }
       }),
-    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions],
+    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, documentsInProjectOrder],
   )
   // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.

@@ -17,7 +17,8 @@ import { D1ProjectStore, D1SharingStore } from './projectsStore'
 import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL, purgeTrashedProjects } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
 import { loggedText } from './testSupport/loggedText'
-import { count } from './testSupport/projectFixtures'
+import { count, insertMember, insertUser } from './testSupport/projectFixtures'
+import { hourOf, LIMITS } from './limits'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -63,6 +64,8 @@ interface Person {
 
 async function build() {
   const sqlite = migratedSqlite(DatabaseSync!)
+  // The server's clock, moved on by the limits' tests (G-2).
+  const clock = { now: AT }
   const db = d1OverSqlite(sqlite)
   const codes = new RecordingEmailSender()
   const mail = new RecordingEmailSender()
@@ -88,7 +91,7 @@ async function build() {
     projects: new D1ProjectStore(db),
     rooms,
     newProjectId: () => `shared-${(ids += 1)}`,
-    nowMs: () => AT,
+    nowMs: () => clock.now,
     // G-1: no test here says a protocol the server cannot serve (`projectRoutes.test.ts` does).
     closedSocket: () => {
       throw new Error('no socket is closed at once in these tests')
@@ -102,7 +105,7 @@ async function build() {
       emailFrom: 'no-reply@katibstudio.com',
       studioUrl: STUDIO,
       newId: () => `invitation-${(ids += 1)}`,
-      nowMs: () => AT,
+      nowMs: () => clock.now,
     },
   }
 
@@ -174,7 +177,7 @@ async function build() {
     return [...rooms.calls].reverse().find((entry) => entry.url === PROJECT_ACCESS_URL)?.body
   }
 
-  return { sqlite, rooms, mail, signIn, call, share, members, lastAccess }
+  return { sqlite, rooms, mail, signIn, call, share, members, lastAccess, clock }
 }
 
 describe.skipIf(!DatabaseSync)('a person\'s projects, and one project\'s link', () => {
@@ -686,5 +689,123 @@ describe.skipIf(!DatabaseSync)('a failure the routes swallow, in the log', () =>
 describe('the close code a removed person\'s socket gets', () => {
   it('is an application code after HTTP 403', () => {
     expect(ACCESS_ENDED_CLOSE_CODE).toBe(4403)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it)', () => {
+  const HOUR = 3_600_000
+  const invite = (to: string[]) => ({ emails: to.map(email), role: 'editor' as const, notify: true, note: '', lang: 'en' })
+
+  it('stops a Send that would pass 50 invitations in 24 hours in an account\'s first month, storing and sending nothing', async () => {
+    const { share, call, mail, sqlite, clock } = await build()
+    const { owner, projectId } = await share()
+    sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.userId, hourOf(clock.now) - 23, 49)
+    const over = await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['newbie', 'stranger']) })
+    expect(over).toMatchObject({ status: 429, json: { error: 'sharing-quota' } })
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM invitation')).toBe(0)
+    expect(mail.sent).toEqual([])
+    // One more fits; then none.
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['newbie']) })).status).toBe(200)
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['stranger']) })).status).toBe(429)
+    // The window slides: an hour on, the 49 are 24 hours old and no longer count.
+    clock.now += HOUR
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['stranger']) })).status).toBe(200)
+  })
+
+  it('allows 500 a day once the account is more than a month old', async () => {
+    const { share, call, sqlite, clock } = await build()
+    const { owner, projectId } = await share()
+    sqlite.prepare('UPDATE "user" SET createdAt = ? WHERE id = ?').run(new Date(clock.now - 31 * 24 * HOUR).toISOString(), owner.userId)
+    sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.userId, hourOf(clock.now), 450)
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['newbie']) })).status).toBe(200)
+    sqlite.prepare('UPDATE sent_by_person SET count = 500 WHERE user_id = ?').run(owner.userId)
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['stranger']) })).status).toBe(429)
+  })
+
+  it('keeps a project to 100 people and 100 invitations waiting', async () => {
+    const { share, signIn, call, sqlite } = await build()
+    const { owner, projectId } = await share()
+    for (let index = 0; index < 98; index += 1) {
+      insertUser(sqlite, `filler-${index}`)
+      insertMember(sqlite, projectId, `filler-${index}`, 'viewer')
+    }
+    await signIn('ed')
+    await signIn('com')
+    // 99 people now: one more is 100, two more is 101.
+    expect(await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['ed', 'com']) })).toMatchObject({ status: 409, json: { error: 'project-full' } })
+    expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['ed']) })).status).toBe(200)
+    // Waiting invitations are counted apart from the people.
+    const { projectId: second } = await (async () => {
+      const created = await call('POST', '/api/projects', { as: owner, body: { name: 'Two', documents: [], collections: {} } })
+      return { projectId: created.json!.id as string }
+    })()
+    for (let index = 0; index < 100; index += 1) {
+      sqlite.prepare(`INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at, accepted_at) VALUES (?, ?, ?, 'viewer', ?, ?, 0, 0, NULL)`)
+        .run(`w-${index}`, second, `waiting-${index}@example.com`, owner.userId, `w-${index}`)
+    }
+    expect(await call('POST', `/api/projects/${second}/people`, { as: owner, body: invite(['newbie']) })).toMatchObject({ status: 409, json: { error: 'project-full' } })
+  })
+
+  it('counts a project once, when someone else is first added, 20 an hour; moving projects to the account is never counted', async () => {
+    const { signIn, call, clock } = await build()
+    const owner = await signIn('owner')
+    await signIn('ed')
+    const ids: string[] = []
+    // 25 projects arrive on the account in one hour: none is refused (ADR 0248 point 9).
+    for (let index = 0; index < 25; index += 1) {
+      const created = await call('POST', '/api/projects', { as: owner, body: { name: `Project ${index}`, documents: [], collections: {} } })
+      expect(created.status).toBe(201)
+      ids.push(created.json!.id as string)
+    }
+    for (const projectId of ids.slice(0, 20)) {
+      expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { ...invite(['ed']), notify: false } })).status).toBe(200)
+    }
+    expect(await call('POST', `/api/projects/${ids[20]}/people`, { as: owner, body: { ...invite(['ed']), notify: false } })).toMatchObject({ status: 429, json: { error: 'sharing-quota' } })
+    // A project already shared takes more people without counting again.
+    expect((await call('POST', `/api/projects/${ids[0]}/people`, { as: owner, body: { ...invite(['newbie']), notify: false } })).status).toBe(200)
+    // The next hour it may be shared.
+    clock.now += HOUR
+    expect((await call('POST', `/api/projects/${ids[20]}/people`, { as: owner, body: { ...invite(['ed']), notify: false } })).status).toBe(200)
+  })
+
+  it('counts an access request once, and sends no second email while the first still waits', async () => {
+    const { share, signIn, call, mail, sqlite } = await build()
+    const { projectId } = await share()
+    const stranger = await signIn('stranger')
+    expect((await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })).json).toEqual({ ok: true })
+    expect((await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })).json).toEqual({ ok: true })
+    expect(mail.sent).toHaveLength(1)
+    expect(count(sqlite, 'SELECT COALESCE(SUM(count), 0) AS n FROM sent_by_person WHERE user_id = ?', stranger.userId)).toBe(1)
+  })
+
+  it('counts an ownership offer as one invitation', async () => {
+    const { share, members, call, sqlite, clock, mail } = await build()
+    const { owner, projectId } = await share()
+    const { ed } = await members(owner, projectId, { ed: 'editor' })
+    sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?) ON CONFLICT (user_id, hour) DO UPDATE SET count = excluded.count').run(owner.userId, hourOf(clock.now), 50)
+    expect(await call('POST', `/api/projects/${projectId}/transfer`, { as: owner, body: { userId: ed.userId, lang: 'en' } })).toMatchObject({ status: 429, json: { error: 'sharing-quota' } })
+    expect(mail.sent).toEqual([])
+  })
+
+  it('refuses a project that would take its owner past 15 GB', async () => {
+    const { share, call, sqlite } = await build()
+    const { owner, projectId } = await share()
+    sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS.storageBytes - 10, projectId)
+    const refused = await call('POST', '/api/projects', { as: owner, body: { name: 'One more', documents: [], collections: {} } })
+    expect(refused).toMatchObject({ status: 413, json: { error: 'storage-full' } })
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_project')).toBe(1)
+  })
+
+  it('forgets a person\'s counts with their account', async () => {
+    const { share, call, sqlite } = await build()
+    const { owner, projectId } = await share()
+    await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['newbie']) })
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM sent_by_person WHERE user_id = ?', owner.userId)).toBe(1)
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_by_person WHERE user_id = ?', owner.userId)).toBe(1)
+    const { D1ProjectStore: Store } = await import('./projectsStore')
+    const { d1OverSqlite: over } = await import('./testSupport/sqliteD1')
+    await new Store(over(sqlite)).removePersonFromProjects(owner.userId)
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM sent_by_person WHERE user_id = ?', owner.userId)).toBe(0)
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_by_person WHERE user_id = ?', owner.userId)).toBe(0)
   })
 })

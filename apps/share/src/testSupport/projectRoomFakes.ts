@@ -129,8 +129,13 @@ export class Harness {
   readonly alarms = new FakeAlarms()
   readonly bucket = new FakeBucket()
   readonly pipes: Pipe[] = []
-  /** Every time the object told the list of projects it changed (S-5). */
-  readonly touched: { projectId: string; at: number }[] = []
+  /** Every time the object told the list of projects it changed (S-5), and since G-2 what the
+   *  project holds (`bytes`). */
+  readonly touched: { projectId: string; at: number; bytes: number }[] = []
+  /** G-2: the object's own storage, as `databaseSize` would say it. */
+  storageSize = 4096
+  /** G-2: the owner's projects are at their storage limit. */
+  storageIsFull = false
   /** Every time the object told the list of projects its new name (S-12). */
   readonly renamed: { projectId: string; name: string }[] = []
   core: ProjectRoomCore
@@ -158,9 +163,11 @@ export class Harness {
       history: this.bucket,
       nowMs: () => this.now,
       newId: () => `socket-${(this.socketCount += 1)}`,
-      touch: async (projectId, at) => {
-        this.touched.push({ projectId, at })
+      touch: async (projectId, at, bytes) => {
+        this.touched.push({ projectId, at, bytes })
       },
+      size: () => this.storageSize,
+      storageFull: async () => this.storageIsFull,
       rename: async (projectId, name) => {
         this.renamed.push({ projectId, name })
       },

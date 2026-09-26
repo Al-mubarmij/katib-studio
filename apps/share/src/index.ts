@@ -74,6 +74,7 @@ import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
+import { hourOf, LIMITS } from './limits'
 
 /** The public site's privacy page — named in the banner every served page carries. */
 const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
@@ -266,12 +267,14 @@ export default {
   },
 
   /** The daily purge (L-1): expired pages' R2 objects, long-ended rows, old rate-limit buckets;
-   *  and since S-12b, shared projects 30 days in their owner's Trash. Each part runs whatever the
-   *  other did. */
+   *  since S-12b, shared projects 30 days in their owner's Trash; since G-2, the limits' hourly
+   *  counts older than two days. Each part runs whatever the others did. */
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const parts = await Promise.allSettled([
       buildPagesCore(env).runScheduledPurge(),
       purgeTrashedProjects({ store: new D1SharingStore(env.DB), rooms: env.PROJECT }, Date.now()),
+      // G-2: the hourly counts of the limits on use, kept two days (`limits.ts`).
+      new D1SharingStore(env.DB).trimCountsBefore(hourOf(Date.now()) - LIMITS.countsKeptHours),
     ])
     for (const part of parts) if (part.status === 'rejected') console.error('[scheduled purge]', part.reason)
   },
@@ -377,7 +380,14 @@ export class ProjectRoom implements DurableObject {
       history: wrapHistory(env.HISTORY),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
-      touch: (projectId, at) => new D1SharingStore(env.DB).touch(projectId, at),
+      touch: async (projectId, at, bytes) => {
+        const store = new D1SharingStore(env.DB)
+        await store.touch(projectId, at)
+        // G-2: what the project holds, for its owner's 15 GB (`limits.ts`).
+        await store.setBytes(projectId, bytes)
+      },
+      size: () => ctx.storage.sql.databaseSize,
+      storageFull: async (projectId) => (await new D1SharingStore(env.DB).bytesOfOwnerOf(projectId)) >= LIMITS.storageBytes,
       rename: (projectId, name) => new D1SharingStore(env.DB).rename(projectId, name),
       notices: new CommentNoticeMailer({
         directory: new D1NoticeStore(env.DB),

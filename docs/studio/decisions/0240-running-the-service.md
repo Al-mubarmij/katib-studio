@@ -30,7 +30,7 @@ Since 2026-09-24 anyone can sign in, and the server holds other people's writing
 | # | Unit | State |
 |---|---|---|
 | G-1 | D-1, with `storage-full` in the refusals | landed 2026-09-25 |
-| G-2 | RS-3, the limits, the record for their words, the terms page | planned |
+| G-2 | RS-3, the limits, the record for their words, the terms page; the cap on sharing counts a project when someone else is first added (ADR 0248) | landed 2026-09-26 |
 | G-3 | RS-1, the logs, the deep `/health`, `apps/monitor` | landed 2026-09-25 |
 | G-4 | RS-2, the history copy, the restore route, the runbook, the two page sentences | planned |
 | G-5 | J-3, `lang` on every passage | landed 2026-09-25 |

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
-import { createSharedProject, fetchVersion, fetchVersions, SERVER_URL } from './sharingClient'
+import { addPeople, approveRequest, createSharedProject, fetchVersion, fetchVersions, requestAccess, SERVER_URL, transferOwnership } from './sharingClient'
 
 const checkForAppUpdate = vi.hoisted(() => vi.fn())
 vi.mock('@/shared/pwa/registerStudioSw', () => ({ checkForAppUpdate }))
@@ -56,5 +56,23 @@ describe('the routes that carry a document say the protocol (G-1)', () => {
     answer(503, { error: 'server-behind' })
     expect(await fetchVersion('srv-1', 'd1', 7)).toBeNull()
     expect(checkForAppUpdate).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a limit on use the server reached (G-2; `a-limit-on-use.md`)', () => {
+  it('says the record\'s sentence for each limit, and the old sentences for anything else', async () => {
+    answer(429, { error: 'sharing-quota' })
+    const quota = 'Sorry, you have exceeded your sharing quota. Try again later.'
+    expect(await addPeople('srv-1', { emails: ['a@example.com'], role: 'editor', notify: true, note: '' })).toEqual({ ok: false, message: quota })
+    expect(await requestAccess('srv-1')).toEqual({ ok: false, message: quota })
+    expect(await transferOwnership('srv-1', 'u2')).toEqual({ ok: false, message: quota })
+    answer(409, { error: 'project-full' })
+    expect(await approveRequest('srv-1', 'u2', 'editor')).toEqual({ ok: false, message: 'You can share a project with up to 100 people.' })
+    answer(413, { error: 'storage-full' })
+    expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {} })).toEqual({ ok: false, message: 'Your projects are over the 15 GB limit.' })
+    answer(413, { error: 'too-large' })
+    expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {} })).toEqual({ ok: false, message: 'This project is too large to share.' })
+    answer(500, { error: 'not-stored' })
+    expect(await requestAccess('srv-1')).toEqual({ ok: false, message: 'The request could not be sent. Try again.' })
   })
 })

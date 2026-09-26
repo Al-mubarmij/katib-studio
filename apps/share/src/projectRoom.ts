@@ -101,7 +101,8 @@ import {
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
-import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
+import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
+import { LIMITS } from './limits'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
 
@@ -123,6 +124,10 @@ const HISTORY_DUE = 'history_due'
 
 /** The canvas schema the stored checkpoints and steps are in (`meta`, G-1); none is 1. */
 const SCHEMA_VERSION = 'schema_version'
+
+/** What this project's history holds in R2, in bytes (`meta`, G-2): added at each snapshot
+ *  written, taken off at each one a merge deletes. */
+const HISTORY_BYTES = 'history_bytes'
 
 // ---------------------------------------------------------------------------
 // The seams
@@ -169,8 +174,16 @@ export interface ProjectRoomDeps {
   /** A fresh random id, for telling sockets apart. */
   newId: () => string
   /** Tells the list of projects when this one last changed (S-5: "when each changed" in a
-   *  person's library); called after history is written. Absent in tests that do not ask. */
-  touch?: (projectId: string, at: number) => Promise<void>
+   *  person's library), and since G-2 what it holds on the server (`bytes`: this object's storage
+   *  and its history in R2, for its owner's 15 GB); called after history is written. Absent in
+   *  tests that do not ask. */
+  touch?: (projectId: string, at: number, bytes: number) => Promise<void>
+  /** The size of this object's own storage in bytes (`ctx.storage.sql.databaseSize`, G-2).
+   *  Absent: only the history in R2 is counted. */
+  size?: () => number
+  /** Whether the projects of this project's owner are at their storage limit (G-2): a new
+   *  document is then refused with `storage-full`; typing never is. Absent: never full. */
+  storageFull?: (projectId: string) => Promise<boolean>
   /** Tells the list of projects the project's new name when its own record's title changes
    *  (S-12: a rename shows in every person's library). Absent in tests that do not ask. */
   rename?: (projectId: string, name: string) => Promise<void>
@@ -778,6 +791,10 @@ export class ProjectRoomCore {
     if (!doc) return refuse('bad-frame')
     const checkpoint = JSON.stringify(doc.toJSON())
     if (!fitsInARow(checkpoint)) return refuse('too-large')
+    // G-2: at the owner's storage limit nothing new is added; typing in a document never waits
+    // on this. A limit that cannot be read now does not stop the writer.
+    if (await this.ownerStorageFull()) return refuse('storage-full')
+    if (this.store.document(frame.documentId)) return refuse('exists')
     this.store.transaction(() => {
       this.store.insertDocument(frame.documentId, 0, checkpoint)
       this.store.appendChange({
@@ -794,6 +811,17 @@ export class ProjectRoomCore {
     this.documents.set(frame.documentId, { version: 0, doc, checkpointVersion: 0 })
     this.broadcast({ t: 'document', documentId: frame.documentId, version: 0, doc: doc.toJSON() })
     await this.armHistory()
+  }
+
+  /** The owner's projects are at their storage limit (G-2); `false` when it cannot be read. */
+  private async ownerStorageFull(): Promise<boolean> {
+    const projectId = this.store.meta('project_id')
+    if (!this.deps.storageFull || projectId === null) return false
+    try {
+      return await this.deps.storageFull(projectId)
+    } catch {
+      return false
+    }
   }
 
   // ---- the records -------------------------------------------------------------------------
@@ -1150,6 +1178,7 @@ export class ProjectRoomCore {
       return
     }
 
+    let written = 0
     for (const plan of plans) {
       if (!plan.doc) continue
       const body = JSON.stringify({ projectId, documentId: plan.documentId, version: plan.version, at: iso, schemaVersion, doc: plan.doc.toJSON() })
@@ -1158,10 +1187,12 @@ export class ProjectRoomCore {
         version: String(plan.version),
         schemaVersion: String(schemaVersion),
       })
+      written += storedBytes(body)
     }
     if (records !== null) {
       const body = JSON.stringify({ projectId, seq: recordsSeq, at: iso, schemaVersion, collections: records })
       await this.deps.history.put(recordsSnapshotKey(projectId, recordsSeq), body, { at: iso, seq: String(recordsSeq), schemaVersion: String(schemaVersion) })
+      written += storedBytes(body)
     }
 
     this.store.transaction(() => {
@@ -1192,14 +1223,77 @@ export class ProjectRoomCore {
       }
       if (records !== null) this.store.setMeta('records_snapshot_seq', String(recordsSeq))
       for (const documentId of documentIds) this.store.setMeta(checkedKey(documentId), String(seq))
+      this.store.setMeta(HISTORY_BYTES, String(this.historyBytes() + written))
     })
+    // G-2: versions older than 30 days are merged down to 100 per document. A failure leaves
+    // them for the next write.
+    try {
+      await this.mergeOldVersions(at)
+    } catch (error) {
+      logFailure('history-merge', error, projectId)
+    }
     if (this.deps.touch) {
       try {
-        await this.deps.touch(projectId, at)
+        await this.deps.touch(projectId, at, this.bytesHeld())
       } catch {
         // Only the list's "when it changed" waits for the next write; the history is kept.
       }
     }
+  }
+
+  /** What the history holds in R2 (G-2). */
+  private historyBytes(): number {
+    return Number(this.store.meta(HISTORY_BYTES) ?? '0') || 0
+  }
+
+  /** What this project holds on the server: its object's storage and its history (G-2). */
+  bytesHeld(): number {
+    return (this.deps.size?.() ?? 0) + this.historyBytes()
+  }
+
+  /**
+   * The history merge (G-2; ADR 0240 point 4): every version of a document is kept for 30 days.
+   * Past that, its unnamed versions beyond the newest 100 of them are merged into the version
+   * after each, which gains their editors, and their snapshots in R2 are deleted unless a
+   * version still kept, or the next one to be written, reads them. A named version is never
+   * merged. Docs' merge and its exemption for named versions; Drive's 30 days and 100 versions.
+   */
+  private async mergeOldVersions(at: number): Promise<void> {
+    const projectId = this.store.meta('project_id')
+    if (projectId === null) return
+    const keys = new Set<string>()
+    this.store.transaction(() => {
+      for (const documentId of this.store.documentIds()) {
+        const old = this.store.unnamedHistoryBefore(documentId, at - LIMITS.historyKeepsEveryMs)
+        const merged = old.slice(LIMITS.historyOlderKept).reverse()
+        for (const listed of merged) {
+          // Read again: a version merged just before this one may have given it editors.
+          const row = this.store.historyRow(documentId, listed.seq) ?? listed
+          const next = this.store.nextHistory(documentId, row.seq)
+          if (next) {
+            const editors = [...new Set([...parseEditors(row.editors), ...parseEditors(next.editors)])]
+            this.store.setHistoryEditors(documentId, next.seq, JSON.stringify(editors))
+          }
+          this.store.deleteHistory(documentId, row.seq)
+          const current = this.store.document(documentId)
+          if (current?.snapshot_version !== row.version && !this.store.historyUsesVersion(documentId, row.version)) {
+            keys.add(documentSnapshotKey(projectId, documentId, row.version))
+          }
+          if (String(row.records_seq) !== this.store.meta('records_snapshot_seq') && !this.store.historyUsesRecords(row.records_seq)) {
+            keys.add(recordsSnapshotKey(projectId, row.records_seq))
+          }
+        }
+      }
+    })
+    if (keys.size === 0) return
+    let freed = 0
+    const list = [...keys]
+    for (const key of list) {
+      const text = await this.deps.history.get(key)
+      if (text !== null) freed += storedBytes(text)
+    }
+    for (let index = 0; index < list.length; index += 1000) await this.deps.history.delete(list.slice(index, index + 1000))
+    this.store.setMeta(HISTORY_BYTES, String(Math.max(0, this.historyBytes() - freed)))
   }
 
   /** The name a restore asked for, when the version being written holds that restore. */
@@ -1405,6 +1499,16 @@ export interface HistoryListing {
 export type HistoryVersionReading = Omit<HistoryVersionContent, 'people'> & { colors: Record<string, number> }
 
 export type RestoreOutcome = { ok: true; id: number | null } | { ok: false; reason: 'not-allowed' | 'gone' | 'too-large' }
+
+/** A version's editors, as its row keeps them (JSON). */
+function parseEditors(text: string): string[] {
+  try {
+    const editors: unknown = JSON.parse(text)
+    return Array.isArray(editors) ? editors.filter((editor): editor is string => typeof editor === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 function historyVersionOf(row: HistoryRow): HistoryVersion {
   const editors: unknown = JSON.parse(row.editors)

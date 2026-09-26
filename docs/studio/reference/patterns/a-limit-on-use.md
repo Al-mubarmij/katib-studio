@@ -1,0 +1,48 @@
+# A limit on use
+
+_A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (point 4, RS-3), as ADR 0248 amends it: what a person reads when the studio's server stops an act because a limit on use is reached. The numbers and why each exists are in ADR 0240 point 4 and `apps/share/src/limits.ts`; their sources are in `reference/service-gaps-design-2026-09-25.md` (RS-3) and `research/projects-kept-on-the-account.md`. The terms page's Limits section says the same numbers to everyone._
+
+- **Pattern:** An act the person asked for is stopped because a limit on use is reached: they sent too many invitations in a day, first shared too many projects in an hour, a project has as many people as it can hold, or their projects hold all the storage they may. The sentence says which limit, once, and nothing is changed.
+- **Sources:**
+  - Google Drive's sharing-quota message, "Sorry you have exceeded your sharing quota.", as quoted by the University of Michigan's IT page, which says it comes from sharing or transferring ownership of many items in a short time: https://teamdynamix.umich.edu/TDClient/30/Portal/KB/ArticleDet?ID=14773 (Google's own page for the message was not found).
+  - GOV.UK Design System, "Problem with the service pages", its line "Try again later.": https://design-system.service.gov.uk/patterns/problem-with-the-service-pages/ (the studio's own `a-problem-with-the-service.md`, row 2).
+  - Google Drive Help, its sharing page: "You can share a single file with up to 600 individual email addresses." https://support.google.com/drive/answer/2494822
+  - Notion Help, its page of error messages: "Your file is over the 5MB limit of the Free Plan" https://www.notion.com/help/notion-error-messages
+  - Google Workspace Admin Help, "Set storage limits for your users": "As they reach their storage limit, an alert at the top of My Drive says either "Storage low" or "Storage full." They can then click a Free up space button" https://support.google.com/a/answer/12002975
+  - GitHub Docs, "Inviting users to join your organization", for the number of invitations a day: https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization
+- **Date:** 2026-09-25 (Drive, GOV.UK, Notion, GitHub, read for RS-3) and 2026-09-26 (Google Workspace, read for ADR 0248)
+
+## Elements
+
+| # | Kind | Words | Does |
+|---|---|---|---|
+| 1 | text | Sorry you have exceeded your sharing quota. | Says the person has shared too much in a short time; nothing was shared |
+| 2 | text | Try again later. | Says what to do |
+| 3 | text | You can share a single file with up to 600 individual email addresses. | Says how many people one item can be shared with |
+| 4 | text | Your file is over the 5MB limit of the Free Plan | Says the item is over a storage limit; nothing new was added |
+| 5 | text | Storage low | The alert as the person nears their storage limit |
+| 6 | text | Storage full | The alert when they reach it |
+| 7 | button | Free up space | Takes the person to where they can delete things to make room |
+
+## Steps
+
+1. The person sends invitations, asks for access, offers ownership, or shares a project with someone for the first time. Past a limit, the act stops where it was asked for, with rows 1 and 2; nothing is stored and no email goes.
+2. The person adds people to a project that already has as many as it can hold. The act stops with row 3.
+3. The person's projects hold all the storage they may. A new project, a new document or a new file stops with row 4; typing in a document already there goes on.
+4. As the storage fills, row 5 shows once; when it is full, row 6 shows once, each with row 7 (ADR 0248's unit ACCT-7).
+
+## Differences
+
+| Element | Studio's words | Reason | Ruling |
+|---|---|---|---|
+| 1, 2 | Sorry, you have exceeded your sharing quota. Try again later. | One sentence, with the comma the studio's other apologies take ("Sorry, that project could not be renamed."), and GOV.UK's line saying what to do, since Drive's message says no more | ADR 0240 point 4 |
+| 3 | You can share a project with up to 100 people. | The studio's noun ("project", ADR 0039) and its number, Better Auth's `membershipLimit` of 100, which counts people with accounts and not addresses | ADR 0240 point 4 |
+| 4 | Your projects are over the 15 GB limit. | The studio's noun and number: the limit is across every project the person owns, not one file, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9 |
+
+## The studio's messages
+
+| Words | Where the person meets them | Act | Where |
+|---|---|---|---|
+| Sorry, you have exceeded your sharing quota. Try again later. | stays, where the act was asked for | Send in Share, Request access, Ask to edit, transferring ownership, approving a request | `sharingClient.ts`, `limitMessage` |
+| You can share a project with up to 100 people. | stays, where the act was asked for | Send in Share, approving a request | `sharingClient.ts`, `limitMessage` |
+| Your projects are over the 15 GB limit. | stays, where the act was asked for | A project moved to the account, a new document in a project on the account | `sharingClient.ts`, `limitMessage`; `StudioProvider.tsx`, `refusalText` |

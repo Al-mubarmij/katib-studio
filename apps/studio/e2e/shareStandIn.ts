@@ -1,0 +1,377 @@
+/**
+ * The share server, stood in for with its own code (ADR 0248's checks): the Worker's routes
+ * (`handleProjectRequest`, with the sharing and history routes behind it) over a D1-shaped
+ * `node:sqlite` database carrying every migration, and one real `ProjectRoomCore` per project
+ * over its own `node:sqlite` storage, with R2 as the server's own tests fake it
+ * (`apps/share/src/testSupport`). A browser reaches it through `route` and `routeWebSocket`, as
+ * `invitationOnAPhone.spec.ts` stands in for the server, so nothing here reaches
+ * `share.katibstudio.com`. Two browser contexts are two devices; each context is signed in as
+ * the person the test says, or signs in with a code (`424242`).
+ *
+ * What is the stand-in's own and not the server's: the session (Better Auth is replaced by the
+ * person each context is signed in as), the account routes the studio calls (`/api/switch`, the
+ * session, the code, sign-out), and the project's socket, which is joined to its object here
+ * after the same checks the Worker makes (a person, a role), since a 101 cannot be answered
+ * outside the Workers runtime. The project's object runs its alarms on real timers.
+ *
+ * Not a `.spec` file: no assertions here.
+ */
+import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
+import type { DatabaseSync as Database } from 'node:sqlite'
+import { canvasSchema } from '@katib/core/canvasSchema'
+import { buildProjectSeed, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
+import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
+import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
+import { D1ProjectStore, D1SharingStore, shownName } from '../../share/src/projectsStore'
+import { roleOn } from '../../share/src/projectRoles'
+import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
+import { ProjectRoomStore } from '../../share/src/projectRoomStore'
+import { RecordingEmailSender } from '../../share/src/email'
+import { LIMITS } from '../../share/src/limits'
+import type { SessionReader } from '../../share/src/auth'
+import { FakeBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from '../../share/src/testSupport/sqliteD1'
+
+export const SERVER = 'https://share.katibstudio.com'
+/** The code every sign-in takes here. */
+export const SIGN_IN_CODE = '424242'
+/** The header the stand-in names the signed-in person in, in place of Better Auth's cookie. */
+const PERSON_HEADER = 'X-Stand-In-Person'
+const LIVE = /\/api\/projects\/([^/?]+)\/live/
+
+export interface StandInPerson {
+  id: string
+  name: string
+  email: string
+}
+
+/** One project's object: the real core over its own storage, and its open sockets. */
+interface Room {
+  core: ProjectRoomCore
+  store: ProjectRoomStore
+  db: Database
+  sockets: Set<ProjectSocket & { open: boolean }>
+  alarm: { at: number | null; timer: ReturnType<typeof setTimeout> | null }
+}
+
+const DatabaseSync = await loadDatabaseSync()
+
+export class ShareStandIn {
+  readonly sqlite: Database
+  readonly mail = new RecordingEmailSender()
+  /** R2, one bucket for every project, as the server's `HISTORY`. */
+  readonly bucket = new FakeBucket()
+  readonly rooms = new Map<string, Room>()
+  /** Who each browser is signed in as. */
+  readonly signedIn = new Map<BrowserContext, StandInPerson>()
+  /** Every request, as `METHOD path`, in order. */
+  readonly asked: string[] = []
+  /** The addresses a sign-in code was sent to. */
+  readonly codes: string[] = []
+  private readonly db: ReturnType<typeof d1OverSqlite>
+  private readonly studio: string
+  private ids = 0
+  private closed = false
+
+  constructor(baseURL: string | undefined) {
+    if (!DatabaseSync) throw new Error('node:sqlite is needed for the share server stand-in')
+    this.studio = new URL(baseURL!).origin
+    this.sqlite = migratedSqlite(DatabaseSync)
+    this.db = d1OverSqlite(this.sqlite)
+  }
+
+  /** The account for `name`, made the first time it is asked for. */
+  person(name: string, email = `${name}@example.com`, createdAt = Date.now()): StandInPerson {
+    const found = this.sqlite.prepare('SELECT id, name, email FROM "user" WHERE email = ?').get(email) as StandInPerson | undefined
+    if (found) return found
+    const id = `user-${name}`
+    const at = new Date(createdAt).toISOString()
+    this.sqlite
+      .prepare('INSERT INTO "user" (id, name, email, emailVerified, image, createdAt, updatedAt) VALUES (?, ?, ?, 1, NULL, ?, ?)')
+      .run(id, name, email, at, at)
+    return { id, name, email }
+  }
+
+  /** The browser is signed in as `person`, as after a code. */
+  signIn(context: BrowserContext, person: StandInPerson): void {
+    this.signedIn.set(context, person)
+  }
+
+  /** The browser's requests to the server, and its project sockets, answered here. */
+  async attach(context: BrowserContext): Promise<void> {
+    await context.route(`${SERVER}/**`, (route) => this.answer(context, route))
+    await context.routeWebSocket(LIVE, (socket) => this.join(context, socket))
+  }
+
+  /** Every object's timers stopped and its sockets closed. */
+  close(): void {
+    this.closed = true
+    for (const room of this.rooms.values()) {
+      if (room.alarm.timer) clearTimeout(room.alarm.timer)
+      for (const socket of room.sockets) socket.open = false
+    }
+  }
+
+  /** The people with a role on `projectId`, from the list's own table. */
+  members(projectId: string): { userId: string; role: string }[] {
+    return this.sqlite.prepare('SELECT user_id AS userId, role FROM project_member WHERE project_id = ? ORDER BY user_id').all(projectId) as { userId: string; role: string }[]
+  }
+
+  /** The projects `person` owns on the server, by name. */
+  ownedBy(person: StandInPerson): { id: string; name: string }[] {
+    return this.sqlite.prepare('SELECT id, name FROM shared_project WHERE owner_user_id = ? ORDER BY created_at').all(person.id) as { id: string; name: string }[]
+  }
+
+  private sessions(): SessionReader {
+    return {
+      personFor: (request) => {
+        const id = request.headers.get(PERSON_HEADER)
+        const row = id ? (this.sqlite.prepare('SELECT id, name, email FROM "user" WHERE id = ?').get(id) as StandInPerson | undefined) : undefined
+        return Promise.resolve(row ?? null)
+      },
+    }
+  }
+
+  private namespace(): ProjectRoomNamespace {
+    return {
+      idFromName: (name) => name,
+      get: (id) => ({ fetch: (request) => this.roomFetch(String(id), request) }),
+    }
+  }
+
+  private room(projectId: string): Room {
+    const existing = this.rooms.get(projectId)
+    if (existing) return existing
+    const { sql, db } = sqliteProjectSql(DatabaseSync!)
+    const store = new ProjectRoomStore(sql)
+    const sockets = new Set<ProjectSocket & { open: boolean }>()
+    const alarm: Room['alarm'] = { at: null, timer: null }
+    const sharing = new D1SharingStore(this.db)
+    const core: ProjectRoomCore = new ProjectRoomCore({
+      store,
+      sockets: { sockets: () => [...sockets].filter((socket) => socket.open) },
+      alarms: {
+        get: () => Promise.resolve(alarm.at),
+        set: (scheduledTimeMs) => {
+          if (alarm.timer) clearTimeout(alarm.timer)
+          alarm.at = scheduledTimeMs
+          alarm.timer = setTimeout(() => {
+            alarm.at = null
+            alarm.timer = null
+            if (!this.closed) void core.onAlarm()
+          }, Math.max(0, scheduledTimeMs - Date.now()))
+          return Promise.resolve()
+        },
+        clear: () => {
+          if (alarm.timer) clearTimeout(alarm.timer)
+          alarm.at = null
+          alarm.timer = null
+          return Promise.resolve()
+        },
+      },
+      history: this.bucket,
+      nowMs: () => Date.now(),
+      newId: () => `socket-${(this.ids += 1)}`,
+      touch: async (id, at, bytes) => {
+        await sharing.touch(id, at)
+        await sharing.setBytes(id, bytes)
+      },
+      size: () => 4096,
+      storageFull: async (id) => (await sharing.bytesOfOwnerOf(id)) >= LIMITS.storageBytes,
+      rename: (id, name) => sharing.rename(id, name),
+    })
+    const room: Room = { core, store, db, sockets, alarm }
+    this.rooms.set(projectId, room)
+    return room
+  }
+
+  /** The project's object, as `ProjectRoom.fetch` in `apps/share/src/index.ts` answers the Worker. */
+  private async roomFetch(projectId: string, request: Request): Promise<Response> {
+    const url = new URL(request.url)
+    if (request.method === 'POST' && url.pathname === '/purge') {
+      const room = this.room(projectId)
+      await room.core.purge()
+      if (room.alarm.timer) clearTimeout(room.alarm.timer)
+      this.rooms.delete(projectId)
+      return new Response('purged', { status: 200 })
+    }
+    const room = this.room(projectId)
+    const history = await handleRoomHistoryRequest(room.core, request)
+    if (history) return history
+    if (request.method === 'POST' && url.pathname === '/create') {
+      const ownerId = request.headers.get(PROJECT_HEADERS.userId)!
+      const reading = readProjectSeed(await request.json())
+      if (!reading.ok) return new Response('Not a project.', { status: 400 })
+      const outcome = await room.core.create(projectId, ownerId, reading.seed)
+      return new Response(outcome, { status: outcome === 'created' ? 201 : 409 })
+    }
+    if (request.method === 'POST' && url.pathname === '/access') {
+      const access = readProjectAccess(await request.json())
+      if (!access) return new Response('Not an access list.', { status: 400 })
+      room.core.updateAccess(access)
+      return new Response('updated', { status: 200 })
+    }
+    return new Response('Not found.', { status: 404 })
+  }
+
+  private async answer(context: BrowserContext, route: Route): Promise<void> {
+    const request = route.request()
+    const url = new URL(request.url())
+    const method = request.method()
+    this.asked.push(`${method} ${url.pathname}`)
+    const origin = request.headers()['origin'] ?? this.studio
+    const cors = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
+    const json = (value: unknown, status = 200) =>
+      route.fulfill({ status, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+    const person = this.signedIn.get(context) ?? null
+    const body = request.postData() ?? ''
+
+    if (url.pathname === '/api/switch') return json({ signIn: 'open', google: false })
+    if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/account/')) {
+      if (method === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } })
+      }
+      if (url.pathname === '/api/auth/get-session') return json(person ? { user: person, session: { userId: person.id } } : null)
+      if (url.pathname === '/api/auth/email-otp/send-verification-otp') {
+        this.codes.push(String((JSON.parse(body) as { email?: string }).email))
+        return json({ success: true })
+      }
+      if (url.pathname === '/api/auth/sign-in/email-otp') {
+        const { email, otp } = JSON.parse(body) as { email: string; otp: string }
+        if (otp !== SIGN_IN_CODE) return json({ code: 'INVALID_OTP' }, 400)
+        const signed = this.person(email.split('@')[0]!, email)
+        this.signIn(context, signed)
+        return json({ user: signed, token: 'stand-in' })
+      }
+      if (url.pathname === '/api/auth/sign-out') {
+        this.signedIn.delete(context)
+        return json({ success: true })
+      }
+      if (url.pathname === '/api/account/notifications') return json({ comments: 'all' })
+      return json({ error: 'not-found' }, 404)
+    }
+
+    const read = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
+    const response = await this.worker(url, method, new Headers(request.headers()), person, read ? undefined : (request.postData() ?? undefined))
+    if (!response) return json({ error: 'not-found' }, 404)
+    const answerHeaders: Record<string, string> = {}
+    response.headers.forEach((value, name) => {
+      answerHeaders[name] = value
+    })
+    return route.fulfill({ status: response.status, headers: answerHeaders, body: Buffer.from(await response.arrayBuffer()) })
+  }
+
+  /** A project put on the server by `person` through the Worker's own `POST /api/projects`, as
+   *  a studio sends it; its id. */
+  async createProject(person: StandInPerson, seed: unknown): Promise<string> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, person, JSON.stringify(seed))
+    const body = (await response!.json()) as { id?: string }
+    if (response!.status !== 201 || !body.id) throw new Error(`the project was not created: ${response!.status}`)
+    return body.id
+  }
+
+  /** The Worker's own routes, as `index.ts` reaches them, for `person`. */
+  private worker(url: URL, method: string, headers: Headers, person: StandInPerson | null, body: string | undefined): Promise<Response | null> {
+    headers.delete(PERSON_HEADER)
+    if (person) headers.set(PERSON_HEADER, person.id)
+    const forwarded = new Request(url, { method, headers, body })
+    const sharing = {
+      allowedOrigins: [this.studio],
+      sessions: this.sessions(),
+      store: new D1SharingStore(this.db),
+      rooms: this.namespace(),
+      emailSender: this.mail,
+      emailFrom: 'no-reply@katibstudio.com',
+      studioUrl: this.studio,
+      newId: () => `invitation-${(this.ids += 1)}`,
+      nowMs: () => Date.now(),
+    }
+    return handleProjectRequest(forwarded, url, {
+      allowedOrigins: [this.studio],
+      sessions: this.sessions(),
+      projects: new D1ProjectStore(this.db),
+      rooms: this.namespace(),
+      newProjectId: () => `shared-${(this.ids += 1)}`,
+      nowMs: () => Date.now(),
+      closedSocket: () => new Response(null, { status: 500 }),
+      sharing,
+    })
+  }
+
+  /** The project's socket, joined to its object after the Worker's own checks: a person, and a
+   *  role on the project (`projectRoutes.ts`, `openLive`). */
+  private async join(context: BrowserContext, socket: WebSocketRoute): Promise<void> {
+    const projectId = decodeURIComponent(LIVE.exec(socket.url())![1]!)
+    const person = this.signedIn.get(context)
+    const role = person ? await roleOn(new D1ProjectStore(this.db), projectId, person.id) : null
+    if (!person || !role) {
+      // The Worker refuses the handshake, which a page hears as 1006; a close is the nearest.
+      await socket.close({ code: 1011, reason: 'refused' })
+      return
+    }
+    const room = this.room(projectId)
+    let attachment: unknown
+    const end: ProjectSocket & { open: boolean } = {
+      open: true,
+      send: (data) => {
+        if (end.open) socket.send(data)
+      },
+      close: (code, reason) => {
+        if (!end.open) return
+        end.open = false
+        void socket.close({ code, reason })
+      },
+      getAttachment: () => (attachment === undefined ? undefined : structuredClone(attachment)),
+      setAttachment: (value) => {
+        attachment = structuredClone(value)
+      },
+    }
+    room.sockets.add(end)
+    socket.onMessage((message) => {
+      if (end.open) void room.core.onMessage(end, typeof message === 'string' ? message : message.toString('utf8'))
+    })
+    socket.onClose(() => {
+      if (!end.open && !room.sockets.has(end)) return
+      end.open = false
+      room.sockets.delete(end)
+      void room.core.onClose(end)
+    })
+    room.core.accept(end, { userId: person.id, name: shownName(person.name, person.email), role })
+  }
+}
+
+/** What a project's words are, for `projectSeed`. */
+export interface SeedWords {
+  project: string
+  document: string
+  heading: string
+  body: string
+}
+
+/**
+ * A one-document project as a studio sends it to `POST /api/projects` (`buildProjectSeed` in
+ * core): its records by core's own `projectRecords`, its manuscript by the canvas schema.
+ */
+export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }): unknown {
+  const now = '2026-09-26T09:00:00.000Z'
+  const document = {
+    id: ids.document,
+    projectId: ids.project,
+    title: words.document,
+    formatId: 'format.long-video',
+    status: 'draft' as const,
+    sections: [{ id: 's1', title: words.heading, body: words.body }],
+    notes: '',
+    materials: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+  const project = { id: ids.project, title: words.project, createdAt: now, updatedAt: now, documentIds: [document.id], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video' } }
+  const s = canvasSchema
+  const manuscript = s.node('doc', null, [
+    s.node('title', null, [s.text(words.document)]),
+    s.node('section', { id: 's1' }, [s.node('heading', null, [s.text(words.heading)]), s.node('paragraph', null, [s.text(words.body)])]),
+  ])
+  return buildProjectSeed({ project, documents: [document], takes: {}, cuts: {}, savedLines: [] }, () => manuscript.toJSON())
+}

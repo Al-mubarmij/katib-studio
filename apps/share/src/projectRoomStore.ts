@@ -170,6 +170,17 @@ export const PROJECT_ROOM_SQL = {
   lastHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
     WHERE document_id = ? ORDER BY seq DESC LIMIT 1`,
   setHistoryName: `UPDATE history SET name = ? WHERE document_id = ? AND seq = ?`,
+  // G-2: the history merge (ADR 0240 point 4). A document's unnamed versions written before a
+  // time, newest first; the version after one; its editors; taking one out; and whether any
+  // version still reads a snapshot.
+  listUnnamedHistoryBefore: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? AND name IS NULL AND at < ? ORDER BY seq DESC`,
+  nextHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? AND seq > ? ORDER BY seq ASC LIMIT 1`,
+  setHistoryEditors: `UPDATE history SET editors = ? WHERE document_id = ? AND seq = ?`,
+  deleteHistory: `DELETE FROM history WHERE document_id = ? AND seq = ?`,
+  historyUsesVersion: `SELECT COUNT(*) AS n FROM history WHERE document_id = ? AND version = ?`,
+  historyUsesRecords: `SELECT COUNT(*) AS n FROM history WHERE records_seq = ?`,
   getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
   putClientRef: `INSERT INTO client (id, user_id, last_ref, at) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref), at = excluded.at`,
@@ -422,6 +433,36 @@ export class ProjectRoomStore {
 
   setHistoryName(documentId: string, seq: number, name: string | null): void {
     this.sql.exec(PROJECT_ROOM_SQL.setHistoryName, name, documentId, seq)
+  }
+
+  // ---- the history merge (G-2) ------------------------------------------------------------
+
+  /** A document's unnamed versions written before `at`, newest first. */
+  unnamedHistoryBefore(documentId: string, at: number): HistoryRow[] {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.listUnnamedHistoryBefore, documentId, at)
+  }
+
+  /** The version of a document after `seq`, or `null`. */
+  nextHistory(documentId: string, seq: number): HistoryRow | null {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.nextHistory, documentId, seq)[0] ?? null
+  }
+
+  setHistoryEditors(documentId: string, seq: number, editors: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setHistoryEditors, editors, documentId, seq)
+  }
+
+  deleteHistory(documentId: string, seq: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.deleteHistory, documentId, seq)
+  }
+
+  /** Some version of this document reads its manuscript snapshot at `version`. */
+  historyUsesVersion(documentId: string, version: number): boolean {
+    return Number(this.sql.exec<{ n: number }>(PROJECT_ROOM_SQL.historyUsesVersion, documentId, version)[0]?.n ?? 0) > 0
+  }
+
+  /** Some version of any document reads the records snapshot at `recordsSeq`. */
+  historyUsesRecords(recordsSeq: number): boolean {
+    return Number(this.sql.exec<{ n: number }>(PROJECT_ROOM_SQL.historyUsesRecords, recordsSeq)[0]?.n ?? 0) > 0
   }
 
   // ---- comment emails (S-9) ---------------------------------------------------------------

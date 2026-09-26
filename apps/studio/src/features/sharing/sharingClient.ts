@@ -150,11 +150,26 @@ async function sendDocument(method: string, path: string, body?: unknown): Promi
   return response
 }
 
-/** A change that answers `{ ok: true }` or an error; one plain sentence for any failure. */
+/**
+ * The sentence for a limit on use the server reached (G-2; ADR 0240 point 4, as ADR 0248 amends
+ * it), from its answer's `error`, or `null` for any other answer. The words are the pattern
+ * record's, `reference/patterns/a-limit-on-use.md`.
+ */
+export function limitMessage(body: unknown): string | null {
+  const error = isRecord(body) ? body.error : null
+  if (error === 'sharing-quota') return 'Sorry, you have exceeded your sharing quota. Try again later.'
+  if (error === 'project-full') return 'You can share a project with up to 100 people.'
+  if (error === 'storage-full') return 'Your projects are over the 15 GB limit.'
+  return null
+}
+
+/** A change that answers `{ ok: true }` or an error; one plain sentence for any failure, and a
+ *  limit's own sentence when a limit stopped it (G-2). */
 async function change(method: string, path: string, body: unknown, failed: string): Promise<Outcome> {
   try {
     const response = await send(method, path, body)
-    return response.ok ? { ok: true, value: undefined } : { ok: false, message: failed }
+    if (response.ok) return { ok: true, value: undefined }
+    return { ok: false, message: limitMessage(await readJson(response)) ?? failed }
   } catch {
     return { ok: false, message: failed }
   }
@@ -216,6 +231,8 @@ export async function createSharedProject(seed: unknown): Promise<Outcome<string
     const response = await sendDocument('POST', '/api/projects', seed)
     const body = await readJson(response)
     if (response.ok && isRecord(body) && isString(body.id)) return { ok: true, value: body.id }
+    const limit = limitMessage(body)
+    if (limit) return { ok: false, message: limit }
     if (response.status === 413) return { ok: false, message: 'This project is too large to share.' }
     return { ok: false, message: failed }
   } catch {
@@ -265,7 +282,7 @@ export async function addPeople(projectId: string, input: AddPeopleInput): Promi
     if (isRecord(body) && body.error === 'bad-email' && isString(body.email)) {
       return { ok: false, message: `${body.email} is not an email address.` }
     }
-    return { ok: false, message: failed }
+    return { ok: false, message: limitMessage(body) ?? failed }
   } catch {
     return { ok: false, message: failed }
   }

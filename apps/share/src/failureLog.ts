@@ -22,6 +22,8 @@ export type FailurePlace =
   | 'comment-email'
   | 'sign-in-code-email'
   | 'history-snapshot'
+  // G-2: the history merge's deletions, tried again at the next history write.
+  | 'history-merge'
   | 'project-purge'
   | 'project-access'
   // The deep `/health`'s four checks (`healthRoutes.ts`), each by its part.
