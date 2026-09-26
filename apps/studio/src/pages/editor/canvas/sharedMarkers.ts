@@ -5,12 +5,12 @@
  * stored text (S-5's seed), so on a shared page the attribute stays empty and the same label
  * is worked out from the section's role and title as the page is drawn: a decoration names it
  * (ProseMirror's own way to hand a node view what the document does not hold), and the
- * heading is drawn by the schema's own `toDOM`, so the marker is the same button in the same
- * place, and `chrome.ts`'s press on `.pc-marker` works unchanged.
+ * heading's node view (`headingLine.ts`, ADR 0242) draws the schema's own `toDOM` with it, so
+ * the marker is the same button in the same place, and `chrome.ts`'s press on `.pc-marker`
+ * works unchanged.
  */
-import { DOMSerializer } from 'prosemirror-model'
 import { Plugin } from 'prosemirror-state'
-import { Decoration, DecorationSet, type NodeViewConstructor } from 'prosemirror-view'
+import { Decoration, DecorationSet } from 'prosemirror-view'
 import { attrString } from './schema'
 
 type MarkerFor = (section: { role?: string; title: string }) => string
@@ -34,24 +34,4 @@ export function sharedMarkersPlugin(marker: () => MarkerFor): Plugin {
       },
     },
   })
-}
-
-function markerIn(decorations: readonly Decoration[]): string {
-  for (const decoration of decorations) {
-    const spec = decoration.spec as { marker?: unknown }
-    if (typeof spec.marker === 'string') return spec.marker
-  }
-  return ''
-}
-
-/** Draws a heading with the marker its decoration names; drawn again when that changes. */
-export const sharedHeadingView: NodeViewConstructor = (node, _view, _getPos, decorations) => {
-  const shown = markerIn(decorations)
-  const spec = node.type.spec.toDOM!(node.type.create({ ...node.attrs, marker: shown }))
-  const { dom, contentDOM } = DOMSerializer.renderSpec(document, spec)
-  return {
-    dom,
-    contentDOM,
-    update: (next, nextDecorations) => next.type === node.type && markerIn(nextDecorations) === shown,
-  }
 }

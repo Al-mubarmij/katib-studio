@@ -15,6 +15,7 @@ import {
 import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from '../EditorPage'
 import { RUNTIME_TARGET_SHOW, runtimeTargetHome } from '../RuntimeTargetPointer'
 
@@ -154,6 +155,8 @@ async function openBrief() {
   await mount(new MemoryDocuments(), new MemoryProjects())
   await act(async () => { await studio().createProjectOfType('project.long-video') })
   act(() => treeRow('Brief').click())
+  // The project views are fetched the first time one opens (ADR 0129); wait for it.
+  await lazyViewReady(() => host, '.br-view')
 }
 
 describe('the Brief node (ADR 0026)', () => {
@@ -323,6 +326,8 @@ describe('the Brief node (ADR 0026)', () => {
     await act(async () => { await studio().openDocument('d1') })
     await act(async () => {})
     act(() => treeRow('Brief').click())
+    // The project views are fetched the first time one opens (ADR 0129); wait for it.
+    await lazyViewReady(() => host, '.br-view')
     return { documents, projects }
   }
 
@@ -363,6 +368,8 @@ describe('a closed choice on the brief (ADR 0192)', () => {
     await mount(new MemoryDocuments(), new MemoryProjects())
     await act(async () => { await studio().createProjectOfType('project.campaign') })
     act(() => treeRow('Brief').click())
+    // The project views are fetched the first time one opens (ADR 0129); wait for it.
+    await lazyViewReady(() => host, '.br-view')
   }
 
   function rungs(field: string): HTMLInputElement[] {
@@ -434,6 +441,8 @@ describe('the brief cut to one aim, and read back (ADR 0226)', () => {
     await mount(new MemoryDocuments(), new MemoryProjects())
     await act(async () => { await studio().createProjectOfType('project.campaign') })
     act(() => treeRow('Brief').click())
+    // The project views are fetched the first time one opens (ADR 0129); wait for it.
+    await lazyViewReady(() => host, '.br-view')
   }
 
   const aims = () => all<HTMLInputElement>('input[type="radio"][name="br-objective"]')

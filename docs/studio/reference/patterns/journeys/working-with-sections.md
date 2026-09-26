@@ -44,3 +44,5 @@ _A journey record (ADR 0237), written from the precedents' own pages on 2026-09-
 | 6 | the Move pair has no chord today | Scrivener ⌃⌘↑/↓, Notion ⌘⇧↑/↓ and the APG's Alt+↑/↓ disagree on the glyphs | open point; ADR 0023 §4 keeps the pair |
 | 6, 8 | the moved or restored section pulses on the page | the studio's one "look here"; today only a jump and an add do it | ADR 0023 (the pulse) |
 | 8 | "Restore" for a section and for a take | one act, one word | ADR 0039 (J9's row 6) |
+
+_Main session, 2026-09-26: the placeholder rows above were not built. No source shows a placeholder in an empty heading or paragraph, so SX-1 removed both and an empty line stays empty (ADR 0242 §2)._

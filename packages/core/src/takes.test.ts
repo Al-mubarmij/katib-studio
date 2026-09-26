@@ -15,6 +15,7 @@ import {
   migrateDocTakes,
   orderedTakesFor,
   reanchorTakes,
+  refileJoinedTakes,
   restoreTake,
   sectionAnchorText,
   sectionOptions,
@@ -449,6 +450,48 @@ describe('cutTake / restoreTake (removed takes are kept, never deleted)', () => 
     const takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'x'), stamp())
     expect(cutTake(takes, 'nope')).toBe(takes)
     expect(restoreTake(takes, 'nope')).toBe(takes)
+  })
+})
+
+describe('refileJoinedTakes — a joined section’s takes are filed under it (ADR 0242 §4)', () => {
+  const joined = section('s1', 'Hook', 'first words\n\nsecond words')
+
+  it('moves the second section’s takes, kept and cut, under the joined section’s own anchor', () => {
+    const mint = stamp()
+    let takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'first attempt'), mint)
+    takes = addTakeForSection(takes, section('s2', 'Context', 'second attempt'), mint)
+    takes = addTakeForSection(takes, section('s2', 'Context', 'second, again'), mint)
+    const secondAnchor = anchorForSection(takes, 's2')!.id
+    takes = cutTake(takes, keptTakesFor(takes, secondAnchor)[1]!.id)
+    const firstAnchor = anchorForSection(takes, 's1')!.id
+
+    const next = refileJoinedTakes(takes, joined, 's2')
+    expect(anchorForSection(next, 's2')).toBeUndefined()
+    expect(next.anchors.map((a) => a.id)).toEqual([firstAnchor])
+    expect(keptTakesFor(next, firstAnchor).map((t) => t.text)).toEqual(['first attempt', 'second attempt'])
+    expect(cutTakesFor(next, firstAnchor).map((t) => t.text)).toEqual(['second, again'])
+    expect(anchorForSection(next, 's1')!.text).toBe(sectionAnchorText(joined))
+    expect(lostTakes(next)).toHaveLength(0)
+  })
+
+  it('points the second’s anchor at the joined section when the first had none, with no slot claiming the joined body', () => {
+    const mint = stamp()
+    let takes = addTakeForSection(emptyTakes(), section('s2', 'Context', 'second attempt'), mint)
+    const chosen = chooseTakeForSection(takes, takes.takes[0]!.id, section('s2', 'Context', 'live second'), mint)!
+    takes = chosen.next
+    expect(anchorForSection(takes, 's2')!.currentId).not.toBeNull()
+
+    const next = refileJoinedTakes(takes, joined, 's2')
+    const anchor = anchorForSection(next, 's1')!
+    expect(anchor.currentId).toBeNull()
+    expect(anchor.text).toBe(sectionAnchorText(joined))
+    // Every version filed for the second part is offered on the joined section.
+    expect(keptTakesFor(next, anchor.id).map((t) => t.text).sort()).toEqual(['live second', 'second attempt'])
+  })
+
+  it('changes nothing when nothing was filed under the second section', () => {
+    const takes = addTakeForSection(emptyTakes(), section('s1', 'Hook', 'first attempt'), stamp())
+    expect(refileJoinedTakes(takes, joined, 's2')).toBe(takes)
   })
 })
 

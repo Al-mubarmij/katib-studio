@@ -66,9 +66,9 @@ function nearestSectionEl(view: EditorView, y: number): HTMLElement | null {
  *
  * SECTION-SCOPED FIRST (C-012). The search used to run over every `.pc-para` in the
  * whole document, picking whichever was vertically closest — no section boundary at
- * all. A section's heading carries a standing gutter reserved for its tool row
- * (`padding-inline-end: 10rem`, canvas.css), and a click landing there hits the heading
- * element itself rather than its text, which sent it straight into this function; on a
+ * all. A section's heading carried a standing gutter reserved for its tool row (gone since
+ * ADR 0242), and a click landing beside a heading's text hits the heading element itself
+ * rather than its text, which sends it straight into this function; on a
  * short section, or one whose neighbour ran long, the closest paragraph by raw vertical
  * distance could belong to the PREVIOUS section instead of the one the click visually
  * landed in. So the point is resolved to its SECTION first — the section whose own box

@@ -834,10 +834,10 @@ export function TakesGroup({ section }: { section: Section | null }) {
                     <button
                       type="button"
                       className="ed-link ed-takes-drop"
-                      aria-label={`Put back take: ${take.preview}`}
+                      aria-label={`Restore take: ${take.preview}`}
                       onClick={() => restoreTake(take.id)}
                     >
-                      Put back
+                      Restore
                     </button>
                   </li>
                 )}

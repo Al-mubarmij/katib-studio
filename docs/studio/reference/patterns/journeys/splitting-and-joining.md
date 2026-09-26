@@ -44,3 +44,5 @@ _A journey record (ADR 0237), written 2026-09-25 for the sections grounding pass
 | 4 | the second section's takes go with the join | nothing is lost (the Charter); the code strands them today | ADR 0008 (a pair ships whole); open point |
 | 4 | the chord is ⌥⇧⌘K, the split's chord with Shift | no shared chord exists (corpus §11); the studio writes an inverse that way (⌘Z / ⇧⌘Z) | ADR 0166 (`commands.ts:1727-1734`) |
 | 4 | joins with the next only; no multi-select | one continuous page has no selection of sections; memoQ's own default | ADR 0166; open point (J9) |
+
+_Main session, 2026-09-26: the placeholder rows above were not built. No source shows a placeholder in an empty heading or paragraph, so SX-1 removed both and an empty line stays empty (ADR 0242 §2)._

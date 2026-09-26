@@ -354,6 +354,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/comments/CommentsTab.tsx',
   // The comment's field with "@" for the project's people, from `mentioning-someone-without-access.md`.
   'pages/editor/MentionField.tsx',
+  // A section's heading line on the page, from `a-section-heading-on-the-page.md` (ADR 0242
+  // SX-1): its direction, the untitled placeholder and the tool row after the title.
+  'pages/editor/canvas/headingLine.ts',
 ]
 
 interface LegacyRow {

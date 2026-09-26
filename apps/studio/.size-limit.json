@@ -36,7 +36,9 @@
       "!dist/assets/commentParts-*.js",
       "!dist/assets/CommentCard-*.js",
       "!dist/assets/CommentsTab-*.js",
-      "!dist/assets/FindReplaceBar-*.js"
+      "!dist/assets/FindReplaceBar-*.js",
+      "!dist/assets/projectViews-*.js",
+      "!dist/assets/BackCatalogueImport-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -150,6 +152,18 @@
     "name": "Find and replace chunk (gzip, on demand)",
     "path": "dist/assets/FindReplaceBar-*.js",
     "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Project views chunk (gzip, on demand)",
+    "path": "dist/assets/projectViews-*.js",
+    "limit": "4.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Import older writing chunk (gzip, on demand)",
+    "path": "dist/assets/BackCatalogueImport-*.js",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {

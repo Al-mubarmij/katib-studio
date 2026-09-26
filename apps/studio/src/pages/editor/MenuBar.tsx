@@ -54,6 +54,11 @@ export interface MenuBarAction {
    * `commands.ts` makes impossible to omit.
    */
   disabledReason?: string
+  /**
+   * The act's rule in one sentence, shown on the available row the way the reason is
+   * shown on a greyed one (ADR 0242 §4). From the command's own `help`.
+   */
+  help?: string
   /** When defined the row renders as a checkable toggle (a ✓ when true). */
   checked?: boolean
   /**
@@ -628,7 +633,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
     const key = keyFor(topId, path, item.id)
     const checkable = item.checked !== undefined
     return (
-      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
+      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : item.help}>
         <button
           type="button"
           role={checkable ? 'menuitemcheckbox' : 'menuitem'}

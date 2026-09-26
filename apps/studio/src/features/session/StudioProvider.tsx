@@ -130,6 +130,7 @@ import {
   projectTypeIdOf,
   reconcileProjectDocumentOrder,
   reanchorTakes,
+  refileJoinedTakes,
   translationsOf,
   withTranslations,
   addTranslation as addTranslationPure,
@@ -803,9 +804,11 @@ export interface StudioValue {
    * it; the second half is a new section immediately after.
    */
   splitSection: (sectionId: string, at: number, options?: { blankBetween?: boolean }) => string | null
-  /** Put a section back together with the one after it (ADR 0166) — the inverse of
-   *  `splitSection`, and one undo step like every other edit. */
-  joinSectionWithNext: (sectionId: string) => void
+  /** Put a section back together with the one after it (ADR 0166, ADR 0242 §4) — the
+   *  inverse of `splitSection`, and one undo step like every other edit. Hands back the
+   *  body offset where the two met, so the screen can put the caret there; null when
+   *  there was nothing after it to join. */
+  joinSectionWithNext: (sectionId: string) => number | null
   /** Remove a section by id. */
   removeSection: (id: string) => void
   /** Re-insert a removed section at an index (for undo). */
@@ -4647,6 +4650,9 @@ export function StudioProvider({
    * handed back is the section the writer should land in — the second half for a plain
    * split, the empty one for this.
    */
+  /** The two halves of each split made in this session: the new part's id, and the id of
+   *  the part it was cut from. In memory only; `joinSectionWithNext` reads it. */
+  const splitPairsRef = useRef(new Map<string, string>())
   const splitSection = useCallback(
     (sectionId: string, at: number, options?: { blankBetween?: boolean }): string | null => {
       const cur = activeDocRef.current
@@ -4658,10 +4664,14 @@ export function StudioProvider({
           created ??= id
           return id
         },
+        // A role whose slot allows one section is not copied onto the new part (ADR 0242 §4).
+        slots: formatFor(cur.formatId).structureTemplate,
       })
       // Refused without a notice: Insert ▸ Split section here is greyed with this reason until
       // the cursor is in a section (ADR 0047).
-      if (divided === cur) return null
+      if (divided === cur || created === null) return null
+      // Remembered, so joining these two again is the split undone, with nothing between.
+      splitPairsRef.current.set(created, sectionId)
       if (!options?.blankBetween) {
         commitEdit(cur, { ...divided, updatedAt: nowIso() })
         return created
@@ -4678,12 +4688,34 @@ export function StudioProvider({
    * JOIN a section with the one after it (ADR 0166) — the inverse of `splitSection`, and
    * the same posture: one undo step, nothing in the Cuts tray, because the second
    * section's words are not removed, they are carried into the first.
+   *
+   * ADR 0242 §4 adds two things to that one step. The second section's takes are filed
+   * under the joined section (`refileJoinedTakes`), so the document and its takes move
+   * together and ⌘Z puts both back. And the join knows whether the two bodies were
+   * written apart: the two halves of a split made in this session join with nothing
+   * between them, anything else with a blank line (`splitPairsRef`). After a reload the
+   * pairs are forgotten, and a join of two old halves keeps them two paragraphs.
    */
   const joinSectionWithNext = useCallback(
-    (sectionId: string) => {
-      applyEdit((cur) => joinSectionWithNextPure(cur, sectionId))
+    (sectionId: string): number | null => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      const index = cur.sections.findIndex((section) => section.id === sectionId)
+      const second = index < 0 ? undefined : cur.sections[index + 1]
+      if (!second) return null
+      const writtenApart = splitPairsRef.current.get(second.id) !== sectionId
+      const next = joinSectionWithNextPure(cur, sectionId, { writtenApart })
+      const joined = next.sections[index]
+      if (next === cur || !joined) return null
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc: cur, takes: filed },
+        { doc: { ...next, updatedAt: nowIso() }, takes: refileJoinedTakes(filed, joined, second.id) },
+      )
+      // Where the second section's words now begin: the place the two met.
+      return joined.body.length - second.body.length
     },
-    [applyEdit],
+    [commitSnapshot],
   )
 
   // Late-bound, for the same reason `saveRef` is: the removal's Undo runs from the toast,

@@ -294,7 +294,8 @@
  * colour of its own.
  *
  * They are also the one rung that is not drawn ON the writing: they are furniture
- * pinned to a section's corner, revealed on approach — the caret lives in the editor
+ * standing at the end of a section's heading line (ADR 0242), revealed on approach — the
+ * caret lives in the editor
  * rather than inside a section box, so `:focus-within` never fires on a section and the
  * editor marks the section holding the caret with `.is-caret` instead (see chrome.ts).
  * That is why View ▸ Marks does not govern them: it hides what is painted over the

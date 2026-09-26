@@ -17,10 +17,12 @@
  *    The FIRST half keeps the section's identity — its id, and therefore every record
  *    in the document that names that id. The SECOND half is a new section inserted
  *    immediately after it.
- *  · `joinSectionWithNext(doc, sectionId)` puts a section back together with the one
- *    that follows it. The bodies are concatenated with NOTHING between them, which is
- *    what makes `join(split(doc, at))` byte-identical to `doc` — a writer can undo the
- *    decision in place, not only through the undo history.
+ *  · `joinSectionWithNext(doc, sectionId, options)` puts a section back together with
+ *    the one that follows it. Two halves of a split join with NOTHING between them,
+ *    which is what makes `join(split(doc, at))` byte-identical to `doc` — a writer can
+ *    undo the decision in place, not only through the undo history. Two bodies that were
+ *    WRITTEN APART (`options.writtenApart`) join with a blank line between them, so the
+ *    first's last paragraph and the second's first stay two paragraphs (ADR 0242 §4).
  *
  * WHERE EVERY ANCHORED THING GOES. A range anchor (`RangeAnchor`) is placed by the text
  * it holds, never by a guess:
@@ -54,7 +56,10 @@
  * FORMATTING MARKS ARE THE TEXT'S OWN (ADR 0035), not records pointing at it, so they
  * follow the characters: a bold run crossing the cut becomes a bold run to the end of
  * the first half and a bold run from the start of the second. `normaliseTextMarks`
- * does the clamping, which is why both halves are just a shift away.
+ * does the clamping, which is why both halves are just a shift away. A paragraph's
+ * direction (ADR 0175) is the same kind of thing: a paragraph the writer set right to
+ * left stays right to left in whichever half holds it, and a paragraph the cut divides
+ * keeps the direction in both.
  *
  * WHAT DOES NOT MOVE, and why. Everything the document holds ABOUT A WHOLE SECTION
  * rather than about a passage stays with the half that keeps the identity: the held
@@ -70,7 +75,10 @@
  *    writer's original `createdAt`. All three CLASSIFY the writing rather than describe
  *    the section, and after the cut both halves are that writing: a lane would otherwise
  *    lose half of itself when soloed, and a dropped link would invent a coverage gap in
- *    `coverageForDocument` over words that are sourced.
+ *    `coverageForDocument` over words that are sourced. The one role NOT copied is one
+ *    whose Format slot allows a single section (`SectionSlot.max === 1`, a video's hook
+ *    or its call to action): a copy would make the document break its own Format, so
+ *    the new part gets no role (ADR 0242 §4; the slots come in on the stamp).
  *
  * That three-way division is transcribed, not invented. Literature & Latte state
  * Scrivener's own rule for a split document in the same shape: "Any synopsis or notes
@@ -111,9 +119,15 @@ import {
 import { deliverablesOf, type Deliverables } from './documentDeliverables'
 import { type BreathMark } from './breathMarks'
 import { documentLinks, type Lineage } from './lineage'
+import {
+  paragraphDirectionsOf,
+  readParagraphDirections,
+  type ParagraphDirectionSpan,
+} from './paragraphDirection'
 import { marksOf, normaliseTextMarks, type TextMark } from './textMarks'
 import { translationsOf, type Translation } from './translations'
 import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
+import { type SectionSlot } from './types'
 import {
   captureDurableTextRange,
   graphemeBoundaries,
@@ -125,6 +139,47 @@ import {
 export interface SectionSplitStamp {
   /** Called once for the new section, and once per Material link carried onto it. */
   mintId: () => string
+  /**
+   * The document's Format slots (`Format.structureTemplate`), so a role whose slot
+   * allows one section is not copied onto the new part. Absent copies every role.
+   */
+  slots?: readonly SectionSlot[]
+}
+
+/** How the caller says what a join is joining (ADR 0242 §4). */
+export interface SectionJoinOptions {
+  /**
+   * True when the two bodies were written as separate sections, not left by a split: a
+   * blank line then stands between them. Absent or false joins with nothing between,
+   * the exact inverse of `splitSectionAt`. Only the caller can know which it is.
+   */
+  writtenApart?: boolean
+}
+
+/** The canvas's paragraph break (`canvasSchema.ts`'s `PARAGRAPH_BREAK`): one blank line. */
+const BLANK_LINE = '\n\n'
+
+/**
+ * What stands between two joined texts: a blank line when they were written apart,
+ * unless one of them is empty or a blank line already stands at the seam. The writer's
+ * own characters are never changed; the seam is only ever added.
+ */
+function seamBetween(before: string, after: string, writtenApart: boolean): string {
+  if (!writtenApart || before === '' || after === '') return ''
+  if (before.endsWith(BLANK_LINE) || after.startsWith(BLANK_LINE)) return ''
+  return BLANK_LINE
+}
+
+/** Does this role's Format slot allow one section only? */
+function isSingleSectionRole(slots: readonly SectionSlot[] | undefined, role: string): boolean {
+  return slots?.find((slot) => slot.role === role)?.max === 1
+}
+
+/** Store a section's direction spans the residue-free way: absent when there are none. */
+function withDirections(section: Section, spans: readonly ParagraphDirectionSpan[]): void {
+  const read = readParagraphDirections(spans, section.body)
+  if (read.length > 0) section.paragraphDirections = read
+  else delete section.paragraphDirections
 }
 
 /**
@@ -262,11 +317,27 @@ export function splitSectionAt(
   // The new section is UNTITLED: the writer names it, which is why Scrivener ships a
   // second "with Selection as Title" command beside its plain split at all.
   const second: Section = { id: newSectionId, title: '', body: secondBody }
-  if (section.role !== undefined) second.role = section.role
+  if (section.role !== undefined && !isSingleSectionRole(stamp.slots, section.role)) {
+    second.role = section.role
+  }
   const lanes = section.threads ?? []
   if (lanes.length > 0) second.threads = [...lanes]
   const secondMarks = normaliseTextMarks(shifted, secondBody)
   if (secondMarks.length > 0) second.marks = secondMarks
+
+  // A paragraph's direction goes with the paragraph: one that begins before the cut is
+  // the first half's, one that ends after it is the second's, and one the cut divides is
+  // both halves'.
+  if (section.paragraphDirections !== undefined) {
+    const directions = paragraphDirectionsOf(section)
+    withDirections(first, directions.filter((span) => span.start < at))
+    withDirections(
+      second,
+      directions
+        .filter((span) => span.end > at)
+        .map((span) => ({ ...span, start: Math.max(0, span.start - at), end: span.end - at })),
+    )
+  }
 
   const sections = [...doc.sections]
   sections.splice(index, 1, first, second)
@@ -356,8 +427,10 @@ function firstWritten(first: string | undefined, second: string | undefined): st
 
 /**
  * Put the section back together with the one after it, and return the SAME document
- * when there is no section after it. The bodies join with nothing between them, so this
- * is the exact inverse of `splitSectionAt`.
+ * when there is no section after it. Two halves of a split join with nothing between
+ * them, so this is the exact inverse of `splitSectionAt`; two bodies written apart join
+ * with a blank line between them (`SectionJoinOptions.writtenApart`), and everything
+ * anchored in the second body moves along by that line too.
  *
  * JOINING DOWNWARD, with no second thing to pick, is memoQ's own default: "If you do not
  * select the segments, memoQ will join the current segment with the next"
@@ -371,22 +444,30 @@ function firstWritten(first: string | undefined, second: string | undefined): st
  * data of the topmost item", §2). The alternative would be to invent a merged value out
  * of two the writer authored separately. The command layer names both sections in its label, so
  * which text survives is never a surprise, and the whole join is one undo step.
+ *
+ * The TITLE and the ROLE are the first section's even when it has none: the one rule the
+ * command's help states (ADR 0242 §4). An untitled first section shows the untitled
+ * placeholder on its heading before the join, so what stands is on the page. The scene
+ * card's intention and obstacle keep ADR 0166's first-written rule, since no heading shows
+ * them.
  */
-export function joinSectionWithNext(doc: StudioDocument, sectionId: string): StudioDocument {
+export function joinSectionWithNext(
+  doc: StudioDocument,
+  sectionId: string,
+  options: SectionJoinOptions = {},
+): StudioDocument {
   const index = doc.sections.findIndex((candidate) => candidate.id === sectionId)
   if (index < 0 || index >= doc.sections.length - 1) return doc
   const first = doc.sections[index]!
   const secondSection = doc.sections[index + 1]!
   const secondId = secondSection.id
-  const shift = first.body.length
-  const mergedBody = first.body + secondSection.body
+  const writtenApart = options.writtenApart === true
+  const seam = seamBetween(first.body, secondSection.body, writtenApart)
+  const shift = first.body.length + seam.length
+  const mergedBody = first.body + seam + secondSection.body
 
-  /* --- the merged section --- */
+  /* --- the merged section: the first's title and role stand, as they are --- */
   const merged: Section = { ...first, body: mergedBody }
-  merged.title = firstWritten(first.title, secondSection.title) ?? ''
-  const role = firstWritten(first.role, secondSection.role)
-  if (role !== undefined) merged.role = role
-  else delete merged.role
   const intention = firstWritten(first.intention, secondSection.intention)
   if (intention !== undefined) merged.intention = intention
   else delete merged.intention
@@ -412,6 +493,16 @@ export function joinSectionWithNext(doc: StudioDocument, sectionId: string): Stu
   )
   if (mergedMarks.length > 0) merged.marks = mergedMarks
   else delete merged.marks
+  if (first.paragraphDirections !== undefined || secondSection.paragraphDirections !== undefined) {
+    withDirections(merged, [
+      ...paragraphDirectionsOf(first),
+      ...paragraphDirectionsOf(secondSection).map((span) => ({
+        ...span,
+        start: span.start + shift,
+        end: span.end + shift,
+      })),
+    ])
+  }
 
   const sections = [...doc.sections]
   sections.splice(index, 2, merged)
@@ -566,7 +657,9 @@ export function joinSectionWithNext(doc: StudioDocument, sectionId: string): Stu
   /* --- translations: the two texts join, and so do their fingerprints --- */
   if (doc.translations !== undefined) {
     const joined = translationsOf(doc).map((translation): Translation => {
-      const text = (translation.sections[sectionId] ?? '') + (translation.sections[secondId] ?? '')
+      const firstText = translation.sections[sectionId] ?? ''
+      const secondText = translation.sections[secondId] ?? ''
+      const text = firstText + seamBetween(firstText, secondText, writtenApart) + secondText
       const sectionTexts = { ...translation.sections }
       delete sectionTexts[secondId]
       if (text) sectionTexts[sectionId] = text
@@ -581,8 +674,9 @@ export function joinSectionWithNext(doc: StudioDocument, sectionId: string): Stu
         delete map[secondId]
         // Only one half confirmed means the joined source is longer than what was
         // confirmed, so the fingerprint cannot match and the section reads STALE —
-        // the true answer (LEX-035), not a missing key's "not stale".
-        if (parts.length > 0) map[sectionId] = parts.join('')
+        // the true answer (LEX-035), not a missing key's "not stale". Both confirmed join
+        // with the body's own seam, so they still match the joined source.
+        if (parts.length > 0) map[sectionId] = parts.join(seam)
         else delete map[sectionId]
         if (Object.keys(map).length > 0) result.reviewedSource = map
         else delete result.reviewedSource

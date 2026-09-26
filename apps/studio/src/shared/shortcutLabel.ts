@@ -12,6 +12,13 @@
 export interface ShortcutSpec {
   /** The platform's command key: ⌘ on a Mac, Ctrl everywhere else. */
   mod: boolean
+  /**
+   * The Control key held BESIDE ⌘ on a Mac (⌃), written `Ctrl`: Scrivener's ⌃⌘↑ for
+   * moving a unit (ADR 0242 §5). Everywhere else Ctrl is already the command key, so the
+   * word there means `mod`, and a chord that needs both is written with a second form
+   * for those platforms (see `parseShortcut`).
+   */
+  ctrl: boolean
   shift: boolean
   alt: boolean
   key: string
@@ -23,13 +30,23 @@ export function onMac(): boolean {
   return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
 }
 
+/**
+ * A shortcut is one form, or two separated by `|`: the Mac's first, every other
+ * platform's second — for a chord a Mac spells with a key the others do not have
+ * (`'Ctrl+Mod+ArrowUp | Alt+ArrowUp'`). The platform's own form is the only one read.
+ */
 export function parseShortcut(shortcut: string): ShortcutSpec {
-  const spec: ShortcutSpec = { mod: false, shift: false, alt: false, key: '' }
-  for (const raw of shortcut.split('+')) {
+  const forms = shortcut.split('|')
+  const form = (forms.length > 1 && !onMac() ? forms[1] : forms[0]) ?? ''
+  const spec: ShortcutSpec = { mod: false, ctrl: false, shift: false, alt: false, key: '' }
+  for (const raw of form.split('+')) {
     const part = raw.trim()
     const lower = part.toLowerCase()
     if (lower === 'mod') spec.mod = true
-    else if (lower === 'shift') spec.shift = true
+    else if (lower === 'ctrl') {
+      if (onMac()) spec.ctrl = true
+      else spec.mod = true
+    } else if (lower === 'shift') spec.shift = true
     else if (lower === 'alt' || lower === 'option') spec.alt = true
     else spec.key = part
   }
@@ -40,11 +57,14 @@ export function parseShortcut(shortcut: string): ShortcutSpec {
  * The ONE place a shortcut is turned into something a writer reads: the familiar
  * glyphs on a Mac (in Apple's own order ⌃⌥⇧⌘), spelled-out names everywhere else.
  */
+/** The keys a shortcut names by a word, printed the way a menu prints them. */
+const KEY_GLYPHS: Readonly<Record<string, string>> = { ArrowUp: '↑', ArrowDown: '↓' }
+
 export function formatShortcut(shortcut: string): string {
-  const { mod, shift, alt, key } = parseShortcut(shortcut)
-  const label = key.length === 1 ? key.toUpperCase() : key
+  const { mod, ctrl, shift, alt, key } = parseShortcut(shortcut)
+  const label = KEY_GLYPHS[key] ?? (key.length === 1 ? key.toUpperCase() : key)
   if (onMac()) {
-    return `${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${label}`
+    return `${ctrl ? '⌃' : ''}${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${label}`
   }
   const parts: string[] = []
   if (mod) parts.push('Ctrl')

@@ -118,7 +118,7 @@ interface ProseCanvasProps {
    * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
-  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null) => void
   /**
    * The margin beside the words — the comments' cards (ADR 0237 C-4, `comments/CommentMargin.tsx`),
    * rendered inside the manuscript's own scroller so the cards move with the page. A node

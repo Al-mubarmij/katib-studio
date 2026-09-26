@@ -1,6 +1,6 @@
 # ADR 0166 — A section divides where the writer is reading, and joins back
 
-- **Status:** Accepted
+- **Status:** Accepted; the join rule rewritten 2026-09-26 by ADR 0242 point 4
 - **Date:** 2026-09-03
 - **Authority:** owner report, 2026-09-03: "in the studio's editor you can't break a
   section or add a new one in the middle of a big one. Say there's a big section, I read

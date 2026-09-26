@@ -360,6 +360,14 @@ export type Command = CommandAvailability & {
   visible?: (ctx: CommandContext) => boolean
   /** When set, the row renders as a checkable toggle (a ✓ when true). */
   checked?: (ctx: CommandContext) => boolean
+  /**
+   * The act's rule, stated once, for an act whose result the label cannot say: what a
+   * split keeps and what a join keeps and drops (ADR 0242 §4, `split-and-join.md`
+   * Differences). The row shows it when the pointer rests on it while it is available;
+   * a greyed row shows its reason there instead. Most rows have none: a label that
+   * already says what happens needs no second sentence.
+   */
+  help?: string
   run: (ctx: CommandContext) => void
 }
 
@@ -418,6 +426,27 @@ const NEEDS_SECTION = {
   enabled: (c: CommandContext) => c.editor?.selectedSection != null,
   whyDisabled: () => 'Put the cursor in a section first.',
 } as const
+
+/**
+ * The section "Add section" adds after, with the name its row shows, or null for the end
+ * of the piece. One answer for the label and the act (ADR 0242 §7): a section the row
+ * cannot name, an untitled one, is not one the row may silently add after.
+ */
+function addSectionAfter(c: CommandContext): { id: string; shown: string } | null {
+  const section = c.editor?.selectedSection
+  const shown = section?.title ? shortenForLabel(section.title) : null
+  return section && shown ? { id: section.id, shown } : null
+}
+
+/**
+ * What a split and a join keep, each stated once (ADR 0242 §4), in the words of
+ * `split-and-join.md` (Differences, rows 2 and 4) and the ADR's own exception for a role
+ * whose slot allows one section.
+ */
+const SPLIT_HELP =
+  'The first part keeps its Held Beats, promise marks, Short mark, takes and translation. The new part gets a copy of the role, unless the role allows one section, and the lanes and Material links. A comment, link or mark goes with its words.'
+const JOIN_HELP =
+  'The first section’s title and role stand, and the second’s are dropped. The second’s takes are re-filed under the joined section. A blank line separates two bodies that were written apart.'
 
 const NEEDS_MATERIAL = {
   enabled: (c: CommandContext) => c.editor?.selectedMaterial != null,
@@ -1674,14 +1703,15 @@ const REGISTRY: CommandEntry[] = [
     // one that is. With nothing selected, Add still has an honest home (the end of the
     // piece) and Remove has nothing to aim at, so it greys out.
     label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Add section after "${shown}"` : 'Add section at end'
+      const after = addSectionAfter(c)
+      return after ? `Add section after "${after.shown}"` : 'Add section at end'
     },
     menu: ['Insert'],
     group: 'sections',
     ...NEEDS_PROJECT,
-    run: (c) => c.addSection(c.editor?.selectedSection?.id),
+    // The words and the act read the same one answer, so "at end" adds after the last
+    // section, never after an untitled one the label could not name (ADR 0242 §7).
+    run: (c) => c.addSection(addSectionAfter(c)?.id),
   },
   {
     id: 'edit.removeSection',
@@ -1714,6 +1744,10 @@ const REGISTRY: CommandEntry[] = [
    * Neither row takes an ellipsis: they ask nothing and confirm nothing, which is the
    * ellipsis rule from the menu-ordering entry, and which matches Scrivener's own
    * `Documents ▸ Split ▸ at Selection` and `Documents ▸ Merge` (§2).
+   *
+   * Precedent: `reference/patterns/split-and-join.md`, whose rows these are (its table
+   * "The studio's rows against the pattern"), each with its greyed reason and, for the
+   * split and the join, the help that states the rule (ADR 0242 §4).
    */
   {
     id: 'edit.splitSection',
@@ -1739,6 +1773,7 @@ const REGISTRY: CommandEntry[] = [
     // provider, which says nothing more: this row is greyed with its reason (ADR 0047).
     enabled: (c) => c.editor?.selectedSection != null,
     whyDisabled: () => 'Put the cursor where the new section should start.',
+    help: SPLIT_HELP,
     run: (c) => c.editor?.splitSection?.(),
   },
   {
@@ -1785,7 +1820,55 @@ const REGISTRY: CommandEntry[] = [
       c.editor?.selectedSection == null
         ? 'Put the cursor in a section first.'
         : 'This is the last section — there is nothing after it to join.',
+    help: JOIN_HELP,
     run: (c) => c.editor?.joinWithNext?.(),
+  },
+  /**
+   * MOVE THE SECTION YOU ARE IN, one place (ADR 0242 §5), from the page or the tree: the
+   * keyboard's way to what the tree's drag and its Move pair already do. The words are the
+   * tree pair's (`reordering-sections-by-drag.md`, Differences 5 and 6), with the title
+   * quoted the way this group's rows quote it. The chord is Scrivener's Edit ▸ Move pair,
+   * ⌃⌘↑ and ⌃⌘↓ (the same record, element 7); a keyboard without a ⌘ takes the APG's own
+   * Alt+↑ and Alt+↓ from that element, which the canvas leaves free (it refuses the base
+   * keymap's Alt-Arrow).
+   */
+  {
+    id: 'edit.moveSectionUp',
+    needs: 'edit',
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Move "${shown}" up` : 'Move section up'
+    },
+    menu: ['Insert'],
+    group: 'sections',
+    shortcut: 'Ctrl+Mod+ArrowUp | Alt+ArrowUp',
+    ...NEEDS_PROJECT,
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.previousSection != null,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This is the first section — there is nothing before it.',
+    run: (c) => c.editor?.moveSection?.('up'),
+  },
+  {
+    id: 'edit.moveSectionDown',
+    needs: 'edit',
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Move "${shown}" down` : 'Move section down'
+    },
+    menu: ['Insert'],
+    group: 'sections',
+    shortcut: 'Ctrl+Mod+ArrowDown | Alt+ArrowDown',
+    ...NEEDS_PROJECT,
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.nextSection != null,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This is the last section — there is nothing after it.',
+    run: (c) => c.editor?.moveSection?.('down'),
   },
   {
     id: 'edit.addTake',
@@ -2957,7 +3040,8 @@ function isTextEntry(target: EventTarget | null): boolean {
 function matchesEvent(spec: ShortcutSpec, event: KeyboardEvent): boolean {
   const mac = onMac()
   const mod = mac ? event.metaKey : event.ctrlKey
-  const otherMod = mac ? event.ctrlKey : event.metaKey
+  // On a Mac the Control key is its own modifier (⌃), held only when the chord names it.
+  const otherMod = mac ? event.ctrlKey !== spec.ctrl : event.metaKey
   if (spec.mod !== mod || otherMod) return false
   if (spec.shift !== event.shiftKey) return false
   if (spec.alt !== event.altKey) return false
@@ -2976,7 +3060,9 @@ export function commandForEvent(event: KeyboardEvent, ctx: CommandContext): Comm
   for (const command of resolveCommands(ctx)) {
     if (!command.shortcut) continue
     const spec = parseShortcut(command.shortcut)
-    if (typing && !spec.mod) continue
+    // A chord on a named key (an arrow) types no character, so Alt with one is not
+    // typing either; Alt with a letter is (⌥A writes å on a Mac).
+    if (typing && !spec.mod && !spec.ctrl && !(spec.alt && spec.key.length > 1)) continue
     if (matchesEvent(spec, event)) return command
   }
   return null
@@ -3027,6 +3113,7 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
       shortcut: menuBarShortcutText(command),
       disabled: !enabled,
       disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
+      help: command.help,
       checked: command.checked ? command.checked(ctx) : undefined,
       run: () => {
         if (commandEnabled(command, ctx)) command.run(ctx)

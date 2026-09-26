@@ -142,4 +142,17 @@ describe('a tree row: title vs. qualifier vs. hidden controls (Finding 1)', () =
     // The same block carries `:focus-within`, so the keyboard path reveals it too.
     expect(CSS).toMatch(/\.pt-row:focus-within \.pt-move/)
   })
+
+  it('takes its room from the label while it shows, instead of covering the title (ADR 0242 §5)', () => {
+    for (const selector of ['.pt-row:hover .pt-move', '.pt-row:focus-within .pt-move']) {
+      const shown = declarationsFor(selector)
+      // Back in flow at the row's end, where the label, which may shrink, gives way to it.
+      expect(shown.position).toBe('static')
+      expect(shown.transform).toBe('none')
+      expect(shown.flex).toBe('none')
+      expect(shown['margin-inline-start']).toBe('auto')
+    }
+    // The material "+" keeps its overlay: this rule is the section pair's alone.
+    expect(declarationsFor('.pt-row:hover .pt-add').position).toBeUndefined()
+  })
 })

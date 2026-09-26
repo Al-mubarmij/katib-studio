@@ -58,15 +58,8 @@
 import { baseKeymap } from 'prosemirror-commands'
 import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
-import { AllSelection, Plugin, TextSelection, type Command, type EditorState } from 'prosemirror-state'
-import { Decoration, DecorationSet } from 'prosemirror-view'
+import { AllSelection, TextSelection, type Command, type EditorState, type Plugin } from 'prosemirror-state'
 import { canvasSchema } from './schema'
-
-/** The one invitation on the page — the first place there is nothing to read. */
-export const PLACEHOLDER = 'Write…'
-
-/** An empty paragraph is just its open and close tokens. */
-const EMPTY_PARAGRAPH_SIZE = 2
 
 /**
  * The one destination every "leave this name and walk into the writing" move shares:
@@ -204,55 +197,8 @@ export const keepSectionsWholeForward: Command = (state) => {
 /** Claim a key and do nothing with it — for the base keymap's structural moves. */
 export const refuse: Command = () => true
 
-/** The empty paragraph HOLDING THE CARET, among possibly several blank sections (C-015). */
-export const PLACEHOLDER_HERE_CLASS = 'pc-para--here'
-
 /**
- * "Write…" on every SECTION that is entirely blank — not just the document's first,
- * which is all this used to mark (C-015). A page of several untouched sections used to
- * read as one quiet invitation and then a column of silent voids; now each one says the
- * same thing, because each one is equally nothing to read yet.
- *
- * It stops at a section whose body is a SINGLE empty paragraph — the whole section has
- * nothing in it. An empty paragraph sitting between two written ones (C-017's honest
- * blank line) is a different thing entirely and gets no invitation: "Write…" beside real
- * prose would read as a note about the writing, not an invitation to start it.
- *
- * SELECTION-AWARE, the other half of C-015: on a page with more than one blank section,
- * whichever one is actually holding the caret carries `PLACEHOLDER_HERE_CLASS` as well,
- * so the writer can see — before typing a single character — which blank section the
- * next keystroke lands in. The native caret already blinks there; the class is what lets
- * the stylesheet make that ONE placeholder read differently from its quiet neighbours.
- */
-export const placeholderPlugin = new Plugin({
-  props: {
-    decorations(state) {
-      const { doc, selection } = state
-      const decorations: Decoration[] = []
-      doc.forEach((section, sectionOffset) => {
-        if (section.type.name !== 'section' || section.childCount !== 2) return
-        const body = section.child(1)
-        if (body.type.name !== 'paragraph' || body.content.size !== 0) return
-        const at = sectionOffset + 1 + section.child(0).nodeSize
-        const here = selection.empty && selection.from === at + 1
-        const attrs: Record<string, string> = { 'data-placeholder': PLACEHOLDER }
-        if (here) attrs.class = PLACEHOLDER_HERE_CLASS
-        // The `here` tag rides in the decoration's spec too (the same idiom `chrome.ts`
-        // uses for the Focus lens's lit block), so which paragraph is "here" can be
-        // proved from the plugin's own output without rendering a real view.
-        decorations.push(
-          Decoration.node(at, at + EMPTY_PARAGRAPH_SIZE, attrs, here ? { here: true } : undefined),
-        )
-      })
-      if (decorations.length === 0) return null
-      return DecorationSet.create(doc, decorations)
-    },
-  },
-})
-
-/**
- * The structural-safety plugin stack alone: the refusals above, history, and the
- * placeholder — everything `canvasPlugins()` (`pages/editor/canvas/keymap.ts`) builds
+ * The structural-safety plugin stack alone: the refusals above and history — everything `canvasPlugins()` (`pages/editor/canvas/keymap.ts`) builds
  * that does NOT depend on the studio's own chrome or "@" menu: the keyboard rules that
  * protect the document's shape, with no chrome to draw and no menu to open.
  */
@@ -284,7 +230,6 @@ export function baseCanvasPlugins(): Plugin[] {
       'Mod-BracketLeft': refuse,
     }),
     keymap(baseKeymap),
-    placeholderPlugin,
   ]
 }
 

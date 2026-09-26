@@ -151,10 +151,10 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
                       <button
                         type="button"
                         className="ed-control ed-cuts-restore"
-                        aria-label={`Put back take: ${take.preview}`}
+                        aria-label={`Restore take: ${take.preview}`}
                         onClick={() => restoreTake(take.id)}
                       >
-                        Put back
+                        Restore
                       </button>
                     </li>
                   )

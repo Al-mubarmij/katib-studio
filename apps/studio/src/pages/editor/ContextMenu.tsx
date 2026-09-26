@@ -403,7 +403,7 @@ export function ContextMenu({ label, items, x, y, onClose, opensAtPointer = fals
         if (item.kind === 'submenu') return null
         const checkable = item.checked !== undefined
         return (
-          <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
+          <Tooltip key={item.id} label={item.disabled ? item.disabledReason : item.help}>
           <button
             type="button"
             role={checkable ? 'menuitemcheckbox' : 'menuitem'}

@@ -10,9 +10,13 @@
  * It lives in `app/` beside the registry it reads, because a page may not import from
  * `app/` (FSD layering, ADR 0002) — the same reason `shortcuts.test.ts` sits here.
  */
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import { MenuBar, type MenuBarAction } from '@/pages/editor/MenuBar'
 import {
+  buildMenus,
   commandEnabled,
   commandLabel,
   commandUnavailableReason,
@@ -76,8 +80,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge>): EditorCommandBri
   }
 }
 
-function rowsFor(editor: EditorCommandBridge | null) {
-  const context: CommandContext = {
+function contextFor(editor: EditorCommandBridge | null, over: Partial<CommandContext> = {}): CommandContext {
+  return {
     view: 'editor',
     hasDocument: true,
     documentTitle: 'Script',
@@ -131,7 +135,12 @@ function rowsFor(editor: EditorCommandBridge | null) {
     openAbout: () => {},
     accountsShown: false,
     openShare: () => {},
+    ...over,
   }
+}
+
+function rowsFor(editor: EditorCommandBridge | null) {
+  const context = contextFor(editor)
   const byId = new Map(resolveCommands(context).map((command) => [command.id, command]))
   /** One row, as a menu would render it — label, greyed state and its reason. */
   const row = (id: string) => {
@@ -201,5 +210,100 @@ describe('the three rows say what they will do, and grey out when they cannot', 
     const split = parseShortcut(row('edit.splitSection').shortcut!)
     const join = parseShortcut(row('edit.joinSectionWithNext').shortcut!)
     expect({ ...join, shift: false }).toEqual(split)
+  })
+})
+
+/* ---- each act's rule, stated once, on its row (ADR 0242 §4) ------------------ */
+
+/** The Insert menu's rows, as the menu bar is handed them. */
+function insertRows(editor: EditorCommandBridge | null) {
+  const insert = buildMenus(contextFor(editor)).find((menu) => menu.label === 'Insert')
+  if (!insert) throw new Error('No Insert menu')
+  return new Map(
+    insert.items
+      .filter((item): item is MenuBarAction => item.kind === 'action')
+      .map((item) => [item.id, item]),
+  )
+}
+
+describe('the split and the join each state their rule once, on their own row', () => {
+  it('carries what a split keeps and what a join keeps and drops, in the record’s words', () => {
+    const rows = insertRows(
+      editorBridge({ selectedSection: IN_A_SECTION, nextSection: { id: 'two', title: 'Next' } }),
+    )
+    expect(rows.get('edit.splitSection')?.help).toBe(
+      'The first part keeps its Held Beats, promise marks, Short mark, takes and translation. The new part gets a copy of the role, unless the role allows one section, and the lanes and Material links. A comment, link or mark goes with its words.',
+    )
+    expect(rows.get('edit.joinSectionWithNext')?.help).toBe(
+      'The first section’s title and role stand, and the second’s are dropped. The second’s takes are re-filed under the joined section. A blank line separates two bodies that were written apart.',
+    )
+    // A row whose label already says what it does carries no second sentence.
+    expect(rows.get('edit.addSection')?.help).toBeUndefined()
+    expect(rows.get('edit.removeSection')?.help).toBeUndefined()
+  })
+
+  it('shows the rule on the available row and the reason on the greyed one, from the menu bar', () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    const menus = buildMenus(
+      contextFor(editorBridge({ selectedSection: IN_A_SECTION, nextSection: null })),
+    )
+    act(() => {
+      root.render(<MenuBar menus={menus} />)
+    })
+    const top = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Insert')!
+    const at = { bubbles: true, cancelable: true, clientX: 5, clientY: 5, button: 0 }
+    act(() => {
+      top.dispatchEvent(new MouseEvent('mousedown', at))
+      top.dispatchEvent(new MouseEvent('mouseup', at))
+      top.dispatchEvent(new MouseEvent('click', at))
+    })
+    const item = (words: string) =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent?.startsWith(words))!
+    const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent ?? null
+
+    act(() => item('Split "The long one" here').focus())
+    expect(tooltip()).toMatch(/^The first part keeps its Held Beats/)
+    act(() => item('Join with the next section').focus())
+    expect(tooltip()).toBe('This is the last section — there is nothing after it to join.')
+
+    act(() => root.unmount())
+    host.remove()
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  })
+})
+
+/* ---- the words follow the act (ADR 0242 §7) ---------------------------------- */
+
+describe('"Add section at end" adds after the last section', () => {
+  function addFrom(editor: EditorCommandBridge | null) {
+    const added: (string | undefined)[] = []
+    const context = contextFor(editor, { addSection: (afterId) => { added.push(afterId) } })
+    const command = resolveCommands(context).find((candidate) => candidate.id === 'edit.addSection')!
+    return {
+      label: commandLabel(command, context),
+      run: () => {
+        command.run(context)
+        return added
+      },
+    }
+  }
+
+  it('adds at the end when the row says so, even from an untitled section', () => {
+    const untitled = addFrom(editorBridge({ selectedSection: { ...IN_A_SECTION, title: '' } }))
+    expect(untitled.label).toBe('Add section at end')
+    expect(untitled.run()).toEqual([undefined])
+
+    const nowhere = addFrom(editorBridge({ selectedSection: null }))
+    expect(nowhere.label).toBe('Add section at end')
+    expect(nowhere.run()).toEqual([undefined])
+  })
+
+  it('adds after the section it names', () => {
+    const named = addFrom(editorBridge({ selectedSection: IN_A_SECTION }))
+    expect(named.label).toBe('Add section after "The long one"')
+    expect(named.run()).toEqual(['one'])
   })
 })

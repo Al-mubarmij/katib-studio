@@ -58,56 +58,45 @@
 }
 
 /* ---- a section ---------------------------------------------------------- */
+/* THE HEADING'S NUMBERS, from the heading styles the record's sources ship
+   (`reference/patterns/a-section-heading-on-the-page.md`; the numbers as the 2026-09-26
+   method grounding gathered them): Word's Heading 1 and Google Docs' Heading 2 are 16pt
+   over an 11pt body, and Docs' Heading 1 stands 24pt below what comes before it and 6pt
+   above what follows. Each is kept as its ratio to the body, so the heading keeps the
+   sources' proportions at the page's own reading size. No studio token holds these values,
+   so they are written as the sources' own fractions rather than rounded onto the nearest
+   step. */
 .pc-section {
+  --pc-heading-size: calc(var(--w-reading-size) * 16 / 11);
   position: relative;
-  margin-block-end: var(--w-space-8);
+  margin: 0;
+  margin-block-start: calc(var(--w-reading-size) * 24 / 11);
   scroll-margin-block-start: var(--w-space-6);
 }
 
-/* Scene-marker heading (after the mockup's `.h2`): the role marker and the title
-   share ONE line — no stacked "role" band above the text. */
+/* THE HEADING LINE (ADR 0242 §1): the heading, then the section's tool row, in one row in
+   the direction of the title (`headingLine.ts` sets `dir` on the line and the heading from
+   the title's first letter). Nothing is reserved for the tools beyond their own width, and
+   nothing stands over the title: the 160px gutter that used to be kept at the line's
+   inline end sat at the RIGHT under an Arabic title, which is where that title begins. */
+.pc-heading-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+}
+/* The role marker and the title share ONE line, no stacked "role" band above the text.
+   Nothing is drawn before the heading (ADR 0242 §3): Word, Google Docs, Final Draft,
+   Highland, Scrivener and Ulysses mark a heading by its size, weight or case, never by a
+   dash or a rule, so the 20px rule that led every heading is gone. Below it, Docs' 6pt. */
 .pc-heading {
+  flex: 1;
+  min-inline-size: 0;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--w-space-3);
   margin: 0;
-  margin-block-end: var(--w-space-3);
-  /* A standing gutter for the section tools, which are absolutely positioned over this
-     line's inline-end corner (`.ed-section-tools`). Found in the ADR 0026 walkthrough:
-     an ARABIC title starts at that very corner, so it sat completely behind the tool
-     chips and the writer could not see their own heading. The gutter is always there
-     rather than appearing with the tools, so a title never jumps when the caret enters
-     the section. */
-  padding-inline-end: 10rem;
-}
-/*
- * THE LEADING RULE BELONGS TO THE HEADING, not to the role marker (N10).
- *
- * It used to be `.pc-marker::before`, so it existed only when a marker did — and a
- * marker is suppressed whenever a section's title already matches its role label, so the
- * line would not read "— HOOK Hook". The consequence was that whether a heading got its
- * structural mark was decided by an ACCIDENT OF NAMING: in a Script every beat is titled
- * after its role, so every heading was bare, while in the Newsletter seeded from that same
- * script every beat's role is `section` and its title is not, so every heading had one.
- * Two documents holding the same words looked designed to two different standards.
- *
- * Structure is not conditional. Every section heading gets the rule; the ROLE, when there
- * is one worth naming, is what adds the accent word after it.
- */
-.pc-heading::before {
-  content: '';
-  flex: none;
-  inline-size: 20px;
-  block-size: 1px;
-  background-color: var(--w-line-strong);
-}
-/* And the accent stays the ROLE's, so the colour still means something: a heading whose
-   beat has a named role leads with that role's accent, one without leads with the plain
-   hairline. The difference a writer sees is now a real difference in the document, not a
-   coincidence of what they typed in the title. */
-.pc-heading:has(.pc-marker)::before {
-  background-color: var(--w-accent-nile);
+  margin-block-end: calc(var(--w-reading-size) * 6 / 11);
 }
 
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a
@@ -242,17 +231,18 @@
   border-radius: var(--w-radius-control);
 }
 
-/* One step DOWN the type ladder (22px title → 18px subtitle), where it had been since
-   the canvas was built: at 22px over an 18px reading face a section heading shouted
-   over the writing it was only meant to label (QA 8). The display serif, the semibold
-   weight and the marker beside it keep it unmistakably a heading at the calmer size. */
+/* Marked by its size, as the sources mark a heading: 16/11 of the body, at the regular
+   weight (Word's Heading 1 is Calibri Light, Docs' headings are not bold), in the page's
+   heading face, a face apart from the body's as Word's theme sets one for headings. The
+   line height is WCAG 1.4.8's 1.5, the token's own value. An empty title is an empty
+   line, as it is in Word and Docs; nothing is written over it. */
 .pc-heading-text {
   flex: 1;
   min-inline-size: 0;
   font-family: var(--w-font-display);
-  font-size: var(--w-text-subtitle);
+  font-size: var(--pc-heading-size);
   line-height: var(--w-leading-subtitle);
-  font-weight: var(--w-weight-semibold);
+  font-weight: var(--w-weight-regular);
   color: var(--w-ink-primary);
 }
 
@@ -275,22 +265,8 @@
   margin-block-start: calc(1em * var(--w-reading-leading));
 }
 
-/* "Write…" on every section that is entirely blank (C-015) — a decoration, not text:
-   the caret sits at the start of a genuinely empty paragraph. */
-.pc-para[data-placeholder]::before {
-  content: attr(data-placeholder);
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  pointer-events: none;
-  color: var(--w-ink-faint);
-}
-/* Which blank section the caret is actually IN, when there is more than one on the
-   page — a token step up from `--w-ink-faint` to `--w-ink-secondary`, not a new colour,
-   so the writer's own placeholder reads slightly clearer than its quiet neighbours'. */
-.pc-para--here[data-placeholder]::before {
-  color: var(--w-ink-secondary);
-}
+/* No "Write…" in an empty paragraph: Word, Docs and Notion's help show none, and the
+   caret alone says where the next word goes (the C-015 filler, removed 2026-09-26). */
 
 /* ---- the masthead above the canvas -------------------------------------- */
 /* The lens chips sit in `.ed-ms-head`. Its head rule is dropped here because `.pc-title` — the document's
@@ -329,6 +305,7 @@
 }
 .pc-editor.pc-focus .pc-title.pc-lit,
 .pc-editor.pc-focus .pc-heading.pc-lit .pc-heading-text,
+.pc-editor.pc-focus .pc-heading-line.pc-lit .pc-heading-text,
 .pc-editor.pc-focus .pc-para.pc-lit {
   color: var(--w-ink-primary);
 }

@@ -168,13 +168,13 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 
 - `../reference/menus-terminology-research-2026-08-17.md` — menu-bar structure and writer-facing terms; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - `../reference/ui-craft-audit-2026-08-12.md` — the pro-studio bar audit and its rules.
-- ADR 0045 — docked-panel depth measured across ten published systems (VS Code, IntelliJ, Primer, Zed, Fluent 2, Material 3, Spectrum, Carbon, Atlassian); the flat-tone-step + seam convention, with the mockup at `../reference/panel-depth-mockup-2026-08-19.html`.
+- ADR 0045 — docked-panel depth across ten published systems; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - ADR 0024 — YouTube packaging limits and what is hard fact versus estimate, with each source named in pack data.
 - ADR 0026 — the brief's four fields and the trade names they carry (single-minded proposition, target audience, call to action, angle).
 - ADR 0027 — what "Publish/Package/Compile/Hand off" each mean across Obsidian, Notion, Docs, Ulysses, InDesign, Scrivener.
 - `../reference/production-run-2026-08-18-review/FIX-PHASES.md` — each fix phase's cited research base; the full row, with which F6 sections moved into the corpus, is in [the archive](../reference/research-index-archive-2026-09.md).
 - `../reference/deployment-and-potential-assessment-2026-08-23.md` — business, not UI: hosting and selling costs, market base rates; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [../reference/repurposing-link-model-2026-08-27.md](../reference/repurposing-link-model-2026-08-27.md) — row 50's link-model design: every derived section keeps a birth record (source section id + the exact words it was cut from), so staleness is a real text comparison shown in place, reconciled only by explicit gestures
+- `../reference/repurposing-link-model-2026-08-27.md` — row 50's link model; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Help-viewer typography and the shortcut chip](help-viewer-typography.md) — the in-app Help window's type roles audited against real software (Apple HIG: hierarchy by weight at shared sizes; JetBrains' published 7-role IDE spec: zero colour differentiation) and against the studio's own shipped roles
 - [What a web-app tab actually weighs — measured baselines](web-app-memory-footprints.md) — a MEASUREMENT pass answering "is ~300 MB while typing still a lot?" after ADR 0153
 - [React closure-scope retention — the mechanism, and the fix classes](react-closure-scope-retention.md) — grounds the memory-fix phase's Unit 2 (Root 1 of the verified memory investigation: ~6.5 KB retained per keystroke, forever)
@@ -190,3 +190,4 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [Scope confirmation and acceptance blocks](scope-confirmation-and-acceptance-blocks.md) — HoneyBook shows the signature and date in place; PandaDoc a one-word status with the who and when in an audit trail; the plainer is HoneyBook's (C0 instrument 1, ADR 0226)
 - [The podcast project type: the work, the tools, the hand-off](../reference/podcast-grounding-work-2026-09-25.md) — three discovery passes in `../reference/podcast-grounding-*-2026-09-25.md` (ADR 0238), with six Arabic shows' feeds; checked 2026-09-25
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
+- [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the inventory and heuristic method, and published spacing, chrome, line length and target size; no manuscript tool marks a heading with a dash; 2026-09-26

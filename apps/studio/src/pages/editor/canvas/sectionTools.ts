@@ -5,9 +5,9 @@
  * add a section after this one, remove this one, the "Short" mark, the "3 takes" count —
  * could just be JSX inside it. The new canvas has no per-section components: the whole
  * page is ONE document drawn by the editor. So the row is built here, as plain DOM, and
- * handed to the editor as a WIDGET: something the editor draws in place but never treats
- * as part of the writing. Nothing can type into it, and it cannot be deleted by a
- * Backspace at the wrong moment.
+ * handed to the heading's node view, which draws it in the heading's line and never
+ * treats it as part of the writing (`headingLine.ts`, ADR 0242). Nothing can type into
+ * it, and it cannot be deleted by a Backspace at the wrong moment.
  *
  * It uses the established section-tool classes (`ed-section-tools`, `ed-takes-chip`,
  * `ed-reel-chip`) so the controls retain their hover reveal and keyboard reach; the
@@ -391,9 +391,8 @@ function toolButton(className: string, label: string, run: () => void): HTMLButt
 }
 
 /**
- * Build the row for one section. Returns the element the editor will place at the very
- * start of that section (the section box is positioned, so the row pins itself to its
- * top corner exactly as the old one did).
+ * Build the row for one section. Returns the element the heading's node view places in
+ * the heading's line, after the title, at the line's end (`headingLine.ts`, ADR 0242 §1).
  */
 export function buildSectionTools(
   id: string,

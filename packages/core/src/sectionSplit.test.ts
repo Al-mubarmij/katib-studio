@@ -259,6 +259,50 @@ describe('splitSectionAt — the words their own properties follow, and the sect
     expect(next.sections[1]!.role).toBe('hook')
   })
 
+  it('gives the new part no role when the role’s slot allows one section (ADR 0242 §4)', () => {
+    const doc = base()
+    const roled = { ...doc, sections: [{ ...doc.sections[0]!, role: 'hook' }, doc.sections[1]!] }
+    const slots = [
+      { role: 'hook', label: 'Hook', max: 1 },
+      { role: 'beat', label: 'Beat' },
+    ]
+    const single = splitSectionAt(roled, 'one', AT, { ...minter(), slots })
+    expect(single.sections[0]!.role).toBe('hook')
+    expect('role' in single.sections[1]!).toBe(false)
+
+    const many = { ...doc, sections: [{ ...doc.sections[0]!, role: 'beat' }, doc.sections[1]!] }
+    expect(splitSectionAt(many, 'one', AT, { ...minter(), slots }).sections[1]!.role).toBe('beat')
+    // A split undone by a join is still the document it was.
+    expect(joinSectionWithNext(single, 'one')).toEqual(roled)
+  })
+
+  it('keeps a paragraph’s direction with the paragraph, on whichever half holds it, and on both when the cut divides it', () => {
+    const body = 'English one.\n\nعربي هنا ثم كلمات.\n\nBrand 2026'
+    const arabicAt = body.indexOf('عربي')
+    const brandAt = body.indexOf('Brand')
+    let doc = updateSection(base(body), 'one', {
+      paragraphDirections: [
+        { start: arabicAt, end: arabicAt + 'عربي هنا ثم كلمات.'.length, dir: 'rtl' },
+        { start: brandAt, end: body.length, dir: 'rtl' },
+      ],
+    })
+    // At a paragraph's start: the Arabic paragraph and the brand line go to the new part.
+    const atStart = splitSectionAt(doc, 'one', arabicAt, minter())
+    expect('paragraphDirections' in atStart.sections[0]!).toBe(false)
+    expect(atStart.sections[1]!.paragraphDirections).toEqual([
+      { start: 0, end: 'عربي هنا ثم كلمات.'.length, dir: 'rtl' },
+      { start: brandAt - arabicAt, end: body.length - arabicAt, dir: 'rtl' },
+    ])
+    // Inside the Arabic paragraph: both halves of it stay right to left.
+    const inside = body.indexOf('ثم')
+    const divided = splitSectionAt(doc, 'one', inside, minter())
+    expect(divided.sections[0]!.paragraphDirections).toEqual([{ start: arabicAt, end: inside, dir: 'rtl' }])
+    expect(divided.sections[1]!.paragraphDirections![0]).toEqual({ start: 0, end: 'ثم كلمات.'.length, dir: 'rtl' })
+    expect(joinSectionWithNext(divided, 'one')).toEqual(doc)
+    doc = atStart
+    expect(joinSectionWithNext(doc, 'one').sections[0]!.paragraphDirections).toHaveLength(2)
+  })
+
   it('leaves every authored whole-section fact on the half that keeps the identity', () => {
     let doc = base()
     doc = { ...doc, sections: [{ ...doc.sections[0]!, role: 'hook', reel: true, intention: 'wants out', obstacle: 'the door' }, doc.sections[1]!] }
@@ -379,15 +423,64 @@ describe('joinSectionWithNext — the inverse, and what it carries back', () => 
     expect(joined.breathMarks![0]).toEqual({ id: 'breath', sectionId: 'one', position: 'First.'.length + 1 })
   })
 
-  it('keeps the first section’s title and role when both wrote one, and takes the second’s when the first is blank', () => {
+  it('keeps the first section’s title and role, as they are, even when the first has none (ADR 0242 §4)', () => {
     const both = joinSectionWithNext(base('a'), 'one')
     expect(both.sections[0]!.title).toBe('One')
 
+    let roles = base('a')
+    roles = { ...roles, sections: [{ ...roles.sections[0]!, role: 'context' }, { ...roles.sections[1]!, role: 'hook' }] }
+    expect(joinSectionWithNext(roles, 'one').sections[0]!.role).toBe('context')
+
     let blank = base('a')
     blank = { ...blank, sections: [{ ...blank.sections[0]!, title: '' }, { ...blank.sections[1]!, role: 'cta' }] }
-    const taken = joinSectionWithNext(blank, 'one')
-    expect(taken.sections[0]!.title).toBe('Two')
-    expect(taken.sections[0]!.role).toBe('cta')
+    const kept = joinSectionWithNext(blank, 'one')
+    expect(kept.sections[0]!.title).toBe('')
+    expect(kept.sections[0]!.role).toBeUndefined()
+    expect('role' in kept.sections[0]!).toBe(false)
+  })
+
+  it('puts a blank line between two bodies written apart, and moves everything in the second along by it', () => {
+    let doc = base('First paragraph.')
+    doc = updateSection(doc, 'two', { body: 'Second paragraph.', marks: [{ kind: 'bold', start: 0, end: 6 }] })
+    doc = addRangeComment(doc, 'two', 0, 6, 'on the second', { commentId: 'c', anchorId: 'a', now: NOW })
+    doc = createBreathMark(doc, 'two', 6, { id: 'breath' })
+    const joined = joinSectionWithNext(doc, 'one', { writtenApart: true })
+    const seam = 'First paragraph.\n\n'.length
+    expect(joined.sections[0]!.body).toBe('First paragraph.\n\nSecond paragraph.')
+    expect(joined.sections[0]!.marks).toEqual([{ kind: 'bold', start: seam, end: seam + 6 }])
+    const anchor = joined.comments![0]!.anchor
+    expect([anchor.state, anchor.sectionId, anchor.start, anchor.end]).toEqual(['attached', 'one', seam, seam + 6])
+    expect(joined.sections[0]!.body.slice(anchor.start, anchor.end)).toBe('Second')
+    expect(joined.breathMarks![0]).toEqual({ id: 'breath', sectionId: 'one', position: seam + 6 })
+  })
+
+  it('adds no line where one already stands, or where either body is empty', () => {
+    const endsBlank = updateSection(base('First.\n\n'), 'two', { body: 'Second.' })
+    expect(joinSectionWithNext(endsBlank, 'one', { writtenApart: true }).sections[0]!.body).toBe('First.\n\nSecond.')
+    const empty = updateSection(base(''), 'two', { body: 'Second.' })
+    expect(joinSectionWithNext(empty, 'one', { writtenApart: true }).sections[0]!.body).toBe('Second.')
+    // Two halves of a split (written apart: false, the default) join with nothing between.
+    expect(joinSectionWithNext(updateSection(base('First.'), 'two', { body: 'Second.' }), 'one').sections[0]!.body)
+      .toBe('First.Second.')
+  })
+
+  it('joins translations written apart with a blank line too, and keeps both halves confirmed', () => {
+    let doc = base('First.')
+    doc = updateSection(doc, 'two', { body: 'Second.' })
+    doc = withTranslations(doc, [
+      { id: 't', language: 'Arabic', code: 'ar', sections: { one: 'الأول.', two: 'الثاني.' }, reviewedSource: { one: 'First.', two: 'Second.' } },
+    ])
+    const joined = joinSectionWithNext(doc, 'one', { writtenApart: true })
+    expect(joined.translations![0]!.sections).toEqual({ one: 'الأول.\n\nالثاني.' })
+    expect(translationStaleness(joined.sections[0]!, joined.translations![0]!)).toBe(false)
+  })
+
+  it('keeps each paragraph’s direction on the paragraph it was set on', () => {
+    let doc = base('English first.')
+    doc = updateSection(doc, 'two', { body: 'Brand 2026', paragraphDirections: [{ start: 0, end: 10, dir: 'rtl' }] })
+    const joined = joinSectionWithNext(doc, 'one', { writtenApart: true })
+    const at = 'English first.\n\n'.length
+    expect(joined.sections[0]!.paragraphDirections).toEqual([{ start: at, end: at + 10, dir: 'rtl' }])
   })
 
   it('joins two translations and their fingerprints, and reads STALE when only one half was confirmed', () => {

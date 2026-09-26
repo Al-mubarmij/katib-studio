@@ -102,6 +102,18 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Find and replace chunk (gzip, on demand)',
   },
   {
+    // SX-1 (ADR 0242) took the start past its budget. These four project rows replace the
+    // page while they show, and none is shown when a document opens (ADR 0129's method).
+    surface: 'the project views (Names and terms, Keywords, the Brief, the Sequence)',
+    module: 'apps/studio/src/pages/editor/projectViews.ts',
+    row: 'Project views chunk (gzip, on demand)',
+  },
+  {
+    surface: "the Library's work area for importing older writing (SX-1, ADR 0242)",
+    module: 'apps/studio/src/pages/library/BackCatalogueImport.tsx',
+    row: 'Import older writing chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',
@@ -308,7 +320,8 @@ describe('the startup path holds only what a writer needs before choosing anythi
     // unmeasured: the shared projects' on-demand chunks, summed on the family's row (S-6a,
     // ADR 0129's 2026-09-05 addendum; `sharedProjectsBudget.test.ts` pins each glob to its
     // module), and a surface of this table on its own row (the comment card and box, the
-    // Comments tab and Find and replace; C-4, ADR 0129), which the checks above pin.
+    // Comments tab and Find and replace, C-4; the project views and the import area, SX-1;
+    // ADR 0129), which the checks above pin.
     const family = budget.find((entry) => entry.name === 'Shared projects, all on-demand chunks (gzip)')
     const ownRows = ON_DEMAND.map(({ row }) => budget.find((entry) => entry.name === row))
     const measured = [family, ...ownRows].flatMap((entry) => (Array.isArray(entry?.path) ? entry.path : [entry?.path]))

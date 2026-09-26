@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bodyParagraphRanges,
+  firstStrongDirection,
   paragraphDirectionAt,
   paragraphDirectionsOf,
   paragraphRangeAt,
@@ -180,5 +181,24 @@ describe('moving through an edit made outside the canvas', () => {
     const spans = setParagraphDirection(BODY, [], 15, 'rtl')
     expect(remapParagraphDirections(spans, BODY, BODY)).toEqual(spans)
     expect(remapParagraphDirections([], BODY, 'anything')).toEqual([])
+  })
+})
+
+describe('a line’s direction from its first strong letter (ADR 0242 §1)', () => {
+  it('reads the first letter, as dir="auto" does', () => {
+    expect(firstStrongDirection('المقدمة')).toBe('rtl')
+    expect(firstStrongDirection('Hook')).toBe('ltr')
+    expect(firstStrongDirection('שלום')).toBe('rtl')
+  })
+
+  it('steps over digits, marks, spaces and punctuation to the first letter', () => {
+    expect(firstStrongDirection('  3. — «المقدمة»')).toBe('rtl')
+    expect(firstStrongDirection('١٢٣ Intro')).toBe('ltr')
+    expect(firstStrongDirection('2026: the year')).toBe('ltr')
+  })
+
+  it('has no answer for text with no letter', () => {
+    expect(firstStrongDirection('')).toBeNull()
+    expect(firstStrongDirection('12:30 — ١٢٣')).toBeNull()
   })
 })

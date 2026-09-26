@@ -277,6 +277,8 @@ describe('the front door offers exactly the three things a chooser offers', () =
     ].find((b) => b.textContent?.includes('Import older writing'))
     expect(importOlder?.textContent).toBe('Import older writing (.txt, .md, .docx)…')
     await click(importOlder!)
+    // The import area is fetched the first time it opens (ADR 0129); wait for it to mount.
+    await lazyViewReady(() => document.body, '.library-import')
     expect(document.querySelector('.library-import')).not.toBeNull()
   })
 

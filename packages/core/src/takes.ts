@@ -449,6 +449,43 @@ export function restoreTake(takes: DocTakes, takeId: string): DocTakes {
   }
 }
 
+/**
+ * FILE A JOINED SECTION'S TAKES UNDER IT (ADR 0242 §4). A join carries the second
+ * section into the first, and the second's id is gone; without this its takes stay filed
+ * under that id, found by nothing (`anchorForSection` looks by id). They move under the
+ * joined section instead, the way its Held Beats do, kept and cut alike, so every version
+ * the writer filed for either part is listed on the one section that now holds both.
+ *
+ *  - **The joined section already has an anchor:** the second's takes move under it and
+ *    the second's anchor goes. The joined anchor's live slot (`currentId`) stands.
+ *  - **It has none:** the second's anchor now points at the joined section. Its
+ *    `currentId` is cleared, since no slot holds the joined body; the next step files
+ *    the joined body as a slot of its own first, so nothing typed is lost.
+ *
+ * Either way the needle is re-pinned to the joined text. The SAME object comes back when
+ * nothing was filed under the second section, so a join of a split lands no takes change.
+ */
+export function refileJoinedTakes(takes: DocTakes, joined: Section, secondId: string): DocTakes {
+  const second = anchorForSection(takes, secondId)
+  if (!second) return takes
+  const text = sectionAnchorText(joined)
+  const first = anchorForSection(takes, joined.id)
+  if (!first) {
+    return {
+      anchors: takes.anchors.map((a) =>
+        a.id === second.id ? { ...a, sectionId: joined.id, text, currentId: null } : a,
+      ),
+      takes: takes.takes,
+    }
+  }
+  return {
+    anchors: takes.anchors
+      .filter((a) => a.id !== second.id)
+      .map((a) => (a.id === first.id ? { ...a, text } : a)),
+    takes: takes.takes.map((t) => (t.anchorId === second.id ? { ...t, anchorId: first.id } : t)),
+  }
+}
+
 /** What one re-pinning pass did — the honest report the caller must act on. */
 export interface TakeReanchorResult {
   /** The takes after the pass. The SAME object when nothing moved. */

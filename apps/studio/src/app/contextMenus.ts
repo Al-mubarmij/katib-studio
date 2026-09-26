@@ -540,6 +540,7 @@ function toAction(
     shortcut: printShortcut ? formatShortcut(command.shortcut!) : undefined,
     disabled: !commandEnabled(command, ctx),
     disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
+    help: command.help,
     checked: command.checked ? command.checked(ctx) : undefined,
     run: () => {
       if (commandEnabled(command, ctx)) command.run(ctx)

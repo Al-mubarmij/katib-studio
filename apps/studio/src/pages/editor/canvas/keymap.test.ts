@@ -10,16 +10,13 @@ import { describe, expect, it } from 'vitest'
 import { splitBlock } from 'prosemirror-commands'
 import { type Node as PMNode } from 'prosemirror-model'
 import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
-import { DecorationSet } from 'prosemirror-view'
+import { EditorView } from 'prosemirror-view'
 import { attrString } from './schema'
 import {
   canvasPlugins,
   enterMovesOn,
   keepSectionsWhole,
   keepSectionsWholeForward,
-  placeholderPlugin,
-  PLACEHOLDER,
-  PLACEHOLDER_HERE_CLASS,
   progressiveSelectAll,
 } from './keymap'
 import { docToProse } from './sync'
@@ -164,11 +161,8 @@ describe('Delete', () => {
   })
 })
 
-describe('the "Write…" placeholder (C-015)', () => {
-  const decorationsFor = (state: EditorState) =>
-    placeholderPlugin.props.decorations?.call(placeholderPlugin, state)
-
-  it('marks every section that is entirely blank, not just the first', () => {
+describe('an empty paragraph shows nothing (SX-1: no source draws a word in one)', () => {
+  it('puts no placeholder on any blank section, wherever the caret is', () => {
     const pmDoc = docToProse({
       title: 'T',
       sections: [
@@ -177,97 +171,21 @@ describe('the "Write…" placeholder (C-015)', () => {
         { id: 'c', title: 'Also blank', body: '' },
       ],
     })
-    const state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
-    const set = decorationsFor(state)
-    expect(set).toBeInstanceOf(DecorationSet)
-    if (!(set instanceof DecorationSet)) return
-    const found = set.find()
-    // Both blank sections carry the invitation now — not only the document's first.
-    expect(found).toHaveLength(2)
     const emptyParas = blocks(pmDoc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
-    expect(found.map((d) => d.from).sort()).toEqual(emptyParas.map((b) => b.pos).sort())
-  })
-
-  it('says nothing at all once every paragraph has words', () => {
-    const state = EditorState.create({ doc: docToProse(PAGE), plugins: canvasPlugins() })
-    expect(decorationsFor(state)).toBeNull()
-  })
-
-  it('leaves an empty paragraph BETWEEN two written ones unmarked — that section is not blank (C-017)', () => {
-    const pmDoc = docToProse({
-      title: 'T',
-      sections: [
-        { id: 'a', title: 'Hook', body: 'first\n\nsecond' },
-        { id: 'b', title: 'Blank', body: '' },
-      ],
-    })
-    let state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
-    // Split section a's second paragraph at its very start: it now holds an empty
-    // paragraph between two written ones — an honest blank line, not an empty section.
-    const secondPara = blocks(state.doc).find((b) => b.node.textContent === 'second')
-    if (!secondPara) throw new Error('no second paragraph')
-    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, secondPara.pos + 1)))
-    const { handled, next } = run(splitBlock, state)
-    expect(handled).toBe(true)
-
-    const emptyParas = blocks(next.doc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
-    // Section a's own mid-section gap, plus section b's one empty paragraph.
     expect(emptyParas).toHaveLength(2)
-
-    const set = decorationsFor(next)
-    expect(set).toBeInstanceOf(DecorationSet)
-    if (!(set instanceof DecorationSet)) return
-    const found = set.find()
-    // Only section b — a whole blank section — carries the invitation.
-    expect(found).toHaveLength(1)
-    const sectionB = next.doc.child(2) // title · section a · section b
-    expect(attrString(sectionB, 'id')).toBe('b')
-  })
-
-  it('tags the ONE blank section holding the caret as "here", and no other', () => {
-    const pmDoc = docToProse({
-      title: 'T',
-      sections: [
-        { id: 'a', title: 'Blank one', body: '' },
-        { id: 'b', title: 'Blank two', body: '' },
-      ],
-    })
-    const emptyParas = blocks(pmDoc).filter((b) => b.name === 'paragraph' && b.node.content.size === 0)
-    const secondBlank = emptyParas[1]
-    if (!secondBlank) throw new Error('expected two blank paragraphs')
-    let state = EditorState.create({ doc: pmDoc, plugins: canvasPlugins() })
-    state = state.apply(state.tr.setSelection(TextSelection.create(pmDoc, secondBlank.pos + 1)))
-
-    const set = decorationsFor(state)
-    expect(set).toBeInstanceOf(DecorationSet)
-    if (!(set instanceof DecorationSet)) return
-    const found = set.find()
-    expect(found).toHaveLength(2)
-    const here = found.filter((d) => (d.spec as { here?: boolean }).here)
-    expect(here).toHaveLength(1)
-    expect(here[0]?.from).toBe(secondBlank.pos)
-  })
-
-  it('carries no "here" tag at all while the caret is nowhere near an empty paragraph', () => {
-    const state = EditorState.create({
-      doc: docToProse({
-        title: 'T',
-        sections: [
-          { id: 'a', title: 'Hook', body: 'words' },
-          { id: 'b', title: 'Blank', body: '' },
-        ],
-      }),
-      plugins: canvasPlugins(),
-    })
-    const set = decorationsFor(state)
-    expect(set).toBeInstanceOf(DecorationSet)
-    if (!(set instanceof DecorationSet)) return
-    expect(set.find().some((d) => (d.spec as { here?: boolean }).here)).toBe(false)
-  })
-
-  it('carries the wording in the code, not hidden in a stylesheet', () => {
-    expect(PLACEHOLDER).toBe('Write…')
-    expect(PLACEHOLDER_HERE_CLASS).toBe('pc-para--here')
+    const host = document.createElement('div')
+    document.body.append(host)
+    const view = new EditorView(host, { state: EditorState.create({ doc: pmDoc, plugins: canvasPlugins() }) })
+    try {
+      expect(view.dom.querySelectorAll('[data-placeholder], .pc-para--here')).toHaveLength(0)
+      const blank = emptyParas[1]
+      if (!blank) throw new Error('expected two blank paragraphs')
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, blank.pos + 1)))
+      expect(view.dom.querySelectorAll('[data-placeholder], .pc-para--here')).toHaveLength(0)
+    } finally {
+      view.destroy()
+      host.remove()
+    }
   })
 })
 

@@ -64,7 +64,7 @@ import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
-import { sharedHeadingView, sharedMarkersPlugin } from './sharedMarkers'
+import { sharedMarkersPlugin } from './sharedMarkers'
 import { NO_COLOUR } from './swatches'
 import {
   canvasDocFromSnapshot,
@@ -485,9 +485,10 @@ export interface ProseCanvasHandle {
   /**
    * Put the writer INTO a section — the caret lands at its heading and the page scrolls
    * there. What a "Reel" or "3 takes" chip does, and what leaving a read lens on a
-   * chosen row does: place the caret in that section.
+   * chosen row does: place the caret in that section. `least` scrolls only as far as the
+   * heading needs to be seen, and not at all when it already is (ADR 0242 §4).
    */
-  focusSection: (id: string) => void
+  focusSection: (id: string, options?: FocusSectionOptions) => void
   /**
    * Put the writer in the document's TITLE with the whole thing selected, ready to be
    * typed over — File ▸ Rename…. The title is part of the document, so this is a
@@ -653,8 +654,18 @@ export function readCanvasBodySelection(state: EditorState, source: CanvasSource
  *
  * Exported standalone (the hook's `focusSection` below is a thin ref wrapper around it)
  * so the reveal can be asserted on a real `EditorView` without going through React.
+ *
+ * `least` is the other scroll, for a section the writer made where they already were: a
+ * split's new part or a moved section (ADR 0242 §4, §5). Its heading is usually on
+ * screen, and the page taking it to the top would pull the writer away from the place
+ * they were working; so the transaction's own minimal scroll carries it, which moves
+ * nothing when the heading is in view and the least distance when it is not.
  */
-export function focusSectionOn(view: EditorView, id: string): void {
+export interface FocusSectionOptions {
+  least?: boolean
+}
+
+export function focusSectionOn(view: EditorView, id: string, options?: FocusSectionOptions): void {
   let at = -1
   view.state.doc.forEach((node, offset) => {
     if (at >= 0) return
@@ -662,6 +673,11 @@ export function focusSectionOn(view: EditorView, id: string): void {
   })
   if (at < 0) return
   const selection = TextSelection.near(view.state.doc.resolve(at + 1), 1)
+  if (options?.least) {
+    view.dispatch(view.state.tr.setSelection(selection).scrollIntoView())
+    view.focus()
+    return
+  }
   view.dispatch(view.state.tr.setSelection(selection))
   view.focus()
   for (const el of view.dom.querySelectorAll<HTMLElement>('[data-section-id]')) {
@@ -885,7 +901,6 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       state: shared
         ? shared.attach([...plugins, sharedMarkersPlugin(() => wiringRef.current.marker)])
         : EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins }),
-      ...(shared ? { nodeViews: { heading: sharedHeadingView } } : {}),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
@@ -1093,10 +1108,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [currentKey])
 
-  const focusSection = useCallback((id: string) => {
+  const focusSection = useCallback((id: string, options?: FocusSectionOptions) => {
     const view = viewRef.current
     if (!view) return
-    focusSectionOn(view, id)
+    focusSectionOn(view, id, options)
   }, [])
 
   // File ▸ Rename… — the whole title selected, so the next keystroke replaces it. The

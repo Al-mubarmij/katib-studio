@@ -5,11 +5,12 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { Bidi } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { initialOf } from '@/features/account/initialOf'
+import { Tooltip } from '@/shared/Tooltip'
 import { type TreeRow } from './projectTreeModel'
 
 /**
@@ -62,6 +63,11 @@ import { type TreeRow } from './projectTreeModel'
  * owner decision), so ←/→ keep their LTR meaning. Content inside a row — a document
  * title — renders in a bidi isolate, so an Arabic title stays RTL
  * without dragging the row around it. Indentation uses a logical property.
+ *
+ * Precedent: a section's row copies `reference/patterns/a-section-in-the-project-tree.md`,
+ * and its drag and Move pair `reference/patterns/reordering-sections-by-drag.md` (ADR 0242):
+ * the label box in the title's direction, the whole title on hover when it is cut, and the
+ * pair taking room from the label instead of covering it.
  */
 export interface ProjectTreeProps {
   rows: readonly TreeRow[]
@@ -179,6 +185,9 @@ export function ProjectTree({
     // up here and both activates the ROW and calls preventDefault on the button's own
     // native activation. The same guard the binder already uses for the identical shape.
     if (event.target !== event.currentTarget) return
+    // The APG's keys are unmodified. A chord belongs to the studio's one dispatcher:
+    // ⌃⌘↑ moves the section (ADR 0242 §5) and must not also move the tree's focus.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const row = rows[index]
     if (!row) return
     const isOpen = expanded.has(row.id)
@@ -413,9 +422,18 @@ export function ProjectTree({
                 wrapped for the accessibility tree (ADR 0147) — an ordinary row's label
                 is the writer's own title, and a writer's `>` is their text, never a
                 menu path. */}
-            <span className={cn('pt-label', empty && 'w-empty')} id={labelId}>
-              <Bidi>{empty ? withPathSeparators(row.label) : row.label}</Bidi>
-            </span>
+            {/* The label box takes the title's own direction (ADR 0242 §6), so a long
+                Arabic title is cut at its logical end and keeps its beginning; the whole
+                title shows on hover when the box had to cut it (`a-section-in-the-project-
+                tree.md`, Differences, element 1). */}
+            <Tooltip label={empty ? undefined : row.label} whenCut>
+              {/* The box itself is the isolate: `dir="auto"` reads the first strong letter of
+                  the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
+                  the box, and its ellipsis, left to right under an Arabic title. */}
+              <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
+                {empty ? withPathSeparators(row.label) : row.label}
+              </span>
+            </Tooltip>
 
             {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
             {row.note && <span className="w-meta pt-note">{row.note}</span>}

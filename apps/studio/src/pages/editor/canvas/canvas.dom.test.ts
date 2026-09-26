@@ -1479,6 +1479,26 @@ describe('one reveal mechanism (C-016)', () => {
     expect(attrString(editor.state.selection.$from.node(1), 'id')).toBe('b')
   })
 
+  it('with `least`, scrolls only as far as the heading needs, by the transaction, never the section to the top (ADR 0242 §4)', () => {
+    const restore = stubLayoutGeometry()
+    try {
+      const { view: editor } = mount(chromeWith())
+      const scrolled: boolean[] = []
+      const dispatch = editor.dispatch.bind(editor)
+      editor.dispatch = (tr) => {
+        scrolled.push(tr.scrolledIntoView)
+        dispatch(tr)
+      }
+      focusSectionOn(editor, 'b', { least: true })
+      expect(scrollIntoViewSpy).not.toHaveBeenCalled()
+      expect(scrolled).toEqual([true])
+      expect(editor.state.selection.$from.parent.type.name).toBe('heading')
+      expect(attrString(editor.state.selection.$from.node(1), 'id')).toBe('b')
+    } finally {
+      restore()
+    }
+  })
+
   it('does nothing for a section id that is not on the page', () => {
     const { view: editor } = mount(chromeWith())
     const before = editor.state.selection.from

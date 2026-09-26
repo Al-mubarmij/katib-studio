@@ -2,7 +2,7 @@
  * The canvas's full plugin stack — the studio chrome ("@" menu, find highlights, the
  * Focus lens, the section tool rows) laid on top of the shared structural-safety rules.
  *
- * The refusals, the history and the placeholder moved to `@/shared/canvas/keymap` by
+ * The refusals and the history moved to `@/shared/canvas/keymap` by
  * T1-3b (ADR 0235): they have no dependency on `atMenuPlugin`/`chromePlugin`. Every name
  * this file used to export directly is re-exported below, so nothing else in this folder
  * or its tests changed.
@@ -12,6 +12,7 @@ import { leaveUnanswered } from '@/shared/answeredKeys'
 import { baseCanvasPlugins } from '@/shared/canvas/keymap'
 import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
+import { headingLinePlugin } from './headingLine'
 import { passageLanguagePlugin } from './passageLanguage'
 
 export * from '@/shared/canvas/keymap'
@@ -53,6 +54,9 @@ export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] 
     // chrome, because it is about the writing rather than over it, and a shared
     // project's page gets it through the same list.
     passageLanguagePlugin(),
+    // Each heading's line in its title's direction, with its tool row
+    // (ADR 0242 §1 to §3), for the same reason and on the same list.
+    headingLinePlugin(),
     ...baseCanvasPlugins(),
     // LAST, deliberately: it must see only the keys every plugin above left alone.
     escapeLeftUnanswered,

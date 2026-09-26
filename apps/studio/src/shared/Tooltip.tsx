@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom'
 import { autoDir } from '@katib/ui'
 import { floatingMenuStyle, useTooltipPosition } from './floatingMenu'
+import { overflowsItsBox } from './overflowCollapse'
 import './tooltip.css'
 
 /**
@@ -157,6 +158,13 @@ export interface TooltipProps {
    * nothing to say should cost nothing at all.
    */
   label?: string
+  /**
+   * Show only while the trigger's own text is cut short, its content wider than its box:
+   * the whole of a truncated title on hover, and nothing over one already shown whole.
+   * It is the expansion tooltip a list shows for a cell it had to cut (a tree row's title,
+   * ADR 0242 §6).
+   */
+  whenCut?: boolean
   /** The one element the tooltip describes. Cloned, never wrapped: a wrapper element
    *  would land in the middle of somebody's flex row and move the furniture. */
   children: ReactElement<TriggerProps>
@@ -189,7 +197,7 @@ function isKeyboardFocus(el: Element): boolean {
   }
 }
 
-export function Tooltip({ label, children }: TooltipProps) {
+export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -262,12 +270,13 @@ export function Tooltip({ label, children }: TooltipProps) {
       if (event.pointerType !== 'mouse') return
       if (suppressed.current) return
       const el = event.currentTarget
+      if (whenCut && !overflowsItsBox(el)) return
       clearTimer()
       setAnchor(el)
       if (Date.now() < warmUntil) show()
       else timer.current = setTimeout(show, OPEN_DELAY)
     },
-    [clearTimer, show],
+    [clearTimer, show, whenCut],
   )
 
   const onPointerLeave = useCallback(
@@ -291,11 +300,12 @@ export function Tooltip({ label, children }: TooltipProps) {
     (event: FocusEvent<HTMLElement>) => {
       const el = event.currentTarget
       if (!isKeyboardFocus(el)) return
+      if (whenCut && !overflowsItsBox(el)) return
       clearTimer()
       setAnchor(el)
       show()
     },
-    [clearTimer, show],
+    [clearTimer, show, whenCut],
   )
 
   const onBlur = useCallback(() => {

@@ -89,7 +89,7 @@ export function MobileMenu({ menus, onOpenChange, inert }: MobileMenuProps) {
   const renderAction = (item: MenuBarAction, nested: boolean) => {
     const checkable = item.checked !== undefined
     return (
-      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : undefined}>
+      <Tooltip key={item.id} label={item.disabled ? item.disabledReason : item.help}>
         <button
           type="button"
           // A checkable View-menu row is a toggle button (aria-pressed); everything else is a

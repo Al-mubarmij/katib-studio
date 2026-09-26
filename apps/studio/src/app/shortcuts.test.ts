@@ -20,10 +20,10 @@
  * It runs over the REAL registry across several contexts, because a command that only
  * exists once a document is open still competes for the same keyboard.
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { commandForEvent, resolveCommands, type Command, type CommandContext } from './commands'
-import { onMac, parseShortcut } from '@/shared/shortcutLabel'
+import { formatShortcut, onMac, parseShortcut } from '@/shared/shortcutLabel'
 
 function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorCommandBridge {
   return {
@@ -168,7 +168,8 @@ function eventFor(shortcut: string): KeyboardEvent {
     key: spec.key,
     code: letter ? `Key${spec.key.toUpperCase()}` : spec.key,
     metaKey: spec.mod && onMac(),
-    ctrlKey: spec.mod && !onMac(),
+    // On a Mac the Control key is its own modifier (⌃), sent when the chord names it.
+    ctrlKey: (spec.mod && !onMac()) || spec.ctrl,
     altKey: spec.alt,
     shiftKey: spec.shift,
   })
@@ -261,5 +262,74 @@ describe('no menu advertises a browser-reserved chord (A2d)', () => {
     // And ordinary letter chords are fine — including ⌘⇧X, which A2b takes for strikethrough.
     expect(isBrowserReserved('Mod+Shift+X')).toBe(false)
     expect(isBrowserReserved('Mod+S')).toBe(false)
+  })
+})
+
+/**
+ * A CHORD A MAC SPELLS WITH ITS CONTROL KEY (ADR 0242 §5). Scrivener moves a unit with
+ * ⌃⌘↑ and ⌃⌘↓; a keyboard without ⌘ takes the APG's Alt+↑ and Alt+↓. One shortcut string
+ * carries both forms, and each platform reads, prints and matches only its own.
+ */
+describe('moving the section a writer is in, by the chord their platform has', () => {
+  const realAgent = navigator.userAgent
+  const pretend = (agent: string) =>
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: agent })
+  afterEach(() => pretend(realAgent))
+
+  const inASection = ctx({
+    view: 'editor',
+    hasDocument: true,
+    documentTitle: 'A script',
+    formatLabel: 'Video script',
+    editor: editorBridge({
+      selectedSection: { id: 'two', title: 'Middle', hasContent: true, reel: false },
+      previousSection: { id: 'one', title: 'Start' },
+      nextSection: { id: 'three', title: 'End' },
+    }),
+  })
+  /** A keydown the way a browser sends it, from inside the writing. */
+  function press(init: KeyboardEventInit, keyCode: number): KeyboardEvent {
+    const page = document.createElement('div')
+    page.contentEditable = 'true'
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    Object.defineProperty(event, 'keyCode', { value: keyCode })
+    Object.defineProperty(event, 'target', { value: page })
+    return event
+  }
+
+  it('is ⌃⌘↑ and ⌃⌘↓ on a Mac, printed with the Control glyph, and ⌘↑ alone is not it', () => {
+    pretend('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)')
+    expect(formatShortcut('Ctrl+Mod+ArrowUp | Alt+ArrowUp')).toBe('⌃⌘↑')
+    const up = press({ key: 'ArrowUp', code: 'ArrowUp', ctrlKey: true, metaKey: true }, 38)
+    expect(commandForEvent(up, inASection)?.id).toBe('edit.moveSectionUp')
+    const down = press({ key: 'ArrowDown', code: 'ArrowDown', ctrlKey: true, metaKey: true }, 40)
+    expect(commandForEvent(down, inASection)?.id).toBe('edit.moveSectionDown')
+    // ⌘↑ goes to the top of the writing on a Mac, and ⌥↑ by paragraph; both stay the page's.
+    expect(commandForEvent(press({ key: 'ArrowUp', code: 'ArrowUp', metaKey: true }, 38), inASection)).toBeNull()
+    expect(commandForEvent(press({ key: 'ArrowUp', code: 'ArrowUp', altKey: true }, 38), inASection)).toBeNull()
+  })
+
+  it('is Alt+↑ and Alt+↓ elsewhere, and reaches the dispatcher from inside the writing', () => {
+    pretend('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+    expect(formatShortcut('Ctrl+Mod+ArrowUp | Alt+ArrowUp')).toBe('Alt+↑')
+    const up = press({ key: 'ArrowUp', code: 'ArrowUp', altKey: true }, 38)
+    expect(commandForEvent(up, inASection)?.id).toBe('edit.moveSectionUp')
+    // Ctrl+↑ moves the caret by paragraph there; the studio does not take it.
+    expect(commandForEvent(press({ key: 'ArrowUp', code: 'ArrowUp', ctrlKey: true }, 38), inASection)).toBeNull()
+  })
+
+  it('greys each end with its reason', () => {
+    const first = ctx({
+      view: 'editor',
+      hasDocument: true,
+      editor: editorBridge({
+        selectedSection: { id: 'one', title: 'Start', hasContent: true, reel: false },
+        previousSection: null,
+        nextSection: { id: 'two', title: 'Middle' },
+      }),
+    })
+    const up = resolveCommands(first).find((command) => command.id === 'edit.moveSectionUp')!
+    expect(up.enabled?.(first)).toBe(false)
+    expect(up.whyDisabled?.(first)).toBe('This is the first section — there is nothing before it.')
   })
 })

@@ -52,6 +52,14 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 
+/**
+ * The one measure of "is this box's content wider than the box": the question the collapse
+ * below asks of its bar, and the Tooltip asks of a label it may show whole (ADR 0242 §6).
+ */
+export function overflowsItsBox(el: HTMLElement): boolean {
+  return el.scrollWidth > el.clientWidth
+}
+
 export interface OverflowCollapse<T extends HTMLElement> {
   /** Put this on the element whose width is the question. */
   rootRef: React.RefObject<T | null>
@@ -89,7 +97,7 @@ export function useOverflowCollapse<T extends HTMLElement>(
   useLayoutEffect(() => {
     const rootEl = rootRef.current
     if (!rootEl) return
-    if (rootEl.scrollWidth > rootEl.clientWidth) {
+    if (overflowsItsBox(rootEl)) {
       if (growingRef.current) {
         // Our own grow attempt did this: remember the count that failed, back off.
         blockedAtRef.current = hiddenCount

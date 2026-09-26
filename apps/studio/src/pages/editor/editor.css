@@ -1295,26 +1295,24 @@ body.ed-resizing-rows {
 }
 /* Per-section tools: add-after + remove. Quiet by default (progressive
    disclosure), revealed on hover/focus-within, but always in the a11y tree so
-   they stay Tab-reachable. Pinned to the section's top-inline-end corner over the
-   paper surface, so they never reserve layout space or shift the text. */
+   they stay Tab-reachable. They stand in the heading's own line, after the title, at
+   the line's end, in the title's direction (ADR 0242 §1; `.pc-heading-line`,
+   canvas.css): the box is always there and only its paint changes, so the title never
+   moves when the tools show, and they never stand over a word. Level with the title's
+   first line: half the difference between its line box and the buttons. The buttons are
+   WCAG 2.5.8's 24px target, 4px apart (Carbon's spacing-02), 12px after the title
+   (Carbon's spacing-04, the heading line's gap), each drawing a 16px glyph (Atlassian's
+   space.200); the tokens hold exactly those values. */
 .ed-section-tools {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  z-index: 1;
+  flex: none;
   display: inline-flex;
   gap: var(--w-space-1);
-  padding: var(--w-space-1);
-  background-color: var(--w-surface-card);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-control);
-  box-shadow: var(--w-shadow-popover);
+  margin-block-start: calc((var(--pc-heading-size, var(--w-text-subtitle)) * var(--w-leading-subtitle) - var(--w-space-6)) / 2);
   opacity: 0;
   /* Invisible means unclickable (the tree's own `.pt-move` / `.pt-add` idiom,
-     projectTree.css): without this an "Add section" or "Remove" button pinned to a
-     section's top-inline-end corner keeps taking clicks aimed at the blank page under
-     it even while opacity hides it — the production run found a click on ordinary blank
-     canvas silently inserting a section this way. */
+     projectTree.css): without this an "Add section" or "Remove" button keeps taking
+     clicks aimed at the heading beside it even while opacity hides it — the production
+     run found a click on ordinary blank canvas silently inserting a section this way. */
   pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
@@ -1359,33 +1357,31 @@ body.ed-resizing-rows {
   font-size: var(--w-reading-size);
 }
 
-/* "+ Add section" — always after the last section (and stands alone when empty).
-   A quiet dashed row, full-width, that reads as "grow the piece here". */
+/* "+ Add section": always after the last section (and alone when there is none). A row
+   of words with its "+", the way Notion's "+" stands on the line it adds to, and nothing
+   drawn round it: no source shows a dashed box, and the page's other lines carry none. It
+   stands where the next section's heading would (the heading's own space before, Docs'
+   24pt over 11pt), at the column's start, as tall as WCAG 2.5.8's 24px target. */
 .ed-add-section {
   display: flex;
   align-items: center;
   gap: var(--w-space-2);
-  inline-size: 100%;
-  margin-block-start: var(--w-space-4);
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-3);
+  inline-size: fit-content;
+  min-block-size: var(--w-space-6);
+  margin-block-start: calc(var(--w-reading-size) * 24 / 11);
+  padding: 0;
   font-family: inherit;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-medium);
   color: var(--w-ink-secondary);
   background: transparent;
-  border: 1px dashed var(--w-line-strong);
+  border: 0;
   border-radius: var(--w-radius-control);
   cursor: pointer;
-  transition:
-    background-color var(--w-motion-overlay) var(--w-motion-easing),
-    border-color var(--w-motion-overlay) var(--w-motion-easing),
-    color var(--w-motion-overlay) var(--w-motion-easing);
+  transition: color var(--w-motion-overlay) var(--w-motion-easing);
 }
 .ed-add-section:hover {
   color: var(--w-accent-nile);
-  border-color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
 }
 .ed-add-section:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -1402,8 +1398,9 @@ body.ed-resizing-rows {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
 }
-/* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by
-   a short rule in the read lenses — a manuscript scene marker, not a form label. */
+/* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker in the read
+   lenses, a manuscript scene marker, not a form label. Nothing leads it: the 20px rule
+   that did had no source, as on the page (ADR 0242 §3). */
 .ed-section-marker {
   flex: none;
   display: inline-flex;
@@ -1416,12 +1413,6 @@ body.ed-resizing-rows {
   text-transform: uppercase;
   line-height: 1;
   color: var(--w-accent-nile);
-}
-.ed-section-marker::before {
-  content: '';
-  inline-size: 20px;
-  block-size: 1px;
-  background-color: var(--w-accent-nile);
 }
 /* ---- type -------------------------------------------------------------
  * The type roles live in `@katib/ui`'s `type.css` — one class per kind of text

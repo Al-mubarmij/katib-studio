@@ -220,38 +220,75 @@ describe('the writer’s formatting, on the ladder', () => {
 })
 
 /**
- * THE HEADING'S LEADING RULE (N10) — structure is not conditional.
+ * THE HEADING LINE (ADR 0242 §1 to §3).
  *
- * The short rule that leads a section heading used to be `.pc-marker::before`, so it
- * existed only when a marker did. A marker is suppressed whenever a section's title
- * already matches its role label (otherwise the line reads "— HOOK Hook"), so whether a
- * heading got its structural mark was decided by an accident of naming: every heading in
- * a Script was bare, because every beat there is titled after its role, while every
- * heading in the Newsletter seeded from that same script had one, because those beats'
- * role is `section` and their titles are not.
+ * A section heading's line used to lead with a 20px rule (N10) and keep a 160px gutter at
+ * its inline end for the tool row, which stood over the heading's corner. Both were laid
+ * out in the page's direction under a title laid out in its own, so under an Arabic title
+ * the rule stood at the far left and the gutter at the right, where the title begins. The
+ * rule is gone (no heading the record's sources show carries one), the gutter is gone, and
+ * the tool row stands in the line after the title, taking its own width only.
  *
- * This is guarded in the stylesheet rather than in a render for the same reason the ladder
- * above is: jsdom applies no stylesheet, so a rendered assertion would pass whatever the
- * CSS said.
+ * Guarded in the stylesheet rather than in a render for the same reason the ladder above
+ * is: jsdom applies no stylesheet, so a rendered assertion would pass whatever the CSS said.
  */
-describe('the section heading’s leading rule', () => {
-  it('hangs off the HEADING, so every section has one', () => {
-    expect(canvas).toMatch(/\.pc-heading::before\s*\{/)
-  })
+describe('the section heading line', () => {
+  const editor = rulesOf(readFileSync(resolve(process.cwd(), 'src/pages/editor/editor.css'), 'utf8'))
+  const rule = (css: string, selector: string): string =>
+    css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
 
-  it('is not the marker’s any more — a label may not own the structure beside it', () => {
+  it('draws no rule before the heading, and none before the role’s word', () => {
+    expect(canvas).not.toMatch(/\.pc-heading(:has\([^)]*\))?::before\s*\{/)
     expect(canvas).not.toMatch(/\.pc-marker::before\s*\{/)
   })
 
-  it('keeps the accent for a heading whose beat has a NAMED ROLE, and only that one', () => {
-    // `:has()` rather than a second element or a class the canvas would have to set:
-    // ProseMirror strips `class` from its own nodes (the ADR 0023 finding), so a rule
-    // that asked the canvas to mark the heading could not survive a re-render.
-    const accent = canvas.match(/\.pc-heading:has\(\.pc-marker\)::before\s*\{([^}]*)\}/)
-    expect(accent?.[1]).toContain('--w-accent-nile')
-    // And the plain one is a hairline, so the colour still means "this beat is named"
-    // rather than being sprayed down every page (ADR 0004's posture for colour).
-    const plain = canvas.match(/\.pc-heading::before\s*\{([^}]*)\}/)
-    expect(plain?.[1]).toContain('--w-line-strong')
+  it('keeps no space at the heading’s end for the tools', () => {
+    const heading = rule(canvas, '.pc-heading')
+    expect(heading).not.toBe('')
+    expect(heading).not.toMatch(/padding/)
+  })
+
+  it('stands the tool row in the line, never over it', () => {
+    expect(rule(canvas, '.pc-heading-line')).toMatch(/display:\s*flex/)
+    const tools = rule(editor, '.ed-section-tools')
+    expect(tools).not.toBe('')
+    expect(tools).not.toMatch(/position:\s*absolute/)
+    expect(tools).not.toMatch(/inset-/)
+  })
+
+  // SX-1, against `reference/patterns/a-section-heading-on-the-page.md`: every number a
+  // heading puts on the page is a published one, as a share of the reading size so it
+  // scales with the writer's own choice of size.
+  it('sizes and spaces the heading by the sources’ numbers', () => {
+    const section = rule(canvas, '.pc-section')
+    // Word's Heading 1 and Docs' Heading 2: 16pt over an 11pt body.
+    expect(section).toContain('--pc-heading-size: calc(var(--w-reading-size) * 16 / 11)')
+    // Docs' Heading 1: 24pt before; the space between sections is that space.
+    expect(section).toContain('margin-block-start: calc(var(--w-reading-size) * 24 / 11)')
+    // Docs' Heading 1: 6pt after.
+    expect(rule(canvas, '.pc-heading')).toContain('margin-block-end: calc(var(--w-reading-size) * 6 / 11)')
+    const title = rule(canvas, '.pc-heading-text')
+    expect(title).toContain('font-size: var(--pc-heading-size)')
+    // Neither source sets its heading bold.
+    expect(title).toContain('font-weight: var(--w-weight-regular)')
+    // WCAG 1.4.8's 1.5, which the token holds.
+    expect(title).toContain('line-height: var(--w-leading-subtitle)')
+  })
+
+  it('draws no word in an empty title or an empty paragraph', () => {
+    expect(canvas).not.toContain('data-placeholder')
+    expect(canvas).not.toContain('pc-para--here')
+  })
+
+  it('draws "Add section" as a line of words, with no box round it', () => {
+    const add = rule(editor, '.ed-add-section')
+    expect(add).toMatch(/border:\s*0/)
+    expect(add).not.toMatch(/dashed/)
+    expect(add).toContain('margin-block-start: calc(var(--w-reading-size) * 24 / 11)')
+    expect(rule(editor, '.ed-add-section:hover')).not.toMatch(/border|background/)
+  })
+
+  it('leads the role’s word in the read lenses with no rule either', () => {
+    expect(editor).not.toMatch(/\.ed-section-marker::before\s*\{/)
   })
 })

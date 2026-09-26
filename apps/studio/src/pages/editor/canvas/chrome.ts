@@ -24,6 +24,7 @@ import { onMac } from '@/shared/shortcutLabel'
 import { placeCaretNear } from './caret'
 import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
+import { type SectionToolsSpec } from './headingLine'
 import { attrString } from './schema'
 import {
   buildSectionTools,
@@ -443,6 +444,15 @@ function landCaret(view: EditorView, pos: number): void {
 }
 
 export function chromePlugin(box: ChromeBox): Plugin {
+  // Each section's tool row as last drawn, by section id, so an unchanged row keeps its
+  // identity from one redraw to the next (`headingLine.ts` rebuilds a row when its key
+  // changes). Its buttons call the studio's handlers as they are when pressed.
+  let toolRows = new Map<string, SectionToolsSpec>()
+  const liveHandlers: SectionToolsHandlers = {
+    onAddAfter: (id) => box.current.handlers.onAddAfter(id),
+    onRemove: (id) => box.current.handlers.onRemove(id),
+    onPick: (id) => box.current.handlers.onPick(id),
+  }
   return new Plugin({
     /**
      * THE CARET AND THE PICKED COMMENT (ADR 0237 C-4). A caret the writer moves into a
@@ -590,6 +600,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
         const chrome = box.current
         const { doc } = state
         const decorations: Decoration[] = []
+        const drawnRows = new Map<string, SectionToolsSpec>()
 
         // ---- find: every hit quietly, the current one brightly ----------------
         if (chrome.find) {
@@ -735,17 +746,19 @@ export function chromePlugin(box: ChromeBox): Plugin {
             )
           }
 
-          decorations.push(
-            Decoration.widget(offset + 1, () => buildSectionTools(id, info, chrome.handlers), {
-              key: sectionToolsKey(id, info),
-              // Draw it before the heading, and keep the editor's hands off it: the row
-              // is furniture, so it takes no part in selection and swallows its own
-              // clicks rather than letting them move the caret.
-              side: -1,
-              stopEvent: () => true,
-              ignoreSelection: true,
-            }),
-          )
+          // The tool row stands in the heading's own line, after the title, at the line's
+          // end (ADR 0242 §1): the heading's node view draws it from this decoration
+          // (`headingLine.ts`), so it follows the heading's direction and covers nothing.
+          // The row keeps its identity while its key does, so the page redraws it only
+          // when a take is recorded or a mark comes off, and it swallows its own presses.
+          const heading = node.firstChild
+          if (heading && heading.type.name === 'heading') {
+            const key = sectionToolsKey(id, info)
+            let row = toolRows.get(id)
+            if (!row || row.key !== key) row = { key, build: () => buildSectionTools(id, info, liveHandlers) }
+            drawnRows.set(id, row)
+            decorations.push(Decoration.node(offset + 1, offset + 1 + heading.nodeSize, {}, { sectionTools: row }))
+          }
 
           // ---- the promise badges (ADR 0133 addendum) -------------------------
           // A widget at the HEADING'S CONTENT START (`offset + 2`, side −1): the
@@ -797,6 +810,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
             )
           }
         })
+        toolRows = drawnRows
 
         if (decorations.length === 0) return null
         return DecorationSet.create(doc, decorations)

@@ -168,7 +168,7 @@
   color: var(--w-ink-secondary);
   cursor: pointer;
   /* A row never wraps and never scrolls the tree sideways: it truncates, and the
-     title attribute carries the whole label. */
+     studio's Tooltip shows the whole label on hover when it had to (ADR 0242 §6). */
   white-space: nowrap;
 }
 .pt-row:hover {
@@ -288,7 +288,9 @@
 }
 
 /* The row's PRIMARY fact — the writer's own title. It truncates rather than wrapping,
-   but it is the last thing in the row allowed to give up space (see `.pt-note`). */
+   but it is the last thing in the row allowed to give up space (see `.pt-note`). The box
+   carries the title's own `dir` (ProjectTree.tsx), so the ellipsis stands at the title's
+   logical end: an Arabic title is cut at its left and keeps its beginning. */
 .pt-label {
   min-inline-size: 0;
   overflow: hidden;
@@ -387,6 +389,17 @@
 .pt-row:focus-within .pt-add {
   opacity: 1;
   pointer-events: auto;
+}
+/* While the Move pair shows it takes its room from the label instead of covering the
+   title's end (ADR 0242 §5; `a-section-in-the-project-tree.md`, elements 5 and 6): back in
+   flow at the row's end, so the label and the note shrink to make way. At rest it stays
+   out of flow, so the room is never held for a pair nobody sees. */
+.pt-row:hover .pt-move,
+.pt-row:focus-within .pt-move {
+  position: static;
+  transform: none;
+  flex: none;
+  margin-inline-start: auto;
 }
 .pt-move-btn,
 .pt-add-btn {

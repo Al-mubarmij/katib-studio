@@ -10,6 +10,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -175,6 +176,8 @@ async function openCampaign(emails: number): Promise<void> {
   }
   act(() => treeRow('Sequence').click())
   await settle()
+  // The project views are fetched the first time one opens (ADR 0129); wait for it to mount.
+  await lazyViewReady(() => host, '.sq-view')
 }
 
 describe('a campaign carries the order its emails are read in', () => {

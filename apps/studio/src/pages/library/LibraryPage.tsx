@@ -30,7 +30,7 @@
  * Trash through ONE fixed, named control that opens a page of its own, never through
  * deleted things listed on the front door (ADR 0141). See `TrashPage.tsx`.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   isDefaultProject,
@@ -65,9 +65,14 @@ import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
-import { BackCatalogueImport } from './BackCatalogueImport'
 import { TrashPage } from './TrashPage'
 import './library.css'
+
+/** The work area for importing older writing, fetched the first time a writer opens it
+ *  (ADR 0129's budget, the shape AppShell's windows use). */
+const BackCatalogueImport = lazy(() =>
+  import('./BackCatalogueImport').then((m) => ({ default: m.BackCatalogueImport })),
+)
 
 /** Wait for a pause in typing before hitting the search index. */
 const SEARCH_DEBOUNCE_MS = 250
@@ -634,13 +639,15 @@ export function LibraryPage({ onShare, onReviewOfflineChanges }: LibraryPageProp
       )}
 
       {backCatalogueImportOpen && (
-        <BackCatalogueImport
-          projects={importDestinations}
-          formats={formats}
-          defaultProjectId={importDefaultProjectId}
-          onImport={importBackCatalogue}
-          onClose={closeBackCatalogueImport}
-        />
+        <Suspense fallback={null}>
+          <BackCatalogueImport
+            projects={importDestinations}
+            formats={formats}
+            defaultProjectId={importDefaultProjectId}
+            onImport={importBackCatalogue}
+            onClose={closeBackCatalogueImport}
+          />
+        </Suspense>
       )}
 
       {isSearchActive ? (

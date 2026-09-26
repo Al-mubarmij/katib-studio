@@ -141,3 +141,97 @@ describe('the writer\'s LOCATION on a section row (the scroll-spy wire, restored
     expect(second?.classList.contains('is-location')).toBe(false)
   })
 })
+
+describe('a section row’s title reads in its own direction, and whole on hover when cut (ADR 0242 §6)', () => {
+  const ARABIC = 'المصب عبر سبع قرى على ضفاف النهر'
+  const withArabic = (): TreeRow[] => [{ ...ROWS[0]!, label: ARABIC }, ROWS[1]!]
+  const label = (id: string) =>
+    container!.querySelector<HTMLElement>(`[data-tree-section-id="${id}"] .pt-label`)!
+  /** A pointer coming to rest on the label, the way a mouse does, then the tooltip's wait. */
+  function pointer(el: Element, type: 'pointerover' | 'pointerout'): void {
+    // jsdom has no PointerEvent; React makes its enter and leave from the `pointerover`
+    // and `pointerout` a browser sends, read off a mouse event carrying `pointerType`.
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 4, clientY: 4, relatedTarget: document.body })
+    Object.defineProperty(event, 'pointerType', { value: 'mouse' })
+    act(() => {
+      el.dispatchEvent(event)
+    })
+  }
+  function hover(el: HTMLElement): void {
+    pointer(el, 'pointerover')
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+  }
+  /** jsdom lays nothing out; give the label the widths a browser would measure. */
+  function measure(el: HTMLElement, content: number, box: number): void {
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: content })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: box })
+  }
+
+  it('gives the truncating box the title’s direction, so an Arabic title keeps its beginning', () => {
+    renderTree({ rows: withArabic() })
+    expect(label('first').getAttribute('dir')).toBe('auto')
+    expect(label('first').getAttribute('lang')).toBe('ar')
+    expect(label('second').getAttribute('dir')).toBe('auto')
+    expect(label('second').hasAttribute('lang')).toBe(false)
+  })
+
+  it('holds the title as its own text, not inside a <bdi>, which `dir="auto"` passes over', () => {
+    // Found on screen (SX-1, `e2e/sections.spec.ts`): the HTML rule for `dir="auto"` skips
+    // a `<bdi>` descendant, so a label holding only one resolved left to right in every
+    // engine, and an Arabic title began at the left and was cut at its start.
+    renderTree({ rows: withArabic() })
+    expect(label('first').querySelector('bdi')).toBeNull()
+    expect(label('first').firstChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(label('first').textContent).toBe(ARABIC)
+  })
+
+  it('shows the whole title in the studio’s tooltip when the row had to cut it, and nothing when it did not', () => {
+    vi.useFakeTimers()
+    try {
+      renderTree({ rows: withArabic() })
+      measure(label('first'), 400, 120)
+      hover(label('first'))
+      const bubble = document.querySelector('[role="tooltip"]')
+      expect(bubble?.textContent).toBe(ARABIC)
+      expect(bubble?.getAttribute('dir')).toBe('auto')
+
+      pointer(label('first'), 'pointerout')
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+      measure(label('second'), 90, 120)
+      hover(label('second'))
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('a chord pressed on a row belongs to the studio, not to the tree’s arrows (ADR 0242 §5)', () => {
+  it('leaves ⌃⌘↑ and Alt+↑ to the dispatcher, and still walks on a plain ↑', () => {
+    const { onFocusedIdChange } = renderTree()
+    const row = container!.querySelector<HTMLDivElement>('[data-tree-section-id="second"]')!
+    row.focus()
+    onFocusedIdChange.mockClear()
+    for (const init of [{ ctrlKey: true, metaKey: true }, { altKey: true }]) {
+      const chord = new KeyboardEvent('keydown', { key: 'ArrowUp', code: 'ArrowUp', bubbles: true, cancelable: true, ...init })
+      Object.defineProperty(chord, 'keyCode', { value: 38 })
+      act(() => {
+        row.dispatchEvent(chord)
+      })
+      expect(chord.defaultPrevented).toBe(false)
+    }
+    expect(onFocusedIdChange).not.toHaveBeenCalled()
+
+    const plain = new KeyboardEvent('keydown', { key: 'ArrowUp', code: 'ArrowUp', bubbles: true, cancelable: true })
+    Object.defineProperty(plain, 'keyCode', { value: 38 })
+    act(() => {
+      row.dispatchEvent(plain)
+    })
+    expect(onFocusedIdChange).toHaveBeenCalledWith('first')
+  })
+})

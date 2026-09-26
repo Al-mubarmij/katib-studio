@@ -190,10 +190,6 @@ import {
 import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
-import { BriefView } from './brief/BriefView'
-import { SequenceView } from './sequence/SequenceView'
-import { TermsView } from './terms/TermsView'
-import { KeywordBoardView } from './keywords/KeywordBoardView'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -218,6 +214,14 @@ const DeliverablesView = lazy(() =>
 const PublishView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
 )
+/** Names and terms, Keywords, the Brief and the Sequence: the project rows that replace the
+ *  page, one fetch on the first open (`projectViews.ts`, ADR 0129's budget). */
+const TermsView = lazy(() => import('./projectViews').then((m) => ({ default: m.TermsView })))
+const KeywordBoardView = lazy(() =>
+  import('./projectViews').then((m) => ({ default: m.KeywordBoardView })),
+)
+const BriefView = lazy(() => import('./projectViews').then((m) => ({ default: m.BriefView })))
+const SequenceView = lazy(() => import('./projectViews').then((m) => ({ default: m.SequenceView })))
 const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 /** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
  *  with `prosemirror-changeset` inside it. */
@@ -284,6 +288,28 @@ type PropertiesRevealTarget =
 /** How long to let a smooth scroll settle before starting the pulse, when `scrollend`
  *  is unavailable or the target needed no scrolling at all. */
 const SCROLL_SETTLE_MS = 320
+
+/** Where the page goes once the section an act made or moved is on it (`revealSection`). */
+interface PendingReveal {
+  id: string
+  /** The least scroll, none when it is on screen (ADR 0242 §4, §5), not the section at the top. */
+  least?: boolean
+  /** A body offset for the caret instead of the heading: where a join's two parts met. */
+  at?: number
+  /** Pulse it once (ADR 0054). A join does not: nothing new appeared. */
+  pulse?: boolean
+  /** The document the act replaced, for a section that was on the page before it. */
+  from?: StudioDocument | null
+  /**
+   * Leave the caret and the focus where they are: a section moved from the tree or put
+   * back from Cuts is shown, never entered (ADR 0242 §5). The element that held the
+   * focus gets it back if the move took it away.
+   */
+  enter?: false
+  keep?: Element | null
+  /** Where a moved section stood; the reveal waits until it stands somewhere else. */
+  fromIndex?: number
+}
 
 /**
  * The two words the tree puts after a document's title when a job holds more than one
@@ -637,6 +663,10 @@ export interface EditorCommandBridge {
    * will absorb is the row a writer can trust (`menu-ordering-and-command-names.md`).
    */
   nextSection?: { id: string; title: string } | null
+  /** The section before the selected one, or null in the first: what Move up needs. */
+  previousSection?: { id: string; title: string } | null
+  /** Move the section the writer is in one place up or down (ADR 0242 §5). */
+  moveSection?: (direction: 'up' | 'down') => void
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
@@ -1421,7 +1451,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -2234,27 +2264,45 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * document goes down to the canvas, which patches it in, and only then is there
    * anything to scroll to or put a caret in.
    */
-  const [pendingReveal, setPendingReveal] = useState<string | null>(null)
+  const [pendingReveal, setPendingReveal] = useState<PendingReveal | null>(null)
   const revealSection = useCallback(
-    (id: string) => {
+    (id: string, options: Omit<PendingReveal, 'id'> = {}) => {
       transitionReadLens('manuscript')
       setProjectView(null)
       setPickedSectionId(id)
-      setPendingReveal(id)
+      setPendingReveal({ id, ...options })
     },
     [transitionReadLens],
   )
   useEffect(() => {
     if (!pendingReveal) return
+    const { id, least, at, pulse, from, enter, keep, fromIndex } = pendingReveal
     // Wait for the section to really be there. It is asked for through the provider, so
     // it exists on the page one render later — and the canvas patches it into the
     // editor in its OWN effect, which runs before this one because it is below it. A
     // timer would have been a guess; this is the moment itself.
-    if (!activeDocument?.sections.some((section) => section.id === pendingReveal)) return
+    const index = activeDocument?.sections.findIndex((section) => section.id === id) ?? -1
+    if (index < 0) return
+    // A section that was already there (a join's first part, a moved section) waits for
+    // the document the act made, not the one it replaced. A move in a shared project comes
+    // back from the server later, so it waits for the section to stand somewhere new.
+    if (from !== undefined && activeDocument === from) return
+    if (fromIndex !== undefined && index === fromIndex) return
     setPendingReveal(null)
-    setVisibleSectionId(pendingReveal)
-    rangeActions.current?.focusSection(pendingReveal)
-    pulseSection(pendingReveal)
+    setVisibleSectionId(id)
+    if (enter === false) {
+      // Shown in place: the least scroll, none when it is on screen.
+      sectionEls.current
+        .get(id)
+        ?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+      // Moving a row moves its element, and a moved element loses the focus it held.
+      if (keep instanceof HTMLElement && keep.isConnected && document.activeElement !== keep) {
+        keep.focus({ preventScroll: true })
+      }
+    } else if (at !== undefined) rangeActions.current?.focus(id, at, at)
+    else if (least) rangeActions.current?.focusSection(id, { least })
+    else rangeActions.current?.focusSection(id)
+    if (pulse !== false) pulseSection(id)
   }, [pendingReveal, activeDocument, pulseSection])
 
   /** Add a section, then reveal it — the one route every "+" in the studio takes. */
@@ -2264,6 +2312,45 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       if (id) revealSection(id)
     },
     [addSection, revealSection],
+  )
+
+  /**
+   * A SECTION MOVED OR PUT BACK SHOWS ITSELF WHERE IT NOW STANDS (ADR 0242 §5): one pulse
+   * in its new place (ADR 0054), and a scroll only when it is off screen, the least that
+   * brings it on. Nothing else moves. A move from the tree keeps the tree's focus; a move
+   * from the page keeps the caret at its place in the section's words.
+   */
+  const showSectionInPlace = useCallback((id: string, fromIndex?: number) => {
+    const focused = document.activeElement
+    const caret = focused?.closest('.ProseMirror') ? (rangeActions.current?.readCaret() ?? null) : null
+    setPickedSectionId(id)
+    setPendingReveal(
+      caret?.sectionId === id
+        ? { id, at: caret.position, fromIndex }
+        : { id, enter: false, keep: focused, fromIndex },
+    )
+  }, [])
+
+  /** Every move of a section, by drag, by the tree's pair or by the chord, takes this route. */
+  const moveSectionAndShow = useCallback(
+    (fromId: string, toId: string) => {
+      const fromIndex = activeDocumentRef.current?.sections.findIndex((section) => section.id === fromId) ?? -1
+      if (fromIndex < 0 || fromId === toId) return
+      reorderSections(fromId, toId)
+      showSectionInPlace(fromId, fromIndex)
+    },
+    [reorderSections, showSectionInPlace],
+  )
+
+  /** ⌃⌘↑ / ⌃⌘↓: the section the writer is in, one place (ADR 0242 §5). */
+  const moveSelectedSection = useCallback(
+    (direction: 'up' | 'down') => {
+      const sections = activeDocumentRef.current?.sections ?? []
+      const at = sections.findIndex((section) => section.id === selectedSectionId)
+      const target = at < 0 ? undefined : sections[direction === 'up' ? at - 1 : at + 1]
+      if (selectedSectionId && target) moveSectionAndShow(selectedSectionId, target.id)
+    },
+    [moveSectionAndShow, selectedSectionId],
   )
 
   /**
@@ -2458,7 +2545,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target
       if (!(target instanceof Element)) return
-      const id = target.closest('[data-section-id]')?.getAttribute('data-section-id')
+      // A section's row in the tree picks its section too, so ⌃⌘↑ from the tree moves
+      // the row the writer is on (ADR 0242 §5), as a right-click on it already does.
+      const id =
+        target.closest('[data-section-id]')?.getAttribute('data-section-id') ??
+        target.closest('[data-tree-section-id]')?.getAttribute('data-tree-section-id')
       if (id) setPickedSectionId(id)
     }
     document.addEventListener('focusin', onFocusIn)
@@ -2856,6 +2947,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeDocumentId, cuts],
   )
 
+  /** Restore from Cuts, and show the section back in its place (ADR 0242 §5). */
+  const restoreCutAndShow = useCallback(
+    (cutId: string) => {
+      const id = documentCuts.find((cut) => cut.id === cutId)?.section.id
+      restoreCut(cutId)
+      if (id) showSectionInPlace(id)
+    },
+    [documentCuts, restoreCut, showSectionInPlace],
+  )
+
   /**
    * WHERE EACH DOCUMENT STANDS IN THE JOB, in the tree's own words (ADR 0231).
    *
@@ -3190,7 +3291,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           locateSection(action.sectionId)
           break
         case 'restore-cut':
-          restoreCut(action.cutId)
+          restoreCutAndShow(action.cutId)
           break
       }
       // Focus itself is handled by the tree: the existing jump machinery always focuses
@@ -3205,7 +3306,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openMaterial,
       openMaterialsBeside,
       locateSection,
-      restoreCut,
+      restoreCutAndShow,
     ],
   )
 
@@ -3661,6 +3762,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const at = activeDocument.sections.findIndex((section) => section.id === selectedSectionId)
     return at >= 0 ? (activeDocument.sections[at + 1] ?? null) : null
   }, [activeDocument, selectedSectionId])
+  /** The section BEFORE the selected one — what Move up would pass (ADR 0242 §5). */
+  const previousSection = useMemo(() => {
+    if (!selectedSectionId || !activeDocument) return null
+    const at = activeDocument.sections.findIndex((section) => section.id === selectedSectionId)
+    return at > 0 ? (activeDocument.sections[at - 1] ?? null) : null
+  }, [activeDocument, selectedSectionId])
 
   const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
   // ADR 0149 phase 2b — the Promises and Threads lanes, declared per-Format the same way
@@ -3995,7 +4102,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const point = rangeActions.current?.readCaret() ?? null
     if (!point) return
     const created = splitSection(point.sectionId, point.position, { blankBetween })
-    if (created) revealSection(created)
+    // The new part's heading is at the cut, where the writer already is: the page moves
+    // only if it is off screen (ADR 0242 §4).
+    if (created) revealSection(created, { least: true })
   }, [splitSection, revealSection])
 
   /**
@@ -4009,10 +4118,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const startInsertSectionHere = useCallback(() => startSplitSection(true), [startSplitSection])
 
-  /** Put the section the writer is in back together with the one after it (ADR 0166). */
+  /**
+   * Put the section the writer is in back together with the one after it (ADR 0166). The
+   * caret lands where the two met, and the page moves only if that place is off screen
+   * (ADR 0242 §4). No pulse: nothing new appeared, the two parts became one in place.
+   */
   const startJoinWithNext = useCallback(() => {
-    if (selectedSectionId) joinSectionWithNext(selectedSectionId)
-  }, [joinSectionWithNext, selectedSectionId])
+    if (!selectedSectionId) return
+    // The ref, not the value: a dep on the document would rebuild the command bridge on
+    // every keystroke (ADR 0153).
+    const from = activeDocumentRef.current
+    const at = joinSectionWithNext(selectedSectionId)
+    if (at !== null) revealSection(selectedSectionId, { at, pulse: false, from })
+  }, [joinSectionWithNext, revealSection, selectedSectionId])
 
   /**
    * AN INLINE ENTRY COMMITTED (unit 2, ADR 0145 addendum 3). The plugin has already
@@ -4830,6 +4948,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle } : null),
     [nextSectionId, nextSectionTitle],
   )
+  const previousSectionId = previousSection?.id ?? null
+  const previousSectionTitle = previousSection?.title ?? ''
+  const previousSectionFact = useMemo(
+    () => (previousSectionId ? { id: previousSectionId, title: previousSectionTitle } : null),
+    [previousSectionId, previousSectionTitle],
+  )
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
       selectedSection: selectedId
@@ -4862,6 +4986,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       insertSectionHere: startInsertSectionHere,
       joinWithNext: startJoinWithNext,
       nextSection: nextSectionFact,
+      previousSection: previousSectionFact,
+      moveSection: moveSelectedSection,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
@@ -5032,6 +5158,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       startInsertSectionHere,
       startJoinWithNext,
       nextSectionFact,
+      previousSectionFact,
+      moveSelectedSection,
       pressFocusLens,
       pressReadLens,
       declaredProjectViews,
@@ -5446,14 +5574,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               else if (kind !== 'branch' && kind !== 'empty' && kind !== 'open-panel')
                 setMobileArea('stage')
             }}
-            onReorderNode={reorderSections}
+            onReorderNode={moveSectionAndShow}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
             onToggleSection={toggleNavigatorSection}
             onClosePanel={closeNavigatorPanel}
             onAddMaterial={addMaterialAndReveal}
             cuts={documentCuts}
-            onRestoreCut={restoreCut}
+            onRestoreCut={restoreCutAndShow}
           />
         )}
 

@@ -122,7 +122,7 @@
   outline-offset: 1px;
 }
 
-/* The quiet secondary actions on a row (Remove / Put back / Use here) — the shared
+/* The quiet secondary actions on a row (Remove / Restore / Use here) — the shared
    inline text action, `.ed-link` (see app/controls.css). */
 .ed-takes-drop {
   flex: none;

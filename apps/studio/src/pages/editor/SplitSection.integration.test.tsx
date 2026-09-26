@@ -7,7 +7,7 @@
  * step, and that a refusal says so instead of doing nothing quietly.
  *
  * The rows themselves — what each says and when it greys — are pinned one layer up, in
- * `app/splitSectionCommands.test.ts`, because the command registry lives in `app/` and
+ * `app/splitSectionCommands.test.tsx`, because the command registry lives in `app/` and
  * a page may not reach into it (FSD layering, ADR 0002).
  */
 import { act } from 'react'
@@ -15,7 +15,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
+  anchorForSection,
   DEFAULT_PROJECT_ID,
+  keptTakesFor,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -182,11 +184,73 @@ describe('splitting a section, through the provider a writer actually drives', (
       studio().splitSection(id, AT)
     })
     expect(doc().sections).toHaveLength(before + 1)
-    act(() => studio().joinSectionWithNext(id))
+    act(() => {
+      studio().joinSectionWithNext(id)
+    })
     expect(doc().sections).toHaveLength(before)
     expect(doc().sections.find((section) => section.id === id)!.body).toBe(BODY)
     act(() => studio().undo())
     expect(doc().sections).toHaveLength(before + 1)
+  })
+
+  it('joins two sections written apart with a blank line, and hands back where they met (ADR 0242 §4)', async () => {
+    const id = await openAScriptWithABigSection()
+    const index = doc().sections.findIndex((section) => section.id === id)
+    const first = doc().sections[index]!
+    const next = doc().sections[index + 1]!
+    act(() => studio().editSection(next.id, { body: 'The next one was written apart.' }))
+    let met: number | null = null
+    act(() => {
+      met = studio().joinSectionWithNext(id)
+    })
+    const joined = doc().sections[index]!
+    expect(joined.body).toBe(`${BODY}\n\nThe next one was written apart.`)
+    expect(met).toBe(BODY.length + 2)
+    expect(joined.body.slice(met ?? 0)).toBe('The next one was written apart.')
+    // The first section's title and role stand, the second's are dropped.
+    expect([joined.title, joined.role]).toEqual([first.title, first.role])
+    act(() => studio().undo())
+    expect(doc().sections[index + 1]!.id).toBe(next.id)
+  })
+
+  it('files the second section’s takes under the joined section, and one undo puts both back', async () => {
+    const id = await openAScriptWithABigSection()
+    const index = doc().sections.findIndex((section) => section.id === id)
+    const next = doc().sections[index + 1]!
+    act(() => studio().editSection(next.id, { body: 'A second attempt.' }))
+    act(() => studio().addTake(next.id))
+    expect(anchorForSection(studio().takes, next.id)).toBeDefined()
+
+    act(() => {
+      studio().joinSectionWithNext(id)
+    })
+    expect(anchorForSection(studio().takes, next.id)).toBeUndefined()
+    const anchor = anchorForSection(studio().takes, id)!
+    expect(keptTakesFor(studio().takes, anchor.id).map((take) => take.text)).toContain('A second attempt.')
+
+    act(() => studio().undo())
+    expect(doc().sections[index + 1]!.id).toBe(next.id)
+    expect(anchorForSection(studio().takes, next.id)).toBeDefined()
+  })
+
+  it('gives the new part no role when its slot allows one section, and copies one that allows more', async () => {
+    const id = await openAScriptWithABigSection()
+    const format = listFormats()[0]!
+    const slotOf = (role: string | undefined) => format.structureTemplate.find((slot) => slot.role === role)
+    const single = doc().sections.find((section) => section.id === id)!
+    expect(slotOf(single.role)?.max).toBe(1)
+    let created: string | null = null
+    act(() => {
+      created = studio().splitSection(id, AT)
+    })
+    expect(doc().sections.find((section) => section.id === created)?.role).toBeUndefined()
+
+    const many = doc().sections.find((section) => section.role !== undefined && slotOf(section.role)?.max === undefined)!
+    act(() => studio().editSection(many.id, { body: BODY }))
+    act(() => {
+      created = studio().splitSection(many.id, AT)
+    })
+    expect(doc().sections.find((section) => section.id === created)?.role).toBe(many.role)
   })
 
   it('does nothing at all on the last section, rather than landing an empty undo step', async () => {
@@ -194,7 +258,9 @@ describe('splitting a section, through the provider a writer actually drives', (
     const last = doc().sections[doc().sections.length - 1]!
     const before = structuredClone(doc().sections)
     const undoWasAvailable = studio().canUndo
-    act(() => studio().joinSectionWithNext(last.id))
+    act(() => {
+      studio().joinSectionWithNext(last.id)
+    })
     expect(doc().sections).toEqual(before)
     expect(studio().canUndo).toBe(undoWasAvailable)
   })
