@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
+import { preloadPhoneMenu } from '@/pages/editor/ContextMenu'
 import { MoreButton } from './MoreButton'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
 
@@ -16,6 +19,9 @@ declare global {
 
 let root: Root | null = null
 let container: HTMLElement | null = null
+
+// The menu's phone pieces, which the button's own module starts fetching, here before a test opens it.
+beforeAll(() => preloadPhoneMenu())
 
 beforeEach(() => {
   // On a phone: the studio's one menu draws its phone form (`ContextMenu.tsx`).
@@ -80,5 +86,36 @@ describe('a screen\'s More (ADR 0247 point 2)', () => {
     act(() => row?.click())
     expect(preferences).toHaveBeenCalledOnce()
     expect(document.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it('a row\'s ⋯ is named for its row, and its menu lifts the row it stands in (§3.3)', () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    container = document.createElement('ul')
+    document.body.append(container)
+    const item = document.createElement('li')
+    container.append(item)
+    root = createRoot(item)
+    act(() =>
+      root?.render(
+        <MoreButton items={ITEMS} place="row" label="More actions for The word for coffee" hint="More actions" menuLabel="The word for coffee" />,
+      ),
+    )
+    expect(more()?.classList.contains('phone-more--row')).toBe(true)
+    expect(more()?.getAttribute('aria-label')).toBe('More actions for The word for coffee')
+    act(() => more()?.click())
+    expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('The word for coffee')
+    expect(document.querySelector('.phone-lifted')).not.toBeNull()
+  })
+
+  it('draws iOS\'s horizontal More: the kebab\'s three dots, turned a quarter by its stylesheet', () => {
+    mount()
+    expect(more()?.classList.contains('phone-more--bar')).toBe(true)
+    // The desk's kebab stands its dots in a column...
+    const dots = [...(more()?.querySelectorAll('circle') ?? [])].map((dot) => dot.getAttribute('cx'))
+    expect(dots).toHaveLength(3)
+    expect(new Set(dots).size).toBe(1)
+    // ...and a phone's More lays them in a row.
+    const css = readFileSync(resolve(process.cwd(), 'src/pages/phone/phoneMenu.css'), 'utf8')
+    expect(css).toMatch(/\.phone-more svg\s*\{\s*transform:\s*rotate\(90deg\);?\s*\}/)
   })
 })

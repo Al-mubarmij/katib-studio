@@ -59,7 +59,9 @@
       "!dist/assets/windowPages-*.js",
       "!dist/assets/useLongPress-*.js",
       "!dist/assets/duplicateProject-*.js",
-      "!dist/assets/phoneSaving-*.js"
+      "!dist/assets/phoneSaving-*.js",
+      "!dist/assets/menuOnAPhone-*.js",
+      "!dist/assets/phone-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -366,7 +368,7 @@
   {
     "name": "Phone menus chunk (gzip, on demand)",
     "path": "dist/assets/phoneMenus-*.js",
-    "limit": "1.5 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
@@ -378,25 +380,37 @@
   {
     "name": "Top bar and More chunk (gzip, on demand)",
     "path": "dist/assets/MoreButton-*.js",
-    "limit": "0.75 kB",
+    "limit": "1.05 kB",
     "gzip": true
   },
   {
     "name": "Sheet chunk (gzip, on demand)",
     "path": "dist/assets/Sheet-*.js",
-    "limit": "1.2 kB",
+    "limit": "1.6 kB",
     "gzip": true
   },
   {
     "name": "Sheet's grabber chunk (gzip, on demand)",
     "path": "dist/assets/sheetDrag-*.js",
-    "limit": "0.95 kB",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {
     "name": "History stack chunk (gzip, on demand)",
     "path": "dist/assets/historyStack-*.js",
     "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Menu on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/menuOnAPhone-*.js",
+    "limit": "2.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone parts' viewport chunk (gzip, on demand)",
+    "path": "dist/assets/phone-*.js",
+    "limit": "0.6 kB",
     "gzip": true
   },
   {
@@ -433,15 +447,17 @@
       "dist/assets/Sheet-*.js",
       "dist/assets/sheetDrag-*.js",
       "dist/assets/historyStack-*.js",
+      "dist/assets/phone-*.js",
+      "dist/assets/menuOnAPhone-*.js",
       "dist/assets/windowPages-*.js",
       "dist/assets/useLongPress-*.js",
       "dist/assets/phoneSaving-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
-      "dist/assets/MoreButton-*.css",
+      "dist/assets/phoneMenu-*.css",
       "dist/assets/editorScreens-*.css"
     ],
-    "limit": "16.3 kB",
+    "limit": "24.6 kB",
     "gzip": true
   },
   {
@@ -459,7 +475,7 @@
       "dist/assets/*.css",
       "!dist/assets/phone-*.css",
       "!dist/assets/PhoneLibrary-*.css",
-      "!dist/assets/MoreButton-*.css",
+      "!dist/assets/phoneMenu-*.css",
       "!dist/assets/editorScreens-*.css"
     ],
     "limit": "40 kB",

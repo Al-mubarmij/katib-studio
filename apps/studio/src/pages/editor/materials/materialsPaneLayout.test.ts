@@ -202,7 +202,7 @@ describe('the pane is never a strip under the writing on the desk (ADR 0244 §3,
   it('has no desk breakpoint that stacks the pane, and no container query that could', () => {
     expect(CSS).not.toMatch(/max-width:\s*52rem/)
     expect(CSS).not.toMatch(/@container/)
-    expect(CSS).toMatch(/@media \(width < 37\.5rem\)/)
+    expect(CSS).toMatch(/@media \(width < 37\.5rem\), \(height < 30rem\)/)
   })
 
   it('lets the writing yield below its floor beside the pane when even that is short, never the pane under it', () => {
@@ -255,7 +255,7 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     // the build on code with nothing wrong with it.
     expect(declarationsFor('.ed-centre .ed-stage')['flex-wrap']).toBeUndefined()
     expect(declarationsFor('.ed-centre .ed-stage')['flex-direction']).toBe('column')
-    expect(CSS).toMatch(/@media \(width < 37\.5rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
+    expect(CSS).toMatch(/@media \(width < 37\.5rem\), \(height < 30rem\)\s*\{\s*\.ed-centre \.ed-stage\s*\{\s*flex-direction:\s*column;/)
   })
 
   it('stacks the pane at its own content height, never at a flex-basis meant for a row', () => {
@@ -275,7 +275,7 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     // specificity so the result never depends on load order — `.ed-centre .ed-stage`
     // (two classes) beats the base rule's bare `.ed-stage` (one class) regardless of
     // which file's tag the browser inserted last.
-    expect(CSS).not.toMatch(/@media \(width < 37\.5rem\)\s*\{\s*\.ed-stage\s*\{/)
+    expect(CSS).not.toMatch(/@media \(width < 37\.5rem\), \(height < 30rem\)\s*\{\s*\.ed-stage\s*\{/)
   })
 
   it('never asks `.ed-centre` to query its own size', () => {

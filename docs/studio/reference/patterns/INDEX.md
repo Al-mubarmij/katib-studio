@@ -106,6 +106,9 @@ _`Feeds` is the unit or ADR the record serves._
 | [the-cuts-tray-on-a-phone.md](the-cuts-tray-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [the-prompter-on-a-phone-and-a-tablet.md](the-prompter-on-a-phone-and-a-tablet.md) | 0110 0237 | 2026-09-25 |
 | [version-history-on-a-phone.md](version-history-on-a-phone.md) | 0110 0237 | 2026-09-25 |
+| [an-alert-on-a-phone.md](an-alert-on-a-phone.md) | P0 0247 | 2026-09-26 |
+| [rows-and-lists-on-a-phone.md](rows-and-lists-on-a-phone.md) | P0 0247 | 2026-09-26 |
+| [controls-on-a-phone.md](controls-on-a-phone.md) | P0 0247 | 2026-09-26 |
 | [journeys/a-new-project-on-a-phone.md](journeys/a-new-project-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [journeys/a-tablet-in-each-posture.md](journeys/a-tablet-in-each-posture.md) | 0110 0237 | 2026-09-25 |
 | [journeys/every-command-on-a-phone.md](journeys/every-command-on-a-phone.md) | 0110 0237 | 2026-09-25 |

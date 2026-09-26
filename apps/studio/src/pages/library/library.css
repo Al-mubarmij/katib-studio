@@ -896,10 +896,9 @@
    phone width, and the card is stacked by construction.) */
 
 /* Stack: the Trash row's name block full width on top, actions across the row below.
-   WIDTH only — a wide touch tablet keeps the horizontal row. Under 37.5rem is Material's
-   compact class (under 600px), the studio's one width source (`useCompactShell.ts`,
-   ADR 0247 point 8). */
-@media (width < 37.5rem) {
+   SIZE only — a wide touch tablet keeps the horizontal row. The compact class: under 600px
+   wide or 480px tall, the studio's one size source (`useCompactShell.ts`, ADR 0247 point 8). */
+@media (width < 37.5rem), (height < 30rem) {
   .doc-row {
     flex-direction: column;
     align-items: stretch;
@@ -911,7 +910,7 @@
    screen is narrow. `,` is OR in a media query. Keyboard reach was never gated; this
    restores the mouse-hover affordance to those two contexts only, leaving the wide
    mouse desktop's hover-to-reveal intact. */
-@media (width < 37.5rem), (pointer: coarse) {
+@media (width < 37.5rem), (height < 30rem), (pointer: coarse) {
   .doc-actions {
     opacity: 1;
     pointer-events: auto;

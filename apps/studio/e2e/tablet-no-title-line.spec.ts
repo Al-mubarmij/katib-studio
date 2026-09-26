@@ -8,16 +8,15 @@
  * project, a 44px target under a coarse pointer, and a tap on it opens the same field.
  */
 import { expect, test, type Page } from '@playwright/test'
-import { TABLET_SIZES, boxOf, openStudio, topBarOf } from './phoneHelpers'
+import { TABLET_SIZES, boxOf, newProjectByTouch, openStudio, topBarOf } from './phoneHelpers'
 
 const [MEDIUM, EXPANDED] = TABLET_SIZES
 const RENAMED = 'The Andalus script'
 
 async function newVideo(page: Page): Promise<void> {
   await openStudio(page)
-  await page.getByRole('button', { name: 'New project' }).tap()
-  await page.getByRole('menuitem', { name: 'YouTube video' }).tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  // New project opens its window (ADR 0243): the kind, then Create.
+  await newProjectByTouch(page)
   await expect(page.locator('.ProseMirror .pc-title')).toHaveCount(0)
 }
 

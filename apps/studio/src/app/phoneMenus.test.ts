@@ -1,17 +1,27 @@
 /**
- * EACH PHONE SCREEN'S MORE, FROM THE ONE REGISTRY (ADR 0247 point 2;
- * `journeys/every-command-on-a-phone.md`).
+ * EACH PHONE SCREEN'S MORE, FROM THE ONE REGISTRY (ADR 0247 point 2; the phone design's §1.6
+ * and §6.9).
  *
- * The phone splits the desk's six menus by screen and task, command by command, and reads
- * each command's scope: a row that can never run on a screen belongs to another screen's
- * More, not dimmed in this one (`the-overflow-menu.md`). Words, availability and the act
- * stay the registry's; no row prints a desk shortcut; the desk-only families stay on the
- * desk.
+ * A More holds only the commands whose object is on its screen, in the design's order: a row
+ * that can never run on a screen or in a type is left out, not dimmed (`the-overflow-menu.md`);
+ * a screen's own acts go where its table places them; every More ends with Studio help on the
+ * screen's topic. Words, availability and the act stay the registry's; no row prints a desk
+ * shortcut; the desk-only families stay on the desk.
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { MenuBarAction, MenuBarItem, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import { commandUnavailableReason, resolveCommands, type CommandContext } from './commands'
-import { DESK_ONLY, PHONE_DESTRUCTIVE, SCOPE_REASONS, buildPhoneBarActs, buildPhoneMore } from './phoneMenus'
+import {
+  DESK_ONLY,
+  LOCAL_ACTS,
+  NEVER_IN_THIS_TYPE,
+  PHONE_DESTRUCTIVE,
+  PHONE_HELP_TOPIC,
+  SCOPE_REASONS,
+  buildPhoneBarActs,
+  buildPhoneHandOff,
+  buildPhoneMore,
+} from './phoneMenus'
 
 function context(overrides: Partial<CommandContext> = {}): CommandContext {
   const noop = () => {}
@@ -148,17 +158,36 @@ function actions(items: readonly MenuBarItem[], path: string[] = []): { path: st
 const labels = (items: readonly MenuBarItem[]) =>
   items.filter((item) => item.kind !== 'separator').map((item) => item.label)
 
-describe("the library's More (every-command-on-a-phone.md, Library)", () => {
-  it('holds the two ways to bring work in, Preferences and Help, in the desk\'s words', () => {
-    expect(labels(buildPhoneMore('library', LIBRARY()))).toEqual([
-      'Add a Project Copy (.ktb)…',
-      'Import older writing (.txt, .md, .docx)…',
-      'Preferences…',
-      'Command palette',
-      'Studio help',
-      'Open the tutorial project',
-      'About Katib Studio',
+/** A screen's own act, as a screen hands it in. */
+const local = (id: string, label: string, run = vi.fn()): MenuBarAction => ({ kind: 'action', id, label, run })
+
+const groupOf = (items: readonly MenuBarItem[], label: string) =>
+  items.find((item): item is MenuBarSubmenu => item.kind === 'submenu' && item.label === label)
+
+/** The rows before the first band, between bands, and after the last: the More's groups. */
+function groups(items: readonly MenuBarItem[]): string[][] {
+  const out: string[][] = [[]]
+  for (const item of items) {
+    if (item.kind === 'separator') out.push([])
+    else out.at(-1)!.push(item.label)
+  }
+  return out
+}
+
+describe("the Library's More (the phone design's §1.6)", () => {
+  it('holds Sign in… (signed out), Preferences, the tutorial, the palette, About and Studio help, in the desk\'s words', () => {
+    const more = buildPhoneMore('library', LIBRARY(), [local(LOCAL_ACTS.signIn, 'Sign in…')])
+    expect(groups(more)).toEqual([
+      // Until the create button's New menu takes them (§4.1, P1A).
+      ['Add a Project Copy (.ktb)…', 'Import older writing (.txt, .md, .docx)…'],
+      ['Sign in…', 'Preferences…'],
+      ['Open the tutorial project', 'Command palette'],
+      ['About Katib Studio', 'Studio help'],
     ])
+  })
+
+  it('has no Sign in… where the screen does not hand it in (signed in)', () => {
+    expect(labels(buildPhoneMore('library', LIBRARY()))).not.toContain('Sign in…')
   })
 
   it('leaves out a row whose scope is an open project, rather than dimming it (Back up now, the document\'s)', () => {
@@ -178,21 +207,136 @@ describe("the library's More (every-command-on-a-phone.md, Library)", () => {
   })
 })
 
-describe("the document's More (every-command-on-a-phone.md, Document)", () => {
-  it('holds the document\'s commands, then View and Export as groups, the palette and help, and Delete last', () => {
-    const more = buildPhoneMore('document', context())
-    const top = labels(more)
-    for (const row of ['Rename…', 'Find and replace', 'Version history', 'Name this draft…', 'Back up now', 'Preferences…', 'Command palette', 'Studio help']) {
-      expect(top).toContain(row)
+describe('Studio help, the last row of every More (Part 2, decision 8)', () => {
+  it('ends every More but a destructive last row, and opens Help on that screen\'s topic', () => {
+    for (const screen of ['library', 'trash', 'project', 'document'] as const) {
+      const openHelp = vi.fn()
+      const ctx = screen === 'library' || screen === 'trash' ? context({ ...LIBRARY(), openHelp }) : context({ openHelp })
+      const rows = buildPhoneMore(screen, ctx).filter((item) => item.kind !== 'separator')
+      const help = rows.filter((item) => item.label === 'Studio help')
+      expect(help, screen).toHaveLength(1)
+      const after = rows.slice(rows.indexOf(help[0]!) + 1)
+      for (const row of after) expect(PHONE_DESTRUCTIVE, `${screen}: ${row.label}`).toContain(row.id)
+      ;(help[0] as MenuBarAction).run()
+      expect(openHelp).toHaveBeenCalledWith(PHONE_HELP_TOPIC[screen])
     }
-    const view = more.find((item): item is MenuBarSubmenu => item.kind === 'submenu' && item.label === 'View')
-    expect(view).toBeDefined()
-    expect(labels(view?.items ?? [])).toContain('Show shelf')
-    // The project's copy is the title menu's, not the document's (`a-document-menu-in-the-title.md`).
-    expect(actions(more).map(({ row }) => row.id)).not.toContain('file.exportProject')
-    const last = more.filter((item) => item.kind !== 'separator').at(-1)
-    expect(last?.id).toBe('file.delete')
+  })
+
+  it('opens on a topic Help has', async () => {
+    const { buildHelpPages } = await import('@/pages/help/helpContent')
+    const ids = new Set(buildHelpPages().map((page) => page.id))
+    for (const topic of Object.values(PHONE_HELP_TOPIC)) expect(ids.has(topic), topic).toBe(true)
+  })
+})
+
+describe("the Trash's More (§4.2)", () => {
+  it('holds Empty trash, in red, then Studio help', () => {
+    const more = buildPhoneMore('trash', LIBRARY(), [local(LOCAL_ACTS.emptyTrash, 'Empty trash')])
+    expect(groups(more)).toEqual([['Empty trash'], ['Studio help']])
+    expect(PHONE_DESTRUCTIVE).toContain(LOCAL_ACTS.emptyTrash)
+    // The row carries its red itself, so every screen draws it without being told.
+    expect(more.find((item) => item.kind === 'action' && item.label === 'Empty trash')).toMatchObject({ destructive: true })
+  })
+})
+
+describe("the project's More (§1.6; Part 5)", () => {
+  const languages = [
+    { id: 'automatic', label: 'Automatic' },
+    { id: 'ar', label: 'Arabic' },
+    { id: 'en', label: 'English' },
+  ]
+
+  it('holds Share, Rename, Language, the copy out, the deleted documents, Studio help, and Move to trash last', () => {
+    const ctx = context({ accountsShown: true, languageChoices: languages, projectLanguageId: 'ar' })
+    const more = buildPhoneMore('project', ctx, [
+      local(LOCAL_ACTS.rename, 'Rename…'),
+      local(LOCAL_ACTS.trash, 'Move to trash'),
+    ])
+    expect(groups(more)).toEqual([
+      ['Share…', 'Rename…', 'Language'],
+      ['Download a copy (.ktb)…', 'Show deleted documents'],
+      ['Studio help'],
+      ['Move to trash'],
+    ])
+    // Language opens File ▸ Language's rows, the one in force ticked.
+    const language = groupOf(more, 'Language')
+    expect(labels(language?.items ?? [])).toEqual(['Automatic', 'Arabic', 'English'])
+    expect(actions(language?.items ?? []).filter(({ row }) => row.checked).map(({ row }) => row.label)).toEqual(['Arabic'])
+  })
+
+  it('holds no Hand off: it is the bar\'s primary act, the registry\'s own row', () => {
+    const more = buildPhoneMore('project', context())
+    expect(actions(more).map(({ row }) => row.id)).not.toContain('file.publish')
+    const handOff = buildPhoneHandOff(context())
+    expect(handOff?.id).toBe('file.publish')
+    expect(handOff?.label).toBe('Hand off…')
+  })
+})
+
+describe("the document's More (§6.9)", () => {
+  const LOCALS = [
+    local(LOCAL_ACTS.askToEdit, 'Ask to edit'),
+    local(LOCAL_ACTS.comments, 'Comments'),
+    local(LOCAL_ACTS.wordCount, 'Word count'),
+    local(LOCAL_ACTS.readingView, 'Reading View'),
+    local(LOCAL_ACTS.showWordCount, 'Show Word Count'),
+  ]
+  const script = () =>
+    context({
+      exportEntries: [{ id: 'export.markdown', label: 'Markdown (.md)', preset: 'export.markdown' }],
+      editor: { ...context().editor!, prompterDeclared: true, previewFrameDeclared: true, liveDocumentDeclared: false },
+    })
+
+  it('holds its groups in §6.9\'s order, with the screen\'s own acts where the table places them', () => {
+    const more = buildPhoneMore('document', script(), LOCALS)
+    expect(groups(more)).toEqual([
+      ['Ask to edit'],
+      ['Teleprompter', 'Preview'],
+      ['Find and replace', 'Comments', 'Review writing', 'Word count'],
+      ['Properties', 'Reading View', 'View options'],
+      ['Rename…', 'Version history', 'Export'],
+      ['Command palette', 'Studio help'],
+      ['Delete "The Andalus episode"'],
+    ])
     expect(PHONE_DESTRUCTIVE).toContain('file.delete')
+    const rows = more.filter((item): item is MenuBarAction => item.kind === 'action')
+    expect(rows.filter((row) => row.destructive).map((row) => row.id)).toEqual(['file.delete'])
+  })
+
+  it('opens View options with the page\'s settings, Text size and Marks as groups inside it', () => {
+    const view = groupOf(buildPhoneMore('document', script(), LOCALS), 'View options')
+    // Skim and Coverage stay here until the Outline takes them (§6.10, P1C); Shorts only where
+    // the format uses them.
+    expect(labels(view?.items ?? [])).toEqual(['Focus lens', 'Skim', 'Coverage', 'Text size', 'Marks', 'Hide comments', 'Show Word Count', 'Read beside'])
+    expect(labels(groupOf(view?.items ?? [], 'Text size')?.items ?? [])).toEqual(['Standard', 'Large', 'Largest'])
+  })
+
+  it('calls the Inspector "Properties", a row that opens its sheet, with no tick', () => {
+    const row = actions(buildPhoneMore('document', script())).find(({ row }) => row.id === 'view.toggleProperties')?.row
+    expect(row?.label).toBe('Properties')
+    expect(row?.checked).toBeUndefined()
+  })
+
+  it('leaves out an instrument this type does not declare, rather than dimming it', () => {
+    const ids = actions(buildPhoneMore('document', context())).map(({ row }) => row.id)
+    for (const id of ['view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide']) expect(ids).not.toContain(id)
+    // The hand-off rows too, in a type that hands off every document it holds.
+    for (const id of ['document.useInHandoff', 'document.setAside', 'document.bringBack']) expect(ids).not.toContain(id)
+  })
+
+  it('leaves out what §1.6 sends elsewhere: Back up now, Preferences, Name this draft, the Shelf', () => {
+    const ids = actions(buildPhoneMore('document', script(), LOCALS)).map(({ row }) => row.id)
+    for (const id of ['file.backupNow', 'file.preferences', 'file.lockDraft', 'view.toggleShelf']) expect(ids).not.toContain(id)
+  })
+
+  it('pins the registry\'s sentences for a view a type does not declare', () => {
+    const ctx = context()
+    const commands = resolveCommands(ctx)
+    const reasons = ['view.lens.reels', 'view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'].map((id) => {
+      const command = commands.find((candidate) => candidate.id === id)
+      return command ? commandUnavailableReason(command, ctx) : null
+    })
+    expect(reasons).toEqual([...NEVER_IN_THIS_TYPE])
   })
 
   it('prints no desk shortcut on any row', () => {
@@ -225,13 +369,13 @@ describe("the document's More (every-command-on-a-phone.md, Document)", () => {
   })
 })
 
-describe("the tablet's sidebar and page (every-command-on-a-phone.md, 600-839)", () => {
+describe("the tablet's sidebar and page (600-839)", () => {
   it('holds the document\'s More, the project\'s rows as a group, and the editor width, with Delete last', () => {
     const more = buildPhoneMore('sidebar-and-page', context())
-    const project = more.find((item): item is MenuBarSubmenu => item.kind === 'submenu' && item.label === 'Project')
+    const project = groupOf(more, 'Project')
     expect(labels(project?.items ?? [])).toEqual(expect.arrayContaining(['Hand off…', 'Download a copy (.ktb)…']))
-    const view = more.find((item): item is MenuBarSubmenu => item.kind === 'submenu' && item.label === 'View')
-    const width = view?.items.find((item): item is MenuBarSubmenu => item.kind === 'submenu' && item.label === 'Editor width')
+    const view = groupOf(more, 'View')
+    const width = groupOf(view?.items ?? [], 'Editor width')
     expect(labels(width?.items ?? [])).toEqual(['Standard', 'Wide', 'Full'])
     expect(more.filter((item) => item.kind !== 'separator').at(-1)?.id).toBe('file.delete')
     // The rest of the desk-only families stay on the desk from 600 to 839 too.
@@ -248,7 +392,7 @@ describe("the tablet's sidebar and page (every-command-on-a-phone.md, 600-839)",
   })
 })
 
-describe("the document screen's top bar (every-command-on-a-phone.md, top bar rows)", () => {
+describe("the document screen's top bar", () => {
   it('holds Undo, Redo, Save and Show properties as the registry\'s own rows', () => {
     const undo = vi.fn()
     const acts = buildPhoneBarActs(context({ canUndo: true, undo, dirty: true }))
@@ -266,12 +410,5 @@ describe("the document screen's top bar (every-command-on-a-phone.md, top bar ro
   it('Save is never live where the project saves as it changes', () => {
     const acts = buildPhoneBarActs(context({ dirty: true, savesAsItChanges: true }))
     expect(acts?.save.disabled).toBe(true)
-  })
-})
-
-describe("the project's title menu (a-document-menu-in-the-title.md)", () => {
-  it('holds the project\'s own commands in the desk\'s words', () => {
-    const top = labels(buildPhoneMore('project', context()))
-    for (const row of ['Hand off…', 'Download a copy (.ktb)…', 'Show deleted documents']) expect(top).toContain(row)
   })
 })

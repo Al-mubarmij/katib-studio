@@ -68,9 +68,17 @@ describe('the window size class (ADR 0247 point 8)', () => {
     expect(windowClassOf(1280)).toBe('expanded')
   })
 
+  it('is compact under 480 tall at any width: a phone on its side is a phone (the phone design\'s §1.3)', () => {
+    expect(windowClassOf(844, 390)).toBe('compact')
+    expect(windowClassOf(932, 430)).toBe('compact')
+    expect(windowClassOf(1280, 479)).toBe('compact')
+    expect(windowClassOf(1280, 480)).toBe('expanded')
+    expect(windowClassOf(744, 1133)).toBe('medium')
+  })
+
   it('asks the window with range queries, so 600 itself is medium', () => {
-    expect(COMPACT_QUERY).toBe('(width < 37.5rem)')
-    expect(MEDIUM_QUERY).toBe('(37.5rem <= width < 52.5rem)')
+    expect(COMPACT_QUERY).toBe('(width < 37.5rem), (height < 30rem)')
+    expect(MEDIUM_QUERY).toBe('(37.5rem <= width < 52.5rem) and (height >= 30rem)')
   })
 
   it('is the desk where a window answers no width query, as a test double that stubs every query false does', () => {

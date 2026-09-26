@@ -105,10 +105,9 @@ for (const size of PHONE_SIZES) {
         await inspector.getByRole('button', { name: 'Hide properties' }).tap()
         await expect(inspector).toBeHidden()
 
-        // The Shelf, from More ▸ View.
+        // The Shelf, from More ▸ Review writing (the phone design's Part 2, decision 14).
         await bar.getByRole('button', { name: 'More' }).tap()
-        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'View', exact: true }).tap()
-        await page.getByRole('menu', { name: 'View' }).getByRole('menuitemcheckbox', { name: 'Show shelf' }).tap()
+        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Review writing' }).tap()
         const shelf = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide shelf' }) })
         await expect(shelf).toBeVisible()
         await expectNoSidewaysScroll(page, 'the Shelf')
@@ -123,14 +122,14 @@ for (const size of PHONE_SIZES) {
         await status.getByRole('button', { name: 'Close' }).tap()
         await expect(status).toBeHidden()
 
-        // A window: Preferences, from More.
+        // A window: Studio help, from More (Preferences is the Library's, §1.6).
         await bar.getByRole('button', { name: 'More' }).tap()
-        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Preferences…' }).tap()
-        const preferences = page.getByRole('dialog', { name: 'Preferences' })
-        await expect(preferences).toBeVisible()
-        await expectNoSidewaysScroll(page, 'the Preferences window')
-        await preferences.getByRole('button', { name: 'Close' }).tap()
-        await expect(preferences).toBeHidden()
+        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Studio help' }).tap()
+        const help = page.getByRole('dialog', { name: 'Studio help' })
+        await expect(help).toBeVisible()
+        await expectNoSidewaysScroll(page, 'the Studio help window')
+        await help.getByRole('button', { name: 'Close' }).tap()
+        await expect(help).toBeHidden()
 
         // The project's own screen.
         await topBarOf(page).getByRole('button', { name: /^Back to / }).tap()

@@ -49,3 +49,5 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 | 3 | Hide properties | the Inspector sheet's close; the desk dock's own collapse button for the same panel (`PropertiesPanel.tsx`) | ADR 0247 point 3 |
 | 3 | Hide shelf | the Shelf sheet's close; the desk dock's own collapse button for the same panel (`Shelf.tsx`) | ADR 0247 point 3 |
 | 3 | Close | the status sheet's close, and a window's on a phone; the desk's word for closing a window (`StudioWindow.tsx`) | ADR 0247 point 3 |
+| 3 | — (a close glyph, an × in a 30px circle, at the bar's trailing end, named with the desk's word); a form not yet sent has Cancel leading and its act trailing, dimmed until it can run | one close on every sheet, where Pages' Format sheet closes; HIG Sheets, Cancel leading and Done trailing "or a close glyph" | the phone design's Part 2, decision 9 (ADR 0247) |
+| 2 | Properties | the Inspector's sheet takes the desk's panel name, its title leading-aligned as every bar's title is, screens and sheets | the phone design's Part 2, decisions 10 and 23 (ADR 0247) |

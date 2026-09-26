@@ -60,7 +60,7 @@ describe('the status readout (ADR 0247 point 7)', () => {
     const sheet = document.querySelector('.phone-sheet')
     expect(sheet?.textContent).toContain('Runtime target')
     expect(readout()?.getAttribute('aria-expanded')).toBe('true')
-    const close = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Close')
+    const close = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Close' && b.classList.contains('phone-sheet__close'))
     expect(close).toBeDefined()
     await expectAxeClean(document.body)
     act(() => close?.click())

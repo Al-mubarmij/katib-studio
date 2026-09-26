@@ -164,7 +164,7 @@ export function PanelSheet({ onClose, title, closeLabel, children }: PanelSheetP
       title={title}
       modal={false}
       heights={PANEL_HEIGHTS}
-      close={{ label: closeLabel, form: 'glyph' }}
+      close={{ label: closeLabel }}
       className="phone-panel-sheet"
     >
       {children}

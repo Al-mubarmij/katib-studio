@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 
 /**
- * THE WINDOW'S SIZE CLASS, the studio's one width source (ADR 0247 point 8; ADR 0110):
- * compact under 600px, medium from 600 to 839, expanded from 840, read live from the
- * window's width.
+ * THE WINDOW'S SIZE CLASS, the studio's one size source (ADR 0247 point 8; ADR 0110):
+ * compact under 600px wide OR under 480px tall, medium from 600 to 839 wide, expanded from
+ * 840, read live from the window.
  *
  * Material 3's window size classes, https://m3.material.io/foundations/layout/applying-layout/window-size-classes:
- * "Compact (0-599)", medium 600 to 839, expanded from 840. The classes key on the WINDOW's
- * width, never the device: an iPad in Slide Over is compact, a desktop window narrowed below
- * 600 is compact too (HIG: "Determine layout based on size classes, not device type or
- * orientation"). Range syntax (`width < 37.5rem`), so exactly 600 is medium as Material has
- * it. The studio's stylesheets ask the same two queries in the same words.
+ * "Compact (0-599)", medium 600 to 839, expanded from 840. The classes key on the WINDOW,
+ * never the device: an iPad in Slide Over is compact, a desktop window narrowed below 600 is
+ * compact too (HIG: "Determine layout based on size classes, not device type or
+ * orientation"). A window under 480px tall is compact at any width, so a phone on its side
+ * is still a phone (the phone design's Part 0 and §1.3; Android's compact height, "height <
+ * 480dp", which 99.78% of phones are in landscape, `research/phone-app-map-and-notices.md`
+ * §1). Range syntax (`width < 37.5rem`), so exactly 600 is medium as Material has it. The
+ * studio's stylesheets ask the same query in the same words: `(width < 37.5rem), (height <
+ * 30rem)`.
  *
  *  · compact: the phone's stack, one screen at a time (ADR 0247 point 1); the wall
  *    (ADR 0150) reads this too.
@@ -29,21 +33,22 @@ import { useEffect, useState } from 'react'
  */
 export type WindowClass = 'compact' | 'medium' | 'expanded'
 
-/** Under 600px: a phone, or any window that narrow. */
-export const COMPACT_QUERY = '(width < 37.5rem)'
+/** Under 600px wide or under 480px tall: a phone either way up, or any window that small. */
+export const COMPACT_QUERY = '(width < 37.5rem), (height < 30rem)'
 /**
- * From 600 to 839px: a tablet in portrait, or a window tiled beside another. Asked as its
- * own range rather than as "not compact and not expanded", so a window that answers no
- * width query at all is the desk.
+ * From 600 to 839px wide and at least 480 tall: a tablet in portrait, or a window tiled
+ * beside another. Asked as its own range rather than as "not compact and not expanded", so a
+ * window that answers no query at all is the desk.
  */
-export const MEDIUM_QUERY = '(37.5rem <= width < 52.5rem)'
+export const MEDIUM_QUERY = '(37.5rem <= width < 52.5rem) and (height >= 30rem)'
 
 const COMPACT_BELOW = 600
+const COMPACT_BELOW_TALL = 480
 const EXPANDED_FROM = 840
 
-/** The class a window this wide is in. */
-export function windowClassOf(width: number): WindowClass {
-  if (width < COMPACT_BELOW) return 'compact'
+/** The class a window this wide and this tall is in (a window of unknown height is tall). */
+export function windowClassOf(width: number, height = Number.POSITIVE_INFINITY): WindowClass {
+  if (width < COMPACT_BELOW || height < COMPACT_BELOW_TALL) return 'compact'
   if (width < EXPANDED_FROM) return 'medium'
   return 'expanded'
 }
@@ -88,7 +93,7 @@ export function useWindowClass(): WindowClass {
   return medium ? 'medium' : 'expanded'
 }
 
-/** Whether the window is compact: the phone's stack. */
+/** Whether the window is compact: the phone's stack, either way up. */
 export function useCompactShell(): boolean {
   return useMediaMatch(COMPACT_QUERY)
 }

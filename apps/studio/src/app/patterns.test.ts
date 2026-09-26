@@ -192,9 +192,11 @@ const PATTERNS: SharedPattern[] = [
     // One menu across sizes (ADR 0247 point 2): a menu on a phone is the same pattern as a
     // menu on the desk, rendered for a finger, as Apple's UIMenu and Material's menu are
     // each one component. The phone's own menu component was folded into ContextMenu
-    // (PH-1), so a menu's rows, its keys and its placement have one home; the menu bar
-    // is the other, because a menu BAR's drops and flyouts are its own pattern (APG
-    // Menubar), drawn from the same registry in the same row classes.
+    // (PH-1), so a menu's list, its rows and its keys have one home (`MenuList`,
+    // `MenuRow`, `useMenuWiring`); a phone's placing and framing of them is fetched on a
+    // phone (`pages/phone/menuOnAPhone.tsx`, P0). The menu bar is the other home, because
+    // a menu BAR's drops and flyouts are its own pattern (APG Menubar), drawn from the
+    // same registry in the same row classes.
     roles: ['menu'],
     classes: [],
     from: 'ContextMenu (pages/editor/ContextMenu.tsx) for every menu of commands opened from a button, a right-click, a held row or a create button, on the desk and on a phone; MenuBar (pages/editor/MenuBar.tsx) for the menu bar\'s own drops (ADR 0046; ADR 0247 point 2)',

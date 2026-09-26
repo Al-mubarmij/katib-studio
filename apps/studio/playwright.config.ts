@@ -70,7 +70,9 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort`,
+        // The phone's parts page (`e2e/parts/`) builds into `dist/parts/` after the studio,
+        // so the one preview serves both (ADR 0247 P0).
+        command: `pnpm exec vite build && pnpm exec vite build --config e2e/parts/vite.config.ts && pnpm exec vite preview --port ${PORT} --strictPort`,
         url: `http://localhost:${PORT}`,
         reuseExistingServer: false,
         timeout: 180_000,

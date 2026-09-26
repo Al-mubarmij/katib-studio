@@ -379,6 +379,15 @@ const FROM_PATTERN: readonly string[] = [
   'pages/phone/CreateButton.tsx',
   'pages/phone/MoreButton.tsx',
   'pages/phone/editorScreens.tsx',
+  // The phone's parts, built once (ADR 0247 P0; the phone design's Part 0 and Part 3), each
+  // outside the suffix net: the alert, rows and the two list styles, the controls and the
+  // segmented control, the search band, and the docked toolbar.
+  'shared/phone/Alert.tsx',
+  'shared/phone/rows.tsx',
+  'shared/phone/controls.tsx',
+  'pages/phone/SegmentedControl.tsx',
+  'shared/phone/SearchBand.tsx',
+  'shared/phone/DockedToolbar.tsx',
   // The New project window (ADR 0243; the owner's ruling of 2026-09-26), from the create
   // button's record, which holds Pages', Xcode's, Android Studio's and Final Cut's New Project.
   'pages/library/NewProjectWindow.tsx',

@@ -57,7 +57,7 @@ function mount(onPress?: () => void) {
   root = createRoot(container)
   act(() =>
     root?.render(
-      onPress ? <CreateButton label="New project" onPress={onPress} /> : <CreateButton label="Add document" items={ITEMS} />,
+      onPress ? <CreateButton label="New project" onPress={onPress} /> : <CreateButton label="Add document" menuTitle="Add" items={ITEMS} />,
     ),
   )
 }
@@ -84,7 +84,8 @@ describe('the create button (ADR 0247 point 4)', () => {
       })
     }
     const menu = document.querySelector('.phone-sheet [role="menu"]')
-    expect(menu?.getAttribute('aria-label')).toBe('Add document')
+    // The sheet is titled with the menu's own name, Drive's "New" (the phone design's §3.6).
+    expect(menu?.getAttribute('aria-label')).toBe('Add')
     expect([...(menu?.querySelectorAll('[role="menuitem"]') ?? [])].map((row) => row.textContent)).toEqual([
       'Add a Short',
       'Add a Newsletter',

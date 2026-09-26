@@ -17,7 +17,8 @@
  */
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
 
-const FLOAT_MARGIN = 8
+/** Keep a floating menu whole on screen: never closer to an edge of the window than this. */
+export const FLOAT_MARGIN = 8
 /** Matches the gap both menus' own former `calc(100% + var(--w-space-1))` used. */
 const GAP = 4
 

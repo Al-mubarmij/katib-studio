@@ -406,10 +406,7 @@ async function expectInsideTheBar(page: Page): Promise<void> {
 }
 
 test('a campaign\'s Side by side draws no line for any document\'s name on its page', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'New project' }).click()
-  await page.getByRole('menu', { name: 'New project' }).getByRole('menuitem', { name: /Campaign/ }).click()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  await newProject(page, 'Campaign')
   const name = (await documentRow(page).textContent()) ?? ''
   await expectPageStartsWithTheWriting(page, name)
   await page.getByRole('menuitem', { name: 'View', exact: true }).click()

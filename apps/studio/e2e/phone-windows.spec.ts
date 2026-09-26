@@ -76,11 +76,15 @@ for (const size of PHONE_SIZES) {
       await expect(topBarOf(page).getByRole('heading', { name: 'Library' })).toBeVisible()
     })
 
-    test('Help is a full-height sheet: its search, then its pages as a list, each page with Back', async ({ page }) => {
+    test('Help is a full-height sheet, opened on its screen\'s topic; Back reaches its search and its pages as a list', async ({ page }) => {
       await openStudio(page)
       await openFromLibrary(page, 'Studio help')
       await expectFullHeightSheet(page, 'Studio help')
       const sheet = page.getByRole('dialog', { name: 'Studio help' })
+      // Every More's Studio help opens on its screen's topic (the phone design's §1.6): the
+      // Library's is Getting started.
+      await expect(sheet.getByRole('heading', { name: 'Getting started' })).toBeVisible()
+      await sheet.getByRole('button', { name: 'Back to Studio help' }).tap()
       await expect(sheet.getByRole('searchbox')).toBeVisible()
       const pages = sheet.locator('.sw-list__row')
       await expect(pages.first()).toHaveText('Getting started')

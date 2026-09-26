@@ -79,18 +79,29 @@ async function expectPageStartsWithTheWriting(page: Page, name: string): Promise
   expect(first).toContain('pc-section')
 }
 
-/** More ▸ View ▸ `lens`, pressed; false when the row is greyed for this kind of project. */
+/**
+ * The lens's row, pressed; false when this kind of project leaves it out or greys it. The type's
+ * instruments are the document More's first rows, the page's settings are in View options
+ * (the phone design's §6.9).
+ */
 async function pressLens(page: Page, lens: string): Promise<boolean> {
   await topBarOf(page).getByRole('button', { name: 'More' }).tap()
-  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'View', exact: true }).tap()
-  const row = page.getByRole('menu', { name: 'View' }).getByRole('menuitemcheckbox', { name: lens, exact: true })
+  const more = page.getByRole('menu', { name: 'More' })
+  await expect(more).toBeVisible()
+  let menu = more
+  if ((await more.getByRole('menuitemcheckbox', { name: lens, exact: true }).count()) === 0) {
+    await more.getByRole('menuitem', { name: 'View options', exact: true }).tap()
+    menu = page.getByRole('menu', { name: 'View options' })
+    await expect(menu).toBeVisible()
+  }
+  const row = menu.getByRole('menuitemcheckbox', { name: lens, exact: true })
   if ((await row.count()) === 0 || (await row.getAttribute('aria-disabled')) === 'true') {
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('menu', { name: 'View' })).toBeHidden()
+    await expect(page.getByRole('menu')).toHaveCount(0)
     return false
   }
   await row.tap()
-  await expect(page.getByRole('menu', { name: 'View' })).toBeHidden()
+  await expect(page.getByRole('menu')).toHaveCount(0)
   return true
 }
 

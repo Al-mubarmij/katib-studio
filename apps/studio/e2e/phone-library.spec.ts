@@ -291,17 +291,16 @@ for (const size of PHONE_SIZES) {
       await expectTargets(bar)
       await more.tap()
       const menu = page.getByRole('menu', { name: 'More' })
-      // `every-command-on-a-phone.md`'s Library ▸ More, less "Back up now", whose scope
-      // (`NEEDS_PROJECT`) puts it in an open project's More; with the two ways to bring work
-      // in first, since the create button opens the New project window (ADR 0243).
+      // The phone design's §1.6, Library ▸ More; the two ways to bring work in stay first until
+      // the create button's New menu takes them (§4.1).
       await expect(menu.getByRole('menuitem')).toHaveText([
         'Add a Project Copy (.ktb)…',
         'Import older writing (.txt, .md, .docx)…',
         'Preferences…',
-        'Command palette',
-        'Studio help',
         'Open the tutorial project',
+        'Command palette',
         'About Katib Studio',
+        'Studio help',
       ])
       await expect(menu.getByText(/Ctrl|⌘/)).toHaveCount(0)
       await expectRows(menu.getByRole('menuitem'))

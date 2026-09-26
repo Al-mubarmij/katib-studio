@@ -73,7 +73,7 @@ function Harness({
         heading
         modal={modal}
         heights={heights}
-        close={{ label: modal ? 'Close menu' : 'Hide properties', form: 'glyph' }}
+        close={{ label: modal ? 'Close menu' : 'Hide properties' }}
       >
         <button type="button">First</button>
         <button type="button">Last</button>
@@ -236,7 +236,7 @@ describe('the sheet (ADR 0247 point 3)', () => {
           <button type="button" ref={setAnchor} onClick={() => setOpen(true)}>
             Readout
           </button>
-          <Sheet open={open} onClose={() => setOpen(false)} title="Status" modal opener={anchor} close={{ label: 'Close', form: 'word' }}>
+          <Sheet open={open} onClose={() => setOpen(false)} title="Status" modal opener={anchor} close={{ label: 'Close' }}>
             <p>Saved</p>
           </Sheet>
         </>
@@ -250,5 +250,71 @@ describe('the sheet (ADR 0247 point 3)', () => {
     act(() => button('Close')?.click())
     await new Promise((resolve) => requestAnimationFrame(resolve))
     expect(document.activeElement).toBe(readout)
+  })
+
+  it('a window: full height, no grabber, the screen behind dimmed, Cancel leading and its act trailing (§3.2)', async () => {
+    const cancel = vi.fn()
+    const create = vi.fn()
+    mount(
+      <Sheet
+        open
+        onClose={() => {}}
+        title="New project"
+        kind="window"
+        close={null}
+        cancel={cancel}
+        act={{ label: 'Create', onAct: create, disabled: true }}
+      >
+        <button type="button">YouTube video</button>
+      </Sheet>,
+    )
+    expect(sheet()?.classList.contains('phone-sheet--window')).toBe(true)
+    expect(sheet()?.classList.contains('phone-sheet--large')).toBe(true)
+    expect(sheet()?.getAttribute('aria-modal')).toBe('true')
+    expect(button('Drag handle')).toBeUndefined()
+    expect(document.querySelector('.phone-sheet__scrim--dim')).not.toBeNull()
+    expect(document.querySelector('.phone-sheet__close')).toBeNull()
+    const head = [...(document.querySelector('.phone-sheet__head')?.children ?? [])].map((child) => child.textContent)
+    expect(head).toEqual(['Cancel', 'New project', 'Create'])
+    const act_ = button('Create')
+    expect(act_?.getAttribute('aria-disabled')).toBe('true')
+    act(() => act_?.click())
+    expect(create).not.toHaveBeenCalled()
+    act(() => button('Cancel')?.click())
+    expect(cancel).toHaveBeenCalledOnce()
+    await expectAxeClean(document.body)
+  })
+
+  it('a page pushed inside: Back at the leading end, named with the whole sentence', () => {
+    const back = vi.fn()
+    mount(
+      <Sheet open onClose={() => {}} title="Text size" modal back={{ accessibleName: 'Back to View options', onBack: back }}>
+        <p>Rows</p>
+      </Sheet>,
+    )
+    const control = button('Back to View options')
+    expect(control?.classList.contains('phone-sheet__back')).toBe(true)
+    act(() => control?.click())
+    expect(back).toHaveBeenCalledOnce()
+  })
+
+  it('holding typed words, a swipe down springs back and does not close it (HIG Modality)', () => {
+    const onClose = vi.fn()
+    mount(
+      <Sheet open onClose={onClose} title="New comment" heading={false} modal holdOnSwipe heights={['medium', 'large']} cancel={() => {}}>
+        <textarea aria-label="Comment" />
+      </Sheet>,
+    )
+    const panel = sheet()!
+    panel.getBoundingClientRect = () => ({ height: 400, top: 400, bottom: 800, left: 0, right: 375, width: 375, x: 0, y: 400, toJSON: () => ({}) })
+    const grabber = button('Drag handle')!
+    pointer(grabber, 'pointerdown', 410)
+    pointer(grabber, 'pointermove', 700)
+    pointer(grabber, 'pointerup', 790)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(sheet()).not.toBeNull()
+    // No title in the bar: the sheet is still named for a screen reader.
+    expect(document.querySelector('.phone-sheet__title')).toBeNull()
+    expect(sheet()?.getAttribute('aria-label')).toBe('New comment')
   })
 })

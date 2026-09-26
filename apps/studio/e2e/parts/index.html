@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- The phone's parts, one screen per `?scene=`, for `e2e/phone-parts.spec.ts` (ADR 0247 P0).
+     Built into `dist/parts/` for the checks only; the studio never links here. -->
+<html lang="en" dir="ltr" data-theme="ink">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>The phone's parts</title>
+    <style>
+      body { margin: 0; background: var(--w-surface-page); color: var(--w-ink-primary); }
+      .parts-screen { min-block-size: 100dvh; }
+      .parts-stack { display: flex; flex-direction: column; gap: var(--w-space-4); padding-block: var(--w-space-4); }
+      .parts-page { padding: var(--w-gutter-phone); font-family: var(--w-font-reading); font-size: 17px; line-height: 1.6; background: var(--w-surface-card); unicode-bidi: plaintext; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./phoneParts.tsx"></script>
+  </body>
+</html>

@@ -596,10 +596,10 @@
   min-inline-size: min(100% - 18rem, 34rem);
 }
 
-/* ON A PHONE (under 37.5rem, the compact class) the pane stays under the writing as it was:
+/* ON A PHONE (under 37.5rem wide or 30rem tall, the compact class) the pane stays under the writing as it was:
    one area at a time is the phone's layout, and the sheet its record plans
    (`reading-a-second-document-beside-the-writing.md`) is the phone work's. */
-@media (width < 37.5rem) {
+@media (width < 37.5rem), (height < 30rem) {
   .ed-centre .ed-stage {
     flex-direction: column;
   }

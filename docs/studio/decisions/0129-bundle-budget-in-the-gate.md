@@ -128,3 +128,7 @@ The pane beside the writing (its divider, the list of materials, the empty pane)
 ## Addendum, 2026-09-27 (ADR 0248, ACCT-4) — two statements moved to first use
 
 ACCT-4's lines took the entry to 195.14 kB of 195. Two statements that ran at load kept core's `deliverables.ts` and `caps.ts` in the start, though only on-demand surfaces use them; both now run at first use, and the entry measures 190.73. `deliverables.ts` joins the hand-off surfaces chunk, which measures 33.55 kB, and its row moves from 31 to 37 kB by this ADR's ten-per-cent method. All the JavaScript a writer loads fell from 338.83 to 335.03 kB. No other limit moved.
+
+## Addendum, 2026-09-27 (ADR 0247, P0) — the phone's parts
+
+The phone's shared parts (P0) grow the phone's own on-demand rows by this ADR's ten-per-cent method, since each now holds the parts every phone screen takes: Phone menus 1.5 to 2.2 kB, Top bar and More 0.75 to 1.05, Sheet 1.2 to 1.6, the sheet's grabber 0.95 to 1.2, and the phone studio's on-demand total 16.3 to 24.6. Two rows join: the menu drawn for a finger, 2.7 kB, fetched the first time a phone opens a menu, and the parts' viewport, 0.6 kB. None of it loads on the desk, whose entry is unchanged.

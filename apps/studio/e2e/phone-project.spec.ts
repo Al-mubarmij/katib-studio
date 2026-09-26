@@ -116,7 +116,8 @@ for (const size of PHONE_SIZES) {
         await expect(heading).toBeVisible()
         expect(await directionOf(heading)).toBe(directionFor(language))
         await expect(bar.getByRole('button', { name: 'Back to the Library' })).toBeVisible()
-        await expect(bar.getByText('Library', { exact: true })).toBeVisible()
+        // On a phone Back is the chevron alone; its name says where it goes (§3.1).
+        await expect(bar.getByText('Library', { exact: true })).toBeHidden()
         const tree = page.getByRole('tree', { name: 'Project' })
         const rows = tree.getByRole('treeitem')
         await expectRows(rows)
@@ -177,7 +178,7 @@ for (const size of PHONE_SIZES) {
       await expect(sheet).toBeHidden()
     })
 
-    test('the document\'s More holds its commands in the desk\'s words, no shortcuts, and the Shelf opens from it as a sheet', async ({ page }) => {
+    test('the document\'s More holds its commands in the desk\'s words, no shortcuts, and Review writing opens the Shelf as a sheet', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
       await openProject(page, CONTENT.en.title)
@@ -185,23 +186,29 @@ for (const size of PHONE_SIZES) {
       await more.tap()
       const menu = page.getByRole('menu', { name: 'More' })
       await expect(menu).toBeVisible()
-      for (const row of ['Rename…', 'Find and replace', 'Version history', 'Preferences…', 'Command palette', 'Studio help']) {
-        await expect(menu.getByRole('menuitem', { name: row })).toBeVisible()
+      // The phone design's §6.9, a menu sheet (it is long).
+      await expect(page.locator('.phone-sheet').filter({ has: menu })).toBeVisible()
+      for (const row of ['Find and replace', 'Review writing', 'Properties', 'View options', 'Rename…', 'Version history', 'Export', 'Command palette', 'Studio help']) {
+        await expect(menu.getByRole('menuitem', { name: row, exact: true })).toBeVisible()
       }
-      // The desk-only families stay on the desk (every-command-on-a-phone.md, Coverage).
-      for (const row of ['Show navigator', 'Default layout', 'Hide panels', 'Close']) {
+      // The desk-only families stay on the desk; Preferences is the Library's, Back up now has
+      // no folder on a phone, and a draft is named in Version history (§1.6, Part 2 decision 13).
+      for (const row of ['Show navigator', 'Default layout', 'Hide panels', 'Close', 'Preferences…', 'Back up now', 'Name this draft…']) {
         await expect(menu.getByRole('menuitem', { name: row, exact: true })).toHaveCount(0)
       }
       await expect(menu.getByText(/Ctrl|⌘/)).toHaveCount(0)
       await expectRows(menu.getByRole('menuitem'))
       await expectInsideWindow(page, [menu])
-      // More ▸ View ▸ Show shelf. The group opens in the menu's place, named for the group,
-      // with the way back at its head.
-      await menu.getByRole('menuitem', { name: 'View', exact: true }).tap()
-      const view = page.getByRole('menu', { name: 'View' })
-      await expect(view.getByRole('menuitem', { name: 'Back to More' })).toBeVisible()
+      // More ▸ View options: the group opens as a page inside the sheet, named for the group,
+      // with Back in the sheet's bar.
+      await menu.getByRole('menuitem', { name: 'View options', exact: true }).tap()
+      const view = page.getByRole('menu', { name: 'View options' })
+      await expect(page.getByRole('button', { name: 'Back to More' })).toBeVisible()
       // A row with a checkmark is a menu item checkbox (APG Menu).
-      await view.getByRole('menuitemcheckbox', { name: 'Show shelf' }).tap()
+      await expect(view.getByRole('menuitemcheckbox', { name: 'Focus lens' })).toBeVisible()
+      await page.getByRole('button', { name: 'Back to More' }).tap()
+      // Review writing opens the Shelf at its findings (Part 2, decision 14).
+      await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Review writing' }).tap()
       const shelf = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide shelf' }) })
       await expect(shelf).toBeVisible()
       await shelf.getByRole('button', { name: 'Hide shelf' }).tap()

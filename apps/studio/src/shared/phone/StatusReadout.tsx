@@ -46,7 +46,7 @@ export function StatusReadout({ figure, sheetTitle, children }: StatusReadoutPro
         title={sheetTitle}
         heading
         modal
-        close={{ label: 'Close', form: 'word' }}
+        close={{ label: 'Close' }}
         opener={button}
         className="phone-status-sheet"
       >

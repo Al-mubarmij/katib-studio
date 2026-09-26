@@ -1,17 +1,22 @@
 /*
- * The phone's shared parts (ADR 0247; PH-1): the sheet and its grabber, the top bar, a row's
- * swipe act, and a window's list and pushed page. Each is only ever rendered at the widths that
- * ask for it (`useCompactShell.ts`), so none of these rules can reach the desk. Sizes: rows 48px
- * (ADR 0247 point 9), every target the 44px token (`app/mobile.css`), bars and sheets padded by
- * the safe-area insets. The status readout's rules are in `statusReadout.css`, with its part.
+ * THE PHONE'S SHARED PARTS (ADR 0247; the phone design's Part 0 and Part 3,
+ * `reference/phone-design-2026-09-26/phone-design.md`): the top bar, the sheet and its
+ * grabber, rows and the two list styles, the controls, the search band, the docked toolbar,
+ * the alert, and a row's swipe. Each is only ever rendered at the sizes that ask for it
+ * (`useCompactShell.ts`), so none of these rules can reach the desk.
+ *
+ * The numbers are the design's: a top bar of 48; rows of 48, 64 and 88; text at Body 17 and
+ * Subheadline 15 (the phone's type scale, `warraq.css`), group headings at Footnote 13; 16px
+ * from the screen's edges (`--w-gutter-phone`); targets of 44 at least and 48 in bars and
+ * rows; radius 10 for cards and fields and 14 for sheets, menus and the alert. Every colour is
+ * a token. The status readout's rules are in `statusReadout.css`, with its part.
  *
  * Nothing here scrolls sideways: a box that cuts off what it holds uses `overflow: clip`, never
  * `hidden`, which leaves a scroll box a focus can move (the frames' rule, `app/styles.css`;
- * checked on every screen by `e2e/phone-frames.spec.ts`). The ellipsis draws the same under
- * clip in Chromium and WebKit (measured 2026-09-26).
+ * checked on every screen by `e2e/phone-frames.spec.ts`).
  */
 
-/* ---- The sheet (`Sheet.tsx`; `reference/patterns/a-sheet-and-its-heights.md`) ---- */
+/* ---- The sheet (`Sheet.tsx`, §3.2) --------------------------------------------------- */
 
 .phone-sheet-layer {
   position: fixed;
@@ -22,16 +27,29 @@
   justify-content: flex-end;
 }
 
-/* A nonmodal sheet leaves the page above it live: only the sheet takes a touch. */
+/* The room above the keyboard (`visualViewportFrame.ts`): a sheet stands on it, so its
+   focused field and its act stay above the keyboard. */
+:root[data-visual-frame] .phone-sheet-layer {
+  inset-block: var(--visual-frame-top, 0px) auto;
+  block-size: var(--visual-frame-block, 100dvh);
+}
+
+/* A panel leaves the page above it live: only the sheet takes a touch. */
 .phone-sheet-layer--nonmodal {
   z-index: var(--w-z-drawer);
   pointer-events: none;
 }
 
+/* A modal sheet's scrim: clear behind a menu sheet (the screen is not dimmed, mock 05b), the
+   scrim's colour behind a window. */
 .phone-sheet__scrim {
   position: absolute;
   inset: 0;
+  padding: 0;
   border: none;
+  background: transparent;
+}
+.phone-sheet__scrim--dim {
   background: var(--w-surface-scrim);
 }
 
@@ -40,45 +58,70 @@
   display: flex;
   flex-direction: column;
   inline-size: 100%;
-  max-block-size: calc(100dvh - env(safe-area-inset-top));
+  max-block-size: calc(var(--visual-frame-block, 100dvh) - 12px);
   padding-block-end: env(safe-area-inset-bottom);
   pointer-events: auto;
-  background: var(--w-surface-overlay);
-  border-start-start-radius: var(--w-radius-card);
-  border-start-end-radius: var(--w-radius-card);
-  box-shadow: var(--w-shadow-popover);
+  border-start-start-radius: var(--w-radius-sheet);
+  border-start-end-radius: var(--w-radius-sheet);
   color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+}
+:root[data-visual-frame='keyboard'] .phone-sheet {
+  padding-block-end: 0;
 }
 
-/* The heights: as tall as its rows; about half the screen (Apple's medium detent, Material's
-   50% cap); the full height under the top safe area. */
+/* A panel: the overlay's colour and shadow. A window: the screen's own colour, its rows in
+   grouped cards. */
+.phone-sheet--panel {
+  background: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-overlay);
+}
+.phone-sheet--window {
+  background: var(--w-surface-page);
+}
+
+/* The heights: medium, half of the visual viewport; large, the visual viewport less 12px, so
+   the screen behind shows at the top; content, as tall as its rows up to large. */
 .phone-sheet--medium {
-  block-size: 50dvh;
+  block-size: calc(var(--visual-frame-block, 100dvh) * 0.5);
 }
 .phone-sheet--large {
-  block-size: calc(100dvh - env(safe-area-inset-top));
+  block-size: calc(var(--visual-frame-block, 100dvh) - 12px);
 }
 
+/* A phone on its side (the phone design's §6.21): every sheet at the full height, 16px in
+   from each side. */
+@media (height < 30rem) {
+  .phone-sheet {
+    inline-size: auto;
+    margin-inline: var(--w-gutter-phone);
+    block-size: calc(var(--visual-frame-block, 100dvh) - 12px);
+  }
+}
+
+/* The bar: 48px, 8px from the sheet's top. */
 .phone-sheet__head {
   position: relative;
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--w-space-2);
+  gap: var(--w-space-3);
   min-block-size: var(--w-space-12);
-  padding-block-start: var(--w-space-2);
-  padding-inline: var(--w-space-4) var(--w-space-1);
+  margin-block-start: var(--w-space-2);
+  padding-inline: var(--w-gutter-phone) var(--w-space-1);
+  touch-action: none;
 }
 
-/* The grabber: drawn as a short bar, its hit region the 44px token, centred at the top edge
-   (both insets and auto margins, so it centres in either direction). `touch-action: none`
-   gives the finger's drag to the sheet, not to the page's scroll. */
+/* The grabber: a 36×5 bar, radius 3, the control edge's colour, 5px from the top, in a 44×44
+   target centred on the top edge (both insets and auto margins, so it centres in either
+   direction). `touch-action: none` gives the finger's drag to the sheet. */
 .phone-sheet__grabber {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
+  z-index: 1;
   margin-inline: auto;
-  inline-size: var(--w-space-12);
+  inline-size: var(--w-touch-target);
   block-size: var(--w-touch-target);
   padding: 0;
   border: none;
@@ -89,45 +132,94 @@
 .phone-sheet__grabber::before {
   content: '';
   position: absolute;
-  inset-block-start: var(--w-space-2);
+  inset-block-start: 5px;
   inset-inline: 0;
   margin-inline: auto;
-  inline-size: 2.25rem;
-  block-size: 4px;
-  border-radius: var(--w-radius-full);
-  background: var(--w-line-strong);
+  inline-size: 36px;
+  block-size: 5px;
+  border-radius: 3px;
+  background: var(--w-line-control);
 }
 
 .phone-sheet__title {
   flex: 1;
   min-inline-size: 0;
   margin: 0;
-  font-family: var(--w-font-ui);
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--w-text-body);
   font-weight: var(--w-weight-semibold);
+  line-height: 1.3;
 }
 .phone-sheet__spacer {
   flex: 1;
 }
 
+/* Back, where a page is pushed inside: the chevron alone in a 48×48 target at the edge. */
+.phone-sheet__back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-12);
+  block-size: var(--w-space-12);
+  margin-inline-start: calc(-1 * var(--w-gutter-phone));
+  margin-inline-end: calc(-1 * var(--w-space-2));
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+
+/* Cancel and the sheet's act: text in the accent, 17, 48 tall; the act semibold, and dimmed
+   until it can run. */
+.phone-sheet__word {
+  flex: none;
+  min-block-size: var(--w-space-12);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-sheet__act {
+  padding-inline: var(--w-space-3);
+  font-weight: var(--w-weight-semibold);
+}
+.phone-sheet__act:last-child {
+  margin-inline-end: var(--w-space-1);
+}
+.phone-sheet__word[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
+/* The close glyph: an × in a 30px circle of the sunken colour, inside a 48×48 target. */
 .phone-sheet__close {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: var(--w-touch-target);
-  min-block-size: var(--w-touch-target);
-  padding-inline: var(--w-space-2);
+  inline-size: var(--w-space-12);
+  block-size: var(--w-space-12);
+  padding: 0;
   border: none;
   background: none;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body);
   color: var(--w-ink-secondary);
   cursor: pointer;
 }
-.phone-sheet__close--word {
-  color: var(--w-accent-nile);
-  font-weight: var(--w-weight-semibold);
+.phone-sheet__close-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--w-radius-full);
+  background: var(--w-surface-sunken);
 }
 
 .phone-sheet__body {
@@ -138,12 +230,14 @@
 }
 
 .phone-sheet__grabber:focus-visible,
-.phone-sheet__close:focus-visible {
+.phone-sheet__close:focus-visible,
+.phone-sheet__back:focus-visible,
+.phone-sheet__word:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
 
-/* ---- The top bar (`TopBar.tsx`; `reference/patterns/the-navigation-stack.md`) ---- */
+/* ---- The top bar (`TopBar.tsx`, §3.1) ------------------------------------------------ */
 
 .phone-bar {
   position: sticky;
@@ -153,67 +247,852 @@
   display: flex;
   align-items: center;
   gap: var(--w-space-1);
-  min-block-size: var(--w-topbar-height);
+  min-block-size: calc(var(--w-space-12) + env(safe-area-inset-top));
   padding-block-start: env(safe-area-inset-top);
-  padding-inline: max(var(--w-space-1), env(safe-area-inset-left)) max(var(--w-space-1), env(safe-area-inset-right));
-  background: var(--w-surface-bar);
-  border-block-end: 1px solid var(--w-line-hairline);
+  padding-inline: max(0px, env(safe-area-inset-left)) max(var(--w-space-1), env(safe-area-inset-right));
+  font-family: var(--w-font-ui);
+  /* A hairline under it only once the screen has scrolled (`is-scrolled`). */
+  box-shadow: inset 0 -1px 0 transparent;
+}
+.phone-bar--page {
+  background: var(--w-surface-page);
+}
+.phone-bar--card {
+  background: var(--w-surface-card);
+}
+.phone-bar.is-scrolled {
+  box-shadow: inset 0 -1px 0 var(--w-line-hairline);
+}
+/* On the root there is no Back: the title starts 16px from the edge. */
+.phone-bar--root {
+  padding-inline-start: max(var(--w-gutter-phone), env(safe-area-inset-left));
 }
 
+/* Back: a 24px chevron in the accent inside 48×48, at the leading corner. */
 .phone-bar__back {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--w-space-1);
-  max-inline-size: 40%;
-  min-block-size: var(--w-touch-target);
-  min-inline-size: var(--w-touch-target);
-  padding-inline: var(--w-space-1) var(--w-space-2);
+  justify-content: center;
+  inline-size: var(--w-space-12);
+  block-size: var(--w-space-12);
+  padding: 0;
   border: none;
   border-radius: var(--w-radius-control);
   background: none;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body);
   color: var(--w-accent-nile);
   cursor: pointer;
 }
 .phone-bar__back > span[aria-hidden] {
   display: inline-flex;
 }
+/* The previous screen's title beside the chevron: on a tablet only, until its own design. */
 .phone-bar__back-label {
-  /* A clipped box is no scroll box, so it keeps no zero minimum of its own in the back's row. */
   min-inline-size: 0;
   overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-size: var(--w-text-body);
+}
+@media (width < 37.5rem), (height < 30rem) {
+  .phone-bar__back-label {
+    display: none;
+  }
+}
+@media (width >= 37.5rem) and (height >= 30rem) {
+  .phone-bar__back:has(.phone-bar__back-label) {
+    inline-size: auto;
+    max-inline-size: 40%;
+    gap: var(--w-space-1);
+    padding-inline: var(--w-space-1) var(--w-space-2);
+  }
 }
 
+/* The title: leading-aligned, 4px after Back, one line cut at its own end; a second line at
+   13 only while there is a state to say, the two sharing the 48px. */
 .phone-bar__title {
   flex: 1;
   min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin: 0;
-  padding-inline: var(--w-space-3) var(--w-space-1);
+  padding-inline-start: 0;
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  line-height: 22px;
+  color: var(--w-ink-primary);
+}
+.phone-bar__title-line {
+  display: block;
   overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body);
-  font-weight: var(--w-weight-semibold);
-  color: var(--w-ink-primary);
+  unicode-bidi: plaintext;
+  text-align: start;
 }
-.phone-bar__back + .phone-bar__title {
-  padding-inline-start: var(--w-space-1);
-  font-size: var(--w-text-body);
+.phone-bar__state {
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-regular);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
 }
 
 .phone-bar__acts {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--w-space-1);
 }
 
-.phone-bar__back:focus-visible {
+/* A standing icon, and the comment count: a 24px glyph in the accent inside 48×48, as wide
+   as it needs with a count. */
+.phone-bar__icon,
+.phone-bar__act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--w-space-1);
+  min-inline-size: var(--w-space-12);
+  block-size: var(--w-space-12);
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-accent-nile);
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  cursor: pointer;
+}
+.phone-bar__icon--count {
+  padding-inline: var(--w-space-2);
+}
+.phone-bar__icon[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+/* The screen's one primary act, last: text in the accent, 17 semibold, 12px padding, 48 tall. */
+.phone-bar__primary {
+  flex: none;
+  min-block-size: var(--w-space-12);
+  padding-block: 0;
+  padding-inline: var(--w-space-3);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-accent-nile);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.phone-bar__primary[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
+.phone-bar__back:focus-visible,
+.phone-bar__icon:focus-visible,
+.phone-bar__act:focus-visible,
+.phone-bar__primary:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- Rows and the two list styles (`rows.tsx`, Part 0 and §3.4) ----------------------- */
+
+.phone-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Grouped: rows inside a rounded card 16px from the screen's edges. Inside a sheet over the
+   page the rows are plain on the sheet's colour (Part 0). */
+.phone-items--grouped {
+  margin-inline: var(--w-gutter-phone);
+  overflow: clip;
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-sheet--panel .phone-items--grouped {
+  margin-inline: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.phone-group__heading {
+  display: flex;
+  align-items: flex-end;
+  block-size: 32px;
+  margin: 0;
+  padding-block-end: 6px;
+  padding-inline: calc(2 * var(--w-gutter-phone));
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-regular);
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+/* A heading the writer typed shows as typed, in its own direction: no capitals, no spacing
+   (ADR 0243 point 3). */
+.phone-group__heading--typed {
+  display: block;
+  padding-block-start: 8px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.phone-sheet--panel .phone-group__heading {
+  padding-inline: var(--w-gutter-phone);
+}
+/* A card with no heading stands 24px under the one before. */
+.phone-group:not(:has(> .phone-group__heading)) {
+  margin-block-start: var(--w-space-6);
+}
+.phone-group__footer {
+  margin-block: var(--w-space-2) var(--w-space-6);
+  margin-inline: calc(2 * var(--w-gutter-phone));
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+
+.phone-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  --item-text-start: var(--w-gutter-phone);
+}
+.phone-item--glyph {
+  --item-text-start: calc(var(--w-gutter-phone) + 24px + var(--w-space-3));
+}
+/* A hairline parts rows, inset to the text. */
+.phone-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--item-text-start) 0;
+  block-size: 1px;
+  background: var(--w-line-hairline);
+  pointer-events: none;
+}
+
+.phone-item__main {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  min-block-size: var(--w-space-12);
+  margin: 0;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-gutter-phone);
+  border: none;
+  background: none;
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  line-height: 22px;
+  text-align: start;
+}
+button.phone-item__main,
+label.phone-item__main {
+  cursor: pointer;
+}
+button.phone-item__main:active:not([aria-disabled='true']),
+label.phone-item__main:active {
+  background-color: var(--w-press-surface);
+}
+.phone-item__main:focus-visible,
+.phone-item__main:has(:focus-visible) {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* The three heights: one line 48, two lines 64, three lines 88 and top-aligned. */
+.phone-item--2 .phone-item__main {
+  min-block-size: var(--w-space-16);
+}
+.phone-item--3 .phone-item__main {
+  align-items: flex-start;
+  min-block-size: 88px;
+  padding-block: var(--w-space-3);
+}
+
+.phone-item__text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.phone-item__line1,
+.phone-item__line2,
+.phone-item__line3 {
+  display: block;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.phone-item__line2--wraps {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+.phone-item__line2,
+.phone-item__line3 {
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+
+.phone-item__glyph {
+  flex: none;
+  display: inline-flex;
+  inline-size: 24px;
+  justify-content: center;
+  color: var(--w-ink-secondary);
+}
+.phone-item__value {
+  flex: none;
+  max-inline-size: 55%;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--w-ink-secondary);
+}
+.phone-item__count {
+  flex: none;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.phone-item__check {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-accent-nile);
+}
+.phone-item__check.is-off {
+  visibility: hidden;
+}
+/* A tick or a chevron stands at the middle of its row, however many lines the row has and
+   though the lines of a tall row start at its top (mock 06). */
+.phone-item--3 :is(.phone-item__check, .phone-item__chevron),
+.phone-item--tall :is(.phone-item__check, .phone-item__chevron) {
+  align-self: center;
+}
+.phone-item__chevron {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-ink-faint);
+}
+.phone-item__trailing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--w-space-1);
+}
+
+/* The current row: the accent's tint and a 3px accent bar at its leading edge. */
+.phone-item.is-current {
+  background: var(--w-accent-nile-tint);
+}
+.phone-item.is-current::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background: var(--w-accent-nile);
+}
+
+/* An act row in the accent; a destructive one in red; a dimmed one in the faint ink. */
+.phone-item__main--act {
+  color: var(--w-accent-nile);
+}
+.phone-item__main--destructive {
+  color: var(--w-status-block);
+}
+.phone-item.is-disabled .phone-item__main {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
+/* ---- The controls (`controls.tsx`, Part 0 and §3.5) ----------------------------------- */
+
+.phone-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  margin-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-ui);
+}
+.phone-field__label {
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+/* The box: 48 for one line, a 1px control edge, radius 10, on the card's colour. */
+.phone-field__box {
+  display: flex;
+  min-block-size: var(--w-space-12);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-field__box:has(:focus-visible) {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.phone-field__input {
+  box-sizing: border-box;
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding-block: 12px;
+  /* The text 16 in from the box's outer edge, under a row's text in a card (mock 38). */
+  padding-inline: calc(var(--w-space-4) - 1px);
+  border: none;
+  border-radius: var(--w-radius-card);
+  background: none;
+  color: var(--w-ink-primary);
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  line-height: 22px;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+/* One line fills the box exactly: WebKit sets an input's line box by the font, not by
+   line-height, so the height is given, and the line centres itself. */
+.phone-field__input:not(.phone-field__input--multiline) {
+  block-size: calc(var(--w-space-12) - 2px);
+  padding-block: 0;
+}
+/* A scroll box, though it never scrolls: its measured height (`controls.tsx`) then counts the
+   12px under the last line as well as the 12px over the first. */
+.phone-field__input--multiline {
+  resize: none;
+  overflow: hidden;
+}
+.phone-field__input::placeholder {
+  color: var(--w-ink-secondary);
+}
+.phone-field__input:focus-visible {
+  outline: none;
+}
+.phone-field__help {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+/* The count's line is kept while the count is quiet, so nothing jumps. */
+.phone-field__count {
+  min-block-size: 18px;
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+}
+
+/* A switch: 51×31, on in the accent. */
+.phone-switch {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  inline-size: 51px;
+  block-size: 31px;
+}
+.phone-switch__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.phone-switch__track {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--w-radius-full);
+  background: var(--w-line-strong);
+  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+  pointer-events: none;
+}
+.phone-switch__thumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 27px;
+  block-size: 27px;
+  border-radius: var(--w-radius-full);
+  background: var(--w-surface-card);
+  box-shadow: var(--w-shadow-popover);
+  transition: transform var(--w-motion-overlay) var(--w-motion-easing);
+}
+.phone-switch__input:checked + .phone-switch__track {
+  background: var(--w-accent-nile);
+}
+.phone-switch__input:checked + .phone-switch__track .phone-switch__thumb {
+  transform: translateX(20px);
+}
+.phone-switch__input:checked + .phone-switch__track .phone-switch__thumb:dir(rtl) {
+  transform: translateX(-20px);
+}
+.phone-switch__input:focus-visible + .phone-switch__track {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.phone-switch__input:disabled + .phone-switch__track {
+  opacity: 0.5;
+}
+.phone-item__main--switch {
+  justify-content: space-between;
+}
+
+/* A stepper: two 44×32 halves beside the value. */
+.phone-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+.phone-stepper__halves {
+  display: inline-flex;
+  overflow: clip;
+  border-radius: var(--w-radius-control);
+  background: var(--w-surface-sunken);
+}
+.phone-stepper__half {
+  inline-size: 44px;
+  block-size: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.phone-stepper__half + .phone-stepper__half {
+  box-shadow: inset 1px 0 0 var(--w-line-hairline);
+}
+.phone-stepper__half[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.phone-stepper__half:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* An option list: the browser's own radios, drawn as rows with a trailing checkmark; 48, 64
+   with a one-line help, 88 when the help takes two. */
+.phone-options {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-inline-size: 0;
+}
+.phone-option__input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.phone-item--help .phone-item__main {
+  min-block-size: var(--w-space-16);
+}
+/* Help that takes two lines: the row is 88 and top-aligned, as three lines are. */
+.phone-item--help.phone-item--tall .phone-item__main {
+  align-items: flex-start;
+  min-block-size: 88px;
+  padding-block: var(--w-space-3);
+}
+.phone-option__help {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* A choice whose answer goes under its label. */
+.phone-choice--below .phone-item__line2 {
+  color: var(--w-ink-secondary);
+}
+
+/* ---- The segmented control (`pages/phone/SegmentedControl.tsx`, §3.5) ----------------- */
+
+.phone-segmented {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--w-space-12);
+}
+.phone-segmented .ed-tabs {
+  flex: 1;
+  display: flex;
+  gap: 0;
+  block-size: 36px;
+  padding: 2px;
+  margin: 0;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--w-surface-sunken);
+}
+.phone-segmented .ed-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 0;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--w-space-2);
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.phone-segmented .ed-tab.is-active {
+  background-color: var(--w-surface-card);
+  box-shadow: var(--w-shadow-popover);
+}
+
+/* ---- The search band (`SearchBand.tsx`, §3.7) ---------------------------------------- */
+
+.phone-search {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  block-size: 52px;
+  padding-inline: var(--w-gutter-phone);
+  background: var(--w-surface-page);
+  font-family: var(--w-font-ui);
+}
+/* Focused, it pins under the top bar. */
+.phone-search.is-active {
+  position: sticky;
+  inset-block-start: calc(var(--w-space-12) + env(safe-area-inset-top));
+  z-index: var(--w-z-topbar);
+}
+.phone-search__field {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  block-size: 36px;
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-search__glyph {
+  position: absolute;
+  inset-inline-start: var(--w-space-2);
+  display: inline-flex;
+  color: var(--w-ink-secondary);
+  pointer-events: none;
+}
+.phone-search__input {
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: calc(var(--w-space-2) + 17px + 6px) var(--w-space-2);
+  border: none;
+  border-radius: var(--w-radius-card);
+  background: none;
+  color: var(--w-ink-primary);
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  text-align: start;
+  unicode-bidi: plaintext;
+  appearance: none;
+}
+.phone-search__input::placeholder {
+  color: var(--w-ink-secondary);
+}
+.phone-search__input::-webkit-search-decoration {
+  appearance: none;
+}
+.phone-search__input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.phone-search__cancel {
+  flex: none;
+  min-block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-search__cancel:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- The docked toolbar (`DockedToolbar.tsx`, §3.8) ----------------------------------- */
+
+.phone-docked {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--w-z-banner);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  block-size: calc(56px + env(safe-area-inset-bottom));
+  padding-block-end: env(safe-area-inset-bottom);
+  padding-inline: var(--w-gutter-phone);
+  background: var(--w-surface-page);
+  box-shadow: inset 0 1px 0 var(--w-line-hairline);
+  font-family: var(--w-font-ui);
+}
+.phone-docked-room {
+  block-size: calc(56px + env(safe-area-inset-bottom));
+}
+/* It stands down while the keyboard is up, and comes back when it goes. */
+:root[data-visual-frame='keyboard'] .phone-docked,
+:root[data-visual-frame='keyboard'] .phone-docked-room {
+  display: none;
+}
+.phone-docked__act {
+  min-block-size: var(--w-space-12);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-docked__act[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.phone-docked__act:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- The alert (`Alert.tsx`, §3.11) -------------------------------------------------- */
+
+.phone-alert-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-toast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-gutter-phone);
+}
+.phone-alert-layer__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--w-surface-scrim);
+}
+.phone-alert {
+  position: relative;
+  inline-size: 270px;
+  max-inline-size: 100%;
+  overflow: clip;
+  border-radius: var(--w-radius-sheet);
+  background: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-overlay);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+  text-align: center;
+}
+.phone-alert__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 19px var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-alert__title {
+  margin: 0;
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  line-height: 22px;
+}
+.phone-alert__message {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+}
+.phone-alert__buttons {
+  display: flex;
+  box-shadow: inset 0 1px 0 var(--w-line-hairline);
+}
+.phone-alert__buttons--stacked {
+  flex-direction: column;
+}
+.phone-alert__buttons--stacked .phone-alert__button {
+  flex: none;
+}
+.phone-alert__button {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding-block: 0;
+  padding-inline: var(--w-space-2);
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-alert__button + .phone-alert__button {
+  box-shadow: inset 1px 0 0 var(--w-line-hairline);
+}
+.phone-alert__buttons--stacked .phone-alert__button + .phone-alert__button {
+  box-shadow: inset 0 1px 0 var(--w-line-hairline);
+}
+.phone-alert__label {
+  display: block;
+  overflow: clip;
+  white-space: nowrap;
+}
+.phone-alert__buttons--stacked .phone-alert__label {
+  white-space: normal;
+}
+.phone-alert__button--cancel {
+  font-weight: var(--w-weight-semibold);
+}
+.phone-alert__button--destructive {
+  color: var(--w-status-block);
+}
+.phone-alert__button:active {
+  background-color: var(--w-press-surface);
+}
+.phone-alert__button:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
@@ -232,6 +1111,9 @@
   z-index: 1;
   background: var(--w-surface-page);
   transition: transform 180ms ease;
+}
+.phone-items--grouped .swipe-row__content {
+  background: var(--w-surface-card);
 }
 .swipe-row.is-sliding .swipe-row__content {
   transform: translateX(calc(-1 * var(--swipe-offset, 0px)));
@@ -428,4 +1310,23 @@
   overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---- What scrolls (§1.7): a list screen scrolls the window under its sticky top bar ----
+   A screen that wears `.phone-list-screen` lets the window scroll, so Safari shrinks its bars
+   and a tap on the status bar goes to the top; the shell stops being a fixed-height column
+   for it. The top bar carries the top safe area itself. */
+@media (width < 37.5rem), (height < 30rem) {
+  .app-shell:has(.phone-list-screen) {
+    block-size: auto;
+    min-block-size: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+    padding-block-start: 0;
+  }
+  .app-shell:has(.phone-list-screen) .app-shell__view {
+    flex: 1 0 auto;
+    overflow: visible;
+    overflow-x: clip;
+  }
 }

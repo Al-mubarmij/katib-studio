@@ -68,6 +68,12 @@ export interface MenuBarAction {
    * bar's own drops carry no icons today and simply ignore it.
    */
   icon?: ReactNode
+  /**
+   * An act that deletes or discards, drawn in red on a phone, last in its menu (the overflow
+   * record's row 6). Set by the row's builder (`app/phoneMenus.ts`); the desk draws it as any
+   * other row.
+   */
+  destructive?: boolean
   run: () => void
 }
 

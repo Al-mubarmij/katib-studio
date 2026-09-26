@@ -2,8 +2,8 @@
  * THE PHONE'S MENUS AND MODAL SHEETS KEEP THE KEYBOARD (ADR 0124, ADR 0126; ADR 0247 points 2
  * and 3), under real coarse-pointer device profiles (Pixel 7, iPhone 13): the contract jsdom
  * can only assert half of. A modal sheet keeps Tab off the page behind it, closes on Escape and
- * hands focus back to what opened it; a More that opens below its button takes the keyboard to
- * its first row and hands it back on Escape (the APG menu button).
+ * hands focus back to what opened it; a More, below its button or as a menu sheet when it is
+ * long, takes the keyboard to its first row and hands it back on Escape (the APG menu button).
  *
  * The keyboard is a hardware one on a phone or a tablet, or a switch or screen reader's.
  */
@@ -58,7 +58,9 @@ test('the document\'s More takes the keyboard to its first row and hands it back
   await more.tap()
   const menu = page.getByRole('menu', { name: 'More' })
   await expect(menu).toBeVisible()
-  await expect(menu.getByRole('menuitem').first()).toBeFocused()
+  // The document's More is long, so a menu sheet; its first row is the type's first instrument,
+  // a row with a tick (menuitemcheckbox), so any row's role is read.
+  await expect(menu.locator('[role^="menuitem"]').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await expect(more).toBeFocused()

@@ -1,10 +1,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
-import type { MenuBarItem } from './MenuBar'
-import { ContextMenu } from './ContextMenu'
+import type { MenuBarItem, MenuBarSubmenu } from './MenuBar'
+import { chosenIn, placePullDown, PULL_DOWN_MOST_ROWS, rowCountOf } from '@/pages/phone/menuOnAPhone'
+import { ContextMenu, preloadPhoneMenu } from './ContextMenu'
 
 /**
  * The studio's one menu on a phone (ADR 0247 point 2): the registry's rows with no desk
@@ -19,6 +20,9 @@ declare global {
 
 let root: Root | null = null
 let container: HTMLElement | null = null
+
+// The menu's phone drawing, here before the first menu opens, as a phone's More brings it.
+beforeAll(() => preloadPhoneMenu())
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -234,5 +238,108 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
   it('a destructive row is drawn as one', () => {
     mount(<ContextMenu label="Project" items={ROWS} {...below(anchor())} destructive={['trash']} onClose={() => {}} />)
     expect(row('Move to trash')?.classList.contains('ed-menu-item--destructive')).toBe(true)
+  })
+
+  it('a pull-down hangs under its button, its trailing edge under the button\'s (§3.3)', () => {
+    mount(<ContextMenu label="More" items={ROWS} {...below(anchor())} onClose={() => {}} />)
+    const drop = menu()
+    expect(drop?.classList.contains('phone-menu--pull-down')).toBe(true)
+    // 4px under the button's foot (52), its trailing edge at the button's (364) less its width.
+    expect(drop?.style.getPropertyValue('--ctx-block-start')).toBe('56px')
+    expect(placePullDown({ left: 337, right: 385, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, false, 0, 8)).toEqual({
+      // 8px in from the window's edge: the mock's menu ends at 382 under a More ending at 385.
+      inlineStart: 132,
+      blockStart: 99,
+    })
+    // Right to left, the trailing edge is the left.
+    expect(placePullDown({ left: 5, right: 53, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, true, 0, 8)).toEqual({
+      inlineStart: 132,
+      blockStart: 99,
+    })
+  })
+
+  it('more than eight rows is a menu sheet at once, titled with what it acts on (§3.3)', async () => {
+    const nine = Array.from({ length: PULL_DOWN_MOST_ROWS + 1 }, (_, i): MenuBarItem => ({ kind: 'action', id: `row-${i}`, label: `Row ${i}`, run: vi.fn() }))
+    mount(<ContextMenu label="The word for coffee" items={nine} {...below(anchor())} onClose={() => {}} />)
+    await settle()
+    expect(document.querySelector('.phone-sheet')?.contains(menu())).toBe(true)
+    expect(document.querySelector('.phone-sheet__title')?.textContent).toBe('The word for coffee')
+    expect(rowCountOf(nine)).toBe(9)
+  })
+
+  it('a tick trails its row, and a group of one choice shows the choice in force (§3.3)', () => {
+    const language: MenuBarItem = {
+      kind: 'submenu',
+      id: 'language',
+      label: 'Language',
+      items: [
+        { kind: 'action', id: 'automatic', label: 'Automatic', checked: false, run: vi.fn() },
+        { kind: 'action', id: 'ar', label: 'Arabic', checked: true, run: vi.fn() },
+      ],
+    }
+    expect(chosenIn(language)).toBe('Arabic')
+    // A group that holds a group of its own as well (View options) names no choice.
+    const viewOptions: MenuBarSubmenu = {
+      kind: 'submenu',
+      id: 'view-options',
+      label: 'View options',
+      items: [
+        { kind: 'action', id: 'focus', label: 'Focus lens', checked: true, run: vi.fn() },
+        { kind: 'action', id: 'hide', label: 'Hide comments', checked: false, run: vi.fn() },
+        { kind: 'submenu', id: 'text-size', label: 'Text size', items: [] },
+      ],
+    }
+    expect(chosenIn(viewOptions)).toBeUndefined()
+    mount(<ContextMenu label="Project" items={[language]} {...below(anchor())} onClose={() => {}} />)
+    const group = row('Language')
+    expect(group?.getAttribute('aria-label')).toBe('Language, Arabic')
+    expect(group?.querySelector('.phone-menu__value')?.textContent).toBe('Arabic')
+    act(() => group?.click())
+    const ticked = row('Arabic')
+    expect(ticked?.lastElementChild?.classList.contains('phone-menu__check')).toBe(true)
+    expect(ticked?.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('a group inside a group goes back to the one it opened from', async () => {
+    const nested: MenuBarItem[] = [
+      {
+        kind: 'submenu',
+        id: 'view-options',
+        label: 'View options',
+        items: [
+          {
+            kind: 'submenu',
+            id: 'text-size',
+            label: 'Text size',
+            items: [{ kind: 'action', id: 'large', label: 'Large', checked: false, run: vi.fn() }],
+          },
+        ],
+      },
+    ]
+    mount(<ContextMenu label="Script" items={nested} x={0} y={0} sheet onClose={() => {}} />)
+    await settle()
+    act(() => row('View options')?.click())
+    act(() => row('Text size')?.click())
+    const back = document.querySelector<HTMLButtonElement>('.phone-sheet__back')
+    expect(back?.getAttribute('aria-label')).toBe('Back to View options')
+    act(() => back?.click())
+    expect(document.querySelector('.phone-sheet__title')?.textContent).toBe('View options')
+    expect(document.querySelector('.phone-sheet__back')?.getAttribute('aria-label')).toBe('Back to Script')
+  })
+
+  it('a row\'s menu lifts a picture of its row over the dimmed screen, out of reach (§3.3)', () => {
+    const list = document.createElement('ul')
+    list.innerHTML = '<li id="the-row"><button type="button" id="open">The word for coffee</button></li>'
+    document.body.append(list)
+    const lifted = list.querySelector('li')!
+    lifted.getBoundingClientRect = () => ({ top: 200, bottom: 264, left: 0, right: 390, width: 390, height: 64, x: 0, y: 200, toJSON: () => ({}) })
+    mount(<ContextMenu label="The word for coffee" items={ROWS} x={0} y={0} anchor={anchor()} lift={lifted} onClose={() => {}} />)
+    expect(document.querySelector('.phone-menu-dim')).not.toBeNull()
+    const picture = document.querySelector<HTMLElement>('.phone-lifted')
+    expect(picture?.hasAttribute('inert')).toBe(true)
+    expect(picture?.textContent).toBe('The word for coffee')
+    expect(picture?.querySelector('[id]')).toBeNull()
+    expect(picture?.style.getPropertyValue('--lift-inline-size')).toBe('374px')
+    expect(menu()?.style.getPropertyValue('--ctx-block-start')).toBe('272px')
   })
 })

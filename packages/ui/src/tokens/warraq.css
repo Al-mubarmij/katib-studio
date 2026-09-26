@@ -231,15 +231,15 @@
   --w-cell-padding-inline: 16px;
 }
 
-/* A PHONE'S TYPE SCALE (ADR 0247; the owner, 2026-09-26). Under 600px wide, the width the
-   studio takes a phone's shape at (`windowClass`), the studio's own sizes become Apple's
+/* A PHONE'S TYPE SCALE (ADR 0247; the owner, 2026-09-26). Under 600px wide or 480px tall, the
+   size the studio takes a phone's shape at (`windowClass`), the studio's own sizes become Apple's
    text styles at the standard text size (HIG, Typography), so every surface on a phone
    (the page, its sheets, the windows, the menus, the lists) reads at a phone's sizes from
    this one place: Body 17 (the desk's 16), Subheadline 15 (the desk's 14), Title 3 20
    (the desk's 18). Caption 12, Footnote 13, Title 2 22 and Title 1 28 are already the
    desk's own numbers. The page's text is the text-size setting's (`editor.css`, ADR 0057):
    17, 19 and 21 on a phone. */
-@media (width < 37.5rem) {
+@media (width < 37.5rem), (height < 30rem) {
   :root {
     --w-text-body-sm: 15px;
     --w-text-body: 17px;

@@ -1,0 +1,385 @@
+/**
+ * THE CONTROLS ON A PHONE (the phone design's Part 0 and §3.5): a field, a choice and the
+ * option list it pushes, a yes or no, and a whole number that moves by one.
+ *
+ *  · A FIELD: its label above at 15 (secondary); the field the full width, 48px for one line
+ *    and growing 22px a line as the text wraps; the text at 17; a 1px control edge, radius 10,
+ *    on the card's colour. Its own help shows under it at 13 only while it has focus. A count
+ *    against a cap sits under it (the caller's `CharacterCount`), and a field that shows a
+ *    count keeps that line even while the count is quiet, so nothing jumps. Return moves to the
+ *    next field (`enterKeyHint`), "done" on the last; a field of several lines takes Return as
+ *    a new line. The text takes its own direction.
+ *  · A CHOICE is a row: the label leading and the answer trailing (17, secondary) with a
+ *    chevron when both fit one line, otherwise the answer is the row's second line. A tap pushes
+ *    its OPTION LIST: rows of 48, 64 with a one-line help, 88 with two; a checkmark at the
+ *    trailing end of the chosen one; a tap chooses (the caller then goes back). The list is a
+ *    group of the browser's own radio buttons, so the keyboard and a screen reader meet a real
+ *    single choice (ADR 0044 finding 2).
+ *  · A YES OR NO is a switch, 51×31, in its row, on in the accent; the row's label is its name.
+ *  · A WHOLE NUMBER THAT MOVES BY ONE is a stepper: two 44×32 halves (− +) beside its value, in
+ *    the row's trailing end, each named by its caller in the desk's words.
+ *
+ * Precedent: `reference/patterns/controls-on-a-phone.md` (Apple HIG Toggles, Steppers, Text
+ * fields, Lists and tables; Material 3 Text fields; GOV.UK's character count), as the phone
+ * design's Part 0 and §3.5 lay them out (`reference/phone-design-2026-09-26/phone-design.md`).
+ */
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react'
+import { autoDir, cn } from '@katib/ui'
+import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
+import { ownDirection } from './rows'
+import './phone.css'
+
+export interface PhoneFieldProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  /** Several lines: Return is a new line, and the field grows a line at a time. */
+  multiline?: boolean
+  /** Shown under the field while it has focus. */
+  help?: ReactNode
+  /** The count against a cap, under the field; its line is kept while the count is quiet. */
+  count?: ReactNode
+  /** The id of the count's own description (the cap), for the field's description. */
+  countId?: string
+  placeholder?: string
+  /** What Return does: "next" to the next field, "done" on the last, "search". */
+  enterKeyHint?: 'next' | 'done' | 'search' | 'send' | 'go' | 'enter'
+  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode']
+  type?: 'text' | 'email' | 'url' | 'search'
+  autoComplete?: string
+  onBlur?: () => void
+  className?: string
+}
+
+export function PhoneField({
+  label,
+  value,
+  onChange,
+  multiline = false,
+  help,
+  count,
+  countId,
+  placeholder,
+  enterKeyHint,
+  inputMode,
+  type = 'text',
+  autoComplete,
+  onBlur,
+  className,
+}: PhoneFieldProps) {
+  const id = useId()
+  const helpId = useId()
+  const [focused, setFocused] = useState(false)
+  const areaRef = useRef<HTMLTextAreaElement>(null)
+  // A field of several lines grows with its text, a line at a time (no inner scroll).
+  useLayoutEffect(() => {
+    const area = areaRef.current
+    if (!area) return
+    area.style.blockSize = 'auto'
+    area.style.blockSize = `${area.scrollHeight}px`
+  }, [value])
+  const described = [focused && help ? helpId : null, countId ?? null].filter(Boolean).join(' ') || undefined
+  const common = {
+    id,
+    value,
+    placeholder,
+    ...autoDir(value),
+    enterKeyHint,
+    'aria-describedby': described,
+    onFocus: () => setFocused(true),
+    onBlur: () => {
+      setFocused(false)
+      onBlur?.()
+    },
+  }
+  return (
+    <div className={cn('phone-field', className)}>
+      <label className="phone-field__label" htmlFor={id}>
+        {label}
+      </label>
+      {/* The field's box carries its edge and fill (Material's outlined field: the outline is
+          the container's); the text control inside stays flat (R-D4). */}
+      <div className="phone-field__box">
+        {multiline ? (
+          <textarea
+            ref={areaRef}
+            className="phone-field__input phone-field__input--multiline"
+            rows={1}
+            onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
+            {...common}
+          />
+        ) : (
+          <input
+            className="phone-field__input"
+            type={type}
+            inputMode={inputMode}
+            autoComplete={autoComplete}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
+            {...common}
+          />
+        )}
+      </div>
+      {help && focused ? (
+        <p id={helpId} className="phone-field__help">
+          {help}
+        </p>
+      ) : null}
+      {count !== undefined ? <div className="phone-field__count">{count}</div> : null}
+    </div>
+  )
+}
+
+export interface SwitchProps {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  /** Its name, when no row label wraps it. */
+  label?: string
+  disabled?: boolean
+  id?: string
+}
+
+/** A yes or no: 51×31, on in the accent. A checkbox the platform reads as a switch. */
+export function Switch({ checked, onChange, label, disabled = false, id }: SwitchProps) {
+  return (
+    <span className="phone-switch">
+      <input
+        id={id}
+        className="phone-switch__input"
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        aria-label={label}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="phone-switch__track" aria-hidden="true">
+        <span className="phone-switch__thumb" />
+      </span>
+    </span>
+  )
+}
+
+export interface SwitchRowProps {
+  label: string
+  /** A second line under the label. */
+  detail?: ReactNode
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}
+
+/** A row whose label names its switch: a tap anywhere on the row turns it. */
+export function SwitchRow({ label, detail, checked, onChange, disabled = false }: SwitchRowProps) {
+  const id = useId()
+  return (
+    <li className={cn('phone-item', detail !== undefined ? 'phone-item--2' : 'phone-item--1', disabled && 'is-disabled')}>
+      <label className="phone-item__main phone-item__main--switch" htmlFor={id}>
+        <span className="phone-item__text">
+          <span className="phone-item__line1">{label}</span>
+          {detail !== undefined ? <span className="phone-item__line2">{detail}</span> : null}
+        </span>
+        <Switch id={id} checked={checked} onChange={onChange} disabled={disabled} />
+      </label>
+    </li>
+  )
+}
+
+export interface StepperProps {
+  /** The value as the row shows it: "24 pt", "5 seconds". */
+  value: ReactNode
+  onDecrement: () => void
+  onIncrement: () => void
+  /** The two halves' names, the caller's (the desk's) words. */
+  decrementLabel: string
+  incrementLabel: string
+  canDecrement?: boolean
+  canIncrement?: boolean
+}
+
+/** A whole number that moves by one: its value, then − and + as two 44×32 halves. */
+export function Stepper({
+  value,
+  onDecrement,
+  onIncrement,
+  decrementLabel,
+  incrementLabel,
+  canDecrement = true,
+  canIncrement = true,
+}: StepperProps) {
+  return (
+    <span className="phone-stepper">
+      <span className="phone-stepper__value" aria-live="polite">
+        {value}
+      </span>
+      <span className="phone-stepper__halves">
+        <button
+          type="button"
+          className="phone-stepper__half"
+          aria-label={decrementLabel}
+          aria-disabled={!canDecrement || undefined}
+          onClick={() => {
+            if (canDecrement) onDecrement()
+          }}
+        >
+          <span aria-hidden="true">−</span>
+        </button>
+        <button
+          type="button"
+          className="phone-stepper__half"
+          aria-label={incrementLabel}
+          aria-disabled={!canIncrement || undefined}
+          onClick={() => {
+            if (canIncrement) onIncrement()
+          }}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+      </span>
+    </span>
+  )
+}
+
+export interface ChoiceRowProps {
+  label: string
+  /** The answer in force: "Automatic", "Not decided yet". */
+  answer: ReactNode
+  /** Push the option list. */
+  onPress: () => void
+}
+
+/**
+ * A choice as a row: the answer trailing when label and answer fit one line, else the answer
+ * as line 2 (64px). Measured on the screen, so the rule holds in either language and size.
+ */
+export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
+  const mainRef = useRef<HTMLButtonElement>(null)
+  const [below, setBelow] = useState(false)
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    if (!main) return
+    const measure = () => {
+      const labelEl = main.querySelector<HTMLElement>('.phone-choice__label')
+      const answerEl = main.querySelector<HTMLElement>('.phone-choice__answer')
+      if (!labelEl || !answerEl) return
+      // Room for both on one line: the row less its padding, the chevron and the gaps.
+      const room = main.clientWidth - 16 - 16 - 18 - 8 - 12
+      setBelow(labelEl.scrollWidth + answerEl.scrollWidth > room)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(main)
+    return () => observer?.disconnect()
+  }, [label, answer])
+  return (
+    <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1')}>
+      <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} onClick={onPress}>
+        <span className="phone-item__text">
+          <span className="phone-item__line1 phone-choice__label">{label}</span>
+          {below ? (
+            <span className="phone-item__line2 phone-choice__answer" {...ownDirection(answer)}>
+              {answer}
+            </span>
+          ) : null}
+        </span>
+        {below ? null : (
+          <span className="phone-item__value phone-choice__answer" {...ownDirection(answer)}>
+            {answer}
+          </span>
+        )}
+        <span className="phone-item__chevron" aria-hidden="true">
+          <ChevronRightIcon size={18} />
+        </span>
+      </button>
+    </li>
+  )
+}
+
+export interface OptionListOption {
+  id: string
+  label: string
+  /** The answer's help as the row's second line (and third, when it takes two). */
+  help?: string
+}
+
+export interface OptionListProps {
+  /** The choice's name, for the group (the pushed page's title already shows it). */
+  legend: string
+  options: readonly OptionListOption[]
+  value: string | null
+  onChoose: (id: string) => void
+  className?: string
+}
+
+/** The answers of a choice: rows of the browser's own radios, a checkmark on the chosen one. */
+export function OptionList({ legend, options, value, onChoose, className }: OptionListProps) {
+  const name = useId()
+  const listRef = useRef<HTMLFieldSetElement>(null)
+  // The answers whose help takes two lines, measured on the screen: their rows are 88.
+  const [tall, setTall] = useState<ReadonlySet<string>>(() => new Set())
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const next = new Set<string>()
+      for (const help of list.querySelectorAll<HTMLElement>('.phone-option__help')) {
+        const line = Number.parseFloat(getComputedStyle(help).lineHeight) || 20
+        if (help.getBoundingClientRect().height > line * 1.5) next.add(help.dataset.option ?? '')
+      }
+      setTall((was) => (was.size === next.size && [...next].every((id) => was.has(id)) ? was : next))
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(list)
+    return () => observer?.disconnect()
+  }, [options])
+  return (
+    <fieldset ref={listRef} className={cn('phone-options', className)}>
+      <legend className="w-visually-hidden">{legend}</legend>
+      <ul className="phone-items phone-items--grouped">
+        {options.map((option) => {
+          const chosen = option.id === value
+          return (
+            <li
+              key={option.id}
+              className={cn('phone-item', option.help ? 'phone-item--help' : 'phone-item--1', tall.has(option.id) && 'phone-item--tall')}
+            >
+              <label className="phone-item__main phone-option">
+                <input
+                  className="phone-option__input"
+                  type="radio"
+                  name={name}
+                  value={option.id}
+                  checked={chosen}
+                  onChange={() => onChoose(option.id)}
+                  // A tap on the answer already chosen changes nothing, and still answers.
+                  onClick={() => {
+                    if (chosen) onChoose(option.id)
+                  }}
+                />
+                <span className="phone-item__text">
+                  <span className="phone-item__line1">{option.label}</span>
+                  {option.help ? (
+                    <span className="phone-item__line2 phone-option__help" data-option={option.id}>
+                      {option.help}
+                    </span>
+                  ) : null}
+                </span>
+                <span className={cn('phone-item__check', !chosen && 'is-off')} aria-hidden="true">
+                  <CheckIcon size={20} />
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+    </fieldset>
+  )
+}

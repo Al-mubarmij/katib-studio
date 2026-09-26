@@ -1,64 +1,106 @@
 /**
- * THE SHEET (ADR 0247 point 3): a panel that rises from the bottom edge over part of the
- * screen, stops at a set height, and is dragged taller, shorter or away by its grabber.
+ * THE SHEET (ADR 0247 point 3; the phone design's §3.2): one component, two kinds.
  *
- * Two forms, as the record has them. MODAL, for a menu of choices and a window: a scrim
- * behind it (a tap on it closes), the page behind it inert while it is open (what the shell
- * does behind a window, ADR 0126, and a native modal dialog does: a keydown trap alone
- * cannot hold in WebKit, whose Tab walks text fields only), the keyboard trapped inside
- * (`useFocusTrap`, the same trap `StudioWindow` wears), Escape closes, and the first control
- * inside takes
- * the keyboard. NONMODAL, for the Inspector and the Shelf: no scrim and no trap, the page
- * above stays live with its selection showing (ADR 0003), and Escape closes it only from
- * inside it.
+ * A PANEL rises from the bottom over part of the screen: the Outline, Comments, Properties,
+ * Review writing, Word count, a material beside the writing, a menu too long to hang under its
+ * button. It opens at its first height (medium, half of the visual viewport, for a panel; as
+ * tall as its rows for a menu) and its grabber drags it to large (the visual viewport less
+ * 12px, so the screen behind shows at the top), down, or away; a tap on the grabber cycles the
+ * heights. It is drawn on `--w-surface-overlay` with its rows plain on that colour. A panel is
+ * nonmodal: the page above stays live with its selection showing (ADR 0003; HIG, "Notes on
+ * iPhone and iPad uses a nonmodal sheet"). A menu sheet is modal without a dim: a tap outside
+ * closes it and the keyboard stays inside it.
  *
- * Every sheet: a grabber (`sheetDrag.tsx`), its close control carrying the desk's word for
- * the same act ("Hide properties", "Hide shelf", "Close"; "Close menu" on a menu; the main
- * session's ruling, 2026-09-26), its heading when it has one, and one browser history entry
- * while open, so the system back closes it (`historyStack.ts`). When it closes, the keyboard
- * goes back to what opened it, a frame later (the shell's own rAF-focus convention).
+ * A WINDOW is a full-height, modal sheet: New project, Preferences, Studio help, Sign in, the
+ * account, Share, the command palette, Import older writing, About. It has no grabber, one
+ * height (large), the screen's own colour with grouped cards, and the screen behind dimmed by
+ * the scrim.
+ *
+ * THE BAR, 48px, 8px from the sheet's top: the title leading-aligned (17 semibold); trailing,
+ * the sheet's one act as text (if any), then the close glyph, an × in a 30px circle inside a
+ * 48×48 target, named with the desk's word for the same act ("Close", "Hide properties",
+ * "Hide shelf", "Close menu"). A form not yet sent has "Cancel" at the leading end, its title
+ * after it and its act last, dimmed until it can run; a page pushed inside has Back at the
+ * leading end and the page's title in the title's place, the close glyph staying trailing. A
+ * sheet whose bar holds a control (the Properties sheet's segmented control) hands it in as
+ * `barContent`, in the title's place.
+ *
+ * CLOSING: the close glyph or Cancel; a swipe down on its grabber or its bar; the system back,
+ * through the one history entry it holds while open (`historyStack.ts`); Escape. A window
+ * holding typed words not yet sent does not close on a swipe (`holdOnSwipe`, HIG Modality); its
+ * Cancel still does. When it closes the keyboard goes back to what opened it, a frame later.
+ *
+ * THE KEYBOARD: while open, the sheet follows the visual viewport (`visualViewportFrame.ts`),
+ * so a sheet stands on the keyboard with its focused field and its act above it; the bottom
+ * safe area pads its foot while the keyboard is down.
  *
  * Portalled onto `document.body`, so no scrolling or transformed ancestor can clip it.
  *
  * Precedent: `reference/patterns/a-sheet-and-its-heights.md` (Apple HIG Sheets; Material 3
- * Bottom sheets).
+ * Bottom sheets) and `reference/patterns/a-window-on-a-phone.md`, as the phone design's §3.2
+ * lays them out (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@katib/ui'
-import { CloseIcon } from '@/shared/icons'
+import { Bidi, cn } from '@katib/ui'
+import { ChevronLeftIcon, CloseIcon } from '@/shared/icons'
 import { focusableWithin } from '@/shared/focusableWithin'
+import { Tooltip } from '@/shared/Tooltip'
 import { useFocusTrap } from '@/shared/useFocusTrap'
 import { useHistoryLayer } from './historyStack'
 import { useSheetDrag, type SheetHeight } from './sheetDrag'
+import { CANCEL_LABEL, CLOSE_LABEL } from './phoneWords'
+import { useVisualViewportFrame } from './visualViewportFrame'
 import './phone.css'
 
 export type { SheetHeight } from './sheetDrag'
 
+/** The sheet's one act, trailing: "Create", "Send", "Done", "Resolve". */
+export interface SheetAct {
+  label: string
+  onAct: () => void
+  /** Dimmed until it can run. */
+  disabled?: boolean
+}
+
 export interface SheetProps {
   open: boolean
   onClose: () => void
-  /** The sheet's name: its accessible name, and its heading when `heading` is set. */
+  /** The sheet's name: its accessible name, and its bar's title unless `heading` is false. */
   title: string
-  /** Show the title as the sheet's heading. A menu's sheet is named without one. */
+  /** Show the title in the bar. A new comment's sheet has none (§6.11). */
   heading?: boolean
-  /** A menu or a window: a scrim, a focus trap and Escape. A panel: none of them. */
-  modal: boolean
-  /** The heights it may take, lowest first; it opens at the first. */
+  /** A panel (grabber, heights) or a window (full height, no grabber, the screen's colour). */
+  kind?: 'panel' | 'window'
+  /** Modal: a trap, Escape, the page behind inert. A window always is; a menu sheet is. */
+  modal?: boolean
+  /** The heights a panel may take, lowest first; it opens at the first. A window is large. */
   heights?: readonly SheetHeight[]
-  /** Its close control: the desk's word for the act, drawn as the close glyph or as the word. */
-  close: { label: string; form: 'glyph' | 'word' }
+  /** The close glyph and its name, the desk's word; `null` for a sheet with Cancel and no glyph. */
+  close?: { label: string } | null
+  /** "Cancel" at the leading end: a form not yet sent. */
+  cancel?: () => void
+  /** The sheet's one act, trailing, before the close glyph. */
+  act?: SheetAct
+  /** A page pushed inside: Back at the leading end, named "Back to [title]". */
+  back?: { accessibleName: string; onBack: () => void }
+  /** A control in the title's place (a segmented control). */
+  barContent?: ReactNode
+  /** Trailing controls before the act and the close glyph (a filter, "Edit", More). */
+  barEnd?: ReactNode
+  /** Typed words not yet sent: a swipe down does not close it. */
+  holdOnSwipe?: boolean
   /**
    * What opened it, for the keyboard to go back to: the button pressed. Safari never focuses
-   * a tapped button, so what had the keyboard as the sheet opened may be nothing; without
-   * this, the sheet goes back to whatever that was.
+   * a tapped button, so what had the keyboard as the sheet opened may be nothing.
    */
   opener?: HTMLElement | null
   className?: string
   children: ReactNode
 }
 
-const CONTENT_ONLY: readonly SheetHeight[] = ['content']
+const PANEL_FIRST: readonly SheetHeight[] = ['content']
+const WINDOW_HEIGHTS: readonly SheetHeight[] = ['large']
 
 export function Sheet(props: SheetProps) {
   if (!props.open) return null
@@ -68,23 +110,34 @@ export function Sheet(props: SheetProps) {
 function OpenSheet({
   onClose,
   title,
-  heading = false,
-  modal,
-  heights = CONTENT_ONLY,
-  close,
+  heading = true,
+  kind = 'panel',
+  modal: modalProp,
+  heights: heightsProp,
+  close = { label: CLOSE_LABEL },
+  cancel,
+  act,
+  back,
+  barContent,
+  barEnd,
+  holdOnSwipe = false,
   opener: openedBy,
   className,
   children,
 }: SheetProps) {
+  const isWindow = kind === 'window'
+  const modal = isWindow || modalProp === true
+  const heights = isWindow ? WINDOW_HEIGHTS : (heightsProp ?? PANEL_FIRST)
   const sheetRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
   useEffect(() => {
     onCloseRef.current = onClose
   })
-  const drag = useSheetDrag(sheetRef, heights, onClose)
+  const drag = useSheetDrag(sheetRef, heights, onClose, holdOnSwipe)
   const trapTab = useFocusTrap(sheetRef)
   useHistoryLayer(true, onClose)
+  useVisualViewportFrame(true)
 
   // The keyboard lands inside a modal sheet, on its first control past the grabber and the
   // close (StudioWindow's rule: landing on the close means Enter dismisses what just
@@ -145,42 +198,81 @@ function OpenSheet({
     if (modal) trapTab(event)
   }
 
+  const leading = back ? (
+    <Tooltip label={back.accessibleName}>
+      <button type="button" className="phone-sheet__back" aria-label={back.accessibleName} onClick={back.onBack}>
+        <ChevronLeftIcon size={24} />
+      </button>
+    </Tooltip>
+  ) : cancel ? (
+    <button type="button" className="phone-sheet__word" onClick={cancel}>
+      {CANCEL_LABEL}
+    </button>
+  ) : null
+
   return createPortal(
-    <div ref={layerRef} className={cn('phone-sheet-layer', !modal && 'phone-sheet-layer--nonmodal')}>
+    <div
+      ref={layerRef}
+      className={cn('phone-sheet-layer', !modal && 'phone-sheet-layer--nonmodal', isWindow && 'phone-sheet-layer--window')}
+    >
       {modal ? (
         // The scrim: dead space behind a modal sheet that closes it (Material's scrim),
         // reached by touch; the keyboard closes the sheet with Escape or its close control.
+        // A window dims the screen behind; a menu sheet leaves it as it is (mock 05b).
         <button
           type="button"
-          className="phone-sheet__scrim"
-          aria-label={close.label}
+          className={cn('phone-sheet__scrim', isWindow && 'phone-sheet__scrim--dim')}
+          aria-label={close?.label ?? CANCEL_LABEL}
           tabIndex={-1}
-          onClick={onClose}
+          onClick={cancel ?? onClose}
         />
       ) : null}
       {/* The sheet's own keys: Escape, and the Tab wrap a modal dialog must have. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={sheetRef}
-        className={cn('phone-sheet', `phone-sheet--${drag.height}`, className)}
+        className={cn('phone-sheet', `phone-sheet--${isWindow ? 'window' : 'panel'}`, `phone-sheet--${drag.height}`, className)}
         role="dialog"
         aria-modal={modal || undefined}
         aria-label={title}
         style={drag.dragStyle}
         onKeyDown={onKeyDown}
       >
-        <div className="phone-sheet__head">
-          <button type="button" className="phone-sheet__grabber" {...drag.grabber} />
-          {heading ? <h2 className="phone-sheet__title">{title}</h2> : <span className="phone-sheet__spacer" />}
-          {close.form === 'glyph' ? (
-            <button type="button" className="phone-sheet__close" aria-label={close.label} onClick={onClose}>
-              <CloseIcon size={18} />
+        {isWindow ? null : <button type="button" className="phone-sheet__grabber" {...drag.grabber} />}
+        {/* A swipe down on the bar moves the sheet as the grabber does (HIG Sheets, "Support
+            swiping to dismiss"); a press on a control in the bar stays that control's. */}
+        <div className="phone-sheet__head" {...drag.region}>
+          {leading}
+          {barContent ??
+            (heading ? (
+              <h2 className="phone-sheet__title">
+                <Bidi>{title}</Bidi>
+              </h2>
+            ) : (
+              <span className="phone-sheet__spacer" />
+            ))}
+          {barEnd}
+          {act ? (
+            <button
+              type="button"
+              className="phone-sheet__word phone-sheet__act"
+              aria-disabled={act.disabled || undefined}
+              onClick={() => {
+                if (!act.disabled) act.onAct()
+              }}
+            >
+              {act.label}
             </button>
-          ) : (
-            <button type="button" className="phone-sheet__close phone-sheet__close--word" onClick={onClose}>
-              {close.label}
-            </button>
-          )}
+          ) : null}
+          {close ? (
+            <Tooltip label={close.label}>
+              <button type="button" className="phone-sheet__close" aria-label={close.label} onClick={onClose}>
+                <span className="phone-sheet__close-disc" aria-hidden="true">
+                  <CloseIcon size={14} />
+                </span>
+              </button>
+            </Tooltip>
+          ) : null}
         </div>
         <div className="phone-sheet__body">{children}</div>
       </div>

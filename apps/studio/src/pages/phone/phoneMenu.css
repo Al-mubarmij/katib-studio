@@ -1,26 +1,38 @@
 /*
- * A screen's More and the create button (ADR 0247 points 2 and 4; `MoreButton.tsx`,
- * `CreateButton.tsx`). Rendered only at the widths that ask for them, so none of these rules
- * reaches the desk. The menus they open are the studio's one menu (`ContextMenu.tsx`), whose
- * phone rows are styled with it (`pages/editor/menubar.css`).
+ * A screen's More, the create button and the menus they open on a phone (ADR 0247 points 2
+ * and 4; the phone design's §1.5, §3.3 and §3.6). Rendered only at the sizes that ask for
+ * them (`useCompactShell.ts`), so none of these rules reaches the desk. The menu is the
+ * studio's one menu (`ContextMenu.tsx`); its desk rules are `pages/editor/menubar.css`, and
+ * these give it the phone's form: a pull-down 250 wide with rows of 48, a menu sheet beyond
+ * eight rows, and a row's menu beside its lifted row.
  */
 
-/* ---- A More button (`MoreButton.tsx`): the bar's last button, and a row's ⋮ ---- */
+/* ---- A More button (`MoreButton.tsx`): the bar's ⋯, and a row's ⋯ ---- */
 .phone-more {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: var(--w-touch-target);
-  min-block-size: var(--w-touch-target);
+  inline-size: var(--w-space-12);
+  block-size: var(--w-space-12);
   padding: 0;
   border: none;
   border-radius: var(--w-radius-control);
   background: none;
-  color: var(--w-ink-secondary);
   cursor: pointer;
 }
-.phone-more[aria-expanded='true'] {
+/* In the accent in a top bar; in the secondary ink at a row's end (mocks 01 and 04). */
+.phone-more--bar {
+  color: var(--w-accent-nile);
+}
+.phone-more--row {
+  color: var(--w-ink-secondary);
+}
+/* The kebab's three dots, turned into iOS's horizontal More (⋯, mocks 01 and 04). */
+.phone-more svg {
+  transform: rotate(90deg);
+}
+.phone-more:active {
   background: var(--w-press-surface);
 }
 .phone-more:focus-visible {
@@ -28,9 +40,11 @@
   outline-offset: -2px;
 }
 
-/* ---- The create button (`CreateButton.tsx`; `reference/patterns/a-create-button-and-its-menu.md`) ----
-   Material's medium FAB: 56px, 16px in from the trailing edge, above the bottom safe area,
-   staying put while the list scrolls. */
+/* ---- The create button (`CreateButton.tsx`, §3.6; `a-create-button-and-its-menu.md`) ----
+   Material's FAB: 56px round, the accent with a white +, 16px in from the trailing edge and
+   16px above the bottom safe area, staying put while the list scrolls. The list's foot keeps
+   88px of room so its last row can scroll clear of it. It stands down while the keyboard is
+   up. */
 .phone-create {
   position: fixed;
   inset-block-end: calc(var(--w-space-4) + env(safe-area-inset-bottom));
@@ -41,11 +55,12 @@
   justify-content: center;
   inline-size: 56px;
   block-size: 56px;
+  padding: 0;
   border: none;
-  border-radius: var(--w-radius-card);
+  border-radius: var(--w-radius-full);
   background: var(--w-accent-nile);
   color: var(--w-ink-on-accent);
-  box-shadow: var(--w-shadow-popover);
+  box-shadow: var(--w-shadow-overlay);
   cursor: pointer;
 }
 .phone-create:active {
@@ -54,4 +69,160 @@
 .phone-create:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+.phone-create-room {
+  flex: none;
+  block-size: 88px;
+}
+:root[data-visual-frame='keyboard'] .phone-create,
+:root[data-visual-frame='keyboard'] .phone-create-room {
+  display: none;
+}
+
+/* ---- The menu on a phone (`ContextMenu.tsx` under 600px, §3.3) ---- */
+
+/* The pull-down: 250 wide, radius 14, on the overlay with its shadow; under its button or
+   beside its lifted row, placed by the menu itself. */
+.phone-menu--pull-down.ed-menu-drop {
+  inline-size: 250px;
+  min-inline-size: 0;
+  max-inline-size: calc(100vw - 2 * var(--w-gutter-phone));
+  padding-block: 0;
+  border: none;
+  border-radius: var(--w-radius-sheet);
+  background-color: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-overlay);
+  overflow-y: auto;
+}
+
+/* Every row 48, the label at 17, 16px from each side; a hairline parts the rows, from the
+   label's edge to the menu's (mock 04). */
+.phone-menu .ed-menu-item {
+  position: relative;
+  gap: var(--w-space-3);
+  min-block-size: var(--w-space-12);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-gutter-phone);
+  font-size: var(--w-text-body);
+  line-height: 22px;
+  white-space: normal;
+}
+.phone-menu .ed-menu-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--w-gutter-phone) 0;
+  block-size: 1px;
+  background: var(--w-line-hairline);
+  pointer-events: none;
+}
+/* A row before a group's break draws no hairline: the break is the parting. */
+.phone-menu .ed-menu-item:has(+ .ed-menu-sep)::after {
+  content: none;
+}
+.phone-menu .ed-menu-item:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: transparent;
+}
+.phone-menu .ed-menu-item:active:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--w-press-surface);
+}
+
+/* Between groups, an 8px band of the sunken colour, as iOS parts a menu's groups. */
+.phone-menu .ed-menu-sep {
+  flex: none;
+  block-size: var(--w-space-2);
+  margin: 0;
+  background-color: var(--w-surface-sunken);
+}
+
+/* The glyph a row wears (the Undo button's Redo) sits in the row's own rhythm. */
+.phone-menu .ed-menu-icon {
+  color: inherit;
+}
+
+/* A dimmed row: the faint ink, its reason as the second line at 13 (a row of 64). */
+.phone-menu .phone-menu__item--reasoned {
+  min-block-size: var(--w-space-16);
+}
+.phone-menu .ed-menu-reason {
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-faint);
+}
+
+/* A destructive row in red; the back row in the accent. */
+.phone-menu .ed-menu-item--destructive {
+  color: var(--w-status-block);
+}
+.phone-menu .ed-menu-item--destructive[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+}
+.phone-menu .ed-menu-back {
+  color: var(--w-accent-nile);
+}
+
+/* A group row: its chosen answer trailing at 15 in the secondary ink, then the chevron (mock 09). */
+.phone-menu .phone-menu__value {
+  flex: none;
+  font-size: var(--w-text-body-sm);
+  max-inline-size: 45%;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--w-ink-secondary);
+}
+.phone-menu .ed-menu-arrow {
+  display: inline-flex;
+  margin-inline-start: 0;
+}
+.phone-menu .ed-menu-arrow:dir(rtl),
+.phone-menu .ed-menu-back .ed-menu-icon:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* A tick trails the row, in the accent; the unticked rows of the same menu keep its room. */
+.phone-menu .phone-menu__check {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-accent-nile);
+}
+.phone-menu .phone-menu__check.is-off {
+  visibility: hidden;
+}
+
+/* ---- The menu sheet: more than eight rows, from the bottom, titled with its object ---- */
+.phone-menu-sheet .ed-context-menu--sheet {
+  padding-block: 0 var(--w-space-2);
+}
+
+/* ---- A row's menu: the screen dimmed, the row lifted where it stood ----
+   Both stand in the lift's layer (`.phone-menu-lift`, which draws nothing of its own), as the
+   menu's rows stand in `.phone-menu`: this sheet is loaded by every part that opens a menu on a
+   phone, and the desk never draws either. */
+.phone-menu-lift .phone-menu-dim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-popover);
+  background: var(--w-surface-scrim);
+}
+.phone-menu-lift .phone-lifted {
+  position: fixed;
+  inset-block-start: var(--lift-block-start, 0);
+  inset-inline-start: var(--lift-inline-start, 0);
+  z-index: var(--w-z-popover);
+  inline-size: var(--lift-inline-size, 0);
+  block-size: var(--lift-block-size, auto);
+  overflow: clip;
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+  box-shadow: var(--w-shadow-overlay);
+  pointer-events: none;
+}
+.phone-menu-lift .phone-lifted > * {
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* The menu stands over the dim and the lifted row. */
+.phone-menu--pull-down.ed-context-menu {
+  z-index: calc(var(--w-z-popover) + 1);
 }

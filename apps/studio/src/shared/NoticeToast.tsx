@@ -37,6 +37,14 @@ import './noticeToast.css'
  * (step 6): a failure that puts the work at risk, or a function that stopped, in a banner
  * across the top of the window until its problem is solved.
  *
+ * ON A PHONE (the phone design's §3.11, `reference/phone-design-2026-09-26/phone-design.md`) the
+ * same toast takes the phone's form, in `noticeToast.css` alone: the width less 16px each side,
+ * 48 tall (64 with two lines), the sheets' colour with a hairline edge, radius 10, the text at 15
+ * in the ink, the action at 15 semibold in the accent. A notice that passes carries no Dismiss
+ * (it goes by itself, as a snackbar does); one that stays keeps it. It sits 16px above the
+ * bottom safe area, above the create button or a docked toolbar where a screen has one, and 8px
+ * above the keyboard while it is up (`visualViewportFrame.ts`); never over a top bar.
+ *
  * The shape it accepts is structural (not the provider's `Notice` type) on purpose:
  * `shared/` sits below `features/` in this repo's layering (ADR 0002) and may not import
  * from it, so this file states the fields it reads.
@@ -175,7 +183,7 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
       {notice && (
         <div
           ref={toastRef}
-          className="toast"
+          className={passes(notice) ? 'toast toast--passes' : 'toast'}
           onPointerEnter={() => setPointerOver(true)}
           onPointerLeave={() => setPointerOver(false)}
           onFocus={onFocus}
