@@ -22,11 +22,32 @@
  * serves it with `vite preview` — never the dev server, whose service worker is
  * deliberately disabled (vite.config.ts).
  */
-import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, devices, webkit } from '@playwright/test'
 
 /** A builder runs its unit's checks on a port of its own, so parallel worktrees never
  *  meet on one server (ADR 0246 §2). */
 const PORT = process.env.E2E_PORT ?? '4300'
+
+/**
+ * WebKit on macOS starts with AppKit's window-open animation off. Playwright's WebKit gives each
+ * page an off-screen window, and there that window's open animation (`_NSWindowTransformAnimation`)
+ * never advances, so every page holds one system worker thread for good. At 64 held threads the
+ * pool is spent: the next page's navigation waits on a reply that needs a thread (WebKit's
+ * single-sign-on check, answered by macOS's `akd`) and `page.goto` times out before any request
+ * is sent. It hit the 64th page of each WebKit worker, whatever that test was
+ * (`keyboard.spec.ts:133`, `teleprompter.spec.ts:76`), and a plain page with no studio code hangs
+ * the same way. The setting rides on the command line, so it lives only in the test browser's own
+ * process; Playwright refuses an argument without a leading dash, such as the value `NO`, so a
+ * two-line launcher, `e2e/webkit.sh`, adds it.
+ */
+const webkitLaunch =
+  process.platform === 'darwin'
+    ? {
+        executablePath: fileURLToPath(new URL('./e2e/webkit.sh', import.meta.url)),
+        env: { ...process.env, KATIB_E2E_WEBKIT: webkit.executablePath() },
+      }
+    : {}
 
 export default defineConfig({
   testDir: './e2e',
@@ -48,7 +69,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /mobile\.spec\.ts/ },
     { name: 'firefox', use: { browserName: 'firefox' }, testIgnore: /mobile\.spec\.ts/ },
-    { name: 'webkit', use: { browserName: 'webkit' }, testIgnore: /mobile\.spec\.ts/ },
+    { name: 'webkit', use: { browserName: 'webkit', launchOptions: webkitLaunch }, testIgnore: /mobile\.spec\.ts/ },
     // Pixel 7: coarse pointer + 393px — the mobile layout's own gates. Chromium-based;
     // mobile WebKit emulation adds no engine coverage the desktop webkit project lacks.
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
