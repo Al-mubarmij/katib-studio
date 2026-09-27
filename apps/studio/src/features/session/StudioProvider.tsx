@@ -4772,7 +4772,9 @@ export function StudioProvider({
     // one section are selected (ADR 0047; `notices-that-pass.md` step 6).
     if (next === cur) return
     commitEdit(cur, { ...next, updatedAt: nowIso() })
-    setNotice(infoNotice('Comment added to the selected words.'))
+    // A phone says nothing: the screen is the answer, the comment in the list and its words lit
+    // (the phone design's Part 9). `savesOnItsOwn` is the phone's size class.
+    if (!savesOnItsOwnRef.current) setNotice(infoNotice('Comment added to the selected words.'))
   }, [commitEdit, live])
 
   const goToPerson = useCallback(

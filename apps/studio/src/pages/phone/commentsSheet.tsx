@@ -27,9 +27,10 @@
  * keeps them for the same words (`commentDrafts.ts`).
  *
  * MENTIONS. Typing `@` in the Reply field or the new comment's field lists the project's people
- * as the desk does (`MentionField.tsx`, the desk's own list and its own people), above the
- * field, over the keyboard; a choice puts the name in the text and the person is emailed as the
- * desk's mention emails them.
+ * (`MentionField.tsx`, the desk's own list and its own people) in the phone's form: as wide as
+ * the field, above it, over the keyboard, each person the phone's own row with their initial,
+ * name and address; a choice puts the name in the text and the person is emailed as the desk's
+ * mention emails them. A comment added says nothing: the list and the lit words are the answer.
  *
  * ROLES. A viewer and a commenter get the desk's rules (`roleLimits.ts`) and its sentences. A
  * touch has no hover, so a control a role cannot use is dimmed and its sentence stands in view:
@@ -45,8 +46,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
+import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
+import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { commentRows } from '@/pages/editor/comments/CommentsTab'
 import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
 import { composeDraftKey, holdsWords, useCommentDrafts, useDraft } from '@/pages/editor/comments/commentDrafts'
@@ -114,6 +117,35 @@ function roomAboveSheet(): { top: number; bottom: number } | null {
 
 /** The phone's own field (`shared/phone/phone.css`, Part 0): the box carries the edge, the text box is flat. */
 const FIELD = 'phone-field__input phone-field__input--multiline phone-comment-card__field'
+
+/**
+ * A person in the list a field's `@` opens, in the phone's form: the phone's own row
+ * (`shared/phone/rows.tsx`), 48 tall and 64 with their address under the name, their initial
+ * in the circle a thread's author wears, and the row the keys stand on marked as the current
+ * row is on the project's screen.
+ */
+function personRow(person: ProjectPerson, active: boolean) {
+  return {
+    className: cn('phone-item', person.email ? 'phone-item--2' : 'phone-item--1', 'phone-person', active && 'is-current'),
+    content: (
+      <span className="phone-item__main">
+        <span className="acct-avatar ed-comment-face" aria-hidden="true">
+          {initialOf(person.name)}
+        </span>
+        <span className="phone-item__text">
+          <span className="phone-item__line1" {...autoDir(person.name)}>
+            {person.name}
+          </span>
+          {person.email ? (
+            <span className="phone-item__line2" dir="ltr">
+              {person.email}
+            </span>
+          ) : null}
+        </span>
+      </span>
+    ),
+  }
+}
 
 /** A row's or a reply's ⋯ on a phone: the phone's More (`MoreButton`), its rows the desk's. */
 const phoneMore: MoreOf = (items) => <MoreButton items={items} place="row" />
@@ -396,6 +428,7 @@ function ReplyField({ thread, limit, focus }: { thread: RangeComment; limit: str
           value={draft}
           onValueChange={setDraft}
           onMention={onMention}
+          personRow={personRow}
           onFocus={() => setTyping(true)}
           onBlur={() => setTyping(false)}
         />
@@ -469,6 +502,7 @@ function NewComment({
             value={text}
             onValueChange={(value) => drafts.set(key, { text: value, mentions: drafts.get(key)?.mentions ?? [] })}
             onMention={(person) => drafts.set(key, { text: drafts.get(key)?.text ?? '', mentions: [...(drafts.get(key)?.mentions ?? []), person] })}
+            personRow={personRow}
           />
         </div>
       </div>

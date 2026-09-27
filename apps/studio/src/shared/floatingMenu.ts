@@ -167,7 +167,9 @@ export function useTooltipPosition<T extends HTMLElement>(
  * covers the window's foot and shrinks only the visual viewport (`visualViewportFrame.ts`),
  * so a list measured against the window would open under the keyboard; measured against
  * what is seen, it opens above the field, over the keyboard (the phone design's §6.11, a
- * mention in a comment's field). On a desk the two are the same.
+ * mention in a comment's field). On a desk the two are the same. A phone's list of people
+ * opens above its field wherever it fits there (`preferAbove`), as a messaging app's does, so
+ * it never covers the field's own act under it.
  */
 export interface CaretBox {
   left: number
@@ -178,6 +180,8 @@ export interface CaretBox {
 export function useCaretMenuStyle<T extends HTMLElement>(
   caret: CaretBox | null,
   dropRef: RefObject<T | null>,
+  /** Open above the caret wherever it fits there: a phone's list over its field (§6.11). */
+  preferAbove = false,
 ): CSSProperties | null {
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
   const key = caret ? `${Math.round(caret.left)}:${Math.round(caret.bottom)}` : ''
@@ -202,7 +206,7 @@ export function useCaretMenuStyle<T extends HTMLElement>(
     const below = caret.bottom + GAP
     const above = caret.top - GAP - height
     const fitsBelow = below + height + FLOAT_MARGIN <= seenFoot
-    const blockStart = fitsBelow ? below : above >= FLOAT_MARGIN ? above : below
+    const blockStart = preferAbove && above >= FLOAT_MARGIN ? above : fitsBelow ? below : above >= FLOAT_MARGIN ? above : below
 
     setPlaced({
       '--fm-inline-start': `${clampToViewport(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
@@ -212,7 +216,7 @@ export function useCaretMenuStyle<T extends HTMLElement>(
     // `key` stands in for the caret box itself: a fresh object every keystroke would
     // re-measure (and re-render) on every character even when the trigger has not moved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, dropRef])
+  }, [key, dropRef, preferAbove])
 
   return placed
 }

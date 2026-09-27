@@ -14,7 +14,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type MenuBarAction, type MenuBarItem } from '../MenuBar'
-import { AtMenu, filterAtMenuRows } from './AtMenu'
+import { AtMenu, filterAtMenuRows, type AtMenuForm } from './AtMenu'
 import { type AtMenuBox } from './atTrigger'
 import { type AtMenuOpen } from './useProseCanvas'
 
@@ -66,6 +66,7 @@ function mount(
   rows: MenuBarItem[] = ROWS,
   held = false,
   entryIds?: ReadonlySet<string>,
+  form?: AtMenuForm,
 ): Mounted {
   host = document.createElement('div')
   document.body.append(host)
@@ -92,6 +93,7 @@ function mount(
         onDismiss={() => {
           dismissCount += 1
         }}
+        form={form}
       />,
     )
   })
@@ -139,6 +141,24 @@ describe('the surface', () => {
     mount('')
     expect(listbox()?.getAttribute('aria-label')).toBe('Sources and actions')
     expect(options()).toHaveLength(4)
+  })
+
+  it('takes a phone\'s form: as wide as the field, each option drawn by the caller, the same keys', () => {
+    const PEOPLE: MenuBarItem[] = [action('person:1', 'Maya'), action('person:2', 'Omar')]
+    const form: AtMenuForm = {
+      width: 343,
+      option: (row, active) => ({ className: active ? 'phone-item is-current' : 'phone-item', content: <span>{row.label}</span> }),
+    }
+    const { box, chosen } = mount('', PEOPLE, false, undefined, form)
+    const drop = document.querySelector<HTMLElement>('.at-menu')
+    expect(drop?.classList.contains('at-menu--phone')).toBe(true)
+    expect(drop?.style.inlineSize).toBe('343px')
+    expect(options().map((el) => el.className)).toEqual(['phone-item is-current', 'phone-item'])
+    expect(options()[0]?.getAttribute('aria-selected')).toBe('true')
+    press(box, 'ArrowDown')
+    expect(options().map((el) => el.className)).toEqual(['phone-item', 'phone-item is-current'])
+    act(() => (options()[0] as HTMLElement).click())
+    expect(chosen.map((row) => row.id)).toEqual(['person:1'])
   })
 
   it('greys a row with aria-disabled and shows the registry\'s own reason', () => {

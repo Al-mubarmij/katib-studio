@@ -23,7 +23,7 @@ import { canvasSchema } from '@katib/core/canvasSchema'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import { keyboardTop, withKeyboard } from './onScreenKeyboard'
 import { documentBar, writing } from './phoneDocument'
-import { boxOf, expectInsideWindow, MIN_TARGET } from './phoneHelpers'
+import { boxOf, currentDocumentRow, expectInsideWindow, MIN_TARGET } from './phoneHelpers'
 import { ShareStandIn, SIGN_IN_CODE, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DESK = { width: 1280, height: 720 }
@@ -215,23 +215,40 @@ const threadText = (page: Page) => page.locator('.phone-comment-card > .ed-comme
 const replyField = (page: Page) => sheetOf(page).locator('textarea[aria-label="Reply"]')
 
 /**
- * The list of people a field's `@` opens, over the keyboard: wholly on the screen, inside the
- * sheet and above the keyboard's top, next to the field and never over it: under the field
- * while there is room before the keyboard, above it when the field stands on the keyboard.
+ * The list of people a field's `@` opens, in the phone's form, over the keyboard: wholly on the
+ * screen and above the keyboard's top, above the field and as wide as it (inside the thread's
+ * sheet; over the page for the box on the keyboard, whose sheet is its bar and its field); each
+ * person the phone's own row, 64 tall with the initial in its circle, the name and the address,
+ * and the row the keys stand on marked as the current row is (the accent's tint and its bar),
+ * never a solid fill.
  */
-async function expectPeopleBeside(page: Page, field: Locator, sheet: Locator): Promise<Locator> {
+async function expectPeopleAbove(page: Page, field: Locator, name: string, email: string, sheet?: Locator): Promise<Locator> {
   const people = page.getByRole('listbox', { name: 'People' })
   await expect(people).toBeVisible()
-  const list = await boxOf(people)
+  const list = await boxOf(page.locator('.at-menu'))
   const at = await boxOf(field)
-  const box = await boxOf(sheet)
   const keyboard = await keyboardTop(page)
-  expect(list.y, 'inside the sheet').toBeGreaterThanOrEqual(box.y - 1)
+  expect(list.y, 'on the screen').toBeGreaterThanOrEqual(0)
+  if (sheet) expect(list.y, 'inside the sheet').toBeGreaterThanOrEqual((await boxOf(sheet)).y - 1)
   expect(list.y + list.height, 'above the keyboard').toBeLessThanOrEqual(keyboard + 1)
-  const under = list.y >= at.y + at.height - 1
-  const over = list.y + list.height <= at.y + 1
-  expect(under || over, 'beside the field, never over it').toBe(true)
-  for (const option of await people.getByRole('option').all()) expect((await boxOf(option)).height).toBeGreaterThanOrEqual(MIN_TARGET)
+  expect(list.y + list.height, 'above the field').toBeLessThanOrEqual(at.y + 1)
+  expect(Math.abs(list.x - at.x), 'from the field’s edge').toBeLessThanOrEqual(1)
+  expect(Math.abs(list.width - at.width), 'as wide as the field').toBeLessThanOrEqual(1)
+  const option = people.getByRole('option', { name })
+  expect((await boxOf(option)).height).toBe(64)
+  await expect(option.locator('.acct-avatar')).toHaveText(name.slice(0, 1))
+  await expect(option.locator('.phone-item__line1')).toHaveText(name)
+  await expect(option.locator('.phone-item__line2')).toHaveText(email)
+  await expect(option).toHaveAttribute('aria-selected', 'true')
+  await expect(option).toHaveClass(/\bis-current\b/)
+  const marks = await option.evaluate((element) => ({
+    fill: getComputedStyle(element).backgroundColor,
+    bar: getComputedStyle(element, '::before').backgroundColor,
+    barWidth: getComputedStyle(element, '::before').width,
+    tint: getComputedStyle(document.documentElement).getPropertyValue('--w-accent-nile-tint').trim(),
+  }))
+  expect(marks.barWidth, 'the current row’s bar').toBe('3px')
+  expect(marks.fill, 'the tint, not the accent').not.toBe(marks.bar)
   return people
 }
 
@@ -369,6 +386,9 @@ for (const language of ['en', 'ar'] as const) {
         const page = phone.page
         await page.goto(invitationOpen)
         await signInOnThePhone(page, editor.email)
+        // The invitation opens the project on its own screen (P1B); its document row opens the page.
+        await expect(currentDocumentRow(page)).toBeVisible()
+        await currentDocumentRow(page).tap()
         await expect(writing(page)).toContainText(words.sections[1].body)
         await expect(documentBar(page)).toBeVisible()
 
@@ -399,7 +419,7 @@ for (const language of ['en', 'ar'] as const) {
         await expect(replyField(page)).toBeFocused()
         await expect.poll(async () => (await boxOf(replyField(page))).y + (await boxOf(replyField(page))).height <= (await keyboardTop(page)) + 1).toBe(true)
         await replyField(page).pressSequentially(`${words.reply} @${words.names.writer.slice(0, 2)}`)
-        const people = await expectPeopleBeside(page, replyField(page), sheetOf(page))
+        const people = await expectPeopleAbove(page, replyField(page), words.names.writer, writer.email, sheetOf(page))
         const option = people.getByRole('option', { name: words.names.writer })
         await shoot(page, `21-mention-${language}`)
         await option.tap()
@@ -431,10 +451,9 @@ for (const language of ['en', 'ar'] as const) {
         await expect.poll(async () => Math.abs((await boxOf(box)).y + (await boxOf(box)).height - (await keyboardTop(page)))).toBeLessThanOrEqual(2)
         await expect(page.locator('.ProseMirror .pc-comment.is-picked').filter({ hasText: words.added.quote }).first()).toBeVisible()
         await shoot(page, `22-new-comment-${language}`)
-        // The field stands on the keyboard, so the list of people opens above it.
+        // The list of people opens above the field, over the page.
         await newField.pressSequentially(`@${words.names.writer.slice(0, 2)}`)
-        const toName = await expectPeopleBeside(page, newField, box)
-        expect((await boxOf(toName)).y + (await boxOf(toName)).height).toBeLessThanOrEqual((await boxOf(newField)).y + 1)
+        const toName = await expectPeopleAbove(page, newField, words.names.writer, writer.email)
         await shoot(page, `22-mention-${language}`)
         await toName.getByRole('option', { name: words.names.writer }).tap()
         // A writer's pace: the list puts the caret after the name in the next frame.
@@ -444,6 +463,9 @@ for (const language of ['en', 'ar'] as const) {
         await post.tap()
         await expect(box).toHaveCount(0)
         await expect(page.locator('.ProseMirror .pc-comment').filter({ hasText: words.added.quote }).first()).toBeVisible()
+        // The screen is the answer (Part 9): the lit words, and the comment in the list; no notice.
+        await page.waitForTimeout(300)
+        await expect(page.locator('.toast__text')).toHaveCount(0)
         const added = `@${words.names.writer} ${words.added.body}`
         const deskAdded = deskThreads(desk.page).filter({ hasText: added })
         const deskWords = desk.page.locator('.ProseMirror .pc-comment').filter({ hasText: words.added.quote })

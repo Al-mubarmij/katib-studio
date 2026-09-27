@@ -11,7 +11,9 @@
  * row 3, the person in the text; Steps 1 and 2, the matches listed and the name chosen. The
  * list is the studio's one caret-hung listbox, `AtMenu` (ADR 0145; `patterns.test.ts` names it
  * the home of that pattern), hung under the field rather than a caret in the manuscript, and
- * the field keeps the keyboard, as the manuscript does. Someone named who cannot open the
+ * the field keeps the keyboard, as the manuscript does. On a phone the caller hands in its
+ * `personRow`: the list as wide as the field and above it, each person the phone's own row (the
+ * Comments sheet, `pages/phone/commentsSheet.tsx`). Someone named who cannot open the
  * project: the record's Steps 3 puts the ask at the moment the comment is posted, and no
  * source read gives its words, so the studio asks nothing yet and the address stays in the
  * text as it was typed.
@@ -20,7 +22,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import type { CommentAuthor } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { ProjectPerson } from '@/features/sharing/sharingClient'
-import { AtMenu, filterAtMenuRows } from './canvas/AtMenu'
+import { AtMenu, filterAtMenuRows, type AtMenuForm } from './canvas/AtMenu'
 import type { AtMenuBox } from './canvas/atTrigger'
 import type { AtMenuOpen } from './canvas/useProseCanvas'
 import type { MenuBarAction } from './MenuBar'
@@ -57,6 +59,8 @@ export interface MentionFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextA
   onValueChange: (text: string) => void
   /** A person was chosen from the list: their name is in the text now. */
   onMention: (person: CommentAuthor) => void
+  /** A phone's list (§6.11): each person drawn as the phone's row, the list as wide as the field. */
+  personRow?: (person: ProjectPerson, active: boolean) => ReturnType<AtMenuForm['option']>
 }
 
 /**
@@ -64,7 +68,7 @@ export interface MentionFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextA
  * everything it loads come into play at the first `@` typed in a shared project.
  */
 export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(function MentionField(
-  { value, onValueChange, onMention, onKeyDown, onSelect, onBlur, ...rest },
+  { value, onValueChange, onMention, onKeyDown, onSelect, onBlur, personRow, ...rest },
   ref,
 ) {
   const { activeProject, liveRole, liveMe } = useStudio()
@@ -75,7 +79,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   const loading = useRef<string | null>(null)
   const [caret, setCaret] = useState<number | null>(null)
   /** The field's box when the caret last moved: the list hangs under it. */
-  const [anchor, setAnchor] = useState<{ left: number; top: number; bottom: number } | null>(null)
+  const [anchor, setAnchor] = useState<{ left: number; top: number; bottom: number; width: number } | null>(null)
   /** The `@` the list was closed on (Escape, or a name chosen), shut until a new `@`. */
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
   const box = useRef<AtMenuBox>({ onKey: null }).current
@@ -133,7 +137,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
     if (!element) return
     setCaret(element.selectionStart)
     const rect = element.getBoundingClientRect()
-    setAnchor({ left: rect.left, top: rect.top, bottom: rect.bottom })
+    setAnchor({ left: rect.left, top: rect.top, bottom: rect.bottom, width: rect.width })
   }
 
   return (
@@ -173,6 +177,11 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
           editorEl={fieldRef.current}
           onChoose={choose}
           onDismiss={() => setDismissedAt(trigger?.start ?? null)}
+          form={
+            personRow && anchor
+              ? { width: anchor.width, option: (row, active) => personRow(others.find((one) => `person:${one.userId}` === row.id)!, active) }
+              : undefined
+          }
         />
       )}
     </>

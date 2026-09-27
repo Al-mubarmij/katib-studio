@@ -47,7 +47,7 @@
  * held mode no character was ever typed into the script. The wrap rule itself is VS
  * Code's `editor.autoSurround` (`research/inline-syntax-and-ghosted-markers.md`).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { floatingMenuStyle, useCaretMenuStyle } from '@/shared/floatingMenu'
@@ -81,6 +81,19 @@ export interface AtMenuProps {
   onEntry?: (item: MenuBarAction) => void
   /** Close and change nothing — Escape, or a click away. */
   onDismiss: () => void
+  /**
+   * A phone's form of the list (the phone design's §6.11): as wide as the field it belongs to,
+   * above it where it fits, and each option drawn by the caller as the phone's own row. The
+   * listbox, its keys and its ARIA stay this file's.
+   */
+  form?: AtMenuForm
+}
+
+export interface AtMenuForm {
+  /** The field's width, which the list takes. */
+  width: number
+  /** An option's class and what it holds; `active` is the row the keys stand on. */
+  option: (row: MenuBarAction, active: boolean) => { className: string; content: ReactNode }
 }
 
 /**
@@ -111,7 +124,7 @@ function actionsOf(rows: readonly MenuBarItem[]): MenuBarAction[] {
   return rows.filter((row): row is MenuBarAction => row.kind === 'action')
 }
 
-export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry, onDismiss }: AtMenuProps) {
+export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry, onDismiss, form }: AtMenuProps) {
   const dropRef = useRef<HTMLDivElement>(null)
   const rowRefs = useRef(new Map<string, HTMLDivElement | null>())
   const [highlighted, setHighlighted] = useState(0)
@@ -222,7 +235,7 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
     else editorEl.removeAttribute('aria-activedescendant')
   }, [editorEl, open, active])
 
-  const placed = useCaretMenuStyle(open ? open.caret : null, dropRef)
+  const placed = useCaretMenuStyle(open ? open.caret : null, dropRef, form !== undefined)
 
   /**
    * KEEP THE WRITING'S OWN CARET. A mousedown anywhere in this box would blur the
@@ -253,7 +266,11 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
   if (!open || !built) return null
 
   return createPortal(
-    <div ref={dropRef} className="at-menu" style={floatingMenuStyle(placed)}>
+    <div
+      ref={dropRef}
+      className={form ? 'at-menu at-menu--phone' : 'at-menu'}
+      style={form ? { ...floatingMenuStyle(placed), inlineSize: form.width } : floatingMenuStyle(placed)}
+    >
       <div id={LISTBOX_ID} className="at-menu__list" role="listbox" aria-label={built.label}>
         {rows.map((row) => {
           if (row.kind === 'separator') {
@@ -261,6 +278,26 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
           }
           if (row.kind === 'submenu') return null
           const isActive = active?.id === row.id
+          const drawn = form?.option(row, isActive)
+          if (drawn)
+            return (
+              // The same option as below, in the phone's row (`form`).
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
+              <div
+                key={row.id}
+                id={optionId(row.id)}
+                role="option"
+                aria-selected={isActive}
+                aria-disabled={row.disabled || undefined}
+                className={drawn.className}
+                onMouseEnter={() => setHighlighted(actions.indexOf(row))}
+                onClick={() => {
+                  if (!row.disabled) onChoose(row)
+                }}
+              >
+                {drawn.content}
+              </div>
+            )
           return (
             // A listbox option is deliberately NOT focusable: focus stays in the
             // manuscript and the active row is named by `aria-activedescendant`, which
