@@ -107,3 +107,45 @@
   min-block-size: var(--w-space-12);
   font-size: var(--w-text-body);
 }
+
+/* ---- A project's own screen on a phone (the phone design's Part 5, mock 08) ----
+   Groups of 48px rows on the page's colour, their headings 32 tall (`phone.css`); the room
+   at the foot is the create button's (`.phone-create-room`). */
+.phone-project-screen {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 100%;
+  background: var(--w-surface-page);
+}
+/* The open document's row, renamed in place (its menu's Rename…). */
+.phone-project-screen .phone-item.is-editing {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-project-screen .phone-item.is-editing input {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--w-text-body);
+}
+
+/* A list the project's screen pushes (Deliverables, Shorts to cut, Cuts, Materials): a screen
+   of its own over the project's, its own bar over the project's bar. */
+.phone-project-list {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--w-z-topbar) + 1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--w-surface-page);
+}
+.phone-project-list__nothing {
+  margin: 0;
+  padding-block: var(--w-space-12) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+  text-align: center;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}

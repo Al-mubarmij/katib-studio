@@ -26,6 +26,8 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
+import type { ContextMenuSeam } from './ContextMenu'
+import { ADD_MATERIAL_ROW } from '@/pages/phone/localActs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { browserClick, browserDoubleClick, dropFiles, pressKey } from '@/testBrowserEvents'
@@ -127,7 +129,7 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-async function openAScript(): Promise<void> {
+async function openAScript(contextMenu?: ContextMenuSeam): Promise<void> {
   function Probe() {
     latest = useStudio()
     return null
@@ -139,7 +141,7 @@ async function openAScript(): Promise<void> {
     root?.render(
       <StudioProvider storage={createBrowserStorage({ documents: new Documents(), projects: noProjects })}>
         <Probe />
-        <EditorPage onCommandBridge={(next) => { bridge = next }} />
+        <EditorPage onCommandBridge={(next) => { bridge = next }} contextMenu={contextMenu} />
       </StudioProvider>,
     )
   })
@@ -767,20 +769,30 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }))
-    await openAScript()
+    // The shell's seam, with only the project screen's "Add a material" in its Add menu: the
+    // page's own ways a material comes in (the registry's rows are the shell's own test).
+    const none = { label: 'Menu', items: [] }
+    await openAScript({
+      build: () => none,
+      buildToolbarOverflow: () => none,
+      buildAtMenu: () => none,
+      buildSlashMenu: () => none,
+      entryActIds: [],
+      selectedSectionId: null,
+      selectedMaterialId: null,
+      buildProjectMenu: (menu, materials = []) =>
+        menu === 'add' ? [{ kind: 'submenu', id: ADD_MATERIAL_ROW, label: 'Add a material', items: [...materials] }] : [],
+    })
     const screen = () => document.querySelector('[data-phone-screen]')?.getAttribute('data-phone-screen')
-    await lazyViewReady(() => document.body, '.phone-bar__back')
-    browserClick(document.querySelector<HTMLElement>('.phone-bar__back'))
+    // A project opens on its own screen (the phone design's §1.4), its Add button at the foot.
     expect(screen()).toBe('project')
-
-    // On a phone the "+" opens the menu drawn for a finger, its own chunk fetched as it opens.
-    browserClick(addButton())
+    await lazyViewReady(() => document.body, '.phone-create')
+    const menuItem = (label: string) =>
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.querySelector('.ed-menu-label')?.textContent === label)
+    browserClick(document.querySelector<HTMLElement>('.phone-create'))
     await lazyViewReady(() => document.body, '[role="menuitem"]')
-    const paste = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
-      (row) => row.querySelector('.ed-menu-label')?.textContent === 'Paste text',
-    )
-    if (!paste) throw new Error('no "Paste text" on the "+"')
-    browserClick(paste)
+    browserClick(menuItem('Add a material'))
+    browserClick(menuItem('Paste text'))
     await lazyViewReady(() => document.body, '.mr-pane')
 
     expect(screen()).toBe('document')

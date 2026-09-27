@@ -127,7 +127,6 @@ import {
 } from './commands'
 import { ENTRY_ACT_IDS, buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
 import type * as PhoneMenus from './phoneMenus'
-import type { LibraryMenus } from '@/pages/phone/localActs'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -814,18 +813,23 @@ function AppShellInner() {
     ctxRef.current = ctx
   }, [ctx])
 
+  // Under 840, the screens' menus (a More, the bar's buttons, the project screen's, the
+  // Library's): made by the phone's menus once fetched, each reading the context as it opens.
+  const phoneSeams = useMemo(() => phoneMenus?.phoneSeams(renderCtxRef), [phoneMenus])
   const stableSeamActions = useMemo<
-    Pick<ContextMenuSeam, 'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu' | 'buildMore' | 'buildBarActs'>
+    Pick<
+      ContextMenuSeam,
+      'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu' | 'buildMore' | 'buildBarActs' | 'buildProjectMenu'
+    >
   >(
     () => ({
       build: (kind) => buildContextMenu(kind, renderCtxRef.current),
       buildToolbarOverflow: () => buildToolbarOverflowMenu(renderCtxRef.current),
       buildAtMenu: () => buildAtMenu(renderCtxRef.current),
       buildSlashMenu: () => buildSlashMenu(renderCtxRef.current),
-      buildMore: (screen, locals) => phoneMenus?.buildPhoneMore(screen, renderCtxRef.current, locals) ?? [],
-      buildBarActs: () => phoneMenus?.buildPhoneBarActs(renderCtxRef.current) ?? null,
+      ...phoneSeams?.editor,
     }),
-    [phoneMenus],
+    [phoneSeams],
   )
 
   // Reactive per render, but keyed on PRIMITIVE ids — not on `ctx` itself — so this
@@ -844,14 +848,6 @@ function AppShellInner() {
       selectedMaterialId: seamSelectedMaterialId,
     }),
     [stableSeamActions, seamSelectedSectionId, seamSelectedMaterialId],
-  )
-
-  // The Library's menus on a phone (ADR 0247 point 2; §4.1, §4.2): its More, the Trash's More
-  // and its create button's New menu, each read from the context as it opens, with the
-  // screen's own acts.
-  const libraryMenus = useCallback<LibraryMenus>(
-    (menu, locals) => phoneMenus?.buildPhoneLibraryMenu(menu, renderCtxRef.current, locals) ?? [],
-    [phoneMenus],
   )
 
   // While a menu is open it owns the keyboard (arrows, Enter, Escape), so the app-wide
@@ -984,8 +980,9 @@ function AppShellInner() {
             <LibraryPage
               onShare={shareCard}
               onReviewOfflineChanges={() => setOfflineListOpen(true)}
-              // The Library's menus on a phone, built as they open (`phoneMenus.ts`).
-              menus={libraryMenus}
+              // The Library's menus on a phone (§4.1, §4.2): its More, the Trash's More and its
+              // create button's New menu, built as they open (`phoneMenus.ts`).
+              menus={phoneSeams?.library}
             />
           )}
         </div>

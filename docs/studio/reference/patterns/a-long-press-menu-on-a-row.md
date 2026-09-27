@@ -47,3 +47,5 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 | 1 | Open [title] | the row's own control, which opens the item; the desk card's name for it (`ProjectRow.tsx`) | ADR 0039 |
 | 1 | · | between the row's facts (its type, how many documents, when last worked on), as on the desk card (`ProjectRow.tsx`); hidden from a screen reader | ADR 0039 |
 | 2 | Project name | the name field that Rename… opens in place on the row; the desk card's (`ProjectRow.tsx`) | ADR 0039 |
+| 2 | Document | the menu's name on a phone's project screen, where the open document's row lifts with it: the desk tree's document menu (`contextMenus.ts`, `tree-document`), "Rename…", the hand-off rows, "Delete "[title]"" | ADR 0039; the phone design's Part 5 |
+| 4 | — (no ⋮ on a document's row on a phone's project screen; its held press is the shortcut, and its rows are the document's More's too, on the document's screen) | the design draws the project's rows with the chevron alone (mock 08) | the phone design's Part 5 |

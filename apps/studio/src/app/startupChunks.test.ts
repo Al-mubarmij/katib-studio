@@ -252,10 +252,14 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // and the sheet's grabber (`sheetDrag.tsx`), which the same screens reach; the bundler names
   // the chunk after its first module, `phone.css`.
   { row: "Phone parts' viewport chunk (gzip, on demand)", glob: 'dist/assets/phone-*.js', module: 'apps/studio/src/shared/phone/visualViewportFrame.ts', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './visualViewportFrame'", phone: true },
-  // The rows and the controls (P0), which the Library and its windows share (P1A).
+  // The controls (P0), which the Library and its windows share (P1A).
   { row: 'Phone controls chunk (gzip, on demand)', glob: 'dist/assets/controls-*.js', module: 'apps/studio/src/shared/phone/controls.tsx', importer: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', reach: "from '@/shared/phone/controls'", phone: true },
-  // A phone screen's own acts by id, which the screens and the phone's menus share (P1A).
-  { row: "Phone screens' own acts chunk (gzip, on demand)", glob: 'dist/assets/localActs-*.js', module: 'apps/studio/src/pages/phone/localActs.ts', importer: 'apps/studio/src/app/phoneMenus.ts', reach: "from '@/pages/phone/localActs'", phone: true },
+  // The rows (P0), which the Library, its windows and the project's screen share (P1B).
+  { row: 'Phone rows chunk (gzip, on demand)', glob: 'dist/assets/rows-*.js', module: 'apps/studio/src/shared/phone/rows.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from '@/shared/phone/rows'", phone: true },
+  // The icons only a phone draws (P1B), with a phone screen's own acts by id (P1A): the phone's
+  // menus, the Library and the project's screen share both, so the bundler makes them one
+  // chunk and names it after the icons.
+  { row: "Phone icons and screens' own acts chunk (gzip, on demand)", glob: 'dist/assets/icons-*.js', module: 'apps/studio/src/shared/phone/icons.tsx', importer: 'apps/studio/src/app/phoneMenus.ts', reach: "from '@/shared/phone/icons'", phone: true },
   // The New project window's phone form (P1A), fetched only when a phone opens the window.
   { row: 'New project window on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneNewProjectWindow-*.js', module: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', importer: 'apps/studio/src/pages/library/NewProjectWindow.tsx', reach: "import('./PhoneNewProjectWindow')", phone: true },
   { row: 'Window pages chunk (gzip, on demand)', glob: 'dist/assets/windowPages-*.js', module: 'apps/studio/src/shared/windowPages.tsx', importer: 'apps/studio/src/shared/StudioWindow.tsx', reach: "import('./windowPages')", phone: true },

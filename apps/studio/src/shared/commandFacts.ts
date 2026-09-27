@@ -106,6 +106,10 @@ export const HANDOFF_TOOLTIP = 'Hand off — the finished work as one folder to 
  */
 export const HANDOFF_NO_RECIPE_WHY = 'This kind of project has no hand-off folder to make.'
 
+/** Why the project that holds writing with no project of its own never goes to the Trash:
+ *  the Library's row and a phone's project More say it in these words. */
+export const DEFAULT_PROJECT_KEPT_WHY = 'This is where writing with no project of its own lives — it cannot be deleted.'
+
 /** Why `edit.linkSourcePassage` (ADR 0020) is disabled, once a project is open. */
 export const LINK_SOURCE_PASSAGE_WHY =
   // Named precisely, because the run found a writer selecting words outside the

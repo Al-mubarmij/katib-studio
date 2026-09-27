@@ -40,16 +40,18 @@
  * §6.9.
  */
 import { createElement } from 'react'
-import type { EditorScreen, ScreenBarActs } from '@/pages/editor/ContextMenu'
+import type { ContextMenuSeam, EditorScreen, ProjectScreenMenu, ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
-import { LOCAL_ACTS, type LibraryMenu, type LocalActs } from '@/pages/phone/localActs'
-import { DocumentIcon, FolderIcon } from '@/shared/icons'
+import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LibraryMenu, type LibraryMenus, type LocalActs } from '@/pages/phone/localActs'
+import { BookIcon, PlusIcon } from '@/shared/icons'
+import { DocumentIcon, FolderIcon } from '@/shared/phone/icons'
 import { NO_LIVE_DOCUMENT_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFacts'
 import {
   commandEnabled,
   commandLabel,
   commandUnavailableReason,
   resolveCommands,
+  shortenForLabel,
   type Command,
   type CommandContext,
 } from './commands'
@@ -161,8 +163,12 @@ const NEW_GLYPHS: Readonly<Record<string, typeof FolderIcon>> = {
   'file.importWriting': DocumentIcon,
 }
 
-/** The project's More (§1.6; Part 5). "Hand off" is the bar's primary act, not a row. */
+/** The project's More (§1.6; Part 5). "Hand off" is the bar's primary act, not a row; where
+ *  the type has no hand-off, the screen hands in its dimmed row, whose reason is then the
+ *  More's first line. */
 const PROJECT: readonly Entry[] = [
+  { local: LOCAL_ACTS.handOff },
+  'break',
   { ids: ['file.share'] },
   { local: LOCAL_ACTS.rename },
   { group: 'Language', entries: [{ prefix: 'file.language.' }] },
@@ -173,6 +179,16 @@ const PROJECT: readonly Entry[] = [
   'break',
   { ids: ['file.trashProject'] },
   { local: LOCAL_ACTS.trash },
+]
+
+/** A document row's menu on the project's screen (Part 5): the open document's, as the desk's
+ *  tree row menu is (`contextMenus.ts`, `tree-document`), in the design's order. */
+const DOCUMENT_ROW: readonly Entry[] = [
+  { ids: ['file.rename'] },
+  'break',
+  { ids: ['document.useInHandoff', 'document.setAside', 'document.bringBack'] },
+  'break',
+  { ids: ['file.delete'] },
 ]
 
 /** View options (§6.9): settings of the page, each the registry's own row. */
@@ -373,6 +389,63 @@ export function buildPhoneLibraryMenu(menu: LibraryMenu, ctx: CommandContext, lo
   })
 }
 
+/** The project screen's two menus besides its More (Part 5): the create button's Add menu,
+ *  and a document row's menu. */
+export type ProjectMenu = ProjectScreenMenu
+
+/** The Add menu's word for the ways a material comes in (the phone design's Part 5; the
+ *  desk's "+" on the Materials row is named "Add material"). */
+export const ADD_A_MATERIAL = 'Add a material'
+
+/**
+ * The project screen's Add menu (Part 5, mock 10), a sheet titled "Add": each format the type
+ * lets a writer start ("Add a Short"), then File ▸ Add document's derive group, named for the
+ * open document by its title as the design names it ("Add document from "The word for
+ * coffee"" ▸; the desk's menu names its role, "from Script"), then a band and "Add a
+ * material" ▸, whose rows the editor page holds (the Navigator's "+", ADR 0244 §2). Each row
+ * wears its glyph. Or a document row's menu (`DOCUMENT_ROW`).
+ */
+export function buildPhoneProjectMenu(menu: ProjectMenu, ctx: CommandContext, materials: readonly MenuBarItem[] = []): MenuBarItem[] {
+  const commands = resolveCommands(ctx)
+  const input: BuildInput = { commands, ctx, screen: 'project', locals: [] }
+  if (menu === 'document-row') return build(DOCUMENT_ROW, input, 'row/')
+  const rows: MenuBarItem[] = build([{ prefix: 'file.addDocument.' }], input, 'add/').map((row) =>
+    row.kind === 'action' ? { ...row, icon: createElement(PlusIcon, { size: 20 }) } : row,
+  )
+  // The derive group names the open document by its title (Part 5), shortened as the desk's
+  // rows shorten a title they name; with no title, File ▸ Add document's own label.
+  const deskLabel = commands.find((command) => command.id.startsWith('file.newFromScript.'))?.menu[2]
+  const title = ctx.documentTitle?.trim()
+  const deriveLabel = deskLabel && title ? `Add document from "${shortenForLabel(title)}"` : deskLabel
+  const derive = build([{ prefix: 'file.newFromScript.' }], input, 'add/derive/')
+  if (deriveLabel && derive.length > 0) {
+    // Greyed, never hidden, when the open document turns into nothing: its one row's reason
+    // is the group's (ADR 0013; "Nothing is made from a Short.").
+    const derivable = derive.filter((row): row is MenuBarAction => row.kind === 'action')
+    const greyed = derivable.every((row) => row.disabled)
+    rows.push({
+      kind: 'submenu',
+      id: 'phone-add/derive',
+      label: deriveLabel,
+      items: derive,
+      disabled: greyed || undefined,
+      disabledReason: greyed ? derivable[0]?.disabledReason : undefined,
+      icon: createElement(DocumentIcon, { size: 20 }),
+    })
+  }
+  if (materials.length > 0) {
+    if (rows.length > 0) rows.push({ kind: 'separator', id: 'phone-add/sep-material' })
+    rows.push({
+      kind: 'submenu',
+      id: ADD_MATERIAL_ROW,
+      label: ADD_A_MATERIAL,
+      items: [...materials],
+      icon: createElement(BookIcon, { size: 20 }),
+    })
+  }
+  return rows
+}
+
 /** The document screen's top-bar buttons, by the registry's ids. */
 const BAR: Record<keyof ScreenBarActs, string> = {
   undo: 'edit.undo',
@@ -395,8 +468,22 @@ export function buildPhoneBarActs(ctx: CommandContext): ScreenBarActs | null {
   return undo && redo && save && properties ? { undo, redo, save, properties } : null
 }
 
-/** The project's hand-off, the project bar's primary act (Part 5): the registry's own row. */
-export function buildPhoneHandOff(ctx: CommandContext): MenuBarAction | null {
-  const command = resolveCommands(ctx).find((candidate) => candidate.id === 'file.publish')
-  return command ? rowFor(command, ctx) : null
+/**
+ * THE SHELL'S SEAMS TO THESE MENUS: the editor's (a screen's More, a document screen's bar
+ * buttons, the project screen's Add and document-row menus) and the Library's, each reading
+ * the command context as it opens. Made here, in the chunk fetched under 840, so the desk's
+ * entry carries one call for all of them (`AppShell.tsx`, ADR 0129's budget).
+ */
+export function phoneSeams(ctx: { readonly current: CommandContext }): {
+  editor: Pick<ContextMenuSeam, 'buildMore' | 'buildBarActs' | 'buildProjectMenu'>
+  library: LibraryMenus
+} {
+  return {
+    editor: {
+      buildMore: (screen, locals) => buildPhoneMore(screen, ctx.current, locals),
+      buildBarActs: () => buildPhoneBarActs(ctx.current),
+      buildProjectMenu: (menu, materials) => buildPhoneProjectMenu(menu, ctx.current, materials),
+    },
+    library: (menu, locals) => buildPhoneLibraryMenu(menu, ctx.current, locals),
+  }
 }

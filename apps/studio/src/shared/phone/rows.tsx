@@ -61,7 +61,8 @@ export function PlainList({ label, className, children }: PlainListProps) {
 export interface ListGroupProps {
   /** The heading over the card: the studio's words, or a title the writer typed. */
   heading?: ReactNode
-  /** The heading is words the writer typed: shown as typed, no capitals, its own direction. */
+  /** The heading is words the writer typed: in its own direction, an Arabic title as typed
+   *  (no case, no spacing), an English one in the group's capitals. */
   typedHeading?: boolean
   /** Footnote 13 under the card. */
   footer?: ReactNode
@@ -93,6 +94,8 @@ export interface ListRowProps {
   extra?: ReactNode
   /** Line 2 may wrap onto a second line (a kind's one-line description): the row is 88. */
   detailWraps?: boolean
+  /** Line 1 may wrap onto a second line (a long act's name, mock 73): the row grows to 64. */
+  titleWraps?: boolean
   /** A value trailing at 17, one line: "Automatic", "5 min". */
   value?: ReactNode
   /** A count trailing at 15, before the chevron: "8". */
@@ -138,6 +141,7 @@ export function ListRow(props: ListRowProps) {
     detail,
     extra,
     detailWraps = false,
+    titleWraps = false,
     value,
     count,
     chevron = false,
@@ -172,7 +176,7 @@ export function ListRow(props: ListRowProps) {
         </span>
       ) : null}
       <span className="phone-item__text">
-        <span className="phone-item__line1" {...ownDirection(title)}>
+        <span className={cn('phone-item__line1', titleWraps && 'phone-item__line1--wraps')} {...ownDirection(title)}>
           {title}
         </span>
         {second !== undefined ? (
@@ -200,7 +204,15 @@ export function ListRow(props: ListRowProps) {
   return (
     <li
       ref={rowRef}
-      className={cn('phone-item', `phone-item--${lines}`, current && 'is-current', disabled && 'is-disabled', glyph !== undefined && 'phone-item--glyph', className)}
+      className={cn(
+        'phone-item',
+        `phone-item--${lines}`,
+        titleWraps && 'phone-item--wraps',
+        current && 'is-current',
+        disabled && 'is-disabled',
+        glyph !== undefined && 'phone-item--glyph',
+        className,
+      )}
     >
       {onPress ? (
         <button

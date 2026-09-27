@@ -51,7 +51,7 @@ import { ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
-import { useHistoryLayer } from '@/shared/phone/historyStack'
+import { landOnDocument, useHistoryLayer } from '@/shared/phone/historyStack'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
@@ -268,7 +268,12 @@ function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: Phone
                   </Bidi>
                 </>
               }
-              onPress={() => onOpen(hit.docId)}
+              onPress={() => {
+                // A result names a place in a document: it lands there, the project's screen
+                // under it (§1.4).
+                landOnDocument(hit.docId)
+                onOpen(hit.docId)
+              }}
             />
           )
         })}

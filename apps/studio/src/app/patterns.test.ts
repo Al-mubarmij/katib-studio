@@ -248,14 +248,16 @@ const PATTERNS: SharedPattern[] = [
     // Before F5, 35 `<svg>` literals were redrawn one-off across 14 files — several
     // of them, by C-054's own inventory, the identical path data copied by hand
     // (a chevron drawn five times, a plus sign drawn twice with a one-pixel drift
-    // nobody could see coming). `shared/icons.tsx` is now the one place a glyph is
-    // drawn; every consumer imports a named component instead.
+    // nobody could see coming). `shared/icons.tsx` is now the one set a glyph is drawn
+    // in; every consumer imports a named component instead. The set has a second file
+    // for the glyphs only a phone draws (`shared/phone/icons.tsx`, in the same form):
+    // a module rides in one chunk, and the desk's entry should not carry them.
     roles: [],
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054)',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

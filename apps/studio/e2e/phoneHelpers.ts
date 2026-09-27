@@ -301,6 +301,22 @@ export async function newProjectByTouch(page: Page, kind = 'YouTube video', lang
     }
   }
   await window.getByRole('button', { name: 'Create' }).tap()
+  await openTheDocument(page)
+}
+
+/** On a phone, the project's own screen's row for the document last open (§1.4, Part 5). */
+export const currentDocumentRow = (page: Page) => page.locator('.phone-project-screen .phone-item.is-current .phone-item__main')
+
+/**
+ * From a project just opened, its document's page. On a phone a project opens on its own
+ * screen with the document last open marked (§1.4), and that row opens the page; from 600 the
+ * page is already there.
+ */
+export async function openTheDocument(page: Page): Promise<void> {
+  if (isPhone(page)) {
+    await expect(currentDocumentRow(page)).toBeVisible()
+    await currentDocumentRow(page).tap()
+  }
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 
@@ -316,6 +332,12 @@ export async function expectSignedOutOnPhone(page: Page): Promise<void> {
   await expect(menu.getByRole('menuitem').first()).toHaveText('Sign in…')
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
+}
+
+/** Open the named project from the library, then its document's page (`openTheDocument`). */
+export async function openProjectByTouch(page: Page, title: string): Promise<void> {
+  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
+  await openTheDocument(page)
 }
 
 /** Is the page at a phone's size (the studio's own test, `useCompactShell`: under 600 wide or
@@ -346,5 +368,6 @@ export async function projectNamed(page: Page, title: string): Promise<void> {
   await expect(page.locator('.phone-project').filter({ hasText: title })).toBeVisible()
 }
 
-/** The library's top bar. */
-export const topBarOf = (page: Page) => page.locator('.phone-bar').first()
+/** The screen's own top bar: the visible one, never a pushed list's bar left mounted (and
+ *  correctly hidden) under the page opened from it (P1B, `a project's own screen`). */
+export const topBarOf = (page: Page) => page.locator('.phone-bar:visible').first()

@@ -3,8 +3,8 @@
  * wears, the sheet a panel rises in, and the status readout. Fetched only where they are
  * drawn, at a phone's or a tablet's width (ADR 0129's budget); the desk never loads them.
  *
- * THE TOP BAR. On a phone the project's own screen shows its title, Back to the Library and
- * the project's More; a document's screen shows what the page holds, Back to the project, and
+ * THE TOP BAR. On a phone the project's own screen shows its title, Back to the Library, the
+ * project's More and Hand off, its primary act, last (Part 5); a document's screen shows what the page holds, Back to the project, and
  * the document's own buttons: Undo, the undo arrow Notes, Pages and Google Docs put there (a
  * held Undo offers Redo, as Pages does), Save while there is something to save by hand, Show
  * properties and More. On a tablet the one screen of
@@ -16,21 +16,34 @@
  * panel inside is the desk's own, less the header and divider its sheet replaces
  * (`editorScreens.css`).
  *
+ * THE PROJECT'S OWN SCREEN (Part 5): its rows in groups, a list a row holds pushed as a screen
+ * of its own, the open document's row lifting with its menu on a held press, and "Add".
+ *
  * Precedent: `reference/patterns/the-navigation-stack.md`, `the-overflow-menu.md` and
  * `reference/patterns/a-document-menu-in-the-title.md` for the bar and its title as a field;
  * `a-sheet-and-its-heights.md` for the panel sheets; `the-tablet-sidebar-and-split-layouts.md`
- * for the sidebar button; `a-status-readout.md` for the readout.
+ * for the sidebar button; `a-status-readout.md` for the readout;
+ * `reference/patterns/rows-and-lists-on-a-phone.md` for the project's screen,
+ * `reference/patterns/a-long-press-menu-on-a-row.md` for a document row's menu and
+ * `reference/patterns/a-create-button-and-its-menu.md` for Add.
  */
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
-import type { MenuBarAction } from '@/pages/editor/MenuBar'
-import { PanelLeftIcon, PanelRightIcon, RedoIcon, UndoIcon } from '@/shared/icons'
+import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
+import type { PhoneProjectScreen, TreeRow } from '@/pages/editor/projectTreeModel'
+import { HANDOFF_LABEL } from '@/shared/commandFacts'
+import { PanelLeftIcon, PanelRightIcon } from '@/shared/icons'
+import { RedoIcon, UndoIcon } from '@/shared/phone/icons'
+import { takeLanding, useHistoryLayer } from '@/shared/phone/historyStack'
+import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { StatusReadout } from '@/shared/phone/StatusReadout'
-import { TopBar, type TopBarBack } from '@/shared/phone/TopBar'
+import { TopBar, type TopBarBack, type TopBarPrimary } from '@/shared/phone/TopBar'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { Tooltip } from '@/shared/Tooltip'
+import { CreateButton } from './CreateButton'
+import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LocalActs } from './localActs'
 import { MoreButton, type MenuRows } from './MoreButton'
 import './editorScreens.css'
 
@@ -53,6 +66,72 @@ export interface EditorTopBarProps {
    * (`DocumentNameField`), the one the desk's bar and the Navigator's row use.
    */
   titleField?: ReactNode
+  /** The screen's one primary act, last: the project's "Hand off" (Part 5). */
+  primary?: TopBarPrimary
+  /** The bar's second line, the screen's state words, only while there are any. */
+  subtitle?: string
+}
+
+export interface ProjectTopBarProps {
+  /** The project's name. */
+  title: string
+  /** The project's state words ("View only", "Offline", "Unsaved changes"), while any. */
+  subtitle?: string
+  back: TopBarBack
+  /** The project's name as a field, while its More's Rename… is under way. */
+  titleField?: ReactNode
+  /** Hand off: why it cannot run (the type has no hand-off), or null; and its act, which
+   *  opens the hand-off's page. */
+  handOff: { reason: string | null; run: () => void }
+  /** Rename…: why it cannot run (a role's limit), or null; and its start. */
+  rename: { reason: string | null; start: () => void }
+  /** A writer's own project's Move to trash: why it cannot go, or null; and its act. Absent
+   *  for a shared project, whose owner has the registry's row. */
+  trash?: { reason: string | null; run: () => void }
+  /** The project's More, built with this screen's own rows. */
+  more?: (locals: LocalActs) => MenuBarItem[]
+}
+
+/**
+ * THE PROJECT'S BAR (Part 5, mock 09): its name, Back to the Library, its More, and "Hand off",
+ * its primary act, last. Where the type has no hand-off, Hand off is dimmed with its reason,
+ * and that reason is the More's first row. The More's own rows: Rename…, which turns the title
+ * into a field, and a writer's own project's Move to trash.
+ */
+export function ProjectTopBar({ title, subtitle, back, titleField, handOff, rename, trash, more }: ProjectTopBarProps) {
+  const locals = (): MenuBarAction[] => {
+    const rows: MenuBarAction[] = []
+    if (handOff.reason !== null)
+      rows.push({ kind: 'action', id: LOCAL_ACTS.handOff, label: HANDOFF_LABEL, disabled: true, disabledReason: handOff.reason, run: () => undefined })
+    rows.push({
+      kind: 'action',
+      id: LOCAL_ACTS.rename,
+      label: 'Rename…',
+      disabled: rename.reason !== null || undefined,
+      disabledReason: rename.reason ?? undefined,
+      run: rename.start,
+    })
+    if (trash)
+      rows.push({
+        kind: 'action',
+        id: LOCAL_ACTS.trash,
+        label: 'Move to trash',
+        disabled: trash.reason !== null || undefined,
+        disabledReason: trash.reason ?? undefined,
+        run: trash.run,
+      })
+    return rows
+  }
+  return (
+    <EditorTopBar
+      title={title}
+      subtitle={subtitle}
+      back={back}
+      titleField={titleField}
+      more={more ? () => more(locals()) : undefined}
+      primary={{ label: HANDOFF_LABEL, onPress: handOff.run, disabled: handOff.reason !== null, reason: handOff.reason ?? undefined }}
+    />
+  )
 }
 
 /** A row's act, run only while the registry says it can. */
@@ -95,12 +174,24 @@ export function UndoButton({ undo, redo }: { undo: MenuBarAction; redo: MenuBarA
   )
 }
 
-export function EditorTopBar({ title, back, navigator, acts, propertiesOpen = false, more, titleField }: EditorTopBarProps) {
+export function EditorTopBar({
+  title,
+  back,
+  navigator,
+  acts,
+  propertiesOpen = false,
+  more,
+  titleField,
+  primary,
+  subtitle,
+}: EditorTopBarProps) {
   const sidebar = navigator ? (navigator.shown ? 'Hide navigator' : 'Show navigator') : null
   return (
     <TopBar
       className="phone-bar--editor"
       title={title}
+      subtitle={subtitle}
+      primary={primary}
       titleField={titleField}
       back={back}
       lead={
@@ -169,6 +260,179 @@ export function PanelSheet({ onClose, title, closeLabel, children }: PanelSheetP
     >
       {children}
     </Sheet>
+  )
+}
+
+/* ---- A project's own screen on a phone (the phone design's Part 5) --------------------- */
+
+export interface ProjectScreenProps {
+  /** The project's name: Back's words on a list this screen pushes. */
+  projectTitle: string
+  /** Its rows, from the project tree's model (`buildPhoneProjectScreen`). */
+  screen: PhoneProjectScreen
+  /** A row that goes to a page (a document, a view, a material, a section): the page's own
+   *  act, which then shows the document's screen. */
+  onOpen: (row: TreeRow) => void
+  /** The open document's row menu, built as a held press opens it. */
+  documentMenu?: () => MenuBarItem[]
+  /** The open document's name as a field, while its row's Rename… is under way. */
+  renaming?: ReactNode
+  /** The create button's Add menu, built as it opens. */
+  addMenu?: () => MenuBarItem[]
+  /** After an Add row that makes a document runs: the new document's screen is shown. A
+   *  material shows itself once it is made, after its file is chosen. */
+  onAdded?: () => void
+  /** The Cuts tray, the list the Cuts row pushes. */
+  cuts: ReactNode
+  /** The list pushed over this screen, by its row's id, or null. The page holds it, so a
+   *  page opened from the list comes back to the list (Back names it). */
+  pushed: string | null
+  onPush: (id: string | null) => void
+  /** Hidden, not gone, while a page opened from it shows: the list stays under the page. */
+  hidden?: boolean
+  /** The document just opened at a place (a search result): its screen shows at once, this
+   *  one under it (`landOnDocument`). */
+  onLand?: () => void
+}
+
+/** The desk's word for a row's Back: the screen it returns to, by name. */
+const backToProject = (title: string) => `Back to “${title}”`
+
+/**
+ * THE PROJECT'S OWN SCREEN (Part 5, mocks 08, 10 and 68): its documents, the open document's
+ * own rows under its title, then the project's rows in a card with no heading, and the "Add"
+ * button. The document last open is the current row. A row that holds a list (Deliverables,
+ * Shorts to cut, Cuts, Materials) pushes that list as a screen of its own, one browser
+ * history entry, so Back and the system's Back both return here; every other row opens its
+ * page. The bar above is the page's (`EditorTopBar`, with Hand off its primary act).
+ */
+export function ProjectScreen({
+  projectTitle,
+  screen,
+  onOpen,
+  documentMenu,
+  renaming,
+  addMenu,
+  onAdded,
+  cuts,
+  pushed,
+  onPush,
+  hidden = false,
+  onLand,
+}: ProjectScreenProps) {
+  const opened = screen.documents.find((row) => row.current)?.action
+  const openedId = opened?.kind === 'open-document' ? opened.documentId : null
+  // Before the first paint of the document just opened: a result lands on its page.
+  useLayoutEffect(() => {
+    if (openedId !== null && takeLanding(openedId)) onLand?.()
+    // Read once per document opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedId])
+  const list = pushed !== null ? screen.lists[pushed] : undefined
+  useHistoryLayer(list !== undefined, () => onPush(null))
+  const tap = (row: TreeRow) => {
+    if (row.id in screen.lists) onPush(row.id)
+    else onOpen(row)
+  }
+  return (
+    <div className="phone-project-screen" hidden={hidden}>
+      <ListGroup heading="Documents">
+        {screen.documents.map((row) =>
+          row.current && renaming ? (
+            <li key={row.id} className="phone-item phone-item--1 is-current is-editing">
+              {renaming}
+            </li>
+          ) : (
+            <DocumentRow key={row.id} row={row} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
+          ),
+        )}
+      </ListGroup>
+      {screen.documentRows ? (
+        <ListGroup heading={screen.documentRows.title} typedHeading>
+          {screen.documentRows.rows.map((row) => (
+            <ProjectRow key={row.id} row={row} onPress={() => tap(row)} />
+          ))}
+        </ListGroup>
+      ) : null}
+      {screen.projectRows.length > 0 ? (
+        <ListGroup>
+          {screen.projectRows.map((row) => (
+            <ProjectRow key={row.id} row={row} onPress={() => tap(row)} />
+          ))}
+        </ListGroup>
+      ) : null}
+      {addMenu ? (
+        <CreateButton
+          label="Add"
+          items={() => addMenu().map((row) => (row.id === ADD_MATERIAL_ROW || !onAdded ? row : thenShow(row, onAdded)))}
+          menuTitle="Add"
+        />
+      ) : null}
+      {list ? (
+        <div className="phone-project-list">
+          <TopBar title={list.title} back={{ accessibleName: backToProject(projectTitle), onBack: () => onPush(null) }} />
+          {list.tray ? (
+            <div className="phone-project-list__tray">{cuts}</div>
+          ) : list.rows.length === 0 ? (
+            <p className="phone-project-list__nothing">{list.empty}</p>
+          ) : (
+            <PlainList>
+              {list.rows.map((row) => (
+                <ListRow key={row.id} title={row.label} detail={row.note} chevron onPress={() => onOpen(row)} />
+              ))}
+            </PlainList>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** A menu row that runs, then shows what it made; a group's rows each do. */
+function thenShow(row: MenuBarItem, show: () => void): MenuBarItem {
+  if (row.kind === 'action')
+    return {
+      ...row,
+      run: () => {
+        row.run()
+        show()
+      },
+    }
+  if (row.kind === 'submenu') return { ...row, items: row.items.map((item) => thenShow(item, show)) }
+  return row
+}
+
+/** One of the screen's rows: its name, its count trailing while there is one, the chevron. */
+function ProjectRow({ row, onPress }: { row: TreeRow; onPress: () => void }) {
+  return <ListRow title={row.label} count={row.count} chevron onPress={onPress} />
+}
+
+/**
+ * A document's row: its name (and its Format where the project mixes Formats, and where it
+ * stands in the hand-off), marked current when it is the document last open. That row's held
+ * press lifts it with its menu, as the desk's tree row's right-click opens its own.
+ */
+function DocumentRow({ row, onOpen, menu }: { row: TreeRow; onOpen: () => void; menu?: () => MenuBarItem[] }) {
+  const [item, setItem] = useState<HTMLLIElement | null>(null)
+  const [held, setHeld] = useState(false)
+  const holdRef = useLongPress(() => setHeld(true))
+  const detail = [row.note, row.standing].filter(Boolean).join(' · ')
+  return (
+    <>
+      <ListRow
+        rowRef={(element) => {
+          setItem(element)
+          if (menu) holdRef(element)
+        }}
+        title={row.label}
+        detail={detail || undefined}
+        current={row.current}
+        chevron
+        onPress={onOpen}
+        className="phone-document-row"
+      />
+      {held && menu ? <ContextMenu label="Document" items={menu()} x={0} y={0} lift={item} onClose={() => setHeld(false)} /> : null}
+    </>
   )
 }
 

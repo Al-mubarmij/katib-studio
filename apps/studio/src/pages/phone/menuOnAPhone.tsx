@@ -167,23 +167,37 @@ function BackRow({ label, onBack, rowRef, onKeyDown }: RowWiring & { label: stri
   )
 }
 
-/** A group's row: its name, the choice in force trailing where it holds one, the chevron. */
-function GroupRow({ group, onOpen, rowRef, onKeyDown }: RowWiring & { group: MenuBarSubmenu; onOpen: () => void }) {
+/** A group's row: its name, the choice in force trailing where it holds one, the chevron. A
+ *  dimmed group's reason is its second line, as a dimmed row's is. */
+function GroupRow({
+  group,
+  onOpen,
+  rowRef,
+  onKeyDown,
+  reasonId,
+}: RowWiring & { group: MenuBarSubmenu; onOpen: () => void; reasonId: string }) {
   const chosen = chosenIn(group)
+  const reason = group.disabled ? group.disabledReason : undefined
   return (
     <button
       type="button"
       role="menuitem"
-      className="ed-menuitem ed-menu-item"
+      className={cn('ed-menuitem ed-menu-item', reason && 'phone-menu__item--reasoned')}
       tabIndex={-1}
       aria-haspopup="menu"
       aria-disabled={group.disabled || undefined}
-      aria-label={chosen ? `${group.label}, ${chosen}` : undefined}
+      aria-label={chosen ? `${group.label}, ${chosen}` : reason ? group.label : undefined}
+      aria-describedby={reason ? reasonId : undefined}
       ref={rowRef}
       onClick={onOpen}
       onKeyDown={onKeyDown}
     >
-      <span className="ed-menu-label">{group.label}</span>
+      {group.icon ? (
+        <span className="ed-menu-icon" aria-hidden="true">
+          {group.icon}
+        </span>
+      ) : null}
+      {reason ? <ReasonedLabel label={group.label} reason={reason} id={reasonId} /> : <span className="ed-menu-label">{group.label}</span>}
       {chosen ? (
         <span className="phone-menu__value" aria-hidden="true">
           {chosen}
@@ -393,6 +407,7 @@ export function PhoneMenu({
             <GroupRow
               key={item.id}
               group={item}
+              reasonId={`${reasonBase}-${item.id}`}
               onOpen={open}
               rowRef={wiring.rowRef(item.id)}
               onKeyDown={(e) => wiring.onItemKeyDown(item.id, open, e)}

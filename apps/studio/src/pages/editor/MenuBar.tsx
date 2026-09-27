@@ -111,6 +111,9 @@ export interface MenuBarSubmenu {
   disabled?: boolean
   /** Why the whole submenu is greyed — built from its children (F4, C-041). */
   disabledReason?: string
+  /** A decorative leading glyph, as an action row's (`MenuBarAction.icon`): a phone's
+   *  create-button menu gives each of its rows one (the phone design's §3.6, mock 10). */
+  icon?: ReactNode
 }
 
 export interface MenuBarSeparator {

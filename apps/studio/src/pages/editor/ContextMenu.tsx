@@ -133,6 +133,10 @@ export interface BuiltContextMenu {
  *  tablet's one screen of sidebar and page. */
 export type EditorScreen = 'project' | 'document' | 'sidebar-and-page'
 
+/** The project screen's two menus besides its More (the phone design's Part 5): the create
+ *  button's Add menu, and a document row's menu. */
+export type ProjectScreenMenu = 'add' | 'document-row'
+
 /** A document screen's top-bar buttons, as the registry's own rows (ADR 0247 point 2). */
 export interface ScreenBarActs {
   undo: MenuBarAction
@@ -188,6 +192,9 @@ export interface ContextMenuSeam {
    */
   buildMore?: (screen: EditorScreen, locals?: readonly MenuBarAction[]) => MenuBarItem[]
   buildBarActs?: () => ScreenBarActs | null
+  /** The project screen's Add menu, with the page's own ways a material comes in, or a
+   *  document row's menu. */
+  buildProjectMenu?: (menu: ProjectScreenMenu, materials?: readonly MenuBarItem[]) => MenuBarItem[]
 }
 
 export interface ContextMenuProps {

@@ -1,7 +1,7 @@
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HistoryStack, useHistoryLayer, type HistoryLike } from './historyStack'
+import { HistoryStack, landOnDocument, takeLanding, useHistoryLayer, type HistoryLike } from './historyStack'
 
 /**
  * The stack's history (ADR 0247 point 1; `the-navigation-stack.md` Differences row 6): every
@@ -260,5 +260,18 @@ describe('useHistoryLayer', () => {
     act(() => flush())
     expect(history.index).toBe(0)
     expect(stack.size).toBe(0)
+  })
+})
+
+describe('a project opened at a place opens two deep (§1.4)', () => {
+  it('lands the document a search result named, once, and no other', () => {
+    expect(takeLanding('doc-1')).toBe(false)
+    landOnDocument('doc-1')
+    expect(takeLanding('doc-2')).toBe(false)
+    // Read once: the next opening of either lands on the project's screen.
+    expect(takeLanding('doc-1')).toBe(false)
+    landOnDocument('doc-1')
+    expect(takeLanding('doc-1')).toBe(true)
+    expect(takeLanding('doc-1')).toBe(false)
   })
 })

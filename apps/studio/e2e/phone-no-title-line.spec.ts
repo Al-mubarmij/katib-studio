@@ -12,8 +12,10 @@ import {
   CONTENT,
   LANGUAGES,
   PHONE_SIZES,
+  currentDocumentRow,
   directionFor,
   directionOf,
+  openProjectByTouch,
   openStudio,
   projectNamed,
   topBarOf,
@@ -27,12 +29,6 @@ const NAMES = { en: 'The Andalus script', ar: 'نص حلقة الأندلس' } a
 const LENSES = ['Focus lens', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Preview', 'Side by side'] as const
 
 const settle = (page: Page) => page.waitForTimeout(120)
-
-/** Open the named project from the library: one tap, onto its last-open document. */
-async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
-}
 
 /** The More's Rename…: the title becomes a field holding the name, selected; a new name, then Done. */
 async function renameFromTheTitle(page: Page, from: string, to: string): Promise<void> {
@@ -114,7 +110,7 @@ for (const size of PHONE_SIZES) {
       test(`${language}: the page starts with the writing in every lens, and the name is the top bar's, renamed there`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         const before = (await topBarOf(page).getByRole('heading', { level: 1 }).textContent()) ?? ''
         await expectPageStartsWithTheWriting(page, before)
 
@@ -134,15 +130,15 @@ for (const size of PHONE_SIZES) {
         }
         await expectPageStartsWithTheWriting(page, name)
 
-        // The project's list names the document by its new name.
+        // The project's screen names the document by its new name.
         await topBarOf(page).getByRole('button', { name: /^Back to / }).tap()
-        await expect(page.getByRole('tree', { name: 'Project' }).locator('[aria-current="page"]')).toHaveText(name)
+        await expect(currentDocumentRow(page).locator('.phone-item__line1')).toHaveText(name)
       })
 
       test(`${language}: ↑ and ⌘↑ stop at the first section, and typing there leaves the name`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         const heading = page.locator('.ProseMirror .pc-heading-text').first()
         const was = (await heading.textContent()) ?? ''
         await page.locator('.ProseMirror .pc-para').first().tap()
@@ -166,7 +162,7 @@ test.describe('at 390×844', () => {
   test('the first line of writing stands just under the bar, and the first screen holds more of it', async ({ page }) => {
     await openStudio(page)
     await projectNamed(page, CONTENT.en.title)
-    await openProject(page, CONTENT.en.title)
+    await openProjectByTouch(page, CONTENT.en.title)
     await page.locator('.ProseMirror .pc-para').first().tap()
     await page.keyboard.insertText(
       'The river turned at the old mill and the town grew up along its bend, street by street, each house leaning a little toward the water. '.repeat(8),

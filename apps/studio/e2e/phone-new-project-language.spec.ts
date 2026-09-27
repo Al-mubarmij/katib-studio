@@ -15,7 +15,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { seedStructure, wordInLanguage } from '@katib/core'
 import { PROJECT_LANGUAGE_CHOICES, formatFor, landingSeed, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
-import { MIN_TARGET, PHONE_SIZES, boxOf, expectInsideWindow, expectRows, openStudio, topBarOf } from './phoneHelpers'
+import { MIN_TARGET, PHONE_SIZES, boxOf, expectInsideWindow, expectRows, openStudio, openTheDocument, topBarOf } from './phoneHelpers'
 
 const LANGUAGES = PROJECT_LANGUAGE_CHOICES.map((choice) => choice.label)
 const TYPES = listOfferedProjectTypes().map((type) => type.label)
@@ -130,7 +130,7 @@ for (const size of PHONE_SIZES) {
       await chooseLanguage(sheet, 'Arabic')
       await sheet.getByRole('button', { name: 'Create' }).tap()
       await expect(sheet).toBeHidden()
-      await expect(page.locator('.ProseMirror').first()).toBeVisible()
+      await openTheDocument(page)
       await expectPageIn(page, 'ar')
 
       await openStudio(page)
@@ -138,7 +138,7 @@ for (const size of PHONE_SIZES) {
       await expect(languageAnswer(sheet)).toHaveText('Arabic')
       await chooseLanguage(sheet, 'English')
       await sheet.getByRole('button', { name: 'Create' }).tap()
-      await expect(page.locator('.ProseMirror').first()).toBeVisible()
+      await openTheDocument(page)
       await expectPageIn(page, 'en')
     })
 
@@ -167,7 +167,7 @@ test.describe('on a device whose first language is Arabic', () => {
     const sheet = await openSheet(page)
     await expect(languageAnswer(sheet)).toHaveText('Arabic')
     await sheet.getByRole('button', { name: 'Create' }).tap()
-    await expect(page.locator('.ProseMirror').first()).toBeVisible()
+    await openTheDocument(page)
     await expectPageIn(page, 'ar')
   })
 })

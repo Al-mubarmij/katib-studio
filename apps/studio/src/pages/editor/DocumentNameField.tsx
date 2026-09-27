@@ -16,6 +16,9 @@ import { useInlineRename } from '@/shared/useInlineRename'
  * `onDone` hears the new name, or null when the writer kept the old one; `onKeyAnswer` runs
  * after Enter or Escape, so the row can take the keyboard back, and not after a click away,
  * which leaves the keyboard where the click put it.
+ *
+ * A phone's project screen renames the project the same way, in its bar's title (the phone
+ * design's Part 5, the project's More's Rename…): `label` names that field "Project name".
  */
 export function DocumentNameField({
   name,
@@ -23,12 +26,15 @@ export function DocumentNameField({
   className,
   id,
   onKeyAnswer,
+  label = 'Document name',
 }: {
   name: string
   onDone: (name: string | null) => void
   className: string
   id?: string
   onKeyAnswer?: () => void
+  /** The field's name: "Document name", or "Project name" for the project's. */
+  label?: string
 }) {
   const answeredByKey = useRef(false)
   const rename = useInlineRename(name, () => undefined, true, (kept, typed) => {
@@ -43,7 +49,7 @@ export function DocumentNameField({
       {...autoDir(rename.draft)}
       enterKeyHint="done"
       value={rename.draft}
-      aria-label="Document name"
+      aria-label={label}
       onChange={(event) => rename.setDraft(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === 'Escape') answeredByKey.current = true

@@ -24,17 +24,12 @@ import {
   boxOf,
   expectNoSidewaysScroll,
   newProjectByTouch,
+  openProjectByTouch,
   openStudio,
   projectNamed,
   topBarOf,
 } from './phoneHelpers'
 import { documentTitle, openDocumentMore } from './phoneDocument'
-
-/** Open the named project from the library: one tap, onto its last-open document. */
-async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
-}
 
 /** Put a line of the language's text on the page, with the caret in it. */
 async function writeLine(page: Page, text: string): Promise<void> {
@@ -92,7 +87,7 @@ for (const size of PHONE_SIZES) {
         await expect(page.getByRole('menu')).toBeHidden()
 
         // The document's screen, with a line of writing and the caret in it.
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         await writeLine(page, words.text)
         await expectNoSidewaysScroll(page, 'the document')
         // Under 840 the body is a row of screens, not the desk's grid: no desk column in it.

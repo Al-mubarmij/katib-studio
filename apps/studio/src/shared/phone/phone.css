@@ -445,15 +445,18 @@
   text-transform: uppercase;
   color: var(--w-ink-secondary);
 }
-/* A heading the writer typed shows as typed, in its own direction: no capitals, no spacing
-   (ADR 0243 point 3). */
+/* A heading the writer typed takes its own direction: an English title in the group's
+   capitals (mock 08), an Arabic one as typed, with no case and no spacing (the design's §0,
+   ADR 0243 point 3). */
 .phone-group__heading--typed {
   display: block;
   padding-block-start: 8px;
-  letter-spacing: 0;
-  text-transform: none;
   text-align: start;
   unicode-bidi: plaintext;
+}
+.phone-group__heading--typed:dir(rtl) {
+  letter-spacing: 0;
+  text-transform: none;
 }
 .phone-sheet--panel .phone-group__heading {
   padding-inline: var(--w-gutter-phone);
@@ -549,6 +552,12 @@ label.phone-item__main:active {
   text-align: start;
   unicode-bidi: plaintext;
 }
+/* A line that may take two: a long title (the row grows from 48 to 64), or a kind's
+   description. */
+.phone-item--wraps .phone-item__main {
+  padding-block: 10px;
+}
+.phone-item__line1--wraps,
 .phone-item__line2--wraps {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1171,159 +1180,6 @@ label.phone-item__main:active {
   outline-offset: -2px;
 }
 
-/* ---- A window with a rail (`windowPages.tsx`; `reference/patterns/a-window-on-a-phone.md`) ----
-   The rail as the sheet's first list, the pushed page and its bar. Every rule hangs off
-   `.sw-panel--sheet`, the class the window wears under 600px, except the list and the page
-   bar, which only a phone's window draws. */
-
-.sw-panel--sheet .pw,
-.sw-panel--sheet .hw {
-  flex-direction: column;
-}
-
-/* The list and the pushed page take turns: the one not shown is `hidden`, which the rail's
-   and the pane's own `display` would otherwise outrank. */
-.sw-panel--sheet .pw > [hidden],
-.sw-panel--sheet .hw > [hidden] {
-  display: none;
-}
-
-/* Help's rail is the list screen itself on a phone: the whole sheet, not a capped strip. */
-.sw-panel--sheet .hw-rail {
-  flex: 1;
-  inline-size: 100%;
-  max-block-size: none;
-  padding: 0;
-  overflow-y: auto;
-  border: none;
-  background: none;
-}
-
-/* The pane is the sheet's page: the whole width, scrolling on its own. */
-.sw-panel--sheet .pw-pane,
-.sw-panel--sheet .hw-pane {
-  padding-block: var(--w-space-2) var(--w-space-6);
-  padding-inline: var(--w-space-4);
-}
-
-/* The list a rail becomes: full-width rows of 48px (ADR 0247 point 9), hairlines between,
-   a chevron at the trailing end for a row that pushes a page. */
-.sw-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
-}
-
-.sw-list > li {
-  border-block-end: 1px solid var(--w-line-hairline);
-}
-
-.sw-list__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--w-space-3);
-  inline-size: 100%;
-  min-block-size: var(--w-space-12);
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-4);
-  border: none;
-  background: transparent;
-  color: var(--w-ink-primary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.sw-list__row:active {
-  background-color: var(--w-press-surface);
-}
-
-.sw-list__row:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-
-.sw-list__glyph {
-  flex: none;
-  display: inline-flex;
-  color: var(--w-ink-faint);
-}
-
-/* Help's list keeps its search above it and its groups' titles between. */
-.sw-panel--sheet .hw-search-label {
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-4);
-}
-
-.sw-panel--sheet .hw-search {
-  min-block-size: var(--w-touch-target);
-}
-
-.sw-panel--sheet .hw-nav {
-  margin-block-start: 0;
-}
-
-.sw-panel--sheet .hw-group-title {
-  padding-block: var(--w-space-3) var(--w-space-1);
-  padding-inline: var(--w-space-4);
-  margin: 0;
-}
-
-.sw-panel--sheet .hw-empty {
-  padding-inline: var(--w-space-4);
-}
-
-/* A pushed page's bar: Back at the leading edge, the page's heading beside it. */
-.sw-page-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-2);
-  min-block-size: var(--w-space-12);
-  padding-inline: var(--w-space-1) var(--w-space-4);
-  border-block-end: 1px solid var(--w-line-hairline);
-}
-
-.sw-page-bar__back {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  min-inline-size: var(--w-touch-target);
-  min-block-size: var(--w-touch-target);
-  padding-block: 0;
-  padding-inline: var(--w-space-1) var(--w-space-2);
-  border: none;
-  border-radius: var(--w-radius-control);
-  background: none;
-  color: var(--w-accent-nile);
-  font-family: var(--w-font-ui);
-  cursor: pointer;
-}
-
-.sw-page-bar__back > span[aria-hidden] {
-  display: inline-flex;
-}
-
-.sw-page-bar__back:active {
-  background-color: var(--w-press-surface);
-}
-
-.sw-page-bar__back:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-
-.sw-page-bar__title {
-  flex: 1;
-  min-inline-size: 0;
-  margin: 0;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ---- What scrolls (§1.7): a list screen scrolls the window under its sticky top bar ----
    A screen that wears `.phone-list-screen` lets the window scroll, so Safari shrinks its bars
    and a tap on the status bar goes to the top; the shell stops being a fixed-height column
@@ -1341,4 +1197,353 @@ label.phone-item__main:active {
     overflow: visible;
     overflow-x: clip;
   }
+}
+
+/* ---- The studio's windows (the phone design's Part 8, mocks 73–83) ----------------------
+   A window is the sheet's full height on the page's colour (`.phone-sheet--window`): grouped
+   cards, one field a line with its label above, 48px targets, 17px text. The windows whose
+   body is the desk's own form (Sign in, Share, You need access, the account's pages) take the
+   same measures here, so a phone draws them at a phone's size without a second form. */
+
+/* The first card stands 16px under the bar. */
+.phone-window :is(.phone-sheet__body, .phone-window__list) > .phone-group:first-child:not(:has(> .phone-group__heading)),
+.phone-window__first {
+  margin-block-start: var(--w-space-4);
+}
+.phone-window .phone-sheet__body > :last-child {
+  margin-block-end: var(--w-space-6);
+}
+/* A search band pins at the sheet's own top, not under the screen's bar. */
+.phone-window .phone-search.is-active {
+  inset-block-start: 0;
+}
+/* The command palette's field fills its bar, Cancel after it, 16px in from the edge as the
+   search band's Cancel is. */
+.phone-palette__field {
+  flex: 1;
+}
+.phone-window--palette .phone-sheet__head {
+  padding-inline-end: var(--w-gutter-phone);
+}
+.phone-window__empty,
+.phone-help__empty {
+  margin: 0;
+  padding-block: var(--w-space-12) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+  text-align: center;
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+
+/* A form: the 16px column; its label above each 48px field; a full-width 48px button. */
+.phone-window .acct-form,
+.phone-window .share-form,
+.phone-window__form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--w-space-4);
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-window .acct-form form {
+  gap: var(--w-space-4);
+}
+.phone-window .w-label {
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+.phone-window .w-note,
+.phone-window .w-meta {
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+}
+.phone-window .w-value {
+  font-size: var(--w-text-body);
+}
+.phone-window .acct-heading {
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-semibold);
+  line-height: 1.25;
+}
+.phone-window .ed-input--well {
+  min-block-size: var(--w-space-12);
+  padding-block: 12px;
+  padding-inline: var(--w-space-4);
+  border-radius: var(--w-radius-card);
+  font-size: var(--w-text-body);
+  line-height: 22px;
+}
+.phone-window .ed-input--well:focus-visible {
+  border-radius: var(--w-radius-card);
+  outline-offset: 1px;
+}
+.phone-window .ed-control {
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-space-4);
+  border-radius: var(--w-radius-card);
+  font-size: var(--w-text-body);
+}
+.phone-window .acct-wide,
+.phone-window .acct-actions > .ed-control {
+  align-self: stretch;
+  inline-size: 100%;
+  min-block-size: var(--w-space-12);
+}
+.phone-window .acct-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* The window's one filled button, in the accent (mocks 77, 78). */
+.phone-window .ed-control--primary:not(:disabled) {
+  border-color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+  font-weight: var(--w-weight-semibold);
+}
+/* The last button of Delete account, in red. */
+.phone-window .acct-delete:not(:disabled) {
+  border-color: var(--w-status-block);
+  color: var(--w-status-block);
+}
+/* A word that acts inside a sentence ("Edit email address", "Resend"): the accent. */
+.phone-window .ed-link {
+  min-block-size: var(--w-touch-target);
+  font-size: inherit;
+  color: var(--w-accent-nile);
+  text-decoration: none;
+}
+.phone-window .ed-link:disabled {
+  color: var(--w-ink-faint);
+}
+.phone-window .acct-resend {
+  text-align: start;
+}
+.phone-window .acct-delete-block {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* Sign in (mocks 77, 78): Google's button outlined, the "or" line, the field, then Continue. */
+.phone-window--sign-in .acct-google-btn {
+  border-color: var(--w-line-control);
+}
+
+/* Preferences' pace (mock 74): the field inside its row, "words a minute" after it; its box
+   carries the edge, as a phone field's does (`.phone-field__box`), the field itself flat. */
+.phone-pace {
+  gap: var(--w-space-3);
+}
+.phone-pace__box {
+  flex: none;
+  display: flex;
+  inline-size: 76px;
+  block-size: 36px;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  background: var(--w-surface-page);
+}
+/* The field's box shows the focus; the row around it does not show it again. */
+label.phone-pace:has(:focus-visible) {
+  outline: none;
+}
+.phone-pace__box:has(:focus-visible) {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.phone-pace__field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding-inline: var(--w-space-3);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-primary);
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  appearance: textfield;
+}
+.phone-pace__field::-webkit-inner-spin-button,
+.phone-pace__field::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.phone-pace__field:focus-visible {
+  outline: none;
+}
+.phone-pace__unit {
+  flex: none;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+
+/* A help page (mock 76): its summary, then its words at 17 in the 16px column. */
+.phone-help__page {
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-help__summary {
+  margin-block: 0 var(--w-space-4);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+.phone-help__page :is(.hw-para, .hw-list-item) {
+  font-size: var(--w-text-body);
+  line-height: 1.5;
+}
+.phone-help__page .hw-fact-term {
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.phone-help__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  margin-block-start: var(--w-space-4);
+}
+.phone-help__actions > p {
+  margin: 0;
+}
+.phone-window__button {
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-space-4);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+  color: var(--w-accent-nile);
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  cursor: pointer;
+}
+.phone-window__button:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Share (mock 80): the address field on the page; then each section a heading over its card
+   (PEOPLE WITH ACCESS, GENERAL ACCESS); "Copy link" an act row in a card of its own. The
+   footers' Done, Cancel and Send are the bar's. */
+.phone-window--share .share-form {
+  gap: 0;
+  padding-inline: 0;
+  overflow: visible;
+}
+.phone-window--share .share-add {
+  gap: var(--w-space-1);
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-window--share .share-add > .share-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--w-space-3);
+}
+.phone-window--share .share-check {
+  min-block-size: var(--w-space-12);
+  gap: var(--w-space-3);
+}
+.phone-window--share .share-note {
+  min-block-size: 96px;
+}
+.phone-window .share-footer--end,
+.phone-window--share .share-footer .ed-control--primary {
+  display: none;
+}
+.phone-window--share .share-section {
+  gap: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.phone-window--share .share-section > .w-sub {
+  display: flex;
+  align-items: flex-end;
+  block-size: 32px;
+  padding-block-end: 6px;
+  padding-inline: calc(2 * var(--w-gutter-phone));
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-regular);
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+.phone-window--share .share-section > :is(p, .share-row):not(.w-sub) {
+  margin-inline: var(--w-gutter-phone);
+}
+.phone-window--share .share-list {
+  gap: 0;
+  margin-inline: var(--w-gutter-phone);
+  overflow: clip;
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-window--share .share-person {
+  min-block-size: var(--w-space-12);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  box-shadow: inset 0 -1px 0 var(--w-line-hairline);
+}
+.phone-window--share .share-person:last-child {
+  box-shadow: none;
+}
+.phone-window--share .share-person > .w-meta {
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+/* A role, or who can open it, is a pop-up in its row: the choice in the secondary ink. */
+.phone-window--share :is(.share-person, .share-section) select.ed-input--well {
+  inline-size: auto;
+  min-block-size: var(--w-touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-ink-secondary);
+}
+/* General access: its choice and its line 2 one card. */
+.phone-window--share .share-section:has(> label.w-sub) > .share-row {
+  flex-wrap: wrap;
+  padding-block-start: var(--w-space-2);
+  padding-inline: var(--w-space-4);
+  border-start-start-radius: var(--w-radius-card);
+  border-start-end-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-window--share .share-section:has(> label.w-sub) > .share-row > select.ed-input--well:first-child {
+  flex: 1;
+  color: var(--w-ink-primary);
+  text-align: start;
+}
+.phone-window--share .share-section:has(> label.w-sub) > .w-meta {
+  padding-block-end: var(--w-space-3);
+  padding-inline: var(--w-space-4);
+  border-end-start-radius: var(--w-radius-card);
+  border-end-end-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+  color: var(--w-ink-secondary);
+}
+.phone-window--share .share-footer:not(.share-footer--end) {
+  display: block;
+  margin: var(--w-space-6) var(--w-gutter-phone) 0;
+  overflow: clip;
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.phone-window--share .share-footer:not(.share-footer--end) > .ed-control {
+  inline-size: 100%;
+  padding-inline: var(--w-space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--w-accent-nile);
+  text-align: start;
+}
+
+/* About (mock 83): the two wordmarks and the copyright line, centred. */
+.phone-window--about .aw {
+  justify-content: center;
+  min-block-size: 100%;
+  padding-inline: var(--w-gutter-phone);
 }

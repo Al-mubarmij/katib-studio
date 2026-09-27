@@ -9,6 +9,9 @@
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 
 export const LOCAL_ACTS = {
+  /** The project's "Hand off", dimmed with its reason where the type has no hand-off: the
+   *  first row of the project's More (Part 5). */
+  handOff: 'phone.handOff',
   /** The Library, signed out: "Sign in…" (§1.6; HIG, "Delay sign-in"). */
   signIn: 'phone.signIn',
   /** The project's "Rename…": its title becomes a field in the bar (Part 5). */
@@ -29,6 +32,10 @@ export const LOCAL_ACTS = {
   /** View options' "Show Word Count" (§6.9). */
   showWordCount: 'phone.showWordCount',
 } as const
+
+/** The project screen's Add menu's "Add a material" ▸, whose rows the editor page holds and
+ *  runs itself (a file is chosen before anything shows). */
+export const ADD_MATERIAL_ROW = 'phone-add/material'
 
 /** The acts a screen hands in, each a row already built by the screen. */
 export type LocalActs = readonly MenuBarAction[]

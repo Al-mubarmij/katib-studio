@@ -22,6 +22,7 @@ import { devices, expect, test, type Browser, type BrowserContext, type Page } f
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { encodeFrame, projectRecords } from '@katib/core/sharedProject'
 import { invitationLanding } from '../../share/src/invitationLanding'
+import { currentDocumentRow, topBarOf } from './phoneHelpers'
 
 const SERVER = 'https://share.katibstudio.com'
 const INVITED = 'newbie@example.com'
@@ -199,6 +200,11 @@ async function openOnAPhone(browser: Browser, browserName: string, server: Serve
   await standIn(context, server, language)
   const page = await context.newPage()
   await page.goto(emailOpen(server))
+  // On a phone a project opens on its own screen, its document marked (the phone design's
+  // Part 5); the document's row opens its page.
+  await expect(topBarOf(page).getByRole('button', { name: 'Back to the Library' })).toBeVisible()
+  await expect(currentDocumentRow(page).locator('.phone-item__line1')).toHaveText(words.document)
+  await currentDocumentRow(page).click()
   const canvas = page.locator('.ProseMirror').first()
   await expect(canvas).toBeVisible()
   await expect(canvas).toContainText(words.heading)

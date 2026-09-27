@@ -43,6 +43,7 @@ import {
 import { listFormats, projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { DEFAULT_PROJECT_KEPT_WHY } from '@/shared/commandFacts'
 import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 import type { LibraryMenus } from '@/pages/phone/localActs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
@@ -451,7 +452,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
    * nowhere for the writing inside it to go.
    */
   const deleteBlockedReason = (project: Project): string | null =>
-    isDefaultProject(project.id) ? 'This is where writing with no project of its own lives — it cannot be deleted.' : null
+    isDefaultProject(project.id) ? DEFAULT_PROJECT_KEPT_WHY : null
   // A shared project's acts, from its card (S-12): the same ones the Share dialog runs.
   const actions = useSharedProjectActions()
   const thenReread = (done: Promise<boolean>) =>

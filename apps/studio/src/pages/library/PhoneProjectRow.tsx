@@ -34,7 +34,7 @@
  */
 import { useId, useState, type ReactNode } from 'react'
 import { Bidi, cn, autoDir } from '@katib/ui'
-import { PeopleIcon } from '@/shared/icons'
+import { PeopleIcon } from '@/shared/phone/icons'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'

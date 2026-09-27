@@ -148,6 +148,28 @@ export class HistoryStack {
 
 let pageStack: HistoryStack | null = null
 
+/**
+ * A PROJECT OPENED AT A PLACE OPENS TWO DEEP (the phone design's §1.4). Opening a project shows
+ * the project's own screen, the document last open marked; a search result names a place in a
+ * document, so it opens on that document's screen with the project's screen under it ("The
+ * item opens at the match, pushed on the stack; Back returns to the results",
+ * `reference/patterns/search-on-a-phone.md`, step 3). The Library says so as it opens the
+ * result; the project's screen reads it once, as it first shows that document.
+ */
+let landing: string | null = null
+
+/** The document about to open lands on its own screen, over its project's. */
+export function landOnDocument(documentId: string): void {
+  landing = documentId
+}
+
+/** Whether this document, just opened, lands on its own screen; read once. */
+export function takeLanding(documentId: string): boolean {
+  const lands = landing === documentId
+  landing = null
+  return lands
+}
+
 /** The page's one stack, on the window's own history. */
 export function pageHistoryStack(): HistoryStack | null {
   if (typeof window === 'undefined') return null

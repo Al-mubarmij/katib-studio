@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type Section } from '@katib/core'
-import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE } from '@katib/packs'
+import { BLANK_PROJECT_TYPE, CAMPAIGN_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import {
+  buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
   documentBranchIds,
@@ -600,5 +601,133 @@ describe('the tree drops a stale selection when the shown surface has no row of 
   it('leaves an already-empty selection alone', () => {
     const rows = buildProjectTree(input())
     expect(treeSelectionFor(rows, null)).toBeNull()
+  })
+})
+
+/**
+ * THE SAME PROJECT AS A PHONE'S OWN SCREEN (ADR 0247; the phone design's Part 5, mocks 08 and
+ * 68): its documents, the open document's own rows under its title, the project's rows, each
+ * one level deep; a row that holds a list pushes it.
+ */
+describe("a project's own screen on a phone (Part 5)", () => {
+  const phone = (over: Partial<ProjectTreeInput> = {}) => {
+    const { expanded: _expanded, ...rest } = input(over)
+    return buildPhoneProjectScreen(rest)
+  }
+  const twoDocuments = [
+    { id: DOC_ID, title: 'The word for coffee', formatLabel: 'Video script' },
+    { id: 'doc-2', title: 'Newsletter', formatLabel: 'Newsletter' },
+  ]
+
+  it('lists the documents in the project\'s order, the one last open current, whatever shows', () => {
+    const screen = phone({ documents: twoDocuments, activeView: 'brief' })
+    expect(labels(screen.documents)).toEqual(['The word for coffee', 'Newsletter'])
+    expect(screen.documents.map((row) => row.current === true)).toEqual([true, false])
+    expect(screen.documents.every((row) => row.action.kind === 'open-document' && row.depth === 0)).toBe(true)
+    // A single 48px line always, even where the project mixes Formats (Part 5's own row:
+    // three different-Format titles, one 48px row each) — never the desk tree's line 2.
+    expect(screen.documents.map((row) => row.note)).toEqual([undefined, undefined])
+  })
+
+  it('heads the open document\'s own rows with its title: Packaging, Deliverables with its count, Shorts to cut, Cuts', () => {
+    const screen = phone({
+      documents: twoDocuments,
+      sections: [section({ id: 's1', title: 'Hook' }), section({ id: 's2', title: 'Payoff', reel: true })],
+      cuts: [{ id: 'c1' } as Cut],
+    })
+    expect(screen.documentRows?.title).toBe('The word for coffee')
+    const rows = screen.documentRows?.rows ?? []
+    expect(labels(rows)).toEqual(['Packaging', 'Deliverables', 'Shorts to cut', 'Cuts'])
+    expect(rows.map((row) => row.count)).toEqual([undefined, 2, 1, 1])
+    // No Sections and no Versions: the Outline and Version history are the document's.
+    expect(labels(rows)).not.toContain('Sections')
+  })
+
+  it('opens the Deliverables row onto P3A\'s own list (open-view), never a pushed copy of it (ADR 0046)', () => {
+    const screen = phone({ sections: [section({ id: 's1', title: 'Hook', reel: true })] })
+    const [, deliverables] = screen.documentRows!.rows
+    expect(deliverables!.action).toEqual({ kind: 'open-view', view: 'deliverables', documentId: DOC_ID })
+    expect(screen.lists[deliverables!.id]).toBeUndefined()
+  })
+
+  it('pushes the Shorts locators and the Cuts tray, where the row still holds a list of its own', () => {
+    const screen = phone({ sections: [section({ id: 's1', title: 'Hook', reel: true })] })
+    const [, , reels, cuts] = screen.documentRows!.rows
+    expect(labels(screen.lists[reels!.id]!.rows)).toEqual(['Hook'])
+    expect(screen.lists[reels!.id]!.rows[0]!.action).toEqual({ kind: 'locate-section', sectionId: 's1' })
+    expect(screen.lists[cuts!.id]).toMatchObject({ title: 'Cuts', tray: true })
+  })
+
+  it('opens Shorts to cut onto P3A\'s own Shorts screen (open-deliverable), where the deliverables hold the Shorts list', () => {
+    const screen = phone({
+      sections: [section({ id: 's1', title: 'Hook', reel: true }), section({ id: 's2', title: 'Payoff', reel: true })],
+      deliverableNodes: [
+        { id: 'deliverable.shot-list', label: 'Shot list' },
+        { id: 'deliverable.shorts', label: 'Shorts to cut' },
+      ],
+    })
+    const reels = screen.documentRows!.rows.find((row) => row.label === 'Shorts to cut')!
+    expect(reels.action).toEqual({ kind: 'open-deliverable', deliverable: 'deliverable.shorts', documentId: DOC_ID })
+    expect(reels.count).toBe(2)
+    // No pushed list of locators: the mark's own screen is the one place it shows.
+    expect(screen.lists[reels.id]).toBeUndefined()
+  })
+
+  it('says so, in the tree\'s own line, where a list holds nothing', () => {
+    const screen = phone()
+    const reels = screen.documentRows!.rows.find((row) => row.label === 'Shorts to cut')!
+    expect(reels.count).toBeUndefined()
+    expect(screen.lists[reels.id]!.rows).toEqual([])
+    expect(screen.lists[reels.id]!.empty).toMatch(/^Nothing marked as a Short yet/)
+  })
+
+  it('shows a type\'s one deliverable as a row of its own, not a list of one (mock 68)', () => {
+    const screen = phone({
+      projectType: CAMPAIGN_PROJECT_TYPE,
+      deliverableNodes: [{ id: 'deliverable.translations', label: 'Translations' }],
+      showsPackaging: false,
+      showsReels: false,
+    })
+    expect(labels(screen.documentRows!.rows)).toEqual(['Translations', 'Cuts'])
+    expect(screen.documentRows!.rows[0]!.action).toMatchObject({ kind: 'open-deliverable', deliverable: 'deliverable.translations' })
+    // The project's rows are the type's own, in its order, Documents left out.
+    expect(labels(screen.projectRows)).toEqual(['Brief', 'Sequence', 'Materials', 'Names and terms', 'Keywords'])
+  })
+
+  it('counts the materials and lists them with their Used or Unused mark', () => {
+    const screen = phone({
+      materials: [
+        { id: 'm1', title: 'The etymology' },
+        { id: 'm2', title: '' },
+      ],
+      materialUsage: { materials: [{ materialId: 'm1', used: true }], used: 1, unused: 1 } as ProjectTreeInput['materialUsage'],
+    })
+    const materials = screen.projectRows.find((row) => row.label === 'Materials')!
+    expect(materials.count).toBe(2)
+    const list = screen.lists[materials.id]!
+    expect(list.rows.map((row) => [row.label, row.note])).toEqual([
+      ['The etymology', 'Used'],
+      ['Untitled material', 'Unused'],
+    ])
+    expect(list.rows[0]!.action).toEqual({ kind: 'open-material', materialId: 'm1' })
+    // None yet: no count, and the tree's own line.
+    const none = phone()
+    const empty = none.projectRows.find((row) => row.label === 'Materials')!
+    expect(empty.count).toBeUndefined()
+    expect(none.lists[empty.id]!.empty).toBe('No materials yet')
+  })
+
+  it('draws every row one level deep, with no row for the project itself', () => {
+    const screen = phone()
+    const all = [...screen.documents, ...(screen.documentRows?.rows ?? []), ...screen.projectRows]
+    expect(all.every((row) => row.depth === 0)).toBe(true)
+    expect(labels(all)).not.toContain(PROJECT_TITLE)
+    expect(labels(all)).not.toContain(PROJECT_TYPE_LABEL)
+  })
+
+  it('names every row the desk\'s tree names', () => {
+    const screen = phone()
+    const desk = new Set(labels(buildProjectTree(input({ expanded: new Set([DOCUMENTS_ID, ...documentBranchIds(DOC_ID)]) }))))
+    for (const row of [...(screen.documentRows?.rows ?? []), ...screen.projectRows]) expect(desk.has(row.label), row.label).toBe(true)
   })
 })

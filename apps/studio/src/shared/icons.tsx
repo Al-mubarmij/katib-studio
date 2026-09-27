@@ -5,7 +5,9 @@
  * that keeps it that way is the `elements: ['svg']` row in `app/patterns.test.ts`,
  * which fails the build on any `<svg` written outside this file: the same table shape
  * this project already uses for a reserved word (`vocabulary.test.ts`) or an
- * interactive pattern, applied to a drawn glyph.
+ * interactive pattern, applied to a drawn glyph. The set's one other file is
+ * `shared/phone/icons.tsx`, the glyphs only a phone draws, in this file's form: a module
+ * rides in one chunk, and this one is in the desk's entry.
  *
  * Every icon is presentational only — `aria-hidden="true"` on the root — because the
  * NAME belongs to the control that wears it (a `button`'s `aria-label`, a `title` for
@@ -31,7 +33,7 @@
  *
  * A caller may therefore say `size={15}`, or say nothing and get 16. It cannot get 300.
  */
-interface IconProps {
+export interface IconProps {
   className?: string
   /**
    * Edge length in CSS pixels. A host stylesheet rule still overrides it, because these
@@ -41,9 +43,10 @@ interface IconProps {
 }
 
 /** The size an icon renders at when nobody says otherwise: the studio's chrome glyph. */
-const DEFAULT_ICON_SIZE = 16
+export const DEFAULT_ICON_SIZE = 16
 
-const STROKE = {
+/** Every glyph's paint: the stroke in the text colour, no fill, hidden from assistive tech. */
+export const STROKE = {
   fill: 'none',
   stroke: 'currentColor',
   'aria-hidden': true as const,
@@ -441,32 +444,6 @@ export function DeliverablesIcon({ className, size = DEFAULT_ICON_SIZE }: IconPr
 }
 
 /**
- * Undo — a hooked arrow turning back to the leading side, Lucide's `undo-2` in this set's
- * stroke: the glyph Notes and Pages on iPhone and Google Docs on Android put in a document's
- * top bar (ADR 0247; `every-command-on-a-phone.md`, the top bar's rows). The button that wears
- * it is named "Undo" and says so on hover. Like the back arrow, it would mirror under an RTL
- * chrome, which the studio does not have (`BackControl.tsx`'s note).
- */
-export function UndoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="M9 14 4 9l5-5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** {@link UndoIcon}'s mirror, Lucide's `redo-2`: the held Undo's Redo row wears it. */
-export function RedoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="m15 14 5-5-5-5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/**
  * The panel-toggle glyph: a rectangle with its LEADING third filled — VS Code's title-bar
  * Primary Side Bar button and Xcode's Navigator button (the left of its three-button
  * toolbar cluster) both draw this exact shape for "the panel on this side, on or off"
@@ -543,21 +520,6 @@ export function LockIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
-/**
- * Two people, one behind the other — the mark on a shared project's card in the library (S-5).
- * Google Drive marks a shared file with the same people glyph; the path data is Lucide's own
- * `users` (research/icon-systems.md, the studio's glyph source).
- */
-export function PeopleIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 export function CommentIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
@@ -617,36 +579,6 @@ export function OpenInFullIcon({ className, size = DEFAULT_ICON_SIZE }: IconProp
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} width={size} height={size} {...STROKE}>
       <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-    </svg>
-  )
-}
-
-/**
- * A folder (lucide `folder`, path data as published): a new project, at the head of the phone
- * Library's New menu (the phone design's mock 05b, Drive's New). Decorative: the row's words
- * name it.
- */
-export function FolderIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path
-        d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-/**
- * A page with its corner turned (lucide `file`, path data as published): what comes in from a
- * file, in the phone Library's New menu (mock 05b). Decorative, like every glyph here.
- */
-export function DocumentIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M14 2v4a2 2 0 0 0 2 2h4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

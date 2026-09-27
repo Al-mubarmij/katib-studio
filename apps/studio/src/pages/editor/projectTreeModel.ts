@@ -750,3 +750,169 @@ export function defaultExpanded(activeDocumentId: string | null): Set<string> {
 export function documentBranchIds(docId: string): string[] {
   return [documentNodeId(docId), groupId(docId, 'sections'), deliverablesNodeId(docId)]
 }
+
+/* ---- The project's own screen on a phone (ADR 0247; the phone design's Part 5) ---------- */
+
+/**
+ * THE SAME PROJECT, AS A PHONE'S SCREEN OF GROUPED ROWS (Part 5, mocks 08 and 68): Notes'
+ * folder list and iOS Settings' grouped list, with Scrivener's binder for the content. One
+ * level, each row a tap from its screen, where the desk's tree nests four. Built from the
+ * input `buildProjectTree` reads, so the two never name different things:
+ *
+ *  · Documents: one row per document in the project's order, the document last open marked
+ *    current whatever is showing (the phone reopens where the writer left off, §1.4).
+ *  · The open document's own rows, headed by its title: the rows its type declares under a
+ *    document (ADR 0002), then Shorts to cut where its Format marks Shorts, then Cuts. A type
+ *    that hands off one deliverable shows it as a row of its own (a Campaign's Translations),
+ *    not a list of one. No Sections and no Versions: the Outline and Version history are the
+ *    document's (§6.10, §6.20).
+ *  · The project's rows, under no heading: the type's root rows other than Documents, in its
+ *    order.
+ *
+ * A count shows only while there is something to count (`countOf`); Deliverables counts the
+ * outputs the list holds, as its row on the design does.
+ */
+export interface PhoneProjectScreen {
+  documents: TreeRow[]
+  /** The open document's rows under its title; null while no document is open. */
+  documentRows: { title: string; rows: TreeRow[] } | null
+  projectRows: TreeRow[]
+  /**
+   * The lists a row pushes, by the row's id: Materials (one row per material, its Used or
+   * Unused mark as line 2), Deliverables where the type has several, and Shorts to cut (the
+   * sections marked as Shorts). Each is the desk tree's branch under that row, as its own
+   * screen; `empty` is the branch's own line when it holds nothing. Cuts is the desk's Cuts
+   * panel, pushed the same way (`tray`: the screen draws the panel's own list).
+   */
+  lists: Record<string, PhoneProjectList>
+}
+
+export interface PhoneProjectList {
+  title: string
+  rows: TreeRow[]
+  empty?: string
+  /** The Cuts panel's own list goes here, not rows. */
+  tray?: true
+}
+
+/** The open document's "Shorts to cut" row, which on a phone opens its list. */
+export const reelsNodeId = (docId: string): string => groupId(docId, 'reels')
+
+/** The Materials row, which on a phone opens the list of the project's materials. */
+export const MATERIALS_ID = rootNodeId('materials')
+
+export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'>): PhoneProjectScreen {
+  // A single 48px line, always (Part 5's own DOCUMENTS row: three titles of three different
+  // Formats, one 48px row each) — never the desk tree's 64px row with the Format as line 2.
+  const documents: TreeRow[] = input.documents.map((doc) => ({
+    id: documentNodeId(doc.id),
+    label: doc.title || 'Untitled',
+    depth: 0,
+    action: { kind: 'open-document', documentId: doc.id },
+    current: doc.id === input.activeDocumentId,
+  }))
+
+  const lists: Record<string, PhoneProjectList> = {}
+  const open = input.documents.find((doc) => doc.id === input.activeDocumentId) ?? null
+  let documentRows: PhoneProjectScreen['documentRows'] = null
+  if (open) {
+    const docId = open.id
+    const rows: TreeRow[] = []
+    for (const node of input.projectType.documentNodes ?? []) {
+      if (node === 'packaging') {
+        if (input.showsPackaging)
+          rows.push({
+            id: groupId(docId, 'packaging'),
+            label: GROUP_LABELS.packaging,
+            depth: 0,
+            action: { kind: 'open-view', view: 'packaging', documentId: docId },
+          })
+        continue
+      }
+      // The Shorts list stands with the document's own rows (Shorts to cut), not counted or
+      // listed here again (P3A; `deliverableListNodes` is the desk tree's own filter, above).
+      const outputs = deliverableListNodes(input.deliverableNodes)
+      const only = outputs.length === 1 ? outputs[0] : undefined
+      if (only) {
+        rows.push({
+          id: `${deliverablesNodeId(docId)}/${only.id}`,
+          label: only.label,
+          depth: 0,
+          action: { kind: 'open-deliverable', deliverable: only.id, documentId: docId },
+        })
+      } else if (outputs.length > 1) {
+        // Opens P3A's own Deliverables list (`PhoneDeliverables`'s `DeliverablesList`, mock
+        // 36) — never a second copy here. Its own row shows each output's second line and
+        // the ⋯ that copy never had (ADR 0046, one pattern one implementation).
+        const id = deliverablesNodeId(docId)
+        rows.push({ id, label: GROUP_LABELS.deliverables, depth: 0, action: { kind: 'open-view', view: 'deliverables', documentId: docId }, count: outputs.length })
+      }
+    }
+    if (input.showsReels) {
+      const id = reelsNodeId(docId)
+      const marked = input.sections.filter((section) => section.reel === true)
+      // Where the document's deliverables hold the Shorts list, this row opens P3A's own
+      // Shorts screen (`PhoneShorts`) — "reached from the project's own screen", its own
+      // comment says — never a second copy of it here (ADR 0046). A type whose Format marks
+      // Shorts but hands no list over keeps the pushed list of locators, as the desk tree
+      // does at the same fork (`pushDocumentNodes`, above).
+      const shortsNode = input.deliverableNodes.find((node) => node.id === SHORTS_DELIVERABLE_ID)
+      if (shortsNode) {
+        rows.push({ id, label: GROUP_LABELS.reels, depth: 0, action: { kind: 'open-deliverable', deliverable: shortsNode.id, documentId: docId }, count: countOf(marked.length) })
+      } else {
+        rows.push({ id, label: GROUP_LABELS.reels, depth: 0, action: { kind: 'branch' }, count: countOf(marked.length) })
+        lists[id] = {
+          title: GROUP_LABELS.reels,
+          rows: marked.map((section) => ({
+            id: `${id}/${section.id}`,
+            label: section.title || 'Untitled section',
+            depth: 0,
+            action: { kind: 'locate-section', sectionId: section.id },
+          })),
+          empty: EMPTY_NOTES.reels,
+        }
+      }
+    }
+    const cutsId = groupId(docId, 'cuts')
+    rows.push({
+      id: cutsId,
+      label: GROUP_LABELS.cuts,
+      depth: 0,
+      action: { kind: 'open-panel', panel: 'cuts' },
+      count: countOf(input.cuts.length),
+    })
+    lists[cutsId] = { title: GROUP_LABELS.cuts, rows: [], tray: true }
+    documentRows = { title: open.title || 'Untitled', rows }
+  }
+
+  const projectRows: TreeRow[] = []
+  for (const node of input.projectType.rootNodes) {
+    if (node === 'documents') continue
+    if (node === 'materials') {
+      // A pushed list of its own for now — no desk screen to point at instead. P2G builds
+      // the materials list of mock 61 as the one list; this row points at it then.
+      projectRows.push({
+        id: MATERIALS_ID,
+        label: ROOT_LABELS.materials,
+        depth: 0,
+        action: { kind: 'branch' },
+        count: countOf(input.materials.length),
+      })
+      const usedIds = new Set(input.materialUsage.materials.filter((entry) => entry.used).map((entry) => entry.materialId))
+      lists[MATERIALS_ID] = {
+        title: ROOT_LABELS.materials,
+        rows: input.materials.map((material) => ({
+          id: `${MATERIALS_ID}/${material.id}`,
+          label: material.title.trim() || 'Untitled material',
+          depth: 0,
+          action: { kind: 'open-material', materialId: material.id },
+          note: usedIds.has(material.id) ? 'Used' : 'Unused',
+        })),
+        empty: EMPTY_NOTES.materials,
+      }
+      continue
+    }
+    projectRows.push({ id: rootNodeId(node), label: ROOT_LABELS[node], depth: 0, action: { kind: 'open-view', view: node } })
+  }
+  return { documents, documentRows, projectRows, lists }
+}

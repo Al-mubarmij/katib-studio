@@ -64,10 +64,11 @@
       "!dist/assets/menuOnAPhone-*.js",
       "!dist/assets/phone-*.js",
       "!dist/assets/controls-*.js",
-      "!dist/assets/localActs-*.js",
       "!dist/assets/PhoneNewProjectWindow-*.js",
       "!dist/assets/PhoneDeliverables-*.js",
-      "!dist/assets/handoffSurfaces-*.js"
+      "!dist/assets/handoffSurfaces-*.js",
+      "!dist/assets/icons-*.js",
+      "!dist/assets/rows-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -381,13 +382,13 @@
   {
     "name": "Phone menus chunk (gzip, on demand)",
     "path": "dist/assets/phoneMenus-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.8 kB",
     "gzip": true
   },
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "1.15 kB",
+    "limit": "2.4 kB",
     "gzip": true
   },
   {
@@ -399,7 +400,7 @@
   {
     "name": "Top bar and More chunk (gzip, on demand)",
     "path": "dist/assets/MoreButton-*.js",
-    "limit": "1.15 kB",
+    "limit": "1.35 kB",
     "gzip": true
   },
   {
@@ -433,9 +434,15 @@
     "gzip": true
   },
   {
-    "name": "Phone screens' own acts chunk (gzip, on demand)",
-    "path": "dist/assets/localActs-*.js",
-    "limit": "0.2 kB",
+    "name": "Phone rows chunk (gzip, on demand)",
+    "path": "dist/assets/rows-*.js",
+    "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone icons and screens' own acts chunk (gzip, on demand)",
+    "path": "dist/assets/icons-*.js",
+    "limit": "0.7 kB",
     "gzip": true
   },
   {
@@ -484,13 +491,14 @@
       "dist/assets/MoreButton-*.js",
       "dist/assets/Sheet-*.js",
       "dist/assets/historyStack-*.js",
-      "dist/assets/phone-*.js",
       "dist/assets/menuOnAPhone-*.js",
+      "dist/assets/phone-*.js",
       "dist/assets/windowPages-*.js",
       "dist/assets/useLongPress-*.js",
       "dist/assets/phoneSaving-*.js",
       "dist/assets/controls-*.js",
-      "dist/assets/localActs-*.js",
+      "dist/assets/icons-*.js",
+      "dist/assets/rows-*.js",
       "dist/assets/PhoneNewProjectWindow-*.js",
       "dist/assets/PhoneDeliverables-*.js",
       "dist/assets/phone-*.css",
@@ -500,7 +508,7 @@
       "dist/assets/PhoneDeliverables-*.css",
       "dist/assets/documentScreen-*.css"
     ],
-    "limit": "44.4 kB",
+    "limit": "48.5 kB",
     "gzip": true
   },
   {

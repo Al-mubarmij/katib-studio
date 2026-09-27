@@ -75,7 +75,7 @@ export type CommandView = 'library' | 'editor'
 const MAX_TARGET_CHARS = 24
 
 /** Fit a title into a menu label without letting it run off the menu. */
-function shortenForLabel(text: string): string {
+export function shortenForLabel(text: string): string {
   const trimmed = text.trim()
   if (trimmed.length <= MAX_TARGET_CHARS) return trimmed
   return `${trimmed.slice(0, MAX_TARGET_CHARS - 1).trimEnd()}…`

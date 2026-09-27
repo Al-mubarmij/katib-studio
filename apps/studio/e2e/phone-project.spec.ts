@@ -1,8 +1,11 @@
 /**
- * A PROJECT AND ITS DOCUMENT ON A PHONE (ADR 0247 points 1, 2, 3 and 7; PH-1). The writer's
- * job: open a project and be writing in it; go back to its list, open another part, and come
- * back to the library one screen at a time; open the Inspector and the Shelf over the page;
- * read the status; reach every command from the screen it acts on.
+ * A PROJECT AND ITS DOCUMENT ON A PHONE (ADR 0247 points 1, 2, 3 and 7; PH-1; P1B, the phone
+ * design's Part 5). The writer's job: open a project onto its own screen, the document last
+ * open marked; open the writing, an instrument or a list from there, and come back one screen
+ * at a time; hand the project off, add to it, rename it; open the Inspector and the Shelf over
+ * the page; read the status; reach every command from the screen it acts on. The pictures at
+ * 390×844, set beside the design's mocks 08, 09, 10 and 68, go to `e2e-shots/p1b` (not kept in
+ * the repository).
  *
  * Journeys: `reference/patterns/journeys/moving-around-a-project-on-a-phone.md`,
  * `properties-on-a-phone.md`, `every-command-on-a-phone.md`,
@@ -14,12 +17,14 @@
  * toolbar's place, a comment as a highlight with no icon lane) is PH-2's, ADR 0247 point 5:
  * its check is written here and marked to wait for that unit.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import {
   CONTENT,
   LANGUAGES,
   PHONE_SIZES,
   boxOf,
+  currentDocumentRow,
   directionFor,
   directionOf,
   dragDown,
@@ -29,17 +34,13 @@ import {
   expectNoOverlap,
   expectRows,
   expectTargets,
+  longPress,
+  openProjectByTouch,
   openStudio,
   projectNamed,
   topBarOf,
 } from './phoneHelpers'
 import { documentTitle, openDocumentMore } from './phoneDocument'
-
-/** Open the named project from the library: one tap, onto its last-open document. */
-async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
-}
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -53,7 +54,7 @@ for (const size of PHONE_SIZES) {
       test(`${language}: a project opens on its document, full width, under one top bar`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         const bar = topBarOf(page)
         // One bar above the page: no old Menu bar, no bottom tab bar, no project bar.
         await expect(page.getByRole('button', { name: /^Menu$/ })).toHaveCount(0)
@@ -87,7 +88,7 @@ for (const size of PHONE_SIZES) {
       test(`${language}: the page's column pads 16px on each side`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         const text = await boxOf(page.locator('.ProseMirror').first())
         expect(text.x).toBeGreaterThanOrEqual(15.5)
         expect(text.x).toBeLessThanOrEqual(16.5)
@@ -100,19 +101,18 @@ for (const size of PHONE_SIZES) {
       test.fixme(`${language}: the page starts under the bar (PH-2)`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
         const barBox = await boxOf(topBarOf(page))
         const text = await boxOf(page.locator('.ProseMirror').first())
         expect(text.y).toBeLessThanOrEqual(barBox.y + barBox.height + 48)
       })
 
-      test(`${language}: Back goes to the project's list, then to the library, one screen at a time`, async ({ page }) => {
+      test(`${language}: a project opens on its own screen, the document last open marked, and Back goes one screen at a time`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
-        await topBarOf(page).getByRole('button', { name: /^Back to / }).tap()
+        await page.locator('.phone-project').filter({ hasText: words.title }).first().locator('.phone-item__main').tap()
 
-        // The project's own screen: its title, Back to the library, the tree edge to edge.
+        // The project's own screen (Part 5): its title, Back to the library, More, Hand off.
         const bar = topBarOf(page)
         const heading = bar.getByRole('heading', { level: 1, name: words.title })
         await expect(heading).toBeVisible()
@@ -120,20 +120,39 @@ for (const size of PHONE_SIZES) {
         await expect(bar.getByRole('button', { name: 'Back to the Library' })).toBeVisible()
         // On a phone Back is the chevron alone; its name says where it goes (§3.1).
         await expect(bar.getByText('Library', { exact: true })).toBeHidden()
-        const tree = page.getByRole('tree', { name: 'Project' })
-        const rows = tree.getByRole('treeitem')
-        await expectRows(rows)
-        await expectEdgeToEdge(page, rows.first())
-        // The document that was open is marked as the current one.
-        await expect(tree.locator('[aria-current="page"]')).toHaveCount(1)
+        // "Hand off", the screen's one primary act, stands last, after More.
+        const buttons = bar.getByRole('button')
+        await expect(buttons.last()).toHaveText('Hand off')
+        await expect(buttons.nth((await buttons.count()) - 2)).toHaveAccessibleName('More')
         await expectTargets(bar)
-        await expectInsideWindow(page, [bar, rows.first()])
+        // The documents, then the open document's own rows under its title, then the
+        // project's rows under no heading: every row one level deep, 48 tall.
+        const screen = page.locator('.phone-project-screen')
+        await expect(screen.locator('.phone-group__heading')).toHaveText(['Documents', 'Script'])
+        await expect(screen.locator('.phone-item__line1')).toHaveText([
+          'Script',
+          'Packaging',
+          'Deliverables',
+          'Shorts to cut',
+          'Cuts',
+          'Brief',
+          'Materials',
+          'Names and terms',
+          'Keywords',
+        ])
+        await expectRows(screen.locator('.phone-item'))
+        await expect(currentDocumentRow(page)).toHaveCount(1)
+        await expectInsideWindow(page, [bar, currentDocumentRow(page)])
+        await expectNoOverlap([bar, screen.locator('.phone-group').first()])
 
-        // A document's row pushes it again; the browser's Back returns to the list.
-        await tree.locator('[aria-current="page"]').first().tap()
+        // The document's row opens its page; the page's Back names the project.
+        await currentDocumentRow(page).tap()
         await expect(page.locator('.ProseMirror').first()).toBeVisible()
+        await expect(topBarOf(page).getByRole('button', { name: `Back to “${words.title}”` })).toBeVisible()
+        // The browser's Back returns to the project's screen, then to the library.
         await page.goBack()
         await expect(heading).toBeVisible()
+        await expect(currentDocumentRow(page)).toHaveCount(1)
         await page.goBack()
         await expect(topBarOf(page).getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
         await expect(page.locator('.phone-project').filter({ hasText: words.title })).toBeVisible()
@@ -142,7 +161,9 @@ for (const size of PHONE_SIZES) {
       test(`${language}: from the document, two browser Backs reach the library`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
-        await openProject(page, words.title)
+        await openProjectByTouch(page, words.title)
+        // The document's page is in, its Back naming the project, before the browser's Back.
+        await expect(topBarOf(page).getByRole('button', { name: `Back to “${words.title}”` })).toBeVisible()
         await page.goBack()
         await expect(topBarOf(page).getByRole('heading', { level: 1, name: words.title })).toBeVisible()
         await page.goBack()
@@ -150,10 +171,149 @@ for (const size of PHONE_SIZES) {
       })
     }
 
+    test('Deliverables opens P3A\'s own list, not a second copy; Shorts to cut opens P3A\'s own Shorts screen', async ({ page }) => {
+      // The Deliverables row and the Shorts to cut row are the project screen's own rows,
+      // each opening the desk's own P3A screen straight — never a pushed list that
+      // duplicates it (ADR 0046, one pattern one implementation; ADR 0247 point 1).
+      await openStudio(page)
+      await projectNamed(page, CONTENT.en.title)
+      await page.locator('.phone-project').filter({ hasText: CONTENT.en.title }).first().locator('.phone-item__main').tap()
+      const screen = page.locator('.phone-project-screen')
+      const bar = topBarOf(page)
+      const deliverables = screen.locator('.phone-item').filter({ has: page.locator('.phone-item__line1', { hasText: /^Deliverables$/ }) })
+      const count = Number(await deliverables.locator('.phone-item__count').textContent())
+      expect(count).toBeGreaterThan(1)
+      await deliverables.locator('.phone-item__main').tap()
+
+      // P3A's own Deliverables list (`DeliverablesList`, mock 36): its Back names the
+      // project (a document screen, not a list screen), and its bar carries the ⋯ a pushed
+      // list never had.
+      const list = page.locator('.phone-instrument')
+      await expect(bar.getByRole('heading', { level: 1, name: 'Deliverables' })).toBeVisible()
+      await expect(bar.getByRole('button', { name: `Back to “${CONTENT.en.title}”` })).toBeVisible()
+      await expect(bar.getByRole('button', { name: 'More' })).toBeVisible()
+      await expect(list.locator('.phone-item')).toHaveCount(count)
+      await expectRows(list.locator('.phone-item'))
+      await expectInsideWindow(page, [list.locator('.phone-item').first()])
+      // Each row's own second line, the desk page's own count or the Hand off page's word
+      // for the item — never "0 entries" (`PhoneDeliverables.tsx`'s `secondLineOf`).
+      const lines = list.locator('.phone-item__line1')
+      const secondLines = list.locator('.phone-item__line2')
+      await expect(secondLines).toHaveCount(count)
+      const titles = await lines.allTextContents()
+      const details = await secondLines.allTextContents()
+      for (const detail of details) {
+        expect(detail.trim().length).toBeGreaterThan(0)
+        expect(detail).not.toMatch(/^0 /)
+        expect(detail).not.toBe('0 entries')
+      }
+      const shotList = details[titles.indexOf('Shot list')]
+      if (shotList !== undefined) expect(shotList).toMatch(/^(\d+ shots?|Nothing written yet)$/)
+      const captions = details[titles.indexOf('Captions')]
+      if (captions !== undefined) expect(captions).toMatch(/^(\d+ captions? · untimed draft|Nothing written yet)$/)
+      const handoff = details[titles.indexOf('Editor handoff')]
+      if (handoff !== undefined) expect(handoff).toMatch(/^(Ready|Nothing written yet)$/)
+
+      const first = titles[0] ?? ''
+      await list.locator('.phone-item__main').first().tap()
+      // The deliverable's own page, pushed over the list (P3A); Back names the list, in the
+      // studio's own words, not a title the writer typed, so it carries no quotes.
+      const nodeBack = bar.getByRole('button', { name: 'Back to Deliverables' })
+      await expect(nodeBack).toBeVisible()
+      await expect(page.locator('.ed-project-stage')).toBeVisible()
+      await nodeBack.tap()
+      await expect(bar.getByRole('heading', { level: 1, name: 'Deliverables' })).toBeVisible()
+      await expect(list.locator('.phone-item__line1').first()).toHaveText(first)
+
+      // The system's Back closes the list: the project's screen again — one screen back,
+      // never a second one for the pushed list that no longer exists.
+      await page.goBack()
+      await expect(bar.getByRole('heading', { level: 1, name: CONTENT.en.title })).toBeVisible()
+      await expect(currentDocumentRow(page)).toBeVisible()
+
+      // Shorts to cut opens P3A's own Shorts screen (`PhoneShorts`) straight from the
+      // project's screen — the format marks Shorts, so there is no pushed list of locators
+      // between them (ADR 0247; the reel-capable fork in `projectTreeModel.ts`).
+      await screen.locator('.phone-item__main').filter({ hasText: /^Shorts to cut/ }).tap()
+      await expect(bar.getByRole('heading', { level: 1, name: 'Shorts to cut' })).toBeVisible()
+      await expect(bar.getByRole('button', { name: `Back to “${CONTENT.en.title}”` })).toBeVisible()
+      await expect(bar.getByRole('button', { name: 'More' })).toBeVisible()
+      await page.goBack()
+      await expect(bar.getByRole('heading', { level: 1, name: CONTENT.en.title })).toBeVisible()
+    })
+
+    test('Hand off opens the hand-off; Add makes a Short and opens it; the More renames the project', async ({ page }) => {
+      await openStudio(page)
+      await projectNamed(page, CONTENT.en.title)
+      await page.locator('.phone-project').filter({ hasText: CONTENT.en.title }).first().locator('.phone-item__main').tap()
+      const bar = topBarOf(page)
+      await bar.getByRole('button', { name: 'Hand off' }).tap()
+      await expect(page.locator('.pb-head__title')).toHaveText('Hand off')
+      await page.goBack()
+      await expect(currentDocumentRow(page)).toBeVisible()
+
+      // Add (Part 5, mock 10): a sheet titled "Add", the kinds, the derive group, a material.
+      await page.getByRole('button', { name: 'Add', exact: true }).tap()
+      const add = page.getByRole('menu', { name: 'Add' })
+      await expect(add).toBeVisible()
+      await expect(add.getByRole('menuitem')).toHaveText([/^Add a Short$/, /^Add document from "Script"/, /^Add a material/])
+      await expectRows(add.getByRole('menuitem'))
+      await add.getByRole('menuitem', { name: 'Add a Short' }).tap()
+      await expect(page.locator('.ProseMirror').first()).toBeVisible()
+      await expect(topBarOf(page).getByRole('heading', { level: 1 })).toHaveText('Untitled Short')
+      await topBarOf(page).getByRole('button', { name: `Back to “${CONTENT.en.title}”` }).tap()
+      await expect(currentDocumentRow(page).locator('.phone-item__line1')).toHaveText('Untitled Short')
+      await expect(page.locator('.phone-project-screen .phone-group__heading')).toHaveText(['Documents', 'Untitled Short'])
+
+      // The More (mock 09): Rename… turns the title into a field holding the name.
+      await bar.getByRole('button', { name: 'More' }).tap()
+      const more = page.getByRole('menu', { name: 'More' })
+      await expect(more.getByRole('menuitem')).toHaveText([
+        'Rename…',
+        /^Language/,
+        'Download a copy (.ktb)…',
+        'Show deleted documents',
+        'Studio help',
+        'Move to trash',
+      ])
+      await more.getByRole('menuitem', { name: 'Rename…' }).tap()
+      const field = bar.getByRole('textbox', { name: 'Project name' })
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue(CONTENT.en.title)
+      await field.fill('The Cordoba episode')
+      await field.press('Enter')
+      await expect(bar.getByRole('heading', { level: 1, name: 'The Cordoba episode' })).toBeVisible()
+
+      // Move to trash goes to the Library, which offers Undo.
+      await bar.getByRole('button', { name: 'More' }).tap()
+      await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Move to trash' }).tap()
+      await expect(topBarOf(page).getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+      await expect(page.locator('.phone-project').filter({ hasText: 'The Cordoba episode' })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Undo' }).tap()
+      await expect(page.locator('.phone-project').filter({ hasText: 'The Cordoba episode' })).toBeVisible()
+    })
+
+    test('the open document\'s row, held, lifts with its menu; Rename… names it in the row', async ({ page }) => {
+      await openStudio(page)
+      await projectNamed(page, CONTENT.en.title)
+      await page.locator('.phone-project').filter({ hasText: CONTENT.en.title }).first().locator('.phone-item__main').tap()
+      await longPress(page, currentDocumentRow(page))
+      const menu = page.getByRole('menu', { name: 'Document' })
+      await expect(menu).toBeVisible()
+      await expect(menu.getByRole('menuitem').first()).toHaveText('Rename…')
+      await expect(menu.getByRole('menuitem').last()).toHaveText(/^Delete "Script"$/)
+      await menu.getByRole('menuitem', { name: 'Rename…' }).tap()
+      const field = page.locator('.phone-project-screen').getByRole('textbox', { name: 'Document name' })
+      await expect(field).toBeFocused()
+      await field.fill('The Cordoba script')
+      await field.press('Enter')
+      await expect(currentDocumentRow(page).locator('.phone-item__line1')).toHaveText('The Cordoba script')
+    })
+
     test('the Inspector is a nonmodal sheet at medium height, with a working grabber', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
-      await openProject(page, CONTENT.en.title)
+      await openProjectByTouch(page, CONTENT.en.title)
       await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Properties', exact: true }).tap()
       const sheet = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide properties' }) })
       await expect(sheet).toBeVisible()
@@ -183,7 +343,7 @@ for (const size of PHONE_SIZES) {
     test('the document\'s More holds its commands in the desk\'s words, no shortcuts, and Review writing opens the Shelf as a sheet', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
-      await openProject(page, CONTENT.en.title)
+      await openProjectByTouch(page, CONTENT.en.title)
       const title = await documentTitle(page)
       const menu = await openDocumentMore(page)
       // The phone design's §6.9, a menu sheet (it is long), titled with the document's title.
@@ -218,7 +378,7 @@ for (const size of PHONE_SIZES) {
     test('the status readout sits near the foot and opens its sheet of the rest', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
-      await openProject(page, CONTENT.en.title)
+      await openProjectByTouch(page, CONTENT.en.title)
       const readout = page.locator('.phone-status')
       await expect(readout).toBeVisible()
       const box = await boxOf(readout)
@@ -234,3 +394,66 @@ for (const size of PHONE_SIZES) {
     })
   })
 }
+
+/** A project of a kind, in a language, named, from the create button's New menu; it opens on its screen. */
+async function madeProject(page: Page, kind: string, language: 'English' | 'Arabic', title: string): Promise<void> {
+  await page.getByRole('button', { name: 'New project' }).tap()
+  await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
+  const sheet = page.locator('.phone-new-project[role="dialog"]')
+  const option = (list: Locator, label: string) =>
+    list.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
+  await option(sheet, kind).tap()
+  await sheet.locator('button.phone-choice').tap()
+  await option(sheet.getByRole('group', { name: 'Language' }), language).tap()
+  await sheet.getByRole('button', { name: 'Create' }).tap()
+  await expect(currentDocumentRow(page)).toBeVisible()
+  const bar = topBarOf(page)
+  await bar.getByRole('button', { name: 'More' }).tap()
+  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Rename…' }).tap()
+  const field = bar.getByRole('textbox', { name: 'Project name' })
+  await field.fill(title)
+  await field.press('Enter')
+  await expect(bar.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
+
+test.describe("the pictures, beside the design's mocks", () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the project\'s screen, its More and its Add menu (mocks 08, 09, 10), the tutorial', async ({ page }, info) => {
+    const dir = 'e2e-shots/p1b'
+    mkdirSync(dir, { recursive: true })
+    const shoot = async (name: string, shown: Locator) => {
+      await expect(shown).toBeVisible()
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.screenshot({ path: `${dir}/${name}-${info.project.name}.png` })
+    }
+    await openStudio(page)
+    await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Open the tutorial project' }).tap()
+    await shoot('08-project-en', currentDocumentRow(page))
+    await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+    await shoot('09-project-more-en', page.getByRole('menu', { name: 'More' }))
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Add', exact: true }).tap()
+    await shoot('10-project-add-menu-en', page.getByRole('menu', { name: 'Add' }))
+  })
+
+  test('an Arabic video project, and a Campaign in each language (mocks 08-ar, 68)', async ({ page }, info) => {
+    const dir = 'e2e-shots/p1b'
+    mkdirSync(dir, { recursive: true })
+    const shoot = async (name: string) => {
+      await expect(currentDocumentRow(page)).toBeVisible()
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.screenshot({ path: `${dir}/${name}-${info.project.name}.png` })
+    }
+    await openStudio(page)
+    await madeProject(page, 'YouTube video', 'Arabic', 'قهوة. kahve. koffie. coffee.')
+    await shoot('08-project-ar')
+    await page.goto('/')
+    await madeProject(page, 'Campaign', 'English', 'Wordtrail')
+    await shoot('68-campaign-en')
+    await page.goto('/')
+    await madeProject(page, 'Campaign', 'Arabic', 'وردتريل')
+    await shoot('68-campaign-ar')
+  })
+})

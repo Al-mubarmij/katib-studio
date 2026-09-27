@@ -31,6 +31,7 @@ import {
   expectRows,
   expectTargets,
   longPress,
+  openTheDocument,
   openStudio,
   projectNamed,
   swipeRow,
@@ -117,7 +118,8 @@ for (const size of PHONE_SIZES) {
       const menu = await openNewMenu(page)
       await menu.getByRole('menuitem', { name: 'New project…' }).tap()
       await page.getByRole('dialog', { name: 'New project' }).getByRole('button', { name: 'Create' }).tap()
-      await expect(page.locator('.ProseMirror').first()).toBeVisible()
+      // The new project opens on its own screen (§4.3), its document marked.
+      await openTheDocument(page)
     })
 
     test('Import older writing (§4.4) is a window: Cancel, Import dimmed until files are chosen, and Project, Format, Files', async ({ page }) => {
@@ -322,6 +324,7 @@ for (const size of PHONE_SIZES) {
         await projectNamed(page, words.title)
         // Search reads what is written and saved: a line in the first project's Script.
         await rowNamed(page, words.title).locator('.phone-item__main').tap()
+        await openTheDocument(page)
         await writeAndSave(page, words.text)
         await page.goto('/')
         await projectNamed(page, words.second)
@@ -390,6 +393,7 @@ test.describe('the pictures, beside the design\'s mocks', () => {
       await shoot('02-first-run', page.getByText('No projects yet.', { exact: true }))
       await projectNamed(page, words.title)
       await rowNamed(page, words.title).locator('.phone-item__main').tap()
+      await openTheDocument(page)
       await writeAndSave(page, words.text)
       await page.goto('/?preview=shared')
       await projectNamed(page, words.second)

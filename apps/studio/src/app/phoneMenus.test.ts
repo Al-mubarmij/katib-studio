@@ -10,8 +10,11 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { MenuBarAction, MenuBarItem, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+import { ADD_MATERIAL_ROW } from '@/pages/phone/localActs'
+import { HANDOFF_NO_RECIPE_WHY } from '@/shared/commandFacts'
 import { commandUnavailableReason, resolveCommands, type CommandContext } from './commands'
 import {
+  ADD_A_MATERIAL,
   DESK_ONLY,
   LOCAL_ACTS,
   NEVER_IN_THIS_TYPE,
@@ -19,9 +22,10 @@ import {
   PHONE_HELP_TOPIC,
   SCOPE_REASONS,
   buildPhoneBarActs,
-  buildPhoneHandOff,
   buildPhoneLibraryMenu,
   buildPhoneMore,
+  buildPhoneProjectMenu,
+  phoneSeams,
 } from './phoneMenus'
 
 function context(overrides: Partial<CommandContext> = {}): CommandContext {
@@ -277,9 +281,70 @@ describe("the project's More (§1.6; Part 5)", () => {
   it('holds no Hand off: it is the bar\'s primary act, the registry\'s own row', () => {
     const more = buildPhoneMore('project', context())
     expect(actions(more).map(({ row }) => row.id)).not.toContain('file.publish')
-    const handOff = buildPhoneHandOff(context())
-    expect(handOff?.id).toBe('file.publish')
-    expect(handOff?.label).toBe('Hand off…')
+  })
+
+  it('opens with Hand off, dimmed with its reason, where the type has no hand-off', () => {
+    const ctx = context({ editor: { ...context().editor!, canPublish: false } })
+    const more = buildPhoneMore('project', ctx, [
+      { ...local(LOCAL_ACTS.handOff, 'Hand off'), disabled: true, disabledReason: HANDOFF_NO_RECIPE_WHY },
+      local(LOCAL_ACTS.rename, 'Rename…'),
+    ])
+    expect(groups(more)[0]).toEqual(['Hand off'])
+    expect(more[0]).toMatchObject({ disabled: true, disabledReason: HANDOFF_NO_RECIPE_WHY })
+  })
+})
+
+describe("the project screen's Add menu and a document row's menu (Part 5, mock 10)", () => {
+  const kinds = () =>
+    context({
+      formats: [
+        { id: 'format.long-video', label: 'Video script' },
+        { id: 'format.short', label: 'Short', standaloneCreation: true },
+      ],
+      standaloneFormatIds: ['format.short'],
+      repurposeTargets: [
+        { id: 'format.newsletter', label: 'Newsletter' },
+        { id: 'format.thread', label: 'Thread' },
+      ],
+    })
+  const materials = [local('material.add-file', 'From a file…'), local('material.add-address', 'From a web address…'), local('material.add-paste', 'Paste text')]
+
+  it('holds each kind a writer may start, File ▸ Add document\'s derive group in its words, then a band and Add a material', () => {
+    const add = buildPhoneProjectMenu('add', kinds(), materials)
+    // The derive group names the open document by its title (mock 10).
+    expect(groups(add)).toEqual([['Add a Short', 'Add document from "The Andalus episode"'], [ADD_A_MATERIAL]])
+    expect(labels(groupOf(add, 'Add document from "The Andalus episode"')?.items ?? [])).toEqual(['Newsletter', 'Thread'])
+    const material = groupOf(add, ADD_A_MATERIAL)
+    expect(material?.id).toBe(ADD_MATERIAL_ROW)
+    expect(labels(material?.items ?? [])).toEqual(['From a file…', 'From a web address…', 'Paste text'])
+    // Every row wears its glyph (mock 10).
+    for (const item of add) if (item.kind !== 'separator') expect(item.icon, item.label).toBeDefined()
+  })
+
+  it('runs the registry\'s own acts', () => {
+    const addDocument = vi.fn()
+    const newFromScript = vi.fn()
+    const add = buildPhoneProjectMenu('add', context({ ...kinds(), addDocument, newFromScript }))
+    actions(add).find(({ row }) => row.label === 'Add a Short')?.row.run()
+    actions(add).find(({ row }) => row.label === 'Thread')?.row.run()
+    expect(addDocument).toHaveBeenCalledWith('format.short')
+    expect(newFromScript).toHaveBeenCalledWith('format.thread')
+  })
+
+  it('greys the derive group, with its reason, where the open document turns into nothing', () => {
+    const add = buildPhoneProjectMenu('add', context({ formatLabel: 'Short', documentTitle: 'Coffee, the Short', repurposeTargets: [] }))
+    expect(groupOf(add, 'Add document from "Coffee, the Short"')).toMatchObject({ disabled: true, disabledReason: 'Nothing is made from a Short.' })
+    // A title too long for a menu row trails off, as the desk's rows that name one do.
+    const long = buildPhoneProjectMenu('add', context({ documentTitle: 'Where the word coffee comes from, and why' }))
+    expect(long.map((item) => item.kind === 'separator' ? '' : item.label)).toContain('Add document from "Where the word coffee c…"')
+  })
+
+  it('gives the open document\'s row Rename…, then its Delete, in red and last', () => {
+    const row = buildPhoneProjectMenu('document-row', context())
+    const rows = groups(row)
+    expect(rows[0]).toEqual(['Rename…'])
+    expect(rows.at(-1)).toEqual(['Delete "The Andalus episode"'])
+    expect(row.at(-1)).toMatchObject({ id: 'file.delete', destructive: true })
   })
 })
 
@@ -420,5 +485,17 @@ describe("the document screen's top bar", () => {
   it('Save is never live where the project saves as it changes', () => {
     const acts = buildPhoneBarActs(context({ dirty: true, savesAsItChanges: true }))
     expect(acts?.save.disabled).toBe(true)
+  })
+})
+
+describe("the shell's seams to these menus (ADR 0129's budget)", () => {
+  it('build each menu from the context as it stands when the menu opens', () => {
+    const ref = { current: LIBRARY() }
+    const seams = phoneSeams(ref)
+    expect(labels(seams.library('library'))).toEqual(labels(buildPhoneMore('library', LIBRARY())))
+    ref.current = context()
+    expect(labels(seams.editor.buildMore!('document'))).toEqual(labels(buildPhoneMore('document', context())))
+    expect(seams.editor.buildBarActs!()?.undo.id).toBe('edit.undo')
+    expect(labels(seams.editor.buildProjectMenu!('document-row'))).toEqual(labels(buildPhoneProjectMenu('document-row', context())))
   })
 })

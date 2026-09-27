@@ -106,6 +106,7 @@ import {
   type StudioDocument,
   type TextMarkKind,
   chromeCount,
+  isDefaultProject,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -142,6 +143,7 @@ import {
   arabicOperationDone,
   arabicOperationFoundNothing,
   FINDING_MOVED_ON,
+  DEFAULT_PROJECT_KEPT_WHY,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -180,7 +182,10 @@ import {
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { DocumentNameField } from './DocumentNameField'
 import { NavigatorDock } from './NavigatorDock'
+import { CutsTab } from './CutsTab'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import {
+  buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
   deliverablesNodeId,
@@ -189,6 +194,7 @@ import {
   NAVIGATOR_PANELS,
   type NavigatorPanelId,
   type NavigatorSectionId,
+  type ProjectTreeInput,
   type ProjectViewId,
   type TreeRow,
 } from './projectTreeModel'
@@ -258,8 +264,10 @@ const materialFileActsOnDemand = () => import('@/features/session/materialFileAc
  *  budget), with the stack's history entries (`historyStack.ts`). The desk loads none of it. */
 const touchScreens = () => import('@/pages/phone/editorScreens')
 const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorTopBar })))
+const ProjectTopBar = lazy(() => touchScreens().then((m) => ({ default: m.ProjectTopBar })))
 const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
 const DocumentStatus = lazy(() => touchScreens().then((m) => ({ default: m.DocumentStatus })))
+const ProjectScreen = lazy(() => touchScreens().then((m) => ({ default: m.ProjectScreen })))
 const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) => ({ default: m.HistoryLayer })))
 /** The document's own top bar on a phone, in its three states (the phone design's §6.2),
  *  fetched only at a phone's size. */
@@ -302,7 +310,6 @@ import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useMediaMatch, useWindowClass } from '@/shared/useCompactShell'
-import { roleLimit } from '@/features/sharing/roleLimits'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import './editor.css'
@@ -1138,6 +1145,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     activeProject,
     savedTick,
     nameProject,
+    deleteProject,
     documents,
     openDocument,
     closeDocument,
@@ -1635,7 +1643,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   touchShellRef.current = touchShell
   const isCompactRef = useRef(isCompact)
   isCompactRef.current = isCompact
-  const [phoneScreen, setPhoneScreen] = useState<'project' | 'document'>('document')
+  // On a phone, opening a project shows its own screen (the phone design's §1.4); a link to a
+  // comment names a place in a document and lands there, the project's screen under it, and
+  // so does a search result (`ProjectScreen`'s `onLand`).
+  const [phoneScreen, setPhoneScreen] = useState<'project' | 'document'>(() =>
+    windowClass !== 'compact' || pendingComment ? 'document' : 'project',
+  )
+  const phoneScreenRef = useRef(phoneScreen)
+  phoneScreenRef.current = phoneScreen
   const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | null>(null)
   const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
   /**
@@ -2385,12 +2400,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // and Scrivener's binder rename in the row), and when a view other than the writing fills
   // the middle, whose bar names that view; the Navigator is shown first if it was hidden.
   const [renamingDocument, setRenamingDocument] = useState<'bar' | 'row' | null>(null)
+  // A phone's project More's Rename…: the project's name as a field in its bar (Part 5).
+  const [renamingProject, setRenamingProject] = useState(false)
+  // On a phone, the list the project's screen has pushed (Deliverables, Shorts to cut, Cuts,
+  // Materials), by its row's id. It stays under a page opened from it, so Back returns to it.
+  const [phoneList, setPhoneList] = useState<string | null>(null)
   /** Which right-click menu is open: a row's command runs after the menu closes, and still
    *  reads the menu it came from here (`contextMenuAt` below keeps it current). */
   const openContextMenuKind = useRef<ContextMenuKind | null>(null)
   const startRename = useCallback(() => {
-    const inRow = !isCompactRef.current && (openContextMenuKind.current === 'tree-document' || projectView !== null)
-    if (inRow) {
+    // On a phone's project screen the open document's row is where its name shows.
+    const onPhoneList = isCompactRef.current && phoneScreenRef.current === 'project'
+    const inRow = onPhoneList || (!isCompactRef.current && (openContextMenuKind.current === 'tree-document' || projectView !== null))
+    if (inRow && !onPhoneList) {
       setShowNavigator(true)
       setExpandedNodes((current) => (current.has(DOCUMENTS_ID) ? current : new Set(current).add(DOCUMENTS_ID)))
     }
@@ -2404,6 +2426,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeDocId, renameDocument],
   )
   useEffect(() => setRenamingDocument(null), [activeDocId, projectView])
+  // The lists a phone's project screen pushes are the open document's, but Materials: another
+  // document opens with none pushed.
+  useEffect(() => setPhoneList(null), [activeDocId])
 
   // The scroll-spy's observer lives in a ref so THIS funnel can keep it aimed at the
   // live elements. A document restore (or any canvas rebuild) replaces the section
@@ -3441,10 +3466,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [activeProjectType, publishScopeDocuments, liveDocument.id])
   jobPlanRef.current = jobPlan
 
-  const treeRows = useMemo(
+  // What the tree reads, less what is expanded: the desk's tree and a phone's project screen
+  // are built from the one input, so the two never name different things.
+  const treeInput = useMemo<Omit<ProjectTreeInput, 'expanded'> | null>(
     () =>
       activeDocument
-        ? buildProjectTree({
+        ? {
             projectType: activeProjectType,
             documents: projectDocuments,
             activeDocumentId: activeDocument.id,
@@ -3457,7 +3484,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             materials: activeDocument.materials ?? [],
             activeMaterialId,
             materialUsage,
-            expanded: expandedNodes,
             activeView: projectView,
             // The scroll-spy's answer, so the outline can light the section the
             // viewport is showing (the Binder had this wire before f477e6f; the split
@@ -3475,8 +3501,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               projectView === 'packaging' || projectView === 'deliverables'
                 ? activeDocument.id
                 : null,
-          })
-        : [],
+          }
+        : null,
     [
       activeDocument,
       activeProjectType,
@@ -3485,7 +3511,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       documentCuts,
       historyVersions.length,
       liveRole,
-      expandedNodes,
       projectView,
       visibleSectionId,
       documentDeliverableNodes,
@@ -3496,6 +3521,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       materialUsage,
     ],
   )
+  const treeRows = useMemo(
+    () => (treeInput ? buildProjectTree({ ...treeInput, expanded: expandedNodes }) : []),
+    [treeInput, expandedNodes],
+  )
+  /** The project's own screen on a phone (the phone design's Part 5). */
+  const phoneProject = useMemo(() => (isCompact && treeInput ? buildPhoneProjectScreen(treeInput) : null), [isCompact, treeInput])
 
   /**
    * ONE router for every tree row, so a node's behaviour is decided by its own declared
@@ -4776,7 +4807,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     (id: string, field: 'body' | 'address' | null) => {
       showBeside(id)
       setPendingMaterialFocus(field ? { id, field } : null)
-      // On a phone the "+" is in the Navigator's own area; the pane is on the stage.
+      // On a phone the Add menu is on the project's screen; the pane is on the document's.
       if (isCompact) setPhoneScreen('document')
     },
     [isCompact, showBeside],
@@ -5785,6 +5816,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const onProjectScreen = isCompact && phoneScreen === 'project'
   const buildMore = contextMenu?.buildMore
+  const buildProjectMenu = contextMenu?.buildProjectMenu
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
   // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
   // status readout is not over it (ADR 0247 P3A; the phone design's Part 7).
@@ -5800,13 +5832,83 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesTab('comments')
     setTouchSheet('properties')
   }
+  // A row of a phone's project screen that goes to a page (ADR 0247 point 1): the row's own
+  // act, then the document's screen, where the page shows; a version row with the
+  // Inspector's sheet up.
+  const openFromProjectScreen = (row: TreeRow) => {
+    activateTreeRow(row, false)
+    if (row.action.kind === 'reveal') setTouchSheet('properties')
+    setPhoneScreen('document')
+  }
+  // The project's bar (Part 5): its second line says the project's state while there is one.
+  const projectState =
+    [
+      liveRole === 'viewer' ? 'View only' : liveRole === 'commenter' ? 'Commenting' : null,
+      liveSaveState === 'offline' ? 'Offline' : null,
+      liveSaveState === null && dirty ? 'Unsaved changes' : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined
+  // A list the project's screen pushed stays under the page opened from it; Back names it.
+  const pushedList = phoneList !== null ? phoneProject?.lists[phoneList] : undefined
+  // Where a page on a phone goes back to: the list it was opened from, while one is pushed
+  // (its own studio word, "Deliverables", "Materials" — never quoted, it is not writer-typed),
+  // else the project's own screen (the writer's own title, quoted as every title is).
+  const backToProjectOrPushedList = pushedList
+    ? {
+        label: pushedList.title,
+        accessibleName: `Back to ${pushedList.title}`,
+        // Closes whatever view the page opened onto (a deliverable's own page, say) so the
+        // list it was pushed from — not that view's own overview — is what shows again.
+        onBack: () => {
+          setProjectView(null)
+          setActiveDeliverableId(null)
+          setPhoneScreen('project')
+        },
+      }
+    : { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }
   const touchBar = touchShell ? (
     <Suspense fallback={null}>
       {onProjectScreen ? (
-        <EditorTopBar
+        <ProjectTopBar
           title={activeProjectTitle}
+          subtitle={projectState}
           back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
-          more={buildMore ? () => buildMore('project') : undefined}
+          titleField={
+            renamingProject ? (
+              <DocumentNameField
+                className="phone-bar__title phone-bar__name-input"
+                label="Project name"
+                name={activeProjectTitle}
+                onDone={(name) => {
+                  setRenamingProject(false)
+                  if (name !== null) chooseProjectName(name)
+                }}
+              />
+            ) : undefined
+          }
+          // Hand off: the desk bar's act (`handoff`, the File menu row's own source).
+          handOff={{
+            reason: handoff.available.enabled ? null : handoff.available.whyDisabled,
+            run: () => {
+              handoff.onOpen()
+              setPhoneScreen('document')
+            },
+          }}
+          rename={{ reason: roleLimit(liveRole, 'edit'), start: () => setRenamingProject(true) }}
+          trash={
+            liveRole === null && activeProject
+              ? {
+                  reason: isDefaultProject(activeProject.id) ? DEFAULT_PROJECT_KEPT_WHY : null,
+                  run: () => {
+                    const projectId = activeProject.id
+                    closeDocument()
+                    void deleteProject(projectId)
+                  },
+                }
+              : undefined
+          }
+          more={buildMore ? (locals) => buildMore('project', locals) : undefined}
         />
       ) : phoneInstrumentBar ? null : isCompact && projectView === null ? (
         <DocumentTopBar
@@ -5832,11 +5934,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ) : (
         <EditorTopBar
           title={pageTitle}
-          back={
-            isCompact
-              ? { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }
-              : backTarget
-          }
+          back={isCompact ? backToProjectOrPushedList : backTarget}
           navigator={isCompact ? undefined : { shown: navigatorShown, onToggle: () => setShowNavigator(!navigatorShown) }}
           acts={contextMenu?.buildBarActs?.() ?? null}
           titleField={
@@ -6016,7 +6114,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // document's page (`editor.css`). Absent from 600 up.
         data-phone-screen={isCompact ? phoneScreen : undefined}
       >
-        {(isCompact ? phoneScreen === 'project' : navigatorShown) && (
+        {isCompact && phoneProject ? (
+          <Suspense fallback={null}>
+            <ProjectScreen
+              hidden={phoneScreen !== 'project'}
+              projectTitle={activeProjectTitle}
+              screen={phoneProject}
+              onOpen={openFromProjectScreen}
+              documentMenu={buildProjectMenu ? () => buildProjectMenu('document-row') : undefined}
+              renaming={
+                renamingDocument === 'row' ? (
+                  <DocumentNameField className="phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
+                ) : undefined
+              }
+              addMenu={buildProjectMenu ? () => buildProjectMenu('add', addMaterialRows) : undefined}
+              onAdded={() => setPhoneScreen('document')}
+              onLand={() => setPhoneScreen('document')}
+              cuts={<CutsTab cuts={documentCuts} onRestore={restoreCutAndShow} />}
+              pushed={phoneList}
+              onPush={setPhoneList}
+            />
+          </Suspense>
+        ) : null}
+        {!isCompact && navigatorShown && (
           <NavigatorDock
             touch={touchShell}
             onCollapse={() => setShowNavigator(false)}
@@ -6033,19 +6153,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             treeSelectedId={treeSelectedId}
             expanded={expandedNodes}
             onToggleNode={toggleNode}
-            onActivateNode={(row, moveFocus) => {
-              activateTreeRow(row, moveFocus)
-              // On a phone the list is the project's own screen, so a row pushes the
-              // document's screen where it points (ADR 0247 point 1): a version row there
-              // with the Inspector's sheet up; a branch, panel or empty row stays on the list;
-              // everything else (a section, a document, a deliverable, a material) on its page.
-              if (!isCompact) return
-              const kind = row.action.kind
-              if (kind === 'reveal') {
-                setPhoneScreen('document')
-                setTouchSheet('properties')
-              } else if (kind !== 'branch' && kind !== 'empty' && kind !== 'open-panel') setPhoneScreen('document')
-            }}
+            onActivateNode={activateTreeRow}
             onReorderNode={moveSectionAndShow}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
@@ -6418,7 +6526,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               )
             }}
             // The phone's screens (ADR 0247 P3A): Back to the project's own screen, a
-            // deliverable's close, and the way to Packaging's premiere moment.
+            // deliverable's close, and the way to Packaging's premiere moment. The row that
+            // opens Deliverables is the project's screen's own (`projectTreeModel.ts`), not a
+            // pushed copy, so this is never reached by way of a pushed list (ADR 0046).
             phone={
               isCompact
                 ? {
