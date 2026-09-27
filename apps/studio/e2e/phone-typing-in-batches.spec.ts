@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { signOutFromMenu } from './accountHelpers'
 import { openDocumentMore } from './phoneDocument'
-import { expectSignedOutOnPhone } from './phoneHelpers'
+import { expectSignedOutOnPhone, openProjectLink } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DOCUMENT = 'doc-seeded'
@@ -45,7 +45,7 @@ async function openProject(browser: Browser, testInfo: TestInfo, server: ShareSt
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto(`/?project=${id}`)
+  await openProjectLink(page, id)
   await expect(page.locator('.ProseMirror').first()).toContainText(CONTENT[language].words.body)
   return { context, page }
 }

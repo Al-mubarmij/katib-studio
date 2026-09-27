@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { KEYBOARD, keyboardTop, withKeyboard } from './onScreenKeyboard'
 import { ARABIC, documentBar, dragPage, linesInRoom, openArabicProject, openTutorialScript, writing } from './phoneDocument'
-import { boxOf, currentDocumentRow, expectInsideWindow, MIN_TARGET, PHONE_SIZES } from './phoneHelpers'
+import { boxOf, expectInsideWindow, MIN_TARGET, openProjectLink, PHONE_SIZES } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
 /** The tutorial script's first section, as its heading shows it. */
@@ -334,9 +334,7 @@ for (const role of ['viewer', 'commenter'] as const) {
     await server.attach(context)
     const page = await context.newPage()
     await withKeyboard(page)
-    await page.goto(`/?project=${id}`)
-    // A project's link opens its own screen (P1B); its document row opens the page.
-    await currentDocumentRow(page).tap()
+    await openProjectLink(page, id)
     await expect(writing(page)).toContainText(words.body)
     const bar = documentBar(page)
     await expect(bar.locator('.phone-bar__state')).toHaveText(role === 'viewer' ? 'View only' : 'Commenting')

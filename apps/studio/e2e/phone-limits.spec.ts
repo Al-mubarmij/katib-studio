@@ -10,7 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { hourOf, LIMITS_ON_USE } from '../../share/src/limits'
-import { expectInsideWindow } from './phoneHelpers'
+import { expectInsideWindow, openProjectLink } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
 const CONTENT = {
@@ -35,7 +35,7 @@ for (const language of ['en', 'ar'] as const) {
     await server.attach(context)
     const id = await server.createProject(owner, projectSeed(CONTENT[language]))
     const page = await context.newPage()
-    await page.goto(`/?project=${id}`)
+    await openProjectLink(page, id)
     await expect(page.locator('.ProseMirror').first()).toContainText(CONTENT[language].body)
     await page.getByRole('button', { name: `Back to “${CONTENT[language].project}”` }).click()
     await page.getByRole('button', { name: 'More', exact: true }).click()

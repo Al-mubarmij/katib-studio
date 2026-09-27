@@ -321,6 +321,15 @@ export async function openTheDocument(page: Page): Promise<void> {
 }
 
 /**
+ * A project's link (`/?project=`), then its document's page: on a phone the link opens the
+ * project's own screen (P1B), and the document's row there opens the page (`openTheDocument`).
+ */
+export async function openProjectLink(page: Page, id: string): Promise<void> {
+  await page.goto(`/?project=${id}`)
+  await openTheDocument(page)
+}
+
+/**
  * Signed out on a phone: the Library's bar has no account button, and More's first row is
  * "Sign in…" (the phone design's §1.6; `phone-library.spec.ts`). The menu closes again.
  */

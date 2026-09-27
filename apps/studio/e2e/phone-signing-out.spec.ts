@@ -12,7 +12,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { keptHere, signInWithCode, signOutFromMenu } from './accountHelpers'
-import { expectInsideWindow, expectSignedOutOnPhone } from './phoneHelpers'
+import { expectInsideWindow, expectSignedOutOnPhone, openProjectLink } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
 const CONTENT = {
@@ -57,7 +57,7 @@ for (const language of ['en', 'ar'] as const) {
       await server.attach(context)
       id = await server.createProject(ana, projectSeed(words))
       page = await context.newPage()
-      await page.goto(`/?project=${id}`)
+      await openProjectLink(page, id)
       await expect(page.locator('.ProseMirror').first()).toContainText(words.body)
       await expect.poll(async () => (await keptHere(page)).copies).toEqual([{ userId: ana.id, sharedId: id }])
     })
