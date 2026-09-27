@@ -1480,6 +1480,15 @@ export function createSharedProjectsDoor(
     return held.client.late() ? 'saving' : 'saved'
   }
 
+  /** The server's own id for the shared project `documentId` is open in (MB-3; ADR 0244 §1):
+   *  `held.sharedId`, the id every `/api/projects/:id/…` call needs — never `document.projectId`,
+   *  the writer's own local grouping, which a shared document's record still carries and means
+   *  something else entirely. `null` for a document that is not (or no longer) shared. */
+  function sharedIdOf(documentId: string): string | null {
+    const held = holderOfId(documentId)
+    return held && !held.handingOver ? held.sharedId : null
+  }
+
   /** What the footer says beside the saving state (S-12): how many changes wait to be sent, and
    *  whether this device's copy holds every change seen. */
   function saveDetail(documentId: string): { waiting: number; onDevice: boolean } | null {
@@ -1751,6 +1760,7 @@ export function createSharedProjectsDoor(
     },
     live: {
       saveState,
+      sharedIdOf,
       saveDetail,
       hasUnsent: () => [...helds.values()].some((held) => held.client.unconfirmed() > 0 || held.pendingAdds.size > 0),
       async sendNow() {

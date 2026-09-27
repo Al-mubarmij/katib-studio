@@ -2,12 +2,13 @@
  * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
  * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects`, since S-7 a shared
  * document's version history (`historyRoutes.ts`), since S-8 the members' own acts (an
- * ownership transfer and its answer, leaving), and since S-12 the owner's Trash (Move to trash,
- * Restore, Delete forever), called with plain `fetch`
+ * ownership transfer and its answer, leaving), since S-12 the owner's Trash (Move to trash,
+ * Restore, Delete forever), and since MB-3 a material's kept file (`materialFileRoutes.ts`),
+ * called with plain `fetch`
  * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
  * Auth's, from the same server address, and like it reached only through a dynamic `import()`
- * (the Share dialog, the library's shared projects, the "You need access" window, and the
- * Version history of a shared document), so none of
+ * (the Share dialog, the library's shared projects, the "You need access" window, the
+ * Version history of a shared document, and `materialFileActs.ts`), so none of
  * it rides in the entry chunk for a writer who never shares.
  *
  * The studio's chrome is English, so every email the server sends on its behalf is asked for
@@ -162,6 +163,7 @@ export function limitMessage(body: unknown): string | null {
   if (error === 'sharing-quota') return 'Sorry, you have exceeded your sharing quota. Try again later.'
   if (error === 'project-full') return `You can share a project with up to ${LIMITS_ON_USE.peoplePerProject} people.`
   if (error === 'storage-full') return `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
+  if (error === 'file-too-large') return `This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`
   return null
 }
 
@@ -463,6 +465,60 @@ export function nameVersion(projectId: string, documentId: string, versionId: nu
 /** `POST …/versions/:id/restore`, named as the person's studio names it ("Restored from …"). */
 export function restoreVersion(projectId: string, documentId: string, versionId: number, name: string): Promise<Outcome> {
   return change('POST', versionsPath(projectId, documentId, `/${versionId}/restore`), { name }, 'The version could not be restored. Try again.')
+}
+
+// ---------------------------------------------------------------------------
+// A material's kept file (MB-3; ADR 0244 §1, ADR 0249 points 1 and 8):
+// `apps/share/src/materialFileRoutes.ts`
+// ---------------------------------------------------------------------------
+
+function materialFilePath(projectId: string, key: string): string {
+  return projectPath(projectId, `/materials/files/${encodeURIComponent(key)}`)
+}
+
+export type UploadFileRefusal = 'too-large' | 'storage-full' | 'refused' | 'unreachable'
+export type UploadFileAnswer = { ok: true } | { ok: false; message: string; reason: UploadFileRefusal }
+
+/**
+ * `PUT …/materials/files/:key` — a material's file, sent once under the key its document
+ * already names (`MaterialFile.key`). The same bytes sent again (a retry) succeed the same way:
+ * kept once on the server, counted once.
+ */
+export async function uploadMaterialFile(projectId: string, key: string, bytes: ArrayBuffer, contentType: string): Promise<UploadFileAnswer> {
+  const failed = 'That file could not be shared. Try again.'
+  try {
+    const response = await fetch(`${SERVER_URL}${materialFilePath(projectId, key)}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': contentType || 'application/octet-stream' },
+      body: bytes,
+    })
+    if (response.ok) return { ok: true }
+    const body = await readJson(response)
+    const limit = limitMessage(body)
+    if (limit) return { ok: false, message: limit, reason: isRecord(body) && body.error === 'file-too-large' ? 'too-large' : 'storage-full' }
+    const later = response.status >= 500 || response.status === 401
+    return { ok: false, message: failed, reason: later ? 'unreachable' : 'refused' }
+  } catch {
+    return { ok: false, message: failed, reason: 'unreachable' }
+  }
+}
+
+/**
+ * `GET …/materials/files/:key` — a material's kept file, fetched on a device that holds no
+ * copy of its bytes (a material opened, downloaded or replaced; ADR 0249 point 8); `null` for
+ * any reason it could not be had (this device is offline, the file is gone from this project,
+ * anything else).
+ */
+export async function fetchMaterialFile(projectId: string, key: string): Promise<{ bytes: ArrayBuffer; type: string } | null> {
+  try {
+    const response = await send('GET', materialFilePath(projectId, key))
+    if (!response.ok) return null
+    const bytes = await response.arrayBuffer()
+    return { bytes, type: response.headers.get('Content-Type') ?? '' }
+  } catch {
+    return null
+  }
 }
 
 /** The project's link, as the invitation email and "Copy link" give it. */

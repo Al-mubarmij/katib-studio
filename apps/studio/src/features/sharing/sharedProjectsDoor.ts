@@ -98,11 +98,12 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     preferences: own.preferences,
     viewState: own.viewState,
     sharedCopies: own.sharedCopies,
-    // The bytes of a material's kept file stay on this device, the writer's own, even in
-    // a shared project: the server keeps none yet (ADR 0244, MB-3).
+    // The bytes of a material's kept file stay on this device, the writer's own; in a shared
+    // project the same bytes also go to the server, under the same key (ADR 0244, MB-3).
     materialFiles: own.materialFiles,
     live: {
       saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
+      sharedIdOf: (documentId) => shared?.live.sharedIdOf(documentId) ?? null,
       saveDetail: (documentId) => shared?.live.saveDetail(documentId) ?? null,
       hasUnsent: () => shared?.live.hasUnsent() ?? false,
       sendNow: () => shared?.live.sendNow() ?? Promise.resolve(),

@@ -5666,7 +5666,7 @@ export function StudioProvider({
   const materialSeam = useMemo<MaterialSeam>(
     () => ({
       current: () => activeDocRef.current,
-      shared: (documentId) => live.saveState(documentId) !== null,
+      sharedProjectId: (documentId) => live.sharedIdOf(documentId),
       store: materialFiles,
       say: setNotice,
       // The save's own two sentences (ADR 0112): the full-storage one when that is why.

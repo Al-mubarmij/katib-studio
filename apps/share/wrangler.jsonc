@@ -41,6 +41,10 @@
 // bucket `katib-project-history` for its history snapshots, which must exist before the first
 // deploy that binds it: `npx wrangler r2 bucket create katib-project-history`.
 //
+// A material's kept file (MB-3, ADR 0244 §1, ADR 0249 points 1 and 8): the R2 bucket
+// `katib-material-files`, at most 25 MB a file, which must exist before the first deploy that
+// binds it: `npx wrangler r2 bucket create katib-material-files`.
+//
 // The co-writing relay removed (S-10, ADR 0236 §3): the migration tag "v3" deletes the
 // `SessionRoom` class, applied by `wrangler deploy` itself. Cloudflare: "Running a Delete
 // migration will delete all Durable Objects associated with the deleted class, including all
@@ -110,7 +114,8 @@
   // `writeHistory`). Private, like the pages bucket; nothing serves it directly.
   "r2_buckets": [
     { "binding": "PAGES", "bucket_name": "katib-share-pages" },
-    { "binding": "HISTORY", "bucket_name": "katib-project-history" }
+    { "binding": "HISTORY", "bucket_name": "katib-project-history" },
+    { "binding": "MATERIAL_FILES", "bucket_name": "katib-material-files" }
   ],
 
   // Cloudflare Email Service (S-2): the sign-in code email. `katibstudio.com` must be

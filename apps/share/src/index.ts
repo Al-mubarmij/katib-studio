@@ -40,6 +40,11 @@
  * (`historyRoutes.ts`, reached the same way): the object answers its `/history` calls from the
  * `history` table of its own storage and the snapshots in the `HISTORY` bucket.
  *
+ * A material's kept file (MB-3, ADR 0244 §1, ADR 0249 points 1 and 8) is
+ * `/api/projects/:id/materials/files/:key` (`materialFileRoutes.ts`, reached the same way): the
+ * object answers its `/files` calls from the `MATERIAL_FILES` bucket, at most 25 MB a file,
+ * counted with the rest of what the owner's projects hold.
+ *
  * Comment emails (S-9, ADR 0236) are sent by each project's object, which keeps a notice for
  * every comment and reply and emails them a few minutes later (`commentNotices.ts`), reading the
  * project's people and their choices from `env.DB`; `GET|PUT /api/account/notifications`
@@ -68,10 +73,11 @@ import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
 import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
+import { handleRoomFileRequest } from './materialFileRoutes'
 import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
-import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
+import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
 import { hourOf, LIMITS_ON_USE } from './limits'
@@ -142,6 +148,8 @@ export interface Env {
   /** Shared projects (S-3): one Durable Object per project, and the bucket its history goes to. */
   PROJECT: ProjectRoomNamespace
   HISTORY: R2Bucket
+  /** MB-3: where a material's kept file goes (ADR 0249 points 1 and 8). */
+  MATERIAL_FILES: R2Bucket
   /** G-3: the deep `/health`'s key, a secret the monitor holds too. Unset: no deep check. */
   HEALTH_KEY?: string
 }
@@ -341,6 +349,24 @@ function wrapHistory(bucket: R2Bucket): HistoryBucket {
   }
 }
 
+/** MB-3: a material's kept file, in its own bucket — raw bytes, its own content type, never a
+ *  JSON envelope. */
+function wrapMaterialFiles(bucket: R2Bucket): MaterialFileBucket {
+  return {
+    async has(key) {
+      return (await bucket.head(key)) !== null
+    },
+    async put(key, bytes, contentType) {
+      await bucket.put(key, bytes, { httpMetadata: { contentType } })
+    },
+    async get(key) {
+      const object = await bucket.get(key)
+      if (!object) return null
+      return { bytes: await object.arrayBuffer(), contentType: object.httpMetadata?.contentType ?? 'application/octet-stream' }
+    },
+  }
+}
+
 /** The person the Worker put in the headers (`projectRoutes.ts`), or `null` for anything else. */
 function personFromHeaders(headers: Headers): ProjectPerson | null {
   const userId = headers.get(PROJECT_HEADERS.userId)
@@ -379,6 +405,7 @@ export class ProjectRoom implements DurableObject {
         clear: () => ctx.storage.deleteAlarm(),
       },
       history: wrapHistory(env.HISTORY),
+      files: wrapMaterialFiles(env.MATERIAL_FILES),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
       touch: async (projectId, at, bytes) => {
@@ -423,6 +450,8 @@ export class ProjectRoom implements DurableObject {
     }
     const history = await handleRoomHistoryRequest(this.core, request)
     if (history) return history
+    const file = await handleRoomFileRequest(this.core, request)
+    if (file) return file
     // ACCT-1: the project whole, for its owner's account export (`accountRoutes.ts`).
     if (request.method === 'GET' && url.pathname === '/export') {
       const content = this.core.exportContent()

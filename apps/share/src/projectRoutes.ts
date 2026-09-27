@@ -17,8 +17,8 @@
  * Plain fetch-API types only, so it runs under plain Node `vitest`; `index.ts` passes in the
  * real bindings. `null` means "not one of these routes".
  *
- * Every other `/api/projects` route is version history (S-7, `historyRoutes.ts`) or sharing (S-5,
- * `sharingRoutes.ts`), reached from here.
+ * Every other `/api/projects` route is version history (S-7, `historyRoutes.ts`), a material's
+ * kept file (MB-3, `materialFileRoutes.ts`) or sharing (S-5, `sharingRoutes.ts`), reached from here.
  *
  * G-1 (ADR 0240 §1, D-1): both routes read the protocol the studio says (`?protocol=`, 1 when
  * it says none). A socket for a studio too old or too new for this server is opened and closed
@@ -31,6 +31,7 @@ import { isId, protocolAnswer, SERVER_BEHIND_CLOSE_CODE, UPDATE_REQUIRED_CLOSE_C
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
 import { handleHistoryRequest } from './historyRoutes'
+import { handleMaterialFileRequest } from './materialFileRoutes'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import { protocolRefusal } from './protocolRefusal'
@@ -90,6 +91,8 @@ export async function handleProjectRequest(request: Request, url: URL, deps: Pro
   if (url.pathname === PROJECTS_PATH && request.method !== 'GET') return createProject(request, url, deps)
   const history = deps.sharing ? await handleHistoryRequest(request, url, deps.sharing) : null
   if (history) return history
+  const file = deps.sharing ? await handleMaterialFileRequest(request, url, deps.sharing) : null
+  if (file) return file
   const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
   return shared ?? textResponse('Not found.', 404)
 }

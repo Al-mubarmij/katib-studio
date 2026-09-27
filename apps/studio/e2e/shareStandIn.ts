@@ -22,6 +22,7 @@ import { canvasSchema } from '@katib/core/canvasSchema'
 import { buildProjectSeed, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
+import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
 import { D1ProjectStore, D1SharingStore, shownName } from '../../share/src/projectsStore'
 import { roleOn } from '../../share/src/projectRoles'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
@@ -29,7 +30,7 @@ import { ProjectRoomStore } from '../../share/src/projectRoomStore'
 import { RecordingEmailSender } from '../../share/src/email'
 import { LIMITS_ON_USE } from '../../share/src/limits'
 import type { SessionReader } from '../../share/src/auth'
-import { FakeBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
+import { FakeBucket, FakeFileBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from '../../share/src/testSupport/sqliteD1'
 
 export const SERVER = 'https://share.katibstudio.com'
@@ -65,6 +66,8 @@ export class ShareStandIn {
   readonly mail = new RecordingEmailSender()
   /** R2, one bucket for every project, as the server's `HISTORY`. */
   readonly bucket = new FakeBucket()
+  /** R2, one bucket for every project, as the server's `MATERIAL_FILES` (MB-3). */
+  readonly fileBucket = new FakeFileBucket()
   readonly rooms = new Map<string, Room>()
   /** Who each browser is signed in as. */
   readonly signedIn = new Map<BrowserContext, StandInPerson>()
@@ -214,6 +217,7 @@ export class ShareStandIn {
         },
       },
       history: this.bucket,
+      files: this.fileBucket,
       nowMs: () => Date.now(),
       newId: () => `socket-${(this.ids += 1)}`,
       touch: async (id, at, bytes) => {
@@ -241,6 +245,8 @@ export class ShareStandIn {
     const room = this.room(projectId)
     const history = await handleRoomHistoryRequest(room.core, request)
     if (history) return history
+    const file = await handleRoomFileRequest(room.core, request)
+    if (file) return file
     if (request.method === 'POST' && url.pathname === '/create') {
       const ownerId = request.headers.get(PROJECT_HEADERS.userId)!
       const reading = readProjectSeed(await request.json())
@@ -297,7 +303,10 @@ export class ShareStandIn {
 
     if (method === 'POST' && url.pathname === '/api/projects' && this.createDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.createDelayMs))
     const read = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
-    const response = await this.worker(url, method, new Headers(request.headers()), person, read ? undefined : (request.postData() ?? undefined))
+    // Binary-safe (MB-3's own bytes): `postData()` decodes as text and mangles anything that
+    // is not valid UTF-8 (a PNG's own magic byte, 0x89, came back as the replacement
+    // character); `postDataBuffer()` is the same bytes the browser sent, untouched.
+    const response = await this.worker(url, method, new Headers(request.headers()), person, read ? undefined : (request.postDataBuffer() ?? undefined))
     if (!response) return json({ error: 'not-found' }, 404)
     const answerHeaders: Record<string, string> = {}
     response.headers.forEach((value, name) => {
@@ -316,11 +325,16 @@ export class ShareStandIn {
     return body.id
   }
 
-  /** The Worker's own routes, as `index.ts` reaches them, for `person`. */
-  private worker(url: URL, method: string, headers: Headers, person: StandInPerson | null, body: string | undefined): Promise<Response | null> {
+  /** The Worker's own routes, as `index.ts` reaches them, for `person`. `body` is a `Buffer` for
+   *  anything forwarded from a real request (binary-safe), or a string for a call this stand-in
+   *  makes itself (`createProject`, always JSON). */
+  private worker(url: URL, method: string, headers: Headers, person: StandInPerson | null, body: string | Uint8Array | undefined): Promise<Response | null> {
     headers.delete(PERSON_HEADER)
     if (person) headers.set(PERSON_HEADER, person.id)
-    const forwarded = new Request(url, { method, headers, body })
+    // `Uint8Array`'s own buffer is typed `ArrayBufferLike` (it may be a `SharedArrayBuffer`),
+    // narrower than `BodyInit` asks; copying into a fresh one (never a `SharedArrayBuffer`
+    // here) satisfies it without a cast.
+    const forwarded = new Request(url, { method, headers, body: typeof body === 'string' ? body : body ? new Uint8Array(body) : undefined })
     const sharing = {
       allowedOrigins: [this.studio],
       sessions: this.sessions(),

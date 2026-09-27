@@ -24,7 +24,7 @@ What the passes found:
    - In IndexedDB the bytes are an ArrayBuffer, which reads back as itself in every browser (a stored Blob comes back from the tests' in-memory store as a plain object). A `.ktb` carries them, and a copy made from it has them.
    - The text of `.txt`, `.md` and `.docx` is read as today (`fileImports.ts`). A PDF or an image is kept and opens in the browser's own viewer.
    - A kept file can be opened, downloaded, replaced with a new version (the old one stays as its own material) and removed.
-   - Locally, the only limit is the browser's storage. In a shared project, files count toward ADR 0240's 15 GB (MB-3).
+   - Locally, the only limit is the browser's storage. In a shared project, a file is kept in R2 at most 25 MB, and counts toward the owner's 1 GB with the rest of what their projects hold (MB-3; ADR 0249 point 1), fetched on a device when the material is opened.
 2. **Adding a material** is one "+" on the Navigator's Materials row, or the same rows under the pane's title menu, with three choices: a file, a web address or a paste. A file can also be dropped on the row or the pane.
    - **A web address** is kept as a link: its address and a title the writer can edit, opened in a new tab. A browser page cannot read another site's text, so the text is pasted if it is wanted. That limit is stated in the row's help.
    - **Every added material opens in the pane.**
@@ -55,7 +55,7 @@ What the passes found:
 |---|---|---|
 | MB-1 | Points 1 to 7: files kept locally and in a `.ktb`, adding, the one-material pane on its records, the window splitter in the shared resizer, one scroll per pane across the studio, the way back, removing and the hand-off's sources. Proved on screen by `e2e/materials.spec.ts` (12 checks per engine, three sizes, English and Arabic: 18 to 25 lines of a source in view, up from 8 to 22) | landed 2026-09-26 |
 | MB-2 | Point 8, the Brief page on its three records, its files as MB-1's materials | planned, after MB-1 |
-| MB-3 | Files in a shared project, stored by the server under ADR 0240's limit. Until it lands, attaching a file in a shared project is greyed with its reason (ADR 0047). | planned, after MB-1 and G-2 |
+| MB-3 | Files in a shared project, stored by the server under the studio's own limit (ADR 0249 point 1). A file added on one device is kept there and sent to the server under the same key; a device that opens the material and does not hold it fetches it from the server and keeps it for next time. The server keeps each file under its project's id, so a project reads only its own files. Proved on screen by `e2e/materialFileOnTheServer.spec.ts` (Chromium and WebKit, English and Arabic): a file kept on the device that added it and sent to the server; a second device, which never held it, fetches it and downloads the same bytes; a file over 25 MB refused before anything is kept | landed 2026-09-27 |
 | MB-4 | A PDF or an image read beside the writing, after one check that a blob URL may be framed under the studio's CSP; Find over materials | planned |
 
 ## Stated limits

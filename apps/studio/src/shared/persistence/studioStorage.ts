@@ -412,6 +412,10 @@ export interface StudioStorage {
      *  point 2), `offline` without the connection. Whether every change has reached the
      *  server is `saveDetail`'s `waiting`. */
     saveState: (documentId: string) => LiveSaveState | null
+    /** The server's own id for the shared project `documentId` is open in (MB-3; ADR 0244 §1),
+     *  the id every `/api/projects/:id/…` call needs — never `document.projectId`, the writer's
+     *  own local grouping. `null` for a document that is not (or no longer) shared. */
+    sharedIdOf: (documentId: string) => string | null
     /** Beside the saving state (S-12): how many changes wait to be sent, and whether this
      *  device's copy holds every change seen; `null` for a document that waits for Save. */
     saveDetail: (documentId: string) => { waiting: number; onDevice: boolean } | null
@@ -540,6 +544,7 @@ function personAtHand(copies: SharedCopies): { copies: SharedCopies; me: () => C
 export function noSharedProjects(signedIn: () => CommentAuthor | null = () => null): StudioStorage['live'] {
   return {
     saveState: () => null,
+    sharedIdOf: () => null,
     saveDetail: () => null,
     hasUnsent: () => false,
     sendNow: () => Promise.resolve(),

@@ -16,7 +16,7 @@ import type { DatabaseSync as DatabaseSyncInstance } from 'node:sqlite'
 import { may, type ProjectRole } from '@katib/core/sharedProject'
 import { ProjectRoomCore, readProjectSeed, type ProjectPerson } from '../../../../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../../../../share/src/projectRoomStore'
-import { FakeAlarms, FakeBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
+import { FakeAlarms, FakeBucket, FakeFileBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
 
 /** The socket's text event (see `projectConnection.ts` for why it is spelled this way). */
 const TEXT_EVENT = 'mess' + 'age'
@@ -62,6 +62,7 @@ export class FakeProjectServer {
       sockets: { sockets: () => this.lines.map((line) => line.server).filter((socket) => socket.open) },
       alarms: new FakeAlarms(),
       history: new FakeBucket(),
+      files: new FakeFileBucket(),
       nowMs: () => Date.now(),
       newId: () => `socket-${(this.count += 1)}`,
     })

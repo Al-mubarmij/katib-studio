@@ -9,6 +9,13 @@
  * The bytes go to `storage.materialFiles` under a key minted here, before the document
  * names them, so no document ever points at bytes this device does not hold. Nothing
  * deletes them: the document's ⌘Z, its History and its copies can name the key again.
+ *
+ * In a shared project (MB-3; ADR 0244 §1, ADR 0249 points 1 and 8), the same bytes are also
+ * sent to the server under the same key, at most `LIMITS_ON_USE.fileBytes` (refused before
+ * anything is kept, in the pattern record's own words); the sharing client
+ * (`sharingClient.ts`) is reached only through a dynamic `import()`, the same reason
+ * `readMaterialText` already is. A device that opens a material whose bytes it does not hold
+ * fetches them from the server and keeps them, `openFile` and `downloadFile` below.
  */
 import {
   addMaterial,
@@ -19,15 +26,19 @@ import {
   type MaterialItem,
   type StudioDocument,
 } from '@katib/core'
+import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { downloadBytes } from '@/shared/download'
-import { type MaterialFileStore } from '@/shared/persistence/materialFilesStore'
+import { type MaterialFileStore, type StoredMaterialFile } from '@/shared/persistence/materialFilesStore'
 import { errorNotice, type Notice } from './notice'
 
 export interface MaterialFileSeam {
   /** The document open now, read at the moment it is needed. */
   current: () => StudioDocument | null
-  /** Is this document a shared project's? One keeps no file's bytes until the server can (MB-3). */
-  shared: (documentId: string) => boolean
+  /** The server's own id for the shared project this document is open in (MB-3), its
+   *  material's kept file also going to the server — never `document.projectId`, the
+   *  writer's own local grouping, which a shared document's record still carries and means
+   *  something else entirely. `null` for a document that is not (or no longer) shared. */
+  sharedProjectId: (documentId: string) => string | null
   store: MaterialFileStore
   say: (notice: Notice) => void
   /** Why a file's bytes could not be kept, in the save's own sentences (ADR 0112). */
@@ -54,11 +65,11 @@ export function viewableType(type: string): string {
   return 'application/octet-stream'
 }
 
-/** Keep a file's bytes under a new key. `null`, with the reason said, when they cannot be. */
-async function keep(seam: MaterialFileSeam, file: File): Promise<MaterialFile | null> {
-  const key = crypto.randomUUID()
+/** Keep `bytes` under `key`, minted once by the caller. `null`, with the reason said, when
+ *  they cannot be. */
+async function keep(seam: MaterialFileSeam, key: string, file: File, bytes: ArrayBuffer): Promise<MaterialFile | null> {
   try {
-    await seam.store.put(key, { type: file.type, bytes: await file.arrayBuffer() })
+    await seam.store.put(key, { type: file.type, bytes })
   } catch (err) {
     seam.keepFailed(err)
     return null
@@ -67,33 +78,42 @@ async function keep(seam: MaterialFileSeam, file: File): Promise<MaterialFile | 
 }
 
 /**
- * Add a material that keeps `file`, named for it: its bytes kept on this device, the text
- * of a Word, text or Markdown file read into it, any other kind (a PDF, an image) kept
- * with no text. In a shared project only the text is kept, and a file with none is
- * refused with the brief's sentence. The new material's id, or `null` when nothing was
+ * Send a shared project's kept file to the server under its own key (MB-3). `true` once it is
+ * kept there (the same bytes sent again succeed the same way); `false` with the notice already
+ * said, the reason a limit's own sentence or the sharing client's plain one.
+ */
+async function sendKept(seam: MaterialFileSeam, projectId: string, kept: MaterialFile, bytes: ArrayBuffer): Promise<boolean> {
+  const { uploadMaterialFile } = await import('@/features/sharing/sharingClient')
+  const answer = await uploadMaterialFile(projectId, kept.key, bytes, kept.type)
+  if (!answer.ok) seam.say(errorNotice(answer.message))
+  return answer.ok
+}
+
+/**
+ * Add a material that keeps `file`, named for it: its bytes kept on this device, and, in a
+ * shared project, sent to the server too (MB-3), refused over the studio's own 25 MB before
+ * anything is kept. The text of a Word, text or Markdown file is read into it; any other kind
+ * (a PDF, an image) is kept with no text. The new material's id, or `null` when nothing was
  * added (the notice says why).
  */
 export async function addFromFile(seam: MaterialFileSeam, file: File): Promise<string | null> {
   const doc = seam.current()
   if (!doc) return null
-  const { readMaterialText } = await import('@/shared/fileImports')
-  const text = await readMaterialText(file)
-  const shared = seam.shared(doc.id)
-  if (shared && text === null) {
-    seam.say(errorNotice('That file could not be read. It takes .txt, Markdown and Word (.docx) files.'))
+  const sharedId = seam.sharedProjectId(doc.id)
+  if (sharedId && file.size > LIMITS_ON_USE.fileBytes) {
+    seam.say(errorNotice(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`))
     return null
   }
-  const kept = shared ? null : await keep(seam, file)
-  if (!shared && !kept) return null
-  // The writer may have opened another document while the file was read.
+  const { readMaterialText } = await import('@/shared/fileImports')
+  const text = await readMaterialText(file)
+  const bytes = await file.arrayBuffer()
+  const kept = await keep(seam, crypto.randomUUID(), file, bytes)
+  if (!kept) return null
+  if (sharedId && !(await sendKept(seam, sharedId, kept, bytes))) return null
+  // The writer may have opened another document while the file was read, kept or sent.
   const cur = seam.current()
   if (cur?.id !== doc.id) return null
-  const material: MaterialItem = {
-    ...blankMaterial(),
-    title: file.name,
-    body: text ?? '',
-    ...(kept ? { file: kept } : {}),
-  }
+  const material: MaterialItem = { ...blankMaterial(), title: file.name, body: text ?? '', file: kept }
   seam.apply(addMaterial(cur, material))
   return material.id
 }
@@ -102,14 +122,23 @@ export async function addFromFile(seam: MaterialFileSeam, file: File): Promise<s
  * Take a new file in a kept one's place (Basecamp's "Replace with a new version"). The
  * material keeps its sources and its links and takes the new file and its text; the old
  * version stays as a material of its own, just after it, named for its file
- * (Confluence's keeping). One ⌘Z undoes it.
+ * (Confluence's keeping). One ⌘Z undoes it. In a shared project the new file is sent to the
+ * server too (MB-3), refused over the studio's own 25 MB before anything is kept, its notice
+ * said and nothing replaced.
  */
 export async function replaceFile(seam: MaterialFileSeam, id: string, file: File): Promise<void> {
   const doc = seam.current()
   if (!doc?.materials?.some((material) => material.id === id && material.file)) return
+  const sharedId = seam.sharedProjectId(doc.id)
+  if (sharedId && file.size > LIMITS_ON_USE.fileBytes) {
+    seam.say(errorNotice(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`))
+    return
+  }
   const { readMaterialText } = await import('@/shared/fileImports')
   const text = (await readMaterialText(file)) ?? ''
-  const kept = await keep(seam, file)
+  const bytes = await file.arrayBuffer()
+  const kept = await keep(seam, crypto.randomUUID(), file, bytes)
+  if (kept && sharedId && !(await sendKept(seam, sharedId, kept, bytes))) return
   const cur = seam.current()
   const materials = cur?.materials ?? []
   const at = materials.findIndex((material) => material.id === id)
@@ -129,25 +158,45 @@ export async function replaceFile(seam: MaterialFileSeam, id: string, file: File
   seam.commitBody(cur, { ...next, updatedAt: new Date().toISOString() }, id, text)
 }
 
-/** The file material `id` keeps, in the document open now. */
-function fileOf(seam: MaterialFileSeam, id: string): MaterialFile | undefined {
-  return seam.current()?.materials?.find((material) => material.id === id)?.file
+/** The file material `id` keeps, and the document it is in, open now. */
+function fileOf(seam: MaterialFileSeam, id: string): { doc: StudioDocument; file: MaterialFile } | null {
+  const doc = seam.current()
+  const file = doc?.materials?.find((material) => material.id === id)?.file
+  return doc && file ? { doc, file } : null
+}
+
+/**
+ * `file`'s bytes: this device's own copy, or, in a shared project, fetched from the server and
+ * kept here for next time (MB-3; ADR 0249 point 8, "fetched on a device when the material is
+ * opened"). `null` when they could not be had at all — a local project this device never kept
+ * them for, or the server could not be asked (offline, or the file is gone).
+ */
+async function localOrFetched(seam: MaterialFileSeam, doc: StudioDocument, file: MaterialFile): Promise<StoredMaterialFile | null> {
+  const kept = await seam.store.get(file.key)
+  if (kept) return kept
+  const sharedId = seam.sharedProjectId(doc.id)
+  if (!sharedId) return null
+  const { fetchMaterialFile } = await import('@/features/sharing/sharingClient')
+  const fetched = await fetchMaterialFile(sharedId, file.key)
+  if (!fetched) return null
+  const stored: StoredMaterialFile = { type: fetched.type || file.type, bytes: fetched.bytes }
+  await seam.store.putIfAbsent(file.key, stored)
+  return stored
 }
 
 /**
  * Show material `id`'s kept file in `tab`, the new tab the editor opened inside the press
  * (a tab opened after an await is a pop-up to a browser's blocker), or in a fresh one
- * when the browser gave none. A file whose bytes are not on this device closes the tab
- * again.
+ * when the browser gave none. A file whose bytes cannot be had closes the tab again.
  */
 export async function openFile(seam: MaterialFileSeam, id: string, tab: Window | null): Promise<void> {
-  const file = fileOf(seam, id)
-  const kept = file && (await seam.store.get(file.key))
-  if (!file || !kept) {
+  const found = fileOf(seam, id)
+  const kept = found && (await localOrFetched(seam, found.doc, found.file))
+  if (!found || !kept) {
     tab?.close()
     return
   }
-  const url = URL.createObjectURL(new Blob([kept.bytes], { type: viewableType(kept.type || file.type) }))
+  const url = URL.createObjectURL(new Blob([kept.bytes], { type: viewableType(kept.type || found.file.type) }))
   if (tab) tab.location.href = url
   else window.open(url, '_blank', 'noopener')
   // Held long enough for the tab to read it, then let go.
@@ -156,8 +205,8 @@ export async function openFile(seam: MaterialFileSeam, id: string, tab: Window |
 
 /** Save material `id`'s kept file back to the computer, as it was received, under its own name. */
 export async function downloadFile(seam: MaterialFileSeam, id: string): Promise<void> {
-  const file = fileOf(seam, id)
-  const kept = file && (await seam.store.get(file.key))
-  if (!file || !kept) return
-  downloadBytes({ filename: file.name, mime: kept.type || file.type, bytes: new Uint8Array(kept.bytes) })
+  const found = fileOf(seam, id)
+  const kept = found && (await localOrFetched(seam, found.doc, found.file))
+  if (!found || !kept) return
+  downloadBytes({ filename: found.file.name, mime: kept.type || found.file.type, bytes: new Uint8Array(kept.bytes) })
 }

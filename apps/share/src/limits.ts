@@ -17,8 +17,10 @@ export function hourOf(ms: number): number {
   return Math.floor(ms / HOUR_MS)
 }
 
-/** The answer a route gives when a limit is reached (the studio reads `error`). */
-export type LimitRefusal = 'sharing-quota' | 'project-full' | 'storage-full'
+/** The answer a route gives when a limit is reached (the studio reads `error`). `file-too-large`
+ *  is MB-3's: one file over `LIMITS_ON_USE.fileBytes`, checked before `storage-full`, the
+ *  owner's total. */
+export type LimitRefusal = 'sharing-quota' | 'project-full' | 'storage-full' | 'file-too-large'
 
 /** Bytes a string takes as UTF-8, as the server stores and sends it. */
 export function utf8Bytes(text: string): number {

@@ -197,7 +197,7 @@
   {
     "name": "Material file acts chunk (gzip, on demand)",
     "path": "dist/assets/materialFileActs-*.js",
-    "limit": "1.4 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {

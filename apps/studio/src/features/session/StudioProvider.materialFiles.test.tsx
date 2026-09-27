@@ -2,7 +2,9 @@
  * ADR 0244 §1 — a material keeps the file it was made from, on the provider over real
  * storage: the bytes kept under a key the document names, the text read where the studio
  * has a reader, a new version that keeps the old one as a material of its own, and a file
- * opened in a new tab and saved back to the computer.
+ * opened in a new tab and saved back to the computer. In a shared project (MB-3; ADR 0249
+ * points 1 and 8), the same bytes also go to the server, `fetch` stubbed the way
+ * `sharingClient.test.ts` stubs it.
  *
  * Same harness SHAPE as `StudioProvider.jobKeywords.test.tsx`, which keeps its own small
  * copy rather than sharing one, per this repo's own convention.
@@ -10,9 +12,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PROJECT_ID, type StudioDocument } from '@katib/core'
+import { DEFAULT_PROJECT_ID, type MaterialItem, type StudioDocument } from '@katib/core'
+import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
 import { addFromFile, downloadFile, openFile, replaceFile } from './materialFileActs'
+import { SERVER_URL } from '@/features/sharing/sharingClient'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
@@ -40,8 +44,8 @@ interface Harness {
 
 let harness: Harness | null = null
 
-async function openThePage(storage: StudioStorage = createMemoryStorage()): Promise<Harness> {
-  await storage.documents.save(structuredClone(PAGE))
+async function openThePage(storage: StudioStorage = createMemoryStorage(), doc: StudioDocument = PAGE): Promise<Harness> {
+  await storage.documents.save(structuredClone(doc))
   let latest: StudioValue | null = null
   function Probe() {
     latest = useStudio()
@@ -85,6 +89,38 @@ async function add(h: Harness, file: File): Promise<string | null> {
     id = await addFromFile(h.studio().materialSeam, file)
   })
   return id
+}
+
+/** The server's own id for the shared project `sharedStorage` opens `PAGE` in — never
+ *  `DEFAULT_PROJECT_ID`, `PAGE`'s local grouping, which a shared document's record still
+ *  carries and means something else entirely (MB-3's `seam.sharedProjectId`). */
+const SHARED_ID = 'server-project-1'
+
+/** A document's own `StudioStorage`, with `live.saveState` and `live.sharedIdOf` saying it is
+ *  shared, under the server's own id (MB-3's `seam.sharedProjectId`). */
+function sharedStorage(): StudioStorage {
+  const own = createMemoryStorage()
+  return { ...own, live: { ...own.live, saveState: () => 'saved', sharedIdOf: () => SHARED_ID } }
+}
+
+/** Stubs `fetch` for `sharingClient.ts`'s material-file calls: every PUT is recorded, with its
+ *  bytes, and answered `answer`; every GET is answered `getAnswer`. */
+function stubMaterialFetch(answer: { status: number; body?: unknown } | (() => { status: number; body?: unknown })) {
+  const puts: { url: string; bytes: Uint8Array; contentType: string | null }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      const said = typeof answer === 'function' ? answer() : answer
+      if (init?.method === 'PUT') {
+        const bytes = new Uint8Array(init.body instanceof ArrayBuffer ? init.body : await new Response(init.body as BodyInit).arrayBuffer())
+        puts.push({ url: input, bytes, contentType: (init.headers as Record<string, string> | undefined)?.['Content-Type'] ?? null })
+        return new Response(said.body === undefined ? null : JSON.stringify(said.body), { status: said.status, headers: { 'Content-Type': 'application/json' } })
+      }
+      // GET: the body is the file's own bytes, not JSON.
+      return new Response(said.body as BodyInit | undefined, { status: said.status, headers: { 'Content-Type': 'image/png' } })
+    }),
+  )
+  return puts
 }
 
 beforeEach(() => {
@@ -140,17 +176,46 @@ describe('adding a material from a file (ADR 0244 §1)', () => {
     expect(h.studio().notice?.text).toMatch(/^Sorry, this browser's storage for Katib Studio is full/)
   })
 
-  it('keeps only the text in a shared project, which keeps no file yet, and takes no file it cannot read', async () => {
-    const own = createMemoryStorage()
-    const storage: StudioStorage = { ...own, live: { ...own.live, saveState: () => 'saved' } }
-    const h = await openThePage(storage)
-    await add(h, new File(['Read, not kept.'], 'notes.md'))
-    expect(materials(h)[0]?.body).toBe('Read, not kept.')
-    expect(materials(h)[0]?.file).toBeUndefined()
+  it('keeps the bytes locally and sends them to the server, under the same key (MB-3)', async () => {
+    const puts = stubMaterialFetch({ status: 200 })
+    const h = await openThePage(sharedStorage())
+    const id = await add(h, new File([new Uint8Array([1, 2, 3])], 'map.png', { type: 'image/png' }))
+    const material = materials(h)[0]
+    expect(material?.id).toBe(id)
+    expect(material?.file).toMatchObject({ name: 'map.png', type: 'image/png', size: 3 })
+    expect(await bytesOf(h, material!.file!.key)).toEqual([1, 2, 3])
+    expect(puts).toHaveLength(1)
+    expect(puts[0]!.url).toBe(`${SERVER_URL}/api/projects/${SHARED_ID}/materials/files/${material!.file!.key}`)
+    expect([...puts[0]!.bytes]).toEqual([1, 2, 3])
+    expect(puts[0]!.contentType).toBe('image/png')
+  })
 
-    expect(await add(h, new File([new Uint8Array([1])], 'map.png', { type: 'image/png' }))).toBeNull()
-    expect(materials(h)).toHaveLength(1)
-    expect(h.studio().notice?.text).toBe('That file could not be read. It takes .txt, Markdown and Word (.docx) files.')
+  it('keeps a PDF with no text read from it, in a shared project too (unblocked by MB-3)', async () => {
+    stubMaterialFetch({ status: 200 })
+    const h = await openThePage(sharedStorage())
+    const id = await add(h, new File([new Uint8Array([37, 80, 68, 70])], 'report.pdf', { type: 'application/pdf' }))
+    const material = materials(h)[0]
+    expect(material?.id).toBe(id)
+    expect(material?.body).toBe('')
+    expect(await bytesOf(h, material!.file!.key)).toEqual([37, 80, 68, 70])
+  })
+
+  it('refuses a file over the 25 MB limit before anything is kept, in a shared project', async () => {
+    const puts = stubMaterialFetch({ status: 200 })
+    const h = await openThePage(sharedStorage())
+    const big = new File([new Uint8Array(LIMITS_ON_USE.fileBytes + 1)], 'big.bin')
+    expect(await add(h, big)).toBeNull()
+    expect(materials(h)).toHaveLength(0)
+    expect(h.studio().notice?.text).toBe(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`)
+    expect(puts).toHaveLength(0)
+  })
+
+  it('adds nothing, and says why, when the server refuses the file (a limit reached, or unreachable)', async () => {
+    stubMaterialFetch({ status: 413, body: { error: 'storage-full' } })
+    const h = await openThePage(sharedStorage())
+    expect(await add(h, new File(['x'], 'x.txt'))).toBeNull()
+    expect(materials(h)).toHaveLength(0)
+    expect(h.studio().notice?.text).toBe(`Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`)
   })
 })
 
@@ -198,6 +263,18 @@ describe('replacing a kept file with a new version (ADR 0244 §1)', () => {
     })
     expect(materials(h)[0]?.title).toBe('INSAG-7 report')
     expect(h.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('detached')
+  })
+
+  it('sends the replacement to the server too, in a shared project (MB-3)', async () => {
+    const puts = stubMaterialFetch({ status: 200 })
+    const h = await openThePage(sharedStorage())
+    const id = (await add(h, new File(['First draft.'], 'report.txt', { type: 'text/plain' })))!
+    await act(async () => {
+      await replaceFile(h.studio().materialSeam, id, new File(['Revised.'], 'report v2.txt', { type: 'text/plain' }))
+    })
+    expect(materials(h)[0]?.title).toBe('report v2.txt')
+    expect(materials(h)).toHaveLength(2)
+    expect(puts).toHaveLength(2)
   })
 })
 
@@ -254,5 +331,35 @@ describe('opening and downloading a kept file (ADR 0244 §1)', () => {
     expect(names).toEqual(['map.png'])
     expect(made[0]?.type).toBe('image/png')
     expect(made[0]?.size).toBe(4)
+  })
+
+  /** A second device's copy: the document already names a shared material's kept file (as a
+   *  sync from the server would bring it), but this device's own store holds no bytes for it. */
+  function docWithUnfetchedFile(key: string): StudioDocument {
+    const material: MaterialItem = { id: 'm1', title: 'map.png', sources: [], body: '', file: { name: 'map.png', type: 'image/png', size: 2, key } }
+    return { ...PAGE, materials: [material] }
+  }
+
+  it("fetches a shared material's bytes from the server when this device holds none, and keeps them for next time (MB-3; ADR 0249 point 8)", async () => {
+    stubMaterialFetch({ status: 200, body: new Uint8Array([9, 9]) })
+    const h = await openThePage(sharedStorage(), docWithUnfetchedFile('server-key-1'))
+    const made = stubBlobUrls()
+    const tab = { opener: null, location: { href: '' }, close: vi.fn() }
+    await act(async () => {
+      await openFile(h.studio().materialSeam, 'm1', tab as unknown as Window)
+    })
+    expect(made[0]?.size).toBe(2)
+    expect(tab.close).not.toHaveBeenCalled()
+    expect(await bytesOf(h, 'server-key-1')).toEqual([9, 9])
+  })
+
+  it("closes the tab when a shared material's bytes cannot be had from the server either", async () => {
+    stubMaterialFetch({ status: 404 })
+    const h = await openThePage(sharedStorage(), docWithUnfetchedFile('server-key-2'))
+    const tab = { opener: null, location: { href: '' }, close: vi.fn() }
+    await act(async () => {
+      await openFile(h.studio().materialSeam, 'm1', tab as unknown as Window)
+    })
+    expect(tab.close).toHaveBeenCalled()
   })
 })

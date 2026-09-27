@@ -130,6 +130,11 @@ const SCHEMA_VERSION = 'schema_version'
  *  written, taken off at each one a merge deletes. */
 const HISTORY_BYTES = 'history_bytes'
 
+/** What this project's materials' kept files hold in R2, in bytes (`meta`, MB-3; ADR 0249
+ *  point 1): added at each file kept. Nothing here is ever taken off: a material's kept file
+ *  is never deleted, the same rule as the device's own `materialFilesStore.ts`. */
+const FILES_BYTES = 'files_bytes'
+
 // ---------------------------------------------------------------------------
 // The seams
 // ---------------------------------------------------------------------------
@@ -166,11 +171,24 @@ export interface HistoryBucket {
   delete(keys: readonly string[]): Promise<void>
 }
 
+/** Where a material's kept file goes (MB-3; ADR 0244 §1, ADR 0249 points 1 and 8): the
+ *  `MATERIAL_FILES` R2 bucket, under the key its document already names (`MaterialFile.key`),
+ *  minted once on the device that added it and never naming other bytes, so the same key
+ *  reaches the same bytes on the server and on every device. `get` answers `null` for a key it
+ *  does not hold. Nothing here deletes, the same rule as the device's own store. */
+export interface MaterialFileBucket {
+  has(key: string): Promise<boolean>
+  put(key: string, bytes: ArrayBuffer, contentType: string): Promise<void>
+  get(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null>
+}
+
 export interface ProjectRoomDeps {
   store: ProjectRoomStore
   sockets: ProjectSocketRegistry
   alarms: ProjectAlarms
   history: HistoryBucket
+  /** MB-3: where a material's kept file goes. */
+  files: MaterialFileBucket
   nowMs: () => number
   /** A fresh random id, for telling sockets apart. */
   newId: () => string
@@ -1284,15 +1302,66 @@ export class ProjectRoomCore {
     return Number(this.store.meta(HISTORY_BYTES) ?? '0') || 0
   }
 
+  /** What materials' kept files hold in R2 (MB-3). */
+  private filesBytes(): number {
+    return Number(this.store.meta(FILES_BYTES) ?? '0') || 0
+  }
+
   /**
    * What this project holds on the server, for its owner's storage (G-2; ADR 0249 point 1): only
    * what the writer made, the versions of their writing and records its history keeps in R2,
-   * the named ones and the latest among them. The object's own storage is not counted: beside
-   * the writing as it stands, which the latest version holds, it keeps the server's logs (the
-   * step log, the change log), and those are never the writer's to pay for.
+   * the named ones and the latest among them, and materials' kept files (MB-3). The object's own
+   * storage is not counted: beside the writing as it stands, which the latest version holds, it
+   * keeps the server's logs (the step log, the change log), and those are never the writer's to
+   * pay for.
    */
   bytesHeld(): number {
-    return this.historyBytes()
+    return this.historyBytes() + this.filesBytes()
+  }
+
+  /**
+   * A material's kept file, sent once under the key its document names (MB-3; ADR 0244 §1,
+   * ADR 0249 points 1 and 8): refused over the studio's own 25 MB (`'too-large'`) before the
+   * owner's total is even asked, refused at the owner's 1 GB (`'storage-full'`) the same way a
+   * new document is (`ownerStorageFull`). The same bytes sent again under a key already held is
+   * kept once and counted once — a retry, never a second file, since a key is minted once on
+   * the device that added it and never names other bytes.
+   */
+  async putFile(key: string, bytes: ArrayBuffer, contentType: string): Promise<'ok' | 'too-large' | 'storage-full'> {
+    if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return 'too-large'
+    const stored = this.storedFileKey(key)
+    if (await this.deps.files.has(stored)) return 'ok'
+    if (await this.ownerStorageFull()) return 'storage-full'
+    await this.deps.files.put(stored, bytes, contentType)
+    this.store.setMeta(FILES_BYTES, String(this.filesBytes() + bytes.byteLength))
+    const projectId = this.store.meta('project_id')
+    if (this.deps.touch && projectId !== null) {
+      try {
+        await this.deps.touch(projectId, this.deps.nowMs(), this.bytesHeld())
+      } catch {
+        // The next history write's touch catches the total up; nothing here is lost.
+      }
+    }
+    return 'ok'
+  }
+
+  /** A material's kept file, read back (MB-3): `null` when this project holds none under `key`. */
+  async getFile(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
+    if (this.store.meta('project_id') === null) return null
+    return this.deps.files.get(this.storedFileKey(key))
+  }
+
+  /**
+   * Where a material's file is kept in the one bucket: under this project's id, then the key its
+   * document names. A key alone would let a member of one project read another's file by its key,
+   * and a duplicated project, whose documents name the same keys, share the original's bytes;
+   * under the project's id each project holds and counts its own, as the history's snapshots are
+   * kept under the project's id (`documentSnapshotKey`).
+   */
+  private storedFileKey(key: string): string {
+    const projectId = this.store.meta('project_id')
+    if (projectId === null) throw new Error('a file for a project not yet made')
+    return `${projectId}/${key}`
   }
 
   /**

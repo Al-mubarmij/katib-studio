@@ -14,6 +14,7 @@ import { SharedProjectClient, type ProjectRole } from '@katib/core/sharedProject
 import {
   ProjectRoomCore,
   type HistoryBucket,
+  type MaterialFileBucket,
   type ProjectAlarms,
   type ProjectPerson,
   type ProjectSocket,
@@ -85,6 +86,25 @@ export class FakeBucket implements HistoryBucket {
   }
 }
 
+/** MB-3's own bucket: a material's kept file, raw bytes and its content type, keyed the same
+ *  way the device's own `materialFilesStore.ts` keys them. */
+export class FakeFileBucket implements MaterialFileBucket {
+  readonly objects = new Map<string, { bytes: ArrayBuffer; contentType: string }>()
+  failing = false
+  async has(key: string): Promise<boolean> {
+    if (this.failing) throw new Error('R2 is down')
+    return this.objects.has(key)
+  }
+  async put(key: string, bytes: ArrayBuffer, contentType: string): Promise<void> {
+    if (this.failing) throw new Error('R2 is down')
+    this.objects.set(key, { bytes, contentType })
+  }
+  async get(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
+    if (this.failing) throw new Error('R2 is down')
+    return this.objects.get(key) ?? null
+  }
+}
+
 /** The server end of one connection. What it sends waits in `toClient` until delivered. */
 export class FakeSocket implements ProjectSocket {
   readonly toClient: string[] = []
@@ -128,6 +148,7 @@ export class Harness {
   readonly store: ProjectRoomStore
   readonly alarms = new FakeAlarms()
   readonly bucket = new FakeBucket()
+  readonly fileBucket = new FakeFileBucket()
   readonly pipes: Pipe[] = []
   /** Every time the object told the list of projects it changed (S-5), and since G-2 what the
    *  project holds (`bytes`). */
@@ -159,6 +180,7 @@ export class Harness {
       sockets: { sockets: () => this.pipes.map((pipe) => pipe.socket).filter((socket) => socket.open) },
       alarms: this.alarms,
       history: this.bucket,
+      files: this.fileBucket,
       nowMs: () => this.now,
       newId: () => `socket-${(this.socketCount += 1)}`,
       touch: async (projectId, at, bytes) => {

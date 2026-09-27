@@ -7,7 +7,7 @@ import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sq
 /**
  * The bindings a test here does not exercise: `pagesRoutes.test.ts` and
  * `pagesCore.test.ts` cover L-1's routes with their own in-memory fakes, and
- * `projectRoutes.test.ts` covers S-3's `PROJECT` and `HISTORY`. These stand-ins exist only
+ * `projectRoutes.test.ts` covers S-3's `PROJECT`, `HISTORY` and MB-3's `MATERIAL_FILES`. These stand-ins exist only
  * to satisfy `Env`'s shape and throw if ever called; a test that reaches one hands in its own.
  */
 function unusedBinding<T>(name: string): T {
@@ -21,6 +21,7 @@ function env(overrides: Partial<Env> = {}): Env {
     ASSETS: unusedBinding<Fetcher>('ASSETS'),
     PROJECT: unusedBinding<Env['PROJECT']>('PROJECT'),
     HISTORY: unusedBinding<R2Bucket>('HISTORY'),
+    MATERIAL_FILES: unusedBinding<R2Bucket>('MATERIAL_FILES'),
     ...overrides,
   }
 }
