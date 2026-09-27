@@ -61,7 +61,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { createRepository } from './index'
-import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies } from './sharedCopiesStore'
+import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies, type SharedCopyListing } from './sharedCopiesStore'
 import type { MaterialFileStore } from './materialFilesStore'
 import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
@@ -471,6 +471,16 @@ export interface StudioStorage {
      */
     leaveDevice: (userId: string) => Promise<void>
     /**
+     * EVERY PROJECT ON EVERY DEVICE (ACCT-6; ADR 0248 point 1, ADR 0249 point 8): each project in
+     * the person's list, `listings` as the server just named it, is kept in this device's copy, so
+     * any of them opens without a connection. Only a project whose change time moved since its
+     * copy was last brought up to it is fetched, one at a time, in the background; one open here
+     * keeps its copy as it changes, one in its owner's Trash is not fetched, and one whose copy
+     * holds work not yet sent waits for the writer to open it. A newer list takes over from an
+     * older one; signing out stops it.
+     */
+    keepEvery: (userId: string, name: string, listings: readonly SharedCopyListing[]) => void
+    /**
      * ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own that carries a
      * `sharedId` (S-5 kept one on the project a machine shared, frozen from the moment it was
      * shared) becomes the shared project's copy on this device. The shared project is opened
@@ -565,6 +575,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     release: () => {},
     forget: () => Promise.resolve(),
     leaveDevice: () => Promise.resolve(),
+    keepEvery: () => {},
     adopt: () => Promise.resolve(false),
     moveToAccount: () => Promise.resolve({ ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }),
     handOver: () => {},

@@ -291,8 +291,13 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // record, when it has been open here. Each time the person's list is read, the copies keep
   // step with it: a copy's listing is the list's, and the copy of a project no longer in the
   // list goes (they left it, were removed, or it was deleted forever), since removal only ends
-  // access and nothing is kept for them. Only this person's copies are touched.
+  // access and nothing is kept for them. Only this person's copies are touched. Then every project
+  // in the list is kept on this device (ACCT-6), fetched in the background when its change time
+  // moved since its copy, so any of them opens without a connection.
   const [copyTypes, setCopyTypes] = useState<ReadonlyMap<string, string>>(new Map())
+  // The name a kept project's copy carries, the one the others see (S-18, `shownName.ts`).
+  const keeperName = useRef<string | null>(null)
+  keeperName.current = person ? shownName(person) : null
   // OFFLINE CHANGES NOT YET SYNCED (S-12b, `working-offline-on-a-shared-item.md` rows 29 to 31):
   // back online, each project in the person's list whose copy here holds work the server does
   // not have yet, for the banner at the foot of the library. Its Later closes it for these
@@ -317,6 +322,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
           if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
           else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
         }
+        if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings)
       }
       const types = new Map<string, string>()
       for (const copy of copies) {

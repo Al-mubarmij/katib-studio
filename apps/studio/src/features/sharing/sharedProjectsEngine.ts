@@ -127,6 +127,7 @@ import type {
   SharedProjectCopy,
   StudioStorage,
 } from '@/shared/persistence/studioStorage'
+import type { SharedCopyListing } from '@/shared/persistence/sharedCopiesStore'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
@@ -186,6 +187,9 @@ export const COPY_AFTER_MS = 1000
 
 /** How long `adopt` waits for the documents it added to reach the server. */
 const ADOPT_SETTLE_MS = 10_000
+/** How long a project fetched for this device's copy (ACCT-6) may take to arrive whole before it
+ *  is let go, to be fetched at the next list. */
+const KEEP_WAIT_MS = 20_000
 
 /** How long `live.sendNow` gives what it sends to be confirmed (signing out asks after it). */
 const SEND_NOW_WAITS_MS = 3_000
@@ -258,6 +262,12 @@ interface Held {
    * typed while it moves is lost; a Save still reaches the project here.
    */
   handingOver: boolean
+  /**
+   * Opened only to keep this device's copy of it (ACCT-6): no page shows it and nothing of it is
+   * told to the studio, until the writer opens it (`open`), which makes it an ordinary held
+   * project; otherwise it closes once its copy holds the project as the server has it.
+   */
+  keeping: boolean
 }
 
 /** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
@@ -433,7 +443,7 @@ export function createSharedProjectsDoor(
   // ---- which shared project holds what -----------------------------------------------------
 
   function liveHelds(): Held[] {
-    return [...helds.values()].filter((held) => held.live)
+    return [...helds.values()].filter((held) => held.live && !held.keeping)
   }
 
   function inProject(held: Held, documentId: string): boolean {
@@ -1037,7 +1047,75 @@ export function createSharedProjectsDoor(
    * kept in the browser at sign-out, nothing of their projects stays.
    */
   function leaveDevice(userId: string): Promise<void> {
+    if (keepNext?.userId === userId) keepNext = null
+    keepRun += 1
     return removeFromDevice(userId, null)
+  }
+
+  // ---- every project on this device (ACCT-6) -----------------------------------------------
+
+  /** The list to keep next, when one arrives while another is being kept. */
+  let keepNext: { userId: string; name: string; listings: readonly SharedCopyListing[] } | null = null
+  let keeper: Promise<void> | null = null
+  /** Moves on at sign-out: a list being kept for the person who left stops. */
+  let keepRun = 0
+
+  /** The door's `live.keepEvery` (`studioStorage.ts`). */
+  function keepEvery(userId: string, name: string, listings: readonly SharedCopyListing[]): void {
+    keepNext = { userId, name, listings }
+    keeper ??= (async () => {
+      while (keepNext) {
+        const next: { userId: string; name: string; listings: readonly SharedCopyListing[] } = keepNext
+        keepNext = null
+        const run = keepRun
+        for (const listing of next.listings) {
+          // Signed out, or a newer list to keep instead: what is kept already is not fetched again.
+          if (run !== keepRun || keepNext) break
+          await keepOne(next.userId, next.name, listing).catch(() => {})
+        }
+      }
+    })().finally(() => {
+      keeper = null
+    })
+  }
+
+  /**
+   * One project of the list kept in this device's copy, fetched only when its change time moved
+   * since the copy was last brought up to it. It is opened through the server for this alone and
+   * let go once it holds the project as the server has it; the copy then names the list's time.
+   */
+  async function keepOne(userId: string, name: string, listing: SharedCopyListing): Promise<void> {
+    if (listing.trashedAt !== null) return
+    const copy = await own.sharedCopies.get(userId, listing.id).catch(() => undefined)
+    if (copy?.snapshot && (copy.keptAt ?? -1) >= listing.updatedAt) return
+    const found = helds.get(listing.id)
+    if (found && !found.keeping) {
+      // Open here: its copy keeps step with it as it changes.
+      if (found.userId === userId) await own.sharedCopies.update(userId, listing.id, { listing, keptAt: listing.updatedAt }, false)
+      return
+    }
+    // Work made here and not yet sent goes when the writer opens the project (S-12b's banner).
+    if (found || (copy?.snapshot && snapshotHasUnsent(copy.snapshot))) return
+    const held = start(listing.id, userId, name || copy?.personName || '', copy?.snapshot ?? null)
+    held.keeping = true
+    const whole = await arrivedWhole(held)
+    // The writer opened it meanwhile: it is theirs now, and its copy is kept as it changes.
+    if (helds.get(listing.id) !== held || !held.keeping) return
+    if (whole) {
+      await writeCopy(held)
+      await own.sharedCopies.update(userId, listing.id, { listing, keptAt: listing.updatedAt }, false)
+    }
+    close(held)
+  }
+
+  /** The project has arrived from the server whole (`caughtUp`), within `KEEP_WAIT_MS`. */
+  async function arrivedWhole(held: Held): Promise<boolean> {
+    for (let waited = 0; ; waited += 50) {
+      if (helds.get(held.sharedId) !== held || !held.keeping) return false
+      if (held.client.caughtUp()) return true
+      if (waited >= KEEP_WAIT_MS) return false
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
   }
 
   /** Every open project's copy, now: the page is going (`pagehide`). */
@@ -1047,6 +1125,16 @@ export function createSharedProjectsDoor(
   if (typeof window !== 'undefined') window.addEventListener('pagehide', writeEveryCopy)
 
   function onEvent(held: Held, event: SharedProjectEvent): void {
+    // A project fetched only for this device's copy (ACCT-6) tells the studio nothing, and its
+    // copy is written once it has arrived whole (`keepOne`).
+    if (held.keeping) {
+      if (event.type === 'status' && event.status === 'live' && !held.live) {
+        held.live = true
+        held.projectId = sharedProjectRecordId(held.client)
+        held.resolveJoined(true)
+      }
+      return
+    }
     if (event.type !== 'presence' && event.type !== 'late') {
       held.changes += 1
       copySoon(held)
@@ -1214,6 +1302,7 @@ export function createSharedProjectsDoor(
       review: null,
       refusedOffline: false,
       handingOver: false,
+      keeping: false,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
@@ -1240,7 +1329,7 @@ export function createSharedProjectsDoor(
     held.stampTimers.clear()
     // The copy as the project closes: what is still on its way waits there for next time.
     if (held.copyTimer !== null || held.client.unconfirmed() > 0) void writeCopy(held)
-    if (held.live) {
+    if (held.live && !held.keeping) {
       emit({ kind: 'projects' })
       emit({ kind: 'documents' })
       emit({ kind: 'saveState' })
@@ -1261,7 +1350,7 @@ export function createSharedProjectsDoor(
     held.forgotten = true
     if (held.copyTimer !== null) clearTimeout(held.copyTimer)
     held.copyTimer = null
-    if (project) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
+    if (project && !held.keeping) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
     void removeFromDevice(held.userId, new Set([held.sharedId]))
   }
 
@@ -1477,6 +1566,13 @@ export function createSharedProjectsDoor(
       held = helds.get(sharedId) ?? start(sharedId, userId, name || copy?.personName || '', copy?.snapshot ?? null)
     }
     held.closing = false
+    // Being kept for this device's copy (ACCT-6), it is the writer's now: its copy is kept as it
+    // changes, and the studio hears of it from here on.
+    if (held.keeping) {
+      held.keeping = false
+      held.changes += 1
+      copySoon(held)
+    }
     const joined = await held.joined
     const projectId = joined ? sharedProjectRecordId(held.client) : null
     if (!joined || projectId === null) {
@@ -1493,7 +1589,7 @@ export function createSharedProjectsDoor(
 
   function keepOnly(sharedId: string | null): void {
     for (const held of [...helds.values()]) {
-      if (held.sharedId === sharedId) continue
+      if (held.sharedId === sharedId || held.keeping) continue
       held.closing = true
       // What waits to go goes with it: the typing and the last change time held back.
       sendNow(held)
@@ -1858,6 +1954,7 @@ export function createSharedProjectsDoor(
       },
       forget: (sharedId, userId) => removeFromDevice(userId, new Set([sharedId])),
       leaveDevice,
+      keepEvery,
       adopt,
       moveToAccount,
       handOver,

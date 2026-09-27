@@ -12,7 +12,9 @@
  *  - `snapshot`: everything the project's client held the last time it was open here
  *    (`@katib/core/sharedProject`'s `ClientSnapshot`): the records, each document, and every
  *    change not yet confirmed by the server;
- *  - `personName`: the name the person's account gave, which their changes carry.
+ *  - `personName`: the name the person's account gave, which their changes carry;
+ *  - `keptAt`: the change time on the server the snapshot was last brought up to, so a device
+ *    keeping every project (ACCT-6) fetches only the projects whose change time moved.
  *
  * The rows are keyed by the person's id as well as the project's, so a second account signed
  * in on the same browser never reads, changes or removes another's copies.
@@ -55,14 +57,21 @@ export interface SharedCopy {
   personName: string
   /** `null` until the person's list has been read with the project in it. */
   listing: SharedCopyListing | null
-  /** `null` until the project has been open on this device. */
+  /** `null` until the project has been open on this device, or kept on it (ACCT-6). */
   snapshot: ClientSnapshot | null
+  /**
+   * The project's change time on the server, as the person's list named it, that `snapshot` was
+   * last brought up to by keeping every project on this device (ACCT-6; ADR 0249 point 8): a
+   * list naming a later time fetches the project again, and one naming the same time does not.
+   * Absent until the project is first kept here.
+   */
+  keptAt?: number
   /** ISO time of the last write. */
   savedAt: string
 }
 
-/** What a write changes: any of the three, the rest kept. */
-export type SharedCopyChange = Partial<Pick<SharedCopy, 'personName' | 'listing' | 'snapshot'>>
+/** What a write changes: any of these, the rest kept. */
+export type SharedCopyChange = Partial<Pick<SharedCopy, 'personName' | 'listing' | 'snapshot' | 'keptAt'>>
 
 /** The person signed in on this device, as their account names them. */
 export interface DevicePerson {
@@ -155,6 +164,7 @@ function merged(existing: SharedCopy | undefined, userId: string, sharedId: stri
     personName: change.personName ?? existing?.personName ?? '',
     listing: change.listing !== undefined ? change.listing : (existing?.listing ?? null),
     snapshot: change.snapshot !== undefined ? change.snapshot : (existing?.snapshot ?? null),
+    ...(change.keptAt !== undefined ? { keptAt: change.keptAt } : existing?.keptAt !== undefined ? { keptAt: existing.keptAt } : {}),
     savedAt: at,
   }
 }

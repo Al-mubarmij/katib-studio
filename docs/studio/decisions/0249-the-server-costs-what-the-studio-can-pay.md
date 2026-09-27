@@ -61,7 +61,7 @@
 | COST-1 | Points 2 to 7: batches, the caret, the change time, the change log, the records snapshot, the log settings, with the protocol's version raised if the wire changes (ADR 0240 §1: the server deploys first) | landed 2026-09-27 |
 | COST-2 | Point 1: the limits' values and words, the terms, privacy and help pages, the pattern record, and `bytesHeld` counting only the writer's own | landed 2026-09-27 |
 | MB-3 | A material's files in R2, at most 25 MB each, fetched when opened (point 8) | landed 2026-09-27 |
-| ACCT-6 | Every project's writing on every device, fetching only what changed (point 8) | after COST-1 |
+| ACCT-6 | Every project's writing on every device, fetching only what changed (point 8) | landed 2026-09-27 |
 
 ## Consequences
 

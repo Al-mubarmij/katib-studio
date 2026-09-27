@@ -108,3 +108,45 @@ export async function signInWithCode(page: Page, email: string): Promise<void> {
   await window.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
 }
+
+/** The projects this device keeps whole for the person, fetched or opened here (ACCT-6): each
+ *  copy in `katib-shared-copies` that holds the project, with the change time it was kept at. */
+export function keptCopies(page: Page): Promise<{ sharedId: string; keptAt: number | null }[]> {
+  return page.evaluate(async () => {
+    const known = await indexedDB.databases()
+    if (!known.some((database) => database.name === 'katib-shared-copies')) return []
+    return new Promise<{ sharedId: string; keptAt: number | null }[]>((resolve, reject) => {
+      const opening = indexedDB.open('katib-shared-copies')
+      opening.onerror = () => reject(opening.error ?? new Error('katib-shared-copies did not open'))
+      opening.onsuccess = () => {
+        const db = opening.result
+        if (!db.objectStoreNames.contains('copies')) {
+          db.close()
+          resolve([])
+          return
+        }
+        const read = db.transaction('copies').objectStore('copies').getAll()
+        read.onsuccess = () => {
+          db.close()
+          const rows = read.result as { sharedId: string; snapshot: unknown; keptAt?: number }[]
+          resolve(rows.filter((row) => row.snapshot !== null).map((row) => ({ sharedId: row.sharedId, keptAt: row.keptAt ?? null })))
+        }
+        read.onerror = () => reject(read.error ?? new Error('katib-shared-copies could not be read'))
+      }
+    })
+  })
+}
+
+/** Three projects' words, for the checks that keep every project on every device (ACCT-6). */
+export const WORDS_ON_EVERY_DEVICE = {
+  en: [
+    { project: 'Episode 12', document: 'Episode 12 script', heading: 'The cold open', body: 'The river rose at night.' },
+    { project: 'Episode 13', document: 'Episode 13 script', heading: 'The market', body: 'Prices doubled by noon.' },
+    { project: 'Episode 14', document: 'Episode 14 script', heading: 'The border', body: 'Nobody crossed that day.' },
+  ],
+  ar: [
+    { project: 'الحلقة ١٢', document: 'نص الحلقة ١٢', heading: 'الافتتاحية', body: 'ارتفع النهر في الليل.' },
+    { project: 'الحلقة ١٣', document: 'نص الحلقة ١٣', heading: 'السوق', body: 'تضاعفت الأسعار قبل الظهر.' },
+    { project: 'الحلقة ١٤', document: 'نص الحلقة ١٤', heading: 'الحدود', body: 'لم يعبر أحد ذلك اليوم.' },
+  ],
+} as const

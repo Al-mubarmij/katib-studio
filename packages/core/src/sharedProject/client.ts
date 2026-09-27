@@ -253,6 +253,9 @@ export class SharedProjectClient {
   private readonly framesSentAt = new Map<number, number>()
   private lateTimer: ReturnType<typeof setTimeout> | null = null
   private wasLate = false
+  /** The version each document had on the server at the last join: its catch-up steps follow
+   *  the project frame (`caughtUp`). */
+  private readonly joinedAt = new Map<string, number>()
 
   constructor(options: SharedProjectClientOptions) {
     this.clientId = options.clientId
@@ -268,6 +271,20 @@ export class SharedProjectClient {
 
   status(): SharedProjectStatus {
     return this.currentStatus
+  }
+
+  /**
+   * Live, and every document holds all the server had when this client last joined: the whole
+   * documents it sent, and the steps that follow the project frame for one this client held at
+   * an older version (ACCT-6: a device's copy is kept only once it holds the project as it is).
+   */
+  caughtUp(): boolean {
+    if (this.currentStatus !== 'live') return false
+    for (const [documentId, version] of this.joinedAt) {
+      const state = this.states.get(documentId)
+      if (state && getVersion(state) < version) return false
+    }
+    return true
   }
 
   /** This person's role on the project, once the server has said; `null` before. */
@@ -791,8 +808,10 @@ export class SharedProjectClient {
     // Documents: whole ones replace this client's copy; the rest catch up by steps.
     const listed = new Set<string>()
     const current: string[] = []
+    this.joinedAt.clear()
     for (const entry of frame.documents) {
       listed.add(entry.documentId)
+      this.joinedAt.set(entry.documentId, entry.version)
       if (entry.doc !== null) {
         this.replaceDocument(entry.documentId, entry.version, entry.doc)
         this.adds.delete(entry.documentId)
