@@ -63,6 +63,13 @@
  * only to share a project, and nothing is uploaded unless you do", the smallest change
  * that keeps the owner's sentence true.
  *
+ * PROJECTS ON THE ACCOUNT (2026-09-27, ADR 0248, unit ACCT-9). Signed in, every project lives
+ * on the writer's account and saves as it changes; signed out, the studio works as before. So
+ * "Your work stays on your device" became "Your work stays with you", the destination's own
+ * words (NOW §1: "on their own device, and on their account once they sign in"), and the
+ * paragraph and the station "Your work is protected" say both cases. "Saves to files you own"
+ * went: a project on the account saves to the server. Still the owner's to rewrite.
+ *
  * Evidence: "Keep the CTA in the hero (`Open Studio` + `See the journey`)" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "hero screenshot placed in its own following block, full-bleed
  * edge-to-edge" — reference/website-spec-pages-2026-08-30.md
@@ -76,7 +83,11 @@
  * page itself" — research/website-marketing-site.md
  * Evidence: "No site in the set uses a separate product page as the primary or sole
  * place its product story lives." — research/website-marketing-site.md
- * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Signed in, every project lives on the writer's account." — decisions/0248-projects-on-the-account.md
+ * Evidence: "Each device keeps every project's writing, so any project opens without a connection" — decisions/0248-projects-on-the-account.md
+ * Evidence: "A writer who never signs in keeps their projects in this browser" — decisions/0248-projects-on-the-account.md
+ * Evidence: "A project on the account saves as it changes on every device, with its history on the server." — decisions/0248-projects-on-the-account.md
+ * Evidence: "A signed-out writer's desk keeps explicit Save and the crash backup" — decisions/0248-projects-on-the-account.md
  */
 import Base from '../../layouts/Base.astro'
 import BrandSymbol from '../../components/BrandSymbol.astro'
@@ -159,7 +170,7 @@ const stations = [
   },
   {
     head: 'Your work is protected',
-    lead: 'Local storage, explicit save, automatic safety copies, and a backup file you own.',
+    lead: 'When you sign in, every project is on your account and saves as it changes. Without an account: explicit save, automatic safety copies, and a backup file you own.',
     image: shotStorage,
     alt: 'The Backups preferences: where the work is stored, how much space it uses, and the backup control.',
   },
@@ -289,11 +300,12 @@ const also = [
 
   <section class="band wrap band-plain">
     <div class="stack-6 measure">
-      <h2>Your work stays on your device</h2>
+      <h2>Your work stays with you</h2>
       <p>
-        The studio runs in your browser, works offline, and saves to files you own. You need an
-        account only to share a project, and nothing is uploaded unless you do. It saves when you save, keeps safety copies, and can
-        write a backup file you keep yourself.
+        The studio runs in your browser and works offline. When you sign in, every project is kept
+        on your account and on each of your devices, and saves as it changes. Without an
+        account, your projects stay in this browser and nothing is uploaded: the studio saves when
+        you save, keeps safety copies, and can write a backup file you keep yourself.
       </p>
       <p>Free to use while it is early.</p>
     </div>

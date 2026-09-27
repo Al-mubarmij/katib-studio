@@ -34,7 +34,6 @@
  *
  * Evidence: "free early release (D1) means no price" — decisions/0151-the-public-website.md
  * Evidence: "never imply open source." — reference/website-build-plan-2026-08-30.md
- * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "sharing moves the project to the server from this machine's copy" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the provider claims no ownership of what a writer writes" — reference/shared-projects-grounding-2026-09-23.md
  * Evidence: "the licence ends when the content is removed" — reference/shared-projects-grounding-2026-09-23.md
@@ -62,6 +61,14 @@
  * Evidence: "writing, versions and files counted together" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
  * Evidence: "a material's file is at most 25 MB and is kept in R2" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
  * Evidence: "every version for 30 days, then only the named ones" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ *
+ * 2026-09-27 (ACCT-9, ADR 0248): signed in, every project lives on the writer's account, so an
+ * account is no longer only for sharing; "Your work" says where a project is kept with an
+ * account and without one; deleting an account deletes every project the person owns, not only
+ * the shared ones, and leaves the ones others share with them.
+ * Evidence: "Signed in, every project lives on the writer's account." — decisions/0248-projects-on-the-account.md
+ * Evidence: "A writer who never signs in keeps their projects in this browser" — decisions/0248-projects-on-the-account.md
+ * Evidence: "deletes every project the writer owns, for everyone in it, after the confirmation names the ones other people are in" — decisions/0248-projects-on-the-account.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
@@ -86,7 +93,8 @@ const updated = '27 September 2026'
         <h2>Using the studio</h2>
         <p>
           You may use Katib Studio for your own work, including work you are paid for. There is no charge
-          while the studio is early. You need an account only to share a project.
+          while the studio is early. You need an account to keep your projects on the studio's
+          servers and to share them.
         </p>
         <p>
           The studio and this website are proprietary. All rights reserved. You may use the software; you
@@ -101,9 +109,10 @@ const updated = '27 September 2026'
           Katib Studio claims no ownership of it.
         </p>
         <p>
-          Your own projects are stored on your device. When you share a project, the studio keeps it on
-          its servers and shows it only to the people it is shared with. It uses the project only to run
-          the service, and deletes its copy when the project is deleted.
+          Without an account, your projects are stored on your device. When you sign in, the studio
+          keeps your projects on its servers and shows each one only to you and the people you share it
+          with. It uses a project only to run the service, and deletes its copy when the project is
+          deleted.
         </p>
         <p>
           A shared project stays in its owner's hands. Only the owner can delete it or make someone
@@ -129,7 +138,7 @@ const updated = '27 September 2026'
           Katib Studio may close an account that breaks these terms.
         </p>
         <p>
-          If you delete your account, you leave every shared project you are in, and every shared
+          If you delete your account, you leave every project others share with you, and every
           project you own is deleted, for everyone in it. Before it does, the studio names each one
           that other people are in; you can make one of them the owner first.
         </p>

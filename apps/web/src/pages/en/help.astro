@@ -55,6 +55,12 @@
  * stored" says a shared project is kept on the studio's servers too, and "Save, export,
  * restore" names the shared project's one exception to explicit Save.
  *
+ * PROJECTS ON THE ACCOUNT (2026-09-27, ADR 0248, unit ACCT-9). Signed in, every project lives
+ * on the writer's account, saves as it changes, and is kept on each device the writer signs in
+ * on; signed out, the studio works as before, and a phone saves as it changes either way. So
+ * "Start a project" says what an account is for, "Where your work is stored" and "Save, export,
+ * restore" say both cases, and "Data-loss steps" says what clearing site data removes in each.
+ *
  * A 2-column grid, not Apple's 4-column tile field: the spec names 2-column as
  * Apple's own real measured shape and a legitimate choice alongside the wider tile
  * grid; four cards read better as 2×2 than as a single row of four on a laptop.
@@ -69,9 +75,12 @@
  * product pitch)." — reference/website-spec-pages-2026-08-30.md
  * Evidence: "A 2-column layout (Apple's shape) is also legitimate" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "no sales language" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "sharing moves the project to the server from this machine's copy" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "A shared project saves each change as it is made." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Create a free account to save your projects and share them." — decisions/0248-projects-on-the-account.md
+ * Evidence: "Each device keeps every project's writing, so any project opens without a connection" — decisions/0248-projects-on-the-account.md
+ * Evidence: "a device fetches only what changed, and a material's files when the material is opened" — decisions/0248-projects-on-the-account.md
+ * Evidence: "A project on the account saves as it changes on every device, with its history on the server." — decisions/0248-projects-on-the-account.md
+ * Evidence: "A signed-out writer's desk keeps explicit Save and the crash backup" — decisions/0248-projects-on-the-account.md
+ * Evidence: "A phone saves as it changes either way" — decisions/0248-projects-on-the-account.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/help.css'
@@ -88,7 +97,7 @@ const categories = [
     items: [
       {
         name: 'Start a project',
-        text: 'The studio opens in your browser, with nothing to install. You need an account only to share a project. A finished tutorial project comes with it. Open it from the studio’s Help menu to see a real project before starting your own.',
+        text: 'The studio opens in your browser, with nothing to install, and a finished tutorial project comes with it. Open the tutorial from the studio’s Help menu to see a real project before starting your own. A free account keeps your projects on every device you sign in on, and lets you share them.',
       },
       {
         name: 'Install as an app',
@@ -105,11 +114,11 @@ const categories = [
     items: [
       {
         name: 'Where your work is stored',
-        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded unless you choose to share a project; a shared project is kept on the studio’s servers as well. Clearing the browser’s site data removes the projects on this device. The studio can also write a backup file you keep yourself.',
+        text: 'When you sign in, your projects are kept on your account, on the studio’s servers, and every device you sign in on keeps their writing, so each one opens there without a connection. A material’s file is downloaded when you open it. Without an account, projects are stored on your own device, in the browser’s storage, and nothing is uploaded; the studio can also write a backup file you keep yourself.',
       },
       {
         name: 'Save, export, restore',
-        text: 'The studio saves when you save; there is no autosave. A shared project is the one exception: it saves each change as you make it. A project exports as one .ktb file, and importing that file on another device restores the whole project.',
+        text: 'A project on your account saves each change as you make it, with its history on the server. Without an account, the studio saves when you save on a computer, and as you write on a phone. A project exports as one .ktb file, and importing that file on another device restores the whole project.',
       },
       {
         name: 'Work offline',
@@ -131,7 +140,7 @@ const categories = [
     items: [
       {
         name: 'Data-loss steps',
-        text: 'Do not clear the browser’s site data. That is the one step that can destroy work. Reopen the studio: work from an interrupted session is offered back. The studio keeps safety copies under Preferences, and any .ktb file you exported can be imported again. If none of that brings the work back, write to hello@katibstudio.com.',
+        text: 'If you are signed in, your projects are on your account: sign in on any device to open them. Clearing the browser’s site data loses only changes this device had not sent yet. Without an account, do not clear the browser’s site data: it removes the projects on this device. Reopen the studio: work from an interrupted session is offered back. The studio keeps safety copies under Preferences, and any .ktb file you exported can be imported again. If none of that brings the work back, write to hello@katibstudio.com.',
       },
     ],
   },
