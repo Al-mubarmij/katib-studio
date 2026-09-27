@@ -143,7 +143,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.settle()
     await harness.core.onAlarm()
     const [latest] = harness.core.listHistory('d1', null, 50).versions
-    harness.sql.exec('DELETE FROM step')
+    harness.sql.exec('DELETE FROM step_batch')
     const reading = (await harness.core.historyVersion('d1', latest!.id))!
     expect(text(reading.doc, 's1')).toBe('Onea')
     expect(reading.previous).not.toBeNull()

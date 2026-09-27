@@ -67,6 +67,7 @@ import {
   effectiveRole,
   collectionsView,
   isGeneralAccess,
+  isChangeTimeOnly,
   isId,
   isProjectRole,
   isVersionRecordOf,
@@ -572,7 +573,7 @@ export class ProjectRoomCore {
         t: 'steps',
         documentId,
         version: from,
-        steps: rows.map((row) => JSON.parse(row.step) as unknown),
+        steps: rows.map((row) => row.step),
         clientIDs: rows.map((row) => row.client_id),
       })
     }
@@ -616,7 +617,7 @@ export class ProjectRoomCore {
     if (row.version > row.checkpoint_version) {
       for (const stepRow of this.store.stepsFrom(documentId, row.checkpoint_version)) {
         if (stepRow.version >= row.version) break
-        const result = Step.fromJSON(canvasSchema, read(stepRow.step)).apply(doc)
+        const result = Step.fromJSON(canvasSchema, this.canvas.upgrade(stepRow.step, from)).apply(doc)
         if (!result.doc) throw new Error(`Stored step ${stepRow.version} of ${documentId} does not apply: ${result.failed}`)
         doc = result.doc
       }
@@ -728,11 +729,12 @@ export class ProjectRoomCore {
     }
     const version = loaded.version
     const clientIDs = frame.steps.map(() => connection.clientId)
+    // Who and when: the steps themselves are in the step log (ADR 0249 point 5).
     this.keepSteps(frame.documentId, loaded, applied, texts, clientIDs, {
       userId: connection.userId,
       clientId: connection.clientId,
       kind: 'steps',
-      body: frame.steps,
+      body: null,
     })
     this.broadcast({ t: 'steps', documentId: frame.documentId, version, steps: frame.steps, clientIDs })
     await this.armHistory()
@@ -906,7 +908,10 @@ export class ProjectRoomCore {
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
       for (const notice of notices) this.keepNotice(notice)
-      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: null, body: frame.ops })
+      // A change time alone names its document, so the history keeps the records snapshot it
+      // has (ADR 0249 point 6, `lastRecordsSeq`).
+      const stamped = frame.ops.length > 0 && frame.ops.every(isChangeTimeOnly) ? frame.ops[0]!.id : null
+      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: stamped, body: frame.ops })
       this.trimChangeLog()
       return changeSeq
     })
@@ -1502,7 +1507,7 @@ export class ProjectRoomCore {
       for (let version = body.version; version < body.version + body.steps; version += 1) made.set(version, change.user_id)
     }
     return {
-      steps: rows.map((row) => JSON.parse(row.step) as unknown),
+      steps: rows.map((row) => row.step),
       authors: rows.map((row) => {
         if (row.client_id === SERVER_CLIENT_ID) return made.get(row.version) ?? null
         // A client's id starts with its person's id (`onJoin` refuses any other).

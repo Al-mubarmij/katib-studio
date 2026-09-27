@@ -319,6 +319,11 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     await until(() => ana.latest!.liveSaveState === 'offline', 'Ana offline')
     type(ana, 'd1-s2', ' Written on the train.')
     act(() => ben.latest!.removeSection('d1-s2'))
+    // Ben is alone now, and his batch waits its window (ADR 0249 point 2); sent now, as when he
+    // leaves the project.
+    await act(async () => {
+      await ben.door.live.sendNow()
+    })
     await until(() => !serverText(server).includes('The middle words.'), 'the section gone on the server')
     server.restore('ana')
     await until(() => ana.latest!.notice?.text === 'Your offline changes were synced, but there may be conflicts', 'the notice')

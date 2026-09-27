@@ -17,11 +17,15 @@ export function AccountProvider({ children, ...options }: UseAccountStateOptions
   const state = useAccountState({
     ...options,
     device: options.device ?? storage?.sharedCopies ?? null,
-    // S-12b: a project open here with changes on their way, or a copy holding some.
+    // S-12b: a project open here with changes on their way, or a copy holding some. The typing a
+    // batch holds goes first (ADR 0249 point 2), so only work that cannot reach the server asks.
     unsentWork:
       options.unsentWork ??
       (storage
-        ? async (userId: string) => storage.live.hasUnsent() || (await storage.sharedCopies.list(userId)).some(holdsUnsentWork)
+        ? async (userId: string) => {
+            await storage.live.sendNow()
+            return storage.live.hasUnsent() || (await storage.sharedCopies.list(userId)).some(holdsUnsentWork)
+          }
         : null),
   })
   return <AccountReactContext.Provider value={state}>{children}</AccountReactContext.Provider>

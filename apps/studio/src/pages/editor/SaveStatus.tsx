@@ -4,14 +4,17 @@
  * page, whose status bar it is in and whose sheet styles it (`editor.css`).
  *
  * The footer, in the record's terms, with its Differences (the studio names no store):
- *  - with the connection, every change on the server: "Saved" (row 1), which opens the status
+ *  - with the connection and no change late: "Saved" (row 1), which opens the status
  *    panel headed "All changes saved" (row 2; S-12b), as Docs' status opens its own. Docs'
  *    panel goes on, for a file not kept on the device, with the way to turn offline on (rows 3
  *    to 5); a shared project always is kept on the device (ADR 0236 §1 point 2), so the panel
  *    holds its heading alone. It is the status bar's disclosure (`basisCard.css`, the runtime
  *    target's own): a `<details>` opening upward from the foot of the screen;
- *  - with the connection, changes on their way: "Syncing" and how many wait (Linear, rows 17 and
- *    18);
+ *  - with the connection, a change late on its way: "Syncing" and how many wait (Linear, rows 17
+ *    and 18, "when sending changes take longer than expected"). Late is still not on the server
+ *    one window after it was due to go (`SharedProjectClient.late`). Typing goes in batches (ADR
+ *    0249 point 2), so a batch waiting for its turn is expected, and this device's copy holds it
+ *    within a second: the footer reads "Saved" (the record's Differences, rows 17 and 18);
  *  - without it: "Offline" (Notion, row 19), and "Saved to this device" (Docs, row 16) once this
  *    device's copy holds every change made.
  *

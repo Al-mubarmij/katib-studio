@@ -29,9 +29,9 @@
 
   // Workers Logs (G-3, ADR 0240 §2), the same key as apps/share/wrangler.jsonc: kept 7 days on
   // Workers Paid (developers.cloudflare.com/workers/observability/logs/workers-logs/, read
-  // 2026-09-25). The script runs on `/` alone, so it logs little and costs nothing, and a broken
-  // language gate shows. Dashboard: Workers, katib-web, Logs.
-  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
+  // 2026-09-25). Errors and uncaught exceptions only, not a line for each request that went well
+  // (ADR 0249 point 7), so a broken language gate shows. Dashboard: Workers, katib-web, Logs.
+  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true, "logs": { "invocation_logs": false } },
 
   "assets": {
     // Astro's static build output (astro.config.ts: output: 'static').

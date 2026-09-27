@@ -405,7 +405,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
         const frame = decodeServerFrame(text)
         if (frame?.t === 'steps' && frame.steps.length > 0) {
           const row = db.prepare(`SELECT version FROM document WHERE id = ?`).get(frame.documentId) as { version: number }
-          const steps = db.prepare(`SELECT COUNT(*) AS n FROM step WHERE document_id = ? AND version >= ? AND version < ?`)
+          const steps = db.prepare(`SELECT COALESCE(SUM(count), 0) AS n FROM step_batch WHERE document_id = ? AND version >= ? AND version < ?`)
             .get(frame.documentId, frame.version, frame.version + frame.steps.length) as { n: number }
           if (row.version < frame.version + frame.steps.length || steps.n !== frame.steps.length) problems.push(`steps at ${frame.version}`)
           checked.push('steps')
@@ -699,7 +699,7 @@ describe.skipIf(!DatabaseSync)('the project leaving the server (S-8)', () => {
       expect(pipe.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
     }
     expect([...harness.bucket.objects.keys()]).toEqual(['project-2/records/000000000001.json'])
-    for (const table of ['meta', 'document', 'step', 'record', 'change', 'client', 'history']) {
+    for (const table of ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'history']) {
       expect((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n, table).toBe(0)
     }
     expect(harness.alarms.at).toBeNull()
@@ -840,5 +840,117 @@ describe.skipIf(!DatabaseSync)('the project server keeps the schema version of w
     harness.store.setMeta('schema_version', String(CANVAS_SCHEMA_VERSION + 1))
     harness.rebuildCore()
     expect(() => harness.core.currentDocument('d1')).toThrow(/newer/)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('what the project server keeps (COST-1; ADR 0249 points 2, 5 and 6)', () => {
+  /** A studio that sends its typing when told to (`sendNow`), as a batch does when it is due. */
+  function batching(userId: string): SharedProjectClient {
+    return new SharedProjectClient({ clientId: `${userId}:batch`, sendEvery: { alone: 1e9, together: 1e9 } })
+  }
+
+  it('keeps a batch as one row of the step log, and of its change only who and when', async () => {
+    const { harness, db } = await setup()
+    const ana = harness.open('ana', 'ana', 'editor', batching('ana'))
+    await harness.settle()
+    for (const char of 'abcde') type(ana, 'd1', 's1', char)
+    ana.client.sendNow()
+    await harness.settle()
+    expect(db.prepare(`SELECT version, count, client_id FROM step_batch WHERE document_id = 'd1'`).all()).toEqual([{ version: 0, count: 5, client_id: 'ana:batch' }])
+    expect(db.prepare(`SELECT kind, user_id, body FROM change WHERE kind = 'steps'`).all()).toEqual([{ kind: 'steps', user_id: 'ana', body: 'null' }])
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('Oneabcde')
+    // Read back out of its batch, step by step: a studio that joins at any of its versions
+    // is sent the steps it lacks.
+    expect(harness.store.stepsFrom('d1', 3).map((row) => row.version)).toEqual([3, 4])
+  })
+
+  it('writes the rows of one keystroke for a batch of five', async () => {
+    const { harness, db } = await setup()
+    const written = () => Number((db.prepare('SELECT total_changes() AS n').get() as { n: number }).n)
+    const one = await join(harness, 'ana', 'ana', 'editor')
+    const five = harness.open('ben', 'ben', 'editor', batching('ben'))
+    await harness.settle()
+    // Each person's first change also writes the one row that remembers them (`first_change`).
+    type(one, 'd1', 's1', '.')
+    type(five, 'd1', 's2', '.')
+    five.client.sendNow()
+    await harness.settle()
+
+    let at = written()
+    for (const char of 'abcde') {
+      type(one, 'd1', 's1', char)
+      await harness.settle()
+    }
+    const alone = written() - at
+    at = written()
+    for (const char of 'abcde') type(five, 'd1', 's2', char)
+    five.client.sendNow()
+    await harness.settle()
+    const batched = written() - at
+    expect(batched * 5).toBe(alone)
+    expectConverged(harness, [one, five])
+  })
+
+  it('reads a step log written before COST-1, each step a batch of one, and lets the old table go', async () => {
+    const { sql, db } = sqliteProjectSql(DatabaseSync!)
+    const harness = new Harness(sql)
+    await harness.core.create(PROJECT, 'owner', seed())
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const behind = await join(harness, 'ben', 'ben', 'editor')
+    await harness.drop(behind) // at version 0
+    for (const char of 'abc') {
+      type(ana, 'd1', 's1', char)
+      await harness.settle()
+    }
+    // The storage as an object kept it before COST-1: a row a step, in `step`.
+    db.exec(`CREATE TABLE step (document_id TEXT NOT NULL, version INTEGER NOT NULL, step TEXT NOT NULL, client_id TEXT NOT NULL, PRIMARY KEY (document_id, version))`)
+    for (const row of db.prepare(`SELECT document_id, version, steps, client_id FROM step_batch`).all() as { document_id: string; version: number; steps: string; client_id: string }[]) {
+      ;(JSON.parse(row.steps) as unknown[]).forEach((step, index) => {
+        db.prepare(`INSERT INTO step (document_id, version, step, client_id) VALUES (?, ?, ?, ?)`).run(row.document_id, row.version + index, JSON.stringify(step), row.client_id)
+      })
+    }
+    db.exec('DELETE FROM step_batch')
+
+    // The object wakes over it.
+    const woken = new Harness(sql)
+    expect(db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'step'`).all()).toEqual([])
+    expect(db.prepare(`SELECT version, count FROM step_batch WHERE document_id = 'd1' ORDER BY version`).all()).toEqual([
+      { version: 0, count: 1 },
+      { version: 1, count: 1 },
+      { version: 2, count: 1 },
+    ])
+    expect(sectionText(woken.core.currentDocument('d1')!.doc, 's1')).toBe('Oneabc')
+    // A studio three steps behind is sent the three steps, not the document whole.
+    const back = woken.open('ben', 'ben', 'editor', behind.client)
+    await woken.up(back)
+    expect(framesSent(back).filter((frame) => frame.t === 'steps').map((frame) => frame.t === 'steps' && [frame.version, frame.steps.length])).toEqual([[0, 3]])
+    await woken.settle()
+    expect(sectionText(back.client.documentState('d1')!.doc, 's1')).toBe('Oneabc')
+  })
+
+  it('writes the records to the history again only when a record other than a change time changed', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const recordSnapshots = () => [...harness.bucket.objects.keys()].filter((key) => key.includes('/records/'))
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    await harness.core.writeHistory()
+    const first = recordSnapshots()
+    expect(first).toHaveLength(1)
+
+    // Typing and its change time: a new version of the text, the records as they were.
+    type(ana, 'd1', 's1', 'b')
+    ana.client.changeRecords([{ op: 'set', collection: 'document', id: 'd1', properties: { updatedAt: '2026-09-27T10:00:00.000Z' } }])
+    await harness.settle()
+    harness.now += 1000
+    await harness.core.writeHistory()
+    expect(recordSnapshots()).toEqual(first)
+
+    // A comment is a record of the person's own: the records go again.
+    ana.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ana:c9', properties: { documentId: 'd1', text: 'Look', author: { id: 'ana', name: 'ana' } } }])
+    await harness.settle()
+    harness.now += 1000
+    await harness.core.writeHistory()
+    expect(recordSnapshots()).toHaveLength(2)
   })
 })

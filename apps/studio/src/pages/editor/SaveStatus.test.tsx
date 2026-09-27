@@ -56,7 +56,7 @@ describe('the save status of a shared project', () => {
     expect(host.textContent).not.toContain('Turn on')
   })
 
-  it('says "Syncing" and how many changes wait, while they are on their way', () => {
+  it('says "Syncing" and how many changes wait, while a change is late', () => {
     show({ state: 'saving', waiting: 3, onDevice: false })
     expect(words()).toEqual(['Syncing', '3'])
   })

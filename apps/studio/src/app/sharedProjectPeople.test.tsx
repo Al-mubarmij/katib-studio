@@ -29,10 +29,11 @@ import type * as ProseMirrorView from 'prosemirror-view'
 import type { EditorView } from 'prosemirror-view'
 import { TextSelection } from 'prosemirror-state'
 import type { Project, RangeComment, StudioDocument } from '@katib/core'
-import { buildProjectSeed, collectionsView, projectDocumentIds, type RecordOp } from '@katib/core/sharedProject'
+import { buildProjectSeed, collectionsView, projectDocumentIds, SEND_TYPING_EVERY, type RecordOp } from '@katib/core/sharedProject'
 import { REMOTE_CARETS_META } from '@/features/sharing/carets'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
+import { STAMP_EVERY_MS } from '@/features/sharing/sharedProjectsEngine'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
@@ -125,6 +126,16 @@ async function flush() {
   })
 }
 
+/**
+ * The test's own clock, for a check about a window of time (ADR 0249): it runs on with the
+ * wall clock, so the server's and the page's short waits still pass, and `vi.advanceTimersByTime`
+ * moves it on by a whole window at once. A window measured this way holds however slowly the
+ * machine types, which a real window of a few hundred milliseconds did not (COST-1).
+ */
+function ownClock() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true })
+}
+
 /** Flushes until `done` holds; a wall-clock backstop, as the suite's other waits have. */
 async function until(done: () => boolean, what: string) {
   const deadline = Date.now() + 10_000
@@ -143,15 +154,29 @@ async function projectServer(extra: Record<string, Record<string, Record<string,
   return server
 }
 
-/** The shell for this person, with the shared project open on `documentId`. */
-async function openStudio(server: FakeProjectServer, name: string, userId: string, role: Role, documentId = 'd1', stampEveryMs?: number): Promise<Studio> {
+/** Typing sent the moment it is typed, as before COST-1: each check here is about its own
+ *  subject, and a batch's window would only make it wait. The checks of the batches themselves
+ *  pass the studio's own windows (`SEND_TYPING_EVERY`) or windows of their own. */
+const AT_ONCE = { alone: 0, together: 0 }
+
+/** The shell for this person, with the shared project open on `documentId`. `engine` sets the
+ *  typing's batches (ADR 0249), `AT_ONCE` unless given. */
+async function openStudio(
+  server: FakeProjectServer,
+  name: string,
+  userId: string,
+  role: Role,
+  documentId = 'd1',
+  engine: { sendEvery?: { alone: number; together: number } } = {},
+): Promise<Studio> {
   const door = withSharedProjects(createMemoryStorage(), (own, emit) =>
     Promise.resolve(
       createDoor(own, emit, {
         serverUrl: 'https://share.test',
         WebSocketImpl: server.socketsFor({ userId, name, role }),
         backoffMs: () => 10,
-        ...(stampEveryMs === undefined ? {} : { stampEveryMs }),
+        sendEvery: AT_ONCE,
+        ...engine,
       }),
     ),
   )
@@ -473,16 +498,27 @@ describe.skipIf(!hasSqlite)('what S-6a left', () => {
 
   it('sends the change time at most once a window while typing, and always the last one', async () => {
     const server = await projectServer()
-    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', 300)
+    // The change time's window is the studio's own minute, on the test's clock.
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner')
     const changes = recordChanges(server)
     const stamps = () => changes.filter((ops) => ops.some((op) => op.collection === 'document' && op.op === 'set' && 'updatedAt' in op.properties)).length
-    for (const char of 'abcdef') type(ana, 'd1-s1', char)
-    await until(() => ana.latest!.liveSaveState === 'saved', 'the typing saved')
-    expect(stamps()).toBe(1)
-    await until(() => stamps() === 2, 'the last one, once the window is up')
-    expect(server.store.liveRecords().document!.d1!.updatedAt).toBe(ana.latest!.activeDocument!.updatedAt)
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    expect(stamps()).toBe(2)
+    ownClock()
+    try {
+      for (const char of 'abcdef') type(ana, 'd1-s1', char)
+      await until(() => ana.latest!.liveSaveState === 'saved', 'the typing saved')
+      expect(stamps()).toBe(1)
+      type(ana, 'd1-s1', 'g')
+      await until(() => page(ana).includes('abcdefg') && ana.latest!.liveSaveState === 'saved', 'the next word saved')
+      expect(stamps()).toBe(1)
+      vi.advanceTimersByTime(STAMP_EVERY_MS)
+      await until(() => stamps() === 2, 'the last one, once the window is up')
+      expect(server.store.liveRecords().document!.d1!.updatedAt).toBe(ana.latest!.activeDocument!.updatedAt)
+      vi.advanceTimersByTime(STAMP_EVERY_MS)
+      await flush()
+      expect(stamps()).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
   }, 60_000)
 
   it('says a refused move and keeps the page; a document stays in its shared project', async () => {
@@ -509,5 +545,109 @@ describe.skipIf(!hasSqlite)('what S-6a left', () => {
     await flush()
     expect(projectDocumentIds(collectionsView(server.store.liveRecords()))).toEqual(['d1', 'd2'])
     expect(server.store.liveRecords().document!.d1!.projectId).toBe('p1')
+  }, 60_000)
+})
+
+describe.skipIf(!hasSqlite)('what it costs (COST-1; ADR 0249 points 2 and 3)', () => {
+  it('sends typing alone as one batch a window, reads Saved throughout, and sends no caret', async () => {
+    const server = await projectServer()
+    // The studio's own windows, on the test's clock.
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', { sendEvery: SEND_TYPING_EVERY })
+    const onServer = () => server.core.currentDocument('d1')!.doc.textContent.includes('The first words.abcde')
+    const sent = () => server.received.filter((frame) => frame.userId === 'ana').map((frame) => frame.kind)
+    const said = new Set<string | null>()
+    const before = sent().length
+    ownClock()
+    try {
+      for (const char of 'abcde') {
+        type(ana, 'd1-s1', char)
+        said.add(ana.latest!.liveSaveState)
+      }
+      placeCaret(ana, endOf(ana, 'd1-s1'))
+      await flush()
+      // The batch waits for its turn, which is expected: the footer reads Saved, and the
+      // words wait to go.
+      said.add(ana.latest!.liveSaveState)
+      expect(ana.door.live.hasUnsent()).toBe(true)
+      vi.advanceTimersByTime(SEND_TYPING_EVERY.alone - 1_000)
+      await flush()
+      said.add(ana.latest!.liveSaveState)
+      expect(onServer()).toBe(false)
+      vi.advanceTimersByTime(1_000)
+      await until(() => {
+        said.add(ana.latest!.liveSaveState)
+        return onServer() && !ana.door.live.hasUnsent()
+      }, 'the batch on the server')
+    } finally {
+      vi.useRealTimers()
+    }
+    expect([...said]).toEqual(['saved'])
+    // Five keystrokes, one frame; alone, the caret is for nobody, so it never goes.
+    expect(sent().slice(before).filter((kind) => kind === 'steps')).toHaveLength(1)
+    expect(sent()).not.toContain('presence')
+  }, 60_000)
+
+  it('reads Syncing, with how many wait, once a batch is late: not on the server a window after it was due', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', { sendEvery: SEND_TYPING_EVERY })
+    const onServer = () => server.core.currentDocument('d1')!.doc.textContent.includes('The first words.abc')
+    ownClock()
+    try {
+      // The first keystroke's change time goes at once and arrives; the typing waits.
+      type(ana, 'd1-s1', 'a')
+      await until(() => ana.door.live.saveDetail('d1')?.waiting === 1, 'the change time on the server')
+      // Then the connection stays open, and what Ana's studio sends stops on its way.
+      server.holdFrames('ana')
+      for (const char of 'bc') type(ana, 'd1-s1', char)
+      // Due one window after the first keystroke, the batch goes; within a window after
+      // that, it is not late.
+      vi.advanceTimersByTime(SEND_TYPING_EVERY.alone)
+      await flush()
+      expect(server.received.filter((frame) => frame.userId === 'ana' && frame.kind === 'steps')).toHaveLength(1)
+      vi.advanceTimersByTime(SEND_TYPING_EVERY.alone - 1_000)
+      await flush()
+      expect(ana.latest!.liveSaveState).toBe('saved')
+      // A window after it was due, it is late.
+      vi.advanceTimersByTime(1_000)
+      await until(() => ana.latest!.liveSaveState === 'saving', 'Syncing')
+      expect(ana.latest!.liveSaveDetail?.waiting).toBe(3)
+      expect(onServer()).toBe(false)
+      // It arrives, and the footer reads Saved again.
+      server.releaseFrames('ana')
+      await until(() => onServer() && ana.latest!.liveSaveState === 'saved', 'Saved')
+    } finally {
+      vi.useRealTimers()
+    }
+  }, 60_000)
+
+  it('sends what waits the moment someone arrives, then a batch a shorter window, with the caret', async () => {
+    const server = await projectServer()
+    // Alone, a window longer than the test: only Ben's arrival can send Ana's words.
+    const batches = { alone: 60_000, together: 200 }
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', { sendEvery: batches })
+    for (const char of 'xyz') type(ana, 'd1-s1', char)
+    placeCaret(ana, endOf(ana, 'd1-s1'))
+    await flush()
+    expect(server.core.currentDocument('d1')!.doc.textContent).not.toContain('xyz')
+    const ben = await openStudio(server, 'Ben', 'ben', 'editor', 'd1', { sendEvery: batches })
+    await until(() => page(ben).includes('The first words.xyz'), "Ana's words on Ben's page")
+    const anaId = ben.latest!.livePeople.find((person) => person.name === 'Ana')!.id
+    await until(() => REMOTE_CARETS_META.getState(viewOf(ben)!.state)?.get(anaId) !== undefined, "Ana's caret on Ben's page")
+    // Together, the next batch goes within the short window.
+    type(ana, 'd1-s2', '!')
+    await until(() => page(ben).includes('The middle words.!'), "Ana's next batch on Ben's page")
+  }, 60_000)
+
+  it('sends what waits when it is needed on the server, so signing out has nothing to ask', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', { sendEvery: { alone: 60_000, together: 60_000 } })
+    for (const char of 'end') type(ana, 'd1-s3', char)
+    await flush()
+    expect(ana.door.live.hasUnsent()).toBe(true)
+    await act(async () => {
+      await ana.door.live.sendNow()
+    })
+    expect(ana.door.live.hasUnsent()).toBe(false)
+    expect(server.core.currentDocument('d1')!.doc.textContent).toContain('The last words.end')
   }, 60_000)
 })

@@ -40,6 +40,7 @@
    - The server keeps each accepted batch as **one** step row. The step log's cap stays counted in steps.
    - The device's copy still saves a second after each change, so the words are safe on the device first.
    - A tab closed with a batch unsent meets the question a tab with unsent changes already asks.
+   - The footer says Saved while a batch only waits its turn. Syncing, with how many wait, shows when a change is late: still not on the server one window after it was due to go. This is Linear's whole condition, "when sending changes take longer than expected".
 3. **The caret is sent only while another person is in the project.** It exists for the others.
 4. **The document's change time is sent every 60 seconds while typing**, not every 3. Another device's "when it changed" can be up to a minute behind.
 5. **The change log keeps who and when for typed steps, not the steps.** Nothing reads them.
@@ -57,7 +58,7 @@
 
 | Unit | What | When |
 |---|---|---|
-| COST-1 | Points 2 to 7: batches, the caret, the change time, the change log, the records snapshot, the log settings, with the protocol's version raised if the wire changes (ADR 0240 §1: the server deploys first) | after ACCT-2, before ACCT-3 |
+| COST-1 | Points 2 to 7: batches, the caret, the change time, the change log, the records snapshot, the log settings, with the protocol's version raised if the wire changes (ADR 0240 §1: the server deploys first) | landed 2026-09-27 |
 | COST-2 | Point 1: the limits' values and words, the terms, privacy and help pages, the pattern record, and `bytesHeld` counting only the writer's own | with COST-1 |
 | MB-3 | A material's files in R2, at most 25 MB each, fetched when opened (point 8) | after COST-2 |
 | ACCT-6 | Every project's writing on every device, fetching only what changed (point 8) | after COST-1 |

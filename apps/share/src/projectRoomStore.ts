@@ -8,15 +8,20 @@
  * What is kept, and why:
  *  - `document`: each manuscript's current version, a CHECKPOINT of it (ProseMirror JSON at
  *    `checkpoint_version`), and the version last written to history. The document itself is
- *    the checkpoint with the steps since it applied, so a keystroke writes one small step
+ *    the checkpoint with the steps since it applied, so a batch of typing writes one small
  *    row, not the whole document; a checkpoint is written every `CHECKPOINT_EVERY` steps, at
  *    each history snapshot and when the last person leaves.
- *  - `step`: one step log per document. The reference server caps its history at 10,000
- *    steps (`MAX_STEP_HISTORY`, grounding part C §1); this keeps at least that many, and never
- *    drops a step the checkpoint does not yet hold.
+ *  - `step_batch`: one step log per document, a row for each batch a studio sends (COST-1;
+ *    ADR 0249 point 2): its first version, how many steps, the steps as one JSON array, and
+ *    whose they are. The reference server caps its history at 10,000 steps
+ *    (`MAX_STEP_HISTORY`, grounding part C §1); this keeps at least that many, counted in
+ *    steps, and never drops a step the checkpoint does not yet hold. An object written before
+ *    COST-1 kept a row a step, in `step`; each becomes a batch of one the first time the object
+ *    wakes (`batchLegacySteps`), and that table goes.
  *  - `record`: every record, one row each, `properties` NULL once it is deleted (the
  *    tombstone `records.ts`'s rule needs).
- *  - `change`: the change log, one row per accepted change, with who made it and when. Its
+ *  - `change`: the change log, one row per accepted change, with who made it and when; for
+ *    typed steps nothing more, since the step log holds them (ADR 0249 point 5). Its
  *    `seq` is the sequence number a confirmed record change carries. Trimmed the way `step`
  *    is (the remains brief, ADR 0236 §6 "Stated limits"): never a row `writeHistory` has not
  *    yet read for some document, and beyond that at least `MAX_STEPS_BEHIND` of the most
@@ -81,10 +86,11 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
     checkpoint_version INTEGER NOT NULL,
     snapshot_version INTEGER NOT NULL
   )`,
-  `CREATE TABLE IF NOT EXISTS step (
+  `CREATE TABLE IF NOT EXISTS step_batch (
     document_id TEXT NOT NULL,
     version INTEGER NOT NULL,
-    step TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    steps TEXT NOT NULL,
     client_id TEXT NOT NULL,
     PRIMARY KEY (document_id, version)
   )`,
@@ -125,7 +131,7 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
 ]
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'first_change', 'history', 'notice'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'history', 'notice'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -137,17 +143,29 @@ export const PROJECT_ROOM_SQL = {
   setDocumentVersion: `UPDATE document SET version = ? WHERE id = ?`,
   setCheckpoint: `UPDATE document SET checkpoint = ?, checkpoint_version = ? WHERE id = ?`,
   setSnapshotVersion: `UPDATE document SET snapshot_version = MAX(snapshot_version, ?) WHERE id = ?`,
-  insertStep: `INSERT INTO step (document_id, version, step, client_id) VALUES (?, ?, ?, ?)`,
-  listStepsFrom: `SELECT version, step, client_id FROM step WHERE document_id = ? AND version >= ? ORDER BY version`,
-  oldestStep: `SELECT MIN(version) AS version FROM step WHERE document_id = ?`,
-  trimSteps: `DELETE FROM step WHERE document_id = ? AND version < ?`,
+  insertStepBatch: `INSERT INTO step_batch (document_id, version, count, steps, client_id) VALUES (?, ?, ?, ?, ?)`,
+  // The batch holding a version, and every one after it.
+  listStepBatchesFrom: `SELECT version, count, steps, client_id FROM step_batch
+    WHERE document_id = ? AND version >= COALESCE((SELECT MAX(version) FROM step_batch WHERE document_id = ? AND version <= ?), 0)
+    ORDER BY version`,
+  oldestStep: `SELECT MIN(version) AS version FROM step_batch WHERE document_id = ?`,
+  // A batch goes once every step in it is before the floor.
+  trimSteps: `DELETE FROM step_batch WHERE document_id = ? AND version < ? AND version + count <= ?`,
+  // Before COST-1 the log kept a row a step, in `step`: each becomes a batch of one.
+  legacyStepsFound: `SELECT 1 AS found FROM step LIMIT 1`,
+  batchLegacySteps: `INSERT INTO step_batch (document_id, version, count, steps, client_id)
+    SELECT document_id, version, 1, '[' || step || ']', client_id FROM step`,
+  dropLegacySteps: `DROP TABLE step`,
   getRecord: `SELECT properties FROM record WHERE collection = ? AND id = ?`,
   putRecord: `INSERT INTO record (collection, id, properties) VALUES (?, ?, ?)
     ON CONFLICT(collection, id) DO UPDATE SET properties = excluded.properties`,
   listLiveRecords: `SELECT collection, id, properties FROM record WHERE properties IS NOT NULL ORDER BY collection, id`,
   insertChange: `INSERT INTO change (at, user_id, client_id, kind, document_id, body) VALUES (?, ?, ?, ?, ?, ?)`,
   lastChangeSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change`,
-  lastRecordsSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change WHERE kind IN ('records', 'create', 'restore')`,
+  // A change of records that set a document's change time alone names that document (ADR 0249
+  // point 6): the records snapshot is not written again for it.
+  lastRecordsSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change
+    WHERE kind IN ('create', 'restore') OR (kind = 'records' AND document_id IS NULL)`,
   // The bodies the history reads: record changes, the steps a move or a restore made, and the
   // documents the project was shared with. A body of typed steps it never needs from here.
   listChangesAfter: `SELECT seq, user_id, kind, document_id, CASE WHEN kind IN ('records', 'restore', 'move', 'create') THEN body ELSE NULL END AS body
@@ -203,9 +221,11 @@ export interface DocumentRow {
   snapshot_version: number
 }
 
+/** One step of the log, read out of its batch. */
 export interface StepRow {
   version: number
-  step: string
+  /** The step, as `Step.toJSON()` gave it. */
+  step: unknown
   client_id: string
 }
 
@@ -259,6 +279,22 @@ export function fitsInARow(text: string): boolean {
 export class ProjectRoomStore {
   constructor(private readonly sql: ProjectSql) {
     for (const statement of PROJECT_ROOM_SCHEMA) sql.exec(statement)
+    this.batchLegacySteps()
+  }
+
+  /** An object written before COST-1 keeps a row a step in `step`: each becomes a batch of
+   *  one, in one transaction, and the old table goes. Once done, `step` is not there. */
+  private batchLegacySteps(): void {
+    let found: boolean
+    try {
+      found = this.sql.exec(PROJECT_ROOM_SQL.legacyStepsFound).length > 0
+    } catch {
+      return // no such table: an object made since COST-1, or one already moved
+    }
+    this.sql.transaction(() => {
+      if (found) this.sql.exec(PROJECT_ROOM_SQL.batchLegacySteps)
+      this.sql.exec(PROJECT_ROOM_SQL.dropLegacySteps)
+    })
   }
 
   transaction<T>(fn: () => T): T {
@@ -296,9 +332,24 @@ export class ProjectRoomStore {
     this.sql.exec(PROJECT_ROOM_SQL.insertDocument, id, version, checkpoint, version)
   }
 
-  /** Steps `from`, `from + 1`, … of one document, each with its client id. */
+  /** Steps `from`, `from + 1`, … of one document, each with its client id: one row for each
+   *  run of one client's steps, split only where a row would pass `MAX_ROW_BYTES`. */
   appendSteps(documentId: string, from: number, steps: readonly { json: string; clientId: string }[]): void {
-    steps.forEach((step, index) => this.sql.exec(PROJECT_ROOM_SQL.insertStep, documentId, from + index, step.json, step.clientId))
+    let start = 0
+    while (start < steps.length) {
+      const clientId = steps[start]!.clientId
+      let end = start
+      let bytes = 2
+      while (end < steps.length && steps[end]!.clientId === clientId) {
+        const size = storedBytes(steps[end]!.json) + 1
+        if (end > start && bytes + size > MAX_ROW_BYTES) break
+        bytes += size
+        end += 1
+      }
+      const batch = steps.slice(start, end)
+      this.sql.exec(PROJECT_ROOM_SQL.insertStepBatch, documentId, from + start, batch.length, `[${batch.map((step) => step.json).join(',')}]`, clientId)
+      start = end
+    }
     this.sql.exec(PROJECT_ROOM_SQL.setDocumentVersion, from + steps.length, documentId)
   }
 
@@ -310,13 +361,23 @@ export class ProjectRoomStore {
     this.sql.exec(PROJECT_ROOM_SQL.setSnapshotVersion, version, documentId)
   }
 
-  /** Drops the steps before `version`, never one the checkpoint does not yet hold. */
+  /** Drops the batches wholly before `version`, never a step the checkpoint does not yet hold. */
   trimSteps(documentId: string, keepFrom: number, checkpointVersion: number): void {
-    this.sql.exec(PROJECT_ROOM_SQL.trimSteps, documentId, Math.min(keepFrom, checkpointVersion))
+    const floor = Math.min(keepFrom, checkpointVersion)
+    this.sql.exec(PROJECT_ROOM_SQL.trimSteps, documentId, floor, floor)
   }
 
+  /** Every step from `version` on, in order, each read out of its batch. */
   stepsFrom(documentId: string, version: number): StepRow[] {
-    return this.sql.exec<StepRow>(PROJECT_ROOM_SQL.listStepsFrom, documentId, version)
+    const rows: StepRow[] = []
+    const batches = this.sql.exec<{ version: number; count: number; steps: string; client_id: string }>(PROJECT_ROOM_SQL.listStepBatchesFrom, documentId, documentId, version)
+    for (const batch of batches) {
+      const steps = JSON.parse(batch.steps) as unknown[]
+      steps.forEach((step, index) => {
+        if (batch.version + index >= version) rows.push({ version: batch.version + index, step, client_id: batch.client_id })
+      })
+    }
+    return rows
   }
 
   /** The first version the step log still holds, or `null` when it holds none. */

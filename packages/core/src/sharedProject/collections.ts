@@ -108,6 +108,15 @@ export const PROJECT_MATERIALS_COLLECTION = 'sharedMaterials'
 /** A record per document for its `record` fields, its id the document's id. */
 export const DOCUMENT_COLLECTION = 'document'
 
+/**
+ * A record change that sets a document's change time and nothing else: no change of the
+ * person's own. The studio sends one while someone types (S-6b); the server keeps the records
+ * snapshot it has for it (ADR 0249 point 6).
+ */
+export function isChangeTimeOnly(op: RecordOp): boolean {
+  return op.op === 'set' && op.collection === DOCUMENT_COLLECTION && Object.keys(op.properties).every((key) => key === 'updatedAt')
+}
+
 /** A section's fields the manuscript does not hold, one record per section, its id
  *  `documentRecordId(documentId, sectionId)` (`seed.ts`), with `documentId` among its
  *  properties. */

@@ -39,6 +39,17 @@
  * numbered after that is sent again, in order; nothing is applied twice, because the server
  * remembers that number too.
  *
+ * TYPING GOES IN BATCHES (COST-1; ADR 0249 points 2 and 3): a document's steps wait, and go
+ * out at most every `sendEvery.alone` while nobody else is in the project and every
+ * `sendEvery.together` while someone is, as Hocuspocus and y-partykit store at most every 10
+ * seconds and Liveblocks sends at most every second; the server keeps each batch as one row.
+ * Someone arriving, a reconnect and `sendNow` send what waits at once. The caret goes out only
+ * while someone else is here: it exists for the others. Unconfirmed steps are the same whether
+ * they wait or are on their way, so the device's copy holds them either way. A change is LATE
+ * when it is still not confirmed one window after it was due to go (`late`): a batch waiting
+ * for its turn is expected, and only a late change is "Syncing" (Linear's word, which shows
+ * "when sending changes take longer than expected").
+ *
  * THE DEVICE'S COPY (S-12; ADR 0236 §4, "Each device's copy"): `snapshot` is everything this
  * client holds, as plain data a device can keep, and `restore` puts it back into a fresh client,
  * so a project opens from the device and what was made while the connection was down is sent
@@ -107,6 +118,8 @@ export type SharedProjectEvent =
    * frames), whenever that number changes: the studio's "Saving…" and "Saved" (S-6a).
    */
   | { readonly type: 'unconfirmed'; readonly count: number }
+  /** A change of this client's became late, or none is late any more (`late()`). */
+  | { readonly type: 'late'; readonly late: boolean }
   | { readonly type: 'presence'; readonly people: readonly Person[] }
   /** This person's role changed while they were here (`role()` now answers the new one). */
   | { readonly type: 'role'; readonly role: ProjectRole }
@@ -127,7 +140,17 @@ export interface SharedProjectClientOptions {
   readonly versioning?: CanvasVersioning
   /** One message's ceiling; the shared project limit by default. */
   readonly maxWireFrameBytes?: number
+  /** How long typing waits before it goes, alone and with someone else here (ADR 0249 point
+   *  2); at once by default, `SEND_TYPING_EVERY` in the studio. */
+  readonly sendEvery?: { readonly alone: number; readonly together: number }
 }
+
+/**
+ * How often the studio sends its typing (ADR 0249 point 2): at most every 10 seconds while
+ * nobody else is in the project (Hocuspocus's and y-partykit's `maxDebounce`, "10000 (= 10s)"),
+ * and every second while someone is (Liveblocks' throttle ceiling, 1,000 ms).
+ */
+export const SEND_TYPING_EVERY = { alone: 10_000, together: 1_000 } as const
 
 /** A client id: the signed-in person's id, a colon, and a random part. The server refuses a
  *  client id that does not start with the person's own id. */
@@ -219,6 +242,17 @@ export class SharedProjectClient {
   private lastPresenceSent: string | null = null
   private lastUnconfirmed = 0
   private readonly collabPlugins = new Map<string, Plugin>()
+  private readonly sendEvery: { readonly alone: number; readonly together: number }
+  /** Each document's typing waiting for its batch to be due. */
+  private readonly stepTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  /** Documents whose batch is due and goes as soon as nothing of theirs is on its way. */
+  private readonly stepsDue = new Set<string>()
+  /** When each document's oldest step not yet confirmed was due to go (`late`). */
+  private readonly stepsDueAt = new Map<string, number>()
+  /** When each change frame not yet confirmed went, by its ref (`late`). */
+  private readonly framesSentAt = new Map<number, number>()
+  private lateTimer: ReturnType<typeof setTimeout> | null = null
+  private wasLate = false
 
   constructor(options: SharedProjectClientOptions) {
     this.clientId = options.clientId
@@ -226,6 +260,7 @@ export class SharedProjectClient {
     this.versioning = options.versioning ?? CANVAS_VERSIONING
     this.extraPlugins = options.plugins ?? (() => [])
     this.maxWireFrameBytes = options.maxWireFrameBytes ?? SHARED_PROJECT_LIMITS.maxWireFrameBytes
+    this.sendEvery = options.sendEvery ?? { alone: 0, together: 0 }
     this.records = new ClientRecords(options.clientId)
   }
 
@@ -245,6 +280,7 @@ export class SharedProjectClient {
     this.send = send
     this.joiner = new PieceJoiner()
     this.sentAt.clear()
+    this.clearBatches()
     this.lastPresenceSent = null
     this.setStatus('joining')
     this.sendJoin([])
@@ -254,7 +290,29 @@ export class SharedProjectClient {
   disconnect(): void {
     this.send = null
     this.currentPeople = []
+    this.clearBatches()
     this.setStatus('offline')
+  }
+
+  /** Sends every document's waiting typing now: the studio leaves the project, or needs it on
+   *  the server before it goes on (ADR 0249 point 2). */
+  sendNow(): void {
+    for (const documentId of this.states.keys()) {
+      this.stepsDue.add(documentId)
+      this.flushSteps(documentId)
+    }
+    this.watchLate()
+  }
+
+  /**
+   * Is a change of this client's late: still not confirmed one window after it was due to go,
+   * the window being its batch's own (`sendEvery.alone`, or `.together` with someone here)? A
+   * batch waiting for its turn, or on its way within its window, is expected, not late. Only a
+   * change the connection holds can be late: offline is its own state.
+   */
+  late(now: number = Date.now()): boolean {
+    const at = this.lateAt()
+    return at !== null && at <= now
   }
 
   /** One message the socket received. */
@@ -309,7 +367,7 @@ export class SharedProjectClient {
     if (!state) throw new Error(`No such document in this shared project: ${documentId}`)
     const next = state.apply(tr)
     this.states.set(documentId, next)
-    this.flushSteps(documentId)
+    this.queueSteps(documentId)
     this.flushPresence()
     this.reportUnconfirmed()
     return next
@@ -522,7 +580,10 @@ export class SharedProjectClient {
 
   private queue(frame: OutboxFrame): void {
     this.outbox.push(frame)
-    if (this.currentStatus === 'live') this.sendFrame(frame)
+    if (this.currentStatus === 'live') {
+      this.framesSentAt.set(frame.ref, Date.now())
+      this.sendFrame(frame)
+    }
     this.reportUnconfirmed()
   }
 
@@ -543,13 +604,112 @@ export class SharedProjectClient {
     this.sendJoin(refetch)
   }
 
+  /** Is anyone else in the project: another person, or this person on another device? */
+  private together(): boolean {
+    return this.currentPeople.some((person) => person.id !== this.clientId)
+  }
+
+  /** How long a batch waits now: alone, or with someone else here. */
+  private batchWindow(): number {
+    return this.together() ? this.sendEvery.together : this.sendEvery.alone
+  }
+
+  /** The moment the oldest change not yet confirmed becomes late; `null` when none can be.
+   *  What has been confirmed since it was noted is let go here. */
+  private lateAt(): number | null {
+    if (this.currentStatus !== 'live') return null
+    let oldest: number | null = null
+    for (const [documentId, due] of [...this.stepsDueAt]) {
+      if (this.unconfirmedSteps(documentId) === 0) this.stepsDueAt.delete(documentId)
+      else oldest = oldest === null ? due : Math.min(oldest, due)
+    }
+    const waiting = new Set(this.outbox.map((frame) => frame.ref))
+    for (const [ref, sent] of [...this.framesSentAt]) {
+      if (!waiting.has(ref)) this.framesSentAt.delete(ref)
+      else oldest = oldest === null ? sent : Math.min(oldest, sent)
+    }
+    return oldest === null ? null : oldest + this.batchWindow()
+  }
+
+  /** Says when a change becomes late, or none is any more, and waits for the next one to. */
+  private watchLate(): void {
+    if (this.lateTimer !== null) clearTimeout(this.lateTimer)
+    this.lateTimer = null
+    const at = this.lateAt()
+    const now = Date.now()
+    const late = at !== null && at <= now
+    if (late !== this.wasLate) {
+      this.wasLate = late
+      this.emit({ type: 'late', late })
+    }
+    if (at !== null && at > now) {
+      this.lateTimer = setTimeout(() => {
+        this.lateTimer = null
+        this.watchLate()
+      }, at - now)
+    }
+  }
+
+  /**
+   * A document's typing waits for its batch (see the file head): it goes when the batch is
+   * due, which is `sendEvery` after the first step that waits, or at once when the batch was
+   * already due while an earlier one was on its way.
+   */
+  private queueSteps(documentId: string): void {
+    if (this.currentStatus !== 'live') return
+    const every = this.batchWindow()
+    if (every <= 0 || this.stepsDue.has(documentId)) {
+      this.flushSteps(documentId)
+      return
+    }
+    if (this.stepTimers.has(documentId)) return
+    const state = this.states.get(documentId)
+    const sendable = state ? sendableSteps(state) : null
+    // Nothing waits, or what waits is on its way: its confirmation queues what follows.
+    if (!sendable || this.sentAt.get(documentId) === sendable.version) return
+    this.stepsDueAt.set(documentId, Date.now() + every)
+    this.stepTimers.set(
+      documentId,
+      setTimeout(() => {
+        this.stepTimers.delete(documentId)
+        this.stepsDue.add(documentId)
+        this.flushSteps(documentId)
+        this.watchLate()
+      }, every),
+    )
+  }
+
+  /** Forgets every batch's timing: the connection opened or closed, and what waits is sent,
+   *  and falls due, afresh. */
+  private clearBatches(): void {
+    for (const timer of this.stepTimers.values()) clearTimeout(timer)
+    this.stepTimers.clear()
+    this.stepsDue.clear()
+    this.stepsDueAt.clear()
+    this.framesSentAt.clear()
+    if (this.lateTimer !== null) clearTimeout(this.lateTimer)
+    this.lateTimer = null
+    this.wasLate = false
+  }
+
   private flushSteps(documentId: string): void {
     if (this.currentStatus !== 'live') return
     const state = this.states.get(documentId)
     if (!state) return
     const sendable = sendableSteps(state)
-    if (!sendable || this.sentAt.get(documentId) === sendable.version) return
+    if (!sendable) {
+      this.stepsDue.delete(documentId)
+      return
+    }
+    if (this.sentAt.get(documentId) === sendable.version) return
+    const timer = this.stepTimers.get(documentId)
+    if (timer !== undefined) clearTimeout(timer)
+    this.stepTimers.delete(documentId)
+    this.stepsDue.delete(documentId)
     this.sentAt.set(documentId, sendable.version)
+    // Sent now: due now, or earlier if it was due before (a batch passed over goes again).
+    const now = Date.now()
+    this.stepsDueAt.set(documentId, Math.min(this.stepsDueAt.get(documentId) ?? now, now))
     this.sendFrame({
       t: 'steps',
       documentId,
@@ -559,7 +719,8 @@ export class SharedProjectClient {
   }
 
   private flushPresence(): void {
-    if (this.currentStatus !== 'live') return
+    // The caret exists for the others (ADR 0249 point 3).
+    if (this.currentStatus !== 'live' || !this.together()) return
     const { documentId, selection } = this.place
     let frame: ClientFrame = { t: 'presence', documentId, version: null, anchor: null, head: null }
     if (documentId !== null && selection !== null) {
@@ -594,10 +755,18 @@ export class SharedProjectClient {
       case 'records':
         this.onRecords(frame)
         return
-      case 'presence':
+      case 'presence': {
+        const alone = !this.together()
         this.currentPeople = frame.people
         this.emit({ type: 'presence', people: frame.people })
+        if (alone && this.together()) {
+          // Someone arrived: what waits goes now, and so does where this person is.
+          this.lastPresenceSent = null
+          this.sendNow()
+          this.flushPresence()
+        }
         return
+      }
       case 'role':
         this.currentRole = frame.role
         this.emit({ type: 'role', role: frame.role })
@@ -648,7 +817,11 @@ export class SharedProjectClient {
     this.setStatus('live')
     this.emit({ type: 'project' })
     this.emit({ type: 'records', changed: [], remote: true })
-    for (const pending of this.outbox) this.sendFrame(pending)
+    const now = Date.now()
+    for (const pending of this.outbox) {
+      this.framesSentAt.set(pending.ref, now)
+      this.sendFrame(pending)
+    }
     for (const documentId of current) this.flushSteps(documentId)
     this.flushPresence()
   }
@@ -672,6 +845,8 @@ export class SharedProjectClient {
       return
     }
     const version = getVersion(state)
+    // This client's batch on its way at this version: passed over if none of the steps are its.
+    const onItsWay = this.sentAt.get(frame.documentId) === version && sendableSteps(state) !== null
     const end = frame.version + frame.steps.length
     if (frame.version > version) {
       this.resync([frame.documentId]) // a gap: steps this client never received
@@ -715,7 +890,10 @@ export class SharedProjectClient {
       this.emit({ type: 'document', documentId: frame.documentId, transaction: tr, dropped, before })
     }
     if (mine !== null) this.emit({ type: 'moved', ref: mine, documentId: frame.documentId })
-    this.flushSteps(frame.documentId)
+    // Confirmed, the batch's due time goes with it; what was typed since falls due afresh.
+    if (ours > 0) this.stepsDueAt.delete(frame.documentId)
+    if (onItsWay && ours === 0) this.stepsDue.add(frame.documentId)
+    this.queueSteps(frame.documentId)
     this.flushPresence()
   }
 
@@ -741,6 +919,7 @@ export class SharedProjectClient {
     const unconfirmed = previous ? (sendableSteps(previous)?.steps.length ?? 0) : 0
     this.states.set(documentId, this.buildState(documentId, doc, version))
     this.sentAt.delete(documentId)
+    this.stepsDueAt.delete(documentId)
     this.addDropped(documentId, unconfirmed)
     this.emit({
       type: 'document',
@@ -798,9 +977,11 @@ export class SharedProjectClient {
 
   private reportUnconfirmed(): void {
     const count = this.unconfirmed()
-    if (count === this.lastUnconfirmed) return
-    this.lastUnconfirmed = count
-    this.emit({ type: 'unconfirmed', count })
+    if (count !== this.lastUnconfirmed) {
+      this.lastUnconfirmed = count
+      this.emit({ type: 'unconfirmed', count })
+    }
+    this.watchLate()
   }
 
   private setStatus(status: SharedProjectStatus): void {

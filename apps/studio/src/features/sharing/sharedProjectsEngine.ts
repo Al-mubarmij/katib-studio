@@ -33,8 +33,14 @@
  * that version to review when there was one (`working-offline-on-a-shared-item.md`, rows 37 to
  * 41). A change the person's role does not allow is
  * never sent (the one table, `mayWriteCollection`); it and the server's refusals a person
- * can cause are told to the provider to say. A document's change time goes out at most once
- * every few seconds while someone types, and the last one always follows.
+ * can cause are told to the provider to say. A document's change time goes out at most once a
+ * minute while someone types, and the last one always follows (ADR 0249 point 4).
+ *
+ * WHAT IT COSTS (COST-1; ADR 0249 points 2 and 3): the client sends typing in batches, at most
+ * every 10 seconds while the person is alone in the project and every second while someone
+ * else is (`SEND_TYPING_EVERY`), and the caret only while someone else is there. Whatever needs
+ * the typing on the server before it goes on (leaving the project, a move to the account,
+ * signing out) sends what waits first (`sendNow`).
  *
  * MEMBERS (S-8; ADR 0236 §1 point 9): when the server ends this person's access (they were
  * removed, or the owner deleted the project forever), the project closes here, this device's
@@ -76,6 +82,7 @@ import {
   DOCUMENT_COLLECTION,
   documentChanges,
   documentRecordId,
+  isChangeTimeOnly,
   mayEditManuscript,
   mayWriteCollection,
   newClientId,
@@ -93,6 +100,7 @@ import {
   removeDocumentChanges,
   savedLinesChanges,
   sharedProjectRecordId,
+  SEND_TYPING_EVERY,
   SHARED_PROJECT_PROTOCOL,
   SharedProjectClient,
   snapshotHasUnsent,
@@ -142,8 +150,9 @@ export interface SharedProjectsEngineOptions {
   serverUrl?: string
   WebSocketImpl?: typeof WebSocket
   backoffMs?: (attempt: number) => number
-  /** How often a document's change time goes out at most; `STAMP_EVERY_MS` unless a test says. */
-  stampEveryMs?: number
+  /** How long typing waits before it goes, alone and with someone else here;
+   *  `SEND_TYPING_EVERY` unless a test says. */
+  sendEvery?: { readonly alone: number; readonly together: number }
 }
 
 /** The parts of the door this file answers for a shared project. */
@@ -163,8 +172,9 @@ const MOVED_HERE_KEY = 'katib.sharedProjects.movedHere'
  *  second, the rate the old co-writing link sent it at (ADR 0235, T1-4). */
 const PRESENCE_EVERY_MS = 100
 
-/** How often a document's change time goes out at most while someone types (S-6b). */
-export const STAMP_EVERY_MS = 3000
+/** How often a document's change time goes out at most while someone types (S-6b): once a
+ *  minute (ADR 0249 point 4), so another device's "when it changed" can be a minute behind. */
+export const STAMP_EVERY_MS = 60_000
 
 /** The studio's caret colours (`sharing.css`, five highlight tokens). */
 const CARET_COLOURS = 5
@@ -174,6 +184,9 @@ export const COPY_AFTER_MS = 1000
 
 /** How long `adopt` waits for the documents it added to reach the server. */
 const ADOPT_SETTLE_MS = 10_000
+
+/** How long `live.sendNow` gives what it sends to be confirmed (signing out asks after it). */
+const SEND_NOW_WAITS_MS = 3_000
 
 /** One shared project open through the server. */
 interface Held {
@@ -472,7 +485,7 @@ export function createSharedProjectsDoor(
       // A commenter's change the server refuses is a comment someone else wrote.
       if (!mayEditManuscript(role)) held.commentRefs.add(ref)
     }
-    const withheld = ops.some((op) => !allowed.includes(op) && !isStampOnly(op))
+    const withheld = ops.some((op) => !allowed.includes(op) && !isChangeTimeOnly(op))
     if (withheld) refuse(held, 'not-allowed')
     return !withheld
   }
@@ -550,7 +563,7 @@ export function createSharedProjectsDoor(
     if (index === -1) return ops
     const now = Date.now()
     const last = held.stampedAt.get(documentId)
-    const every = options.stampEveryMs ?? STAMP_EVERY_MS
+    const every = STAMP_EVERY_MS
     if (last === undefined || now - last >= every) {
       held.stampedAt.set(documentId, now)
       return ops
@@ -582,6 +595,13 @@ export function createSharedProjectsDoor(
 
   function sendStamps(held: Held): void {
     for (const documentId of [...held.stampTimers.keys()]) sendStamp(held, documentId)
+  }
+
+  /** Everything of this studio's that waits to go, sent now: the typing waiting for its batch
+   *  (ADR 0249 point 2) and the change time held back. */
+  function sendNow(held: Held): void {
+    sendStamps(held)
+    held.client.sendNow()
   }
 
   /**
@@ -1017,7 +1037,7 @@ export function createSharedProjectsDoor(
   if (typeof window !== 'undefined') window.addEventListener('pagehide', writeEveryCopy)
 
   function onEvent(held: Held, event: SharedProjectEvent): void {
-    if (event.type !== 'presence') {
+    if (event.type !== 'presence' && event.type !== 'late') {
       held.changes += 1
       copySoon(held)
     }
@@ -1075,6 +1095,9 @@ export function createSharedProjectsDoor(
         emit({ kind: 'people' })
         queueCarets(held)
         return
+      case 'late':
+        emit({ kind: 'saveState' })
+        return
       case 'role':
         emit({ kind: 'role' })
         return
@@ -1117,7 +1140,11 @@ export function createSharedProjectsDoor(
     })
     const canvasPlugins = new Map<string, readonly Plugin[]>()
     const unsent = copy !== null && snapshotHasUnsent(copy) && copy.clientId.startsWith(`${userId}:`)
-    const client = new SharedProjectClient({ clientId: unsent ? copy.clientId : newClientId(userId), plugins: (documentId) => canvasPlugins.get(documentId) ?? [] })
+    const client = new SharedProjectClient({
+      clientId: unsent ? copy.clientId : newClientId(userId),
+      plugins: (documentId) => canvasPlugins.get(documentId) ?? [],
+      sendEvery: options.sendEvery ?? SEND_TYPING_EVERY,
+    })
     if (copy) {
       try {
         client.restore(copy)
@@ -1236,6 +1263,7 @@ export function createSharedProjectsDoor(
 
   /** Every change of this studio's to the project has reached the server, within `ms`. */
   async function settled(held: Held, ms: number): Promise<boolean> {
+    sendNow(held)
     for (let waited = 0; ; waited += 50) {
       if (helds.get(held.sharedId) !== held) return false
       if (held.client.status() === 'live' && held.client.unconfirmed() === 0 && held.pendingAdds.size === 0) return true
@@ -1271,6 +1299,7 @@ export function createSharedProjectsDoor(
     const held = helds.get(sharedId)
     if (!wasOpen && held) {
       held.closing = true
+      sendNow(held)
       if (held.client.unconfirmed() === 0) close(held)
     }
     return adopted
@@ -1433,19 +1462,22 @@ export function createSharedProjectsDoor(
     for (const held of [...helds.values()]) {
       if (held.sharedId === sharedId) continue
       held.closing = true
-      // The last change time held back goes with it (`throttleStamp`).
-      sendStamps(held)
+      // What waits to go goes with it: the typing and the last change time held back.
+      sendNow(held)
       if (held.client.unconfirmed() === 0) close(held)
     }
   }
 
   // ---- the door ----------------------------------------------------------------------------
 
+  /** What the footer says (S-12, as COST-1 amends it): "Syncing" only while a change is late,
+   *  still not on the server one window after it was due to go; a batch waiting for its turn
+   *  is expected, and this device's copy holds it within a second (`COPY_AFTER_MS`). */
   function saveState(documentId: string): LiveSaveState | null {
     const held = holderOfId(documentId)
     if (!held || held.handingOver) return null
     if (held.client.status() !== 'live') return 'offline'
-    return held.client.unconfirmed() > 0 || held.pendingAdds.size > 0 ? 'saving' : 'saved'
+    return held.client.late() ? 'saving' : 'saved'
   }
 
   /** What the footer says beside the saving state (S-12): how many changes wait to be sent, and
@@ -1721,6 +1753,16 @@ export function createSharedProjectsDoor(
       saveState,
       saveDetail,
       hasUnsent: () => [...helds.values()].some((held) => held.client.unconfirmed() > 0 || held.pendingAdds.size > 0),
+      async sendNow() {
+        // What can reach the server now goes, and is given a moment to be confirmed; the
+        // device's copy is written then, so it no longer holds it as unsent.
+        const live = [...helds.values()].filter((held) => held.client.status() === 'live')
+        await Promise.all(
+          live.map(async (held) => {
+            if (await settled(held, SEND_NOW_WAITS_MS)) await writeCopy(held)
+          }),
+        )
+      },
       deletedDocuments,
       restoreDocument: restoreDeleted,
       // A page still the writer's own while its project hands over keeps its words (ACCT-2).
@@ -1741,7 +1783,9 @@ export function createSharedProjectsDoor(
       content,
       release(sharedId) {
         const held = helds.get(sharedId)
-        if (held) close(held)
+        if (!held) return
+        sendNow(held)
+        close(held)
       },
       async copiedDocuments(userId) {
         const out: { sharedId: string; document: StudioDocument }[] = []
@@ -1786,9 +1830,4 @@ export function createSharedProjectsDoor(
       goTo,
     },
   }
-}
-
-/** A document's change time on its own: no change of the person's (see `send`). */
-function isStampOnly(op: RecordOp): boolean {
-  return op.op === 'set' && op.collection === DOCUMENT_COLLECTION && Object.keys(op.properties).every((key) => key === 'updatedAt')
 }

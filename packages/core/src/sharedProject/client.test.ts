@@ -7,12 +7,12 @@
  * DOM at all (this suite runs in plain Node).
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Schema, type Node as PMNode, type NodeSpec } from 'prosemirror-model'
 import { Transform } from 'prosemirror-transform'
 import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '../canvasSchema'
-import { SharedProjectClient, newClientId, snapshotHasUnsent, type ClientSnapshot, type SharedProjectEvent } from './client'
-import { decodeClientFrame, encodeFrame, type AddDocumentFrame, type ClientFrame, type ServerFrame } from './frames'
+import { SEND_TYPING_EVERY, SharedProjectClient, newClientId, snapshotHasUnsent, type ClientSnapshot, type SharedProjectEvent } from './client'
+import { decodeClientFrame, encodeFrame, type AddDocumentFrame, type ClientFrame, type ServerFrame, type SubmitStepsFrame } from './frames'
 
 const s = canvasSchema
 
@@ -156,9 +156,12 @@ describe('SharedProjectClient — the manuscript', () => {
     })
     expect(client.documentState('d1')!.doc.child(1).attrs.id).toBe('s2')
     expect(client.pendingMoves()).toHaveLength(0)
-    expect(events.filter((event) => event.type !== 'unconfirmed').at(-1)).toEqual({ type: 'moved', ref, documentId: 'd1' })
+    // What the count and its lateness say aside (a client with no batches is late at once).
+    const told = events.filter((event) => event.type !== 'unconfirmed' && event.type !== 'late')
+    expect(told.at(-1)).toEqual({ type: 'moved', ref, documentId: 'd1' })
     // The move was this client's one unconfirmed change; now there are none (S-6a).
-    expect(events.at(-1)).toEqual({ type: 'unconfirmed', count: 0 })
+    expect(events.filter((event) => event.type === 'unconfirmed').at(-1)).toEqual({ type: 'unconfirmed', count: 0 })
+    expect(client.late()).toBe(false)
   })
 
   it('replaces a document whole when the server sends it, counting what it drops', () => {
@@ -402,5 +405,170 @@ describe("SharedProjectClient — the device's copy carries its schema version (
     expect(again.documentState('d1')!.doc.child(1).childCount).toBe(3)
     expect(again.unconfirmedSteps('d1')).toBe(1)
     expect(again.droppedSteps('d1')).toBe(1)
+  })
+})
+
+describe('SharedProjectClient — typing in batches, the caret for the others (COST-1; ADR 0249 points 2 and 3)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** A studio as the studio builds it: typing waits `SEND_TYPING_EVERY`. */
+  function batching() {
+    const clientId = newClientId('u1')
+    const client = new SharedProjectClient({ clientId, sendEvery: SEND_TYPING_EVERY })
+    const sent: ClientFrame[] = []
+    client.connect((text) => sent.push(decodeClientFrame(text)!))
+    const serve = (frame: ServerFrame) => client.receive(encodeFrame(frame))
+    const doc = makeDoc([
+      { id: 's1', text: 'One' },
+      { id: 's2', text: 'Two' },
+    ])
+    serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
+    const typeAt = (sectionId: string, text: string) => {
+      const state = client.documentState('d1')!
+      client.dispatch('d1', state.tr.insertText(text, endOfParagraph(state.doc, sectionId)))
+    }
+    const person = (id: string, userId: string) => ({ id, userId, name: userId, color: 0, documentId: null, version: null, anchor: null, head: null })
+    const here = (...others: string[]) =>
+      serve({ t: 'presence', people: [person(clientId, 'u1'), ...others.map((other) => person(`${other}:x`, other))] })
+    const steps = () => sent.filter((frame): frame is SubmitStepsFrame => frame.t === 'steps')
+    return { client, clientId, sent, serve, doc, typeAt, here, steps }
+  }
+
+  it('alone, sends its typing once 10 seconds have gone by since the first keystroke waiting, as one frame', () => {
+    const { typeAt, steps, client } = batching()
+    for (const char of 'abc') typeAt('s1', char)
+    vi.advanceTimersByTime(9_999)
+    expect(steps()).toHaveLength(0)
+    // The words are this client's, shown and counted, while they wait.
+    expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('Oneabc')
+    expect(client.unconfirmed()).toBe(3)
+    vi.advanceTimersByTime(1)
+    expect(steps()).toHaveLength(1)
+    expect(steps()[0]).toMatchObject({ t: 'steps', documentId: 'd1', version: 0 })
+    expect(steps()[0]!.steps).toHaveLength(3)
+  })
+
+  it('with someone else here, sends it every second', () => {
+    const { typeAt, steps, here } = batching()
+    here('u2')
+    typeAt('s1', 'a')
+    vi.advanceTimersByTime(999)
+    expect(steps()).toHaveLength(0)
+    vi.advanceTimersByTime(1)
+    expect(steps()).toHaveLength(1)
+  })
+
+  it('keeps what is typed while a batch is on its way for the next window after its confirmation', () => {
+    const { typeAt, steps, serve, clientId } = batching()
+    typeAt('s1', 'a')
+    vi.advanceTimersByTime(10_000)
+    const first = steps()[0]!
+    typeAt('s1', 'b')
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps: [...first.steps], clientIDs: [clientId] })
+    expect(steps()).toHaveLength(1)
+    vi.advanceTimersByTime(10_000)
+    expect(steps()).toHaveLength(2)
+    expect(steps()[1]).toMatchObject({ version: 1 })
+  })
+
+  it('sends a batch someone else passed over again at once, rebased', () => {
+    const { typeAt, steps, serve, doc } = batching()
+    typeAt('s1', 'a')
+    vi.advanceTimersByTime(10_000)
+    expect(steps()).toHaveLength(1)
+    // Someone else's steps landed first: the server passes this client's frame over.
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps: theirInsert(doc, 's2', '?'), clientIDs: ['u2:x'] })
+    expect(steps()).toHaveLength(2)
+    expect(steps()[1]).toMatchObject({ version: 1 })
+  })
+
+  it('sends what waits at once when someone arrives, and sends now when asked', () => {
+    const { typeAt, steps, here } = batching()
+    typeAt('s1', 'a')
+    here('u2')
+    expect(steps()).toHaveLength(1)
+    const again = batching()
+    again.typeAt('s1', 'b')
+    again.client.sendNow()
+    expect(again.steps()).toHaveLength(1)
+  })
+
+  it('sends on reconnecting what waited, not a window later', () => {
+    const { client, typeAt, sent, serve } = batching()
+    typeAt('s1', 'a')
+    client.disconnect()
+    sent.length = 0
+    client.connect((text) => sent.push(decodeClientFrame(text)!))
+    serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] })
+    expect(sent.filter((frame) => frame.t === 'steps')).toHaveLength(1)
+  })
+
+  it('is late only when a change is not confirmed a window after it was due, and says so', () => {
+    const { client, clientId, typeAt, steps, serve } = batching()
+    const said: boolean[] = []
+    client.subscribe((event) => {
+      if (event.type === 'late') said.push(event.late)
+    })
+    typeAt('s1', 'a')
+    // Waiting for its turn, then on its way within its window: expected, not late.
+    vi.advanceTimersByTime(10_000)
+    expect(steps()).toHaveLength(1)
+    vi.advanceTimersByTime(9_999)
+    expect(client.late()).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(client.late()).toBe(true)
+    expect(said).toEqual([true])
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps: [...steps()[0]!.steps], clientIDs: [clientId] })
+    expect(client.late()).toBe(false)
+    expect(said).toEqual([true, false])
+  })
+
+  it('times what goes at once from when it went: a change of the records, a batch sent when someone arrives', () => {
+    const { client, typeAt, here } = batching()
+    client.changeRecords([{ op: 'set', collection: 'document', id: 'd1', properties: { title: 'Two' } }])
+    vi.advanceTimersByTime(9_999)
+    expect(client.late()).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(client.late()).toBe(true)
+
+    const again = batching()
+    again.typeAt('s1', 'a')
+    vi.advanceTimersByTime(5_000)
+    // Someone arrives: the batch goes now, and a second is its window from now.
+    again.here('u2')
+    vi.advanceTimersByTime(999)
+    expect(again.client.late()).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(again.client.late()).toBe(true)
+    void typeAt
+    void here
+  })
+
+  it('is never late without the connection: offline is its own state', () => {
+    const { client, typeAt } = batching()
+    typeAt('s1', 'a')
+    client.disconnect()
+    vi.advanceTimersByTime(60_000)
+    expect(client.late()).toBe(false)
+  })
+
+  it('sends the caret only while someone else is here, and at once when they arrive', () => {
+    const { client, sent, here } = batching()
+    client.setPresence('d1', { anchor: 3, head: 3 })
+    expect(sent.some((frame) => frame.t === 'presence')).toBe(false)
+    here('u2')
+    expect(sent.filter((frame) => frame.t === 'presence')).toEqual([{ t: 'presence', documentId: 'd1', version: 0, anchor: 3, head: 3 }])
+    client.setPresence('d1', { anchor: 4, head: 4 })
+    expect(sent.filter((frame) => frame.t === 'presence')).toHaveLength(2)
+    // The same person on another device is someone else here too: the caret is theirs to see.
+    const other = batching()
+    other.serve({ t: 'presence', people: [{ id: other.clientId, userId: 'u1', name: 'u1', color: 0, documentId: null, version: null, anchor: null, head: null }, { id: 'u1:phone', userId: 'u1', name: 'u1', color: 1, documentId: null, version: null, anchor: null, head: null }] })
+    other.client.setPresence('d1', { anchor: 3, head: 3 })
+    expect(other.sent.some((frame) => frame.t === 'presence')).toBe(true)
   })
 })

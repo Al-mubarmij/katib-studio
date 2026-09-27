@@ -56,14 +56,17 @@
   // better-auth 1.7.5, 2026-09-23).
   "compatibility_flags": ["nodejs_compat"],
 
-  // Workers Logs (G-3, ADR 0240 §2): every request, and every `console.error` a swallowed
-  // failure writes (`src/failureLog.ts`), kept 7 days on Workers Paid. "1 indicates every request
-  // is logged" (developers.cloudflare.com/workers/observability/logs/workers-logs/, read
-  // 2026-09-25). Dashboard: Workers, katib-share, Logs. `redact_query_string` keeps the query
-  // out of each request's log: the monitor's `/health?key=` and Google's `?code=` would otherwise
-  // be kept there (wrangler 4.133's own config schema: "Whether query strings are removed from
-  // request URLs in logs and traces").
-  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true },
+  // Workers Logs (G-3, ADR 0240 §2): every `console.error` a swallowed failure writes
+  // (`src/failureLog.ts`), and every error and uncaught exception, kept 7 days on Workers Paid.
+  // Dashboard: Workers, katib-share, Logs. Not a line for each request that went well (ADR 0249
+  // point 7): each WebSocket message and alarm was its own invocation log, about half a million
+  // a month for one daily writer. "Invocation logs can be disabled in wrangler by adding the
+  // `invocation_logs = false` configuration"; "Logs include invocation logs, custom logs, errors,
+  // and uncaught exceptions" (developers.cloudflare.com/workers/observability/logs/workers-logs/,
+  // read 2026-09-26). `head_sampling_rate` 1 keeps every failure line: "1 indicates every request
+  // is logged". `redact_query_string` keeps the query out of any request URL a log carries: the
+  // monitor's `/health?key=` and Google's `?code=` (wrangler 4.133's own config schema).
+  "observability": { "enabled": true, "head_sampling_rate": 1, "redact_query_string": true, "logs": { "invocation_logs": false } },
 
   // The comments layer (`src/client/comments.ts`) is bundled to
   // `public/assets/comments.js` by `scripts/build-client.mjs` (esbuild — already a

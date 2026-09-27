@@ -1550,7 +1550,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Saving as it changes',
-          note: 'Every change is saved as you make it, so Save stays greyed. The footer says Syncing, with how many changes are on their way, or Saved.',
+          note: 'Every change is saved as you make it, so Save stays greyed, and the footer says Saved. When changes are slow to reach the server, it says Syncing, with how many are waiting.',
         },
         {
           term: 'Offline',

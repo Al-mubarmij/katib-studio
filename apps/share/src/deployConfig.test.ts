@@ -29,10 +29,11 @@ describe('wrangler.jsonc', () => {
   })
 
   // G-3 (ADR 0240 §2): the server's failures are kept in Workers Logs, and no request's query
-  // (the monitor's `/health?key=`, Google's `?code=`) is kept with them.
-  it('turns Workers Logs on, for every request, with the query left out', () => {
-    const observability = /"observability":\s*(\{[^}]*\})/.exec(config)?.[1]
+  // (the monitor's `/health?key=`, Google's `?code=`) is kept with them; ADR 0249 point 7: not a
+  // line for each request that went well.
+  it('turns Workers Logs on for failures, not for each request, with the query left out', () => {
+    const observability = /"observability":\s*(\{[^\n]*\}),?\n/.exec(config)?.[1]
     expect(observability).toBeDefined()
-    expect(JSON.parse(observability!)).toEqual({ enabled: true, head_sampling_rate: 1, redact_query_string: true })
+    expect(JSON.parse(observability!)).toEqual({ enabled: true, head_sampling_rate: 1, redact_query_string: true, logs: { invocation_logs: false } })
   })
 })

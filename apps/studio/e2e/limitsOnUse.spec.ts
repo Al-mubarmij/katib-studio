@@ -104,11 +104,12 @@ for (const language of ['en', 'ar'] as const) {
       await shot(page, `${language}-storage-full`, browserName)
       const room = server.rooms.get(id)!
       await expect.poll(() => room.store.documentIds().length).toBe(1)
-      // Typing in the document already there is never refused.
+      // Typing in the document already there is never refused. Alone, it goes in a batch once
+      // its window is up (ADR 0249 point 2).
       await canvas.getByText(CONTENT[language].body).click()
       await page.keyboard.press('End')
       await page.keyboard.type(' 42')
-      await expect.poll(() => JSON.stringify(room.core.currentDocument(room.store.documentIds()[0]!)?.doc ?? null)).toContain(' 42')
+      await expect.poll(() => JSON.stringify(room.core.currentDocument(room.store.documentIds()[0]!)?.doc ?? null), { timeout: 20_000 }).toContain(' 42')
       await context.close()
     })
   })

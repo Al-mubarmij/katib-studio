@@ -6,8 +6,9 @@
  * browser's own warning); back online the work reaches the server and the notice says "Your
  * offline changes were synced", or, when someone else changed the project meanwhile, "Your
  * offline changes were synced, but there may be conflicts" with Review (Review opening Version
- * history on the kept version is proved in `sharedProjectHistory.test.tsx`). While online,
- * changes on their way read "Syncing" with how many wait.
+ * history on the kept version is proved in `sharedProjectHistory.test.tsx`). While online, a
+ * change waiting for its batch reads Saved; "Syncing", with how many wait, is for a late one
+ * (`sharedProjectPeople.test.tsx`).
  *
  * The harness is `sharedProjectLive.test.tsx`'s: the real editor page on a real
  * `StudioProvider`, over the shared projects' door, joined to `apps/share`'s `ProjectRoomCore`
@@ -21,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as ProseMirrorView from 'prosemirror-view'
 import type { EditorView } from 'prosemirror-view'
 import type { Project, StudioDocument } from '@katib/core'
-import { buildProjectSeed } from '@katib/core/sharedProject'
+import { buildProjectSeed, SEND_TYPING_EVERY } from '@katib/core/sharedProject'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
@@ -214,8 +215,15 @@ describe.skipIf(!hasSqlite)('a shared project offline (S-12)', () => {
     const server = await projectServer()
     const own = createMemoryStorage()
     const first = await openStudio(server, 'Ana', 'ana', 'owner', own)
-    type(first, 'd1-s1', ' Typed before.')
-    await until(() => footer(first) === 'Saved', 'saved')
+    // The typing's batch goes when its window is up, on the test's clock (ADR 0249 point 2).
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true })
+    try {
+      type(first, 'd1-s1', ' Typed before.')
+      vi.advanceTimersByTime(SEND_TYPING_EVERY.alone)
+      await until(() => serverText(server).includes('Typed before.') && footer(first) === 'Saved', 'saved')
+    } finally {
+      vi.useRealTimers()
+    }
     // The device's copy follows the project while it is open.
     await until(async () => JSON.stringify((await own.sharedCopies.get('ana', SHARED_ID))?.snapshot ?? null).includes('Typed before.'), "the device's copy")
     closeStudio(first)
@@ -254,6 +262,11 @@ describe.skipIf(!hasSqlite)('a shared project offline (S-12)', () => {
     await until(() => footer(ana) === 'Offline', 'Offline at Ana')
     type(ana, 'd1-s2', ' Written offline.')
     type(ben, 'd1-s3', ' Ben meanwhile.')
+    // Ben is alone now, and his batch waits its window (ADR 0249 point 2); sent now, as when he
+    // leaves the project.
+    await act(async () => {
+      await ben.door.live.sendNow()
+    })
     await until(() => serverText(server).includes('Ben meanwhile.'), "Ben's words on the server")
     server.restore('ana')
     await until(() => serverText(server).includes('Written offline.') && page(ana).includes('Ben meanwhile.'), 'both on the server and on the page')
@@ -265,18 +278,24 @@ describe.skipIf(!hasSqlite)('a shared project offline (S-12)', () => {
     expect(notice(ben)).toBe('')
   }, 60_000)
 
-  it('reads "Syncing" with how many changes wait while online, and asks before closing until they arrive', async () => {
+  it('reads Saved while a change waits for its batch online, and asks before closing until it arrives', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'Ana', 'ana', 'owner')
     await until(() => footer(ana) === 'Saved', 'saved')
     expect(asksBeforeClosing()).toBe(false)
-    type(ana, 'd1-s1', ' More.')
-    const [status, waiting] = statusWords(ana)
-    expect(status).toBe('Syncing')
-    expect(Number(waiting)).toBeGreaterThan(0)
-    expect(asksBeforeClosing()).toBe(true)
-    await until(() => footer(ana) === 'Saved', 'saved')
-    expect(asksBeforeClosing()).toBe(false)
+    // The batch's window on the test's clock (ADR 0249 point 2), moved on by hand.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true })
+    try {
+      type(ana, 'd1-s1', ' More.')
+      expect(footer(ana)).toBe('Saved')
+      expect(statusWords(ana)).not.toContain('Syncing')
+      expect(asksBeforeClosing()).toBe(true)
+      vi.advanceTimersByTime(SEND_TYPING_EVERY.alone)
+      await until(() => serverText(server).includes('More.') && !asksBeforeClosing(), 'the batch on the server')
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(footer(ana)).toBe('Saved')
     // Online work says nothing when it arrives: the notice is for work made offline.
     expect(notice(ana)).toBe('')
   }, 60_000)

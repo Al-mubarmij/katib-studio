@@ -42,12 +42,18 @@ export class FakeProjectServer {
   private lines: Line[] = []
   /** People whose connections are refused, as if their network were down. */
   private readonly away = new Set<string>()
+  /** People whose frames wait on their way to the server, the connection open: a slow network. */
+  private readonly held = new Set<string>()
   private pumpScheduled = false
   private pumping = false
   private count = 0
 
   /** The project's id on the server, as `create` was given it. */
   projectId = ''
+
+  /** Every frame each person's studio sent, by its kind, in order (COST-1's checks count the
+   *  batches and the carets). A frame sent in pieces is one `piece` a piece. */
+  readonly received: { userId: string; kind: string }[] = []
 
   private constructor(sql: ReturnType<typeof sqliteProjectSql>['sql']) {
     this.store = new ProjectRoomStore(sql)
@@ -189,6 +195,13 @@ export class FakeProjectServer {
   private fromStudio(studio: StudioSocketLike, text: string): void {
     const line = this.lines.find((candidate) => candidate.studio === studio)
     if (!line || !line.server.open) return
+    let kind = 'unread'
+    try {
+      kind = String((JSON.parse(text) as { t?: unknown }).t)
+    } catch {
+      // not a frame this list can name
+    }
+    this.received.push({ userId: line.person.userId, kind })
     line.toServer.push(text)
     this.schedule()
   }
@@ -225,7 +238,7 @@ export class FakeProjectServer {
     for (let round = 0; round < 1000; round += 1) {
       let moved = false
       for (const line of [...this.lines]) {
-        while (line.toServer.length > 0 && line.server.open) {
+        while (line.toServer.length > 0 && line.server.open && !this.held.has(line.person.userId)) {
           moved = true
           await this.core.onMessage(line.server, line.toServer.shift()!)
         }
@@ -259,5 +272,17 @@ export class FakeProjectServer {
   /** Their network is back: the next socket they open gets through. */
   restore(userId: string): void {
     this.away.delete(userId)
+  }
+
+  /** This person's network slows to a stop: what their studio sends waits on its way, the
+   *  connection still open, until `releaseFrames`. */
+  holdFrames(userId: string): void {
+    this.held.add(userId)
+  }
+
+  /** What waited on its way from this person arrives, and what follows goes as before. */
+  releaseFrames(userId: string): void {
+    this.held.delete(userId)
+    this.schedule()
   }
 }

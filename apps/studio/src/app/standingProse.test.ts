@@ -369,7 +369,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/SaveStatus.tsx',
-    line: 44,
+    line: 47,
     classes: 'w-note basis-card__formula',
     reason:
       'The status panel\'s heading, "All changes saved" (`working-offline-on-a-shared-item.md` row 2, S-12b) — a live status, inside the `<details>` that "Saved" opens, so it shows only once the person opens it; the guard cannot see a `<details>` as a condition.',

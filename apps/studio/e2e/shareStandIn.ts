@@ -72,6 +72,9 @@ export class ShareStandIn {
   readonly asked: string[] = []
   /** The addresses a sign-in code was sent to. */
   readonly codes: string[] = []
+  /** Every frame a person's studio sent a project, by its kind, and when it came (COST-1's
+   *  checks count the batches and the carets). */
+  readonly received: { projectId: string; userId: string; kind: string; at: number }[] = []
   private readonly db: ReturnType<typeof d1OverSqlite>
   private readonly studio: string
   private ids = 0
@@ -151,6 +154,11 @@ export class ShareStandIn {
   /** The people with a role on `projectId`, from the list's own table. */
   members(projectId: string): { userId: string; role: string }[] {
     return this.sqlite.prepare('SELECT user_id AS userId, role FROM project_member WHERE project_id = ? ORDER BY user_id').all(projectId) as { userId: string; role: string }[]
+  }
+
+  /** A document's words as the project's object holds them now; `null` when it holds none. */
+  textOf(projectId: string, documentId: string): string | null {
+    return this.rooms.get(projectId)?.core.currentDocument(documentId)?.doc.textContent ?? null
   }
 
   /** The projects `person` owns on the server, by name. */
@@ -378,7 +386,15 @@ export class ShareStandIn {
     ofContext.add(end)
     this.socketsOf.set(context, ofContext)
     socket.onMessage((message) => {
-      if (end.open) void room.core.onMessage(end, typeof message === 'string' ? message : message.toString('utf8'))
+      const text = typeof message === 'string' ? message : message.toString('utf8')
+      let kind = 'unread'
+      try {
+        kind = String((JSON.parse(text) as { t?: unknown }).t)
+      } catch {
+        // not a frame this list can name
+      }
+      this.received.push({ projectId, userId: person.id, kind, at: Date.now() })
+      if (end.open) void room.core.onMessage(end, text)
     })
     socket.onClose(() => {
       ofContext.delete(end)

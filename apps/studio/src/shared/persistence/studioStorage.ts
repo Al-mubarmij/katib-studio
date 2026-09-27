@@ -407,8 +407,10 @@ export interface StudioStorage {
   materialFiles: MaterialFileStore
   /** Projects on the studio's server (S-6a): see this file's own header. */
   live: {
-    /** `null` for a document that waits for Save (ADR 0011); for one in a shared project,
-     *  whether its changes have reached the server. */
+    /** `null` for a document that waits for Save (ADR 0011); for one in a shared project, what
+     *  its footer says: `saving` only while a change is late reaching the server (ADR 0249
+     *  point 2), `offline` without the connection. Whether every change has reached the
+     *  server is `saveDetail`'s `waiting`. */
     saveState: (documentId: string) => LiveSaveState | null
     /** Beside the saving state (S-12): how many changes wait to be sent, and whether this
      *  device's copy holds every change seen; `null` for a document that waits for Save. */
@@ -416,6 +418,9 @@ export interface StudioStorage {
     /** Whether any shared project open here has changes not yet on the server (S-12: the
      *  browser asks before such a tab closes). */
     hasUnsent: () => boolean
+    /** Sends now what waits to go (the typing a batch holds, ADR 0249 point 2) and gives it a
+     *  moment to be confirmed: signing out asks about unsent work only after it. */
+    sendNow: () => Promise<void>
     /**
      * Writes a changed document at once when it is in a shared project, and answers whether
      * it did. `manuscript: false` when the canvas already sent the text as it was typed.
@@ -537,6 +542,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     saveState: () => null,
     saveDetail: () => null,
     hasUnsent: () => false,
+    sendNow: () => Promise.resolve(),
     write: () => false,
     moveSection: () => false,
     manuscript: () => null,

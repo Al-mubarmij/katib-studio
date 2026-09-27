@@ -71,11 +71,13 @@ export function useSharedProjectActions(): SharedProjectActions {
     if (current.activeProject?.sharedId === sharedId) current.closeDocument()
   }
 
-  /** Every change of this studio's to a project has reached the server, within `SETTLE_MS`. */
+  /** Every change of this studio's to a project has reached the server, within `SETTLE_MS`:
+   *  what waits for its batch goes now (ADR 0249 point 2). */
   const settled = async (documentId: string | undefined): Promise<boolean> => {
     if (documentId === undefined) return true
+    await storage.live.sendNow()
     for (let waited = 0; ; waited += SETTLE_EVERY_MS) {
-      if (storage.live.saveState(documentId) === 'saved') return true
+      if (storage.live.saveState(documentId) !== 'offline' && storage.live.saveDetail(documentId)?.waiting === 0) return true
       if (waited >= SETTLE_MS) return false
       await new Promise((resolve) => setTimeout(resolve, SETTLE_EVERY_MS))
     }

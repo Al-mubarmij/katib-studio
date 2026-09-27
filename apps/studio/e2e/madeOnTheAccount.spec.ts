@@ -103,8 +103,9 @@ for (const language of ['en', 'ar'] as const) {
       await typeLine(first.page, words.line, language)
       await expect(first.page.locator('.ed-statusbar')).not.toContainText('Saved')
       await expect.poll(() => server.ownedBy(ana).map((project) => project.name)).toEqual([VIDEO.label])
-      // The page is the account's now, and the caret is where it was: the writer types on.
-      await expect(first.page.locator('.ed-statusbar')).toContainText('Saved')
+      // The page is the account's now, and the caret is where it was: the writer types on. Alone,
+      // the words go to the server in a batch once its window is up (ADR 0249 point 2).
+      await expect(first.page.locator('.ed-statusbar')).toContainText('Saved', { timeout: 20_000 })
       if (language === 'ar') await first.page.keyboard.insertText(words.more)
       else await first.page.keyboard.type(words.more)
       const canvas = first.page.locator('.ProseMirror').first()
