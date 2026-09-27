@@ -197,6 +197,17 @@ export interface ContextMenuSeam {
   /** The project screen's Add menu, with the page's own ways a material comes in, or a
    *  document row's menu. */
   buildProjectMenu?: (menu: ProjectScreenMenu, materials?: readonly MenuBarItem[]) => MenuBarItem[]
+  /**
+   * A phone heading's ⋯ (§6.7): the section's OWN menu (`app/phoneMenus.ts`'s
+   * `buildPhoneSectionMenu`) — distinct from the desk's `tree-section` right-click row,
+   * which holds a different set (no Properties, no Studio help). Resolved here for the
+   * same reason as `buildMore`. Absent until a phone's menus have loaded.
+   */
+  buildSectionMenu?: () => BuiltContextMenu
+  /** The bar on the keyboard's "+" (§6.6): `buildPhoneInsertMenu`. */
+  buildInsertMenu?: () => BuiltContextMenu
+  /** The Format sheet's Arabic rows (§6.6): `buildPhoneFormatArabic`. */
+  buildArabicMenu?: () => BuiltContextMenu
 }
 
 export interface ContextMenuProps {

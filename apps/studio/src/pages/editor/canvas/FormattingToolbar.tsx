@@ -93,13 +93,35 @@
  * to the ends. Greyed buttons stay in that order and stay focusable, which is the same
  * rule ADR 0047 gave the menus and the reason they are `aria-disabled` rather than
  * `disabled`: a control a writer cannot reach cannot tell them why it is greyed.
+ *
+ * ── ON A PHONE: THE BAR ABOVE THE KEYBOARD (the phone design's §6.4) ──────────────────
+ *
+ * Under 600px this bar does not draw above the page at all (ADR 0247 point 5): the same
+ * component instead draws the bar that stands on the keyboard while the writer writes —
+ * `keyboard` replaces the whole render. Seven 44px targets: Aa, B, I │ Comment ("View
+ * comment" when the caret sits in commented words) │ + │ Undo, Redo. "Aa" and "+" open the
+ * Format and Insert sheets IN THE KEYBOARD'S PLACE (`pages/phone/keyboardSheets.tsx`,
+ * fetched only once either is first pressed, ADR 0129) rather than as a floating menu or a
+ * panel sheet — the studio's own mechanism (principle 7), because a panel over the page
+ * would cost the writer's lines the keyboard has already taken. The Format sheet holds the
+ * bar's own marks and the direction pair, in the desk's order and words; Insert holds the
+ * desk's Insert and Edit acts, the registry's own rows (`app/phoneMenus.ts`). One toolbar,
+ * one keyboard contract, two renderings (ADR 0046).
+ *
+ * The bar itself does not move while a sheet stands in the keyboard's place — the keyboard
+ * has gone down, but the writer's eye is still on the line it was next to. The layer around
+ * the bar and its sheet remembers the bar's own position the moment either sheet opens
+ * (`frozenTop`, set from the bar's measured top) and holds it there with `inset-block-start`
+ * while the sheet fills every pixel below it down to the true screen foot, in place of the
+ * keyboard `--visual-keyboard` no longer reports as covered.
+ *
+ * The phone rendering's own grounding is a code comment beside `if (keyboard)`, below, not
+ * a line here: this head comment is the file's ONE declared precedent (ADR 0237's old rule,
+ * `research/toolbars-and-formatting-controls.md`, above), which is the desk form's alone —
+ * the desk kebab's own strings (`More actions`, and the rest) are not yet re-checked against
+ * a named record, so the file stays a LEGACY row until a future unit re-grounds it whole.
  */
-import {
-  useEffect,
-  useState,
-  type ComponentType,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { type ParagraphDirection, type TextMarkKind } from '@katib/core'
 import { ADD_COMMENT_SHORTCUT, type ControlAvailability } from '@/shared/commandFacts'
 import {
@@ -121,10 +143,47 @@ import {
 } from '@/shared/overflowCollapse'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
 import { Tooltip } from '@/shared/Tooltip'
-import { ContextMenu, type BuiltContextMenu } from '../ContextMenu'
+import { ContextMenu, type BuiltContextMenu, type ScreenBarActs } from '../ContextMenu'
 import { type MenuBarAction, type MenuBarItem } from '../MenuBar'
 import { FormatMarkControls } from './FormatMarkControls'
 import { type SwatchMemory } from './swatches'
+import './FormattingToolbar.css'
+
+/**
+ * `KeyboardBar` and `KeyboardFormatSheet` stay DEFINED here, at this component's own call
+ * site (`ProseCanvas.tsx` builds them, passed in as `keyboard`/`formatSheet` props below), even
+ * though `KeyboardToolbar` (`pages/phone/keyboardSheets.tsx`) is what actually reads their
+ * shape now: `startupChunks.test.ts`'s import walk reads the SOURCE, not the built graph, and
+ * cannot tell a value import from a type-only one, so a phone module importing FROM this desk
+ * file (as `keyboardSheets.tsx` does, for these two types) is invisible to it — the walk only
+ * follows edges OUTWARD from the entry — where the reverse would wrongly mark `keyboardSheets.tsx`
+ * itself as statically reachable from the desk.
+ */
+export interface KeyboardBar {
+  /** Undo and Redo — two of the four rows `buildPhoneBarActs` resolves; Save and Properties
+   *  are the top bar's own. */
+  acts?: () => ScreenBarActs | null
+  /** The caret sits in commented words: the Comment button reads "View comment". */
+  commentPicked?: boolean
+  /** "View comment" was pressed (interim: wherever the top bar's own count already opens a
+   *  thread, until P2B's Comments sheet replaces this). */
+  onViewComment?: () => void
+  /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`).
+   *  Absent, "+" does not draw. */
+  insertMenu?: () => BuiltContextMenu
+}
+
+/** The Format sheet's own quiet routes and its way back to the keyboard (head comment). */
+export interface KeyboardFormatSheet {
+  onToggleMarkQuietly: (kind: TextMarkKind, value?: string) => void
+  onSetDirectionQuietly: (dir: ParagraphDirection | null) => void
+  onClearFormattingQuietly: () => void
+  /** Format ▸ Arabic's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneFormatArabic`). */
+  arabicMenu: () => BuiltContextMenu
+  /** "Show keyboard", or one of the bar's own sheets ran an act: the sheet goes, the
+   *  keyboard and the caret come back. */
+  onReturn: () => void
+}
 
 /**
  * Which glyph each action row wears — every entry transcribed from Lucide, never
@@ -197,7 +256,41 @@ export interface FormattingToolbarProps {
    * kebab render, the same rule Link and Comment follow.
    */
   overflowMenu?: () => BuiltContextMenu
+  /**
+   * At a phone's width: draw the bar above the keyboard instead of the desk bar above the
+   * page (head comment; the phone design's §6.4). Absent, the desk's bar, as above.
+   */
+  keyboard?: KeyboardBar
+  /**
+   * The Format sheet's own way into the page: a mark or a direction set there leaves the
+   * keyboard down (the sheet stands in its place), and any of the bar's own sheets closing
+   * puts the caret back where it was. Required for "Aa" to draw at all — a bare mount with
+   * no canvas has nothing for the sheet to act on.
+   */
+  formatSheet?: KeyboardFormatSheet
+  /**
+   * Format or Insert stands in the keyboard's place (§6.6): the page's own focus check does
+   * not see it (the sheet blurred the editor to open), so the top bar (`documentScreen.tsx`)
+   * takes this as a second "the keyboard is up" — the same reason it already takes `findOpen`
+   * for Find (mocks 14, 15: the top bar stays Writing, ⋯ and Done, while a sheet is open).
+   */
+  onSheetOpenChange?: (open: boolean) => void
+  /**
+   * The top bar's Done, while a sheet stands in the keyboard's place: the register seam
+   * `registerFormatting` and its neighbours already use (`EditorPage.tsx`), so Done can end
+   * the sheet the same way it ends the writing's own focus — without calling back into the
+   * sheet's own `onReturn`, which would raise the keyboard right back up.
+   */
+  registerEndKeyboardSheet?: (end: (() => void) | null) => void
 }
+
+/** The entire bar above the keyboard (`pages/phone/keyboardSheets.tsx`'s `KeyboardToolbar`),
+ *  fetched only when this component's `keyboard` prop is set — never by the desk (ADR 0129,
+ *  ADR 0247 point 8). It renders `FormatSheet`/`InsertSheet` itself, the same chunk, so a
+ *  phone pays for the bar and both sheets in one fetch. */
+const LazyKeyboardToolbar = lazy(() =>
+  import('@/pages/phone/keyboardSheets').then((module) => ({ default: module.KeyboardToolbar })),
+)
 
 /**
  * The bar's own controls, in on-screen order. A button inside an open swatch list is a
@@ -225,6 +318,10 @@ export function FormattingToolbar({
   emphasisOffered,
   direction,
   overflowMenu,
+  keyboard,
+  formatSheet,
+  onSheetOpenChange,
+  registerEndKeyboardSheet,
 }: FormattingToolbarProps) {
   const [tabStop, setTabStop] = useState(0)
 
@@ -387,6 +484,38 @@ export function FormattingToolbar({
     event.preventDefault()
     setTabStop(next)
     items[next]?.focus()
+  }
+
+  // ON A PHONE (head comment): the entire bar above the keyboard is `KeyboardToolbar`
+  // (`pages/phone/keyboardSheets.tsx`), lazy-imported so the desk's chunk never carries it
+  // (ADR 0129, ADR 0247 point 8) — the roving tab stop above is still computed here and
+  // passed across the boundary as props, so Tab and the arrow keys behave exactly as they
+  // did when this branch was inline.
+  if (keyboard) {
+    return (
+      <Suspense fallback={null}>
+        <LazyKeyboardToolbar
+          activeMarks={activeMarks}
+          onToggleMark={onToggleMark}
+          onAddComment={onAddComment}
+          marks={marks}
+          anchored={anchored}
+          selectionToken={selectionToken}
+          lastSwatch={lastSwatch}
+          onSwatchPicked={onSwatchPicked}
+          emphasisAllowed={emphasisAllowed}
+          emphasisOffered={emphasisOffered}
+          direction={direction}
+          keyboard={keyboard}
+          formatSheet={formatSheet}
+          onSheetOpenChange={onSheetOpenChange}
+          registerEndKeyboardSheet={registerEndKeyboardSheet}
+          rootRef={rootRef}
+          onKeyDown={onKeyDown}
+          makeCurrent={makeCurrent}
+        />
+      </Suspense>
+    )
   }
 
   return (

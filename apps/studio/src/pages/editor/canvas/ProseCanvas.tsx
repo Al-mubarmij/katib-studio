@@ -57,7 +57,7 @@ import {
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { roleLimit } from '@/features/sharing/roleLimits'
-import { type BuiltContextMenu } from '../ContextMenu'
+import { type BuiltContextMenu, type ScreenBarActs } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { type OutlineSettings } from '../outlineColumns'
@@ -92,7 +92,7 @@ import {
 } from './useProseCanvas'
 import { AtMenu } from './AtMenu'
 import { type AtMenuBox } from './atTrigger'
-import { FormattingToolbar } from './FormattingToolbar'
+import { FormattingToolbar, type KeyboardBar, type KeyboardFormatSheet } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
 import {
   ALL_MARKS_SHOWN,
@@ -354,6 +354,26 @@ interface ProseCanvasProps {
   /** The section's menu, from a phone heading's ⋯. */
   onOpenSectionMenu?: (sectionId: string, button: HTMLElement) => void
   /**
+   * The bar on the keyboard (`FormattingToolbar.tsx`'s head comment; the phone design's
+   * §6.4): Undo and Redo, resolved live the same way the desk's own bar buttons are
+   * (`app/phoneMenus.ts`'s `buildPhoneBarActs`). Absent, the bar draws without them.
+   */
+  barActs?: () => ScreenBarActs | null
+  /** "View comment" was pressed on the bar (interim, until P2B's Comments sheet). */
+  onViewComment?: () => void
+  /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`). */
+  insertMenu?: () => BuiltContextMenu
+  /** The Format sheet's Arabic rows, resolved live (`buildPhoneFormatArabic`). */
+  arabicMenu?: () => BuiltContextMenu
+  /**
+   * Format or Insert stands in the keyboard's place: the top bar's own second reason to stay
+   * Writing, alongside Find's `findOpen` (`FormattingToolbar.tsx`'s own doc, `EditorPage.tsx`).
+   */
+  onKeyboardSheetOpenChange?: (open: boolean) => void
+  /** The top bar's Done closing an open sheet without raising the keyboard back up — the
+   *  same register seam `registerFormatting` and its neighbours use, below. */
+  registerEndKeyboardSheet?: (end: (() => void) | null) => void
+  /**
    * Reading View (the phone design's §6.16): the page is read, never typed in, the keyboard
    * never rises, and a tap on a mark opens its place.
    */
@@ -434,6 +454,12 @@ export function ProseCanvas({
   phone = false,
   phoneLine,
   onOpenSectionMenu,
+  barActs,
+  onViewComment,
+  insertMenu,
+  arabicMenu,
+  onKeyboardSheetOpenChange,
+  registerEndKeyboardSheet,
   readingView = false,
   scrollMargin,
 }: ProseCanvasProps) {
@@ -879,6 +905,8 @@ export function ProseCanvas({
     toggleMark,
     clearFormatting,
     setParagraphDirection,
+    focusWriting,
+    revealCaret,
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,
@@ -1093,6 +1121,29 @@ export function ProseCanvas({
     [onOutlineChange, onReelsChange, onPrompterChange, onPreviewChange, focusSection],
   )
 
+  /**
+   * THE BAR ON THE KEYBOARD, AND ITS TWO SHEETS (`FormattingToolbar.tsx`'s head comment; the
+   * phone design's §6.4 and §6.6) — built here, not passed whole from the shell, because the
+   * quiet routes are this hook's own (`toggleMark`, `setParagraphDirection`, `clearFormatting`,
+   * `options: { quiet: true }`) and `onReturn` is this hook's own way back to the writing
+   * (`focusWriting`, then `revealCaret` once the keyboard has room again).
+   */
+  const keyboardBar: KeyboardBar | undefined = phone
+    ? { acts: barActs, onViewComment, insertMenu }
+    : undefined
+  const formatSheetSpec: KeyboardFormatSheet | undefined = phone
+    ? {
+        onToggleMarkQuietly: (kind, value) => toggleMark(kind, value, { quiet: true }),
+        onSetDirectionQuietly: (dir) => setParagraphDirection(dir, { quiet: true }),
+        onClearFormattingQuietly: () => clearFormatting({ quiet: true }),
+        arabicMenu: arabicMenu ?? (() => ({ label: 'Arabic', items: [] })),
+        onReturn: () => {
+          focusWriting()
+          revealCaret()
+        },
+      }
+    : undefined
+
   // THE MIDDLE IS THE `main` LANDMARK, AND IT IS NAMED (F6, C-050). A landmark with no
   // accessible name is announced as "main" and nothing else, which is fine while a page
   // has exactly one — but this middle SWAPS (a project view fills it and the manuscript
@@ -1140,6 +1191,10 @@ export function ProseCanvas({
             },
             onSet: setParagraphDirection,
           }}
+          keyboard={phone ? keyboardBar : undefined}
+          formatSheet={phone ? formatSheetSpec : undefined}
+          onSheetOpenChange={phone ? onKeyboardSheetOpenChange : undefined}
+          registerEndKeyboardSheet={phone ? registerEndKeyboardSheet : undefined}
         />
       )}
       {/* THE SESSION-RECOVERY BANNER'S OWN SLOT (G20; C-021 reconciled) — a normal-flow

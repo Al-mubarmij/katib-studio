@@ -35,6 +35,7 @@ import {
 } from 'react'
 import {
   ContextMenu,
+  type BuiltContextMenu,
   type ContextMenuKind,
   type ContextMenuSeam,
 } from './ContextMenu'
@@ -399,6 +400,9 @@ const IN_HANDOFF_WORD = 'In the hand-off'
 const SET_ASIDE_WORD = 'Set aside'
 /** One empty list, so a document with no comments never re-measures the margin. */
 const NO_COMMENTS: readonly RangeComment[] = []
+
+/** A phone heading's ⋯ before its menu has resolved (`builtContextMenu` below). */
+const NO_SECTION_MENU: BuiltContextMenu = { label: '', items: [] }
 
 // Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
@@ -1571,6 +1575,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const clearFormatting = useRef<(() => void) | null>(null)
   const registerClearFormatting = useCallback((clear: (() => void) | null) => {
     clearFormatting.current = clear
+  }, [])
+  /**
+   * THE BAR ON THE KEYBOARD'S OWN SHEET, ON A PHONE (P1D; the phone design's §6.6): Format or
+   * Insert standing in the keyboard's place is a second "the keyboard is up", the same role
+   * `findOpen` below already plays for Find — the top bar (`documentScreen.tsx`) stays
+   * Writing while either is true. `endKeyboardSheet` is the same register seam as
+   * `registerFormatting` above, so the top bar's Done can end an open sheet without raising
+   * the keyboard back up (`FormattingToolbar.tsx`'s own `dismissSheet`, never `onReturn`).
+   */
+  const [keyboardSheetOpen, setKeyboardSheetOpen] = useState(false)
+  const endKeyboardSheet = useRef<(() => void) | null>(null)
+  const registerEndKeyboardSheet = useCallback((end: (() => void) | null) => {
+    endKeyboardSheet.current = end
   }, [])
   const [canFormatSelection, setCanFormatSelection] = useState(false)
   /**
@@ -5340,13 +5357,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * PREVIOUS row's name for a frame — in a menu whose entire job is naming what you
    * clicked.
    */
+  // A phone heading's ⋯ (`openSectionMenu`, below) reports the same 'tree-section' kind the
+  // desk's tree-row right-click does — the object is the same, a section — but its rows are a
+  // phone's own (Properties, short labels, Studio help), never the desk's right-click set.
+  // `openSectionMenu` is reachable only on a phone (`sectionLine.ts`, `phone &&
+  // onOpenSectionMenu` in `ProseCanvas.tsx`), so `isCompact` alone decides.
+  const resolveBuiltMenu = (seam: ContextMenuSeam, at: { kind: ContextMenuKind }): BuiltContextMenu =>
+    isCompact && at.kind === 'tree-section' ? (seam.buildSectionMenu?.() ?? NO_SECTION_MENU) : seam.build(at.kind)
+
   const builtContextMenu =
     contextMenu && contextMenuAt
       ? (contextMenuAt.forSectionId === undefined ||
           contextMenuAt.forSectionId === contextMenu.selectedSectionId) &&
         (contextMenuAt.forMaterialId === undefined ||
           contextMenuAt.forMaterialId === contextMenu.selectedMaterialId)
-        ? contextMenu.build(contextMenuAt.kind)
+        ? resolveBuiltMenu(contextMenu, contextMenuAt)
         : null
       : null
 
@@ -6025,7 +6050,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onReadingView={setReadingViewChosen}
           onAskToEdit={() => void askToEdit()}
           hidesOnTyping={focusLens || phoneOnItsSide}
-          barActs={contextMenu?.buildBarActs}
+          findOpen={findOpen}
+          keyboardSheetOpen={keyboardSheetOpen}
+          onEndTyping={() => endKeyboardSheet.current?.()}
         />
       ) : (
         <EditorTopBar
@@ -6113,6 +6140,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         onReplaceAll={replaceEveryMatch}
         onClose={closeFind}
         inputRef={findInputRef}
+        phone={isCompact}
       />
     </Suspense>
   ) : null
@@ -6378,6 +6406,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           phone={isCompact}
           phoneLine={phoneLine}
           onOpenSectionMenu={openSectionMenu}
+          // The bar on the keyboard (`FormattingToolbar.tsx`'s head comment; §6.4 and §6.6):
+          // Undo/Redo, "View comment" (interim, until P2B's Comments sheet), Insert and the
+          // Format sheet's Arabic rows — each resolved live, only the shell holds the context.
+          barActs={contextMenu?.buildBarActs}
+          onViewComment={openComments}
+          insertMenu={contextMenu?.buildInsertMenu}
+          arabicMenu={contextMenu?.buildArabicMenu}
+          onKeyboardSheetOpenChange={setKeyboardSheetOpen}
+          registerEndKeyboardSheet={registerEndKeyboardSheet}
           readingView={phoneReadingView}
           scrollMargin={isCompact ? PHONE_PAGE_MARGIN : undefined}
           // Only a derived document has one; `LineageLine` returns null for every other,

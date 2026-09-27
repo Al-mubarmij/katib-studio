@@ -906,3 +906,11 @@ export function GoogleGIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) 
     </svg>
   )
 }
+
+/**
+ * KeyboardIcon, UndoIcon and RedoIcon moved to `shared/phone/icons.tsx`: only a phone ever
+ * draws them (the bar above the keyboard and its sheets, `keyboardSheets.tsx`'s
+ * `KeyboardToolbar`, and the desk's Undo/Redo rows on a phone, `editorScreens.tsx`), and a
+ * glyph only a phone draws does not belong in the module the desk's entry always loads
+ * (ADR 0129, ADR 0247 point 8; `shared/phone/icons.tsx`'s own head comment).
+ */

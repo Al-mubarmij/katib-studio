@@ -254,10 +254,18 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // A menu drawn for a finger (P0): `ContextMenu` fetches it the first time a phone opens one.
   { row: 'Menu on a phone chunk (gzip, on demand)', glob: 'dist/assets/menuOnAPhone-*.js', module: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', importer: 'apps/studio/src/pages/editor/ContextMenu.tsx', reach: "import('@/pages/phone/menuOnAPhone')", phone: true },
   // The room above the keyboard, shared by the sheet, the create button and the docked toolbar,
-  // and the sheet's grabber (`sheetDrag.tsx`), which the same screens reach; the bundler names
-  // the chunk after its first module, `phone.css`.
-  { row: "Phone parts' viewport chunk (gzip, on demand)", glob: 'dist/assets/phone-*.js', module: 'apps/studio/src/shared/phone/visualViewportFrame.ts', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './visualViewportFrame'", phone: true },
-  // The controls (P0), which the Library and its windows share (P1A).
+  // and the sheet's grabber (`sheetDrag.tsx`), which the same screens reach; P1D's own new
+  // `keyboardSheets` chunk shifted the bundler's sharing count for this module enough that it
+  // now names the chunk after itself rather than after `phone.css`, which used to be its first
+  // module (verified against the real build, not carried over from the WIP guess).
+  { row: "Phone parts' viewport chunk (gzip, on demand)", glob: 'dist/assets/visualViewportFrame-*.js', module: 'apps/studio/src/shared/phone/visualViewportFrame.ts', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './visualViewportFrame'", phone: true },
+  // The bar above the keyboard and its Format and Insert sheets (P1D, ADR 0247 §6.4 and §6.6):
+  // fetched only when `FormattingToolbar`'s `keyboard` prop is set, which is never on a desk.
+  // The bar joined this chunk 2026-09-28, moved out of `FormattingToolbar.tsx` itself so the
+  // desk's own chunk stops carrying it (ADR 0129, ADR 0247 point 8); the row was "Format and
+  // Insert sheets chunk" until then.
+  { row: 'The bar on the keyboard, and its sheets, chunk (gzip, on demand)', glob: 'dist/assets/keyboardSheets-*.js', module: 'apps/studio/src/pages/phone/keyboardSheets.tsx', importer: 'apps/studio/src/pages/editor/canvas/FormattingToolbar.tsx', reach: "import('@/pages/phone/keyboardSheets')", phone: true },
+  // The rows and the controls (P0), which the Library and its windows share (P1A).
   { row: 'Phone controls chunk (gzip, on demand)', glob: 'dist/assets/controls-*.js', module: 'apps/studio/src/shared/phone/controls.tsx', importer: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', reach: "from '@/shared/phone/controls'", phone: true },
   // The rows (P0), which the Library, its windows and the project's screen share (P1B).
   { row: 'Phone rows chunk (gzip, on demand)', glob: 'dist/assets/rows-*.js', module: 'apps/studio/src/shared/phone/rows.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from '@/shared/phone/rows'", phone: true },
@@ -286,6 +294,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/PhoneDeliverables-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
   { glob: 'dist/assets/documentScreen-*.css', source: 'apps/studio/src/pages/phone/documentScreen.css' },
   { glob: 'dist/assets/commentsSheet-*.css', source: 'apps/studio/src/pages/phone/commentsSheet.css' },
+  { glob: 'dist/assets/keyboardSheets-*.css', source: 'apps/studio/src/pages/phone/keyboardSheets.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

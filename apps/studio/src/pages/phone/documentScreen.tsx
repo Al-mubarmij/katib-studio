@@ -6,9 +6,11 @@
  * trailing:
  *  · Reading (the keyboard down): Back, the document's title, the comment count while threads
  *    are open, Outline, More.
- *  · Writing (the caret in the page, the keyboard up): Back, the title, More, then Done, which
- *    ends typing: the keyboard goes and the page stays where it was. Undo (Redo on a held
- *    Undo) stands before More until the bar on the keyboard holds them (§6.4).
+ *  · Writing (the caret in the page, or Find/Replace docked on the keyboard, the keyboard
+ *    up): Back, the title, More, then Done, which ends typing: the keyboard goes and the
+ *    page stays where it was. Undo and Redo stand on the bar on the keyboard now, not here
+ *    (§6.4; P1D). Find's own row is not inside `.pc-editor` (`shared/phone/pageHasFocus.ts`'s
+ *    check), so it is this screen's own second reason the keyboard is up (`findOpen` below).
  *  · Reading View (More ▸ Reading View, or a document shared as Commenting or View only): as
  *    Reading, with Edit last where the writer may edit.
  * The second line under the title says the state that limits the page ("View only",
@@ -33,13 +35,12 @@
  * Android's second line for "View only".
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { LOCAL_ACTS } from '@/pages/phone/localActs'
 import { CommentIcon, OutlineIcon } from '@/shared/icons'
+import { usePageHasFocus } from '@/shared/phone/pageHasFocus'
 import { BarIconButton, TopBar, type TopBarBack } from '@/shared/phone/TopBar'
 import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
-import { UndoButton } from './editorScreens'
 import { MoreButton } from './MoreButton'
 import './documentScreen.css'
 
@@ -71,33 +72,21 @@ export interface DocumentTopBarProps {
   hidesOnTyping: boolean
   /** Controls a phone on its side puts in the one bar (the bar on the keyboard's acts). */
   acts?: ReactNode
-  /** The registry's bar rows, read while writing: Undo, and Redo on a held Undo. */
-  barActs?: () => ScreenBarActs | null
+  /** Find/Replace docked on the keyboard (`EditorPage.tsx`'s `findOpen`): the writing's own
+   * focus check does not see it, so this screen takes it as a second "the keyboard is up". */
+  findOpen?: boolean
+  /** Format or Insert stands in the keyboard's place (§6.6): the same kind of second reason
+   *  as `findOpen`, above (`FormattingToolbar.tsx`'s `onSheetOpenChange`). */
+  keyboardSheetOpen?: boolean
+  /** Done, while a sheet is open: ends it without raising the keyboard back up
+   *  (`FormattingToolbar.tsx`'s `registerEndKeyboardSheet`). */
+  onEndTyping?: () => void
 }
 
-/** Whether the writing's page holds the focus: on a phone, the keyboard is up (the only sign a
- *  web page has of it, `phone-keyboard-findings.md` §4.4). */
-function usePageHasFocus(): boolean {
-  const [has, setHas] = useState(false)
-  useEffect(() => {
-    const inPage = (target: EventTarget | null) => target instanceof Element && target.closest('.pc-editor') !== null
-    const onIn = (event: FocusEvent) => setHas(inPage(event.target))
-    const onOut = (event: FocusEvent) => setHas(inPage(event.relatedTarget))
-    setHas(inPage(document.activeElement))
-    document.addEventListener('focusin', onIn)
-    document.addEventListener('focusout', onOut)
-    return () => {
-      document.removeEventListener('focusin', onIn)
-      document.removeEventListener('focusout', onOut)
-    }
-  }, [])
-  return has
-}
-
-/** Writing's Done: the keyboard goes, the page stays where it was. */
+/** Writing's Done, or Find's: the keyboard goes, the page stays where it was. */
 function endTyping(): void {
   const active = document.activeElement
-  if (active instanceof HTMLElement && active.closest('.pc-editor')) active.blur()
+  if (active instanceof HTMLElement && (active.closest('.pc-editor') || active.closest('.ed-find'))) active.blur()
 }
 
 /** A drag must travel this far, one way, before the bar moves. */
@@ -180,12 +169,14 @@ export function DocumentTopBar({
   onAskToEdit,
   hidesOnTyping,
   acts,
-  barActs,
+  findOpen = false,
+  keyboardSheetOpen = false,
+  onEndTyping,
 }: DocumentTopBarProps) {
   const away = useBarAway(hidesOnTyping)
   // The bar stands where the writer sees it while the keyboard is up, as a sheet does.
   useVisualViewportFrame(true)
-  const typing = usePageHasFocus()
+  const typing = usePageHasFocus() || findOpen || keyboardSheetOpen
   const state: DocumentState = readingView ? 'reading-view' : typing ? 'writing' : 'reading'
   const writing = state === 'writing'
   // A bar holding the name being typed stays.
@@ -209,7 +200,6 @@ export function DocumentTopBar({
     [role === 'viewer' ? 'View only' : role === 'commenter' ? 'Commenting' : null, offline ? 'Offline' : null]
       .filter((part) => part !== null)
       .join(' · ') || undefined
-  const undo = writing ? barActs?.() : null
   // While the writer writes, a press on the bar's buttons leaves the focus in the page
   // (`phone-keyboard-findings.md` §4 point 8): the keyboard and the selection stay, and the
   // bar does not change to Reading's buttons under the finger before the press lands.
@@ -236,7 +226,6 @@ export function DocumentTopBar({
         actions={
           <>
             {acts}
-            {undo ? <UndoButton undo={undo.undo} redo={undo.redo} /> : null}
             {!writing && comments.count > 0 ? (
               <BarIconButton
                 label="Comments"
@@ -262,7 +251,13 @@ export function DocumentTopBar({
         }
         primary={
           writing
-            ? { label: 'Done', onPress: endTyping }
+            ? {
+                label: 'Done',
+                onPress: () => {
+                  endTyping()
+                  onEndTyping?.()
+                },
+              }
             : readingView && role === null
               ? { label: 'Edit', onPress: () => setReadingView(false) }
               : undefined

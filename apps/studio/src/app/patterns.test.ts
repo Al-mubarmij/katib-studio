@@ -280,8 +280,11 @@ const PATTERNS: SharedPattern[] = [
     // written by hand would declare the same role and forget the same keys.
     roles: ['toolbar'],
     classes: [],
-    from: 'FormattingToolbar (pages/editor/canvas/FormattingToolbar.tsx) — the WAI-ARIA Toolbar pattern: one tab stop, Left/Right by UI direction, Home/End, and greyed (aria-disabled) controls kept in the order (F5, C-053)',
-    homes: [/^apps\/studio\/src\/pages\/editor\/canvas\/FormattingToolbar\.tsx$/],
+    from: 'FormattingToolbar (pages/editor/canvas/FormattingToolbar.tsx) — the WAI-ARIA Toolbar pattern: one tab stop, Left/Right by UI direction, Home/End, and greyed (aria-disabled) controls kept in the order (F5, C-053). Its phone rendering, KeyboardToolbar (pages/phone/keyboardSheets.tsx), is a lazy split of the SAME implementation, not a second one — FormattingToolbar still computes the roving tab stop and passes it across the lazy boundary as props (ADR 0129, ADR 0247 point 8).',
+    homes: [
+      /^apps\/studio\/src\/pages\/editor\/canvas\/FormattingToolbar\.tsx$/,
+      /^apps\/studio\/src\/pages\/phone\/keyboardSheets\.tsx$/,
+    ],
   },
   {
     pattern: 'a focus trap',

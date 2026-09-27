@@ -741,6 +741,12 @@ label.phone-item__main:active {
   transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
   pointer-events: none;
 }
+/* The knob is a raised puck, never a card of the theme it sits in (mock 14: white on the
+   terracotta track, verified against the real switch beside the mock, which drew it dark —
+   `--w-surface-card` flips dark in Ink, this studio's own default, since Ink's cards step
+   LIGHTER than their canvas but stay dark overall; `--w-ink-primary` is Ink's own light role
+   instead, the near-white already read as the ink text throughout this theme). Every switch
+   on a phone shares this one file, so the fix lands for all of them at once. */
 .phone-switch__thumb {
   position: absolute;
   inset-block-start: 2px;
@@ -748,7 +754,7 @@ label.phone-item__main:active {
   inline-size: 27px;
   block-size: 27px;
   border-radius: var(--w-radius-full);
-  background: var(--w-surface-card);
+  background: var(--w-ink-primary);
   box-shadow: var(--w-shadow-popover);
   transition: transform var(--w-motion-overlay) var(--w-motion-easing);
 }

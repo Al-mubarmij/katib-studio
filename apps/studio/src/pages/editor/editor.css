@@ -1116,6 +1116,15 @@ body.ed-resizing-rows {
   padding-block: var(--w-space-2);
   padding-inline: 0;
 }
+/* On a phone this field is `type="search"` (below), so Chromium and WebKit draw their own ✕
+   clear button once it holds text — found sitting on top of the "1 of 4" count (mock 16 has
+   none: the studio's own Close, in its 30px circle, is the one close glyph this row wears). A
+   no-op on the desk's `type="text"` field, which these pseudo-elements never match. */
+.ed-find-input::-webkit-search-cancel-button,
+.ed-find-input::-webkit-search-decoration {
+  appearance: none;
+  display: none;
+}
 .ed-find-count {
   flex: none;
   font-family: var(--w-font-mono);
@@ -1188,6 +1197,112 @@ body.ed-resizing-rows {
 .ed-find-text-btn:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* ON A PHONE (the phone design's §6.8): the row docks in the bar above the keyboard's own
+   place, `canvas/FormattingToolbar.css`'s own layer — not this bar's sticky-at-the-top
+   desk position. Each row is 48px; the replace row sits ABOVE the find row (`column-reverse`
+   keeps the DOM order `FindReplaceBar.tsx` already has: the find row first, so Enter/Escape
+   and the shell's own focus-on-open logic need no phone-only branch). Every target grows to
+   the phone's 44px (Part 0), and "Find options" folds Match case and Show replace into one
+   menu (`FindReplaceBar.tsx`'s head comment), so nothing here needs the desk's own toggle or
+   disclosure. */
+.ed-find--phone {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: var(--visual-keyboard, 0px);
+  z-index: var(--w-z-popover);
+  align-items: stretch;
+  padding: 0;
+  border-block-end: none;
+  border-block-start: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-panel);
+}
+.ed-find--phone .ed-find-rows {
+  flex-direction: column-reverse;
+  gap: 0;
+}
+.ed-find--phone .ed-find-row {
+  box-sizing: border-box;
+  block-size: 48px;
+  padding-inline: var(--w-gutter-phone);
+}
+.ed-find--phone .ed-find-row:not(:last-child) {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+/* The phone's own field (mock 16, §6.8's shape): a grey fill, radius 10, the magnifier
+   leading, absolutely placed as the search band's own glyph is (`phone.css`'s
+   `.phone-search__glyph`) — never the desk's flat, borderless field squeezed onto the row. */
+.ed-find--phone .ed-find-field {
+  position: relative;
+  max-inline-size: none;
+  gap: 0;
+  block-size: 36px;
+  padding-inline-end: var(--w-space-2);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+}
+.ed-find-search-icon {
+  position: absolute;
+  inset-inline-start: var(--w-space-2);
+  display: inline-flex;
+  color: var(--w-ink-secondary);
+  pointer-events: none;
+}
+.ed-find--phone .ed-find-input {
+  padding-inline-start: calc(var(--w-space-2) + 17px + var(--w-space-2));
+}
+/* The field takes the keyboard the instant Find opens (`FindReplaceBar.tsx`'s own
+   autofocus): a ring drawn on arrival, before the writer has done anything, reads as an
+   error rather than a focus state — the mock draws none (mock 16). */
+.ed-find--phone .ed-find-input:focus-visible {
+  outline: none;
+}
+/* Previous, Next and Find options in the accent (mock 16); Close keeps the secondary ink,
+   its × in a 30px circle of the sunken colour — the same shape `phone.css`'s
+   `.phone-sheet__close` already draws for every sheet's own close glyph. */
+.ed-find--phone .ed-find-btn {
+  inline-size: 44px;
+  block-size: 44px;
+  color: var(--w-accent-nile);
+}
+.ed-find--phone .ed-find-btn:disabled {
+  color: var(--w-ink-faint);
+}
+.ed-find--phone .ed-find-close {
+  color: var(--w-ink-secondary);
+}
+.ed-find-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--w-radius-full);
+  background: var(--w-surface-sunken);
+}
+/* Find options: the phone's horizontal ⋯ (`phoneMenu.css`'s `.phone-more` rotation), never
+   the desk's vertical ⋮ this button's own `MoreIcon` draws unrotated. */
+.ed-find--phone .ed-find-more svg {
+  transform: rotate(90deg);
+}
+/* Replace and Replace all (mock 16b): plain accent text, never the desk's outlined button —
+   the row's own 48px height is the tap target, not a drawn box. */
+.ed-find--phone .ed-find-text-btn {
+  min-block-size: 44px;
+  padding-inline: var(--w-space-2);
+  border: none;
+  border-radius: 0;
+  color: var(--w-accent-nile);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.ed-find--phone .ed-find-text-btn:hover:not(:disabled) {
+  color: var(--w-accent-nile);
+  background-color: transparent;
+}
+.ed-find--phone .ed-find-text-btn:disabled {
+  color: var(--w-ink-faint);
 }
 
 .ed-ms-head {

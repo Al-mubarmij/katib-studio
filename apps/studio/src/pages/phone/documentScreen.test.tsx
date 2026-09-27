@@ -1,9 +1,9 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
-import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
-import type { ScreenBarActs } from '@/pages/editor/ContextMenu'
+import { preloadPhoneMenu } from '@/pages/editor/ContextMenu'
+import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { LOCAL_ACTS } from '@/pages/phone/localActs'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
 import { DocumentTopBar, type DocumentTopBarProps } from './documentScreen'
@@ -20,6 +20,12 @@ declare global {
 
 let root: Root | null = null
 let container: HTMLElement | null = null
+
+// The phone's menu drawing (`ContextMenu.tsx`'s lazy `PhoneMenu`) loads once, the first time
+// any phone part opens a menu; a `MoreButton`'s own module already starts that load, but this
+// test's More opens synchronously (no `await`), so it must be settled first — the same
+// `beforeAll` `MoreButton.test.tsx` already carries for the same reason.
+beforeAll(() => preloadPhoneMenu())
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -39,15 +45,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
-
-const row = (id: string, label: string, run = vi.fn()): MenuBarAction => ({ kind: 'action', id, label, run })
-
-const ACTS: ScreenBarActs = {
-  undo: row('edit.undo', 'Undo'),
-  redo: row('edit.redo', 'Redo'),
-  save: row('file.save', 'Save'),
-  properties: row('view.toggleProperties', 'Properties'),
-}
 
 function mount(over: Partial<DocumentTopBarProps> = {}) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -70,7 +67,6 @@ function mount(over: Partial<DocumentTopBarProps> = {}) {
     onReadingView: vi.fn(),
     onAskToEdit: vi.fn(),
     hidesOnTyping: false,
-    barActs: () => ACTS,
     ...over,
   }
   root = createRoot(container)
@@ -94,10 +90,10 @@ describe("the document's top bar on a phone (§6.2)", () => {
     expect(buttons()).toEqual(['Back to “Tutorial project”', 'Outline', 'More'])
   })
 
-  it('Writing, while the page has the focus: Undo, More, then Done, which lowers the keyboard', async () => {
+  it('Writing, while the page has the focus: More, then Done, which lowers the keyboard (Undo now stands on the bar on the keyboard)', async () => {
     const { page } = mount()
     act(() => page.focus())
-    expect(buttons()).toEqual(['Back to “Tutorial project”', 'Undo', 'More', 'Done'])
+    expect(buttons()).toEqual(['Back to “Tutorial project”', 'More', 'Done'])
     await expectAxeClean(document.body)
     const done = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Done')
     act(() => done?.click())

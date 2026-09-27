@@ -65,6 +65,7 @@ import { copyName, holdsUnsentWork } from '@/shared/persistence/sharedCopiesStor
 const EditorPage = lazy(() =>
   import('@/pages/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
 )
+
 const HelpWindow = lazy(() =>
   import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
 )
@@ -819,7 +820,16 @@ function AppShellInner() {
   const stableSeamActions = useMemo<
     Pick<
       ContextMenuSeam,
-      'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu' | 'buildMore' | 'buildBarActs' | 'buildProjectMenu'
+      | 'build'
+      | 'buildToolbarOverflow'
+      | 'buildAtMenu'
+      | 'buildSlashMenu'
+      | 'buildMore'
+      | 'buildBarActs'
+      | 'buildSectionMenu'
+      | 'buildInsertMenu'
+      | 'buildArabicMenu'
+      | 'buildProjectMenu'
     >
   >(
     () => ({

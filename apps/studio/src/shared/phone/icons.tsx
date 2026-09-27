@@ -9,32 +9,6 @@
 import { DEFAULT_ICON_SIZE, STROKE, type IconProps } from '@/shared/icons'
 
 /**
- * Undo — a hooked arrow turning back to the leading side, Lucide's `undo-2` in this set's
- * stroke: the glyph Notes and Pages on iPhone and Google Docs on Android put in a document's
- * top bar (ADR 0247; `every-command-on-a-phone.md`, the top bar's rows). The button that wears
- * it is named "Undo" and says so on hover. Like the back arrow, it would mirror under an RTL
- * chrome, which the studio does not have (`BackControl.tsx`'s note).
- */
-export function UndoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="M9 14 4 9l5-5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** {@link UndoIcon}'s mirror, Lucide's `redo-2`: the held Undo's Redo row wears it. */
-export function RedoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path d="m15 14 5-5-5-5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/**
  * Two people, one behind the other: the mark on a shared project's row in the phone's Library
  * (S-5). Google Drive marks a shared file with the same people glyph; the path data is Lucide's
  * own `users` (research/icon-systems.md, the studio's glyph source).
@@ -75,6 +49,51 @@ export function DocumentIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps)
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
       <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M14 2v4a2 2 0 0 0 2 2h4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * A keyboard — Lucide's `keyboard`, transcribed whole. The phone's Format and Insert sheets
+ * open in the keyboard's place (the phone design's §6.6); their bar's trailing button, "Show
+ * keyboard", brings the keyboard back and wears this glyph, Pages' own face for the same act
+ * (`reference/patterns/the-bar-above-the-keyboard.md`). Here, not in `icons.tsx`: only a phone
+ * draws it (`keyboardSheets.tsx`).
+ */
+export function KeyboardIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/**
+ * Undo — a hooked arrow turning back to the leading side, Lucide's `undo-2` in this set's
+ * stroke: the glyph Notes and Pages on iPhone and Google Docs on Android put in a document's
+ * top bar and on the bar above the keyboard (ADR 0247; `every-command-on-a-phone.md`, the top
+ * bar's rows). Here, not in `icons.tsx`: the bar above the keyboard is a phone-only chunk
+ * (`keyboardSheets.tsx`'s `KeyboardToolbar`, ADR 0129, ADR 0247 point 8), and `editorScreens.tsx`
+ * draws the same glyph for the desk's own Undo/Redo menu rows on a phone. The button that wears
+ * it is named "Undo" and says so on hover. Like the back arrow, it would mirror under an RTL
+ * chrome, which the studio does not have (`BackControl.tsx`'s note).
+ */
+export function UndoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M9 14 4 9l5-5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** {@link UndoIcon}'s mirror, Lucide's `redo-2`: the held Undo's Redo row wears it. */
+export function RedoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="m15 14 5-5-5-5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

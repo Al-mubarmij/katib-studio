@@ -147,6 +147,12 @@ export interface FormatMarkControlsProps {
    * pack (`formatsOfProjectType`).
    */
   emphasisOffered?: boolean
+  /**
+   * Draw only these kinds, in `TEXT_MARK_KINDS`' own order — the bar above the keyboard keeps
+   * Bold and Italic beside "Aa" (the phone design's §6.4); the Format sheet the Aa opens draws
+   * the rest (`pages/phone/keyboardSheets.tsx`). Absent, every offered kind draws, as before.
+   */
+  only?: readonly TextMarkKind[]
 }
 
 const NO_SWATCH_MEMORY: SwatchMemory = {}
@@ -160,11 +166,15 @@ export function FormatMarkControls({
   onSwatchPicked,
   emphasisAllowed = true,
   emphasisOffered = true,
+  only,
 }: FormatMarkControlsProps) {
   const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
-  // The kinds this row draws: every mark, less the one the JOB has no use for. Read once
-  // here so the grouping below (which kind opens the swatch group) counts real neighbours.
-  const kinds = TEXT_MARK_KINDS.filter((kind) => kind !== 'emphasis' || emphasisOffered)
+  // The kinds this row draws: every mark, less the one the JOB has no use for, and less
+  // whatever `only` leaves out. Read once here so the grouping below (which kind opens the
+  // swatch group) counts real neighbours.
+  const kinds = TEXT_MARK_KINDS.filter(
+    (kind) => (kind !== 'emphasis' || emphasisOffered) && (!only || only.includes(kind)),
+  )
   const rowRef = useRef<HTMLDivElement>(null)
   const caretRefs = useRef(new Map<TextMarkKind, HTMLButtonElement | null>())
 

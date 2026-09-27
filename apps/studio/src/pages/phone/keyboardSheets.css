@@ -1,0 +1,38 @@
+/*
+ * THE FORMAT AND INSERT SHEETS' OWN ROWS (`keyboardSheets.tsx`; ADR 0247, the phone design's
+ * §6.6). `FormattingToolbar.css` sizes the sheet's own frame and bar; these rules are for the
+ * two pages inside it: the marks row (below), the switch and choice rows (`shared/phone/
+ * controls.tsx`'s own classes, reused as-is, one continuous `phone-items` list so a hairline
+ * parts every row, mock 14) and the direction/Arabic rows this file's own small components
+ * draw.
+ */
+
+/* THE FOUR PLAIN MARKS, the phone's own segmented-control LOOK (mock 14): one raised pill —
+   `--w-surface-sunken`, a groove below the sheet's own `--w-surface-panel` — full width,
+   16px from the sheet's edges as every other row starts. `FormatMarkControls`'s row
+   (`canvas.css`'s `.pc-format-row`) is reused for its logic only; these overrides make its
+   four buttons equal-width 44px toggles instead of the desk's small letters at the leading
+   edge. No divider between them: none of Bold, Italic, Underline or Strikethrough carries a
+   swatch, so `FormatMarkControls` draws no `.pc-toolbar-sep` of its own inside this row. */
+.pc-keyboard-marks {
+  margin: var(--w-space-4) var(--w-gutter-phone);
+  padding: var(--w-space-1);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-sunken);
+}
+.pc-keyboard-marks .pc-format-row {
+  gap: 0;
+}
+.pc-keyboard-marks .pc-format-slot {
+  flex: 1;
+  display: flex;
+}
+.pc-keyboard-marks .pc-format-btn {
+  flex: 1;
+  inline-size: auto;
+  block-size: 44px;
+  font-size: var(--w-text-body);
+}
+
+/* The direction pair and "Clear text formatting" share the plain row face `controls.tsx`
+   already draws for a switch or a choice row — `.phone-item__main`, unstyled beyond it. */

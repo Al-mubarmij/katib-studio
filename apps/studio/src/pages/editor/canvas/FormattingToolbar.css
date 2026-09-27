@@ -1,0 +1,154 @@
+/*
+ * THE BAR ABOVE THE KEYBOARD, on a phone (ADR 0247; the phone design's §6.4). Its own
+ * stylesheet, imported only by `FormattingToolbar.tsx` itself: the desk's `.pc-toolbar`,
+ * `.pc-toolbar-btn` and `.pc-toolbar-sep` (`canvas.css`) still carry the bar's shared face —
+ * these rules add the phone's own layer, size and position on top of them.
+ */
+
+/* The layer that holds the bar and, once open, the Format or Insert sheet below it. Normal
+   (not frozen): sized to its content (the 45px bar alone), its foot on the keyboard. Frozen
+   (a sheet is open): pinned from the bar's own remembered top to the screen's true foot, so
+   the sheet fills what the keyboard gave back without the bar itself moving. */
+.pc-keyboard-bar-layer {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: var(--visual-keyboard, 0px);
+  z-index: var(--w-z-popover);
+  display: flex;
+  flex-direction: column;
+}
+.pc-keyboard-bar-layer--frozen {
+  inset-block-start: var(--pc-frozen-top);
+  inset-block-end: 0;
+}
+
+/* `.pc-toolbar.pc-keyboard-bar`, both classes: `canvas.css`'s bare `.pc-toolbar` sets the
+   SAME properties (its own `block-size`, `padding-inline`, `border-block-end`, `background`)
+   at the same specificity, so which one wins would depend on which file's import happens to
+   come later in the bundle — found the hard way at 41px, `--ed-head-block`, not 45px. The
+   compound selector wins on specificity instead, never on load order. */
+.pc-toolbar.pc-keyboard-bar {
+  flex: none;
+  box-sizing: border-box;
+  block-size: 45px;
+  inline-size: 100%;
+  padding-inline: var(--w-gutter-phone);
+  justify-content: space-between;
+  border-block-end: none;
+  border-block-start: 1px solid var(--w-line-hairline);
+  background: var(--w-surface-panel);
+}
+.pc-keyboard-bar[hidden] {
+  display: none;
+}
+
+/* Every target on this bar is 44×44 (Part 0), wider than the desk's 28px button. Bold and
+   Italic come from `FormatMarkControls`'s shared `.pc-format-btn` (the desk's persistent
+   row uses it too, at 28px), not `.pc-toolbar-btn` — both need the phone's size here. */
+.pc-keyboard-bar .pc-toolbar-btn,
+.pc-keyboard-bar .pc-format-btn {
+  inline-size: 44px;
+  block-size: 44px;
+}
+/* The FACE, not the target, grows with it (mock 12, verified against the real bar beside the
+   mock): B and I were still the desk's 12px letters and 16px icons on a 44px target, reading
+   smaller than the room around them. The top bar's own icons are 24; this bar's glyphs land
+   between the desk's and those, at 22, with the letters a touch under at 20. */
+.pc-keyboard-bar .pc-format-btn {
+  font-size: 20px;
+}
+.pc-keyboard-bar .pc-toolbar-btn svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* "Aa": the Format sheet's own face (Notes' word for the same button), not a glyph. */
+.pc-toolbar-btn--face {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: 600;
+}
+
+/* A pressed "Aa" or "+" (its sheet stands in the keyboard's place, mocks 14 and 15): the glyph
+   in the accent on a raised fill — `--w-surface-card`, a step lighter than this bar's own
+   `--w-surface-panel` (`base.css`'s "ink steps lighter than its canvas" rule for every raised
+   surface) — never a filled accent key (`--w-ink-on-accent` on `--w-accent-nile`), which is a
+   DIFFERENT pressed shape this studio already uses for a toggle that stays chosen (the format
+   marks' own `[aria-pressed]`, below). The `:hover` pair matches its own specificity so a
+   tap's hover state (real on some engines) cannot win by load order — the exact tie this
+   bar's own compound selectors above were first written to avoid. */
+.pc-keyboard-bar .pc-toolbar-btn[aria-expanded='true'],
+.pc-keyboard-bar .pc-toolbar-btn[aria-expanded='true']:hover {
+  background-color: var(--w-surface-card);
+  color: var(--w-accent-nile);
+}
+
+/* The sheet that stands in the keyboard's place, filling everything below the bar. */
+.pc-keyboard-place {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--w-surface-panel);
+}
+.pc-keyboard-place__bar {
+  flex: none;
+  box-sizing: border-box;
+  block-size: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-inline: var(--w-gutter-phone);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.pc-keyboard-place__back,
+.pc-keyboard-place__show {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-start: calc(var(--w-space-2) * -1);
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.pc-keyboard-place__show {
+  margin-inline-start: 0;
+  margin-inline-end: calc(var(--w-space-2) * -1);
+}
+.pc-keyboard-place__back:hover,
+.pc-keyboard-place__show:hover {
+  background-color: var(--w-press-surface);
+}
+.pc-keyboard-place__back:focus-visible,
+.pc-keyboard-place__show:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.pc-keyboard-place__title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--w-text-body);
+  font-weight: 600;
+  color: var(--w-ink-primary);
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pc-keyboard-place__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+/* A list embedded in the sheet's body, not floating: none of `.ed-menu-drop`'s position,
+   shadow or bounded height apply — the sheet's own scroll already carries that. */
+.pc-keyboard-menu {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--w-space-1);
+}

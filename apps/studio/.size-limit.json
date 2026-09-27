@@ -62,7 +62,7 @@
       "!dist/assets/duplicateProject-*.js",
       "!dist/assets/phoneSaving-*.js",
       "!dist/assets/menuOnAPhone-*.js",
-      "!dist/assets/phone-*.js",
+      "!dist/assets/visualViewportFrame-*.js",
       "!dist/assets/controls-*.js",
       "!dist/assets/PhoneNewProjectWindow-*.js",
       "!dist/assets/PhoneDeliverables-*.js",
@@ -71,7 +71,8 @@
       "!dist/assets/rows-*.js",
       "!dist/assets/commentsSheet-*.js",
       "!dist/assets/CreateButton-*.js",
-      "!dist/assets/DockedToolbar-*.js"
+      "!dist/assets/DockedToolbar-*.js",
+      "!dist/assets/keyboardSheets-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -184,7 +185,7 @@
   {
     "name": "Find and replace chunk (gzip, on demand)",
     "path": "dist/assets/FindReplaceBar-*.js",
-    "limit": "1.1 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -385,7 +386,7 @@
   {
     "name": "Phone menus chunk (gzip, on demand)",
     "path": "dist/assets/phoneMenus-*.js",
-    "limit": "2.8 kB",
+    "limit": "3.3 kB",
     "gzip": true
   },
   {
@@ -438,8 +439,8 @@
   },
   {
     "name": "Phone parts' viewport chunk (gzip, on demand)",
-    "path": "dist/assets/phone-*.js",
-    "limit": "1.6 kB",
+    "path": "dist/assets/visualViewportFrame-*.js",
+    "limit": "0.7 kB",
     "gzip": true
   },
   {
@@ -503,6 +504,12 @@
     "gzip": true
   },
   {
+    "name": "The bar on the keyboard, and its sheets, chunk (gzip, on demand)",
+    "path": "dist/assets/keyboardSheets-*.js",
+    "limit": "3.2 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -512,8 +519,8 @@
       "dist/assets/MoreButton-*.js",
       "dist/assets/Sheet-*.js",
       "dist/assets/historyStack-*.js",
+      "dist/assets/visualViewportFrame-*.js",
       "dist/assets/menuOnAPhone-*.js",
-      "dist/assets/phone-*.js",
       "dist/assets/windowPages-*.js",
       "dist/assets/useLongPress-*.js",
       "dist/assets/phoneSaving-*.js",
@@ -525,13 +532,15 @@
       "dist/assets/commentsSheet-*.js",
       "dist/assets/CreateButton-*.js",
       "dist/assets/DockedToolbar-*.js",
+      "dist/assets/keyboardSheets-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
       "dist/assets/editorScreens-*.css",
       "dist/assets/PhoneDeliverables-*.css",
       "dist/assets/documentScreen-*.css",
-      "dist/assets/commentsSheet-*.css"
+      "dist/assets/commentsSheet-*.css",
+      "dist/assets/keyboardSheets-*.css"
     ],
     "limit": "53.7 kB",
     "gzip": true
@@ -555,7 +564,8 @@
       "!dist/assets/editorScreens-*.css",
       "!dist/assets/PhoneDeliverables-*.css",
       "!dist/assets/documentScreen-*.css",
-      "!dist/assets/commentsSheet-*.css"
+      "!dist/assets/commentsSheet-*.css",
+      "!dist/assets/keyboardSheets-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

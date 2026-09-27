@@ -40,7 +40,7 @@
  * §6.9.
  */
 import { createElement } from 'react'
-import type { ContextMenuSeam, EditorScreen, ProjectScreenMenu, ScreenBarActs } from '@/pages/editor/ContextMenu'
+import type { BuiltContextMenu, ContextMenuSeam, EditorScreen, ProjectScreenMenu, ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LibraryMenu, type LibraryMenus, type LocalActs } from '@/pages/phone/localActs'
 import { BookIcon, PlusIcon } from '@/shared/icons'
@@ -105,9 +105,17 @@ export type { LocalActs }
 export const PHONE_DESTRUCTIVE: readonly string[] = [
   'file.delete',
   'file.trashProject',
+  'edit.removeSection',
   LOCAL_ACTS.trash,
   LOCAL_ACTS.emptyTrash,
 ]
+
+/**
+ * A row whose resolved LABEL already says why it cannot run ("Already a Short document") —
+ * §1.6's own rule: a reason line is never printed under a label that has already given it,
+ * so the second line does not repeat what the first just said.
+ */
+const SELF_EXPLAINING_LABELS: readonly string[] = ['Already a Short document']
 
 /** The Help page each screen's "Studio help" opens on (Part 2, decision 8). */
 export const PHONE_HELP_TOPIC: Record<PhoneScreen, string> = {
@@ -284,12 +292,16 @@ const deskOnly = (id: string, screen: PhoneScreen) =>
 /** The one row a command makes on a phone: the desk's, less its shortcut. */
 function rowFor(command: Command, ctx: CommandContext): MenuBarAction {
   const enabled = commandEnabled(command, ctx)
+  const label = commandLabel(command, ctx)
+  const reason = commandUnavailableReason(command, ctx) ?? undefined
   return {
     kind: 'action',
     id: command.id,
-    label: commandLabel(command, ctx),
+    label,
     disabled: !enabled,
-    disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
+    // §1.6: a label that already says why ("Already a Short document") carries no second,
+    // repeating reason line.
+    disabledReason: SELF_EXPLAINING_LABELS.includes(label) ? undefined : reason,
     help: command.help,
     checked: command.checked ? command.checked(ctx) : undefined,
     destructive: PHONE_DESTRUCTIVE.includes(command.id) || undefined,
@@ -475,7 +487,10 @@ export function buildPhoneBarActs(ctx: CommandContext): ScreenBarActs | null {
  * entry carries one call for all of them (`AppShell.tsx`, ADR 0129's budget).
  */
 export function phoneSeams(ctx: { readonly current: CommandContext }): {
-  editor: Pick<ContextMenuSeam, 'buildMore' | 'buildBarActs' | 'buildProjectMenu'>
+  editor: Pick<
+    ContextMenuSeam,
+    'buildMore' | 'buildBarActs' | 'buildProjectMenu' | 'buildSectionMenu' | 'buildInsertMenu' | 'buildArabicMenu'
+  >
   library: LibraryMenus
 } {
   return {
@@ -483,7 +498,101 @@ export function phoneSeams(ctx: { readonly current: CommandContext }): {
       buildMore: (screen, locals) => buildPhoneMore(screen, ctx.current, locals),
       buildBarActs: () => buildPhoneBarActs(ctx.current),
       buildProjectMenu: (menu, materials) => buildPhoneProjectMenu(menu, ctx.current, materials),
+      buildSectionMenu: () => buildPhoneSectionMenu(ctx.current),
+      buildInsertMenu: () => buildPhoneInsertMenu(ctx.current),
+      buildArabicMenu: () => buildPhoneFormatArabic(ctx.current),
     },
     library: (menu, locals) => buildPhoneLibraryMenu(menu, ctx.current, locals),
+  }
+}
+
+/**
+ * INSERT (the bar on the keyboard's "+"; §6.6): the desk's Insert and Edit menus' groups and
+ * words, in the phone design's order. "View comment" and "Open "[material]"" — the caret's own
+ * place, shown only when it is in such a mark — wait on the Comments and Materials units and are
+ * left out here meanwhile, the same interim rule P1C used for the comment count.
+ */
+const INSERT: readonly Entry[] = [
+  {
+    ids: [
+      'edit.addComment',
+      'edit.linkSourcePassage',
+      'edit.addToTerms',
+      'edit.addOnScreenText',
+      'edit.addQuoteCard',
+      'edit.addShotRow',
+      'edit.addDoNotTranslate',
+      'edit.addPronunciation',
+      'edit.saveLine',
+      'edit.parkWorry',
+    ],
+  },
+  'break',
+  { ids: ['edit.addBreathMark', 'edit.insertSectionHere', 'edit.splitSection'] },
+  'break',
+  { ids: ['edit.addTake', 'edit.addHeldBeat'] },
+]
+
+/** The Insert sheet's rows, resolved against the live context (§6.6). */
+export function buildPhoneInsertMenu(ctx: CommandContext): BuiltContextMenu {
+  return { label: 'Insert', items: build(INSERT, { commands: resolveCommands(ctx), ctx, screen: 'document', locals: [] }, 'insert/') }
+}
+
+/**
+ * THE SECTION'S MENU (the heading's ⋯, or a long press on its Outline row; §6.7). Its own
+ * rows, in the design's groups, with the desk's SHORT labels (`as`) where the desk's own name
+ * repeats the section — the sheet's title already does that. Studio help opens on "writing",
+ * the document screen's own topic.
+ */
+const SECTION: readonly Entry[] = [
+  { id: 'view.toggleProperties', as: 'Properties' },
+  'break',
+  { id: 'edit.addSection', as: 'Add section' },
+  { ids: ['edit.joinSectionWithNext'] },
+  { id: 'edit.moveSectionUp', as: 'Move section up' },
+  { id: 'edit.moveSectionDown', as: 'Move section down' },
+  'break',
+  { ids: ['edit.toggleReel', 'edit.promoteShort'] },
+  // Short labels (the sheet's title already names the section, head comment): the registry's
+  // own carry the section's title in a quote, which would repeat it on every row here.
+  { id: 'edit.markPromiseSetup', as: 'Mark as setup' },
+  { id: 'edit.markPromisePayoff', as: 'Mark as the payoff' },
+  'break',
+  { id: 'edit.addTake', as: 'Add take' },
+  { id: 'edit.addHeldBeat', as: 'Add Held Beat' },
+  'break',
+  'help',
+  'break',
+  { id: 'edit.removeSection', as: 'Remove section' },
+]
+
+/**
+ * The section's menu, titled with the section's own title (the caller supplies it).
+ *
+ * `edit.toggleReel`'s own label carries the section's title too, in EITHER of its two
+ * verbs ("Mark [title] as a Short" / "Remove Short mark from [title]") — unlike the other
+ * three title-carrying rows above, so its short form (the phone design's §6.7 row 3, "Mark
+ * as a Short" / "Remove Short mark") cannot be one static `as`: it is fixed up here, after
+ * `build`, against the same fact (`selectedSection.reel`) the command's own label reads.
+ */
+export function buildPhoneSectionMenu(ctx: CommandContext): BuiltContextMenu {
+  const reel = ctx.editor?.selectedSection?.reel === true
+  const items = build(SECTION, { commands: resolveCommands(ctx), ctx, screen: 'document', locals: [] }, 'section/').map(
+    (item) =>
+      item.kind === 'action' && item.id === 'edit.toggleReel'
+        ? { ...item, label: reel ? 'Remove Short mark' : 'Mark as a Short' }
+        : item,
+  )
+  return {
+    label: 'Section',
+    items,
+  }
+}
+
+/** Format ▸ Arabic (§6.6): the registry's own `edit.arabic.*` rows, the desk's Edit ▸ Arabic. */
+export function buildPhoneFormatArabic(ctx: CommandContext): BuiltContextMenu {
+  return {
+    label: 'Arabic',
+    items: build([{ prefix: 'edit.arabic.' }], { commands: resolveCommands(ctx), ctx, screen: 'document', locals: [] }, 'arabic/'),
   }
 }

@@ -523,13 +523,18 @@ export interface ProseCanvasHandle {
    *
    * Unlike the three ANCHORED kinds, a mark may cross a section boundary — each section
    * keeps its own spans over its own string, so there is nothing for a boundary to break.
+   *
+   * `quiet`: set the mark and leave the keyboard where it is. The phone's Format sheet
+   * stands in the keyboard's place (the phone design's §6.6), and taking the focus back
+   * would raise the keyboard under it; the caret goes back when the sheet closes.
    */
-  toggleMark: (kind: TextMarkKind, value?: string) => void
+  toggleMark: (kind: TextMarkKind, value?: string, options?: { quiet?: boolean }) => void
   /**
    * Clear text formatting (ADR 0245 §3): all seven kinds off the selection, or off the
-   * next letters at a caret. Focus is handled as `toggleMark` handles it.
+   * next letters at a caret. Focus is handled as `toggleMark` handles it. `quiet` is
+   * `toggleMark`'s own.
    */
-  clearFormatting: () => void
+  clearFormatting: (options?: { quiet?: boolean }) => void
   /**
    * Set — or clear, with `null` — the text direction of every body paragraph the
    * selection touches (ADR 0175).
@@ -537,8 +542,13 @@ export interface ProseCanvasHandle {
    * It lives on the engine rather than in the page for the reason `toggleMark` does:
    * ProseMirror owns the paragraph nodes, so the direction is a node attribute it
    * carries through a split, a join and a paste with nothing here having to track it.
+   * `quiet` is `toggleMark`'s own.
    */
-  setParagraphDirection: (dir: 'rtl' | 'ltr' | null) => void
+  setParagraphDirection: (dir: 'rtl' | 'ltr' | null, options?: { quiet?: boolean }) => void
+  /** The writing takes the keyboard back, the selection where it was (a phone's sheet closed). */
+  focusWriting: () => void
+  /** Bring the caret into the page's view, while the writing has the keyboard. */
+  revealCaret: () => void
   /**
    * The "@" menu was used (ADR 0145): take the typed `@` and its filter back out of the
    * writing, and close. True when there really was a menu open — the page runs the
@@ -1280,35 +1290,39 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // could not see a ⌘B at a caret (which changes the answer without changing the
   // selection or the document). One route now: the engine PUSHES through
   // `onActiveMarksChange`. Two routes to one fact is how they drift.
-  const toggleMark = useCallback((kind: TextMarkKind, value?: string) => {
+  const toggleMark = useCallback((kind: TextMarkKind, value?: string, options?: { quiet?: boolean }) => {
     const view = viewRef.current
     if (!view) return
     const atCaret = view.state.selection.empty
+    const refocus = !options?.quiet
     // Focus FIRST for the caret case, and only if it is genuinely elsewhere.
     // `view.focus()` flushes the DOM observer, which can dispatch a selection
     // transaction — and a selection transaction NULLS `storedMarks`, so focusing after
     // the toggle would sometimes throw the pending mark silently away. Both formatting
     // surfaces preventDefault on mousedown, so this is normally already true.
-    if (atCaret && !view.hasFocus()) view.focus()
+    if (refocus && atCaret && !view.hasFocus()) view.focus()
     const tr = markToggleTransaction(view.state, kind, value)
     if (!tr) return
     view.dispatch(tr)
     // Over a selection the caret has not moved and the writer is looking at the words
     // they just marked; put them back in the writing. At a caret focus was settled above.
-    if (!atCaret) view.focus()
+    // Not `quiet`: the phone's Format sheet stands in the keyboard's place, so refocusing
+    // would raise the keyboard under it (the caret returns when the sheet closes).
+    if (refocus && !atCaret) view.focus()
   }, [])
 
   // Clear text formatting (ADR 0245 §3), with `toggleMark`'s focus order for its reason:
   // a focus after the caret case would null the stored marks it has just set.
-  const clearFormatting = useCallback(() => {
+  const clearFormatting = useCallback((options?: { quiet?: boolean }) => {
     const view = viewRef.current
     if (!view) return
     const atCaret = view.state.selection.empty
-    if (atCaret && !view.hasFocus()) view.focus()
+    const refocus = !options?.quiet
+    if (refocus && atCaret && !view.hasFocus()) view.focus()
     const tr = clearFormattingTransaction(view.state)
     if (!tr) return
     view.dispatch(tr)
-    if (!atCaret) view.focus()
+    if (refocus && !atCaret) view.focus()
   }, [])
 
   /**
@@ -1317,14 +1331,32 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
    * behave: direction is a paragraph property, so a caret in the paragraph is enough to
    * name it.
    */
-  const setParagraphDirectionOnCanvas = useCallback((dir: 'rtl' | 'ltr' | null) => {
+  const setParagraphDirectionOnCanvas = useCallback((dir: 'rtl' | 'ltr' | null, options?: { quiet?: boolean }) => {
     const view = viewRef.current
     if (!view) return
     const tr = paragraphDirectionTransaction(view.state, dir)
     if (tr) view.dispatch(tr)
     // The keyboard goes back to the writing either way: a mouse click on the button took
-    // it, and a paragraph already set to the pressed direction is still a press.
-    view.focus()
+    // it, and a paragraph already set to the pressed direction is still a press. Not from
+    // the phone's Format sheet (`quiet`, `toggleMark`'s own reason above).
+    if (!options?.quiet) view.focus()
+  }, [])
+
+  /**
+   * The writing takes the keyboard back, the caret or the selection where it was: a sheet
+   * that stood in the keyboard's place has closed (the phone design's §6.6).
+   */
+  const focusWriting = useCallback(() => {
+    viewRef.current?.focus()
+  }, [])
+
+  /**
+   * Bring the caret into the page's view: the phone's frame has just shrunk to the room
+   * above the keyboard, and the line being written may now sit under its foot.
+   */
+  const revealCaret = useCallback(() => {
+    const view = viewRef.current
+    if (view?.hasFocus()) view.dispatch(view.state.tr.scrollIntoView())
   }, [])
 
   /**
@@ -1379,6 +1411,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     toggleMark,
     clearFormatting,
     setParagraphDirection: setParagraphDirectionOnCanvas,
+    focusWriting,
+    revealCaret,
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,

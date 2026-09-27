@@ -1,8 +1,11 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react'
 import { cn, autoDir } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon, MoreIcon, SearchIcon } from '@/shared/icons'
+import { useKebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
+import { ContextMenu } from './ContextMenu'
+import type { MenuBarItem } from './MenuBar'
 
 /**
  * The Find and replace bar — the familiar editor pattern (browser Ctrl+F, VS Code,
@@ -15,6 +18,16 @@ import { Tooltip } from '@/shared/Tooltip'
  * knows the document and the on-screen fields. Enter jumps to the next match,
  * Shift+Enter to the previous, and Escape closes the bar from ANYWHERE — including
  * from the middle of the manuscript, where the writer's cursor usually is.
+ *
+ * ── ON A PHONE: DOCKED ON THE KEYBOARD, IN THE BAR'S PLACE (§6.8) ──────────────────
+ *
+ * `phone` swaps the desk's disclose chevron and its inline "Aa" match-case toggle for
+ * one "Find options" button (the same `ContextMenu`/`useKebabMenu` pair every other
+ * phone menu opens with, ADR 0046): "Match case" and "Show replace" as its two checked
+ * rows, Pass B's design (`find-on-a-phone.md`) taken whole. The query field becomes a
+ * search field (`type="search"`, `enterKeyHint="search"`), so the phone's own keyboard
+ * offers a search key. `canvas/FormattingToolbar.css` docks the row on the keyboard at
+ * 48px; the desk's own row (`editor.css`) is untouched.
  */
 interface FindReplaceBarProps {
   query: string
@@ -34,6 +47,8 @@ interface FindReplaceBarProps {
   onClose: () => void
   /** The shell focuses this on open so the writer can type straight away. */
   inputRef: RefObject<HTMLInputElement | null>
+  /** Docked on the keyboard, in the bar's place (head comment; §6.8). */
+  phone?: boolean
 }
 
 export function FindReplaceBar({
@@ -51,12 +66,27 @@ export function FindReplaceBar({
   onReplaceAll,
   onClose,
   inputRef,
+  phone = false,
 }: FindReplaceBarProps) {
   const hasMatches = matchCount > 0
 
   // Is the Replace row unfolded? It stays put for as long as the bar is open, so a
   // writer doing a run of replacements only asks for the row once.
   const [showReplace, setShowReplace] = useState(false)
+
+  // Find options (phone only, head comment): Match case and Show replace, the desk's
+  // disclose chevron and inline "Aa" toggle folded into one menu.
+  const findOptions = useKebabMenu(phone)
+  const findOptionsRows: MenuBarItem[] = [
+    { kind: 'action', id: 'find.matchCase', label: 'Match case', checked: caseSensitive, run: onToggleCase },
+    {
+      kind: 'action',
+      id: 'find.showReplace',
+      label: 'Show replace',
+      checked: showReplace,
+      run: () => setShowReplace((was) => !was),
+    },
+  ]
 
   // The bar is fetched the first time Find opens (`EditorPage.tsx`), after the shell's own
   // focus on opening has run with nothing to reach: so the bar takes the caret itself as it
@@ -94,6 +124,13 @@ export function FindReplaceBar({
   const readout =
     query.length === 0 ? '' : hasMatches ? `${currentIndex + 1} of ${matchCount}` : 'No results'
 
+  // Previous/Next keep the query field focused, the same reason `onKebabMouseDown`
+  // above already does it for Find options (ADR 0046: one pattern): on a phone this
+  // row is pinned to the LIVE keyboard height (`inset-block-end: var(--visual-keyboard)`
+  // below), so a press that blurred the field would start the keyboard closing —
+  // moving the row, and the button, out from under the finger before the tap lands.
+  const keepFieldFocus = (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault()
+
   // Escape is handled once, above, for the whole document — this only adds the
   // find-field's own Enter / Shift+Enter walk through the matches.
   const onFindKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -105,31 +142,36 @@ export function FindReplaceBar({
   }
 
   return (
-    <div className="ed-find" role="search" aria-label="Find and replace">
+    <div className={cn('ed-find', phone && 'ed-find--phone')} role="search" aria-label="Find and replace">
       {/* The disclosure sits at the start of the bar and spans both rows, so the two
-          fields stay lined up whether the Replace row is showing or not. */}
-      <Tooltip label="Replace">
-        <button
-          type="button"
-          className={cn('ed-find-disclose', showReplace && 'is-open')}
-          aria-expanded={showReplace}
-          aria-controls="ed-find-replace-row"
-          aria-label={showReplace ? 'Hide replace' : 'Show replace'}
-          onClick={() => setShowReplace((v) => !v)}
-        >
-          <ChevronRightIcon />
-        </button>
-      </Tooltip>
+          fields stay lined up whether the Replace row is showing or not. On a phone
+          "Show replace" lives in Find options instead (head comment). */}
+      {!phone && (
+        <Tooltip label="Replace">
+          <button
+            type="button"
+            className={cn('ed-find-disclose', showReplace && 'is-open')}
+            aria-expanded={showReplace}
+            aria-controls="ed-find-replace-row"
+            aria-label={showReplace ? 'Hide replace' : 'Show replace'}
+            onClick={() => setShowReplace((v) => !v)}
+          >
+            <ChevronRightIcon />
+          </button>
+        </Tooltip>
+      )}
 
       <div className="ed-find-rows">
         <div className="ed-find-row">
           <div className="ed-find-field">
+            {phone && <SearchIcon className="ed-find-search-icon" size={17} />}
             <input
               ref={inputRef}
-              type="text"
+              type={phone ? 'search' : 'text'}
               className="ed-input ed-find-input"
               aria-label="Find in document"
               placeholder="Find in document"
+              enterKeyHint={phone ? 'search' : undefined}
               {...autoDir(query)}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
@@ -140,17 +182,19 @@ export function FindReplaceBar({
             <span className="w-meta ed-find-count" aria-live="polite">
               {readout}
             </span>
-            <Tooltip label="Match case">
-              <button
-                type="button"
-                className="ed-find-btn ed-find-toggle"
-                aria-label="Match case"
-                aria-pressed={caseSensitive}
-                onClick={onToggleCase}
-              >
-                Aa
-              </button>
-            </Tooltip>
+            {!phone && (
+              <Tooltip label="Match case">
+                <button
+                  type="button"
+                  className="ed-find-btn ed-find-toggle"
+                  aria-label="Match case"
+                  aria-pressed={caseSensitive}
+                  onClick={onToggleCase}
+                >
+                  Aa
+                </button>
+              </Tooltip>
+            )}
           </div>
           <div className="ed-find-controls">
             <Tooltip label="Previous match">
@@ -158,6 +202,7 @@ export function FindReplaceBar({
                 type="button"
                 className="ed-find-btn"
                 aria-label="Previous match"
+                onMouseDown={keepFieldFocus}
                 onClick={onPrev}
                 disabled={!hasMatches}
               >
@@ -169,20 +214,43 @@ export function FindReplaceBar({
                 type="button"
                 className="ed-find-btn"
                 aria-label="Next match"
+                onMouseDown={keepFieldFocus}
                 onClick={onNext}
                 disabled={!hasMatches}
               >
                 <ChevronDownIcon />
               </button>
             </Tooltip>
+            {phone && (
+              <Tooltip label="Find options">
+                <button
+                  type="button"
+                  className="ed-find-btn ed-find-more"
+                  aria-label="Find options"
+                  aria-haspopup="menu"
+                  aria-expanded={findOptions.at !== null}
+                  ref={findOptions.buttonRef}
+                  onMouseDown={findOptions.onKebabMouseDown}
+                  onClick={findOptions.onKebabClick}
+                >
+                  <MoreIcon />
+                </button>
+              </Tooltip>
+            )}
             <Tooltip label="Close">
               <button
                 type="button"
-                className="ed-find-btn"
+                className={cn('ed-find-btn', phone && 'ed-find-close')}
                 aria-label="Close find and replace"
                 onClick={onClose}
               >
-                <CloseSmallIcon />
+                {phone ? (
+                  <span className="ed-find-disc" aria-hidden="true">
+                    <CloseSmallIcon size={14} />
+                  </span>
+                ) : (
+                  <CloseSmallIcon />
+                )}
               </button>
             </Tooltip>
           </div>
@@ -222,6 +290,16 @@ export function FindReplaceBar({
           </div>
         )}
       </div>
+      {phone && findOptions.at && (
+        <ContextMenu
+          label="Find options"
+          items={findOptionsRows}
+          x={findOptions.at.x}
+          y={findOptions.at.y}
+          anchor={findOptions.buttonRef.current}
+          onClose={findOptions.close}
+        />
+      )}
     </div>
   )
 }
