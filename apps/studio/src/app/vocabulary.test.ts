@@ -324,12 +324,18 @@ const RESERVED: ReservedWord[] = [
      */
     banned: /\bpremieres?\b(?!\s+pro)/i,
     // The stored packaging field and the ids built from it — the undo-coalescing key
-    // and the two `aria-*` targets, none of which a writer ever reads.
+    // and the two `aria-*` targets, none of which a writer ever reads. The bare
+    // `'premiere'` is the phone screen's own `Screen` union discriminant (ADR 0247
+    // P3C) — a `kind` value and a React `key`/`htmlFor` pair, read by no one; its
+    // field's two ids are the phone's own, one component of one screen (ADR 0046).
     literals: new Set([
       'premiereAt',
       'packaging:premiereAt',
       'pk-premiere-label',
       'pk-premiere-source',
+      'premiere',
+      'pk-phone-premiere',
+      'pk-phone-premiere-note',
     ]),
     classes: new Set(['pk-premiere']),
     homes: [

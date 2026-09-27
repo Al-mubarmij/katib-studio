@@ -407,8 +407,10 @@ export async function runMore(page: Page, name: string): Promise<void> {
   await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name }).tap()
 }
 
-/** The bar is 48, at the top, with Back and More, and nothing under it repeats its title. */
-export async function expectBar(page: Page, title: string, size: { width: number }): Promise<Locator> {
+/** The bar is 48, at the top, with Back and More, and nothing under it repeats its title.
+ *  `noMore` for the one screen that reads "Back, its title, no More" (Packaging's Preview,
+ *  §7.11): More is absent rather than checked for. */
+export async function expectBar(page: Page, title: string, size: { width: number }, options: { noMore?: boolean } = {}): Promise<Locator> {
   const top = bar(page)
   const box = await boxOf(top)
   near(box.height, 48, 'the top bar')
@@ -417,7 +419,8 @@ export async function expectBar(page: Page, title: string, size: { width: number
   near(box.width, size.width, 'the bar runs the width')
   await expect(top.getByRole('heading', { level: 1 })).toHaveText(title)
   await expect(top.getByRole('button', { name: /^Back to / })).toBeVisible()
-  await expect(top.getByRole('button', { name: 'More' })).toBeVisible()
+  if (options.noMore) await expect(top.getByRole('button', { name: 'More' })).toHaveCount(0)
+  else await expect(top.getByRole('button', { name: 'More' })).toBeVisible()
   await expectTargets(top)
   await expect(page.locator('.phone-instrument h1')).toHaveCount(1)
   await expect(page.locator('.phone-instrument .dl-head')).toHaveCount(0)

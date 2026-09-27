@@ -298,6 +298,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Outline sheet chunk (gzip, on demand)', glob: 'dist/assets/OutlineSheet-*.js', module: 'apps/studio/src/pages/editor/OutlineSheet.tsx', importer: 'apps/studio/src/pages/phone/sectionLine.ts', reach: "import('@/pages/editor/OutlineSheet')", phone: true },
   // Word count's counter, shown or not and where (P2A): the document's More and the counter share it.
   { row: "Word counter's choice chunk (gzip, on demand)", glob: 'dist/assets/wordCounterChoice-*.js', module: 'apps/studio/src/shared/phone/wordCounterChoice.ts', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "from '@/shared/phone/wordCounterChoice'", phone: true },
+  // Packaging on a phone (P3C): the desk's view fetches its phone screen the first time a
+  // phone opens Packaging.
+  { row: 'Packaging on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePackaging-*.js', module: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx', importer: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx', reach: "import('./PhonePackaging')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -311,6 +314,11 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/commentsSheet-*.css', source: 'apps/studio/src/pages/phone/commentsSheet.css' },
   { glob: 'dist/assets/keyboardSheets-*.css', source: 'apps/studio/src/pages/phone/keyboardSheets.css' },
   { glob: 'dist/assets/OutlineSheet-*.css', source: 'apps/studio/src/pages/editor/outlineSheet.css' },
+  { glob: 'dist/assets/PhonePackaging-*.css', source: 'apps/studio/src/pages/editor/packaging/phonePackaging.css' },
+  // Shared by every phone view built on `InstrumentScreen` (P3A, P3B, P3C): merged into the
+  // Deliverables chunk while that was the only caller, split into its own chunk once a
+  // SECOND lazy view (PhonePackaging) reached it from a different async boundary.
+  { glob: 'dist/assets/phoneInstrument-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

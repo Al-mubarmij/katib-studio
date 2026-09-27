@@ -20,7 +20,7 @@ import { useHelpLink } from '@/shared/helpLink'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { CLOSE_LABEL } from '@/shared/phone/phoneWords'
 import { Sheet } from '@/shared/phone/Sheet'
-import { TopBar, type TopBarBack } from '@/shared/phone/TopBar'
+import { TopBar, type TopBarBack, type TopBarPrimary } from '@/shared/phone/TopBar'
 import './phoneDeliverables.css'
 
 export interface InstrumentScreenProps {
@@ -34,11 +34,18 @@ export interface InstrumentScreenProps {
   helpTopic: string
   /** A screen pushed over another holds one history entry while it shows. */
   pushed?: boolean
+  /** The screen's one primary act, trailing after More: Packaging's Description "Done"
+   *  (§7.11). Most screens carry none; the bar then ends at More. */
+  primary?: TopBarPrimary
+  /** No More at all: Packaging's Preview, pushed from the overview's own More, reads
+   *  as "Back, 'Preview', no More" (§7.11) — a read-only screen with nothing of its
+   *  own to add to the overview's. Every other screen keeps Studio help. */
+  noMore?: boolean
   className?: string
   children: ReactNode
 }
 
-export function InstrumentScreen({ title, back, rows = [], destructive, helpTopic, pushed = false, className, children }: InstrumentScreenProps) {
+export function InstrumentScreen({ title, back, rows = [], destructive, helpTopic, pushed = false, primary, noMore = false, className, children }: InstrumentScreenProps) {
   const openHelp = useHelpLink()
   useHistoryLayer(pushed, back.onBack)
   const items: MenuBarItem[] = [
@@ -48,7 +55,7 @@ export function InstrumentScreen({ title, back, rows = [], destructive, helpTopi
   ]
   return (
     <div className={cn('phone-instrument phone-list-screen', className)}>
-      <TopBar title={title} back={back} actions={<MoreButton items={items} destructive={destructive} />} />
+      <TopBar title={title} back={back} actions={noMore ? undefined : <MoreButton items={items} destructive={destructive} />} primary={primary} />
       {children}
     </div>
   )

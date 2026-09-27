@@ -1,0 +1,66 @@
+/* PACKAGING ON A PHONE (ADR 0247 P3C; the phone design's §7.11). Only what the shared parts
+   and the desk's own `packaging.css` (loaded already, ADR 0046) do not draw: a candidate row
+   that wraps its own text to two lines instead of cutting it (iOS's Wi-Fi list, §3.4), and the
+   desk's preview frame carried inside a grouped row on the Preview screen. Tokens only. */
+
+/* A title or thumbnail-text candidate: its own words wrap to two lines rather than an
+   ellipsis, so the row's height follows its content past the plain/grouped minimums. */
+.pk-candidate .phone-item__main {
+  align-items: flex-start;
+  padding-block: var(--w-space-3);
+}
+.pk-candidate .phone-item__line1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.pk-candidate :is(.phone-item__check, .phone-item__chevron) {
+  align-self: flex-start;
+  margin-block-start: 3px;
+}
+
+/* The desk's own preview, one surface per card on the pushed Preview screen (§3.10): the
+   row's chrome stands aside so the frame is the row's whole content, at the card's padding. */
+.pk-preview-frame.phone-item {
+  display: block;
+  min-block-size: 0;
+  padding: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+.pk-preview-frame.phone-item::after {
+  content: none;
+}
+
+/* The Description screen's foot: the "Add" pull-down leading, both running counts trailing,
+   always shown (§7.11) — the same row shape the docked toolbar's two ends already draw. */
+.pk-description-field {
+  padding-block: var(--w-space-4) 0;
+}
+.pk-description-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding: var(--w-space-2) var(--w-gutter-phone);
+}
+.pk-description-count {
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+
+/* A chapter's own field, one under another (§7.11's "Chapters"): the caption is the field's
+   own label, already drawn above it by `PhoneField` — nothing extra needed but the run's gap,
+   which `.phone-fields` already gives every record's fields. */
+.pk-chapter-fields {
+  padding-block-start: 0;
+}
+
+/* The desk's own field note and meta lines (`.pk-field__note`, `.pk-field__meta`,
+   `packaging.css`) carry no margin of their own — the desk's column already insets them.
+   On a phone they sit straight on the screen (the cap's source under a title's own field,
+   the tags and premiere notes, the sponsorship line), so they take the self-margin
+   `.phone-field` already gives itself, everywhere a phone screen or sheet draws one. */
+:is(.phone-instrument, .phone-sheet) :is(.pk-field__note, .pk-field__meta) {
+  margin-inline: var(--w-gutter-phone);
+}

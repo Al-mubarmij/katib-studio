@@ -193,28 +193,56 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 395,
+    line: 424,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 404,
+    line: 433,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 452,
+    line: 481,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 753,
+    line: 782,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
+    line: 122,
+    classes: 'w-note pk-field__note',
+    reason:
+      'A safe-area zone’s own cited sentence (PackagingPreview.tsx’s `estimateSource`), moved behind the zone’s own label on a phone (P3C fix, ADR 0247) instead of the desk’s always-visible `SafeZoneNotes` list — `Sheet`’s own children render only while `open` (`reveal !== null`) is true, the same caller-guard limit named for the Sponsorship line below.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
+    line: 228,
+    classes: 'w-note pk-field__note',
+    reason:
+      'The desk’s own chapter-count method line (PackagingView.tsx:481), on the phone’s pushed Chapters screen instead — guarded by `screen.kind === \'chapters\'` a level up, the shape this guard cannot see through a caller’s `if` (the ProjectNodeView.tsx precedent above); within that screen it always shows.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
+    line: 301,
+    classes: 'w-note pk-field__note',
+    reason:
+      'The desk’s own premiere-source note (PackagingView.tsx:619, ternary-guarded there by `profile.premiere ?`), on the phone’s pushed Premiere-time screen instead — guarded by `screen.kind === \'premiere\' && profile.premiere` a level up, the same caller-guard shape as the row above.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
+    line: 747,
+    classes: 'w-note pk-field__note',
+    reason:
+      'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:433), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',

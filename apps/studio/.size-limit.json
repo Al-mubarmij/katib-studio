@@ -80,7 +80,8 @@
       "!dist/assets/PhoneAccountWindow-*.js",
       "!dist/assets/PhoneCommandPalette-*.js",
       "!dist/assets/OutlineSheet-*.js",
-      "!dist/assets/wordCounterChoice-*.js"
+      "!dist/assets/wordCounterChoice-*.js",
+      "!dist/assets/PhonePackaging-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -566,6 +567,12 @@
     "gzip": true
   },
   {
+    "name": "Packaging on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhonePackaging-*.js",
+    "limit": "5.3 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -597,6 +604,7 @@
       "dist/assets/PhoneCommandPalette-*.js",
       "dist/assets/OutlineSheet-*.js",
       "dist/assets/wordCounterChoice-*.js",
+      "dist/assets/PhonePackaging-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -605,7 +613,9 @@
       "dist/assets/documentScreen-*.css",
       "dist/assets/commentsSheet-*.css",
       "dist/assets/keyboardSheets-*.css",
-      "dist/assets/OutlineSheet-*.css"
+      "dist/assets/OutlineSheet-*.css",
+      "dist/assets/PhonePackaging-*.css",
+      "dist/assets/phoneInstrument-*.css"
     ],
     "limit": "74 kB",
     "gzip": true
@@ -631,7 +641,9 @@
       "!dist/assets/documentScreen-*.css",
       "!dist/assets/commentsSheet-*.css",
       "!dist/assets/keyboardSheets-*.css",
-      "!dist/assets/OutlineSheet-*.css"
+      "!dist/assets/OutlineSheet-*.css",
+      "!dist/assets/PhonePackaging-*.css",
+      "!dist/assets/phoneInstrument-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

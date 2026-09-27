@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import {
   addPackagingOption,
   appendToDescription,
@@ -38,8 +38,17 @@ import { CapSource, CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { TabPanel, TabStrip } from '../TabStrip'
+import type { PhonePackagingSeam } from './PhonePackaging'
+
+// Under 600, the phone's own screen (ADR 0247 P3C; the phone design's §7.11), fetched only
+// there (ADR 0129's budget); the desk never loads it — the same lazy seam `DeliverablesView`
+// already uses for `PhoneDeliverables`. A line comment, not a JSDoc block, so it never reads
+// as this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of
+// the real one below.
+const PhonePackaging = lazy(() => import('./PhonePackaging').then((m) => ({ default: m.PhonePackaging })))
 
 /**
  * The PACKAGING node's view (ADR 0024) — the words a video is met by before anyone
@@ -79,7 +88,7 @@ import { TabPanel, TabStrip } from '../TabStrip'
  */
 const SPONSOR_ROLE = 'sponsor'
 
-interface PackagingViewProps {
+export interface PackagingViewProps {
   document: StudioDocument
   format: Format | null
   /** The destination this project publishes to, from its project type. */
@@ -108,6 +117,8 @@ interface PackagingViewProps {
    * no pack's field ids, so which field this is stays in the pack, not here.
    */
   angle: string
+  /** Under 600, the phone's own screen (ADR 0247 P3C); absent on the desk. */
+  phone?: PhonePackagingSeam
 }
 
 /** The two candidate lists, as the labels and rules that make them differ. */
@@ -120,7 +131,25 @@ interface OptionListConfig {
   addLabel: string
 }
 
-export function PackagingView({
+/**
+ * Under 600 the phone's own screen draws (ADR 0247 P3C), the same seam `DeliverablesView`
+ * already uses for its own phone screens: one hook, then the branch, so the desk's own
+ * hooks below — `usePreferences`, every `useMemo` — stay in `DeskPackagingView`, called in
+ * the same order on every one of ITS renders (`react-hooks/rules-of-hooks`).
+ */
+export function PackagingView(props: PackagingViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhonePackaging {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskPackagingView {...props} />
+}
+
+function DeskPackagingView({
   document: doc,
   format,
   profile,

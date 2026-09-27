@@ -53,6 +53,17 @@ interface PackagingPreviewProps {
   duration: string
   /** The document's own title, used only as the honest empty state for the title slot. */
   emptyTitleHint: string
+  /**
+   * Phone-only (ADR 0247 P3C fix): the desk's own `SafeZoneNotes` paragraphs have no
+   * room on a phone's column, so the phone hides them and, paired with `onZoneTap`,
+   * moves the same sentence behind the zone's own label instead — a tap standing in
+   * for the hover the desk elsewhere keeps an explanation behind. Omitted, the desk's
+   * own always-visible list is unchanged.
+   */
+  hideZoneNotes?: boolean
+  /** Phone-only: makes each zone's own label a real tap target, reporting the zone tapped
+   *  and the button itself (a sheet's own opener, `Sheet.tsx`). */
+  onZoneTap?: (zone: PackagingSafeZone, opener: HTMLElement) => void
 }
 
 /**
@@ -67,18 +78,50 @@ interface PackagingPreviewProps {
  * destination's own UI chrome sits at a fixed screen position regardless of the
  * writer's interface language.
  */
-function SafeZoneOverlay({ zone }: { zone: PackagingSafeZone }) {
+/**
+ * A side the label flips away from: the zone is SHORT or NARROW (under half the picture
+ * on that axis) AND flush against that far edge, so a label anchored at the zone's own
+ * near side would sit outside the picture, or (an inline label, `nowrap`) run past it.
+ * A zone that spans the whole axis (a full-height crop band, a full-width progress bar)
+ * is never short on it, so it keeps the plain start corner, exactly as the mock draws it.
+ */
+function shortAndFlush(start: number, span: number): boolean {
+  return span < 50 && start + span >= 100
+}
+
+function SafeZoneOverlay({
+  zone,
+  onTap,
+}: {
+  zone: PackagingSafeZone
+  /** Phone-only: present, the label is a real button that reports itself tapped. */
+  onTap?: (zone: PackagingSafeZone, opener: HTMLElement) => void
+}) {
   const { top, left, width, height } = zone.box
+  const flipBlock = shortAndFlush(top, height)
+  const flipInline = shortAndFlush(left, width)
+  const label = onTap ? (
+    <button
+      type="button"
+      className="pk-safezone__label"
+      onClick={(event) => onTap(zone, event.currentTarget)}
+    >
+      {zone.label}
+    </button>
+  ) : (
+    <span className="pk-safezone__label">{zone.label}</span>
+  )
   return (
     <div
       className={`pk-safezone pk-safezone--${zone.kind}`}
       style={{ top: `${top}%`, left: `${left}%`, width: `${width}%`, height: `${height}%` }}
-      // A zone on the picture's bottom edge (the badge, the progress bar) is too short to
-      // hold its label, so the label stands just above it, still inside the picture.
-      data-edge={top + height >= 100 ? 'bottom' : undefined}
-      aria-hidden="true"
+      data-edge={[flipBlock && 'bottom', flipInline && 'end'].filter(Boolean).join(' ') || undefined}
+      // A tappable label needs its own hit to reach an AT; the decorative box otherwise
+      // says nothing a screen reader should stop on (the label and the full sentence are
+      // read from `SafeZoneNotes` below it, or, on a phone, the sheet the tap opens).
+      aria-hidden={onTap ? undefined : 'true'}
     >
-      <span className="pk-safezone__label">{zone.label}</span>
+      {label}
     </div>
   )
 }
@@ -103,12 +146,16 @@ function ThumbnailFrame({
   duration,
   size,
   safeAreas,
+  hideZoneNotes,
+  onZoneTap,
 }: {
   thumbnailText: string
   duration: string
   size: 'wide' | 'small'
   /** Safe-area zones to overlay, if this surface declares any (PRESS-004). */
   safeAreas: readonly PackagingSafeZone[]
+  hideZoneNotes?: boolean
+  onZoneTap?: (zone: PackagingSafeZone, opener: HTMLElement) => void
 }) {
   return (
     <div className="pk-thumb-wrap">
@@ -125,10 +172,10 @@ function ThumbnailFrame({
             most common thing it does is cover the end of the thumbnail's own words. */}
         <span className="pk-thumb__badge">{duration}</span>
         {safeAreas.map((zone) => (
-          <SafeZoneOverlay zone={zone} key={zone.id} />
+          <SafeZoneOverlay zone={zone} onTap={onZoneTap} key={zone.id} />
         ))}
       </div>
-      <SafeZoneNotes zones={safeAreas} />
+      {hideZoneNotes ? null : <SafeZoneNotes zones={safeAreas} />}
     </div>
   )
 }
@@ -183,6 +230,8 @@ export function PackagingPreview({
   description,
   duration,
   emptyTitleHint,
+  hideZoneNotes,
+  onZoneTap,
 }: PackagingPreviewProps) {
   const snippet = description.replace(/\s+/g, ' ').trim()
   // Data-driven, per surface (PRESS-004): most surfaces cite none, so most draw none.
@@ -191,7 +240,14 @@ export function PackagingPreview({
   if (surface.id === 'thumbnail') {
     return (
       <div className="pk-frame pk-frame--thumbnail">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
+        <ThumbnailFrame
+          thumbnailText={thumbnailText}
+          duration={duration}
+          size="wide"
+          safeAreas={safeAreas}
+          hideZoneNotes={hideZoneNotes}
+          onZoneTap={onZoneTap}
+        />
       </div>
     )
   }
@@ -199,7 +255,14 @@ export function PackagingPreview({
   if (surface.id === 'mobile') {
     return (
       <div className="pk-frame pk-frame--mobile">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
+        <ThumbnailFrame
+          thumbnailText={thumbnailText}
+          duration={duration}
+          size="wide"
+          safeAreas={safeAreas}
+          hideZoneNotes={hideZoneNotes}
+          onZoneTap={onZoneTap}
+        />
         <div className="pk-frame__body">
           <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
           <ChromePlaceholders />
@@ -220,7 +283,14 @@ export function PackagingPreview({
       <div className="pk-frame pk-frame--home">
         <NeighbourTile />
         <div className="pk-home__mine">
-          <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
+          <ThumbnailFrame
+            thumbnailText={thumbnailText}
+            duration={duration}
+            size="wide"
+            safeAreas={safeAreas}
+            hideZoneNotes={hideZoneNotes}
+            onZoneTap={onZoneTap}
+          />
           <div className="pk-frame__body">
             <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
             <ChromePlaceholders />
@@ -234,7 +304,14 @@ export function PackagingPreview({
   if (surface.id === 'suggested') {
     return (
       <div className="pk-frame pk-frame--suggested">
-        <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="small" safeAreas={safeAreas} />
+        <ThumbnailFrame
+          thumbnailText={thumbnailText}
+          duration={duration}
+          size="small"
+          safeAreas={safeAreas}
+          hideZoneNotes={hideZoneNotes}
+          onZoneTap={onZoneTap}
+        />
         <div className="pk-frame__body">
           <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
           <ChromePlaceholders />
@@ -246,7 +323,14 @@ export function PackagingPreview({
   // Search: the one surface that also shows any of the description.
   return (
     <div className="pk-frame pk-frame--search">
-      <ThumbnailFrame thumbnailText={thumbnailText} duration={duration} size="wide" safeAreas={safeAreas} />
+      <ThumbnailFrame
+        thumbnailText={thumbnailText}
+        duration={duration}
+        size="wide"
+        safeAreas={safeAreas}
+        hideZoneNotes={hideZoneNotes}
+        onZoneTap={onZoneTap}
+      />
       <div className="pk-frame__body">
         <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
         <ChromePlaceholders />

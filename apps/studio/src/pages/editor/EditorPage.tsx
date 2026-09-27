@@ -5945,8 +5945,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const buildProjectMenu = contextMenu?.buildProjectMenu
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
   // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
-  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7).
-  const phoneInstrumentBar = isCompact && projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)
+  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7); Packaging
+  // does too, one node needing no per-screen check (ADR 0247 P3C, spec §7.11).
+  const phoneInstrumentBar =
+    isCompact &&
+    ((projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)) || projectView === 'packaging')
   /**
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
@@ -6623,6 +6626,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The Brief's own story-spine line, resolved here exactly like `idea` is
             // for `videoPromise` above: which field that is belongs to the pack.
             angle={briefProfile?.storySpineFieldId ? briefField(brief, briefProfile.storySpineFieldId) : ''}
+            // The phone's own screen (ADR 0247 P3C), Deliverables' own `phone` seam.
+            phone={
+              isCompact
+                ? { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
+                : undefined
+            }
           />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView
