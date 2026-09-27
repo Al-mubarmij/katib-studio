@@ -18,7 +18,18 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { LANGUAGES, PHONE_SIZES, boxOf, expectNoSidewaysScroll, expectTargets, openStudio, type ContentLanguage } from './phoneHelpers'
+import { LONG_VIDEO_VOCAB_AR } from '@katib/packs'
+import { openArabicProject } from './phoneDocument'
+import {
+  LANGUAGES,
+  PHONE_SIZES,
+  boxOf,
+  expectNoSidewaysScroll,
+  expectTargets,
+  openStudio,
+  runMenuAct,
+  type ContentLanguage,
+} from './phoneHelpers'
 
 const GUTTER = 16
 const SCRIPT = 'The word for coffee'
@@ -251,11 +262,12 @@ for (const size of PHONE_SIZES) {
         await row.locator('.phone-item__main').tap()
         await expectBar(page, 'Shot 1', size)
         await expect(bar(page).getByRole('button', { name: 'Back to Shot list' })).toBeVisible()
-        const passage = page.locator('.phone-passage')
-        await expect(passage.locator('.phone-passage__text')).toHaveText(/^“.+”$/)
-        await expect(passage.locator('.phone-passage__where')).toHaveText(/^~\d\d:\d\d – ~\d\d:\d\d · How the word traveled$/)
-        expect(await styleOf(passage.locator('.phone-passage__text'), 'font-size')).toBe('17px')
-        const choices = page.locator('.phone-instrument .phone-items--grouped > .phone-item')
+        const passage = page.locator('.phone-shot__passage .phone-item')
+        await expect(passage.locator('.phone-item__line1')).toHaveText(/^“.+”$/)
+        await expect(passage.locator('.phone-item__line2')).toHaveText(/^~\d\d:\d\d – ~\d\d:\d\d · How the word traveled$/)
+        await expect(passage.locator('.phone-item__chevron')).toBeVisible()
+        expect(await styleOf(passage.locator('.phone-item__line1'), 'font-size')).toBe('17px')
+        const choices = page.locator('.phone-shot__choices .phone-item')
         await expect(choices.locator('.phone-choice__label')).toHaveText(['Delivery', 'Footage type'])
         await expect(choices.locator('.phone-choice__answer')).toHaveText(['—', '—'])
         for (let i = 0; i < 2; i++) near((await boxOf(choices.nth(i))).height, 48, `choice ${i}`)
@@ -555,15 +567,57 @@ test.describe('pictures at 390×844', () => {
       mkdirSync(dir, { recursive: true })
       const typed = TYPED[language]
       const shot = (name: string) => page.screenshot({ path: `${dir}/${name}-${language}-${info.project.name}.png`, fullPage: false })
+
+      // The tutorial FIRST, always: its own "Open the tutorial project" row shows only
+      // while the Library is empty (`PhoneLibrary.tsx`), gone the moment either Arabic
+      // project below is made.
       await openTutorial(page)
+
+      if (language === 'ar') {
+        // Mocks 37, 38 and 50 show a genuinely Arabic passage row (a shot's, and a Short's
+        // "the section's words" row); the tutorial's own script is English, so these three
+        // come from their own projects whose words really are Arabic (the coordinator's
+        // finding, 2026-09-27, against `41-lower-third-ar-mobile-webkit.png`, the same
+        // fault).
+        await openStudio(page)
+        await openArabicProject(page)
+        await runMenuAct(page, { width: 390, height: 844 }, 'Markers', /as a Short/)
+        await toProjectScreen(page)
+        await openInstrument(page, 'Shorts to cut')
+        await shot('49-shorts-to-cut')
+        await rows(page).first().locator('.phone-item__main').tap()
+        await shot('50-short')
+        await openStudio(page)
+
+        await openArabicProject(page)
+        await runMenuAct(page, { width: 390, height: 844 }, 'Insert', 'Add to shot list')
+        await toProjectScreen(page)
+        await openDeliverable(page, 'Shot list')
+        await shot('37-shot-list')
+        await rows(page).first().locator('.phone-item__main').tap()
+        // The established idiom for this overlay's optional shape (`arabic-project.spec.ts`).
+        const arShotColumns = LONG_VIDEO_VOCAB_AR.shotColumns
+        if (!arShotColumns) throw new Error('the Arabic shot-list vocabulary names no columns')
+        await (await expectField(page, arShotColumns.visual)).fill(typed.visual)
+        await page.locator('.phone-field__input:focus').blur()
+        await shot('38-shot')
+        await toProjectScreen(page)
+        await openStudio(page)
+
+        // The tutorial is a normal row now, not the empty Library's own button.
+        await page.getByRole('button', { name: `Open ${TUTORIAL}`, exact: true }).first().tap()
+        await toProjectScreen(page)
+      }
       await openInstrument(page, 'Deliverables')
       await shot('36-deliverables')
-      await rows(page).filter({ hasText: 'Shot list' }).locator('.phone-item__main').tap()
-      await shot('37-shot-list')
-      await rows(page).first().locator('.phone-item__main').tap()
-      await (await expectField(page, 'Visual')).fill(typed.visual)
-      await page.locator('.phone-field__input:focus').blur()
-      await shot('38-shot')
+      if (language !== 'ar') {
+        await rows(page).filter({ hasText: 'Shot list' }).locator('.phone-item__main').tap()
+        await shot('37-shot-list')
+        await rows(page).first().locator('.phone-item__main').tap()
+        await (await expectField(page, 'Visual')).fill(typed.visual)
+        await page.locator('.phone-field__input:focus').blur()
+        await shot('38-shot')
+      }
       await toProjectScreen(page)
       await openDeliverable(page, 'Captions')
       if (language === 'ar') {
@@ -584,11 +638,13 @@ test.describe('pictures at 390×844', () => {
       await rows(page).first().locator('.phone-item__main').tap()
       await shot('48-term')
       await toProjectScreen(page)
-      await openInstrument(page, 'Shorts to cut')
-      await shot('49-shorts-to-cut')
-      await rows(page).first().locator('.phone-item__main').tap()
-      await shot('50-short')
-      await toProjectScreen(page)
+      if (language !== 'ar') {
+        await openInstrument(page, 'Shorts to cut')
+        await shot('49-shorts-to-cut')
+        await rows(page).first().locator('.phone-item__main').tap()
+        await shot('50-short')
+        await toProjectScreen(page)
+      }
       await openDeliverable(page, 'Teaser post')
       await shot('51-teaser-post')
       await toProjectScreen(page)

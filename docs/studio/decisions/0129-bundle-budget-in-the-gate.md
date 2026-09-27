@@ -172,3 +172,7 @@ A phone's comments are a sheet of their own, fetched the first time a phone open
 ## Addendum, 2026-09-27 (ADR 0250, row 56) — the Outline in the read lenses chunk
 
 The Outline takes the place of Skim and Coverage in the read lenses chunk, with its columns, the sort, the filter, the dividers and the moving of a column, which it fetches with it (`outlineArrange.ts`). The chunk measured 14.16 kB, over its 13 kB row, so the row moves to 15.6 kB by this ADR's ten-per-cent method. At the start stay only the column list and its View menu rows: what a writer loads measured 339.82 kB of 340, 0.85 kB over `main` before this unit (338.97).
+
+## Addendum, 2026-09-27 (ADR 0247, P3B) — on-screen text and quote cards on a phone
+
+P3B's screen (`PhoneScreenNotes.tsx`) joins P3A's own inside the Deliverables on a phone chunk, which measures 9.37 of its 11 kB row (7.8 at P3A's own landing); the phone family measures 42.03 of its 44.4 kB row. Measured at landing: entry JS 192.01 of 195; all JS a writer loads 338.1 of 340; every JS chunk 607.73 of 640. No limit moved.

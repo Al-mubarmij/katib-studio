@@ -89,7 +89,9 @@ export async function signOutFromMenu(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
 }
 
-/** Sign in with the stand-in's code (`sign-in-with-an-emailed-code.md`). */
+/** Sign in with the stand-in's code (`sign-in-with-an-emailed-code.md`). On a phone Sign in
+ *  is the Library's own More row, not a standalone button (HIG, "Delay sign-in";
+ *  `PhoneLibrary.tsx`); the one way in, either side of that line (ADR 0046). */
 export async function signInWithCode(page: Page, email: string): Promise<void> {
   // On a phone, signed out, Sign in is the first row of the Library's More (the phone design's
   // §1.6); from 600 it is the bar's own button.

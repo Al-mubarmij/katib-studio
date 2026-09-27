@@ -15,6 +15,9 @@
  * value; YouTube Studio's edit screen), `reference/patterns/rows-and-lists-on-a-phone.md`
  * and `reference/patterns/previewing-and-exporting-on-a-phone.md`, laid out by the phone
  * design's Part 7 (`reference/phone-design-2026-09-26/phone-design.md`).
+ *
+ * On-screen text and quote cards (ADR 0247 P3B; §7.3, §7.4) are `PhoneScreenNotes.tsx`,
+ * beside this file, on the same "one file per instrument" idiom as the shot list and Shorts.
  */
 import { useMemo, useState } from 'react'
 import {
@@ -52,6 +55,7 @@ import { exportLabelsFor } from './exportLabels'
 import { HandoffView } from './HandoffView'
 import { EmptyLine, FrameCard, InstrumentScreen, PlainHeading, menuAct } from './phoneInstrument'
 import { PhonePronunciation } from './PhonePronunciation'
+import { PhoneOnScreenText, PhoneQuoteCards } from './PhoneScreenNotes'
 import { PhoneShorts } from './PhoneShorts'
 import { PhoneShotList, type PhoneNodeProps } from './PhoneShotList'
 import { PhoneTranslations } from './PhoneTranslations'
@@ -78,6 +82,10 @@ export function PhoneDeliverables(props: PhoneDeliverablesProps) {
   switch (node.id) {
     case 'deliverable.shot-list':
       return <PhoneShotList {...shared} />
+    case 'deliverable.on-screen-text':
+      return <PhoneOnScreenText {...shared} />
+    case 'deliverable.quote-cards':
+      return <PhoneQuoteCards {...shared} />
     case 'deliverable.captions':
       return <PhoneCaptions {...shared} />
     case 'deliverable.translations':

@@ -371,3 +371,177 @@ export async function projectNamed(page: Page, title: string): Promise<void> {
 /** The screen's own top bar: the visible one, never a pushed list's bar left mounted (and
  *  correctly hidden) under the page opened from it (P1B, `a project's own screen`). */
 export const topBarOf = (page: Page) => page.locator('.phone-bar:visible').first()
+/* ---- an instrument's screen (ADR 0247 P3A onward; Part 7): one small set of measures every
+   S5/S6 spec needs, so P3B onward do not each grow their own copy (ADR 0046). */
+
+/** An instrument screen's own top bar (`phoneInstrument.tsx`'s `TopBar`). */
+export const bar = (page: Page) => page.locator('.phone-instrument > .phone-bar').first()
+/** A plain list's rows, on an instrument screen. */
+export const rows = (page: Page) => page.locator('.phone-instrument .phone-items--plain > .phone-item')
+/** A record's docked "Previous · Next" toolbar (§3.8). */
+export const docked = (page: Page) => page.locator('.phone-docked')
+
+/** The value of a computed style. */
+export const styleOf = (locator: Locator, property: string) =>
+  locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
+
+/** `actual` within `slack` of `expected`, named in the failure. */
+export const near = (actual: number, expected: number, what: string, slack = 1) =>
+  expect(Math.abs(actual - expected), `${what}: ${actual} against ${expected}`).toBeLessThanOrEqual(slack)
+
+/** The screen's More, opened: its rows' words, then closed. */
+export async function moreRows(page: Page): Promise<string[]> {
+  await bar(page).getByRole('button', { name: 'More' }).tap()
+  const menu = page.getByRole('menu', { name: 'More' })
+  await expect(menu).toBeVisible()
+  const words = await menu.getByRole('menuitem').allInnerTexts()
+  await expectNoSidewaysScroll(page, 'the More menu')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  return words.map((word) => word.trim())
+}
+
+/** A row of the screen's More, run. */
+export async function runMore(page: Page, name: string): Promise<void> {
+  await bar(page).getByRole('button', { name: 'More' }).tap()
+  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name }).tap()
+}
+
+/** The bar is 48, at the top, with Back and More, and nothing under it repeats its title. */
+export async function expectBar(page: Page, title: string, size: { width: number }): Promise<Locator> {
+  const top = bar(page)
+  const box = await boxOf(top)
+  near(box.height, 48, 'the top bar')
+  const screenTop = (await boxOf(page.locator('.phone-instrument').first())).y
+  near(box.y, Math.max(0, screenTop), 'the bar at the top')
+  near(box.width, size.width, 'the bar runs the width')
+  await expect(top.getByRole('heading', { level: 1 })).toHaveText(title)
+  await expect(top.getByRole('button', { name: /^Back to / })).toBeVisible()
+  await expect(top.getByRole('button', { name: 'More' })).toBeVisible()
+  await expectTargets(top)
+  await expect(page.locator('.phone-instrument h1')).toHaveCount(1)
+  await expect(page.locator('.phone-instrument .dl-head')).toHaveCount(0)
+  await expectNoSidewaysScroll(page, title)
+  return top
+}
+
+/** The window scrolls under the sticky bar (§1.7). */
+export async function expectWindowScrolls(page: Page): Promise<void> {
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, 400)
+    return window.scrollY
+  })
+  expect(scrolled, 'the window scrolled').toBeGreaterThan(0)
+  near((await boxOf(bar(page))).y, 0, 'the bar stays at the top while scrolled')
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+/** The docked toolbar: 56 at the foot, its two acts, hidden while the keyboard is up. */
+export async function expectDocked(page: Page, previous: string, next: string, size: { height: number }): Promise<void> {
+  const foot = docked(page)
+  const box = await boxOf(foot)
+  near(box.height, 56, 'the docked toolbar')
+  near(box.y + box.height, size.height, 'the toolbar at the foot')
+  await expect(foot.getByRole('button', { name: previous })).toBeVisible()
+  await expect(foot.getByRole('button', { name: next })).toBeVisible()
+  expect(await styleOf(foot.getByRole('button', { name: previous }), 'font-size')).toBe('17px')
+  await page.evaluate(() => document.documentElement.setAttribute('data-visual-frame', 'keyboard'))
+  await expect(foot).toBeHidden()
+  await page.evaluate(() => document.documentElement.setAttribute('data-visual-frame', ''))
+  await expect(foot).toBeVisible()
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** A field: its label 15 above, its text 17, in the direction of what it holds. */
+export async function expectField(page: Page, label: string, direction?: string): Promise<Locator> {
+  const field = page
+    .locator('.phone-field')
+    .filter({ has: page.locator('.phone-field__label', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
+    .first()
+  await expect(field).toBeVisible()
+  expect(await styleOf(field.locator('.phone-field__label'), 'font-size')).toBe('15px')
+  const input = field.locator('.phone-field__input')
+  expect(await styleOf(input, 'font-size')).toBe('17px')
+  const box = await boxOf(field)
+  const width = page.viewportSize()!.width
+  near(box.x, 16, `${label} starts at the gutter`)
+  near(box.x + box.width, width - 16, `${label} ends at the gutter`)
+  if (direction) expect(await input.evaluate((element) => getComputedStyle(element).direction)).toBe(direction)
+  return input
+}
+
+/** Chooses an answer on an option list: the radio is the browser's own, hidden under its row. */
+export const chooseAnswer = (page: Page, name: string) =>
+  page.locator('.phone-option').filter({ has: page.getByRole('radio', { name, exact: true }) }).tap()
+
+/** The tutorial project, opened, on its own screen (the project's list of what it holds). */
+export async function openTutorial(page: Page): Promise<void> {
+  await openStudio(page)
+  await page.getByRole('button', { name: 'Open the tutorial project' }).first().tap()
+  await expect(page.locator('.ed-root')).toBeVisible()
+  await toProjectScreen(page)
+}
+
+/** Back to the project's own screen from wherever the project opened. */
+export async function toProjectScreen(page: Page): Promise<void> {
+  // Whatever is open, its bar's Back climbs one screen. The document's bar is an on-demand
+  // chunk, so a Back is waited for before it is read.
+  const anyBack = page.locator('.phone-bar').first().getByRole('button', { name: /^Back to / })
+  const onProject = page.locator('.phone-bar').first().getByRole('button', { name: 'Back to the Library' })
+  for (let step = 0; step < 6; step++) {
+    await expect(anyBack).toBeVisible()
+    if (await onProject.count()) return
+    const name = await anyBack.evaluate((element) => element.getAttribute('aria-label') ?? element.textContent ?? '')
+    await anyBack.tap()
+    await expect(anyBack).not.toHaveAccessibleName(name)
+  }
+  await expect(onProject).toBeVisible()
+}
+
+/** A row of the project's screen: the tree's row today, the screen's own row once P1B lands. */
+export async function openProjectRow(page: Page, name: string): Promise<void> {
+  const tree = page.getByRole('treeitem', { name: new RegExp(`^${escapeRegExp(name)}`) }).first()
+  if (await tree.count()) {
+    await tree.locator('.pt-label, .pt-row__label, button, a').first().tap()
+    return
+  }
+  await page.locator('.phone-item').filter({ hasText: name }).first().locator('.phone-item__main').tap()
+}
+
+/** The named instrument, opened from the project's screen. */
+export async function openInstrument(page: Page, name: string): Promise<void> {
+  await openProjectRow(page, name)
+  await expect(bar(page).getByRole('heading', { level: 1, name })).toBeVisible()
+}
+
+/** The named deliverable, opened from the Deliverables list. */
+export async function openDeliverable(page: Page, name: string): Promise<void> {
+  await openInstrument(page, 'Deliverables')
+  await rows(page).filter({ hasText: name }).first().locator('.phone-item__main').tap()
+  await expect(bar(page).getByRole('heading', { level: 1, name })).toBeVisible()
+}
+
+/**
+ * One Insert (or Markers) act, `menu`/`item`, run on the FIRST paragraph already on the page
+ * — the way a passage-anchored "-ar" screenshot (measured against a mock that shows genuine
+ * Arabic, e.g. mock 41) gets real Arabic words to anchor to: open a real Arabic project first
+ * (`phoneDocument.openArabicProject`, the one way a check writes real Arabic, ADR 0046), then
+ * this. A triple-click, never a select-all: `openArabicProject`'s own project has a second
+ * section (its Arabic heading), and an Insert act wants "a valid body range inside ONE
+ * section" — a whole-document select-all spans both and stays disabled (found the hard way,
+ * 2026-09-27: the menu's own item never left `aria-disabled`, even at a desk width, even
+ * selected after the remount). The act itself has no touch gesture of its own yet, so it
+ * runs from the menu bar at a desk width, resized to BEFORE the selection: the compact shell
+ * and the desk's are different trees (ADR 0247 point 1), and a selection made before crossing
+ * 840 does not survive that remount either. `size` returns after: the app's STATE is what
+ * every check after this reads, never its viewport.
+ */
+export async function runMenuAct(page: Page, size: { width: number; height: number }, menu: string, item: string | RegExp): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.locator('.ProseMirror .pc-para').first().click({ clickCount: 3 })
+  await page.waitForTimeout(120)
+  await page.getByRole('menuitem', { name: menu, exact: true }).click()
+  await page.getByRole('menu', { name: menu }).getByRole('menuitem', { name: item }).click()
+  await page.setViewportSize(size)
+}

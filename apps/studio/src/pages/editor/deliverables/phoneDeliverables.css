@@ -27,52 +27,26 @@
   padding-block: var(--w-space-4);
 }
 
-/* ---- A shot's passage (§7.2): up to five lines at 17 in quotes, its own direction; under it
-   where it falls and in which section, in the title's direction. A tap goes to the page. */
-.phone-passage {
-  padding: var(--w-space-4) var(--w-gutter-phone) 0;
+/* ---- A passage row (§7.3, §7.4's own words, and the shot's and the Short's own versions of
+   it): built on the shared row (ADR 0046), never its own markup — `ListGroup` for the card,
+   `ListRow` for the quote in quotes, its section, the chevron and the tap to the page. Only
+   the shot's widens the shared row's one-line title, up to the five lines §7.2 asks for; a
+   lower third's and a quote card's passage, and the Short's own words row (`phone-short__words`
+   below), keep the shared row's one line as spec'd. */
+.phone-shot__passage .phone-item__main {
+  align-items: flex-start;
+  padding-block: var(--w-space-3);
 }
-.phone-passage__main {
-  display: block;
-  inline-size: 100%;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--w-text-body);
-  line-height: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.phone-passage__main:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-.phone-passage__text {
+.phone-shot__passage .phone-item__line1 {
   display: -webkit-box;
   -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0;
+  white-space: normal;
   font-family: var(--w-font-reading);
-  font-size: var(--w-text-body);
-  line-height: var(--w-leading-body);
-  overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
-.phone-passage__where {
-  display: block;
-  margin-block-start: var(--w-space-1);
-  font-size: var(--w-text-body-sm);
-  line-height: 20px;
-  color: var(--w-ink-secondary);
-  overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
-}
+/* Detached (its words left the script): the same sentence under any passage row. */
 .phone-passage__gone {
-  margin: var(--w-space-2) 0 0;
+  margin: var(--w-space-2) var(--w-gutter-phone) 0;
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   color: var(--w-ink-secondary);

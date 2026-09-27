@@ -16,7 +16,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { formatFrontTime, handoffSpans, shotListCsv, shotListHtml, shotListRows, spanEndSeconds, type ShotListRow } from '@katib/core'
 import { NO_SHOT_COLUMNS, deliverablesVocabOverlayFor, type DeliverablesProfile } from '@katib/packs'
-import { autoDir } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -209,25 +208,17 @@ function ShotRecord({ row, at, listTitle, first, last, columns, profile, labels,
       rows={[menuAct(REMOVE_ROW, 'Remove this shot', onRemove)]}
       destructive={DESTRUCTIVE_ROWS}
     >
-      <div className="phone-passage">
-        <button type="button" className="phone-passage__main" onClick={onLocate}>
-          <span className="phone-passage__text" {...autoDir(row.passage)}>
-            “{row.passage}”
-          </span>
-          <span className="phone-passage__where" {...autoDir(row.sectionTitle)}>
-            {at ? (
-              <>
-                {at.start} – {at.end} · {row.sectionTitle}
-              </>
-            ) : (
-              row.sectionTitle
-            )}
-          </span>
-        </button>
-        {row.detached ? <p className="phone-passage__gone">These words are no longer in the {documentWord}.</p> : null}
-      </div>
+      <ListGroup className="phone-shot__passage">
+        <ListRow
+          title={`“${row.passage}”`}
+          detail={at ? `${at.start} – ${at.end} · ${row.sectionTitle}` : row.sectionTitle}
+          chevron
+          onPress={onLocate}
+        />
+      </ListGroup>
+      {row.detached ? <p className="phone-passage__gone">These words are no longer in the {documentWord}.</p> : null}
 
-      <ListGroup>
+      <ListGroup className="phone-shot__choices">
         {deliveryMarks.length > 0 ? (
           <ChoiceRow
             label={columns.delivery}
