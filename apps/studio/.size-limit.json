@@ -13,7 +13,7 @@
       "dist/assets/workbox-window*.js",
       "dist/assets/prosemirror-*.js"
     ],
-    "limit": "340 kB",
+    "limit": "345 kB",
     "gzip": true
   },
   {

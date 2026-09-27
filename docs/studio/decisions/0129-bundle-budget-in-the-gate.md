@@ -176,3 +176,7 @@ The Outline takes the place of Skim and Coverage in the read lenses chunk, with 
 ## Addendum, 2026-09-27 (ADR 0247, P3B) — on-screen text and quote cards on a phone
 
 P3B's screen (`PhoneScreenNotes.tsx`) joins P3A's own inside the Deliverables on a phone chunk, which measures 9.37 of its 11 kB row (7.8 at P3A's own landing); the phone family measures 42.03 of its 44.4 kB row. Measured at landing: entry JS 192.01 of 195; all JS a writer loads 338.1 of 340; every JS chunk 607.73 of 640. No limit moved.
+
+## Addendum, 2026-09-28 — the code a desk writer loads, re-measured after the Outline and comments on a phone
+
+The `all JS a writer loads (gzip)` row moves from **340 kB** to **345 kB**, measured **340.45 kB** on the merge that lands P2B (ADR 0247) and row 56 (ADR 0250) together. Each passed the row on its own base; together they crossed it by 0.45 kB. Measured build by build: comments on a phone add 0.65 kB to the editor's chunk, the state that opens the phone's comment sheet and routes a tapped mark to its thread (the sheet itself is its own chunk, out of this row); the Outline adds 0.73 kB to the entry, the format's own length unit and the Outline's commands, and 0.19 kB to the editor's chunk (the Outline itself is in the read lenses chunk). None of it is code only a phone runs that could leave the desk's download. The new limit is tighter than this ADR's ten per cent on purpose, so the next unit that grows the row is looked at: P1D moves its own phone-only code out of the editor's chunk before it lands (ADR 0247 point 8).
