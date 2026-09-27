@@ -314,7 +314,11 @@ export interface OptionListProps {
   legend: string
   options: readonly OptionListOption[]
   value: string | null
-  onChoose: (id: string) => void
+  /**
+   * An answer chosen, and how: a tap (the caller goes back to the form with it, as an iOS form's
+   * choice list does) or the keyboard (Space or the arrows, which only move the choice).
+   */
+  onChoose: (id: string, how: 'tap' | 'keys') => void
   className?: string
 }
 
@@ -322,6 +326,11 @@ export interface OptionListProps {
 export function OptionList({ legend, options, value, onChoose, className }: OptionListProps) {
   const name = useId()
   const listRef = useRef<HTMLFieldSetElement>(null)
+  // Whether the last choice came from the keyboard: the arrows and Space choose as they move,
+  // and some engines hand the radio they move to a click. The click a label hands its radio
+  // carries no pointer detail in WebKit, so it is the keyboard that is recorded.
+  const keyed = useRef(false)
+  const how = (): 'tap' | 'keys' => (keyed.current ? 'keys' : 'tap')
   // The answers whose help takes two lines, measured on the screen: their rows are 88.
   const [tall, setTall] = useState<ReadonlySet<string>>(() => new Set())
   useLayoutEffect(() => {
@@ -358,10 +367,18 @@ export function OptionList({ legend, options, value, onChoose, className }: Opti
                   name={name}
                   value={option.id}
                   checked={chosen}
-                  onChange={() => onChoose(option.id)}
+                  onChange={() => onChoose(option.id, how())}
                   // A tap on the answer already chosen changes nothing, and still answers.
                   onClick={() => {
-                    if (chosen) onChoose(option.id)
+                    if (chosen) onChoose(option.id, how())
+                  }}
+                  onKeyDown={() => {
+                    keyed.current = true
+                  }}
+                  onKeyUp={() => {
+                    window.setTimeout(() => {
+                      keyed.current = false
+                    })
                   }}
                 />
                 <span className="phone-item__text">

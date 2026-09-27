@@ -44,7 +44,7 @@ import { listFormats, projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
-import type { MenuRows } from '@/pages/phone/MoreButton'
+import type { LibraryMenus } from '@/pages/phone/localActs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { BackControl } from '@/shared/BackControl'
@@ -123,11 +123,11 @@ export interface LibraryPageProps {
    *  projects whose changes have not synced. */
   onReviewOfflineChanges?: () => void
   /**
-   * The library's More on a phone (ADR 0247 point 2): its rows, built from the one command
-   * registry by the shell (`app/phoneMenus.ts`), since a page may not read the registry. The
-   * phone's top bar shows More only once the shell hands them in.
+   * The Library's menus on a phone (ADR 0247 point 2): its More, the Trash's More and its create
+   * button's New menu, built from the one command registry by the shell (`app/phoneMenus.ts`),
+   * since a page may not read the registry. The phone shows them once the shell hands them in.
    */
-  more?: MenuRows
+  menus?: LibraryMenus
 }
 
 /**
@@ -158,7 +158,7 @@ export interface LibraryPageProps {
  * act lives on its own card. Apple's dim-don't-remove rule (ADR 0047) still governs
  * menus INSIDE the workspace; it was never a claim about the chooser screen.
  */
-export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPageProps = {}) {
+export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryPageProps = {}) {
   const {
     documents,
     trashedDocuments,
@@ -642,14 +642,29 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, more }: LibraryPa
         )
       : null
 
+  // On a phone the screen draws its own parts from the same state (`PhoneLibrary.tsx`).
   if (phone) {
     return (
       <Suspense fallback={null}>
         <PhoneLibrary
-          {...{ more, searchField, backCatalogue, projectsHead, offlineBanner, listStatus, listRows, showsTrash }}
-          {...{ showTrash, setShowTrash, trashProps }}
-          searchSection={isSearchActive && searchSection}
+          {...{ menus, offlineBanner, listStatus, listRows, showsTrash, showTrash, setShowTrash, trashProps }}
+          search={hasWriting ? { value: searchInput, onChange: setSearchInput } : null}
+          results={
+            isSearchActive
+              ? { query: trimmedQuery, hits: searchResults ?? [], searching: isSearching, onOpen: openHit, projectOf: projectNameOf }
+              : null
+          }
+          sharedFilter={listings !== null ? { on: sharedWithMeOnly, toggle: () => setSharedWithMeOnly((on) => !on) } : null}
+          projectCount={entries.length}
           trashCount={trashCountLabel(trashCount)}
+          importWriting={{
+            open: backCatalogueImportOpen,
+            projects: importDestinations,
+            formats,
+            defaultProjectId: importDefaultProjectId,
+            onImport: importBackCatalogue,
+            onClose: closeBackCatalogueImport,
+          }}
         />
       </Suspense>
     )

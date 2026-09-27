@@ -103,7 +103,7 @@ Each unit is proved on screen by its builder (ADR 0246). The checks are written 
 | PH-2 | The page, first steps: the column at 16px on every side, the comment lane gone, the title line gone | landed 2026-09-26; the rest of point 5 is in the units below |
 | PH-3 | The instruments: point 6 | replaced by the units below |
 | P0 | The phone's parts, built once (spec Part 3, §1.5, §1.6): the top bar, the sheet (panel and window), the menus, rows and grouped lists, fields, switch, stepper, segmented control, the create button, the search band, the docked toolbar, the notice's place and the alert, every More as data | landed 2026-09-27 |
-| P1A–P1F | The Library and Trash; the project's screen; the document's three states and its page; the bar on the keyboard with Format, Insert, the section's menu and Find (finishing the PH-2 branch's bar); the windows; saving and notices (spec Parts 4, 5, 6, 8, 9) | after P0, at once on disjoint files; P1F is built inside ADR 0248's ACCT-5 |
+| P1A–P1F | The Library and Trash; the project's screen; the document's three states and its page; the bar on the keyboard with Format, Insert, the section's menu and Find (finishing the PH-2 branch's bar); the windows; saving and notices (spec Parts 4, 5, 6, 8, 9) | after P0, at once on disjoint files; P1A landed 2026-09-27; P1F is built inside ADR 0248's ACCT-5 |
 | P2A–P2G | The Outline and Word count; Comments; Properties; Review writing; the full screens (Teleprompter, Preview, Side by side); history and cuts; materials (spec Part 6) | after P1C and P1D |
 | P3A–P3F | The deliverables; on-screen text and quote cards; Packaging; Hand off; the Brief; names, keywords and a Campaign's sequence (spec Part 7) | after P0, beside P1 and P2 |
 

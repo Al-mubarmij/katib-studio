@@ -65,7 +65,7 @@ for (const size of PHONE_SIZES) {
         near(size.width - (button.x + button.width), 16, 'the create button 16 from the trailing edge')
         near(size.height - (button.y + button.height), 16, 'the create button 16 above the foot')
 
-        const row = page.locator('.phone-row').filter({ hasText: words.title }).first()
+        const row = page.locator('.phone-project').filter({ hasText: words.title }).first()
         await row.getByRole('button', { name: `More actions for ${words.title}` }).tap()
         await page.getByRole('menuitem', { name: 'Move to trash' }).tap()
         const toast = page.locator('.toast')
@@ -81,7 +81,7 @@ for (const size of PHONE_SIZES) {
         await expect(toast.getByRole('button', { name: 'Dismiss' })).toBeHidden()
         near(Number.parseFloat(await styleOf(toast.locator('.toast__text'), 'font-size')), 15, 'the notice text at 15')
         await toast.getByRole('button', { name: 'Undo' }).tap()
-        await expect(page.locator('.phone-row').filter({ hasText: words.title })).toBeVisible()
+        await expect(page.locator('.phone-project').filter({ hasText: words.title })).toBeVisible()
       })
     }
 

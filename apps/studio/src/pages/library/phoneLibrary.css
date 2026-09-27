@@ -1,232 +1,158 @@
-/* ---- The Library on a phone (ADR 0247 point 4; `journeys/the-library-on-a-phone.md`) ----
-   Everything here hangs off `.library--phone`, the class the phone's screens wear
-   (`PhoneLibrary.tsx`, `TrashPage.tsx`), and this sheet loads with the phone's library, so
-   the desk never downloads it (`.size-limit.json`, "CSS a writer loads"). The screen
-   is edge to edge: the top bar (`shared/phone/phone.css`), the search field, then one list of
-   full-width 48px rows (Material's list item), the Trash its last row. The foot keeps clear
-   of the create button. */
+/* ---- The Library on a phone (ADR 0247 point 4; the phone design's §4.1 to §4.4) ----------
+   Everything here hangs off the phone's own classes (`PhoneLibrary.tsx`, `PhoneProjectRow.tsx`,
+   `PhoneImportWindow.tsx`), and this sheet loads with the phone's
+   library, so the desk never downloads it (`.size-limit.json`, "CSS a writer loads"). The rows,
+   the search band, the top bar, the sheets and the create button are the phone's parts
+   (`shared/phone/phone.css`, `pages/phone/phoneMenu.css`); this sheet only places them. */
 
 .library--phone {
   max-inline-size: none;
-  padding-block: 0 calc(56px + 2 * var(--w-space-4) + env(safe-area-inset-bottom));
-  padding-inline: 0;
+  min-block-size: 100dvh;
+  padding: 0;
 }
 
-.library--phone .library-search {
-  margin-block: var(--w-space-2) var(--w-space-4);
-  margin-inline: var(--w-space-4);
-  min-block-size: var(--w-touch-target);
-}
-
-.library--phone .library-search__clear {
-  inline-size: var(--w-touch-target);
-  block-size: var(--w-touch-target);
-}
-
-.library--phone .library__section {
-  margin-block-end: var(--w-space-6);
-}
-
-.library--phone .library__section-head {
-  align-items: center;
-  margin-block-end: var(--w-space-2);
-  padding-inline: var(--w-space-4);
-}
-
-.library--phone .library__filter {
-  margin-inline-start: auto;
-  min-block-size: var(--w-touch-target);
-}
-
-.library--phone .library-empty,
-.library--phone .library-status {
-  margin-inline: var(--w-space-4);
-}
-
-.phone-library__empty {
+/* ---- The list header: "PROJECTS 3" and "Shared with me" (§4.1), 40px ---- */
+.phone-library__head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--w-space-4);
-  margin-block-end: var(--w-space-4);
+  justify-content: space-between;
+  min-block-size: 40px;
+  padding-inline: var(--w-gutter-phone) var(--w-space-1);
 }
-
-.phone-library__empty .library-empty {
-  align-self: stretch;
-}
-
-.library--phone .library__import {
-  min-block-size: var(--w-touch-target);
-}
-
-.phone-list {
-  list-style: none;
+.phone-library__label {
   margin: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-regular);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
 }
-
-.phone-row {
-  border-block-end: 1px solid var(--w-line-hairline);
+.phone-library__count {
+  margin-inline-start: var(--w-space-1);
 }
-
-/* The row's box: the name's button stretches over it (the card's own rule, `.project-open`),
-   and the ⋮ sits above the stretch at the trailing end. */
-.phone-row__main {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-2);
-  min-block-size: 48px;
-  padding-block: var(--w-space-2);
-  padding-inline: var(--w-space-4) var(--w-space-1);
-}
-
-.phone-row--editing .phone-row__main {
-  background-color: var(--w-accent-nile-tint);
-}
-
-.phone-row__main:has(.phone-row__open:active) {
-  background-color: var(--w-press-surface);
-}
-
-.phone-row__text {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-1);
-}
-
-/* The name over its facts, the row's own height. A held finger opens the row's menu, so the
-   browser's own callout and text selection stay off the row (`a-long-press-menu-on-a-row.md`). */
-.phone-row__open {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--w-space-1);
-  min-inline-size: 0;
+.phone-library__filter {
   min-block-size: var(--w-touch-target);
-  padding: 0;
+  padding-inline: var(--w-space-3);
   border: none;
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  text-align: start;
+  border-radius: var(--w-radius-card);
+  background: none;
+  color: var(--w-ink-secondary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
   cursor: pointer;
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
 }
-
-.phone-row__open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+.phone-library__filter[aria-pressed='true'] {
+  background: var(--w-accent-nile-tint);
+  color: var(--w-accent-nile);
 }
-
-.phone-row__open:focus-visible {
-  outline: none;
-}
-
-.phone-row__open:focus-visible::after {
+.phone-library__filter:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
 
-.phone-row__title {
-  display: block;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--w-font-reading);
-}
-
-.phone-row__meta {
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--w-ink-secondary);
+/* ---- What a list says in place of its rows: centred, 17 in the secondary ink ---- */
+.phone-library__nothing {
+  margin: 0;
+  padding-block: var(--w-space-12) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+  text-align: center;
   font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
 }
 
-.phone-row__rename {
-  inline-size: 100%;
-  min-block-size: var(--w-touch-target);
-  font-family: var(--w-font-reading);
-  background: transparent;
-  border: none;
+/* ---- The first run (mock 02): the line and the tutorial, centred in the room under the bar ---- */
+.phone-library__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--w-space-4);
+  min-block-size: calc(100dvh - 2 * var(--w-space-12) - 88px);
+}
+.phone-library__empty .phone-library__nothing {
   padding: 0;
 }
-
-.phone-row__rename:focus-visible {
+.phone-library__tutorial {
+  min-block-size: var(--w-space-12);
+  padding-inline: calc(var(--w-space-4) + var(--w-space-1));
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-card);
+  background: none;
+  color: var(--w-accent-nile);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  cursor: pointer;
+}
+.phone-library__tutorial:active {
+  background: var(--w-press-surface);
+}
+.phone-library__tutorial:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
 
-.phone-row__more {
-  position: relative;
+/* ---- A project's row and a Trash row (`PhoneProjectRow.tsx`, §3.4) ----
+   A held finger opens the row's menu, so the browser's own callout and text selection stay off
+   the row (`a-long-press-menu-on-a-row.md`). */
+.phone-project .phone-item__main,
+.phone-trash-row .phone-item__main {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
-
-/* A shared project's confirm, in the row's own corner (the desk card's `useInlineConfirm`). */
-.phone-row__confirm {
-  position: relative;
-  flex: none;
+.phone-project.is-editing .swipe-row__content {
+  background: var(--w-accent-nile-tint);
 }
-
-.phone-row__confirm .icon-btn {
-  min-block-size: var(--w-touch-target);
+.phone-project__rename {
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  line-height: 22px;
 }
-
-.phone-row__glyph {
-  flex: none;
+.phone-project__rename:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* A shared project's people glyph, before its ⋯. */
+.phone-project__shared {
   display: inline-flex;
   color: var(--w-ink-secondary);
 }
-
-.phone-row__count {
-  flex: none;
-  padding-inline-end: var(--w-space-3);
-  color: var(--w-ink-secondary);
-  font-family: var(--w-font-ui);
+/* A shared project's confirmation, in the row's own corner (the desk card's). */
+.phone-project__confirm .icon-btn {
+  min-block-size: var(--w-touch-target);
+  margin-inline-end: var(--w-space-2);
 }
 
-/* The Trash on a phone: the same rows, edge to edge, hairlines between them, each a swipe
-   row whose content carries the row's own padding on the page's ground. */
-.library--phone .trash-retention,
-.library--phone .trash-empty {
-  margin-inline: var(--w-space-4);
+/* ---- Search results (mock 03): the matched words in the ink's semibold ---- */
+.phone-library__match {
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
 }
 
-.library--phone .doc-list {
-  gap: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
+/* ---- Import older writing (§4.4) ---- */
+/* "Choose files…" is the row's act, in the accent. */
+.phone-import__files .phone-item__value {
+  color: var(--w-accent-nile);
 }
-
-.library--phone .doc-row {
-  padding: 0;
-  border: none;
-  border-block-end: 1px solid var(--w-line-hairline);
-  border-radius: 0;
+.phone-import__files.is-disabled .phone-item__value {
+  color: var(--w-ink-faint);
 }
-
-.library--phone .doc-row .swipe-row__content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--w-space-2);
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-4);
+.phone-import__chosen {
+  margin-block-start: var(--w-space-4);
 }
-
-/* The row's two lines: a list row's name at Body and the line under it at Subheadline,
-   as Apple's lists set them (the phone's scale, `warraq.css`). */
-.phone-row__title {
-  font-size: var(--w-text-body);
-}
-.phone-row__meta {
-  font-size: var(--w-text-body-sm);
+/* The file picker the Files row opens: the browser's own, out of sight. */
+.phone-import__picker {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
 }

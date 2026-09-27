@@ -79,11 +79,14 @@ const menuLabels = () =>
 describe('a shared project on a phone', () => {
   it('is the phone\'s own row: its name, then its owner, when it was shared and its type', async () => {
     render()
-    const row = document.querySelector('li.phone-row')
+    const row = document.querySelector('li.phone-project')
     expect(row).not.toBeNull()
+    expect(row?.classList.contains('phone-item--2')).toBe(true)
     expect(document.querySelector('.project-card')).toBeNull()
-    expect(row?.querySelector('.phone-row__open')?.getAttribute('aria-label')).toBe('Open Launch')
-    const meta = row?.querySelector('.phone-row__meta')?.textContent ?? ''
+    expect(row?.querySelector('.phone-item__main')?.getAttribute('aria-label')).toBe('Open Launch')
+    // A people glyph stands before its ⋯ (§4.1).
+    expect(row?.querySelector('.phone-item__trailing .phone-project__shared svg')).not.toBeNull()
+    const meta = row?.querySelector('.phone-project__facts')?.textContent ?? ''
     expect(meta.startsWith('Salma')).toBe(true)
     expect(meta.endsWith('YouTube video')).toBe(true)
     await expectAxeClean(host!)
@@ -98,7 +101,7 @@ describe('a shared project on a phone', () => {
     )
     act(() => leave?.click())
     expect(props.onLeave).not.toHaveBeenCalled()
-    const confirm = document.querySelector<HTMLButtonElement>('.phone-row__confirm button')
+    const confirm = document.querySelector<HTMLButtonElement>('.phone-project__confirm button')
     expect(confirm?.textContent).toBe('Remove my access')
     act(() => confirm?.click())
     expect(props.onLeave).toHaveBeenCalledOnce()
@@ -112,7 +115,7 @@ describe('a shared project on a phone', () => {
       (row) => row.textContent === 'Move to trash',
     )
     act(() => trash?.click())
-    const confirm = document.querySelector<HTMLButtonElement>('.phone-row__confirm button')
+    const confirm = document.querySelector<HTMLButtonElement>('.phone-project__confirm button')
     expect(confirm?.textContent).toBe('Move project to trash')
     act(() => confirm?.click())
     expect(props.onMoveToTrash).toHaveBeenCalledOnce()

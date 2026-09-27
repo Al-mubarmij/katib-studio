@@ -6,6 +6,7 @@ import { COMPACT_QUERY } from '@/shared/useCompactShell'
 import type { MenuBarItem, MenuBarSubmenu } from './MenuBar'
 import { chosenIn, placePullDown, PULL_DOWN_MOST_ROWS, rowCountOf } from '@/pages/phone/menuOnAPhone'
 import { ContextMenu, preloadPhoneMenu } from './ContextMenu'
+import { lazyViewReady } from '@/testLazyReady'
 
 /**
  * The studio's one menu on a phone (ADR 0247 point 2): the registry's rows with no desk
@@ -54,7 +55,7 @@ function mount(node: Parameters<Root['render']>[0]) {
   act(() => root?.render(node))
 }
 
-/** Let a lazily fetched part (the sheet, a drop's history entry) arrive. */
+/** Let a lazily fetched part (a drop's history entry) arrive; a sheet is waited for by name. */
 async function settle() {
   for (let i = 0; i < 20; i++) {
     await act(async () => {
@@ -185,7 +186,7 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
   it('as a sheet: the rows in a sheet from the bottom, closed by "Close menu"', async () => {
     const onClose = vi.fn()
     mount(<ContextMenu label="New project" items={ROWS.slice(0, 2)} x={0} y={0} sheet onClose={onClose} />)
-    await settle()
+    await lazyViewReady(() => document.body, '.phone-sheet')
     const sheet = document.querySelector('.phone-sheet')
     expect(sheet?.contains(menu())).toBe(true)
     expect(menu()?.getAttribute('aria-label')).toBe('New project')
@@ -213,7 +214,7 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
       .mockReturnValue({ top: 0, bottom: 1440, left: 0, right: 240, width: 240, height: 1440, x: 0, y: 0, toJSON: () => ({}) })
     try {
       mount(<ContextMenu label="More" items={tall} {...below(anchor())} onClose={() => {}} />)
-      await settle()
+      await lazyViewReady(() => document.body, '.phone-sheet')
       expect(document.querySelector('.phone-sheet')?.contains(menu())).toBe(true)
       expect(menu()?.classList.contains('ed-context-menu--sheet')).toBe(true)
     } finally {
@@ -261,7 +262,7 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
   it('more than eight rows is a menu sheet at once, titled with what it acts on (§3.3)', async () => {
     const nine = Array.from({ length: PULL_DOWN_MOST_ROWS + 1 }, (_, i): MenuBarItem => ({ kind: 'action', id: `row-${i}`, label: `Row ${i}`, run: vi.fn() }))
     mount(<ContextMenu label="The word for coffee" items={nine} {...below(anchor())} onClose={() => {}} />)
-    await settle()
+    await lazyViewReady(() => document.body, '.phone-sheet')
     expect(document.querySelector('.phone-sheet')?.contains(menu())).toBe(true)
     expect(document.querySelector('.phone-sheet__title')?.textContent).toBe('The word for coffee')
     expect(rowCountOf(nine)).toBe(9)
@@ -317,7 +318,7 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
       },
     ]
     mount(<ContextMenu label="Script" items={nested} x={0} y={0} sheet onClose={() => {}} />)
-    await settle()
+    await lazyViewReady(() => document.body, '.phone-sheet')
     act(() => row('View options')?.click())
     act(() => row('Text size')?.click())
     const back = document.querySelector<HTMLButtonElement>('.phone-sheet__back')

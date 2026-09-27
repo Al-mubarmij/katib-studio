@@ -3,9 +3,8 @@
  *
  * On the desk: the kinds as one list of radios, drawn as Preferences draws its choices
  * (`.pw-choices`); the Language pop-up sits in the window's foot with Cancel and Create
- * (`.np-footer`). On a phone (`.sw-panel--sheet`): the
- * kinds are full-width rows of 48px with a tick on the chosen one, and Language is one row
- * of the window's list (`phone.css`, `.sw-list`) that opens its own list of rows.
+ * (`.np-footer`). A phone draws its own form of the window (`PhoneNewProjectWindow.tsx`) from
+ * the phone's parts; its one rule is at the end of this sheet.
  */
 
 .np {
@@ -38,13 +37,6 @@
   cursor: pointer;
 }
 
-/* The tick is the phone's mark of the chosen row; the desk's radio already shows it. */
-.np-choice__tick {
-  display: none;
-  margin-inline-start: auto;
-  color: var(--w-accent);
-}
-
 .np-language {
   display: flex;
   align-items: center;
@@ -72,44 +64,8 @@
   margin-inline-start: auto;
 }
 
-/* ---- on a phone ------------------------------------------------------------------ */
+/* ---- on a phone (the phone design's §4.3, mock 06): the types' card 16px under the bar ---- */
 
-.sw-panel--sheet .np-choices {
-  gap: 0;
-  padding: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
-}
-
-.sw-panel--sheet .np-choice {
-  min-block-size: var(--w-space-12);
-  padding-inline: var(--w-space-4);
-  border-block-end: 1px solid var(--w-line-hairline);
-  border-radius: 0;
-}
-
-.sw-panel--sheet .np-choice:has(input:focus-visible) {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-
-/* The radio stays the control a screen reader and the keyboard use; the tick shows it. */
-.sw-panel--sheet .np-choice input {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.sw-panel--sheet .np-choice input:checked ~ .np-choice__tick {
-  display: inline-flex;
-}
-
-.np-rows {
-  margin-block-start: var(--w-space-6);
-}
-
-.np-rows__value {
-  margin-inline-start: auto;
+.phone-new-project .phone-options {
+  margin-block-start: var(--w-space-4);
 }

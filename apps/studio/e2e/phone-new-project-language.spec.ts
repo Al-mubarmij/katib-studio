@@ -2,11 +2,12 @@
  * A PROJECT'S LANGUAGE IS CHOSEN WHEN THE PROJECT IS MADE, ON A PHONE (the owner's ruling of
  * 2026-09-26). The desk's half is `new-project-language.spec.ts`.
  *
- * The create button opens the New project window as a full-height sheet
- * (`reference/patterns/a-create-button-and-its-menu.md`, `a-window-on-a-phone.md`): Cancel and
- * Create in its top bar, the kinds as rows with a tick on the picked one, and Language as one
- * row showing the choice, which opens File ▸ Language's rows in place with Back. It opens on the
- * last language chosen or, before any, the device's.
+ * The create button's New menu opens the New project window, a full-height sheet (the phone
+ * design's §4.3, mock 06; `reference/patterns/a-create-button-and-its-menu.md`,
+ * `a-window-on-a-phone.md`): Cancel and Create in its top bar, the kinds as rows, each its name
+ * over its line from the pack, with a tick on the picked one, and Language as one row showing the
+ * choice, which pushes File ▸ Language's rows inside the window with Back. It opens on the last
+ * language chosen or, before any, the device's.
  *
  * Each check runs at 375×812 and 430×932, in the Pixel (Chromium) and iPhone (WebKit)
  * profiles, and makes an Arabic project and an English one.
@@ -28,27 +29,32 @@ function pageWordsIn(language: string) {
   }
 }
 
-const newProjectSheet = (page: Page) => page.getByRole('dialog', { name: 'New project' })
-const languageRow = (sheet: Locator) => sheet.locator('#np-language-row')
-/** A row of the kinds or of the languages, by its words. */
-const rowNamed = (list: Locator, label: string) => list.locator('label.np-choice').filter({ hasText: new RegExp(`^${label}$`) })
+/** The window, whichever page of it shows (its name is the page's: "New project", "Language"). */
+const newProjectSheet = (page: Page) => page.locator('.phone-new-project[role="dialog"]')
+const languageRow = (sheet: Locator) => sheet.locator('button.phone-choice')
+const languageAnswer = (sheet: Locator) => languageRow(sheet).locator('.phone-choice__answer')
+/** A row of the kinds or of the languages, by its first line. */
+const rowNamed = (list: Locator, label: string) =>
+  list.locator('label.phone-option').filter({ has: list.page().locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
 
-/** The create button, then the sheet it opens. */
+/** The create button, its New menu, then the window it opens. */
 async function openSheet(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'New project' }).tap()
+  await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
   const sheet = newProjectSheet(page)
   await expect(sheet).toBeVisible()
+  await expect(sheet).toHaveAccessibleName('New project')
   return sheet
 }
 
-/** Language's row, then a language, then back on the sheet's first list with it chosen. */
+/** Language's row, then a language, then back on the window's form with it chosen. */
 async function chooseLanguage(sheet: Locator, label: string): Promise<void> {
   await languageRow(sheet).tap()
-  const languages = sheet.getByRole('radiogroup', { name: 'Language' })
+  const languages = sheet.getByRole('group', { name: 'Language' })
   await expect(languages).toBeVisible()
   await rowNamed(languages, label).tap()
   await expect(languages).toBeHidden()
-  await expect(languageRow(sheet)).toHaveText(`Language ${label}`)
+  await expect(languageAnswer(sheet)).toHaveText(label)
 }
 
 async function expectPageIn(page: Page, language: 'ar' | 'en'): Promise<void> {
@@ -73,7 +79,7 @@ for (const size of PHONE_SIZES) {
   test.describe(`at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('the create button opens the window as a full-height sheet: Cancel and Create on top, the kinds with a tick, Language one row', async ({
+    test('the New menu opens the window as a full-height sheet: Cancel and Create on top, the kinds with a tick, Language one row', async ({
       page,
     }) => {
       await openStudio(page)
@@ -92,22 +98,24 @@ for (const size of PHONE_SIZES) {
       expect(title.x + title.width).toBeLessThanOrEqual(create.x + 0.5)
       for (const target of [cancel, create]) expect(target.height).toBeGreaterThanOrEqual(MIN_TARGET)
       await expect(sheet.getByRole('button', { name: 'Close' })).toHaveCount(0)
-      // The kinds as rows, the first ticked; no pop-up menu.
-      const kinds = sheet.getByRole('radiogroup', { name: 'Project type' })
+      // The kinds as rows, each its name over the pack's line, the first ticked; no pop-up menu.
+      const kinds = sheet.getByRole('group', { name: 'Project type' })
       for (const [index, type] of TYPES.entries()) {
-        await expect(sheet.getByRole('radio', { name: type, exact: true })).toBeChecked({ checked: index === 0 })
-        await expect(rowNamed(kinds, type).locator('.np-choice__tick')).toBeVisible({ visible: index === 0 })
+        await expect(rowNamed(kinds, type).locator('input')).toBeChecked({ checked: index === 0 })
+        await expect(rowNamed(kinds, type).locator('.phone-item__check')).toBeVisible({ visible: index === 0 })
+        await expect(rowNamed(kinds, type).locator('.phone-item__line2')).toHaveText(listOfferedProjectTypes()[index]!.blurb)
       }
-      await expectRows(kinds.locator('label.np-choice'))
+      await expectRows(kinds.locator('label.phone-option'))
       await expect(sheet.getByRole('combobox')).toHaveCount(0)
-      // Language: one row showing the device's language, which opens its list in place.
-      await expect(languageRow(sheet)).toHaveText('Language English')
+      // Language: one row showing the device's language, which pushes its list inside the window.
+      await expect(languageAnswer(sheet)).toHaveText('English')
       await languageRow(sheet).tap()
-      const languages = sheet.getByRole('radiogroup', { name: 'Language' })
-      await expect(languages.locator('.np-choice__name')).toHaveText(LANGUAGES)
-      await expect(sheet.getByRole('radio', { name: 'English', exact: true })).toBeChecked()
+      await expect(sheet).toHaveAccessibleName('Language')
+      const languages = sheet.getByRole('group', { name: 'Language' })
+      await expect(languages.locator('.phone-item__line1')).toHaveText(LANGUAGES)
+      await expect(rowNamed(languages, 'English').locator('input')).toBeChecked()
       await expect(sheet.getByRole('button', { name: 'Back to New project' })).toBeVisible()
-      await expectRows(languages.locator('label.np-choice'))
+      await expectRows(languages.locator('label.phone-option'))
       await expectInsideWindow(page, [sheet])
       await sheet.getByRole('button', { name: 'Back to New project' }).tap()
       await expect(languages).toBeHidden()
@@ -127,7 +135,7 @@ for (const size of PHONE_SIZES) {
 
       await openStudio(page)
       sheet = await openSheet(page)
-      await expect(languageRow(sheet)).toHaveText('Language Arabic')
+      await expect(languageAnswer(sheet)).toHaveText('Arabic')
       await chooseLanguage(sheet, 'English')
       await sheet.getByRole('button', { name: 'Create' }).tap()
       await expect(page.locator('.ProseMirror').first()).toBeVisible()
@@ -140,10 +148,10 @@ for (const size of PHONE_SIZES) {
       await chooseLanguage(sheet, 'Arabic')
       await sheet.getByRole('button', { name: 'Cancel' }).tap()
       await expect(sheet).toBeHidden()
-      await expect(page.getByText('No projects yet — make your first one.', { exact: true })).toBeVisible()
+      await expect(page.getByText('No projects yet.', { exact: true })).toBeVisible()
       sheet = await openSheet(page)
       // Cancel remembered nothing.
-      await expect(languageRow(sheet)).toHaveText('Language English')
+      await expect(languageAnswer(sheet)).toHaveText('English')
       await page.goBack()
       await expect(sheet).toBeHidden()
       await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
@@ -157,7 +165,7 @@ test.describe('on a device whose first language is Arabic', () => {
   test('the sheet opens on Arabic, and Create makes an Arabic project', async ({ page }) => {
     await openStudio(page)
     const sheet = await openSheet(page)
-    await expect(languageRow(sheet)).toHaveText('Language Arabic')
+    await expect(languageAnswer(sheet)).toHaveText('Arabic')
     await sheet.getByRole('button', { name: 'Create' }).tap()
     await expect(page.locator('.ProseMirror').first()).toBeVisible()
     await expectPageIn(page, 'ar')

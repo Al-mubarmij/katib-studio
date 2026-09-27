@@ -31,7 +31,7 @@ import {
 
 /** Open the named project from the library: one tap, onto its last-open document. */
 async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-row').filter({ hasText: title }).first().locator('.phone-row__open').tap()
+  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 
@@ -69,8 +69,12 @@ for (const size of PHONE_SIZES) {
       test(`${language}: no screen, sheet or menu scrolls sideways`, async ({ page }) => {
         await openStudio(page)
         await expectNoSidewaysScroll(page, 'the library')
-        // The New project window, a full-height sheet (ADR 0243).
+        // The create button's New menu, then the New project window, a full-height sheet
+        // (ADR 0243; the phone design's §4.3).
         await page.getByRole('button', { name: 'New project' }).tap()
+        await expect(page.getByRole('menu', { name: 'New' })).toBeVisible()
+        await expectNoSidewaysScroll(page, 'the New menu')
+        await page.getByRole('menuitem', { name: 'New project…' }).tap()
         const newProjectSheet = page.getByRole('dialog', { name: 'New project' })
         await expect(newProjectSheet).toBeVisible()
         await expectNoSidewaysScroll(page, 'the New project window')
@@ -79,7 +83,7 @@ for (const size of PHONE_SIZES) {
         await projectNamed(page, words.title)
         await expectNoSidewaysScroll(page, 'the library with a project')
         await throughMenu(page, topBarOf(page).getByRole('button', { name: 'More' }), 'More')
-        const row = page.locator('.phone-row').filter({ hasText: words.title }).first()
+        const row = page.locator('.phone-project').filter({ hasText: words.title }).first()
         await row.getByRole('button', { name: `More actions for ${words.title}` }).tap()
         await expect(page.getByRole('menu')).toBeVisible()
         await expectNoSidewaysScroll(page, "a project's menu")

@@ -127,6 +127,7 @@ import {
 } from './commands'
 import { ENTRY_ACT_IDS, buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
 import type * as PhoneMenus from './phoneMenus'
+import type { LibraryMenus } from '@/pages/phone/localActs'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -845,8 +846,13 @@ function AppShellInner() {
     [stableSeamActions, seamSelectedSectionId, seamSelectedMaterialId],
   )
 
-  // The library's More on a phone (ADR 0247 point 2): its rows read the context as it opens.
-  const libraryMore = useCallback(() => phoneMenus?.buildPhoneMore('library', renderCtxRef.current) ?? [], [phoneMenus])
+  // The Library's menus on a phone (ADR 0247 point 2; §4.1, §4.2): its More, the Trash's More
+  // and its create button's New menu, each read from the context as it opens, with the
+  // screen's own acts.
+  const libraryMenus = useCallback<LibraryMenus>(
+    (menu, locals) => phoneMenus?.buildPhoneLibraryMenu(menu, renderCtxRef.current, locals) ?? [],
+    [phoneMenus],
+  )
 
   // While a menu is open it owns the keyboard (arrows, Enter, Escape), so the app-wide
   // shortcuts stand aside.
@@ -978,8 +984,8 @@ function AppShellInner() {
             <LibraryPage
               onShare={shareCard}
               onReviewOfflineChanges={() => setOfflineListOpen(true)}
-              // The library's More on a phone, built as it opens (`phoneMenus.ts`).
-              more={libraryMore}
+              // The Library's menus on a phone, built as they open (`phoneMenus.ts`).
+              menus={libraryMenus}
             />
           )}
         </div>

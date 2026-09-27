@@ -242,13 +242,19 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: "Editor's phone screens chunk (gzip, on demand)", glob: 'dist/assets/editorScreens-*.js', module: 'apps/studio/src/pages/phone/editorScreens.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/editorScreens')", phone: true },
   { row: 'Top bar and More chunk (gzip, on demand)', glob: 'dist/assets/MoreButton-*.js', module: 'apps/studio/src/pages/phone/MoreButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './MoreButton'", phone: true },
   { row: 'Sheet chunk (gzip, on demand)', glob: 'dist/assets/Sheet-*.js', module: 'apps/studio/src/shared/phone/Sheet.tsx', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/Sheet'", phone: true },
-  { row: "Sheet's grabber chunk (gzip, on demand)", glob: 'dist/assets/sheetDrag-*.js', module: 'apps/studio/src/shared/phone/sheetDrag.tsx', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './sheetDrag'", phone: true },
   { row: 'History stack chunk (gzip, on demand)', glob: 'dist/assets/historyStack-*.js', module: 'apps/studio/src/shared/phone/historyStack.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/phone/historyStack')", phone: true },
   // A menu drawn for a finger (P0): `ContextMenu` fetches it the first time a phone opens one.
   { row: 'Menu on a phone chunk (gzip, on demand)', glob: 'dist/assets/menuOnAPhone-*.js', module: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', importer: 'apps/studio/src/pages/editor/ContextMenu.tsx', reach: "import('@/pages/phone/menuOnAPhone')", phone: true },
-  // The room above the keyboard, shared by the sheet, its grabber, the create button and the
-  // docked toolbar; the bundler names the chunk after its first module, `phone.css`.
+  // The room above the keyboard, shared by the sheet, the create button and the docked toolbar,
+  // and the sheet's grabber (`sheetDrag.tsx`), which the same screens reach; the bundler names
+  // the chunk after its first module, `phone.css`.
   { row: "Phone parts' viewport chunk (gzip, on demand)", glob: 'dist/assets/phone-*.js', module: 'apps/studio/src/shared/phone/visualViewportFrame.ts', importer: 'apps/studio/src/shared/phone/Sheet.tsx', reach: "from './visualViewportFrame'", phone: true },
+  // The rows and the controls (P0), which the Library and its windows share (P1A).
+  { row: 'Phone controls chunk (gzip, on demand)', glob: 'dist/assets/controls-*.js', module: 'apps/studio/src/shared/phone/controls.tsx', importer: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', reach: "from '@/shared/phone/controls'", phone: true },
+  // A phone screen's own acts by id, which the screens and the phone's menus share (P1A).
+  { row: "Phone screens' own acts chunk (gzip, on demand)", glob: 'dist/assets/localActs-*.js', module: 'apps/studio/src/pages/phone/localActs.ts', importer: 'apps/studio/src/app/phoneMenus.ts', reach: "from '@/pages/phone/localActs'", phone: true },
+  // The New project window's phone form (P1A), fetched only when a phone opens the window.
+  { row: 'New project window on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneNewProjectWindow-*.js', module: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', importer: 'apps/studio/src/pages/library/NewProjectWindow.tsx', reach: "import('./PhoneNewProjectWindow')", phone: true },
   { row: 'Window pages chunk (gzip, on demand)', glob: 'dist/assets/windowPages-*.js', module: 'apps/studio/src/shared/windowPages.tsx', importer: 'apps/studio/src/shared/StudioWindow.tsx', reach: "import('./windowPages')", phone: true },
   { row: 'Long press chunk (gzip, on demand)', glob: 'dist/assets/useLongPress-*.js', module: 'apps/studio/src/shared/phone/useLongPress.ts', importer: 'apps/studio/src/pages/library/ProjectRow.tsx', reach: "import('@/shared/phone/useLongPress')", phone: true },
 ]

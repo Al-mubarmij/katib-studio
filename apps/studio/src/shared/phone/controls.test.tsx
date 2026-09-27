@@ -109,7 +109,7 @@ describe('the controls (§3.5)', () => {
     expect(radios.map((radio) => radio.checked)).toEqual([true, false])
     expect(el.querySelectorAll('.phone-item__check:not(.is-off)')).toHaveLength(1)
     act(() => radios[1]?.click())
-    expect(choose).toHaveBeenCalledWith('ar')
+    expect(choose).toHaveBeenCalledWith('ar', 'tap')
     await expectAxeClean(el)
   })
 })

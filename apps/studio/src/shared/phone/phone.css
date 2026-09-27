@@ -1115,6 +1115,17 @@ label.phone-item__main:active {
 .phone-items--grouped .swipe-row__content {
   background: var(--w-surface-card);
 }
+/* A list row that swipes (`rows.tsx`'s row, inside `SwipeRow`): its main part and its trailing
+   control lie in a row as a plain row's do, and its hairline stays drawn over the sliding row. */
+.phone-item > .swipe-row__content {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: stretch;
+}
+.phone-item.swipe-row::after {
+  z-index: 2;
+}
 .swipe-row.is-sliding .swipe-row__content {
   transform: translateX(calc(-1 * var(--swipe-offset, 0px)));
 }

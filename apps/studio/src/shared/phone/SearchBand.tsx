@@ -12,7 +12,7 @@
  * Precedent: `reference/patterns/search-on-a-phone.md` (Apple HIG Search fields; Notes), laid
  * out by the phone design's §3.7 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { SearchIcon } from '@/shared/icons'
 import { CANCEL_LABEL } from './phoneWords'
@@ -29,13 +29,27 @@ export interface SearchBandProps {
   /** Return on the search keyboard. */
   onSubmit?: () => void
   inputRef?: Ref<HTMLInputElement>
+  /** Whether the search is on (focused, or holding words): a list screen hides its create
+   *  button while it is (§4.1). */
+  onActiveChange?: (active: boolean) => void
   className?: string
 }
 
-export function SearchBand({ label, placeholder, value, onChange, onCancel, onSubmit, inputRef, className }: SearchBandProps) {
+export function SearchBand({
+  label,
+  placeholder,
+  value,
+  onChange,
+  onCancel,
+  onSubmit,
+  inputRef,
+  onActiveChange,
+  className,
+}: SearchBandProps) {
   const [focused, setFocused] = useState(false)
   const own = useRef<HTMLInputElement | null>(null)
   const active = focused || value !== ''
+  useEffect(() => onActiveChange?.(active), [active, onActiveChange])
   const cancel = () => {
     onChange('')
     onCancel?.()

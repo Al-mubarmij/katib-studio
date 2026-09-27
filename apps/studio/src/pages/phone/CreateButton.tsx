@@ -18,16 +18,16 @@
  */
 import { useState } from 'react'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
-import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { PlusIcon } from '@/shared/icons'
 import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
 import { Tooltip } from '@/shared/Tooltip'
+import type { MenuRows } from './MoreButton'
 import './phoneMenu.css'
 
-/** The button's act ("New project", "Add"), and either its menu (its rows and its sheet's
- *  title) or the one act it runs. */
+/** The button's act ("New project", "Add"), and either its menu (its rows, or what builds them
+ *  as it opens, and its sheet's title) or the one act it runs. */
 export type CreateButtonProps = { label: string } & (
-  | { items: readonly MenuBarItem[]; menuTitle: string; onPress?: never }
+  | { items: MenuRows; menuTitle: string; onPress?: never }
   | { onPress: () => void; items?: never; menuTitle?: never }
 )
 
@@ -54,7 +54,15 @@ export function CreateButton({ label, items, menuTitle, onPress }: CreateButtonP
         </button>
       </Tooltip>
       {open && items ? (
-        <ContextMenu label={menuTitle} items={items} x={0} y={0} sheet anchor={button} onClose={() => setOpen(false)} />
+        <ContextMenu
+          label={menuTitle}
+          items={typeof items === 'function' ? items() : items}
+          x={0}
+          y={0}
+          sheet
+          anchor={button}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </>
   )

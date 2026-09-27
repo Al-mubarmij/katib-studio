@@ -1,47 +1,92 @@
 /**
- * THE LIBRARY ON A PHONE (ADR 0247 point 4; `journeys/the-library-on-a-phone.md`): under 600px
- * the Library is the stack's first screen. Its top bar holds its title, Sign in and More; search
- * sits at the top of the list; the projects are full-width rows with the Trash as the list's
- * last row, and the Trash a pushed screen whose one history entry the browser's Back pops; New
- * project is the button at the bottom trailing corner, which opens the New project window as a
- * sheet (ADR 0243), and the two ways to bring work in are in More. The brand block goes (the
- * home screen's icon carries the name), and the empty state has no "above" to point to.
+ * THE LIBRARY ON A PHONE (ADR 0247 point 4; the phone design's §4.1 and §4.2, mocks 01 to 07):
+ * under 600px the Library is the stack's first screen, drawn from the phone's parts
+ * (`shared/phone/*`, Part 3).
  *
- * `LibraryPage.tsx` keeps the library's state and hands in the pieces both widths share (the
- * search field, the older-writing panel, the results, the Projects head, the list's rows and
- * status, the offline banner); this module draws the phone's screen around them. Its own chunk,
- * fetched only on a phone, so the desk never downloads the phone's parts (the entry's budget,
- * `.size-limit.json`).
+ *  · THE TOP BAR: "Library"; trailing, the account button when signed in, then More (§1.6:
+ *    "Sign in…" while signed out, "Preferences…" | "Open the tutorial project", "Command
+ *    palette" | "About Katib Studio", "Studio help"). Signed out there is no account button:
+ *    Sign in is in the More (HIG, "Delay sign-in").
+ *  · THE SEARCH BAND (§3.7), once the Library holds writing. While it is on, the create button
+ *    goes, and the results take the list's place: a row per match, 64px, the document's title,
+ *    then its project and the matching words, the words matched in the ink's semibold.
+ *  · THE LIST HEADER, only for a signed-in writer once the shared list is here: "PROJECTS 3"
+ *    and "Shared with me" as a toggle.
+ *  · THE PROJECTS, one plain list of 64px rows (`PhoneProjectRow.tsx`), and the Trash as its
+ *    last row (48px, a glyph, its count, a chevron), which pushes the Trash as a screen whose
+ *    one history entry the browser's Back pops. No Trash row on the true first run.
+ *  · THE CREATE BUTTON (§3.6), "New project", whose menu is a sheet titled "New": "New
+ *    project…" | "Add a Project Copy (.ktb)…", "Import older writing (.txt, .md, .docx)…"
+ *    (ADR 0247 point 4). Import older writing is a window (§4.4, `PhoneImportWindow.tsx`).
+ *  · THE FIRST RUN (mock 02): no search, no header, no Trash row; "No projects yet." and the
+ *    tutorial project as a plain button, centred.
+ *
+ * THE TRASH (§4.2, mock 07): its top bar ‹ "Trash" and More ("Empty trash", red, which asks in
+ * an alert; "Studio help"); plain rows of 64, the name and "Project · trashed 2 days ago"; a
+ * row's menu, from its ⋯ or a held finger, "Restore" | "Delete forever" (red), which asks in an
+ * alert in the desk's words; a swipe restores, and nothing deletes on a swipe. While it holds a
+ * shared project, its footer says how long that stays. Empty, "Nothing in Trash." centred.
+ *
+ * `LibraryPage.tsx` keeps the library's state and hands it in; this module draws the phone's
+ * screens from it. Its own chunk, fetched only on a phone, so the desk never downloads the
+ * phone's parts (the entry's budget, `.size-limit.json`).
  *
  * Precedent: `reference/patterns/journeys/the-library-on-a-phone.md`,
  * `reference/patterns/the-navigation-stack.md`, `reference/patterns/a-phones-first-run.md`,
- * `reference/patterns/a-create-button-and-its-menu.md` and `reference/patterns/the-overflow-menu.md`.
+ * `reference/patterns/a-create-button-and-its-menu.md`, `reference/patterns/the-overflow-menu.md`,
+ * `reference/patterns/search-on-a-phone.md`, `reference/patterns/rows-and-lists-on-a-phone.md`,
+ * `reference/patterns/a-shared-item-in-the-file-list.md` (Shared with me), and for the Trash
+ * `reference/patterns/deleting-a-shared-item.md` (Drive's Trash, Notes' Recently Deleted).
  */
-import { type ComponentType, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
+import type { SearchHit } from '@katib/core'
+import { Bidi } from '@katib/ui'
 import { TUTORIAL_PROJECT_TYPE } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
+import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { TrashIcon } from '@/shared/icons'
+import { Alert } from '@/shared/phone/Alert'
+import { ListRow, PlainList } from '@/shared/phone/rows'
+import { SearchBand } from '@/shared/phone/SearchBand'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
+import { useLongPress } from '@/shared/phone/useLongPress'
+import { ContextMenu } from '@/pages/editor/ContextMenu'
+import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { CreateButton } from '@/pages/phone/CreateButton'
-import { MoreButton, type MenuRows } from '@/pages/phone/MoreButton'
+import { MoreButton } from '@/pages/phone/MoreButton'
+import { LOCAL_ACTS, type LibraryMenus } from '@/pages/phone/localActs'
+import { relativeTime } from './library-format'
+import { PhoneImportWindow, type PhoneImportProps } from './PhoneImportWindow'
 import { PhoneProjectRow, PhoneSharedRow } from './PhoneProjectRow'
 import { type ProjectRowProps } from './ProjectRow'
 import { type SharedProjectCardProps } from './SharedProjectCard'
-import { type TrashRowProps } from './TrashCard'
-import { TrashPage, type TrashPageProps } from './TrashPage'
+import { type TrashEntry } from './TrashCard'
+import { TrashPage, type TrashContents, type TrashPageProps } from './TrashPage'
 import './phoneLibrary.css'
 
+/** A search that is on: its words, its results, and what opens one. */
+export interface PhoneSearch {
+  query: string
+  hits: readonly SearchHit[]
+  searching: boolean
+  onOpen: (documentId: string) => void
+  /** The project a result's document is in, once there is more than one project. */
+  projectOf?: (documentId: string) => string | null
+}
+
 export interface PhoneLibraryProps {
-  /** The library's More (the shell's rows from the registry); none until the shell hands them in. */
-  more?: MenuRows
-  searchField: ReactNode
-  backCatalogue: ReactNode
-  /** The search results while a search is on, which take the projects' place. */
-  searchSection: ReactNode
-  projectsHead: ReactNode
+  /** The Library's menus from the registry (the shell's); none until the shell hands them in. */
+  menus?: LibraryMenus
+  /** The search, once the Library holds writing: its words and what changes them. */
+  search: { value: string; onChange: (value: string) => void } | null
+  /** While a search is on, its results, which take the projects' place. */
+  results: PhoneSearch | null
+  /** "Shared with me", once the server's list is here (a signed-in writer). */
+  sharedFilter: { on: boolean; toggle: () => void } | null
+  projectCount: number
   offlineBanner: ReactNode
   /** What the list says in place of its rows (loading, nothing shared), or `null`. */
   listStatus: ReactNode
@@ -53,34 +98,17 @@ export interface PhoneLibraryProps {
   trashCount: string
   showTrash: boolean
   setShowTrash: (show: boolean) => void
-  trashProps: Omit<TrashPageProps, 'bar' | 'className' | 'row'>
-}
-
-/** A Trash item's row on a phone: Restore and Delete forever behind a swipe (`TrashCard.tsx`). */
-function TrashSwipeRow({ className, rowRef, onRestore, onDeleteForever, children }: TrashRowProps) {
-  return (
-    <SwipeRow
-      className={className}
-      fullSwipe={false}
-      rowRef={(el) => {
-        rowRef.current = el
-      }}
-      acts={[
-        ...(onRestore ? [{ id: 'restore', label: 'Restore', onAct: onRestore }] : []),
-        ...(onDeleteForever ? [{ id: 'forever', label: 'Delete forever', onAct: onDeleteForever, destructive: true }] : []),
-      ]}
-    >
-      {children}
-    </SwipeRow>
-  )
+  trashProps: Omit<TrashPageProps, 'bar' | 'className' | 'row' | 'screen'>
+  /** Import older writing (§4.4), a window. */
+  importWriting: PhoneImportProps
 }
 
 export default function PhoneLibrary({
-  more,
-  searchField,
-  backCatalogue,
-  searchSection,
-  projectsHead,
+  menus,
+  search,
+  results,
+  sharedFilter,
+  projectCount,
   offlineBanner,
   listStatus,
   listRows,
@@ -89,23 +117,25 @@ export default function PhoneLibrary({
   showTrash,
   setShowTrash,
   trashProps,
+  importWriting,
 }: PhoneLibraryProps) {
   const { loadingLibrary, openNewProjectWindow, createProjectOfType } = useStudio()
+  const account = useAccountContext()
+  // While the search is on, the create button goes (§4.1).
+  const [searching, setSearching] = useState(false)
   const back = () => setShowTrash(false)
   useHistoryLayer(showTrash, back)
 
   // The drill-down replaces the list, as on the desk, and keeps exactly one `main` live.
   if (showTrash) {
-    return (
-      <TrashPage
-        {...trashProps}
-        bar={<TopBar title="Trash" back={{ label: 'Library', accessibleName: 'Back to your projects', onBack: back }} />}
-        className="library--phone"
-        row={TrashSwipeRow}
-      />
-    )
+    return <TrashPage {...trashProps} screen={(trash) => <PhoneTrash {...trash} menus={menus} onBack={back} />} />
   }
 
+  // The Library's own act in its More: "Sign in…", while signed out.
+  const signIn: MenuBarAction[] =
+    account.status.kind === 'signed-out'
+      ? [{ kind: 'action', id: LOCAL_ACTS.signIn, label: 'Sign in…', run: account.openSignIn }]
+      : []
   const rows = listRows(PhoneProjectRow, PhoneSharedRow)
   return (
     <main className="library library--phone">
@@ -113,60 +143,267 @@ export default function PhoneLibrary({
         title="Library"
         actions={
           <>
-            <AccountCorner size="library" />
-            {more ? <MoreButton items={more} /> : null}
+            {account.status.kind === 'signed-in' ? <AccountCorner size="library" /> : null}
+            {menus ? <MoreButton items={() => menus('library', signIn)} /> : null}
           </>
         }
       />
-      {searchField}
-      {backCatalogue}
-      {searchSection || (
-        <section className="library__section phone-library__projects">
-          {projectsHead}
+      {search ? (
+        <SearchBand
+          label="Search all your writing"
+          placeholder="Search all your writing…"
+          value={search.value}
+          onChange={search.onChange}
+          onActiveChange={setSearching}
+        />
+      ) : null}
+      {results ? (
+        <PhoneSearchResults {...results} />
+      ) : (
+        <section className="phone-library__projects" aria-label="Projects">
+          {sharedFilter ? (
+            <div className="phone-library__head">
+              <h2 className="phone-library__label">
+                Projects <span className="phone-library__count">{projectCount}</span>
+              </h2>
+              <button type="button" className="phone-library__filter" aria-pressed={sharedFilter.on} onClick={sharedFilter.toggle}>
+                Shared with me
+              </button>
+            </div>
+          ) : null}
           {listStatus ??
-            (rows.length === 0 ? (
+            (!loadingLibrary && rows.length === 0 ? (
               <div className="phone-library__empty">
-                <p className="w-empty library-empty">No projects yet — make your first one.</p>
-                <button
-                  type="button"
-                  className="library__import"
-                  onClick={() => void createProjectOfType(TUTORIAL_PROJECT_TYPE.id)}
-                >
+                <p className="phone-library__nothing">No projects yet.</p>
+                <button type="button" className="phone-library__tutorial" onClick={() => void createProjectOfType(TUTORIAL_PROJECT_TYPE.id)}>
                   Open the tutorial project
                 </button>
               </div>
             ) : null)}
-          {!loadingLibrary && (rows.length > 0 || showsTrash) && (
-            <ul className="phone-list">
+          {!loadingLibrary && (rows.length > 0 || showsTrash) ? (
+            <PlainList className="phone-library__list">
               {rows}
               {/* The Trash, the list's last row (Notes keeps Recently Deleted in its folder
                   list), pushing its own screen. */}
-              {showsTrash && (
-                <li className="phone-row phone-row--trash">
-                  <div className="phone-row__main">
-                    <span className="phone-row__glyph" aria-hidden="true">
-                      <TrashIcon size={18} />
-                    </span>
-                    <div className="phone-row__text">
-                      <button
-                        type="button"
-                        className="phone-row__open"
-                        onClick={() => setShowTrash(true)}
-                        aria-label={`Trash, ${trashCount}`}
-                      >
-                        <span className="w-subject phone-row__title">Trash</span>
-                      </button>
-                    </div>
-                    <span className="w-meta phone-row__count">{trashCount}</span>
-                  </div>
-                </li>
-              )}
-            </ul>
-          )}
+              {showsTrash ? (
+                <ListRow
+                  className="phone-library__trash"
+                  glyph={<TrashIcon size={22} />}
+                  title="Trash"
+                  count={trashCount}
+                  chevron
+                  label={`Trash, ${trashCount}`}
+                  onPress={() => setShowTrash(true)}
+                />
+              ) : null}
+            </PlainList>
+          ) : null}
         </section>
       )}
-      <CreateButton label="New project" onPress={openNewProjectWindow} />
+      {searching ? null : menus ? (
+        <CreateButton label="New project" items={() => menus('new')} menuTitle="New" />
+      ) : (
+        <CreateButton label="New project" onPress={openNewProjectWindow} />
+      )}
+      <PhoneImportWindow {...importWriting} />
       {offlineBanner}
     </main>
+  )
+}
+
+/** A match's words, the searched words in the ink's semibold where they are found. */
+function Matched({ text, query }: { text: string; query: string }) {
+  const at = query === '' ? -1 : text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase())
+  if (at < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="phone-library__match">{text.slice(at, at + query.length)}</strong>
+      {text.slice(at + query.length)}
+    </>
+  )
+}
+
+/** The search's results in the list's place (mock 03). */
+function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: PhoneSearch) {
+  if (searching) {
+    return (
+      <p className="phone-library__nothing" aria-live="polite">
+        Searching…
+      </p>
+    )
+  }
+  if (hits.length === 0) {
+    return (
+      <p className="phone-library__nothing" aria-live="polite">
+        No matches for <Bidi>{query}</Bidi>
+      </p>
+    )
+  }
+  return (
+    <section aria-live="polite" aria-label="Search results">
+      {/* The desk's count, said to a screen reader; the rows show it on screen. */}
+      <p className="w-visually-hidden">
+        {hits.length} {hits.length === 1 ? 'match' : 'matches'} for <Bidi>{query}</Bidi>
+      </p>
+      <PlainList label={`Search results for ${query}`} className="phone-library__results">
+        {hits.map((hit, index) => {
+          const project = projectOf?.(hit.docId) ?? null
+          return (
+            <ListRow
+              key={`${hit.docId}-${hit.sectionId}-${index}`}
+              className="phone-library__result"
+              title={hit.docTitle}
+              // The project, then the words: the chrome's order, each part in its own direction.
+              detail={
+                <>
+                  {project !== null ? (
+                    <>
+                      <Bidi>{project}</Bidi>
+                      <span aria-hidden="true"> · </span>
+                    </>
+                  ) : null}
+                  <Bidi>
+                    <Matched text={hit.snippet} query={query} />
+                  </Bidi>
+                </>
+              }
+              onPress={() => onOpen(hit.docId)}
+            />
+          )
+        })}
+      </PlainList>
+    </section>
+  )
+}
+
+/** What a Trash alert asks about: emptying it, or one item deleted forever. */
+type TrashQuestion = { kind: 'empty' } | { kind: 'forever'; entry: TrashEntry }
+
+/** The Trash as a pushed screen (§4.2; the head comment). */
+function PhoneTrash({
+  entries,
+  restore,
+  deleteForever,
+  empty,
+  holdsShared,
+  menus,
+  onBack,
+}: TrashContents & { menus?: LibraryMenus; onBack: () => void }) {
+  const [asking, setAsking] = useState<TrashQuestion | null>(null)
+  const close = () => setAsking(null)
+  // "Empty trash" is there while the Trash holds something, as the desk's button is.
+  const emptyTrash: MenuBarAction[] =
+    entries.length > 0
+      ? [{ kind: 'action', id: LOCAL_ACTS.emptyTrash, label: 'Empty trash', run: () => setAsking({ kind: 'empty' }) }]
+      : []
+  const one = asking?.kind === 'forever' ? asking.entry : null
+  const noun = one?.kind === 'document' ? 'document' : 'project'
+  return (
+    <main className="library library--phone">
+      <TopBar
+        title="Trash"
+        back={{ accessibleName: 'Back to your projects', onBack }}
+        actions={menus ? <MoreButton items={() => menus('trash', emptyTrash)} /> : null}
+      />
+      {entries.length === 0 ? (
+        <p className="phone-library__nothing">Nothing in Trash.</p>
+      ) : (
+        <>
+          <PlainList className="phone-library__list">
+            {entries.map((entry) => (
+              <PhoneTrashRow
+                key={`${entry.kind}-${entry.id}`}
+                entry={entry}
+                onRestore={() => restore(entry)}
+                onDeleteForever={() => setAsking({ kind: 'forever', entry })}
+              />
+            ))}
+          </PlainList>
+          {holdsShared ? (
+            <p className="phone-group__footer">Shared projects remain in Trash for 30 days, then they’re deleted forever.</p>
+          ) : null}
+        </>
+      )}
+      <Alert
+        open={asking?.kind === 'empty'}
+        title="Empty trash"
+        buttons={[
+          { label: 'Cancel', cancel: true, onPress: close },
+          {
+            label: 'Delete forever',
+            destructive: true,
+            onPress: () => {
+              close()
+              empty()
+            },
+          },
+        ]}
+      />
+      <Alert
+        open={one !== null}
+        title={noun === 'document' ? 'Permanently delete document' : 'Permanently delete project'}
+        // The title in its own direction inside the sentence (U+2068 … U+2069, an isolate).
+        message={`You're about to delete the ${noun} ⁨${one?.title ?? ''}⁩ forever. You won't be able to restore it.`}
+        buttons={[
+          { label: 'Cancel', cancel: true, onPress: close },
+          {
+            label: 'Permanently delete',
+            destructive: true,
+            onPress: () => {
+              close()
+              if (one) deleteForever(one)
+            },
+          },
+        ]}
+      />
+    </main>
+  )
+}
+
+/** One thing in the Trash (§4.2): its name, what it is and when it went; Restore on a swipe. */
+function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntry; onRestore: () => void; onDeleteForever: () => void }) {
+  const [row, setRow] = useState<HTMLLIElement | null>(null)
+  const [held, setHeld] = useState(false)
+  const holdRef = useLongPress(() => setHeld(true))
+  const noun = entry.kind === 'document' ? 'Document' : 'Project'
+  const items: MenuBarItem[] = [
+    { kind: 'action', id: 'trash-restore', label: 'Restore', run: onRestore },
+    { kind: 'separator', id: 'trash-sep' },
+    { kind: 'action', id: 'trash-forever', label: 'Delete forever', run: onDeleteForever },
+  ]
+  const destructive = ['trash-forever']
+  return (
+    <SwipeRow
+      className="phone-item phone-item--2 phone-trash-row"
+      fullSwipe
+      acts={[{ id: 'restore', label: 'Restore', onAct: onRestore }]}
+      rowRef={setRow}
+    >
+      <div className="phone-item__main" ref={holdRef}>
+        <span className="phone-item__text">
+          <Bidi className="phone-item__line1 phone-trash-row__title">{entry.title}</Bidi>
+          <span className="phone-item__line2">
+            {noun}
+            {/* No date at all rather than a wrong one, for a record written before the field
+                was carried through (ADR 0004). */}
+            {entry.deletedAt !== '' ? ` · trashed ${relativeTime(entry.deletedAt)}` : null}
+          </span>
+        </span>
+      </div>
+      <span className="phone-item__trailing">
+        <MoreButton
+          place="row"
+          items={items}
+          label={`More actions for ${entry.title}`}
+          hint="More actions"
+          menuLabel={noun}
+          destructive={destructive}
+        />
+      </span>
+      {held ? (
+        <ContextMenu label={noun} items={items} x={0} y={0} lift={row} destructive={destructive} onClose={() => setHeld(false)} />
+      ) : null}
+    </SwipeRow>
   )
 }

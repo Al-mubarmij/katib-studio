@@ -39,8 +39,11 @@
  * `reference/patterns/a-document-menu-in-the-title.md`, split by the phone design's §1.6 and
  * §6.9.
  */
+import { createElement } from 'react'
 import type { EditorScreen, ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
+import { LOCAL_ACTS, type LibraryMenu, type LocalActs } from '@/pages/phone/localActs'
+import { DocumentIcon, FolderIcon } from '@/shared/icons'
 import { NO_LIVE_DOCUMENT_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFacts'
 import {
   commandEnabled,
@@ -93,34 +96,8 @@ export const DESK_ONLY: readonly string[] = [
  *  `DESK_ONLY` stays on the desk there too. */
 const SHOWN_FROM_600: readonly string[] = ['view.width.']
 
-/**
- * A screen's own acts, handed in by the screen by these ids: a row whose object is the screen's
- * and has no registry command. Each is the design's row, in its words (§1.6, §4.2, §6.9).
- */
-export const LOCAL_ACTS = {
-  /** The Library, signed out: "Sign in…" (§1.6; HIG, "Delay sign-in"). */
-  signIn: 'phone.signIn',
-  /** The project's "Rename…": its title becomes a field in the bar (Part 5). */
-  rename: 'phone.rename',
-  /** The project's "Move to trash" for a writer's own project; a shared project's owner has the
-   *  registry's `file.trashProject`, and the screen hands in only one of the two. */
-  trash: 'phone.trash',
-  /** The Trash's "Empty trash" (§4.2). */
-  emptyTrash: 'phone.emptyTrash',
-  /** The document's "Ask to edit", for a viewer or a commenter (§6.9, group 0). */
-  askToEdit: 'phone.askToEdit',
-  /** The document's "Comments", its count trailing (§6.9, group 2). */
-  comments: 'phone.comments',
-  /** The document's "Word count" (§6.9, group 2). */
-  wordCount: 'phone.wordCount',
-  /** The document's "Reading View", or "Edit" while in it (§6.9, group 3). */
-  readingView: 'phone.readingView',
-  /** View options' "Show Word Count" (§6.9). */
-  showWordCount: 'phone.showWordCount',
-} as const
-
-/** The acts a screen hands in, each a row already built by the screen. */
-export type LocalActs = readonly MenuBarAction[]
+export { LOCAL_ACTS }
+export type { LocalActs }
 
 /** The destructive rows, drawn in red and last (the overflow record's row 6). */
 export const PHONE_DESTRUCTIVE: readonly string[] = [
@@ -156,12 +133,9 @@ type Entry =
   /** A band between groups. */
   | 'break'
 
-/** The Library's More (§1.6). The two ways to bring work in stay at its head until the
- *  Library's create button opens its New menu (§4.1, unit P1A), so no commit leaves them
- *  out of reach on a phone. */
+/** The Library's More (§1.6, §4.1). The two ways to bring work in are the create button's
+ *  (`NEW`, below). */
 const LIBRARY: readonly Entry[] = [
-  { ids: ['file.importProject', 'file.importWriting'] },
-  'break',
   { local: LOCAL_ACTS.signIn },
   { ids: ['file.preferences'] },
   'break',
@@ -173,6 +147,19 @@ const LIBRARY: readonly Entry[] = [
 
 /** The Trash's More (§4.2). */
 const TRASH: readonly Entry[] = [{ local: LOCAL_ACTS.emptyTrash }, 'break', 'help']
+
+/** The Library's create button's menu, a sheet titled "New" (§4.1, mock 05b; Drive's New): a
+ *  new project, then the two ways to bring work in (ADR 0247 point 4). No Studio help: it is a
+ *  menu of things to make, not a screen's More. */
+const NEW: readonly Entry[] = [{ ids: ['file.newProject'] }, 'break', { ids: ['file.importProject', 'file.importWriting'] }]
+
+/** The glyph a row of the New menu leads with (mock 05b): a folder for a project, a page for
+ *  what comes in from a file. */
+const NEW_GLYPHS: Readonly<Record<string, typeof FolderIcon>> = {
+  'file.newProject': FolderIcon,
+  'file.importProject': DocumentIcon,
+  'file.importWriting': DocumentIcon,
+}
 
 /** The project's More (§1.6; Part 5). "Hand off" is the bar's primary act, not a row. */
 const PROJECT: readonly Entry[] = [
@@ -374,6 +361,16 @@ function build(entries: readonly Entry[], input: BuildInput, prefix: string): Me
  *  acts where its table places them. */
 export function buildPhoneMore(screen: PhoneScreen, ctx: CommandContext, locals: LocalActs = []): MenuBarItem[] {
   return build(TABLES[screen], { commands: resolveCommands(ctx), ctx, screen, locals }, '')
+}
+
+/** One of the Library's three menus on a phone (`LibraryMenu`): its More, the Trash's More,
+ *  or its create button's New menu, each row with its glyph. */
+export function buildPhoneLibraryMenu(menu: LibraryMenu, ctx: CommandContext, locals: LocalActs = []): MenuBarItem[] {
+  if (menu !== 'new') return buildPhoneMore(menu, ctx, locals)
+  return build(NEW, { commands: resolveCommands(ctx), ctx, screen: 'library', locals }, 'new/').map((row) => {
+    const glyph = row.kind === 'action' ? NEW_GLYPHS[row.id] : undefined
+    return glyph ? { ...row, icon: createElement(glyph, { size: 20 }) } : row
+  })
 }
 
 /** The document screen's top-bar buttons, by the registry's ids. */

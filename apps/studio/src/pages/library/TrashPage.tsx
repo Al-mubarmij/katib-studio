@@ -52,26 +52,39 @@ export interface TrashedSharedProject {
   trashedAt: number
 }
 
+/** What the Trash holds and does, for a screen that draws it its own way (a phone's). */
+export interface TrashContents {
+  /** Everything in the Trash, newest first. */
+  entries: readonly TrashEntry[]
+  restore: (entry: TrashEntry) => void
+  deleteForever: (entry: TrashEntry) => void
+  /** Everything in it, deleted forever. */
+  empty: () => void
+  /** It holds a shared project, which the server deletes after 30 days. */
+  holdsShared: boolean
+}
+
 export interface TrashPageProps {
   /**
    * The page's head, with Back to the launcher, the one level up this page has: the desk's
-   * header (`LibraryPage.tsx`), or on a phone the top bar (ADR 0247 point 4).
+   * header (`LibraryPage.tsx`).
    */
-  bar: ReactNode
-  /**
-   * On a phone the Trash is a pushed screen of the stack, and the phone's library also hands in
-   * its screens' class (styled by its own sheet) and the swipe row for its rows, so the desk
-   * never loads either.
-   */
+  bar?: ReactNode
   className?: string
   row?: ComponentType<TrashRowProps>
+  /**
+   * On a phone the Trash is a pushed screen of the stack (ADR 0247 point 4; the phone design's
+   * §4.2), drawn by the phone's library from what this page holds (`PhoneLibrary.tsx`), so the
+   * desk never loads its parts.
+   */
+  screen?: (contents: TrashContents) => ReactNode
   /** The owner's shared projects in the Trash (S-12); none when signed out. */
   sharedTrash?: readonly TrashedSharedProject[]
   onRestoreShared?: (sharedId: string) => void
   onDeleteSharedForever?: (sharedId: string) => void
 }
 
-export function TrashPage({ bar, className, row, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
+export function TrashPage({ bar, className, row, screen, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
   const {
     trashedDocuments,
     trashedProjects,
@@ -108,6 +121,9 @@ export function TrashPage({ bar, className, row, sharedTrash = [], onRestoreShar
     else onDeleteSharedForever?.(entry.id)
   }
 
+  const empty = () => entries.forEach(deleteForever)
+  if (screen) return screen({ entries, restore, deleteForever, empty, holdsShared: sharedTrash.length > 0 })
+
   return (
     <main className={className ? `library ${className}` : 'library'}>
       {bar}
@@ -118,7 +134,7 @@ export function TrashPage({ bar, className, row, sharedTrash = [], onRestoreShar
         ) : (
           <>
             {sharedTrash.length > 0 && <SharedTrashRetention />}
-            <EmptyTrash onEmpty={() => entries.forEach(deleteForever)} />
+            <EmptyTrash onEmpty={empty} />
             <ul className="doc-list">
               {entries.map((entry) => (
                 <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} row={row} onRestore={() => restore(entry)} onDeleteForever={() => deleteForever(entry)} />

@@ -43,8 +43,16 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 1 | "Search all your writing…" (`LibraryPage.tsx:612-613`) | the studio's own words; they say what is searched, as both sources ask | kept |
+| 1 | Search all your writing… | the studio's own words (`LibraryPage.tsx`, the field's placeholder); they say what is searched, as both sources ask | kept |
+| 1 | Search all your writing | the field's name to a screen reader: the placeholder without its "…" (`LibraryPage.tsx`) | ADR 0039 |
 | 2 | "Clear search" (`LibraryPage.tsx:625`) | the accessible name of the clear glyph | kept |
 | 3 | no Cancel; the clear glyph and Back do its work | the field lives in a web page, where a Cancel beside the field would be the studio's own button; the clear glyph plus the system back cover it | open: Pass A leaves it to the look pass |
 | 5 | "Find and replace" (`commands.ts:1377`), in the document's More | the desktop's words for the same act | ADR 0039 |
 | — | the built field sits under the brand block and the three stacked buttons, just above the first card, which starts about 535px down (`reference/first-hand-phone-walk-2026-09-25.md`) | the pattern puts it at the top of the list | this record |
+| 4 | Searching… | said in the results' place while the search runs, as the desk says it (`SearchResults.tsx`) | ADR 0039 |
+| 4 | No matches for [the query] | said in the results' place when nothing matches, as the desk says it (`SearchResults.tsx`) | ADR 0039 |
+| 4 | Search results | the results' name to a screen reader, the desk's heading over them (`LibraryPage.tsx`) | ADR 0039 |
+| 4 | Search results for [the query] | the list's name to a screen reader, as the desk names its list (`SearchResults.tsx`) | ADR 0039 |
+| 4 | [n] match for [the query] | the count, said to a screen reader while the rows show it on screen, in the desk's words (`SearchResults.tsx`) | ADR 0039 |
+| 4 | [n] matches for [the query] | the same, for more than one | ADR 0039 |
+| 4 | · | a result's second line: its project, then the words with the match in semibold, as a row's facts are parted (`rows-and-lists-on-a-phone.md`) | the phone design's §4.1, mock 03 |

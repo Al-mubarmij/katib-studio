@@ -773,10 +773,14 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     browserClick(document.querySelector<HTMLElement>('.phone-bar__back'))
     expect(screen()).toBe('project')
 
-    // A phone draws its menus with code fetched on the first one (`preloadPhoneMenu`).
+    // On a phone the "+" opens the menu drawn for a finger, its own chunk fetched as it opens.
     browserClick(addButton())
     await lazyViewReady(() => document.body, '[role="menuitem"]')
-    browserClick([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text'))
+    const paste = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (row) => row.querySelector('.ed-menu-label')?.textContent === 'Paste text',
+    )
+    if (!paste) throw new Error('no "Paste text" on the "+"')
+    browserClick(paste)
     await lazyViewReady(() => document.body, '.mr-pane')
 
     expect(screen()).toBe('document')

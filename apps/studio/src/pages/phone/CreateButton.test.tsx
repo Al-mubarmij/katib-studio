@@ -5,6 +5,7 @@ import { expectAxeClean } from '@/testA11y'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { CreateButton } from './CreateButton'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { lazyViewReady } from '@/testLazyReady'
 
 /**
  * The create button (ADR 0247 point 4; `a-create-button-and-its-menu.md`): a plus in the
@@ -78,11 +79,7 @@ describe('the create button (ADR 0247 point 4)', () => {
     mount()
     act(() => button()?.click())
     // The sheet is fetched where a phone first draws one.
-    for (let i = 0; i < 20 && !document.querySelector('.phone-sheet'); i++) {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5))
-      })
-    }
+    await lazyViewReady(() => document.body, '.phone-sheet')
     const menu = document.querySelector('.phone-sheet [role="menu"]')
     // The sheet is titled with the menu's own name, Drive's "New" (the phone design's §3.6).
     expect(menu?.getAttribute('aria-label')).toBe('Add')

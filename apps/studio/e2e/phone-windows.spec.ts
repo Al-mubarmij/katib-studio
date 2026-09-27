@@ -108,7 +108,8 @@ for (const size of PHONE_SIZES) {
 
     test('Sign in opens as a full-height sheet from the library', async ({ page }) => {
       await openStudio(page, '?preview=shared')
-      await topBarOf(page).getByRole('button', { name: 'Sign in' }).tap()
+      // Signed out, "Sign in…" is the first row of the Library's More (§1.6).
+      await openFromLibrary(page, 'Sign in…')
       await expectFullHeightSheet(page, 'Sign in to Katib Studio')
     })
   })

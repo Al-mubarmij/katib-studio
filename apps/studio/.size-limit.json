@@ -54,14 +54,16 @@
       "!dist/assets/editorScreens-*.js",
       "!dist/assets/MoreButton-*.js",
       "!dist/assets/Sheet-*.js",
-      "!dist/assets/sheetDrag-*.js",
       "!dist/assets/historyStack-*.js",
       "!dist/assets/windowPages-*.js",
       "!dist/assets/useLongPress-*.js",
       "!dist/assets/duplicateProject-*.js",
       "!dist/assets/phoneSaving-*.js",
       "!dist/assets/menuOnAPhone-*.js",
-      "!dist/assets/phone-*.js"
+      "!dist/assets/phone-*.js",
+      "!dist/assets/controls-*.js",
+      "!dist/assets/localActs-*.js",
+      "!dist/assets/PhoneNewProjectWindow-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -362,7 +364,7 @@
   {
     "name": "Phone library chunk (gzip, on demand)",
     "path": "dist/assets/PhoneLibrary-*.js",
-    "limit": "3.7 kB",
+    "limit": "7.1 kB",
     "gzip": true
   },
   {
@@ -390,12 +392,6 @@
     "gzip": true
   },
   {
-    "name": "Sheet's grabber chunk (gzip, on demand)",
-    "path": "dist/assets/sheetDrag-*.js",
-    "limit": "1.2 kB",
-    "gzip": true
-  },
-  {
     "name": "History stack chunk (gzip, on demand)",
     "path": "dist/assets/historyStack-*.js",
     "limit": "0.95 kB",
@@ -410,7 +406,25 @@
   {
     "name": "Phone parts' viewport chunk (gzip, on demand)",
     "path": "dist/assets/phone-*.js",
-    "limit": "0.6 kB",
+    "limit": "1.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone controls chunk (gzip, on demand)",
+    "path": "dist/assets/controls-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone screens' own acts chunk (gzip, on demand)",
+    "path": "dist/assets/localActs-*.js",
+    "limit": "0.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "New project window on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneNewProjectWindow-*.js",
+    "limit": "0.7 kB",
     "gzip": true
   },
   {
@@ -445,19 +459,21 @@
       "dist/assets/editorScreens-*.js",
       "dist/assets/MoreButton-*.js",
       "dist/assets/Sheet-*.js",
-      "dist/assets/sheetDrag-*.js",
       "dist/assets/historyStack-*.js",
       "dist/assets/phone-*.js",
       "dist/assets/menuOnAPhone-*.js",
       "dist/assets/windowPages-*.js",
       "dist/assets/useLongPress-*.js",
       "dist/assets/phoneSaving-*.js",
+      "dist/assets/controls-*.js",
+      "dist/assets/localActs-*.js",
+      "dist/assets/PhoneNewProjectWindow-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
       "dist/assets/editorScreens-*.css"
     ],
-    "limit": "24.6 kB",
+    "limit": "30.6 kB",
     "gzip": true
   },
   {

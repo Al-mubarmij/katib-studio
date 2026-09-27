@@ -36,7 +36,7 @@ import {
 
 /** Open the named project from the library: one tap, onto its last-open document. */
 async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-row').filter({ hasText: title }).first().locator('.phone-row__open').tap()
+  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 
@@ -134,7 +134,7 @@ for (const size of PHONE_SIZES) {
         await expect(heading).toBeVisible()
         await page.goBack()
         await expect(topBarOf(page).getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
-        await expect(page.locator('.phone-row').filter({ hasText: words.title })).toBeVisible()
+        await expect(page.locator('.phone-project').filter({ hasText: words.title })).toBeVisible()
       })
 
       test(`${language}: from the document, two browser Backs reach the library`, async ({ page }) => {

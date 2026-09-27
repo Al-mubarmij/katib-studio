@@ -3,7 +3,7 @@ import { type Format, type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { type BackCatalogueFileResult } from '@/features/session/StudioProvider'
 
-interface BackCatalogueImportProps {
+export interface BackCatalogueImportProps {
   /**
    * The projects this panel may import INTO — already filtered by the caller through
    * `offerableProjects`, so the invisible fallback is in this list only while it really
@@ -22,29 +22,53 @@ interface BackCatalogueImportProps {
   onClose: () => void
 }
 
-/** An inline Library work area: selection once, a batch once, factual results retained. */
-export function BackCatalogueImport({ projects, formats, defaultProjectId, onImport, onClose }: BackCatalogueImportProps) {
-  const fileRef = useRef<HTMLInputElement>(null)
+/** The files older writing comes in as: plain text, Markdown and Word. */
+export const OLDER_WRITING_FILES =
+  '.txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+/**
+ * One import of older writing, for the desk's panel and the phone's window alike: the project
+ * and the format chosen once, the batch run once, and its results kept.
+ */
+export function useOlderWritingImport({
+  formats,
+  defaultProjectId,
+  onImport,
+}: Pick<BackCatalogueImportProps, 'formats' | 'defaultProjectId' | 'onImport'>) {
   const [projectId, setProjectId] = useState(defaultProjectId ?? '')
   const [formatId, setFormatId] = useState(formats[0]?.id ?? '')
   const [results, setResults] = useState<BackCatalogueFileResult[] | null>(null)
   const [running, setRunning] = useState(false)
-
-  // Older writing has to land in a project like everything else, so with nowhere to put
-  // it the panel offers nothing and says the one thing that would fix it. The front door
-  // behind this panel always has "New project" on it, which is why this is a sentence
-  // rather than a second button (ADR 0013: one fact, one home).
-  const noDestination = defaultProjectId === null
-
-  const run = async () => {
-    const files = Array.from(fileRef.current?.files ?? [])
+  const run = async (files: readonly File[]) => {
     if (files.length === 0 || !formatId || !projectId) return
     setRunning(true)
     setResults(await onImport(files, { projectId, formatId }))
     setRunning(false)
   }
   const imported = results?.filter((result) => result.imported).length ?? 0
-  const failed = (results?.length ?? 0) - imported
+  return {
+    projectId,
+    setProjectId,
+    formatId,
+    setFormatId,
+    results,
+    running,
+    run,
+    imported,
+    failed: (results?.length ?? 0) - imported,
+    // Older writing has to land in a project like everything else, so with nowhere to put
+    // it the import offers nothing and says the one thing that would fix it. The front door
+    // behind it always has "New project" on it, which is why this is a sentence rather than
+    // a second button (ADR 0013: one fact, one home).
+    noDestination: defaultProjectId === null,
+  }
+}
+
+/** An inline Library work area: selection once, a batch once, factual results retained. */
+export function BackCatalogueImport({ projects, formats, defaultProjectId, onImport, onClose }: BackCatalogueImportProps) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const { projectId, setProjectId, formatId, setFormatId, results, running, run, imported, failed, noDestination } =
+    useOlderWritingImport({ formats, defaultProjectId, onImport })
 
   return (
     <section className="library-import" aria-label="Import older writing">
@@ -75,12 +99,12 @@ export function BackCatalogueImport({ projects, formats, defaultProjectId, onImp
             <input
               ref={fileRef}
               type="file"
-              accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept={OLDER_WRITING_FILES}
               multiple
               disabled={running}
             />
           </label>
-          <button type="button" className="library-import__run" onClick={() => void run()} disabled={running || !formatId}>
+          <button type="button" className="library-import__run" onClick={() => void run(Array.from(fileRef.current?.files ?? []))} disabled={running || !formatId}>
             {running ? 'Importing…' : 'Import files'}
           </button>
         </div>

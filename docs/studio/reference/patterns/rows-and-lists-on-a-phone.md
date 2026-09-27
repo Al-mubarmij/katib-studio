@@ -39,3 +39,5 @@ _A pattern record (ADR 0237), for the phone design's Part 0 and §3.4 (`../phone
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 7 | the current row keeps its mark while its screen is not showing (the document last open, on the project's screen) | the phone design reopens where the writer left off; Apple's highlight is for the path taken, this is the same mark kept across a return | the phone design's §1.4 and §3.4 (ADR 0247) |
+| 8 | Projects [the count] | the Library's list header, shown with "Shared with me" while the writer is signed in: the desk's section label and its count (`LibraryPage.tsx`) | the phone design's §4.1 |
+| 8 | Projects | the list's name to a screen reader, the desk's section label | ADR 0039 |

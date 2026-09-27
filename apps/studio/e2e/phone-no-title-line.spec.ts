@@ -29,7 +29,7 @@ const settle = (page: Page) => page.waitForTimeout(120)
 
 /** Open the named project from the library: one tap, onto its last-open document. */
 async function openProject(page: Page, title: string): Promise<void> {
-  await page.locator('.phone-row').filter({ hasText: title }).first().locator('.phone-row__open').tap()
+  await page.locator('.phone-project').filter({ hasText: title }).first().locator('.phone-item__main').tap()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 

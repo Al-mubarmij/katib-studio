@@ -261,9 +261,9 @@ function FormScreen() {
           legend="Role"
           options={roles}
           value={role}
-          onChoose={(id) => {
+          onChoose={(id, how) => {
             setRole(id)
-            setPushed(false)
+            if (how === 'tap') setPushed(false)
           }}
         />
       </main>

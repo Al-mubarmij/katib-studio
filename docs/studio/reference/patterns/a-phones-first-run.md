@@ -45,7 +45,7 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25 (finish
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 2 | No projects yet — make your first one. | the desk's sentence (`LibraryPage.tsx`) less "above", which is wrong once the New project button sits at the bottom of a phone's screen; the desk, whose button is above the list, keeps it | ADR 0247 point 4 |
+| 2 | No projects yet. | the desk's sentence (`LibraryPage.tsx`) cut at its dash: "make your first one above" points at a button the phone draws at the screen's foot, and the create button there says the rest; the desk, whose button is above the list, keeps the whole sentence | ADR 0247 point 4; the phone design's §4.1 and Part 11 |
 | 3 | New project | the studio's word (`LibraryPage.tsx`, the `library__new` button); "Start Writing" is Apple's | ADR 0039 |
 | 4 | Open the tutorial project | the studio's own tutorial (`commands.ts:2791`), as the HIG's optional, findable tutorial | ADR 0039 |
 | 1 | the brand block, "Katib Studio" with the mark, about 400px tall above everything (`LibraryPage.tsx:529-531`; `reference/first-hand-phone-walk-2026-09-25.md`) | the HIG keeps branding out of the launch; the home-screen icon already carries the name | the brand block goes on a phone; the screen's title is the library's |

@@ -274,9 +274,23 @@ export async function writeAndSave(page: Page, text: string): Promise<void> {
 export async function newProjectByTouch(page: Page, kind = 'YouTube video'): Promise<void> {
   await page.getByRole('button', { name: 'New project' }).tap()
   const window = page.getByRole('dialog', { name: 'New project' })
-  await window.locator('label.np-choice').filter({ hasText: new RegExp(`^${kind}$`) }).tap()
+  if (isPhone(page)) {
+    // On a phone the create button's menu comes first, a sheet titled "New" (§4.1), and the
+    // window's kinds are an option list, each its name over its line from the pack (§4.3).
+    await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
+    await window.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${kind}$`) }) }).tap()
+  } else {
+    await window.locator('label.np-choice').filter({ hasText: new RegExp(`^${kind}$`) }).tap()
+  }
   await window.getByRole('button', { name: 'Create' }).tap()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
+}
+
+/** Is the page at a phone's size (the studio's own test, `useCompactShell`: under 600 wide or
+ *  under 480 tall)? */
+export function isPhone(page: Page): boolean {
+  const size = page.viewportSize()
+  return size !== null && (size.width < 600 || size.height < 480)
 }
 
 /**
@@ -288,7 +302,7 @@ export async function projectNamed(page: Page, title: string): Promise<void> {
   await page.goto('/')
   // The new project still carries the name the studio gave it ("YouTube video — [date]").
   const row = page
-    .locator('.phone-row')
+    .locator('.phone-project')
     .filter({ has: page.getByRole('button', { name: /^Open YouTube video/ }) })
     .first()
   await row.getByRole('button', { name: /^More actions for/ }).tap()
@@ -297,7 +311,7 @@ export async function projectNamed(page: Page, title: string): Promise<void> {
   await expect(field).toBeFocused()
   await field.fill(title)
   await field.press('Enter')
-  await expect(page.locator('.phone-row').filter({ hasText: title })).toBeVisible()
+  await expect(page.locator('.phone-project').filter({ hasText: title })).toBeVisible()
 }
 
 /** The library's top bar. */
