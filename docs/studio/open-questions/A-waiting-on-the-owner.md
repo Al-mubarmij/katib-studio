@@ -34,16 +34,13 @@ your Cloudflare and Google accounts:
 
 Until then the session keeps building; the walk (S-11) needs both.
 
-### A26. CLAUDE.md's agent line still names Opus 4.8 (ADR 0222 §9; NEW, 2026-09-23)
+### A26. Four more lines in CLAUDE.md are out of date (NEW, 2026-09-23; the agent line was pasted 2026-09-27)
 
-Your latest word, the night of 2026-09-25: no new Fable agents; every task Fable would take
-goes to Opus 5.5, and Fable agents already running finish. The harness refused the session's edit to CLAUDE.md as an instruction
-change, so CLAUDE.md's "Agents:" line and ADR 0222 §9 still say "Opus 4.8 (never Opus 5)".
-The session works to your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the hard
-units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
-orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."** Its gate line lacks `pnpm --filter @katib/monitor test` after the share test (ADR 0240 G-3), and its Deploy section ADR 0240 §1's order: a unit that raises the protocol deploys the server first. Its line "No browser, no dev server, no commit inside an agent (ADR 0222 §9)" should read **"No Browser pane, no dev server, no commit inside an agent; a builder runs its unit's real-browser checks until they pass (ADR 0246)."**
-
-ADR 0248 makes its autosave rule untrue. Paste: **"No autosave in a signed-out writer's own project on the desk; a project on the account, and any project on a phone, saves as it changes (ADR 0011, ADR 0236, ADR 0247, ADR 0248)."**
+Paste each over the line it replaces:
+1. Deploy: share.katibstudio.com is "the project server and the reader's link" (ADR 0236), not "the relay for the two links"; a unit that raises the protocol deploys the server first (ADR 0240 §1).
+2. The gate: add `pnpm --filter @katib/monitor test` after the share test (ADR 0240 G-3).
+3. **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."**
+4. **"No autosave in a signed-out writer's own project on the desk; a project on the account, and any project on a phone, saves as it changes (ADR 0011, ADR 0236, ADR 0247, ADR 0248)."**
 
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 

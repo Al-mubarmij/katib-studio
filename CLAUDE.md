@@ -31,7 +31,7 @@ Ten rules of the record (ADR 0221 §2): one fact, one home, the others point. Su
 - Non-modal, one continuous page (ADR 0003). No fake scores, no trademarked frameworks (ADR 0004). Packs and formats are data (ADR 0002). Craft and AI are pull-only and post-hoc. No autosave in a writer's own project; a shared project saves as it changes (ADR 0011, ADR 0236).
 - Every writer-facing or public string, and every record the owner reads, is checked against `docs/studio/reference/ai-writing-signs.md`: say the one thing, once, plainly (ADR 0222 §8).
 - An ADR's number is claimed before it is written: `pnpm run studio:adr-claim <slug>` from the unit's branch; take the number it gives (ADR 0185).
-- Agents: Opus 4.8 (never Opus 5) build and think from a pinned brief; Sonnet does muscle; the main session orchestrates, writes law and ADRs, runs the gate, commits, deploys. Parallel agents only on disjoint files of one unit. No browser, no dev server, no commit inside an agent (ADR 0222 §9).
+- Agents: Opus 5.5 takes the hard units, Sonnet the grounding, the easier units and the muscle, each from a pinned brief that carries the owner's principles; the main session orchestrates, writes law and ADRs, runs the gate, lands each unit on `main`, deploys. Parallel agents only on disjoint files. An agent commits only on its own branch, never drives the Browser pane or the dev server, and runs its unit's real-browser checks until they pass (ADR 0222 §9, ADR 0246).
 
 ## Work ends with a commit
 
