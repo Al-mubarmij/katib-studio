@@ -66,6 +66,12 @@ export function isPropertiesTab(value: unknown): value is PropertiesTab {
 }
 
 interface PropertiesPanelProps {
+  /**
+   * The Comments tab: the desk's and the tablet's. A phone's comments are a sheet of their own
+   * (the phone design's §6.11, `pages/phone/commentsSheet.tsx`), and its Properties sheet holds
+   * the Inspector and Craft.
+   */
+  withComments?: boolean
   activeTab: PropertiesTab
   onTabChange: (tab: PropertiesTab) => void
   onCollapse: () => void
@@ -146,7 +152,6 @@ interface PropertiesPanelProps {
 const PROPERTIES_ID = 'ed-properties'
 
 export function PropertiesPanel({
-  activeTab,
   onTabChange,
   onCollapse,
   onResizeStart,
@@ -190,7 +195,10 @@ export function PropertiesPanel({
   onReleaseComment,
   commentReplyHere = true,
   commentLinkTo,
+  withComments = true,
+  activeTab: chosenTab,
 }: PropertiesPanelProps) {
+  const activeTab = !withComments && chosenTab === 'comments' ? 'inspector' : chosenTab
   return (
     <aside id={PROPERTIES_ID} className="ed-dock ed-dock--right" aria-label="Properties">
       <header className="ed-dock-head">
@@ -205,7 +213,7 @@ export function PropertiesPanel({
         </button>
       </header>
 
-      <TabStrip container="Properties" tabs={TABS} active={activeTab} onChange={onTabChange} />
+      <TabStrip container="Properties" tabs={withComments ? TABS : TABS.filter((tab) => tab.id !== 'comments')} active={activeTab} onChange={onTabChange} />
 
       {activeTab === 'history' ? (
         // Not one of the strip's tabs (see `TABS`): its own region, under the strip.

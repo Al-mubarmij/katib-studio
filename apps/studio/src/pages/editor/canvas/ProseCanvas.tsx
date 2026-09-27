@@ -124,6 +124,8 @@ interface ProseCanvasProps {
   margin?: ReactNode
   /** The comment whose card is picked in the margin: its words draw stronger (the comments record, row 10). */
   pickedCommentId?: string | null
+  /** The words a new comment is being written on, washed while its box stands on a phone's keyboard (§6.11). */
+  composingComment?: { sectionId: string; start: number; end: number } | null
   /** A plain click landed on commented words, or the caret moved into them: pick that comment, so its card lights (row 9). */
   onPickComment?: (id: string) => void
   /** The caret moved out of the picked comment's words: let go of it (ADR 0237 C-4). */
@@ -404,6 +406,7 @@ export function ProseCanvas({
   onOpenAnchoredRecords,
   margin,
   pickedCommentId,
+  composingComment,
   onPickComment,
   onReleaseComment,
   marks,
@@ -735,6 +738,7 @@ export function ProseCanvas({
       // The picked comment's words draw stronger; a plain click on commented words, or the
       // caret moved into them, picks, and the caret moved out lets go (ADR 0237 C-4).
       pickedCommentId: pickedCommentId ?? null,
+      composing: composingComment ?? null,
       onPickComment,
       onReleaseComment,
       phone,
@@ -753,6 +757,7 @@ export function ProseCanvas({
       marks,
       onOpenAnchoredRecords,
       pickedCommentId,
+      composingComment,
       onPickComment,
       onReleaseComment,
       deliveryLabels,

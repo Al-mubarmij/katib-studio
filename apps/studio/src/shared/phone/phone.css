@@ -986,6 +986,15 @@ label.phone-item__main:active {
 .phone-docked-room {
   block-size: calc(56px + env(safe-area-inset-bottom));
 }
+/* At a sheet's foot (§6.11, mock 21): in the sheet's own column, on its colour; the sheet pads
+   the safe area itself. */
+.phone-docked--in-sheet {
+  position: static;
+  flex: none;
+  block-size: 56px;
+  padding-block-end: 0;
+  background: var(--w-surface-overlay);
+}
 /* It stands down while the keyboard is up, and comes back when it goes. */
 :root[data-visual-frame='keyboard'] .phone-docked,
 :root[data-visual-frame='keyboard'] .phone-docked-room {
@@ -993,6 +1002,8 @@ label.phone-item__main:active {
 }
 .phone-docked__act {
   min-block-size: var(--w-space-12);
+  /* A short word ("Next") is still a whole target across (HIG 44pt). */
+  min-inline-size: var(--w-touch-target);
   padding: 0;
   border: none;
   background: none;

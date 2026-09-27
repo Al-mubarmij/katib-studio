@@ -272,6 +272,9 @@ const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) =>
 /** The document's own top bar on a phone, in its three states (the phone design's §6.2),
  *  fetched only at a phone's size. */
 const DocumentTopBar = lazy(() => import('@/pages/phone/documentScreen').then((m) => ({ default: m.DocumentTopBar })))
+/** A phone's comments (§6.11): the Comments sheet and the box for a new one, fetched the first
+ *  time a phone opens them. */
+const PhoneComments = lazy(() => import('@/pages/phone/commentsSheet').then((m) => ({ default: m.PhoneComments })))
 
 /** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
 function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
@@ -303,6 +306,7 @@ import { type MenuBarItem } from './MenuBar'
 import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
+import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
@@ -3689,6 +3693,31 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [pickedComment, setPickedComment] = useState<{ id: string; token: number; reply?: boolean; from?: 'icon' } | null>(null)
   const pickToken = useRef(0)
   /**
+   * A PHONE'S COMMENTS (ADR 0247 P2B; the phone design's §6.11): the Comments sheet on its list
+   * or on one thread, or the box for a new comment; null while none is up. Every way in lands
+   * here: the bar's count and More ▸ Comments, a tap on a comment's words in Reading View, a
+   * link or an email naming a comment, and Add comment. While a thread shows, it is the picked
+   * comment, so its words draw stronger above the sheet, and only the sheet lets it go.
+   */
+  const [phoneComments, setPhoneComments] = useState<PhoneCommentsAt | null>(null)
+  const phoneThreadShown = useRef(false)
+  phoneThreadShown.current = phoneComments?.page === 'thread'
+  const phoneCommentsNow = useRef(phoneComments)
+  phoneCommentsNow.current = phoneComments
+  const showPhoneThread = useCallback((id: string, reply?: boolean) => {
+    setTouchSheet(null)
+    setPhoneComments({ page: 'thread', id, ...(reply ? { reply } : {}) })
+    setPickedComment({ id, token: (pickToken.current += 1) })
+  }, [])
+  const leavePhoneThread = useCallback((to: PhoneCommentsAt | null) => {
+    setPhoneComments(to)
+    setPickedComment(null)
+  }, [])
+  // One sheet at a time (§3.2): the Properties or the Shelf sheet rising takes the comments down.
+  useEffect(() => {
+    if (touchSheet !== null && phoneCommentsNow.current !== null) leavePhoneThread(null)
+  }, [touchSheet, leavePhoneThread])
+  /**
    * WHERE THE WRITER LAST PICKED A COMMENT: on the page (its words, or its card in the
    * margin) or in the Comments tab. A comment has one Reply field on screen, and it stands
    * in that home; the other shows the thread without it (the comments record's Differences
@@ -3699,6 +3728,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /** The words typed into the box for a new comment or a Reply field, whichever home shows it. */
   const [commentDrafts] = useState(createCommentDrafts)
   const pickCommentIn = useCallback((id: string, home: 'page' | 'list', from?: 'icon') => {
+    if (phoneThreadShown.current) setPhoneComments({ page: 'thread', id })
     setPickedComment((current) => (current?.id === id ? current : { id, token: (pickToken.current += 1), ...(from ? { from } : {}) }))
     setPickedIn(home)
   }, [])
@@ -3730,7 +3760,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const releaseComment = useCallback(
     (returnFocus: boolean): boolean => {
       const current = pickedNow.current
-      if (!current || holdsWords(commentDrafts.get(replyDraftKey(current.id)))) return false
+      if (!current || phoneThreadShown.current || holdsWords(commentDrafts.get(replyDraftKey(current.id)))) return false
       pickedNow.current = null
       if (returnFocus) focusBack.current = { id: current.id, to: pickedInNow.current === 'list' ? 'row' : current.from === 'icon' ? 'icon' : 'writing' }
       setPickedComment(null)
@@ -3815,6 +3845,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setProjectView(null)
       setPickedSectionId(comment.anchor.sectionId)
       setMarks((current) => (current.comments ? current : { ...current, comments: true }))
+      if (isCompact) {
+        // In the next frame, as the desk's pick is: a link that opens its document lands after
+        // the reset the document's arrival makes, which lets every pick go.
+        requestAnimationFrame(() => showPhoneThread(comment.id, options?.reply))
+        return
+      }
       requestAnimationFrame(() => {
         if (options?.reply) {
           // The Reply field takes the caret, not the words; the card scrolls into view
@@ -3829,7 +3865,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         setPickedIn('page')
       })
     },
-    [isCompact, transitionReadLens, scrollToSection],
+    [isCompact, transitionReadLens, scrollToSection, showPhoneThread],
   )
   /**
    * A ROW OF THE COMMENTS TAB (the comments record's row 35): its words on the page, lit,
@@ -4188,8 +4224,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       return
     }
     setPickedSectionId(selection.sectionId)
-    setCommentSelection(selection)
     setMarks((current) => (current.comments ? current : { ...current, comments: true }))
+    if (isCompactRef.current) {
+      setTouchSheet(null)
+      setPhoneComments({ page: 'new', selection })
+      return
+    }
+    setCommentSelection(selection)
   }, [addRangeComment])
   const composeComment = useCallback(
     (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => {
@@ -4509,8 +4550,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       if (!activeDocument) return
       switch (record.kind) {
         case 'comment':
-          // Its card is beside the words already (ADR 0237 C-4): picking it lights both.
-          pickComment(record.id)
+          // Its card is beside the words already (ADR 0237 C-4): picking it lights both. A
+          // phone has no card beside them: the tap opens the thread (§6.16).
+          if (isCompact) showPhoneThread(record.id)
+          else pickComment(record.id)
           return
         case 'sourceLink': {
           const link = (activeDocument.passageLinks ?? []).find((l) => l.id === record.id)
@@ -4537,7 +4580,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           openTranslations()
       }
     },
-    [activeDocument, revealInProperties, showLinkedWords, pickComment, openScreenNote, openShotRow, openTranslations],
+    [activeDocument, revealInProperties, showLinkedWords, pickComment, isCompact, showPhoneThread, openScreenNote, openShotRow, openTranslations],
   )
   /** Several records under one click: the chooser's place and rows (null = closed). */
   const [recordChooser, setRecordChooser] = useState<{
@@ -5828,9 +5871,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const documentTitle = activeDocument.title.trim() || 'Untitled'
   const openThreads = (activeDocument.comments ?? []).filter((comment) => comment.state === 'open').length
   const openComments = () => {
-    // The Comments tab of the Properties sheet, until the Comments sheet (§6.11) takes it.
-    setPropertiesTab('comments')
-    setTouchSheet('properties')
+    setTouchSheet(null)
+    setPhoneComments({ page: 'list' })
   }
   // A row of a phone's project screen that goes to a page (ADR 0247 point 1): the row's own
   // act, then the document's screen, where the page shows; a version row with the
@@ -5922,7 +5964,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           readingView={phoneReadingView}
           role={phoneRoleLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
           offline={liveSaveState === 'offline'}
-          comments={{ count: openThreads, open: touchSheet === 'properties' && propertiesTab === 'comments', onOpen: openComments }}
+          comments={{ count: openThreads, open: phoneComments !== null && phoneComments.page !== 'new', onOpen: openComments }}
           // The Outline (§6.10): until its sheet lands, the Skim lens lists the sections.
           outline={{ open: skimLens, filtered: false, onOpen: () => showSkim(!skimLens) }}
           buildMore={buildMore ? (locals) => buildMore('document', locals) : undefined}
@@ -6224,7 +6266,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // scroller; picking goes both ways through `pickComment`. Hidden comments (View ▸
           // Comments ▸ Hide comments, or View ▸ Marks ▸ None) have no lane at all.
           margin={
-            activeDocument && marks.comments ? (
+            activeDocument && marks.comments && !isCompact ? (
               <CommentMargin
                 scrollRef={scrollRef}
                 comments={activeDocument.comments ?? NO_COMMENTS}
@@ -6243,6 +6285,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             ) : null
           }
           pickedCommentId={pickedComment?.id ?? null}
+          composingComment={phoneComments?.page === 'new' ? phoneComments.selection : null}
           onPickComment={pickComment}
           onReleaseComment={releaseInWriting}
           marks={marks}
@@ -6618,6 +6661,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {propertiesShown && (
           <PanelFrame sheet={touchShell ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
           <PropertiesPanel
+            withComments={!isCompact}
             activeTab={propertiesTab}
             onTabChange={setPropertiesTab}
             onCollapse={() => setShowProperties(false)}
@@ -6795,6 +6839,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           with one row per record, each worded exactly as Findings words it. The label
           is the View menu's own family name for these kinds — "Marks" — because that
           is what the click landed on. Same anchoring rule as the menu above. */}
+      {isCompact && phoneComments && activeDocument ? (
+        <Suspense fallback={null}>
+          <PhoneComments
+            at={phoneComments}
+            comments={activeDocument.comments ?? NO_COMMENTS}
+            order={activeDocument.sections.map((section) => section.id)}
+            measure={(comment) => (comment.anchor.state === 'attached' ? measureBodyRange(comment.anchor.sectionId, comment.anchor.start, comment.anchor.end) : null)}
+            linkTo={commentLinkTo}
+            onShowList={() => leavePhoneThread({ page: 'list' })}
+            onShowThread={showPhoneThread}
+            onClose={() => leavePhoneThread(null)}
+            onCompose={(selection, text, mentions) => {
+              setPhoneComments(null)
+              composeComment(selection, text, mentions)
+            }}
+            onCancelCompose={(selection) => {
+              setPhoneComments(null)
+              cancelCompose(selection)
+            }}
+          />
+        </Suspense>
+      ) : null}
+
       {recordChooser && recordChooserRows.length > 0 ? (
         <ContextMenu
           key={`marks-${recordChooser.x}-${recordChooser.y}`}

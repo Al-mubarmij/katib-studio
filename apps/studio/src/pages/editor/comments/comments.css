@@ -22,17 +22,9 @@
 .ed-ms-scroll[data-comment-lane='minimize'] {
   padding-inline-end: var(--ed-comment-icon-lane);
 }
-/* A PHONE SHOWS A COMMENT AS ITS HIGHLIGHT ONLY (ADR 0247 point 5; the owner, "Highlight
-   only"), as Docs does on a phone: no icon lane, so the page keeps the whole width. The
-   lane took 48px of a 375px screen. Tapping the highlighted words opens the card, as a
-   click does on the desk; a picked card and the box for a new comment still stand over
-   the page's end edge. */
-.ed-root--compact .ed-ms-scroll[data-comment-lane] {
-  padding-inline-end: 0;
-}
-.ed-root--compact .ed-comment-slot.is-minimized {
-  display: none;
-}
+/* A phone draws no lane at all: a comment there is its highlight only (the owner, "Highlight
+   only"), and its thread, its list and the box for a new one are the Comments sheet
+   (ADR 0247 P2B; `pages/phone/commentsSheet.tsx`). */
 
 .ed-comment-margin {
   position: absolute;

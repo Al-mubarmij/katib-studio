@@ -28,6 +28,9 @@ import { roleOn } from '../../share/src/projectRoles'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../share/src/projectRoomStore'
 import { RecordingEmailSender } from '../../share/src/email'
+import { CommentNoticeMailer } from '../../share/src/commentNoticeMailer'
+import { NOTICE_WAIT_MS } from '../../share/src/commentNotices'
+import { D1NoticeStore } from '../../share/src/projectsStore'
 import { LIMITS_ON_USE } from '../../share/src/limits'
 import type { SessionReader } from '../../share/src/auth'
 import { FakeBucket, FakeFileBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
@@ -92,6 +95,8 @@ export class ShareStandIn {
   private fileDelayMs = 0
   /** Each browser's open sockets, for `cut`. */
   private readonly socketsOf = new Map<BrowserContext, Set<ProjectSocket & { open: boolean }>>()
+  /** How far the projects' objects' clock runs ahead of the real one (`sendCommentEmails`). */
+  private aheadMs = 0
 
   constructor(baseURL: string | undefined) {
     if (!DatabaseSync) throw new Error('node:sqlite is needed for the share server stand-in')
@@ -147,12 +152,25 @@ export class ShareStandIn {
     this.fileDelayMs = ms
   }
 
-  /** `owner` adds `person`, who has an account, to the project at `role`, with no email. */
-  async share(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer'): Promise<void> {
+  /** `owner` adds `person`, who has an account, to the project at `role`, with no email, or with
+   *  the invitation's email when `notify` (it lands in `mail`). */
+  async share(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer', notify = false): Promise<void> {
     const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
-    const body = JSON.stringify({ emails: [person.email], role, notify: false, note: '', lang: 'en' })
+    const body = JSON.stringify({ emails: [person.email], role, notify, note: '', lang: 'en' })
     const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, owner, body)
     if (response?.status !== 200) throw new Error(`${person.email} was not added: ${response?.status}`)
+  }
+
+  /**
+   * The comment emails the project's object is keeping, sent now (S-9): its clock is moved on by
+   * the wait a notice keeps (`NOTICE_WAIT_MS`) and its alarm runs, as the server's would when it
+   * came due. The emails land in `mail`, written by the server's own mailer.
+   */
+  async sendCommentEmails(projectId: string): Promise<void> {
+    const room = this.rooms.get(projectId)
+    if (!room) return
+    this.aheadMs += NOTICE_WAIT_MS
+    await room.core.onAlarm()
   }
 
   /** Every object's timers stopped and its sockets closed. */
@@ -228,7 +246,7 @@ export class ShareStandIn {
       },
       history: this.bucket,
       files: this.fileBucket,
-      nowMs: () => Date.now(),
+      nowMs: () => Date.now() + this.aheadMs,
       newId: () => `socket-${(this.ids += 1)}`,
       touch: async (id, at, bytes) => {
         await sharing.touch(id, at)
@@ -236,6 +254,8 @@ export class ShareStandIn {
       },
       storageFull: async (id) => (await sharing.bytesOfOwnerOf(id)) >= LIMITS_ON_USE.storageBytes,
       rename: (id, name) => sharing.rename(id, name),
+      // The comment emails, as `apps/share/src/index.ts` sends them (S-9), into `mail`.
+      notices: new CommentNoticeMailer({ directory: new D1NoticeStore(this.db), emailSender: this.mail, emailFrom: 'no-reply@katibstudio.com', studioUrl: this.studio }),
     })
     const room: Room = { core, store, db, sockets, alarm }
     this.rooms.set(projectId, room)

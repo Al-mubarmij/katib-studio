@@ -162,6 +162,12 @@ export function useTooltipPosition<T extends HTMLElement>(
  * what `position: fixed` consumes — and it is the caret's VISUAL position, so an Arabic
  * paragraph's caret is measured where it actually is on screen, not where a
  * left-to-right reading of the text would put it.
+ *
+ * "Below" ends where the reader can see: the visual viewport's foot. A phone's keyboard
+ * covers the window's foot and shrinks only the visual viewport (`visualViewportFrame.ts`),
+ * so a list measured against the window would open under the keyboard; measured against
+ * what is seen, it opens above the field, over the keyboard (the phone design's §6.11, a
+ * mention in a comment's field). On a desk the two are the same.
  */
 export interface CaretBox {
   left: number
@@ -191,15 +197,17 @@ export function useCaretMenuStyle<T extends HTMLElement>(
     const physicalLeft = rtl ? caret.left - width : caret.left
     const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
 
+    const viewport = window.visualViewport
+    const seenFoot = viewport ? Math.min(window.innerHeight, viewport.offsetTop + viewport.height) : window.innerHeight
     const below = caret.bottom + GAP
     const above = caret.top - GAP - height
-    const fitsBelow = below + height + FLOAT_MARGIN <= window.innerHeight
+    const fitsBelow = below + height + FLOAT_MARGIN <= seenFoot
     const blockStart = fitsBelow ? below : above >= FLOAT_MARGIN ? above : below
 
     setPlaced({
       '--fm-inline-start': `${clampToViewport(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
       '--fm-block-start': `${blockStart}px`,
-      '--fm-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
+      '--fm-max-block': `${Math.max(0, seenFoot - blockStart - FLOAT_MARGIN)}px`,
     } as CSSProperties)
     // `key` stands in for the caret box itself: a fresh object every keystroke would
     // re-measure (and re-render) on every character even when the trigger has not moved.

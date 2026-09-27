@@ -176,7 +176,7 @@ export function limitedRow(id: string, label: string, limit: string | null, run:
  * The text of a comment or a reply, read (row 13) or, from More ▸ Edit, in a field; the focus
  * comes back to the text when the edit closes (row 17).
  */
-function EditableText({ body, editing, onSave, onClose }: { body: string; editing: boolean; onSave: (text: string) => void; onClose: () => void }) {
+export function EditableText({ body, editing, onSave, onClose }: { body: string; editing: boolean; onSave: (text: string) => void; onClose: () => void }) {
   const textRef = useRef<HTMLElement>(null)
   const returnFocus = useRef(false)
   const close = () => {
@@ -211,20 +211,22 @@ function EditableText({ body, editing, onSave, onClose }: { body: string; editin
   )
 }
 
+/** The desk's More on a card or a reply; a phone hands in its own (`pages/phone/commentsSheet.tsx`). */
+export type MoreOf = (items: MenuBarItem[]) => ReactNode
+const deskMore: MoreOf = (items) => <MoreMenu items={items} />
+
 /** One reply under the thread: its head, its More (Edit, Delete) and its text. */
-function ReplyItem({ commentId, reply }: { commentId: string; reply: CommentReply }) {
+export function ReplyItem({ commentId, reply, more = deskMore }: { commentId: string; reply: CommentReply; more?: MoreOf }) {
   const { editCommentReply, removeCommentReply, mayChangeReply, liveRole } = useStudio()
   const limit = mayChangeReply(reply) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
   const [editing, setEditing] = useState(false)
   return (
     <li className="ed-comment-reply" data-reply-id={reply.id}>
       <CommentHead author={reply.author} createdAt={reply.createdAt}>
-        <MoreMenu
-          items={[
-            limitedRow('edit', 'Edit', limit, () => setEditing(true)),
-            limitedRow('delete', 'Delete', limit, () => removeCommentReply(commentId, reply.id)),
-          ]}
-        />
+        {more([
+          limitedRow('edit', 'Edit', limit, () => setEditing(true)),
+          limitedRow('delete', 'Delete', limit, () => removeCommentReply(commentId, reply.id)),
+        ])}
       </CommentHead>
       <EditableText body={reply.body} editing={editing} onSave={(text) => editCommentReply(commentId, reply.id, text)} onClose={() => setEditing(false)} />
     </li>
@@ -238,28 +240,39 @@ function ReplyItem({ commentId, reply }: { commentId: string; reply: CommentRepl
  * the box has it) throws the typed reply away and lets go of the comment (the record's
  * Differences row for rows 5, 8, 20 and 21).
  */
-function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: () => void }) {
+export function useReplyDraft(comment: RangeComment) {
   const { addCommentReply } = useStudio()
   const drafts = useCommentDrafts()
   const key = replyDraftKey(comment.id)
   const saved = useDraft(drafts, key)
   const draft = saved?.text ?? ''
   const chosen = saved?.mentions ?? NO_ONE
-  const setDraft = (text: string) => drafts.set(key, { text, mentions: chosen })
+  return {
+    draft,
+    setDraft: (text: string) => drafts.set(key, { text, mentions: chosen }),
+    onMention: (person: CommentAuthor) => drafts.set(key, { text: drafts.get(key)?.text ?? '', mentions: [...(drafts.get(key)?.mentions ?? []), person] }),
+    /** Posts the reply; answers whether there was one to post. */
+    post: (): boolean => {
+      const text = draft.trim()
+      if (!text) return false
+      addCommentReply(comment.id, text, mentionsIn(text, chosen))
+      drafts.set(key, null)
+      return true
+    },
+    forget: () => drafts.set(key, null),
+  }
+}
+
+function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: () => void }) {
+  const { draft, setDraft, onMention, post, forget } = useReplyDraft(comment)
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
-  const post = () => {
-    const text = draft.trim()
-    if (!text) return
-    addCommentReply(comment.id, text, mentionsIn(text, chosen))
-    drafts.set(key, null)
-  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     post()
   }
   const cancel = () => {
-    drafts.set(key, null)
+    forget()
     onCancel?.()
   }
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -277,7 +290,7 @@ function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: ()
         aria-label="Reply"
         value={draft}
         onValueChange={setDraft}
-        onMention={(person) => drafts.set(key, { text: drafts.get(key)?.text ?? '', mentions: [...(drafts.get(key)?.mentions ?? []), person] })}
+        onMention={onMention}
         onKeyDown={onKeyDown}
       />
       <div className="ed-comment-buttons">
@@ -290,6 +303,27 @@ function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: ()
       </div>
     </form>
   )
+}
+
+/** A thread's More (rows 16 to 19): Edit and Delete, greyed with the role's reason, and Link to
+ *  comment in a shared project. */
+export function threadRows(limit: string | null, linkTo: string | null, edit: () => void, remove: () => void): MenuBarItem[] {
+  return [
+    limitedRow('edit', 'Edit', limit, edit),
+    limitedRow('delete', 'Delete', limit, remove),
+    ...(linkTo === null
+      ? []
+      : [
+          {
+            kind: 'action' as const,
+            id: 'link',
+            label: 'Link to comment',
+            run: () => {
+              void navigator.clipboard?.writeText(linkTo)
+            },
+          },
+        ]),
+  ]
 }
 
 export interface CommentCardProps {
@@ -325,22 +359,7 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
   // Anyone who may comment may reply; a viewer sees Reply greyed with the reason.
   const replyLimit = roleLimit(liveRole, 'comment')
   const [editing, setEditing] = useState(false)
-  const more: MenuBarItem[] = [
-    limitedRow('edit', 'Edit', limit, () => setEditing(true)),
-    limitedRow('delete', 'Delete', limit, () => removeRangeComment(comment.id)),
-    ...(linkTo === null
-      ? []
-      : [
-          {
-            kind: 'action' as const,
-            id: 'link',
-            label: 'Link to comment',
-            run: () => {
-              void navigator.clipboard?.writeText(linkTo)
-            },
-          },
-        ]),
-  ]
+  const more = threadRows(limit, linkTo, () => setEditing(true), () => removeRangeComment(comment.id))
   const replies = comment.replies ?? []
   return (
     <article

@@ -243,7 +243,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // The document's screen on a phone (P1C): its bar, and the headings' small line the canvas
   // takes from it.
   { row: "Document's phone screen chunk (gzip, on demand)", glob: 'dist/assets/documentScreen-*.js', module: 'apps/studio/src/pages/phone/documentScreen.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/documentScreen')", phone: true },
-  { row: 'Top bar and More chunk (gzip, on demand)', glob: 'dist/assets/MoreButton-*.js', module: 'apps/studio/src/pages/phone/MoreButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './MoreButton'", phone: true },
+  { row: 'More chunk (gzip, on demand)', glob: 'dist/assets/MoreButton-*.js', module: 'apps/studio/src/pages/phone/MoreButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './MoreButton'", phone: true },
+  // The stack's top bar, with the create button the same screens take, and the docked
+  // toolbar, each its own chunk since the Comments sheet (P2B) takes More and the toolbar
+  // without the top bar.
+  { row: 'Top bar and create button chunk (gzip, on demand)', glob: 'dist/assets/CreateButton-*.js', module: 'apps/studio/src/pages/phone/CreateButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './CreateButton'", phone: true },
+  { row: 'Docked toolbar chunk (gzip, on demand)', glob: 'dist/assets/DockedToolbar-*.js', module: 'apps/studio/src/shared/phone/DockedToolbar.tsx', importer: 'apps/studio/src/pages/phone/commentsSheet.tsx', reach: "from '@/shared/phone/DockedToolbar'", phone: true },
   { row: 'Sheet chunk (gzip, on demand)', glob: 'dist/assets/Sheet-*.js', module: 'apps/studio/src/shared/phone/Sheet.tsx', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/Sheet'", phone: true },
   { row: 'History stack chunk (gzip, on demand)', glob: 'dist/assets/historyStack-*.js', module: 'apps/studio/src/shared/phone/historyStack.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/phone/historyStack')", phone: true },
   // A menu drawn for a finger (P0): `ContextMenu` fetches it the first time a phone opens one.
@@ -267,6 +272,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // The deliverables on a phone (P3A): the desk's view fetches its phone screens the first
   // time a phone opens Deliverables.
   { row: 'Deliverables on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneDeliverables-*.js', module: 'apps/studio/src/pages/editor/deliverables/PhoneDeliverables.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "import('./PhoneDeliverables')", phone: true },
+  // Comments on a phone (P2B): the list, a thread and the box for a new comment, fetched the
+  // first time a phone opens its comments.
+  { row: 'Comments on a phone chunk (gzip, on demand)', glob: 'dist/assets/commentsSheet-*.js', module: 'apps/studio/src/pages/phone/commentsSheet.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/commentsSheet')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -277,6 +285,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/editorScreens-*.css', source: 'apps/studio/src/pages/phone/editorScreens.css' },
   { glob: 'dist/assets/PhoneDeliverables-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
   { glob: 'dist/assets/documentScreen-*.css', source: 'apps/studio/src/pages/phone/documentScreen.css' },
+  { glob: 'dist/assets/commentsSheet-*.css', source: 'apps/studio/src/pages/phone/commentsSheet.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

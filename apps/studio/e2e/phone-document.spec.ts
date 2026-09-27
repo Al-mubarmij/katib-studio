@@ -200,11 +200,15 @@ for (const size of PHONE_SIZES) {
       expect(await pageHasFocus(page)).toBe(false)
       expect(await keyboardTop(page)).toBe(size.height)
       await expect(writing(page)).toHaveAttribute('contenteditable', 'false')
-      // A tap on a comment's words opens its place: the comment is picked (its thread's sheet
-      // is P2B's), and still no caret.
+      // A tap on a comment's words opens its thread in the Comments sheet (P2B), its words
+      // picked, and still no caret; the sheet's close puts it away.
       await writing(page).locator('.pc-comment').first().tap()
       await expect(writing(page).locator('.pc-comment.is-picked').first()).toBeVisible()
+      const comments = page.locator('.phone-comments-sheet')
+      await expect(comments.locator('.phone-sheet__title')).toHaveText('Comment')
       expect(await pageHasFocus(page)).toBe(false)
+      await comments.getByRole('button', { name: 'Close' }).tap()
+      await expect(comments).toHaveCount(0)
       // Edit places no caret; the next tap does.
       await bar.getByRole('button', { name: 'Edit' }).tap()
       await expect(bar.getByRole('button', { name: 'Edit' })).toHaveCount(0)

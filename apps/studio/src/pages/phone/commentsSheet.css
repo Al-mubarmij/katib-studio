@@ -1,0 +1,210 @@
+/*
+ * COMMENTS ON A PHONE (`commentsSheet.tsx`; the phone design's §6.11, mocks 20, 21 and 22).
+ * The sheet, its bar and its docked toolbar are the phone's parts (`shared/phone/phone.css`);
+ * these are the list's rows, the thread's card and the fields, in the design's numbers: the
+ * row's lines at 13, 17 and 15, the text at 17, a field 48 tall that grows a line at a time,
+ * radius 10, the control edge, on the card's colour (Part 0). Everything is scoped to the sheet,
+ * so the desk's card (`comments/comments.css`) keeps its own look.
+ */
+
+/* With the keyboard up the thread takes the large height, so its field and "Reply" stand
+   above the keyboard (§6.11). */
+:root[data-visual-frame='keyboard'] .phone-comments-sheet--card {
+  block-size: calc(var(--visual-frame-block, 100dvh) - 12px);
+}
+
+/* ---- The list (mock 20) --------------------------------------------------------------- */
+
+.phone-comments-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-comments-filters .phone-segmented {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* "All types": a pop-up button in the accent, its chevron after the words. */
+.phone-comments-popup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-comments-popup:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* A row: the author and time at 13, the comment at 17 in two lines, the words in quotes at 15,
+   about 110 tall, top-aligned. */
+.phone-comments-row .phone-item__main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding-block: var(--w-space-3);
+}
+.phone-comments-row__who {
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.phone-comments-row__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: clip;
+  font-size: var(--w-text-body);
+  line-height: 22px;
+  color: var(--w-ink-primary);
+  text-align: start;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.phone-comments-row__quote {
+  display: block;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
+/* ---- A thread (mock 21) --------------------------------------------------------------- */
+
+.phone-comment-card {
+  display: grid;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-2) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-ui);
+}
+/* The head: the face and name in a shared project, the time at 13, the ⋯ at the end. */
+.phone-comment-card .ed-comment-head {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-block-size: var(--w-touch-target);
+  margin-inline-end: calc(-1 * var(--w-space-3));
+}
+.phone-comment-card .ed-comment-who {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+}
+.phone-comment-card .ed-comment-name {
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+}
+.phone-comment-card .ed-comment-time {
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+.phone-comment-card .ed-comment-text {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  line-height: 24px;
+  color: var(--w-ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phone-comment-card__quote {
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+.phone-comment-card__replies {
+  gap: var(--w-space-3);
+}
+.phone-comment-card .ed-comment-reply {
+  gap: var(--w-space-1);
+  padding-block-start: var(--w-space-3);
+}
+
+/* The Reply field and the new comment's field are the phone's own field (Part 0,
+   `.phone-field__box` in `shared/phone/phone.css`): 48 tall, growing a line at a time, the text
+   at 17. A viewer's is dimmed. */
+.phone-comment-card__field[aria-disabled='true'],
+.phone-comment-card__field[aria-disabled='true']::placeholder {
+  color: var(--w-ink-faint);
+}
+.phone-field__box:has(.phone-comment-card__field[aria-disabled='true']) {
+  border-color: var(--w-line-hairline);
+}
+.phone-comment-card__reply {
+  display: grid;
+  gap: var(--w-space-1);
+}
+/* "Reply", the field's act: text in the accent at its trailing end, dimmed while empty. */
+.phone-comment-card__post {
+  justify-self: end;
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-space-3);
+  margin-inline-end: calc(-1 * var(--w-space-3));
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-comment-card__post[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.phone-comment-card__post:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+/* What a role keeps this person from, in view: a touch has no hover to show it on. */
+.phone-comment-card__limit {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+
+/* An edit of a comment or a reply, in the thread: the desk's flat field at the phone's size,
+   and its Cancel in the accent. */
+.phone-comment-card .ed-comment-edit textarea {
+  min-block-size: var(--w-space-12);
+  font-size: var(--w-text-body);
+  line-height: 22px;
+}
+.phone-comment-card .ed-comment-edit .ed-control {
+  justify-self: end;
+  min-block-size: var(--w-space-12);
+  border: none;
+  background: none;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+}
+
+/* ---- A new comment (mock 22) ---------------------------------------------------------- */
+
+.phone-comments-new {
+  padding-block: var(--w-space-2) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+}

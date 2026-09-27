@@ -68,7 +68,10 @@
       "!dist/assets/PhoneDeliverables-*.js",
       "!dist/assets/handoffSurfaces-*.js",
       "!dist/assets/icons-*.js",
-      "!dist/assets/rows-*.js"
+      "!dist/assets/rows-*.js",
+      "!dist/assets/commentsSheet-*.js",
+      "!dist/assets/CreateButton-*.js",
+      "!dist/assets/DockedToolbar-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -398,9 +401,21 @@
     "gzip": true
   },
   {
-    "name": "Top bar and More chunk (gzip, on demand)",
+    "name": "More chunk (gzip, on demand)",
     "path": "dist/assets/MoreButton-*.js",
-    "limit": "1.35 kB",
+    "limit": "0.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "Top bar and create button chunk (gzip, on demand)",
+    "path": "dist/assets/CreateButton-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Docked toolbar chunk (gzip, on demand)",
+    "path": "dist/assets/DockedToolbar-*.js",
+    "limit": "0.45 kB",
     "gzip": true
   },
   {
@@ -482,6 +497,12 @@
     "gzip": true
   },
   {
+    "name": "Comments on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/commentsSheet-*.js",
+    "limit": "3.55 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -501,14 +522,18 @@
       "dist/assets/rows-*.js",
       "dist/assets/PhoneNewProjectWindow-*.js",
       "dist/assets/PhoneDeliverables-*.js",
+      "dist/assets/commentsSheet-*.js",
+      "dist/assets/CreateButton-*.js",
+      "dist/assets/DockedToolbar-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
       "dist/assets/editorScreens-*.css",
       "dist/assets/PhoneDeliverables-*.css",
-      "dist/assets/documentScreen-*.css"
+      "dist/assets/documentScreen-*.css",
+      "dist/assets/commentsSheet-*.css"
     ],
-    "limit": "48.5 kB",
+    "limit": "53.7 kB",
     "gzip": true
   },
   {
@@ -529,7 +554,8 @@
       "!dist/assets/phoneMenu-*.css",
       "!dist/assets/editorScreens-*.css",
       "!dist/assets/PhoneDeliverables-*.css",
-      "!dist/assets/documentScreen-*.css"
+      "!dist/assets/documentScreen-*.css",
+      "!dist/assets/commentsSheet-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

@@ -406,6 +406,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/deliverables/PhonePronunciation.tsx',
   'pages/editor/deliverables/PhoneTranslations.tsx',
   'pages/editor/deliverables/PhoneShorts.tsx',
+  // Comments on a phone (ADR 0247 P2B; the phone design's §6.11, mocks 20, 21 and 22), outside
+  // the suffix net, from `a-comment-on-a-phone.md` and the desk's `comments-in-a-document.md`:
+  // the list, a thread and the box for a new comment, in one sheet.
+  'pages/phone/commentsSheet.tsx',
 ]
 
 interface LegacyRow {

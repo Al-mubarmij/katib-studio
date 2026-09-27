@@ -744,6 +744,14 @@
   color: var(--w-ink-on-accent);
 }
 
+/* Under a finger each row is a whole target (HIG 44pt; the phone design's Part 0). */
+@media (pointer: coarse) {
+  .at-menu__row {
+    align-items: center;
+    min-block-size: var(--w-touch-target);
+  }
+}
+
 .at-menu__label {
   flex: 1;
   min-inline-size: 0;

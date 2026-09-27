@@ -32,7 +32,9 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 ## Sizes, states and gestures
 
 - Heights: medium, about half the screen (Apple's medium detent; Material's 50% cap); large, the full height below the top safe area. A menu-of-choices sheet is as tall as its rows, up to large.
-- The grabber: its hit region at least 44×44 pt (HIG Accessibility), though it is drawn as a short bar.
+- The grabber: its hit region at least 44×44 pt (HIG Accessibility), though it is drawn as a short bar. A sheet of one height standing on the keyboard, the box for a new comment, draws none: there is no height to drag to (mock 22; ADR 0247 P2B).
+- A sheet may keep a docked toolbar at its foot, in its own colour (Previous and Next under a comment's thread, mock 21).
+- A press on the bar's words (Cancel, the act) keeps the keyboard up until the word acts, so a sheet on the keyboard does not drop under the finger first (ADR 0247 P2B).
 - The sheet's bottom padding includes `env(safe-area-inset-bottom)`.
 - One sheet at a time (HIG). A second sheet replaces the first.
 - Gestures: drag the grabber; swipe down to shrink or close; the system back closes it (M3 predictive back).

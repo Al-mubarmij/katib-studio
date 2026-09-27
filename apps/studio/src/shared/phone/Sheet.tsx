@@ -34,13 +34,17 @@
  * so a sheet stands on the keyboard with its focused field and its act above it; the bottom
  * safe area pads its foot while the keyboard is down.
  *
+ * A sheet that stands on the keyboard for one field (a new comment, §6.11, mock 22) has no
+ * grabber: it has one height, and Cancel closes it. A docked toolbar at the sheet's own foot
+ * (a thread's Previous and Next, §6.11) is handed in as `foot`, under the body's scroll.
+ *
  * Portalled onto `document.body`, so no scrolling or transformed ancestor can clip it.
  *
  * Precedent: `reference/patterns/a-sheet-and-its-heights.md` (Apple HIG Sheets; Material 3
  * Bottom sheets) and `reference/patterns/a-window-on-a-phone.md`, as the phone design's §3.2
  * lays them out (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Bidi, cn } from '@katib/ui'
 import { ChevronLeftIcon, CloseIcon } from '@/shared/icons'
@@ -90,6 +94,10 @@ export interface SheetProps {
   barEnd?: ReactNode
   /** Typed words not yet sent: a swipe down does not close it. */
   holdOnSwipe?: boolean
+  /** A panel's grabber; off for a sheet of one height standing on the keyboard (§6.11). */
+  grabber?: boolean
+  /** What stands at the sheet's foot under its body's scroll: a docked toolbar (§3.8). */
+  foot?: ReactNode
   /**
    * What opened it, for the keyboard to go back to: the button pressed. Safari never focuses
    * a tapped button, so what had the keyboard as the sheet opened may be nothing.
@@ -101,6 +109,13 @@ export interface SheetProps {
 
 const PANEL_FIRST: readonly SheetHeight[] = ['content']
 const WINDOW_HEIGHTS: readonly SheetHeight[] = ['large']
+
+/**
+ * A press on the bar's words keeps the keyboard where it is until the word acts: the field that
+ * has it does not blur first, so a sheet standing on the keyboard does not drop to the screen's
+ * foot under the finger before the press lands (a new comment's "Comment", mock 22; "Cancel").
+ */
+const keepTheKeyboard = (event: ReactMouseEvent) => event.preventDefault()
 
 export function Sheet(props: SheetProps) {
   if (!props.open) return null
@@ -121,6 +136,8 @@ function OpenSheet({
   barContent,
   barEnd,
   holdOnSwipe = false,
+  grabber = true,
+  foot,
   opener: openedBy,
   className,
   children,
@@ -205,7 +222,7 @@ function OpenSheet({
       </button>
     </Tooltip>
   ) : cancel ? (
-    <button type="button" className="phone-sheet__word" onClick={cancel}>
+    <button type="button" className="phone-sheet__word" onMouseDown={keepTheKeyboard} onClick={cancel}>
       {CANCEL_LABEL}
     </button>
   ) : null
@@ -238,7 +255,7 @@ function OpenSheet({
         style={drag.dragStyle}
         onKeyDown={onKeyDown}
       >
-        {isWindow ? null : <button type="button" className="phone-sheet__grabber" {...drag.grabber} />}
+        {isWindow || !grabber ? null : <button type="button" className="phone-sheet__grabber" {...drag.grabber} />}
         {/* A swipe down on the bar moves the sheet as the grabber does (HIG Sheets, "Support
             swiping to dismiss"); a press on a control in the bar stays that control's. */}
         <div className="phone-sheet__head" {...drag.region}>
@@ -257,6 +274,7 @@ function OpenSheet({
               type="button"
               className="phone-sheet__word phone-sheet__act"
               aria-disabled={act.disabled || undefined}
+              onMouseDown={keepTheKeyboard}
               onClick={() => {
                 if (!act.disabled) act.onAct()
               }}
@@ -275,6 +293,7 @@ function OpenSheet({
           ) : null}
         </div>
         <div className="phone-sheet__body">{children}</div>
+        {foot}
       </div>
     </div>,
     document.body,

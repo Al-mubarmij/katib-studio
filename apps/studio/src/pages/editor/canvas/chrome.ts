@@ -186,6 +186,12 @@ export interface CanvasChrome {
    */
   pickedCommentId?: string | null
   /**
+   * The words a new comment is being written on, on a phone (the phone design's §6.11, mock
+   * 22): the box stands on the keyboard and takes the focus, so the page's own selection no
+   * longer shows; the words keep a picked comment's wash until the box closes.
+   */
+  composing?: { sectionId: string; start: number; end: number } | null
+  /**
    * A plain click landed on commented words, or the writer moved the caret into them: pick
    * that comment, so its card lights beside them (the record's row 9). Only observed, never
    * claimed — the caret still lands where the click put it (ADR 0139); nothing opens, and no
@@ -272,7 +278,8 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // The picked comment rides the fingerprint (ADR 0237 C-4): picking a card must redraw
   // its words stronger, and picking another must take that back.
   const picked = chrome.pickedCommentId ?? ''
-  return `${chrome.phone ? 'p' : ''}${chrome.phoneLine ? 'l' : ''}${chrome.readingView ? 'r' : ''}${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}`
+  const composing = chrome.composing ? `${chrome.composing.sectionId}.${chrome.composing.start}.${chrome.composing.end}` : ''
+  return `${chrome.phone ? 'p' : ''}${chrome.phoneLine ? 'l' : ''}${chrome.readingView ? 'r' : ''}${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}|${composing}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -352,6 +359,12 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
           ),
         )
       }
+    }
+  }
+  const composing = chrome.composing
+  if (marks.comments && composing) {
+    for (const range of matchRanges(doc, { sectionId: composing.sectionId, field: 'body', start: composing.start, end: composing.end })) {
+      decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-comment is-picked' }))
     }
   }
   if (marks.sourceLinks) {
