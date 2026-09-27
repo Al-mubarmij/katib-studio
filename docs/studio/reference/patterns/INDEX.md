@@ -146,3 +146,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [signing-out-where-the-account-keeps-a-copy.md](signing-out-where-the-account-keeps-a-copy.md) | ACCT-0 0248 | 2026-09-26 |
 | [saving-when-the-work-is-on-the-account.md](saving-when-the-work-is-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
 | [journeys/projects-on-the-account.md](journeys/projects-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
+| [the-instruments-on-a-phone.md](the-instruments-on-a-phone.md) | P3A 0247 | 2026-09-27 |

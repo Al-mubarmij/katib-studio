@@ -30,7 +30,9 @@ import {
   useState,
   type ChangeEvent,
   type HTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
@@ -57,6 +59,27 @@ export interface PhoneFieldProps {
   autoComplete?: string
   onBlur?: () => void
   className?: string
+  /**
+   * The direction the field is written in when the studio knows it better than the text
+   * does: a translation's field takes its language's direction even while it is empty
+   * (`translationDir`). Absent, the field follows what it holds (`autoDir`).
+   */
+  dir?: 'ltr' | 'rtl'
+  /** The language of what is typed, with `dir`. */
+  lang?: string
+  /**
+   * The label is read to a screen reader and not drawn: the words above the field already
+   * say what it is (a translation's field under its source paragraph).
+   */
+  labelHidden?: boolean
+  /**
+   * What Return does instead of its own act: on a record's run of fields it moves to the
+   * next field, and on the last it is done (the keyboard's `enterKeyHint` says which).
+   * Absent, Return is the field's own: a new line in a field of several lines.
+   */
+  onReturn?: () => void
+  /** The text control itself, for a caller that moves focus to it. */
+  inputRef?: Ref<HTMLInputElement | HTMLTextAreaElement>
 }
 
 export function PhoneField({
@@ -74,11 +97,30 @@ export function PhoneField({
   autoComplete,
   onBlur,
   className,
+  dir,
+  lang,
+  labelHidden = false,
+  onReturn,
+  inputRef,
 }: PhoneFieldProps) {
   const id = useId()
   const helpId = useId()
   const [focused, setFocused] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)
+  const setRef = (element: HTMLInputElement | HTMLTextAreaElement | null) => {
+    if (element instanceof HTMLTextAreaElement || element === null) areaRef.current = element
+    if (typeof inputRef === 'function') inputRef(element)
+    else if (inputRef) (inputRef as { current: HTMLInputElement | HTMLTextAreaElement | null }).current = element
+  }
+  // Return moves on where the caller says so; a shifted Return, or one that ends a
+  // composition, stays the field's own.
+  const onKeyDown = onReturn
+    ? (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+        event.preventDefault()
+        onReturn()
+      }
+    : undefined
   // A field of several lines grows with its text, a line at a time (no inner scroll).
   useLayoutEffect(() => {
     const area = areaRef.current
@@ -91,9 +133,10 @@ export function PhoneField({
     id,
     value,
     placeholder,
-    ...autoDir(value),
+    ...(dir ? { dir, lang } : autoDir(value)),
     enterKeyHint,
     'aria-describedby': described,
+    onKeyDown,
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false)
@@ -101,8 +144,8 @@ export function PhoneField({
     },
   }
   return (
-    <div className={cn('phone-field', className)}>
-      <label className="phone-field__label" htmlFor={id}>
+    <div className={cn('phone-field', labelHidden && 'phone-field--label-hidden', className)}>
+      <label className={cn('phone-field__label', labelHidden && 'w-visually-hidden')} htmlFor={id}>
         {label}
       </label>
       {/* The field's box carries its edge and fill (Material's outlined field: the outline is
@@ -110,7 +153,7 @@ export function PhoneField({
       <div className="phone-field__box">
         {multiline ? (
           <textarea
-            ref={areaRef}
+            ref={setRef}
             className="phone-field__input phone-field__input--multiline"
             rows={1}
             onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
@@ -118,6 +161,7 @@ export function PhoneField({
           />
         ) : (
           <input
+            ref={setRef}
             className="phone-field__input"
             type={type}
             inputMode={inputMode}

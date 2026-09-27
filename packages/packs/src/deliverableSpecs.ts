@@ -187,7 +187,7 @@ export interface ScreenNoteSpec {
  *    on-screen text, a caption draft, a pronunciation guide and a teaser post all need
  *    this: each one is paperwork for a shoot, and a Newsletter is not shot.
  *  - `'reels'` — the Format's sections can be marked as Shorts (`Format.reelCapable`,
- *    ADR 0149 phase 2b). Only the Shorts export needs it.
+ *    ADR 0149 phase 2b). Only Shorts to cut needs it.
  */
 export type FormatRequirement = 'spoken-surface' | 'reels'
 
@@ -516,6 +516,14 @@ const NUMERAL_SYSTEMS: readonly NumeralSystemOption[] = [
  * 2026-08-16 research pass. Every `source` below names a real published document;
  * see ADR 0025's research record.
  */
+/**
+ * The one node whose row stands among the DOCUMENT's own rows, "Shorts to cut", beside
+ * Sections and Cuts, and not in the Deliverables list (ADR 0247; the phone design's §7.1
+ * and §7.8). The marks a writer makes in the script and the list handed over are one
+ * thing, so they are one row: the tree's row opens this node, on every width.
+ */
+export const SHORTS_DELIVERABLE_ID = 'deliverable.shorts'
+
 export const LONG_VIDEO_DELIVERABLES_PROFILE = {
   id: 'deliverables.long-video',
   label: 'YouTube video',
@@ -568,11 +576,12 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE = {
       requires: ['spoken-surface'],
     },
     {
-      id: 'deliverable.shorts',
-      // "Shorts export", not "Shorts to cut": the DOCUMENT already has a "Shorts to cut"
-      // group of locator rows in the tree, and two rows reading the same words is a tree
-      // that cannot be navigated. This one is the list you hand over (ledger §1.2).
-      label: 'Shorts export',
+      id: SHORTS_DELIVERABLE_ID,
+      // One row, "Shorts to cut": the row among the document's own rows that used to be a
+      // branch of locators opens this list instead, and the Deliverables list has no second
+      // row for it (`deliverableListNodes`; ADR 0247, the phone design's §7.1 and §7.8).
+      // The list you hand over and the marks it is made of are one thing.
+      label: 'Shorts to cut',
       blurb:
         'The moments already marked in the script, with the title, opening line, cover line and description each one would be posted with, and how long each is estimated to run.',
       // The list of what was MARKED, so it needs the Format that can mark
@@ -930,6 +939,13 @@ export function deliverableNodesFor(
   format: Format | null | undefined,
 ): readonly DeliverableNodeSpec[] {
   return profile.nodes.filter((node) => formatMeets(format, node.requires))
+}
+
+/** The nodes the Deliverables list shows: every offered node but the one that stands with
+ *  the document's own rows. The offered list itself stays whole, because a route still
+ *  opens that node by id. */
+export function deliverableListNodes<T extends { id: string }>(nodes: readonly T[]): T[] {
+  return nodes.filter((node) => node.id !== SHORTS_DELIVERABLE_ID)
 }
 
 /**

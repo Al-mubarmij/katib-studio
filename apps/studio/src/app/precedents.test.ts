@@ -395,6 +395,17 @@ const FROM_PATTERN: readonly string[] = [
   // window and Import older writing, each on the phone's window sheet, from the same records.
   'pages/library/PhoneNewProjectWindow.tsx',
   'pages/library/PhoneImportWindow.tsx',
+  // The deliverables on a phone (ADR 0247 P3A; the phone design's §7.1, 7.2, 7.5–7.10), each
+  // outside the suffix net, from `the-instruments-on-a-phone.md`: the screen's frame (its bar,
+  // its More and the removal notice), the list and the caption, teaser and hand-off pages,
+  // the shot list and a shot, the pronunciation list and a term, the languages and a language's
+  // page, and the Shorts list and a Short.
+  'pages/editor/deliverables/phoneInstrument.tsx',
+  'pages/editor/deliverables/PhoneDeliverables.tsx',
+  'pages/editor/deliverables/PhoneShotList.tsx',
+  'pages/editor/deliverables/PhonePronunciation.tsx',
+  'pages/editor/deliverables/PhoneTranslations.tsx',
+  'pages/editor/deliverables/PhoneShorts.tsx',
 ]
 
 interface LegacyRow {

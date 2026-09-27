@@ -63,7 +63,9 @@
       "!dist/assets/phone-*.js",
       "!dist/assets/controls-*.js",
       "!dist/assets/localActs-*.js",
-      "!dist/assets/PhoneNewProjectWindow-*.js"
+      "!dist/assets/PhoneNewProjectWindow-*.js",
+      "!dist/assets/PhoneDeliverables-*.js",
+      "!dist/assets/handoffSurfaces-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -412,7 +414,7 @@
   {
     "name": "Phone controls chunk (gzip, on demand)",
     "path": "dist/assets/controls-*.js",
-    "limit": "2 kB",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
@@ -452,6 +454,12 @@
     "gzip": true
   },
   {
+    "name": "Deliverables on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneDeliverables-*.js",
+    "limit": "11 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -468,12 +476,14 @@
       "dist/assets/controls-*.js",
       "dist/assets/localActs-*.js",
       "dist/assets/PhoneNewProjectWindow-*.js",
+      "dist/assets/PhoneDeliverables-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
-      "dist/assets/editorScreens-*.css"
+      "dist/assets/editorScreens-*.css",
+      "dist/assets/PhoneDeliverables-*.css"
     ],
-    "limit": "30.6 kB",
+    "limit": "40.6 kB",
     "gzip": true
   },
   {
@@ -492,7 +502,8 @@
       "!dist/assets/phone-*.css",
       "!dist/assets/PhoneLibrary-*.css",
       "!dist/assets/phoneMenu-*.css",
-      "!dist/assets/editorScreens-*.css"
+      "!dist/assets/editorScreens-*.css",
+      "!dist/assets/PhoneDeliverables-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

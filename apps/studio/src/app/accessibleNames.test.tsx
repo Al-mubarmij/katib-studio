@@ -4,7 +4,7 @@
  * empty.
  *
  * The original C-076 finding ("menu items, tree rows, home-screen buttons and all
- * twelve Shorts export inputs expose NO accessible name") turned out to be STALE
+ * twelve Shorts to cut inputs expose NO accessible name") turned out to be STALE
  * against the current code when re-checked for this phase — every one of those four
  * surfaces already carries a real name, most likely from ADR 0044's reuse pass. But
  * nothing GUARDS that: `eslint-plugin-jsx-a11y`'s one rule for this shape,
@@ -307,7 +307,7 @@ describe('the status bar\'s lens cluster (F5, C-055; Navigator/Properties joined
   })
 })
 
-describe('the Shorts export fields (F5, C-076\'s own example)', () => {
+describe('the Shorts list fields (F5, C-076\'s own example)', () => {
   const NOW = '2026-08-16T00:00:00.000Z'
 
   function markedShort(): StudioDocument {

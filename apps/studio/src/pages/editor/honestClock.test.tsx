@@ -366,9 +366,10 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
     expect(note?.querySelector('button')?.textContent).toBe('Set your own pace')
   })
 
-  it('the Shorts export states the pace its downloadable durations were counted at', async () => {
+  it('the Shorts list states the pace its downloadable durations were counted at', async () => {
     await openProject(ENGLISH)
-    act(() => treeRow('Shorts export').click())
+    // One row, "Shorts to cut", among the document's own rows opens the list (ADR 0247).
+    act(() => treeRow('Shorts to cut').click())
     // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')
 

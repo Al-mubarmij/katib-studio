@@ -19,6 +19,7 @@ import {
   type Translation,
 } from '@katib/core'
 import {
+  deliverableListNodes,
   deliverableNodesFor,
   findFormat,
   LONG_VIDEO_DELIVERABLES_PROFILE,
@@ -125,10 +126,14 @@ describe('the Deliverables overview', () => {
   it('lists every output the project type declares, and opens one', () => {
     const onOpen = vi.fn()
     render(doc(), null, { onOpen })
+    // Every node but Shorts to cut, whose one row stands among the document's own rows
+    // in the tree (ADR 0247): the list is never shown twice.
+    const listed = deliverableListNodes(PROFILE.nodes)
     const rows = [...host.querySelectorAll('.dl-overview__row')]
-    expect(rows).toHaveLength(PROFILE.nodes.length)
+    expect(rows).toHaveLength(listed.length)
+    expect(listed.length).toBe(PROFILE.nodes.length - 1)
     expect(rows.map((row) => row.querySelector('.dl-overview__label')?.textContent)).toEqual(
-      PROFILE.nodes.map((node) => node.label),
+      listed.map((node) => node.label),
     )
     act(() => (rows[0] as HTMLButtonElement).click())
     expect(onOpen).toHaveBeenCalledWith('deliverable.shot-list')
@@ -588,7 +593,7 @@ describe('the handoff view', () => {
 
 /* ---- shorts: four words, an honest clock, and a drawing (ADR 0030) ----------- */
 
-describe('the Shorts export view', () => {
+describe('the Shorts to cut view', () => {
   const FORMAT: Format = {
     id: 'format.long-video',
     family: 'long-video',
@@ -1644,12 +1649,16 @@ describe('the teaser post announces the episode, and invents nothing', () => {
     expect(caption.getAttribute('dir')).toBe('auto')
     expect(picture.value).toBe('لقطة من غرفة التحكم')
     expect(caption.value).toBe('حلقة جديدة الجمعة ٧ مساءً')
-    // And the frame draws them through the shared `Bidi` isolate (a `<bdi>`), not raw —
-    // so Arabic words next to English chrome cannot reorder each other.
+    // And the frame draws them isolated, so Arabic words next to English chrome cannot
+    // reorder each other: the cover's words through the shared `Bidi` isolate (a `<bdi>`),
+    // the caption's paragraph by its own `dir="auto"`. The paragraph never wraps its text
+    // in a `<bdi>` as well: the browser skips a `<bdi>` when it resolves `dir="auto"`, so the
+    // paragraph would read left-to-right around Arabic text and align it to the left.
     expect(host.querySelector('.dl-sframe__cover bdi')?.textContent).toBe('لقطة من غرفة التحكم')
-    expect(host.querySelector('.dl-sframe__caption bdi')?.textContent).toBe(
-      'حلقة جديدة الجمعة ٧ مساءً',
-    )
+    const frameCaption = host.querySelector('.dl-sframe__caption')!
+    expect(frameCaption.getAttribute('dir')).toBe('auto')
+    expect(frameCaption.querySelector('bdi')).toBeNull()
+    expect(frameCaption.textContent).toBe('حلقة جديدة الجمعة ٧ مساءً')
   })
 
   it('says nothing about a premiere when the project type declares no destination', () => {

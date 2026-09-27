@@ -178,6 +178,38 @@ describe('the project tree model', () => {
     expect(leaf?.action).toEqual({ kind: 'locate-section', sectionId: 's1' })
   })
 
+  it('OPENS the Shorts list from "Shorts to cut" when the document hands one over — one row, no branch (ADR 0247)', () => {
+    const rows = buildProjectTree(
+      input({
+        sections: [
+          section({ id: 's1', title: 'Hook', reel: true }),
+          section({ id: 's2', title: 'Payoff', reel: true }),
+        ],
+        deliverableNodes: [
+          { id: 'deliverable.shot-list', label: 'Shot list' },
+          { id: 'deliverable.shorts', label: 'Shorts to cut' },
+        ],
+        expanded: new Set([...defaultExpanded(DOC_ID), `doc:${DOC_ID}/reels`]),
+        activeView: 'deliverables',
+        activeDeliverableId: 'deliverable.shorts',
+        activeDocumentNodeId: DOC_ID,
+      }),
+    )
+    const group = find(rows, 'Shorts to cut')
+    expect(group?.action).toEqual({
+      kind: 'open-deliverable',
+      deliverable: 'deliverable.shorts',
+      documentId: DOC_ID,
+    })
+    expect(group?.count).toBe(2)
+    expect(group?.expandable).toBeUndefined()
+    expect(group?.current).toBe(true)
+    // No locator leaves, even though the group id was "expanded".
+    expect(rows.some((row) => row.depth === 3 && row.id.includes('/reels/'))).toBe(false)
+    // And the list does not show twice: it is not among the Deliverables children.
+    expect(labels(rows).filter((label) => label === 'Shorts to cut')).toHaveLength(1)
+  })
+
   it('only the OPEN document expands — a closed one never implies what it holds', () => {
     const rows = buildProjectTree(
       input({

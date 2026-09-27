@@ -66,7 +66,7 @@
  * explanatory paragraph under a title). The "How this works" link is the ADR 0034 door
  * and is the header's one remaining device.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import { type AnchoredRecordRef } from '../canvas/chrome'
@@ -129,6 +129,7 @@ import {
 import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
+  deliverableListNodes,
   deliverablesVocabOverlayFor,
   type DeliverableNodeSpec,
   type DeliverablesProfile,
@@ -140,9 +141,32 @@ import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
 import { ShortFrame, TeaserFrame } from './ShortFrame'
 import { exportLabelsFor } from './exportLabels'
+import { phoneDeliverableDrawsBar } from './phoneScreens'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { useCompactShell } from '@/shared/useCompactShell'
+import type { TopBarBack } from '@/shared/phone/TopBar'
 import { WriteBackHint } from '@/shared/WriteBackHint'
+
+/**
+ * The phone's screens (ADR 0247 P3A; the phone design's Part 7): fetched only under 600,
+ * where they are drawn (ADR 0129's budget); the desk never loads them.
+ */
+const PhoneDeliverables = lazy(() => import('./PhoneDeliverables').then((m) => ({ default: m.PhoneDeliverables })))
+
+/**
+ * What the editor page hands the phone's screens (ADR 0247 P3A): where the list's Back
+ * goes, how a deliverable's screen closes, and the way to Packaging, the one home of the
+ * premiere moment (ADR 0144). Absent on the desk, and the desk's views draw.
+ */
+export interface PhoneDeliverablesSeam {
+  /** Back from the Deliverables list, and from the Shorts list: the project's own screen. */
+  back: TopBarBack
+  /** Closes the open deliverable's screen: the Deliverables list shows. */
+  onClose: () => void
+  /** Opens Packaging. */
+  openPackaging: () => void
+}
 
 /**
  * The DELIVERABLES node and its children (ADR 0025) — what the edit needs, derived from
@@ -275,6 +299,8 @@ export interface DeliverablesViewProps {
   onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   /** Open a child node by id, from the overview's own list. */
   onOpen: (id: string) => void
+  /** Under 600, the phone's screens (ADR 0247 P3A); absent on the desk. */
+  phone?: PhoneDeliverablesSeam
 }
 
 /** A download button that names the file it will produce. */
@@ -313,8 +339,17 @@ function Head({
 }
 
 export function DeliverablesView(props: DeliverablesViewProps) {
-  const { nodes, activeId } = props
+  const { nodes, activeId, phone } = props
   const node = nodes.find((candidate) => candidate.id === activeId)
+  // Under 600 the phone's screens draw (ADR 0247 P3A), except the two a later unit builds.
+  const compact = useCompactShell()
+  if (compact && phone && phoneDeliverableDrawsBar(node?.id ?? null)) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneDeliverables {...props} phone={phone} />
+      </Suspense>
+    )
+  }
   if (!node) return <Overview {...props} />
   switch (node.id) {
     case 'deliverable.shot-list':
@@ -347,7 +382,9 @@ function Overview({ nodes, onOpen }: DeliverablesViewProps) {
     <div className="dl-view">
       <Head title="Deliverables" helpTopic="deliverables" />
       <ul className="dl-overview">
-        {nodes.map((node) => (
+        {/* The Shorts list's row stands with the document's own rows in the tree, not here
+            (ADR 0247; `deliverableListNodes`). */}
+        {deliverableListNodes(nodes).map((node) => (
           <li key={node.id}>
             <button type="button" className="dl-overview__row" onClick={() => onOpen(node.id)}>
               <span className="w-subject dl-overview__label">{node.label}</span>
@@ -1427,7 +1464,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
  * `dl-short__pack` class and the CSV columns never move (the handed-off CSV headers stay
  * "Hook"/"Caption" as a named Batch-B divergence, ADR 0059).
  */
-type ShortFieldSpec = { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }
+export type ShortFieldSpec = { field: 'title' | 'hook' | 'coverLine' | 'caption'; label: string; help: string }
 
 /** The short's opening line — a beat of its script, not upload metadata. */
 const SHORT_SCRIPT_FIELDS: readonly ShortFieldSpec[] = [
@@ -1452,6 +1489,10 @@ const SHORT_PACKAGING_FIELDS: readonly ShortFieldSpec[] = [
     help: 'The line it is posted with. Hashtags go in here.',
   },
 ]
+
+/** The four fields in the order the export lists them: the phone's record reads the same
+ *  words (ADR 0247 P3A), so the two cannot disagree. */
+export const SHORT_FIELDS: readonly ShortFieldSpec[] = [...SHORT_SCRIPT_FIELDS, ...SHORT_PACKAGING_FIELDS]
 
 function Shorts({
   document: doc,

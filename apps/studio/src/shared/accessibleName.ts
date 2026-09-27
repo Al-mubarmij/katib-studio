@@ -18,7 +18,7 @@
  *   1. `aria-label`, trimmed and non-empty.
  *   2. `aria-labelledby`, resolved against the SAME document and trimmed.
  *   3. A native `<label>` — `for=` or a label wrapped around the control. Added when the
- *      guard was widened to the Shorts export fields, which name their inputs the way
+ *      guard was widened to the Shorts to cut fields, which name their inputs the way
  *      HTML has always named a field, with a real label around it. Reading only ARIA
  *      would have reported twelve correct fields as nameless.
  *   4. Visible text content — every text node NOT inside an `aria-hidden="true"` or

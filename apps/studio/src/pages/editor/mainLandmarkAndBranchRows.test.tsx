@@ -369,13 +369,14 @@ describe('no branch row swallows a click (C-031c)', () => {
 
   it('renders the empty-state line as a row that is honestly not a destination', async () => {
     await openProject()
-    act(() => treeRow('Shorts to cut').click())
+    // Materials: the one branch a fresh project shows with nothing in it. ("Shorts to cut"
+    // opens the Shorts list since ADR 0247; it is a destination, not a branch.)
+    const materials = treeRow('Materials')
+    if (materials.getAttribute('aria-expanded') !== 'true') act(() => materials.click())
     const line = rows().find((element) => element.classList.contains('is-empty'))
-    expect(line, 'expanding "Shorts to cut" with nothing marked shows its one line').toBeDefined()
+    expect(line, 'expanding "Materials" with nothing added shows its one line').toBeDefined()
     expect(line!.getAttribute('aria-disabled')).toBe('true')
-    expect(computeAccessibleName(line!)).toBe(
-      'Nothing marked as a Short yet — mark a moment from the Inspector.',
-    )
+    expect(computeAccessibleName(line!)).toBe('No materials yet')
     // Clicking it changes nothing, and that is honest rather than silent: the row says
     // it is disabled, and its own words are the reason (ADR 0047 §2).
     const middleBefore = host!.querySelector('.ed-centre')!.hasAttribute('hidden')

@@ -47,6 +47,11 @@ import { type DeliverablesViewProps } from './DeliverablesView'
 
 interface HandoffViewProps extends DeliverablesViewProps {
   node: { id: string; label: string; blurb: string }
+  /**
+   * On a phone the screen's own bar names the page and the stamp goes (ADR 0247 P3A; the
+   * phone design's §7.10): the parts alone, under a bar drawn by the caller.
+   */
+  bare?: boolean
 }
 
 /** The script's sections with everything that hangs off each one, gathered once. */
@@ -73,7 +78,7 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
 }
 
 export function HandoffView(props: HandoffViewProps) {
-  const { document: doc, format, profile, deliverables, node, ownWords } = props
+  const { document: doc, format, profile, deliverables, node, ownWords, bare = false } = props
   const rows = useHandoff(doc, props)
   // Declared only by a profile that hands captions or a shot list over (ADR 0213); this
   // page prints a row only where the writing carries one, so a kind with neither prints
@@ -112,11 +117,13 @@ export function HandoffView(props: HandoffViewProps) {
 
   return (
     <div className="dl-view dl-handoff">
-      <header className="dl-head">
-        <h1 className="w-page-title dl-head__title">
-          {node.label} <span className="w-stamp dl-head__stamp">Read only</span>
-        </h1>
-      </header>
+      {bare ? null : (
+        <header className="dl-head">
+          <h1 className="w-page-title dl-head__title">
+            {node.label} <span className="w-stamp dl-head__stamp">Read only</span>
+          </h1>
+        </header>
+      )}
 
       <section className="dl-handoff__part">
         <h2 className="w-view-title dl-handoff__title">The script, with what goes over it</h2>

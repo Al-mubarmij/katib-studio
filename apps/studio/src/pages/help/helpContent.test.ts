@@ -388,7 +388,7 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
     expect(textOf('deliverable.pronunciation')).toMatch(/whoever reads (it|the script) aloud/i)
   })
 
-  it('Shorts export still names the four fields and the estimated length (was the node’s own blurb)', () => {
+  it('Shorts to cut still names the four fields and the estimated length (was the node’s own blurb)', () => {
     const shorts = textOf('shorts')
     for (const field of ['Title', 'Opening line', 'Cover line', 'Description']) expect(shorts).toContain(field)
     expect(shorts).toMatch(/estimated length/i)

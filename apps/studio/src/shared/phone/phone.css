@@ -323,12 +323,13 @@
   line-height: 22px;
   color: var(--w-ink-primary);
 }
+/* The line keeps the bar's direction, so the title stays at the leading side whatever its
+   language; the `<bdi>` inside it isolates the words in their own. */
 .phone-bar__title-line {
   display: block;
   overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
-  unicode-bidi: plaintext;
   text-align: start;
 }
 .phone-bar__state {

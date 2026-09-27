@@ -1,0 +1,294 @@
+/* THE DELIVERABLES' SCREENS ON A PHONE (ADR 0247 P3A; the phone design's Part 7). Only what
+   the shared parts do not draw (`shared/phone/phone.css`): the screen's column, a shot's
+   passage, the frame in its card, the caption rows, a translation's pairs, a Short's words
+   row and the hand-off page's reading sizes. Tokens only; nothing here reaches the desk. */
+
+.phone-instrument {
+  min-block-size: 100dvh;
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+}
+.phone-instrument__group {
+  margin-block-start: var(--w-space-2);
+}
+.phone-instrument__empty {
+  margin: var(--w-space-4) var(--w-gutter-phone);
+}
+/* A heading over plain rows or pairs sits at the gutter, not at a card's inset. */
+.phone-instrument .phone-group__heading--plain {
+  padding-inline: var(--w-gutter-phone);
+}
+/* A record's run of fields, one under another. */
+.phone-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+  padding-block: var(--w-space-4);
+}
+
+/* ---- A shot's passage (§7.2): up to five lines at 17 in quotes, its own direction; under it
+   where it falls and in which section, in the title's direction. A tap goes to the page. */
+.phone-passage {
+  padding: var(--w-space-4) var(--w-gutter-phone) 0;
+}
+.phone-passage__main {
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.phone-passage__main:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.phone-passage__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: var(--w-leading-body);
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.phone-passage__where {
+  display: block;
+  margin-block-start: var(--w-space-1);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.phone-passage__gone {
+  margin: var(--w-space-2) 0 0;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+
+/* ---- The frame in its card (§3.10): the desk's preview card at the column's width, the
+   desk's frame centred inside its padding; a tap opens it full screen. */
+.phone-frame-card {
+  display: block;
+  inline-size: calc(100% - 2 * var(--w-gutter-phone));
+  margin: var(--w-space-4) var(--w-gutter-phone) 0;
+  /* 16 in from the card's edge, the hairline counted. */
+  padding: calc(var(--w-space-4) - 1px);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.phone-frame-card:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.phone-frame-card .dl-sframe {
+  align-items: center;
+}
+.phone-frame-card .dl-sframe__body {
+  inline-size: 100%;
+}
+.phone-frame-card .dl-tframe .dl-sframe__plate,
+.phone-frame-card .dl-tframe__body {
+  max-inline-size: none;
+}
+/* Full screen: the frame at the phone's width. */
+.phone-frame-full {
+  padding: var(--w-space-4) var(--w-gutter-phone);
+}
+.phone-frame-full .dl-sframe {
+  align-items: center;
+}
+.phone-frame-full .dl-sframe__plate,
+.phone-frame-full .dl-sframe__body,
+.phone-frame-full .dl-tframe .dl-sframe__plate,
+.phone-frame-full .dl-tframe__body {
+  max-inline-size: none;
+  inline-size: 100%;
+}
+
+/* ---- Captions (§7.5): the number in a 32px column at 15, the lines at 15 as they break;
+   48 for one line, 64 for two; no tap. */
+.phone-cues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.phone-cue {
+  position: relative;
+  display: flex;
+  min-block-size: 48px;
+  padding: 12px var(--w-gutter-phone);
+}
+.phone-cue:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: calc(var(--w-gutter-phone) + 32px) 0;
+  block-size: 1px;
+  background: var(--w-line-hairline);
+}
+.phone-cue__num {
+  flex: none;
+  inline-size: 32px;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+.phone-cue__lines {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+/* Each line resolves its own base direction, as the desk's `.dl-cue__line` does (WebVTT's rule). */
+.phone-cue__line {
+  display: block;
+  unicode-bidi: plaintext;
+}
+
+/* ---- A translation's page (§7.6): each source paragraph at 15 in the secondary ink, whole;
+   its field under it in the language's direction; the marks stamp and the kept phrases. */
+.phone-tr-section {
+  padding-block-end: var(--w-space-2);
+}
+.phone-tr__pair {
+  padding: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+/* The field spans the pair's own gutters, under the paragraph it answers (mock 46). */
+.phone-tr__pair .phone-field {
+  margin-inline: 0;
+}
+.phone-tr__source {
+  margin: 0 0 var(--w-space-2);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.phone-tr__marks {
+  margin-inline-start: var(--w-space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-tr__marks:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.phone-tr__kept {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin: 0 0 var(--w-space-2);
+}
+.phone-tr__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  padding-inline-start: var(--w-space-2);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+}
+.phone-tr__chip-remove {
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--w-ink-secondary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  cursor: pointer;
+}
+.phone-tr__chip-remove:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.phone-tr__stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding: 0 var(--w-gutter-phone);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+}
+.phone-tr__review {
+  min-block-size: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-tr__review:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- A Short's words (§7.8): the section's words as a row of three lines at 15. */
+.phone-short__words .phone-item__main {
+  min-block-size: var(--w-space-16);
+  align-items: center;
+}
+.phone-short__words .phone-item__line1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+
+/* ---- The editor handoff (§7.10): the desk's page at the phone's reading sizes, under the
+   screen's own bar, on the window's scroll. */
+.phone-handoff .dl-view {
+  overflow: visible;
+  padding: var(--w-space-4) var(--w-gutter-phone) 0;
+}
+.phone-handoff .dl-handoff__body {
+  font-size: var(--w-text-body);
+}
+.phone-handoff .dl-handoff__section-title {
+  font-size: var(--w-text-subtitle);
+}
+.phone-handoff .dl-handoff__meta,
+.phone-handoff .dl-handoff__cue,
+.phone-handoff .dl-handoff__list {
+  font-size: var(--w-text-body-sm);
+}

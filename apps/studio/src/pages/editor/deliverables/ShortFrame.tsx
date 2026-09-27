@@ -115,7 +115,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
       <div className="dl-sframe__body">
         {title.trim() ? (
           <p className="w-row-title dl-sframe__title" {...autoDir(title)}>
-            <Bidi>{title}</Bidi>
+            {title}
           </p>
         ) : (
           <p className="w-row-title dl-sframe__title is-empty">No title yet</p>
@@ -123,7 +123,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
         <MockChrome />
         {caption.trim() ? (
           <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
-            <Bidi>{caption}</Bidi>
+            {caption}
           </p>
         ) : (
           <p className="w-meta dl-sframe__caption is-empty">No description yet</p>
@@ -158,7 +158,7 @@ export function TeaserFrame({ frame, picture, caption }: TeaserFrameProps) {
         <MockChrome />
         {caption.trim() ? (
           <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
-            <Bidi>{caption}</Bidi>
+            {caption}
           </p>
         ) : (
           <p className="w-meta dl-sframe__caption is-empty">No caption yet</p>

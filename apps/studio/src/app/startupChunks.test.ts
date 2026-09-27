@@ -257,6 +257,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'New project window on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneNewProjectWindow-*.js', module: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', importer: 'apps/studio/src/pages/library/NewProjectWindow.tsx', reach: "import('./PhoneNewProjectWindow')", phone: true },
   { row: 'Window pages chunk (gzip, on demand)', glob: 'dist/assets/windowPages-*.js', module: 'apps/studio/src/shared/windowPages.tsx', importer: 'apps/studio/src/shared/StudioWindow.tsx', reach: "import('./windowPages')", phone: true },
   { row: 'Long press chunk (gzip, on demand)', glob: 'dist/assets/useLongPress-*.js', module: 'apps/studio/src/shared/phone/useLongPress.ts', importer: 'apps/studio/src/pages/library/ProjectRow.tsx', reach: "import('@/shared/phone/useLongPress')", phone: true },
+  // The deliverables on a phone (P3A): the desk's view fetches its phone screens the first
+  // time a phone opens Deliverables.
+  { row: 'Deliverables on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneDeliverables-*.js', module: 'apps/studio/src/pages/editor/deliverables/PhoneDeliverables.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "import('./PhoneDeliverables')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -265,6 +268,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/PhoneLibrary-*.css', source: 'apps/studio/src/pages/library/phoneLibrary.css' },
   { glob: 'dist/assets/phoneMenu-*.css', source: 'apps/studio/src/pages/phone/phoneMenu.css' },
   { glob: 'dist/assets/editorScreens-*.css', source: 'apps/studio/src/pages/phone/editorScreens.css' },
+  { glob: 'dist/assets/PhoneDeliverables-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

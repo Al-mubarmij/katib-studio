@@ -30,7 +30,7 @@
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
 import { type DocumentMaterialUsage, type Section } from '@katib/core'
-import { type ProjectRootNodeId, type ProjectType } from '@katib/packs'
+import { SHORTS_DELIVERABLE_ID, deliverableListNodes, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 
 /** What clicking a row does. `branch` rows only expand; they are not a destination. */
@@ -479,7 +479,8 @@ function pushDocumentNodes(
         input.activeDeliverableId === null,
     })
     if (!isOpen(id)) continue
-    for (const child of nodes) {
+    // The Shorts list's row stands with the document's own rows above, not here.
+    for (const child of deliverableListNodes(nodes)) {
       push({
         id: `${id}/${child.id}`,
         label: child.label,
@@ -654,18 +655,36 @@ function pushDocumentGroups(
 
   // Shorts to cut — the sections marked for a reel. The code id stays `reel`; only the
   // writer-facing word changes (ledger §1.5). It appears only where the Format can make
-  // the mark (ADR 0169).
+  // the mark (ADR 0169). Where the document's deliverables hold the Shorts list, this row
+  // OPENS it, with its count and no branch: the marks and the list handed over are one
+  // thing, one row, on every width (ADR 0247; the phone design's §7.1 and §7.8). A type
+  // whose Format marks Shorts but hands no list over keeps the branch of locators.
   if (input.showsReels) {
     const reelsId = groupId(docId, 'reels')
-    push({
-      id: reelsId,
-      label: GROUP_LABELS.reels,
-      depth: 2,
-      action: { kind: 'branch' },
-      expandable: true,
-      count: countOf(reelSections.length),
-    })
-    if (isOpen(reelsId)) {
+    const shortsNode = input.deliverableNodes.find((node) => node.id === SHORTS_DELIVERABLE_ID)
+    if (shortsNode) {
+      push({
+        id: reelsId,
+        label: GROUP_LABELS.reels,
+        depth: 2,
+        action: { kind: 'open-deliverable', deliverable: shortsNode.id, documentId: docId },
+        count: countOf(reelSections.length),
+        current:
+          input.activeView === 'deliverables' &&
+          input.activeDocumentNodeId === docId &&
+          input.activeDeliverableId === shortsNode.id,
+      })
+    } else {
+      push({
+        id: reelsId,
+        label: GROUP_LABELS.reels,
+        depth: 2,
+        action: { kind: 'branch' },
+        expandable: true,
+        count: countOf(reelSections.length),
+      })
+    }
+    if (!shortsNode && isOpen(reelsId)) {
       if (reelSections.length === 0) push(emptyRow(reelsId, 3, EMPTY_NOTES.reels))
       for (const section of reelSections) {
         push({

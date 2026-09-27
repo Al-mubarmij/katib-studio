@@ -225,6 +225,9 @@ const PackagingView = lazy(() =>
 const DeliverablesView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.DeliverablesView })),
 )
+// Which deliverable screens draw their own bar on a phone (ADR 0247 P3A): a few bytes, read
+// here so the document's bar stands aside for exactly the screens the view draws.
+import { phoneDeliverableDrawsBar } from './deliverables/phoneScreens'
 const PublishView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
 )
@@ -1343,7 +1346,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * The outputs THIS document's Format actually carries — the profile's declared list
    * filtered by what each node says it needs (ADR 0169). A shot list, on-screen text,
    * quote cards, a caption draft, a pronunciation guide and a teaser post all require a
-   * spoken surface; the Shorts export requires a Format that can mark Shorts. Translations
+   * spoken surface; the Shorts list requires a Format that can mark Shorts. Translations
    * and the Editor handoff page require nothing, because a newsletter is translated and
    * handed over exactly as a script is.
    *
@@ -5710,6 +5713,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const onProjectScreen = isCompact && phoneScreen === 'project'
   const buildMore = contextMenu?.buildMore
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
+  // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
+  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7).
+  const phoneInstrumentBar = isCompact && projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)
   const touchBar = touchShell ? (
     <Suspense fallback={null}>
       {onProjectScreen ? (
@@ -5718,7 +5724,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
           more={buildMore ? () => buildMore('project') : undefined}
         />
-      ) : (
+      ) : phoneInstrumentBar ? null : (
         <EditorTopBar
           title={pageTitle}
           back={
@@ -5743,7 +5749,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   ) : null
   const readingClock = `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`
   const touchStatus =
-    touchShell && !onProjectScreen ? (
+    touchShell && !onProjectScreen && !phoneInstrumentBar ? (
       <Suspense fallback={null}>
         <DocumentStatus figure={statesAPace(activeFormat) ? readingClock : readout} sheetTitle={formatLabel}>
           <li>
@@ -6293,6 +6299,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
               )
             }}
+            // The phone's screens (ADR 0247 P3A): Back to the project's own screen, a
+            // deliverable's close, and the way to Packaging's premiere moment.
+            phone={
+              isCompact
+                ? {
+                    back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
+                    onClose: () => setActiveDeliverableId(null),
+                    openPackaging: () => showProjectView('packaging'),
+                  }
+                : undefined
+            }
           />
         ) : projectView === 'sequence' && sequenceProfile ? (
           <SequenceView
