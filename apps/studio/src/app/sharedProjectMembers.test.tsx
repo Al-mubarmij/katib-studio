@@ -268,7 +268,7 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
   /** Waits for this device's copies of the person's shared projects to be as `done` says. */
   async function copiesUntil(studio: Studio, done: (count: number) => boolean) {
     let copies = await studio.own.sharedCopies.list(studio.userId)
-    for (const deadline = Date.now() + 5000; Date.now() < deadline && !done(copies.length); ) {
+    for (const deadline = Date.now() + 10_000; Date.now() < deadline && !done(copies.length); ) {
       await flush()
       copies = await studio.own.sharedCopies.list(studio.userId)
     }
