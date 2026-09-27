@@ -198,3 +198,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Scope confirmation and acceptance blocks](scope-confirmation-and-acceptance-blocks.md) — HoneyBook shows the signature and date in place; PandaDoc a one-word status with the who and when in an audit trail; the plainer is HoneyBook's (C0 instrument 1, ADR 0226)
 - [The podcast project type: the work, the tools, the hand-off](../reference/podcast-grounding-work-2026-09-25.md) — three discovery passes in `../reference/podcast-grounding-*-2026-09-25.md` (ADR 0238), with six Arabic shows' feeds; checked 2026-09-25
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
+- [Phone comments and materials](../reference/phone-comments-and-materials-grounding-2026-09-27.md) — 15 products, job by job; adds `@` mentions and the link to a thread; 2026-09-27
