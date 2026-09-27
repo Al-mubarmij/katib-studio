@@ -7,6 +7,7 @@ import {
   collectionsView,
   documentChanges,
   projectChanges,
+  projectContents,
   projectDocumentIds,
   projectEntryChanges,
   readDocument,
@@ -136,6 +137,16 @@ describe('reading a shared project back', () => {
     const view = collectionsView(projectRecords(withReplies))
     const byId = new Map(withReplies.documents.map((doc) => [doc.id, doc]))
     expect(readProjectContent(view, (id) => (byId.has(id) ? manuscriptOf(byId.get(id)!) : null), 'server-1')).toEqual(withReplies)
+  })
+
+  it('reads what the project holds: its documents, and the newest of their change times (ACCT-3)', () => {
+    const later = '2026-09-24T09:00:00.000Z'
+    const start = content()
+    const { view, apply } = server({ ...start, documents: start.documents.map((doc) => (doc.id === 'd2' ? { ...doc, updatedAt: later } : doc)) })
+    expect(projectContents(view)).toEqual({ documentCount: 3, lastWorkedAt: later })
+    apply(removeDocumentChanges(view, 'd2'))
+    expect(projectContents(view)).toEqual({ documentCount: 2, lastWorkedAt: AT })
+    expect(projectContents(collectionsView({}))).toEqual({ documentCount: 0, lastWorkedAt: null })
   })
 
   it('reads a removed property as absent, and keeps a null the studio\'s own type holds', () => {

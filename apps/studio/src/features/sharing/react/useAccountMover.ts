@@ -3,10 +3,13 @@
  * hands every project it makes to `features/sharing/moveToAccount.ts`, loaded then and never for
  * a writer who stays signed out (ADR 0188's idiom). Mounted once, by the app's shell, which holds
  * both the account and the studio. A project made in the moment the mover loads waits for it.
+ * At sign-in, and at each start signed in, it moves every project of this browser's own too
+ * (ACCT-3, ADR 0248 point 4: `projectsHere`).
  *
  * When a project lands on the account, a page of it that is open becomes the account's
- * (`pageToAccount`); a project the server will not take is said in the words of
- * `reference/patterns/moving-work-to-the-account.md`, in the studio's notice.
+ * (`pageToAccount`); projects the server will not take are said in one notice in the words of
+ * `reference/patterns/moving-work-to-the-account.md`, with Try again, and the library lists them
+ * under "On this device" (`setProjectsOnThisDevice`).
  */
 import { useEffect, useRef } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -18,7 +21,8 @@ import type { AccountMover } from '../moveToAccount'
 
 export function useAccountMover(account: Pick<AccountState, 'status'>): void {
   const studio = useStudio()
-  const { live, viewState } = useStudioStorage()
+  const storage = useStudioStorage()
+  const { live, viewState } = storage
   // The latest studio, read when a move lands rather than when the mover was made.
   const studioRef = useRef(studio)
   studioRef.current = studio
@@ -32,15 +36,21 @@ export function useAccountMover(account: Pick<AccountState, 'status'>): void {
     let stopped = false
     let mover: AccountMover | null = null
     const early: string[] = []
-    const loading = import('../moveToAccount').then(({ createAccountMover }) => {
+    const loading = import('../moveToAccount').then(({ createAccountMover, projectsHere }) => {
       if (stopped) return null
       mover = createAccountMover({
         person: { id: personId, name: personName },
         live,
         viewState,
         moved: (projectId, sharedId) => studioRef.current.pageToAccount(projectId, sharedId),
-        refused: (message) => studioRef.current.showNotice(errorNotice(message)),
-        nameOf: (projectId) => studioRef.current.projects.find((project) => project.id === projectId)?.title ?? '',
+        refused: (message, tryAgain) =>
+          studioRef.current.showNotice(tryAgain ? { ...errorNotice(message), action: { label: 'Try again', run: tryAgain } } : errorNotice(message)),
+        nameOf: (projectId) =>
+          studioRef.current.projects.find((project) => project.id === projectId)?.title ??
+          studioRef.current.trashedProjects.find((project) => project.id === projectId)?.title ??
+          '',
+        here: () => projectsHere(storage),
+        onThisDevice: (projectIds) => studioRef.current.setProjectsOnThisDevice(projectIds),
       })
       for (const projectId of early.splice(0)) mover.made(projectId)
       return mover
@@ -60,6 +70,7 @@ export function useAccountMover(account: Pick<AccountState, 'status'>): void {
       stopped = true
       mover?.stop()
       studioRef.current.setAccountMover(null)
+      studioRef.current.setProjectsOnThisDevice([])
     }
-  }, [personId, personName, live, viewState])
+  }, [personId, personName, live, viewState, storage])
 }

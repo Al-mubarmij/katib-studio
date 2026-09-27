@@ -10,7 +10,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
-import { projectCountLabel, type ProjectRowModel } from './projectsView'
+import { cardFacts, type CardFact, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { formatShortcut } from '@/shared/shortcutLabel'
 
@@ -52,6 +52,49 @@ export interface ProjectRowProps {
   /** A copy beside it, with its documents (the library journey's row 5). */
   onDuplicate: () => void
   onExport: () => void
+}
+
+/**
+ * A CARD'S LINE OF PLAIN FACTS (`cardFacts`), drawn the same on every card of the desk: the
+ * writer's own and those on the account (ACCT-3). The type on its stamp, then each fact in
+ * plain words after a dot that belongs to it. A fact that wraps to a new line leaves its dot
+ * behind, clipped (`library.css`): no line ends or starts on a dot, and no fact breaks in two.
+ */
+export function ProjectFacts({ facts }: { facts: readonly CardFact[] }) {
+  return (
+    <span className="project-facts-clip">
+      <span className="w-meta project-meta">
+        {facts.map((fact) => {
+          switch (fact.kind) {
+            case 'type':
+              return (
+                <span key="type" className="w-stamp w-stamp--accent tag">
+                  {fact.text}
+                </span>
+              )
+            case 'owner':
+              return (
+                <span key="owner" className="project-fact project-owner">
+                  <Bidi>{fact.text}</Bidi>
+                </span>
+              )
+            case 'count':
+              return (
+                <span key="count" className="project-fact project-count">
+                  {fact.text}
+                </span>
+              )
+            case 'time':
+              return (
+                <span key="time" className="project-fact project-updated">
+                  {relativeTime(fact.at)}
+                </span>
+              )
+          }
+        })}
+      </span>
+    </span>
+  )
 }
 
 /** What a card's owner can ask of its menu: to open at a point (a right click, S-12). */
@@ -293,18 +336,7 @@ export function ProjectRow({
           nobody has written in, so the card does not invent one. "No documents" beside
           it already says the whole state. The model keeps the fallback because it is
           still needed as a SORT KEY. */}
-      <span className="w-meta project-meta">
-        <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
-        <span className="project-count">{projectCountLabel(documentCount)}</span>
-        {documentCount > 0 && (
-          <>
-            <span className="sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="project-updated">{relativeTime(lastWorkedAt)}</span>
-          </>
-        )}
-      </span>
+      <ProjectFacts facts={cardFacts({ typeLabel, documentCount, at: documentCount > 0 ? lastWorkedAt : null })} />
 
     </li>
   )

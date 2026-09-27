@@ -33,6 +33,25 @@ function snapshot(unsent: boolean): ClientSnapshot {
   } as unknown as ClientSnapshot
 }
 
+describe.skipIf(typeof BroadcastChannel === 'undefined')("the device copies, in this browser's other tabs", () => {
+  it('tells a tab watching of a change another tab wrote, and a tab nothing of its own twice (ACCT-3)', async () => {
+    const here = createBrowserSharedCopies()
+    const there = createBrowserSharedCopies()
+    const heardHere: string[] = []
+    const heardThere: string[] = []
+    const stopHere = here.watch((change) => heardHere.push(change.sharedId ?? 'all'))
+    const stopThere = there.watch((change) => heardThere.push(change.sharedId ?? 'all'))
+    await here.update('me', 'srv-tabs', { personName: 'Mona' }, true)
+    for (let wait = 0; wait < 100 && heardThere.length === 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(heardThere).toEqual(['srv-tabs'])
+    expect(heardHere).toEqual(['srv-tabs'])
+    expect((await there.get('me', 'srv-tabs'))?.personName).toBe('Mona')
+    stopHere()
+    stopThere()
+    await here.remove('me', 'srv-tabs')
+  })
+})
+
 const stores: [string, () => SharedCopies][] = [
   ['in IndexedDB', createBrowserSharedCopies],
   ['in memory', createMemorySharedCopies],
@@ -79,6 +98,32 @@ describe.each(stores)('the device copies, %s', (_, make) => {
     await copies.removeSettled('me')
     expect((await copies.list('me')).map((copy) => copy.sharedId)).toEqual(['srv-2'])
     expect(await copies.get('you', 'srv-4')).toBeDefined()
+  })
+
+  it('tells whoever watches of each change once it is written, and of nothing that writes none (ACCT-3)', async () => {
+    const told: string[] = []
+    const stop = copies.watch((change) => {
+      told.push(`${change.userId} ${change.sharedId ?? 'all'}`)
+    })
+    await copies.update('me', 'srv-1', { listing: LISTING }, false)
+    expect(told).toEqual([])
+    // What a watcher reads when it is told is what was written.
+    const read: (string | undefined)[] = []
+    const reading = copies.watch((change) => {
+      if (change.sharedId !== null) void copies.get(change.userId, change.sharedId).then((copy) => read.push(copy?.personName))
+    })
+    await copies.update('me', 'srv-1', { personName: 'Mona' }, true)
+    await copies.update('you', 'srv-2', { snapshot: snapshot(false) }, true)
+    await copies.remove('me', 'srv-1')
+    await copies.removeSettled('you')
+    await copies.removeAll('me')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(told).toEqual(['me srv-1', 'you srv-2', 'me srv-1', 'you all', 'me all'])
+    expect(read.slice(0, 2)).toEqual(['Mona', ''])
+    reading()
+    stop()
+    await copies.update('me', 'srv-3', {}, true)
+    expect(told).toHaveLength(5)
   })
 
   it('remembers the person last signed in here, and forgets them', async () => {

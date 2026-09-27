@@ -16,9 +16,10 @@ import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/st
 import { AccountProvider } from '@/features/account/react/AccountContext'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import type { SharedProjectListing } from '@/features/sharing/sharingClient'
-import type { ClientSnapshot } from '@katib/core/sharedProject'
+import { collectionsView, projectContents, type ClientSnapshot, type ProjectContents } from '@katib/core/sharedProject'
 import { tooltipTextOf } from '@/testTooltip'
 import { LibraryPage } from './LibraryPage'
+import { relativeTime } from './library-format'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -85,17 +86,30 @@ const LISTINGS = [MINE, THEIRS, VIEWED]
 
 const ME = { id: 'me', name: 'Mona', email: 'mona@example.com' }
 
-/** A device's copy of a project whose own record holds its type. */
+/** A device's copy of a project whose own record holds its type, with two documents, the
+ *  later changed at `AT`. */
 function copyOf(typeId: string): ClientSnapshot {
   return {
     clientId: 'me:1',
     lastRef: 0,
     lastSeq: 0,
     role: 'editor',
-    records: { collections: { project: { p9: { title: 'Their show', metadata: { projectTypeId: typeId } } } } },
+    records: {
+      collections: {
+        project: { p9: { title: 'Their show', metadata: { projectTypeId: typeId } } },
+        projectDocuments: { e1: { documentId: 'd1', order: 'a' }, e2: { documentId: 'd2', order: 'b' } },
+        document: { d1: { updatedAt: '2026-09-20T10:00:00.000Z' }, d2: { updatedAt: AT } },
+      },
+    },
     outbox: [],
     documents: [],
   }
+}
+
+/** A copy as the engine writes it: the snapshot, with what it holds read from it (ACCT-3). */
+function keptCopy(typeId: string): { snapshot: ClientSnapshot; contents: ProjectContents } {
+  const snapshot = copyOf(typeId)
+  return { snapshot, contents: projectContents(collectionsView(snapshot.records.collections)) }
 }
 
 /** The library over a memory door holding "Episode 12" still linked to the server (S-5's frozen
@@ -153,20 +167,22 @@ describe("the library's shared projects (S-12)", () => {
     const server = sharingServer({ person: ME, projects: LISTINGS })
     // This device has had "Their show" open, so its copy knows the project's type.
     const storage = createMemoryStorage()
-    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', snapshot: copyOf('project.long-video') }, true)
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', ...keptCopy('project.long-video') }, true)
     await mountLibrary(server, '?preview=shared', storage)
     await until(() => sharedCard('Their show') !== null, 'the shared projects')
 
     // "Episode 12" once, from the server: the local copy S-5 left linked is not a card.
     expect(cardNames().filter((name) => name === 'Episode 12')).toHaveLength(1)
     expect(container.querySelector('button[aria-label="Open Episode 12"]')).toBeNull()
-    // The owner's own item: its name and its type, nothing marked.
+    // The owner's own item, which the list names no type for and this device holds no copy of
+    // yet: nothing is guessed, and nothing is marked.
     expect(card('Episode 12').querySelector('.project-meta')!.textContent).toBe('')
-    // Someone else's: their name, when it was shared, its type, in that order.
+    // Someone else's: every card's facts (ACCT-3), its owner among them, the count and the time
+    // read from this device's copy: when its newest document changed.
     const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
-    expect(facts[0]).toBe('Sam')
-    expect(facts[1]).toMatch(/ago|yesterday/)
-    expect(facts[2]).toBe('YouTube video')
+    expect(facts.slice(0, 3)).toEqual(['YouTube video', 'Sam', '2 documents'])
+    expect(facts[3]).toBe(relativeTime(AT))
+    expect(facts).toHaveLength(4)
     for (const name of ['Episode 12', 'Their show']) {
       expect(card(name).textContent).not.toContain('Owned by')
       expect(card(name).querySelector('.project-shared')).toBeNull()
@@ -180,10 +196,43 @@ describe("the library's shared projects (S-12)", () => {
     await until(() => sharedCard('Their show') !== null, 'the shared projects')
     expect(card('Episode 12').querySelector('.project-meta')!.textContent).toBe('YouTube video')
     const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
-    expect(facts[0]).toBe('Sam')
-    expect(facts[2]).toBe('YouTube video')
+    // Never open here: no copy yet, so no count and no time, only what the list says.
+    expect(facts).toEqual(['YouTube video', 'Sam'])
     // A project the list names no type for, never open here, shows none.
     expect(card('Launch').querySelector('.tag')).toBeNull()
+  })
+
+  it('reads each card live from its copy: a copy written after the list was read, changed, or gone (ACCT-3)', async () => {
+    const server = sharingServer({ person: ME, projects: LISTINGS })
+    const storage = await mountLibrary(server, '?preview=shared')
+    await until(() => sharedCard('Their show') !== null, 'the shared projects')
+    const facts = () => [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
+    expect(facts()).toEqual(['Sam'])
+    const listReads = () => server.calls.filter((call) => call.method === 'GET' && call.path === '/api/projects').length
+    const readBefore = listReads()
+
+    // Its copy arrives (the move at sign-in, or ACCT-6 keeping it here): nothing says so but the
+    // store, and the card reads it.
+    await act(async () => {
+      await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', ...keptCopy('project.long-video') }, true)
+    })
+    await until(() => facts().length === 4, 'the facts from the copy')
+    expect(facts()).toEqual(['YouTube video', 'Sam', '2 documents', relativeTime(AT)])
+    // Someone writes in it: the copy's facts change, and so does the card.
+    const LATER = '2026-09-27T10:00:00.000Z'
+    await act(async () => {
+      await storage.sharedCopies.update('me', 'srv-2', { contents: { documentCount: 3, lastWorkedAt: LATER } }, false)
+    })
+    await until(() => facts()[2] === '3 documents', 'the new count')
+    expect(facts()).toEqual(['YouTube video', 'Sam', '3 documents', relativeTime(LATER)])
+    // The copy goes: the card says only what the list says.
+    await act(async () => {
+      await storage.sharedCopies.remove('me', 'srv-2')
+    })
+    await until(() => facts().length === 1, 'the copy gone')
+    expect(facts()).toEqual(['Sam'])
+    // All of it read from the copies alone: the list was not asked for again.
+    expect(listReads()).toBe(readBefore)
   })
 
   it('keeps only what someone else owns under "Shared with me", the most recent share first', async () => {
@@ -198,6 +247,8 @@ describe("the library's shared projects (S-12)", () => {
     await flush()
     expect(filter.getAttribute('aria-pressed')).toBe('true')
     expect(cardNames()).toEqual(['Launch', 'Their show'])
+    // Here the time on each card is when it was shared, the list's order (Drive).
+    expect(card('Their show').querySelector('.project-updated')!.textContent).toBe(relativeTime(new Date(THEIRS.sharedAt).toISOString()))
   })
 
   it("gives each card the menu of the person's role, in the record's order", async () => {
@@ -315,7 +366,7 @@ describe("the library's shared projects (S-12)", () => {
     const storage = createMemoryStorage()
     // "Their show" holds a change made here that the server does not have yet; "Launch" is settled.
     await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', snapshot: { ...copyOf('project.long-video'), outbox: [{ ref: 1, frame: {} }] } as never }, true)
-    await storage.sharedCopies.update('me', 'srv-3', { personName: 'Mona', snapshot: copyOf('project.long-video') }, true)
+    await storage.sharedCopies.update('me', 'srv-3', { personName: 'Mona', ...keptCopy('project.long-video') }, true)
     await mountLibrary(server, '?preview=shared', storage)
     const banner = () => container.querySelector<HTMLElement>('.offline-banner')
     await until(() => banner() !== null, 'the banner')
@@ -360,7 +411,7 @@ describe("the library's shared projects (S-12)", () => {
     const storage = createMemoryStorage()
     await storage.sharedCopies.rememberPerson(ME)
     // Opened here before: its copy holds the project, so it opens and edits with no connection.
-    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', listing: THEIRS, snapshot: copyOf('project.long-video') }, true)
+    await storage.sharedCopies.update('me', 'srv-2', { personName: 'Mona', listing: THEIRS, ...keptCopy('project.long-video') }, true)
     // Named by the list but never opened here: nothing of it is on this device to open.
     await storage.sharedCopies.update('me', 'srv-3', { personName: 'Mona', listing: VIEWED }, true)
     await storage.projects.save(project('p2', 'Notes'))
@@ -382,8 +433,7 @@ describe("the library's shared projects (S-12)", () => {
     await until(() => sharedCard('Their show') !== null, "the copy's card")
     expect(sharedCard('Launch')).toBeNull()
     const facts = [...card('Their show').querySelectorAll('.project-meta > *')].map((element) => element.textContent)
-    expect(facts[0]).toBe('Sam')
-    expect(facts[2]).toBe('YouTube video')
+    expect(facts).toEqual(['YouTube video', 'Sam', '2 documents', relativeTime(AT)])
     expect(rowsOf('Their show').map(labelOf)).toEqual(['Open', 'Copy link', 'Share', 'Duplicate', 'Rename', 'Leave'])
     closeMenu()
     expect(container.querySelector('button[aria-label="Open Notes"]')).not.toBeNull()

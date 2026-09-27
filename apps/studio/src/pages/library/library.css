@@ -403,10 +403,6 @@
   color: var(--w-ink-secondary);
 }
 
-.sep {
-  color: var(--w-line-strong);
-}
-
 /* Quiet by default (progressive disclosure), revealed on row hover/focus-within —
    mirrors the editor's .ed-row-actions. Opacity, not display: the actions stay in
    the a11y tree and Tab-reachable even while faded.
@@ -649,6 +645,33 @@
   outline-offset: 2px;
 }
 
+/* A card's facts (`ProjectFacts`, ACCT-3). Each fact after the type stamp carries its dot at its
+   start, in the room its own margin makes before it. The line is drawn that much further to the
+   inline start than its box and clipped there, so a fact that starts a line has its dot cut off:
+   the line never ends on a dot and never starts with one, and no fact breaks in two. */
+.project-facts-clip {
+  --project-fact-room: calc(2 * var(--w-space-2) + 0.25em);
+
+  display: block;
+  overflow: hidden;
+}
+.project-facts-clip > .project-meta {
+  column-gap: 0;
+  margin-inline-start: calc(-1 * var(--project-fact-room));
+}
+.project-facts-clip > .project-meta > * {
+  margin-inline-start: var(--project-fact-room);
+  white-space: nowrap;
+}
+.project-facts-clip > .project-meta > .project-fact::before {
+  content: '·';
+  display: inline-block;
+  width: var(--project-fact-room);
+  margin-inline-start: calc(-1 * var(--project-fact-room));
+  text-align: center;
+  color: var(--w-line-strong);
+}
+
 /* The count is plain words ("3 documents"), never a pill or a number-in-a-circle. */
 .project-count {
   font-family: var(--w-font-ui);
@@ -664,14 +687,6 @@
    never a colour. */
 .project-owner {
   color: var(--w-ink-secondary);
-}
-
-/* A shared project's line of facts (S-12): its owner, when it was shared, its type, the same
-   separator between them as the writer's own cards, drawn here rather than written in the card. */
-.project-meta--dotted > * + *::before {
-  content: '·';
-  color: var(--w-line-strong);
-  margin-inline-end: var(--w-space-2);
 }
 
 /* "Shared with me" (S-5) — Drive's own name for the projects someone else owns, as a toggle

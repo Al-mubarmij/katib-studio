@@ -5,6 +5,7 @@ import { expectAxeClean } from '@/testA11y'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
 import { PhoneSharedRow } from './PhoneProjectRow'
 import type { SharedProjectCardProps } from './SharedProjectCard'
+import { cardFacts } from './projectsView'
 
 /**
  * A shared project in the Library on a phone (ADR 0247 point 4; the main session's ruling,
@@ -47,7 +48,7 @@ function render(overrides: Partial<SharedProjectCardProps> = {}) {
   const props: SharedProjectCardProps = {
     listing: { id: 's1', name: 'Launch', ownerId: 'o1', ownerName: 'Salma', updatedAt: SHARED_AT, sharedAt: SHARED_AT, trashedAt: null },
     mine: false,
-    typeLabel: 'YouTube video',
+    facts: cardFacts({ typeLabel: 'YouTube video', owner: 'Salma', documentCount: 3, at: '2026-09-21T10:00:00.000Z' }),
     renameBlockedReason: null,
     onOpen: vi.fn(),
     onCopyLink: vi.fn(),
@@ -77,7 +78,7 @@ const menuLabels = () =>
   )
 
 describe('a shared project on a phone', () => {
-  it('is the phone\'s own row: its name, then its owner, when it was shared and its type', async () => {
+  it('is the phone\'s own row: its name, then every card\'s facts, the owner among them (ACCT-3)', async () => {
     render()
     const row = document.querySelector('li.phone-project')
     expect(row).not.toBeNull()
@@ -87,8 +88,7 @@ describe('a shared project on a phone', () => {
     // A people glyph stands before its ⋯ (§4.1).
     expect(row?.querySelector('.phone-item__trailing .phone-project__shared svg')).not.toBeNull()
     const meta = row?.querySelector('.phone-project__facts')?.textContent ?? ''
-    expect(meta.startsWith('Salma')).toBe(true)
-    expect(meta.endsWith('YouTube video')).toBe(true)
+    expect(meta.startsWith('YouTube video · Salma · 3 documents · ')).toBe(true)
     await expectAxeClean(host!)
   })
 

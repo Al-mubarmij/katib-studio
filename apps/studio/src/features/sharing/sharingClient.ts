@@ -23,7 +23,7 @@
  * by another road: this studio asks for the new app at once.
  */
 
-import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent } from '@katib/core/sharedProject'
+import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent, ProjectCreateBody } from '@katib/core/sharedProject'
 // The frames' own entry, not the whole shared project's: this chunk loads on demand and
 // needs only the number (the size row "Sharing client chunk").
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
@@ -235,8 +235,8 @@ export type CreateRefusal = 'unreachable' | 'storage-full' | 'too-large' | 'refu
 /** The server's answer to a project sent to it: its id there, or why not, with Share's sentence. */
 export type CreateAnswer = { ok: true; value: string } | { ok: false; message: string; reason: CreateRefusal }
 
-/** `POST /api/projects` — the project moved to the server; its id there. */
-export async function createSharedProject(seed: unknown): Promise<CreateAnswer> {
+/** `POST /api/projects` — the project made on the account, with its create key; its id there. */
+export async function createSharedProject(seed: ProjectCreateBody): Promise<CreateAnswer> {
   const failed = 'The project could not be shared. Try again.'
   try {
     const response = await sendDocument('POST', '/api/projects', seed)

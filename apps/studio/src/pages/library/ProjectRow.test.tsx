@@ -133,14 +133,15 @@ describe('what a project card says about itself', () => {
     renderRow(() => undefined, { model: { ...row, documentCount: 0 } })
     expect(host.querySelector('.project-count')?.textContent).toBe('No documents')
     expect(host.querySelector('.project-updated')).toBeNull()
-    // And no orphaned separator left hanging after it.
-    expect(host.querySelector('.project-meta .sep')).toBeNull()
+    // And no orphaned separator left hanging after it: a dot belongs to the fact after it.
+    expect(host.querySelectorAll('.project-meta .project-fact')).toHaveLength(1)
   })
 
   it('prints the time again the moment it holds something', () => {
     renderRow(() => undefined, { model: { ...row, documentCount: 1 } })
     expect(host.querySelector('.project-updated')?.textContent).not.toBe('')
-    expect(host.querySelector('.project-meta .sep')).not.toBeNull()
+    // Its dot is the time's own, so the line never breaks after it (ACCT-3).
+    expect(host.querySelector('.project-meta .project-count + .project-updated.project-fact')).not.toBeNull()
   })
 })
 

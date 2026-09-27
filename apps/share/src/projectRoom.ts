@@ -272,14 +272,20 @@ export interface ProjectSeed {
 
 /** `fileBytes`: what the files its materials keep come to, which the studio sends next (0 when
  *  the seed names none); only the Worker reads it, for the owner's 1 GB. */
-export type SeedReading = { ok: true; seed: ProjectSeed; fileBytes: number } | { ok: false; reason: 'bad-frame' | 'too-large' }
+export type SeedReading = { ok: true; seed: ProjectSeed; fileBytes: number; createKey: string | null } | { ok: false; reason: 'bad-frame' | 'too-large' }
 
 const MAX_NAME_LENGTH = 500
 
 /** The keys a seed must have, and the ones it may: ACCT-1's for a project in the browser's
- *  Trash, and what the files its materials keep come to (ADR 0248 point 5). */
+ *  Trash, what the files its materials keep come to (ADR 0248 point 5), and the create key that
+ *  makes the same project sent again made once (ACCT-3, `projectRoutes.ts`, which answers a
+ *  create without one 426). */
 const SEED_KEYS = ['name', 'documents', 'collections'] as const
-const SEED_OPTIONAL_KEYS = ['trashedAt', 'fileBytes'] as const
+const SEED_OPTIONAL_KEYS = ['trashedAt', 'fileBytes', 'createKey'] as const
+
+/** A create key: what a browser mints once for a project it makes on the account, and sends
+ *  again with every retry of it. */
+const CREATE_KEY = /^[A-Za-z0-9_-]{16,64}$/
 
 /**
  * The body of `POST /api/projects`, checked whole before anything is stored: a name, every
@@ -302,6 +308,8 @@ export function readProjectSeed(value: unknown): SeedReading {
   if (!Array.isArray(body.documents)) return { ok: false, reason: 'bad-frame' }
   const fileBytes = 'fileBytes' in body ? body.fileBytes : 0
   if (typeof fileBytes !== 'number' || !Number.isSafeInteger(fileBytes) || fileBytes < 0) return { ok: false, reason: 'bad-frame' }
+  const createKey = 'createKey' in body ? body.createKey : null
+  if (createKey !== null && (typeof createKey !== 'string' || !CREATE_KEY.test(createKey))) return { ok: false, reason: 'bad-frame' }
   let trashedAt: number | null = null
   if ('trashedAt' in body) {
     trashedAt = typeof body.trashedAt === 'string' ? Date.parse(body.trashedAt) : Number.NaN
@@ -330,7 +338,7 @@ export function readProjectSeed(value: unknown): SeedReading {
     seen.add(entry.documentId)
     documents.push({ documentId: entry.documentId, doc })
   }
-  return { ok: true, seed: { name: body.name, documents, collections, trashedAt }, fileBytes }
+  return { ok: true, seed: { name: body.name, documents, collections, trashedAt }, fileBytes, createKey }
 }
 
 /** ProseMirror JSON to a valid document of the canvas schema, or `null`. */

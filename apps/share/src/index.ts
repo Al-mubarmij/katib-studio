@@ -75,7 +75,7 @@ import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleRoomFileRequest } from './materialFileRoutes'
 import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
-import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
+import { handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
@@ -239,7 +239,7 @@ export default {
         sessions: auth ? sessionReader(auth) : null,
         projects: new D1ProjectStore(env.DB),
         rooms: env.PROJECT,
-        newProjectId: () => crypto.randomUUID(),
+        projectIdFor: keyedProjectId,
         nowMs: () => Date.now(),
         closedSocket,
         sharing: {

@@ -15,10 +15,10 @@ import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
 import { SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
-import { handleProjectRequest, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
+import { handleProjectRequest, keyedProjectId, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
 import { D1ProjectStore } from './projectsStore'
 import { readSignInSwitch } from './signInSwitch'
-import { count, insertMember, insertProject } from './testSupport/projectFixtures'
+import { count, idsByCreateKey, insertMember, insertProject, withCreateKey } from './testSupport/projectFixtures'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -80,7 +80,7 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     sessions: options.signInConfigured === false ? null : sessionReader(makeAuth()),
     projects: new D1ProjectStore(db),
     rooms,
-    newProjectId: () => `shared-${(ids += 1)}`,
+    projectIdFor: idsByCreateKey(() => `shared-${(ids += 1)}`),
     nowMs: () => 1_790_000_000_000,
     closedSocket: (code, reason) => {
       closed.push({ code, reason })
@@ -135,13 +135,16 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     return handleProjectRequest(new Request(url, { headers }), url, deps)
   }
 
-  function create(body: unknown, options: { cookie?: string; origin?: string | null; protocol?: string | null } = {}) {
+  /** `POST /api/projects` as the studio sends it, with a create key of its own unless the body
+   *  carries one or `keyless` says the studio is one from before them. */
+  function create(body: unknown, options: { cookie?: string; origin?: string | null; protocol?: string | null; keyless?: boolean } = {}) {
     const headers = new Headers({ 'Content-Type': 'application/json' })
     const origin = options.origin === undefined ? STUDIO : options.origin
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
     const url = new URL(`${SERVER}/api/projects${saying(options.protocol)}`)
-    return handleProjectRequest(new Request(url, { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }), url, deps)
+    const sent = options.keyless ? body : withCreateKey('POST', '/api/projects', body)
+    return handleProjectRequest(new Request(url, { method: 'POST', headers, body: typeof sent === 'string' ? sent : JSON.stringify(sent) }), url, deps)
   }
 
   return { sqlite, rooms, deps, closed, signIn, live, create }
@@ -229,7 +232,7 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
     expect(call).toMatchObject({ name: 'shared-1', url: PROJECT_CREATE_URL, method: 'POST' })
     expect(call.headers.get(PROJECT_HEADERS.projectId)).toBe('shared-1')
     expect(call.headers.get(PROJECT_HEADERS.userId)).toBe(owner.userId)
-    expect(JSON.parse(call.body)).toEqual(PROJECT_BODY)
+    expect(JSON.parse(call.body)).toEqual({ ...PROJECT_BODY, createKey: expect.any(String) })
   })
 
   it("keeps the project's type as its own record names it, for each person's list (S-12b)", async () => {
@@ -260,9 +263,54 @@ describe.skipIf(!DatabaseSync)('POST /api/projects', () => {
       { id: 'shared-3', trashed_at: null, created_at: NOW },
     ])
     // The object is handed what was sent, and reads the time again itself.
-    expect(JSON.parse(rooms.calls[0]!.body)).toEqual(trashed)
+    expect(JSON.parse(rooms.calls[0]!.body)).toEqual({ ...trashed, createKey: expect.any(String) })
     expect((await create({ ...PROJECT_BODY, trashedAt: 'last week' }, { cookie: owner.cookie }))!.status).toBe(400)
     expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM shared_project`).get()).toEqual({ n: 3 })
+  })
+
+  it("makes a project sent again with its create key once, and only for the one who sent it (ACCT-3)", async () => {
+    const { sqlite, rooms, signIn, create } = await build()
+    const owner = await signIn('owner@example.com')
+    const member = await signIn('member@example.com')
+    const keyed = { ...PROJECT_BODY, createKey: '0b8f3c2e-5a41-4d7e-9c36-2f1e8a7b6d50' }
+    const first = (await create(keyed, { cookie: owner.cookie }))!
+    expect(first.status).toBe(201)
+    const { id } = (await first.json()) as { id: string }
+    // Its answer lost, the browser sends it again: the same project, and its object is not filled twice.
+    const again = (await create(keyed, { cookie: owner.cookie }))!
+    expect(again.status).toBe(201)
+    expect(await again.json()).toEqual({ id })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(1)
+    expect(rooms.calls.filter((call) => call.url === PROJECT_CREATE_URL)).toHaveLength(1)
+    // Another person with the same key makes their own, which the first cannot reach through it.
+    const theirs = (await create(keyed, { cookie: member.cookie }))!
+    expect(theirs.status).toBe(201)
+    expect(((await theirs.json()) as { id: string }).id).not.toBe(id)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(2)
+    // A key that is not one is refused, and nothing is made.
+    expect((await create({ ...PROJECT_BODY, createKey: 'short' }, { cookie: owner.cookie }))!.status).toBe(400)
+    expect((await create({ ...PROJECT_BODY, createKey: 42 }, { cookie: owner.cookie }))!.status).toBe(400)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(2)
+  })
+
+  it('answers a create with no key 426, as a studio older than it serves, and makes nothing (ACCT-3)', async () => {
+    const { sqlite, rooms, signIn, create } = await build()
+    const owner = await signIn('owner@example.com')
+    const old = (await create(PROJECT_BODY, { cookie: owner.cookie, keyless: true }))!
+    expect(old.status).toBe(426)
+    expect(await old.json()).toEqual({ error: 'update-required' })
+    expect(old.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(0)
+    expect(rooms.calls).toHaveLength(0)
+  })
+
+  it("makes a project's id from its sender and its create key, a UUID of version 8, another for anyone else (ACCT-3)", async () => {
+    const key = '0b8f3c2e-5a41-4d7e-9c36-2f1e8a7b6d50'
+    const id = await keyedProjectId('owner', key)
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(await keyedProjectId('owner', key)).toBe(id)
+    expect(await keyedProjectId('member', key)).not.toBe(id)
+    expect(await keyedProjectId('owner', 'another-key-of-theirs')).not.toBe(id)
   })
 
   it('refuses a body that is not a project, and stores nothing', async () => {

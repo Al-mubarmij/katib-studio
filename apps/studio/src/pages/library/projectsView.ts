@@ -27,6 +27,33 @@ export function projectCountLabel(count: number): string {
   return `${count} document${count === 1 ? '' : 's'}`
 }
 
+/**
+ * One fact on a project's card: its type, whose it is, how much is in it, when it was last
+ * worked on (an ISO time, which the card says in words as it draws it).
+ */
+export type CardFact =
+  | { kind: 'type'; text: string }
+  | { kind: 'owner'; text: string }
+  | { kind: 'count'; text: string }
+  | { kind: 'time'; at: string }
+
+/**
+ * A CARD'S FACTS, IN ONE ORDER FOR EVERY CARD (ACCT-3): the type, the owner when the project is
+ * someone else's (S-12), how many documents it holds, and when it was last worked on. The desk's
+ * cards and the phone's rows draw them, for a project in this browser and for one on the account
+ * alike, so a project reads the same wherever it is kept. A fact not known is left out, never
+ * guessed: the count while this device holds no copy of an account project yet, and the time for
+ * a project with no documents, which has nothing to read it from.
+ */
+export function cardFacts(facts: { typeLabel: string | null; owner?: string | null; documentCount: number | null; at: string | null }): CardFact[] {
+  const out: CardFact[] = []
+  if (facts.typeLabel !== null) out.push({ kind: 'type', text: facts.typeLabel })
+  if (facts.owner) out.push({ kind: 'owner', text: facts.owner })
+  if (facts.documentCount !== null) out.push({ kind: 'count', text: projectCountLabel(facts.documentCount) })
+  if (facts.at !== null) out.push({ kind: 'time', at: facts.at })
+  return out
+}
+
 /** One project as the front door lists it — the row's whole model, computed once. */
 export interface ProjectRowModel {
   project: Project
@@ -186,6 +213,9 @@ export interface SharedListing {
   sharedAt: number
   /** When its owner moved it to the Trash, or `null`. */
   trashedAt: number | null
+  /** How many people are in it, its owner among them; one when only its owner is (ADR 0248: a
+   *  project on the account is a shared project with its owner alone in it). */
+  members?: number
 }
 
 export type LibraryEntry =

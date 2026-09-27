@@ -13,7 +13,7 @@
  * (`pages/account/AccountFlow.test.tsx`). The first share goes through the shared projects'
  * door to the real project server behind a fake socket (`fakeProjectServer.ts`).
  */
-import { act } from 'react'
+import { act, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
@@ -131,8 +131,11 @@ function ShareHarness({ onClose }: { onClose: () => void }) {
   latest = useStudio()
   // The one mover, as the app's shell mounts it (ACCT-2).
   useAccountMover(useAccountContext())
-  const project = latest.projects.find((candidate) => candidate.id === 'p1') ?? null
-  return <ShareWindow open onClose={onClose} project={project} />
+  // The project as the library's Share hands it over: as it was when Share was chosen, while the
+  // move at sign-in (ACCT-3) may take it to the account under the window.
+  const chosen = useRef<Project | null>(null)
+  chosen.current ??= latest.projects.find((candidate) => candidate.id === 'p1') ?? null
+  return <ShareWindow open onClose={onClose} project={chosen.current} />
 }
 
 async function mountShare(server: FakeSharingServer, storage: StudioStorage, onClose: () => void = () => {}, fetch: typeof globalThis.fetch | ReturnType<typeof fakeSharingFetch> = fakeSharingFetch(server)) {

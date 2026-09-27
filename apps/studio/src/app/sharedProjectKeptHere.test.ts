@@ -2,9 +2,10 @@
  * Every project on every device (ACCT-6; ADR 0248 point 1, ADR 0249 point 8): each project in
  * the person's list is kept in this device's copy, fetched in the background, so it opens with
  * no connection though it was never opened here; and it is fetched again only when the list's
- * change time for it moved. The shared projects' door with the canvas's own codec, joined to
- * `apps/share`'s `ProjectRoomCore` on `node:sqlite` through `FakeProjectServer`, as the other
- * shared-project tests join it. Skips itself where this Node has no `node:sqlite`.
+ * change time for it moved. Its copy says what it holds, for its card (ACCT-3). The shared
+ * projects' door with the canvas's own codec, joined to `apps/share`'s `ProjectRoomCore` on
+ * `node:sqlite` through `FakeProjectServer`, as the other shared-project tests join it. Skips
+ * itself where this Node has no `node:sqlite`.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
@@ -16,6 +17,7 @@ import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/st
 import { createDoor, manuscriptCodec } from '@/pages/share/sharedManuscript'
 
 const AT = '2026-09-25T10:00:00.000Z'
+const LATER = '2026-09-26T08:00:00.000Z'
 const SHARED_ID = 'srv-1'
 const ANA = { userId: 'ana', name: 'Ana', role: 'owner' as const }
 const BEN = { userId: 'ben', name: 'Ben', role: 'editor' as const }
@@ -90,6 +92,8 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     const copy = (await own.sharedCopies.get(ANA.userId, SHARED_ID))!
     expect(copy.snapshot).not.toBeNull()
     expect(copy.listing).toEqual(listing(100))
+    // With what it holds, for its card in the library (ACCT-3).
+    expect(copy.contents).toEqual({ documentCount: 1, lastWorkedAt: AT })
     // Fetched for the copy alone: nothing of it is open, and no page was told of it.
     expect(studio.live.content(SHARED_ID)).toBeNull()
     expect(await studio.projects.list()).toEqual([])
@@ -116,17 +120,28 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     await wait(100)
     expect(opened).toHaveLength(1)
 
+    // A copy kept before its card read what it holds has it read now, from the copy alone.
+    const before = (await own.sharedCopies.get(ANA.userId, SHARED_ID))!
+    await own.sharedCopies.update(ANA.userId, SHARED_ID, { snapshot: before.snapshot }, false)
+    expect((await own.sharedCopies.get(ANA.userId, SHARED_ID))!.contents).toBeUndefined()
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)])
+    await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.contents !== undefined, 'what it holds, read')
+    expect((await own.sharedCopies.get(ANA.userId, SHARED_ID))!.contents).toEqual({ documentCount: 1, lastWorkedAt: AT })
+    expect(opened).toHaveLength(1)
+
     // Someone writes in it on their own device; the next list names a later change time.
     const other = door(createMemoryStorage(), server.socketsFor(BEN))
     expect((await other.live.open(SHARED_ID, BEN.userId, BEN.name)).ok).toBe(true)
     const theirs = (await other.documents.get('d1'))!
-    await other.documents.save({ ...theirs, sections: [{ ...theirs.sections[0]!, body: 'ارتفع النهر في الليل. ثم هدأ.' }] })
+    await other.documents.save({ ...theirs, updatedAt: LATER, sections: [{ ...theirs.sections[0]!, body: 'ارتفع النهر في الليل. ثم هدأ.' }] })
     await other.live.sendNow()
     await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('ثم هدأ.'), 'their words on the server')
 
     studio.live.keepEvery(ANA.userId, ANA.name, [listing(200)])
     await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.keptAt === 200, 'the project kept again')
     expect(opened).toHaveLength(2)
+    // Its card's time is now when Ben wrote.
+    expect((await own.sharedCopies.get(ANA.userId, SHARED_ID))!.contents).toEqual({ documentCount: 1, lastWorkedAt: LATER })
     await server.drop(ANA.userId)
     const offline = door(own, counted(server, ANA, []))
     expect((await offline.live.open(SHARED_ID, ANA.userId, ANA.name)).ok).toBe(true)

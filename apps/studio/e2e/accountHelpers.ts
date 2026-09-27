@@ -139,6 +139,113 @@ export function keptCopies(page: Page): Promise<{ sharedId: string; keptAt: numb
   })
 }
 
+/** A document of a project seeded in this browser (`seedThisBrowser`). */
+export interface HereDocument {
+  id: string
+  title: string
+  heading: string
+  body: string
+}
+
+/** A project of this browser's own, as the move at sign-in finds it (ACCT-3). */
+export interface HereProject {
+  id: string
+  title: string
+  documents: HereDocument[]
+  /** A saved version of its first document, named so. */
+  named?: string
+  /** In this browser's Trash since then (ISO). */
+  trashedAt?: string
+  /** Its documents already in this browser's Trash, each since `deletedAt`. */
+  trashedDocuments?: (HereDocument & { deletedAt: string })[]
+}
+
+/**
+ * Projects written straight into this browser's stores, as the studio keeps them signed out
+ * (`katib-studio`'s `projects` and `documents`, and the saved versions and the Trash in
+ * `localStorage`): the seeding idiom, since the studio's own acts would take a check minutes to
+ * make ten. The page must have loaded the studio once, so its database exists at its own version;
+ * reload after, so the studio reads them.
+ */
+export async function seedThisBrowser(page: Page, projects: readonly HereProject[]): Promise<void> {
+  await page.evaluate(async (seed) => {
+    const day = (index: number) => new Date(Date.UTC(2026, 8, 10 + index, 9)).toISOString()
+    const documentOf = (projectId: string, document: HereDocument, at: string) => ({
+      id: document.id,
+      projectId,
+      title: document.title,
+      formatId: 'format.long-video',
+      status: 'draft',
+      sections: [{ id: `${document.id}-s1`, title: document.heading, body: document.body }],
+      notes: '',
+      materials: [],
+      createdAt: at,
+      updatedAt: at,
+    })
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open('katib-studio')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error ?? new Error('katib-studio did not open'))
+    })
+    const versions: Record<string, unknown[]> = JSON.parse(localStorage.getItem('katib.versions.v1') ?? '{}') as Record<string, unknown[]>
+    const trash: Record<string, unknown> = JSON.parse(localStorage.getItem('katib.trash.v1') ?? '{}') as Record<string, unknown>
+    const projectTrash: Record<string, unknown> = JSON.parse(localStorage.getItem('katib.projectTrash.v1') ?? '{}') as Record<string, unknown>
+    const empty = { cuts: [], takes: { anchors: [], takes: [] } }
+    const tx = db.transaction(['projects', 'documents'], 'readwrite')
+    seed.forEach((project, index) => {
+      const at = day(index)
+      const record = {
+        id: project.id,
+        title: project.title,
+        createdAt: at,
+        updatedAt: at,
+        documentIds: project.documents.map((document) => document.id),
+        sharedMaterials: [],
+        metadata: { projectTypeId: 'project.long-video', nameChosen: true },
+      }
+      const documents = project.documents.map((document) => documentOf(project.id, document, at))
+      if (project.named && documents[0]) {
+        const named = documents[0]
+        versions[named.id] = [{ id: `${named.id}-v1`, docId: named.id, label: project.named, createdAt: at, wordCount: named.sections[0]!.body.split(/\s+/).length, note: '', snapshot: named }]
+      }
+      for (const kept of project.trashedDocuments ?? []) {
+        trash[kept.id] = { id: kept.id, deletedAt: kept.deletedAt, state: 'trashed', document: documentOf(project.id, kept, at), versions: [], ...empty }
+      }
+      if (project.trashedAt) {
+        for (const document of documents) trash[document.id] = { id: document.id, deletedAt: project.trashedAt, state: 'trashed', document, versions: versions[document.id] ?? [], ...empty }
+        for (const document of documents) delete versions[document.id]
+        projectTrash[project.id] = {
+          id: project.id,
+          deletedAt: project.trashedAt,
+          state: 'trashed',
+          project: record,
+          documentIds: documents.map((document) => document.id),
+          keptInTrashIds: (project.trashedDocuments ?? []).map((kept) => kept.id),
+        }
+        return
+      }
+      tx.objectStore('projects').put(record)
+      for (const document of documents) tx.objectStore('documents').put(document)
+    })
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error ?? new Error('the projects were not written'))
+    })
+    db.close()
+    localStorage.setItem('katib.versions.v1', JSON.stringify(versions))
+    localStorage.setItem('katib.trash.v1', JSON.stringify(trash))
+    localStorage.setItem('katib.projectTrash.v1', JSON.stringify(projectTrash))
+  }, projects)
+}
+
+/** What this browser's Trash still holds of the writer's own: projects and documents. */
+export function trashHere(page: Page): Promise<{ projects: string[]; documents: string[] }> {
+  return page.evaluate(() => ({
+    projects: Object.keys(JSON.parse(localStorage.getItem('katib.projectTrash.v1') ?? '{}') as Record<string, unknown>),
+    documents: Object.keys(JSON.parse(localStorage.getItem('katib.trash.v1') ?? '{}') as Record<string, unknown>),
+  }))
+}
+
 /** Three projects' words, for the checks that keep every project on every device (ACCT-6). */
 export const WORDS_ON_EVERY_DEVICE = {
   en: [

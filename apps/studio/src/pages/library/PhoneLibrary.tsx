@@ -36,7 +36,8 @@
  * `reference/patterns/a-create-button-and-its-menu.md`, `reference/patterns/the-overflow-menu.md`,
  * `reference/patterns/search-on-a-phone.md`, `reference/patterns/rows-and-lists-on-a-phone.md`,
  * `reference/patterns/a-shared-item-in-the-file-list.md` (Shared with me), and for the Trash
- * `reference/patterns/deleting-a-shared-item.md` (Drive's Trash, Notes' Recently Deleted).
+ * `reference/patterns/deleting-a-shared-item.md` (Drive's Trash, Notes' Recently Deleted); for
+ * the projects the account would not take, `reference/patterns/moving-work-to-the-account.md`.
  */
 import { useState, type ComponentType, type ReactNode } from 'react'
 import type { SearchHit } from '@katib/core'
@@ -92,6 +93,9 @@ export interface PhoneLibraryProps {
   listStatus: ReactNode
   /** The list's rows, each project drawn by the row it is handed: its own, or a shared one's. */
   listRows: (Row: ComponentType<ProjectRowProps>, Shared: ComponentType<SharedProjectCardProps>) => ReactNode[]
+  /** Signed in, the rows of this browser's own projects the account would not take, listed under
+   *  "On this device" (ACCT-3); `null` while there are none. */
+  onThisDevice: ((Row: ComponentType<ProjectRowProps>, Shared: ComponentType<SharedProjectCardProps>) => ReactNode[]) | null
   /** The Trash row is left off the true first run, as the desk's Trash card is. */
   showsTrash: boolean
   /** "Empty", "1 item", "3 items": the desk card's own count. */
@@ -112,6 +116,7 @@ export default function PhoneLibrary({
   offlineBanner,
   listStatus,
   listRows,
+  onThisDevice,
   showsTrash,
   trashCount,
   showTrash,
@@ -137,6 +142,7 @@ export default function PhoneLibrary({
       ? [{ kind: 'action', id: LOCAL_ACTS.signIn, label: 'Sign in…', run: account.openSignIn }]
       : []
   const rows = listRows(PhoneProjectRow, PhoneSharedRow)
+  const hereOnly = onThisDevice ? onThisDevice(PhoneProjectRow, PhoneSharedRow) : []
   return (
     <main className="library library--phone">
       <TopBar
@@ -200,6 +206,18 @@ export default function PhoneLibrary({
           ) : null}
         </section>
       )}
+      {!results && hereOnly.length > 0 ? (
+        // ACCT-3: the projects the account would not take, apart under where they are (Apple
+        // Notes' "On My iPhone").
+        <section className="phone-library__projects" aria-label="On this device">
+          <div className="phone-library__head">
+            <h2 className="phone-library__label">
+              On this device <span className="phone-library__count">{hereOnly.length}</span>
+            </h2>
+          </div>
+          <PlainList className="phone-library__list">{hereOnly}</PlainList>
+        </section>
+      ) : null}
       {searching ? null : menus ? (
         <CreateButton label="New project" items={() => menus('new')} menuTitle="New" />
       ) : (

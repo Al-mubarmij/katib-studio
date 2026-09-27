@@ -34,6 +34,7 @@ import { D1NoticeStore } from '../../share/src/projectsStore'
 import { LIMITS_ON_USE } from '../../share/src/limits'
 import type { SessionReader } from '../../share/src/auth'
 import { FakeBucket, FakeFileBucket, sqliteProjectSql } from '../../share/src/testSupport/projectRoomFakes'
+import { idsByCreateKey, newCreateKey } from '../../share/src/testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from '../../share/src/testSupport/sqliteD1'
 
 export const SERVER = 'https://share.katibstudio.com'
@@ -85,6 +86,8 @@ export class ShareStandIn {
   private readonly db: ReturnType<typeof d1OverSqlite>
   private readonly studio: string
   private ids = 0
+  /** Each project's id by its sender and create key, as the Worker makes it once (ACCT-3). */
+  private readonly projectIds = idsByCreateKey(() => `shared-${(this.ids += 1)}`)
   private closed = false
   /** Browsers the server cannot be reached from: their requests fail as a network does, and
    *  their sockets are closed and refused (`cut`). */
@@ -140,7 +143,9 @@ export class ShareStandIn {
     this.unreachable.delete(context)
   }
 
-  /** Every project a studio sends from now on is answered `ms` late, as over a slow network. */
+  /** Every project a studio sends from now on is answered `ms` late, as over a slow network; a
+   *  browser cut off (`cut`) or a tab closed meanwhile never hears the answer, though the server
+   *  made the project. */
   holdCreates(ms: number): void {
     this.createDelayMs = ms
   }
@@ -331,7 +336,17 @@ export class ShareStandIn {
       return json({ error: 'not-found' }, 404)
     }
 
-    if (method === 'POST' && url.pathname === '/api/projects' && this.createDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.createDelayMs))
+    if (method === 'POST' && url.pathname === '/api/projects' && this.createDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, this.createDelayMs))
+      // The project reached the server, but its answer never reaches the studio: the network
+      // went, or the tab was closed, while the server made it (ACCT-3's create key).
+      const cutOff = this.unreachable.has(context)
+      if (cutOff || request.frame().page().isClosed()) {
+        await this.worker(url, method, new Headers(request.headers()), person, request.postDataBuffer() ?? undefined)
+        if (cutOff) return route.abort('internetdisconnected').catch(() => {})
+        return
+      }
+    }
     if (method === 'PUT' && FILE.test(url.pathname) && this.fileDelayMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, this.fileDelayMs))
       // The network went, or the tab was closed, before the whole file arrived: nothing reaches
@@ -353,10 +368,11 @@ export class ShareStandIn {
   }
 
   /** A project put on the server by `person` through the Worker's own `POST /api/projects`, as
-   *  a studio sends it; its id. */
+   *  a studio sends it, with a create key of its own; its id. */
   async createProject(person: StandInPerson, seed: unknown): Promise<string> {
     const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
-    const response = await this.worker(new URL(`${SERVER}/api/projects?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, person, JSON.stringify(seed))
+    const sent = JSON.stringify({ ...(seed as object), createKey: newCreateKey() })
+    const response = await this.worker(new URL(`${SERVER}/api/projects?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, person, sent)
     const body = (await response!.json()) as { id?: string }
     if (response!.status !== 201 || !body.id) throw new Error(`the project was not created: ${response!.status}`)
     return body.id
@@ -388,7 +404,7 @@ export class ShareStandIn {
       sessions: this.sessions(),
       projects: new D1ProjectStore(this.db),
       rooms: this.namespace(),
-      newProjectId: () => `shared-${(this.ids += 1)}`,
+      projectIdFor: this.projectIds,
       nowMs: () => Date.now(),
       closedSocket: () => new Response(null, { status: 500 }),
       sharing,

@@ -1163,7 +1163,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Your own projects live in this browser’s storage on this computer, so a .ktb copy is how they move to another machine. A shared project is kept on the studio’s server as well, and opens on any computer where you sign in.',
+      text: 'When you sign in, your projects are kept on your account and open on every computer and phone where you sign in, and the projects already in this browser move there too. Without an account, they live in this browser’s storage on this computer, and a .ktb copy is how they move to another machine.',
     },
     {
       kind: 'para',

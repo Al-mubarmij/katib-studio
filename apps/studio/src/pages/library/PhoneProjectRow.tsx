@@ -15,12 +15,14 @@
  *
  * "Rename…" edits the name in the row, in place, with the keyboard up and its Done key.
  *
- * A SHARED PROJECT (`PhoneSharedRow`, below) is the same row: its name, then its owner, when it
- * was shared and its type, the desk card's own facts in its order, and a people glyph before its
- * ⋯. Its menu is the desk card's (`sharedProjectMenu`), from the ⋯ and from a held finger; its
- * Move to trash or Leave asks first, in the row's own corner, in the card's words ("Move project
- * to trash", "Remove my access"), since neither has an Undo. It takes no swipe: its one act is
- * not a single step.
+ * A PROJECT ON THE ACCOUNT (`PhoneSharedRow`, below) is the same row: its name, then every
+ * card's facts (`cardFacts`, ACCT-3), the owner among them when it is someone else's, and,
+ * while someone else is in it, a people glyph before its ⋯: a project on the account with its
+ * owner alone in it carries no sharing mark (ADR 0248; the grounding's J2.3). Its menu is the
+ * desk card's (`sharedProjectMenu`), from the ⋯ and from a held finger; its Move to trash or
+ * Leave asks first, in the row's own corner, in the card's words ("Move project to trash",
+ * "Remove my access"), since neither has an Undo. It takes no swipe: its one act is not a single
+ * step.
  *
  * Its own module, loaded with the phone's library (`PhoneLibrary.tsx`), so the desk never
  * downloads it (the entry's budget, `.size-limit.json`).
@@ -43,19 +45,20 @@ import { MoreButton } from '@/pages/phone/MoreButton'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
-import { projectCountLabel } from './projectsView'
+import { cardFacts, type CardFact } from './projectsView'
 import { type ProjectRowProps } from './ProjectRow'
 import { sharedProjectMenu, type SharedProjectCardProps } from './SharedProjectCard'
 import './phoneLibrary.css'
 
-/** The words of a row's facts, parted by middle dots, each part in its own direction. */
-function Facts({ id, facts }: { id: string; facts: readonly string[] }) {
+/** The words of a row's facts (`cardFacts`, every card's), parted by middle dots, each part in
+ *  its own direction. */
+function Facts({ id, facts }: { id: string; facts: readonly CardFact[] }) {
   return (
     <span id={id} className="phone-item__line2 phone-project__facts">
       {facts.map((fact, index) => (
-        <span key={`${index}-${fact}`}>
+        <span key={fact.kind}>
           {index > 0 ? <span aria-hidden="true"> · </span> : null}
-          <Bidi>{fact}</Bidi>
+          <Bidi>{fact.kind === 'time' ? relativeTime(fact.at) : fact.text}</Bidi>
         </span>
       ))}
     </span>
@@ -64,7 +67,7 @@ function Facts({ id, facts }: { id: string; facts: readonly string[] }) {
 
 interface ProjectRowFrameProps {
   title: string
-  facts: readonly string[]
+  facts: readonly CardFact[]
   /** The name's field while it is renamed, in its own words. */
   rename: ReturnType<typeof useInlineRename>
   renameLabel: string
@@ -163,7 +166,7 @@ export function PhoneProjectRow({
   return (
     <ProjectRowFrame
       title={project.title}
-      facts={[typeLabel, projectCountLabel(documentCount), ...(documentCount > 0 ? [relativeTime(lastWorkedAt)] : [])]}
+      facts={cardFacts({ typeLabel, documentCount, at: documentCount > 0 ? lastWorkedAt : null })}
       rename={rename}
       renameLabel="Project name"
       onOpen={onOpen}
@@ -177,7 +180,8 @@ export function PhoneProjectRow({
 
 /** A shared project in the phone's list (the head comment). */
 export function PhoneSharedRow(props: SharedProjectCardProps) {
-  const { listing, mine, typeLabel, onOpen, onRename, onMoveToTrash, onLeave } = props
+  const { listing, mine, facts, onOpen, onRename, onMoveToTrash, onLeave } = props
+  const withOthers = !mine || (listing.members ?? 1) > 1
   const rename = useInlineRename(listing.name, onRename)
   const trashing = useInlineConfirm(onMoveToTrash)
   const leaving = useInlineConfirm(onLeave)
@@ -186,10 +190,7 @@ export function PhoneSharedRow(props: SharedProjectCardProps) {
   return (
     <ProjectRowFrame
       title={listing.name}
-      facts={[
-        ...(mine ? [] : [listing.ownerName, relativeTime(new Date(listing.sharedAt).toISOString())]),
-        ...(typeLabel !== null ? [typeLabel] : []),
-      ]}
+      facts={facts}
       rename={rename}
       renameLabel={listing.name}
       onOpen={onOpen}
@@ -197,9 +198,11 @@ export function PhoneSharedRow(props: SharedProjectCardProps) {
       acts={[]}
       menuItems={items}
       before={
-        <span className="phone-project__shared" aria-hidden="true">
-          <PeopleIcon size={18} />
-        </span>
+        withOthers ? (
+          <span className="phone-project__shared" aria-hidden="true">
+            <PeopleIcon size={18} />
+          </span>
+        ) : undefined
       }
       corner={
         confirming ? (

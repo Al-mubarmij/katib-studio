@@ -22,6 +22,7 @@ import { PROJECT_ACCESS_URL } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
 import { Harness, sqliteProjectSql } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+import { idsByCreateKey, withCreateKey } from './testSupport/projectFixtures'
 
 const DatabaseSync = await loadDatabaseSync()
 
@@ -99,7 +100,7 @@ async function build() {
     sessions,
     projects: new D1ProjectStore(db),
     rooms,
-    newProjectId: () => `shared-${(ids += 1)}`,
+    projectIdFor: idsByCreateKey(() => `shared-${(ids += 1)}`),
     nowMs: () => AT,
     closedSocket: () => {
       throw new Error('no socket is closed at once in these tests')
@@ -147,7 +148,7 @@ async function build() {
     // says the protocol, as `sharingClient.ts` does.
     if (!url.searchParams.has('protocol')) url.searchParams.set('protocol', String(SHARED_PROJECT_PROTOCOL))
     const response = (await handleProjectRequest(
-      new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }),
+      new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(withCreateKey(method, path, options.body)) }),
       url,
       deps,
     ))!

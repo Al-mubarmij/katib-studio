@@ -716,6 +716,13 @@ export interface StudioValue {
   /** Goes up each time a project reaches the person's list from here: the library reads it again. */
   accountListRead: number
   /**
+   * This browser's own projects the account would not take (ACCT-3, ADR 0248 point 4), which the
+   * library lists under "On this device" while the person is signed in; none signed out.
+   */
+  projectsOnThisDevice: readonly string[]
+  /** The mover says which projects could not move (`features/sharing/moveToAccount.ts`). */
+  setProjectsOnThisDevice: (projectIds: readonly string[]) => void
+  /**
    * Move a project to durable Trash, with the work inside it (ADR 0141). It succeeds on
    * a project that still holds documents — that is the whole point — and never on the
    * default project, which has nowhere for its contents to go.
@@ -2749,6 +2756,10 @@ export function StudioProvider({
   // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
   const [liveTick, setLiveTick] = useState(0)
   const [accountListRead, setAccountListRead] = useState(0)
+  const [projectsOnThisDevice, setOnThisDeviceState] = useState<readonly string[]>([])
+  const setProjectsOnThisDevice = useCallback((projectIds: readonly string[]) => {
+    setOnThisDeviceState((known) => (known.length === projectIds.length && known.every((id, index) => id === projectIds[index]) ? known : [...projectIds]))
+  }, [])
   const [accessEndedFor, setAccessEndedFor] = useState<string | null>(null)
   // Closing the open document (declared further down), for a project whose access ended (S-8).
   const closeActiveRef = useRef<() => void>(() => {})
@@ -6648,6 +6659,8 @@ export function StudioProvider({
       keepOnAccount,
       pageToAccount,
       accountListRead,
+      projectsOnThisDevice,
+      setProjectsOnThisDevice,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
       duplicateProject,
@@ -6873,6 +6886,8 @@ export function StudioProvider({
       keepOnAccount,
       pageToAccount,
       accountListRead,
+      projectsOnThisDevice,
+      setProjectsOnThisDevice,
       nameProjectAction,
       deleteProjectAction,
       duplicateProject,

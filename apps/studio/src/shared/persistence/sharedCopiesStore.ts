@@ -24,11 +24,17 @@
  * (`working-offline-on-a-shared-item.md`: the project opens and edits from the device). It is
  * forgotten when they sign out.
  *
+ * WHAT SHOWS A COPY READS IT LIVE (ACCT-3; `reference/sync-mechanisms-grounding-2026-09-28.md`
+ * Part 1 A): every write to a copy, whoever makes it, tells whoever watches (`watch`), in this tab
+ * and in this browser's others, once it is written, so a view of the copies re-reads what changed
+ * as Replicache's subscriptions, Firestore's `onSnapshot` and PowerSync's watch queries re-run
+ * against their local store. Nothing that writes a copy says why, and no view is told by name.
+ *
  * Reached only through the storage door (`studioStorage.ts`, member `sharedCopies`); the memory
  * door keeps the same rows in a `Map`.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import type { ClientSnapshot } from '@katib/core/sharedProject'
+import type { ClientSnapshot, ProjectContents } from '@katib/core/sharedProject'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 
 /** A shared project as the person's list on the server names it (`GET /api/projects`). */
@@ -66,12 +72,24 @@ export interface SharedCopy {
    * Absent until the project is first kept here.
    */
   keptAt?: number
+  /**
+   * What the project holds as `snapshot` holds it, read when the snapshot is written (ACCT-3):
+   * its documents and when one last changed, for its card in the library, which reads them here
+   * rather than the whole snapshot. Absent with no snapshot, and on a copy written before.
+   */
+  contents?: ProjectContents
   /** ISO time of the last write. */
   savedAt: string
 }
 
 /** What a write changes: any of these, the rest kept. */
-export type SharedCopyChange = Partial<Pick<SharedCopy, 'personName' | 'listing' | 'snapshot' | 'keptAt'>>
+export type SharedCopyChange = Partial<Pick<SharedCopy, 'personName' | 'listing' | 'snapshot' | 'keptAt' | 'contents'>>
+
+/** A change written to this person's copies: `sharedId` for one copy, `null` for many. */
+export interface SharedCopiesChange {
+  userId: string
+  sharedId: string | null
+}
 
 /** The person signed in on this device, as their account names them. */
 export interface DevicePerson {
@@ -101,6 +119,9 @@ export interface SharedCopies {
   lastPerson: () => Promise<DevicePerson | null>
   /** They signed out, or their account went: no studio opens as them with no connection. */
   forgetPerson: (userId: string) => Promise<void>
+  /** Hears each change to the copies once it is written, here and in this browser's other tabs;
+   *  the answer stops it. */
+  watch: (listener: (change: SharedCopiesChange) => void) => () => void
 }
 
 export const SHARED_COPIES_DB = 'katib-shared-copies'
@@ -123,6 +144,56 @@ interface SharedCopiesSchema extends DBSchema {
   [PERSON]: {
     key: string
     value: KeptPerson
+  }
+}
+
+/** The channel this browser's tabs tell each other of a change to the copies on. */
+const CHANGES_CHANNEL = 'katib-shared-copies'
+
+/** Who hears of the copies' changes: this tab's watchers, and with `acrossTabs` the other tabs'
+ *  on a channel of their own (`BroadcastChannel`, as the sign-out is told, `useAccountState.ts`),
+ *  open only while someone here watches. A tab passes over what it said itself. */
+function watchers(acrossTabs: boolean): { tell: (change: SharedCopiesChange) => void; watch: SharedCopies['watch'] } {
+  const listeners = new Set<(change: SharedCopiesChange) => void>()
+  const tab = `${Date.now()}:${Math.random()}`
+  let channel: BroadcastChannel | null = null
+  const hear = (change: SharedCopiesChange) => {
+    for (const listener of [...listeners]) listener(change)
+  }
+  return {
+    tell(change) {
+      hear(change)
+      if (!acrossTabs) return
+      try {
+        const out = new BroadcastChannel(CHANGES_CHANNEL)
+        out.postMessage({ ...change, tab })
+        out.close()
+      } catch {
+        // A browser with no channel: the other tabs read the copies again when they next show them.
+      }
+    },
+    watch(listener) {
+      listeners.add(listener)
+      if (acrossTabs && channel === null) {
+        try {
+          channel = new BroadcastChannel(CHANGES_CHANNEL)
+          channel.onmessage = (event: MessageEvent<unknown>) => {
+            const change = event.data as (Partial<SharedCopiesChange> & { tab?: unknown }) | null
+            if (change?.tab === tab || typeof change?.userId !== 'string') return
+            if (typeof change.sharedId === 'string' || change.sharedId === null) hear({ userId: change.userId, sharedId: change.sharedId })
+          }
+        } catch {
+          channel = null
+        }
+      }
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0 && channel !== null) {
+          channel.close()
+          channel = null
+        }
+      }
+    },
   }
 }
 
@@ -165,12 +236,15 @@ function merged(existing: SharedCopy | undefined, userId: string, sharedId: stri
     listing: change.listing !== undefined ? change.listing : (existing?.listing ?? null),
     snapshot: change.snapshot !== undefined ? change.snapshot : (existing?.snapshot ?? null),
     ...(change.keptAt !== undefined ? { keptAt: change.keptAt } : existing?.keptAt !== undefined ? { keptAt: existing.keptAt } : {}),
+    // The contents describe the snapshot they were written with: a new snapshot brings its own.
+    ...(change.contents !== undefined ? { contents: change.contents } : change.snapshot === undefined && existing?.contents !== undefined ? { contents: existing.contents } : {}),
     savedAt: at,
   }
 }
 
 /** The device's copies in IndexedDB. */
 export function createBrowserSharedCopies(): SharedCopies {
+  const { tell, watch } = watchers(true)
   let opened: Promise<IDBPDatabase<SharedCopiesSchema>> | undefined
   const database = () =>
     (opened ??= openDB<SharedCopiesSchema>(SHARED_COPIES_DB, SHARED_COPIES_VERSION, {
@@ -192,21 +266,26 @@ export function createBrowserSharedCopies(): SharedCopies {
     async update(userId, sharedId, change, create) {
       const tx = (await database()).transaction(COPIES, 'readwrite')
       const existing = await tx.store.get([userId, sharedId])
-      if (existing || create) await tx.store.put(merged(existing, userId, sharedId, change, new Date().toISOString()))
+      const written = existing !== undefined || create
+      if (written) await tx.store.put(merged(existing, userId, sharedId, change, new Date().toISOString()))
       await tx.done
+      if (written) tell({ userId, sharedId })
     },
     async remove(userId, sharedId) {
       await (await database()).delete(COPIES, [userId, sharedId])
+      tell({ userId, sharedId })
     },
     async removeAll(userId) {
       const tx = (await database()).transaction(COPIES, 'readwrite')
       for (const key of await tx.store.index(BY_USER).getAllKeys(userId)) await tx.store.delete(key)
       await tx.done
+      tell({ userId, sharedId: null })
     },
     async removeSettled(userId) {
       const tx = (await database()).transaction(COPIES, 'readwrite')
       for (const copy of await tx.store.index(BY_USER).getAll(userId)) if (settled(copy)) await tx.store.delete([copy.userId, copy.sharedId])
       await tx.done
+      tell({ userId, sharedId: null })
     },
     async rememberPerson(person) {
       const tx = (await database()).transaction(PERSON, 'readwrite')
@@ -220,11 +299,13 @@ export function createBrowserSharedCopies(): SharedCopies {
     async forgetPerson(userId) {
       await (await database()).delete(PERSON, userId)
     },
+    watch,
   }
 }
 
 /** The same rows in the tab's own memory (the memory door, and every test). */
 export function createMemorySharedCopies(): SharedCopies {
+  const { tell, watch } = watchers(false)
   const rows = new Map<string, SharedCopy>()
   const people = new Map<string, KeptPerson>()
   const key = (userId: string, sharedId: string) => JSON.stringify([userId, sharedId])
@@ -236,19 +317,25 @@ export function createMemorySharedCopies(): SharedCopies {
     },
     update: (userId, sharedId, change, create) => {
       const existing = rows.get(key(userId, sharedId))
-      if (existing || create) rows.set(key(userId, sharedId), structuredClone(merged(existing, userId, sharedId, change, new Date().toISOString())))
+      if (existing || create) {
+        rows.set(key(userId, sharedId), structuredClone(merged(existing, userId, sharedId, change, new Date().toISOString())))
+        tell({ userId, sharedId })
+      }
       return Promise.resolve()
     },
     remove: (userId, sharedId) => {
       rows.delete(key(userId, sharedId))
+      tell({ userId, sharedId })
       return Promise.resolve()
     },
     removeAll: (userId) => {
       for (const [id, copy] of [...rows]) if (copy.userId === userId) rows.delete(id)
+      tell({ userId, sharedId: null })
       return Promise.resolve()
     },
     removeSettled: (userId) => {
       for (const [id, copy] of [...rows]) if (copy.userId === userId && settled(copy)) rows.delete(id)
+      tell({ userId, sharedId: null })
       return Promise.resolve()
     },
     rememberPerson: (person) => {
@@ -260,5 +347,6 @@ export function createMemorySharedCopies(): SharedCopies {
       people.delete(userId)
       return Promise.resolve()
     },
+    watch,
   }
 }

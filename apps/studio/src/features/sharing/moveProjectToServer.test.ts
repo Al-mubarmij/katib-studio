@@ -18,6 +18,8 @@ import { buildSeedFor, fileKeysHere, moveProjectToServer, projectDocumentIdsHere
 const toManuscript = (document: StudioDocument) => ({ type: 'doc', title: document.title })
 
 const AT = '2026-09-25T10:00:00.000Z'
+/** The key a studio mints once for a project it makes on the account (ACCT-3). */
+const CREATE_KEY = '0b8f3c2e-5a41-4d7e-9c36-2f1e8a7b6d50'
 const ANA = { id: 'ana', name: 'Ana' }
 const BEN = { id: 'ben', name: 'Ben' }
 const PROJECT: Project = { id: 'p1', title: 'Episode 12', createdAt: AT, updatedAt: AT, documentIds: ['d1'], sharedMaterials: [] }
@@ -144,7 +146,7 @@ describe("the files a project's materials keep go with it (ADR 0248 point 5)", (
     await storage.documents.save({ ...DOCUMENT, materials: [keeping('k-big', LIMITS_ON_USE.fileBytes + 1)] })
     await storage.materialFiles.put('k-big', { type: 'application/octet-stream', bytes: new ArrayBuffer(8) })
 
-    const answer = await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW })
+    const answer = await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW, createKey: CREATE_KEY })
     expect(answer).toEqual({ ok: false, reason: 'too-large', message: `This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.` })
     expect(send).not.toHaveBeenCalled()
   })
@@ -156,7 +158,7 @@ describe("the files a project's materials keep go with it (ADR 0248 point 5)", (
     await storage.projects.save(PROJECT)
     await storage.documents.save({ ...DOCUMENT, materials: [keeping('k-elsewhere', LIMITS_ON_USE.fileBytes + 1)] })
 
-    const answer = await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW })
+    const answer = await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW, createKey: CREATE_KEY })
     expect(answer).toEqual({ ok: true, value: 'srv-1' })
     expect(send).toHaveBeenCalledTimes(1)
     expect(JSON.parse((send.mock.calls[0] as unknown as [string, { body: string }])[1].body) as unknown).not.toHaveProperty('fileBytes')
@@ -171,7 +173,58 @@ describe("the files a project's materials keep go with it (ADR 0248 point 5)", (
     await storage.materialFiles.put('k1', { type: 'image/png', bytes: new ArrayBuffer(300) })
     await storage.materialFiles.put('k2', { type: 'image/png', bytes: new ArrayBuffer(50) })
 
-    await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW })
+    await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW, createKey: CREATE_KEY })
     expect(JSON.parse((send.mock.calls[0] as unknown as [string, { body: string }])[1].body) as unknown).toMatchObject({ fileBytes: 350 })
+  })
+})
+
+describe('the move at sign-in: the Trash, the default project and the create key (ACCT-3)', () => {
+  const NOW = Date.parse('2026-09-26T12:00:00.000Z')
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("sends a project of this browser's Trash with the documents that went with it, those there already as deleted, and its time", async () => {
+    const storage = createMemoryStorage()
+    const project: Project = { ...PROJECT, documentIds: ['d1', 'd2'] }
+    await storage.projects.save(project)
+    const kept: StudioDocument = { ...DOCUMENT, id: 'd2', title: 'Deleted before', comments: [] }
+    await storage.documents.save(DOCUMENT)
+    await storage.documents.save(kept)
+    storage.versions.appendVersion({ ...makeVersion(DOCUMENT, '2026-08-01T09:00:00.000Z', 'First draft'), id: 'v-named' })
+    await storage.trash.moveToTrash(kept, storage.documents, '2026-09-20T08:00:00.000Z')
+    await storage.projectTrash.moveProjectToTrash(project, [DOCUMENT], ['d2'], storage.documents, storage.projects, '2026-09-21T08:00:00.000Z')
+    const record = storage.projectTrash.listProjectTrash()[0]!
+
+    const seed = await buildSeedFor(record.project, record.documentIds, storage, {
+      toManuscript,
+      sharer: ANA,
+      now: NOW,
+      inTrash: { deletedAt: record.deletedAt, keptInTrashIds: record.keptInTrashIds },
+    })
+    expect(seed.trashedAt).toBe('2026-09-21T08:00:00.000Z')
+    expect(seed.documents.map((document) => document.documentId)).toEqual(['d1', 'd2'])
+    const view = collectionsView(seed.collections)
+    expect(projectDocumentIds(view)).toEqual(['d1'])
+    expect(seed.collections.document?.d2).toMatchObject({ deletedAt: '2026-09-20T08:00:00.000Z' })
+    // Its saved versions went to the Trash with it, and come from there.
+    expect(readVersions<{ id: string; createdAt: string }>(view, 'd1').map((version) => version.id)).toEqual(['v-named'])
+  })
+
+  it('sends the default project under the id it takes on the account, with its documents, and its create key', async () => {
+    const send = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ id: 'srv-1' }), { status: 201 })))
+    vi.stubGlobal('fetch', send)
+    const storage = createMemoryStorage()
+    const { projectId: _filed, ...loose } = { ...DOCUMENT, id: 'd-loose', comments: [] }
+    await storage.documents.save(loose)
+    const home: Project = { id: 'default', title: 'Writing', createdAt: '', updatedAt: '', documentIds: [], sharedMaterials: [] }
+    const key = '6f1d2c4b-8e3a-4b5c-9d7e-1a2b3c4d5e6f'
+
+    const answer = await moveProjectToServer(home, await projectDocumentIdsHere(home, storage), storage, { toManuscript, now: NOW, createKey: key, asProjectId: key })
+    expect(answer).toEqual({ ok: true, value: 'srv-1' })
+    const body = JSON.parse((send.mock.calls[0] as unknown as [string, { body: string }])[1].body) as { createKey: string; collections: Record<string, Record<string, Record<string, unknown>>> }
+    expect(body.createKey).toBe(key)
+    expect(Object.keys(body.collections.project ?? {})).toEqual([key])
+    expect(body.collections.document?.['d-loose']).toMatchObject({ projectId: key })
   })
 })

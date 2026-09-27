@@ -67,6 +67,7 @@ _Extension, 2026-09-25:_
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 2 to 5, in the whole list | [type] · [owner's name] · [documents] · [last worked on] | A project on the account carries the facts a project in the browser carries, in their order, the owner added when it is someone else's; "Shared with me" keeps the date shared as its time, the order it lists in (Drive) | ADR 0248 point 3, one kind of project (ACCT-3) |
 | 6 to 12 | More actions | The menu also opens from the card's ⋯ button, the library's one card menu, whose name shows on hover; a right click opens it too, as the record says | ADR 0136 |
 | 6 to 12 | More actions for [file name] | The ⋯ button's name for a screen reader, told apart from the next card's by the project's name | ADR 0136 |
 | 10 | You can view this project but not change it. | Rename stays in a viewer's menu, greyed, with the reason on hover, where the sources leave it out | ADR 0236 §2a |

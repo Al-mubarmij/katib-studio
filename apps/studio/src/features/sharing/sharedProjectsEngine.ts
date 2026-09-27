@@ -66,7 +66,10 @@ import { TextSelection, type EditorState, type Plugin, type Transaction } from '
 import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
   documentWordCount,
+  isDefaultProject,
   makeVersion,
+  projectIdOf,
+  withDefaultProject,
   type CommentAuthor,
   type DocTakes,
   type DocumentSummary,
@@ -89,6 +92,7 @@ import {
   newClientId,
   newRecordId,
   projectChanges,
+  projectContents,
   projectDocumentIds,
   projectEntryChanges,
   readCuts,
@@ -114,6 +118,8 @@ import {
 } from '@katib/core/sharedProject'
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { FilesSent } from './projectFiles'
+import type { InTrash } from './moveProjectToServer'
+import type { ProjectTrashRecord } from '@/shared/persistence/projectTrashStore'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
   AccountMove,
@@ -170,6 +176,16 @@ const LAST_DOCUMENT_KEY = 'katib.sharedProjects.lastDocument'
  *  account's (ACCT-2), by the local project's id: the server's copy is the one sent from here,
  *  so whatever was saved here since is newer, and goes to the server (`adoptOpen`). */
 const MOVED_HERE_KEY = 'katib.sharedProjects.movedHere'
+
+/** Each project's create key (ACCT-3), by the local project's id: minted before the project is
+ *  first sent and kept with the work waiting to move until it has its id on the account, so a
+ *  project sent again (its answer lost to a dropped connection or a closed tab) is made once
+ *  (`keyedProjectId`, the server's). Every project made on the account is made with one. */
+const CREATE_KEYS_KEY = 'katib.moveToAccount.keys'
+
+/** A project of this browser's Trash that reached the account and is not yet let go here
+ *  (ACCT-3), by its local id: its id on the account. */
+const TRASH_SENT_KEY = 'katib.moveToAccount.trashSent'
 
 /** How often this person's place goes out at most while they type or move: ten times a
  *  second, the rate the old co-writing link sent it at (ADR 0235, T1-4). */
@@ -636,10 +652,15 @@ export function createSharedProjectsDoor(
       .catch(() => {})
   }
 
-  function write(document: StudioDocument, options: { manuscript: boolean }): boolean {
-    const held = holderOfDocument(document)
+  function write(written: StudioDocument, options: { manuscript: boolean }): boolean {
+    const held = holderOfDocument(written)
     if (!held) return false
     const { client } = held
+    // Writing made before projects existed moved to the account under its own project's id there
+    // (ACCT-3, `moveOnce`): a page or a copy still naming the default project writes into the
+    // project it now belongs to.
+    const document =
+      held.projectId !== null && isDefaultProject(projectIdOf(written)) && inProject(held, written.id) ? { ...written, projectId: held.projectId } : written
     // Out of the shared project, into another: not through here. The document would leave
     // the project on the server for everyone in it, which nobody but its owner may decide
     // and no act of the studio's does today (ADR 0135 cut Move to; S-8 builds the owner's).
@@ -992,7 +1013,8 @@ export function createSharedProjectsDoor(
     if (!snapshot) return
     const upTo = held.changes
     try {
-      await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name }, true)
+      // With what it holds, for its card in the library (ACCT-3), which reads the copy live.
+      await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name, contents: projectContents(held.client) }, true)
     } catch {
       // The browser's storage refused (full, or blocked): the copy stays as it was.
       return
@@ -1087,7 +1109,11 @@ export function createSharedProjectsDoor(
   async function keepOne(userId: string, name: string, listing: SharedCopyListing): Promise<void> {
     if (listing.trashedAt !== null) return
     const copy = await own.sharedCopies.get(userId, listing.id).catch(() => undefined)
-    if (copy?.snapshot && (copy.keptAt ?? -1) >= listing.updatedAt) return
+    if (copy?.snapshot && (copy.keptAt ?? -1) >= listing.updatedAt) {
+      // A copy kept before its card read what it holds (ACCT-3) is read here, with no fetching.
+      if (!copy.contents) await own.sharedCopies.update(userId, listing.id, { contents: projectContents(collectionsView(copy.snapshot.records.collections)) }, false).catch(() => {})
+      return
+    }
     const found = helds.get(listing.id)
     if (found && !found.keeping) {
       // Open here: its copy keeps step with it as it changes.
@@ -1415,11 +1441,13 @@ export function createSharedProjectsDoor(
    * let go. Only a role that may add files sends them. `ok: false` while the server cannot be
    * reached: the adoption waits, and the same files sent again are kept once.
    */
-  async function sendKeptFiles(project: Project, held: Held): Promise<FilesSent> {
+  async function sendKeptFiles(project: Project, held: Held, trashed?: ProjectTrashRecord): Promise<FilesSent> {
     const role = held.client.role()
     if (role === null || !may(role, 'edit')) return { ok: true, withheld: null }
     const { fileKeysHere, projectDocumentIdsHere } = await import('./moveProjectToServer')
-    const keys = await fileKeysHere(project, await projectDocumentIdsHere(project, own), own)
+    const keys = trashed
+      ? await fileKeysHere(project, trashed.documentIds, own, Date.now(), inTrashOf(trashed))
+      : await fileKeysHere(project, await projectDocumentIdsHere(project, own), own)
     if (keys.length === 0) return { ok: true, withheld: null }
     const { sendFilesToServer } = await import('./projectFiles')
     return sendFilesToServer(held.sharedId, keys, own.materialFiles)
@@ -1433,7 +1461,7 @@ export function createSharedProjectsDoor(
     if (!files.ok || helds.get(sharedId) !== held) return NOT_ADOPTED
     const local: StudioDocument[] = []
     for (const summary of await own.documents.list()) {
-      if (summary.projectId !== project.id) continue
+      if (projectIdOf(summary) !== project.id) continue
       const document = await own.documents.get(summary.id)
       if (document) local.push(document)
     }
@@ -1485,6 +1513,9 @@ export function createSharedProjectsDoor(
 
   /** Each project on its way to the account, so a second call waits for the first. */
   const moving = new Map<string, Promise<AccountMove>>()
+  /** Each project that arrived on the account from here, by its id here: Share, asked for a
+   *  project the move at sign-in has just taken (ACCT-3), finds it there, never "gone". */
+  const movedFromHere = new Map<string, string>()
 
   /** The door's `live.moveToAccount` (`studioStorage.ts`). */
   function moveToAccount(projectId: string, person: { id: string; name: string }): Promise<AccountMove> {
@@ -1496,22 +1527,61 @@ export function createSharedProjectsDoor(
     return running
   }
 
+  function readMap(key: string): Record<string, string> {
+    try {
+      const parsed = JSON.parse(own.viewState.get(key) ?? '{}') as unknown
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {}
+    } catch {
+      return {}
+    }
+  }
+
+  function setInMap(key: string, id: string, value: string | null): void {
+    const { [id]: _was, ...others } = readMap(key)
+    own.viewState.set(key, JSON.stringify(value === null ? others : { ...others, [id]: value }))
+  }
+
+  /** The project's create key (`CREATE_KEYS_KEY`), minted and kept the first time it is asked for. */
+  function createKeyOf(projectId: string): string {
+    const kept = readMap(CREATE_KEYS_KEY)[projectId]
+    if (kept !== undefined) return kept
+    const minted = crypto.randomUUID()
+    setInMap(CREATE_KEYS_KEY, projectId, minted)
+    return minted
+  }
+
+  function inTrashOf(record: ProjectTrashRecord): InTrash {
+    return { deletedAt: record.deletedAt, keptInTrashIds: record.keptInTrashIds }
+  }
+
   async function moveOnce(projectId: string, person: { id: string; name: string }): Promise<AccountMove> {
     const failed = 'The project could not be shared. Try again.'
-    const project = (await own.projects.list().catch((): Project[] => [])).find((candidate) => candidate.id === projectId)
-    if (!project) return { ok: false, reason: 'gone', message: failed }
+    // The default project, home of writing made before projects existed, is one of them too.
+    const project = withDefaultProject(await own.projects.list().catch((): Project[] => [])).find((candidate) => candidate.id === projectId)
+    if (!project) {
+      const trashed = own.projectTrash.listProjectTrash().find((record) => record.id === projectId && record.state === 'trashed')
+      if (trashed) return moveTrashed(trashed, person)
+      const there = movedFromHere.get(projectId)
+      return there === undefined ? { ok: false, reason: 'gone', message: failed } : { ok: true, sharedId: there }
+    }
     let sharedId = project.sharedId
     if (sharedId === undefined) {
       // The seed's code is fetched the first time a project moves, as the first share's was.
       const { moveProjectToServer, projectDocumentIdsHere } = await import('./moveProjectToServer')
+      const createKey = createKeyOf(project.id)
       const sent = await moveProjectToServer(project, await projectDocumentIdsHere(project, own), own, {
         toManuscript: (document): unknown => codec.toManuscript(document).toJSON(),
         sharer: person,
+        createKey,
+        // The default project's id means the fallback wherever the studio meets it, so it takes
+        // its key as its id on the account.
+        ...(isDefaultProject(project.id) ? { asProjectId: createKey } : {}),
       })
       if (!sent.ok) return { ok: false, reason: sent.reason, message: sent.message }
       sharedId = sent.value
       markMovedHere(project.id, true)
       await own.projects.save({ ...project, sharedId })
+      setInMap(CREATE_KEYS_KEY, project.id, null)
       emit({ kind: 'projects' })
       emit({ kind: 'listed' })
     }
@@ -1529,7 +1599,55 @@ export function createSharedProjectsDoor(
       emit({ kind: 'saveState' })
       return { ok: false, reason: 'unreachable', message: failed }
     }
+    movedFromHere.set(project.id, sharedId)
     return adopted.withheld === null ? { ok: true, sharedId } : { ok: true, sharedId, withheld: adopted.withheld }
+  }
+
+  /**
+   * A project of this browser's Trash to the account (ACCT-3; ADR 0248 point 4): sent with the
+   * documents that went to the Trash with it and those already there, it arrives in its owner's
+   * Trash with its time. It is fetched back for this alone, never shown, and let go here only once
+   * every document it sent is on the server with the writing it had; its files go first.
+   */
+  async function moveTrashed(record: ProjectTrashRecord, person: { id: string; name: string }): Promise<AccountMove> {
+    const failed = 'The project could not be shared. Try again.'
+    let sharedId = readMap(TRASH_SENT_KEY)[record.id]
+    if (sharedId === undefined) {
+      const { moveProjectToServer } = await import('./moveProjectToServer')
+      const sent = await moveProjectToServer(record.project, record.documentIds, own, {
+        toManuscript: (document): unknown => codec.toManuscript(document).toJSON(),
+        sharer: person,
+        createKey: createKeyOf(record.id),
+        inTrash: inTrashOf(record),
+      })
+      if (!sent.ok) return { ok: false, reason: sent.reason, message: sent.message }
+      sharedId = sent.value
+      setInMap(TRASH_SENT_KEY, record.id, sharedId)
+      setInMap(CREATE_KEYS_KEY, record.id, null)
+      emit({ kind: 'listed' })
+    }
+    if (helds.has(sharedId)) return { ok: false, reason: 'unreachable', message: failed }
+    const held = start(sharedId, person.id, person.name)
+    held.keeping = true
+    let whole = await arrivedWhole(held)
+    if (whole && helds.get(sharedId) === held) {
+      const files = await sendKeptFiles(record.project, held, record)
+      const trashed = new Map(own.trash.listTrash().map((kept) => [kept.document.id, kept.document]))
+      whole =
+        files.ok &&
+        [...record.documentIds, ...record.keptInTrashIds].every((id) => {
+          const sentHere = trashed.get(id)
+          const state = held.client.documentState(id)
+          const there = state ? readDocument(held.client, id, codec.read(state.doc)) : null
+          return sentHere === undefined || (there !== null && writingOf(there) === writingOf(sentHere))
+        })
+    }
+    if (helds.get(sharedId) === held) close(held)
+    if (!whole) return { ok: false, reason: 'unreachable', message: failed }
+    own.projectTrash.eraseProjectPermanently(record.id)
+    setInMap(TRASH_SENT_KEY, record.id, null)
+    emit({ kind: 'documents' })
+    return { ok: true, sharedId }
   }
 
   /** The door's `live.handOver`: the project's pages become the account's. */

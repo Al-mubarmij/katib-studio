@@ -5,7 +5,12 @@
  *    (`readProjectSeed`: a name, every document's manuscript, every record); the Worker checks
  *    it, writes the `shared_project` row with the person as its owner (S-2's tables) and, since
  *    S-12b, the project's type as its own record names it (`typeOfSeed`), then fills the
- *    project's own Durable Object from it. Answers `201 { id }`. S-5 calls it.
+ *    project's own Durable Object from it. Answers `201 { id }`. S-5 calls it. Since ACCT-3, every
+ *    seed carries the create key the studio minted for it (`createKey`), and the project's id
+ *    is made from it and its sender (`keyedProjectId`): sent again, after its answer was lost,
+ *    the answer is the project already made, never a second (Stripe's idempotency key). A seed
+ *    without one is from a studio older than this server serves, answered 426 as G-1 answers
+ *    one, so it asks for the new app and sends the project again once it has it.
  *  - `GET /api/projects/:id/live`: the WebSocket a studio holds while the project is open.
  *    Only for a signed-in person (Better Auth's session, S-2) with a role on the project
  *    (`roleOn`, S-2's tables); no role, no socket. The Worker hands the person's id, name and
@@ -64,7 +69,8 @@ export interface ProjectRouteDeps {
   sessions: SessionReader | null
   projects: ProjectAccessReader & ProjectCreator
   rooms: ProjectRoomNamespace
-  newProjectId: () => string
+  /** The id of the project `userId` makes with `createKey`: `keyedProjectId` on the Worker. */
+  projectIdFor: (userId: string, createKey: string) => Promise<string>
   nowMs: () => number
   /**
    * A WebSocket opened and closed at once with `code` (G-1): the Worker's `WebSocketPair`
@@ -146,6 +152,20 @@ export function typeOfSeed(seed: ProjectSeed): string | null {
   return null
 }
 
+/**
+ * The id of a project made with a create key (ACCT-3): the first 16 bytes of SHA-256 over the
+ * sender's id and the key, written as a UUID (version 8, RFC 9562's own for an id made this
+ * way). Another person's key, or another key, makes another id.
+ */
+export async function keyedProjectId(userId: string, createKey: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${userId}\n${createKey}`)))
+  const bytes = digest.slice(0, 16)
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 async function createProject(request: Request, url: URL, deps: ProjectRouteDeps): Promise<Response> {
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
@@ -171,6 +191,14 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   }
   const reading = readProjectSeed(body)
   if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
+  // ACCT-3 (ADR 0248 point 4): every project is made with the create key its studio minted for
+  // it, and has the id that key and its sender make, so the same project sent again (its answer
+  // lost to a dropped connection or a tab closed while it was made) is the one already made,
+  // never a second. A studio that sends none is older than this server serves.
+  if (reading.createKey === null) return jsonResponse({ error: 'update-required' }, 426, corsHeaders)
+  const id = await deps.projectIdFor(person.id, reading.createKey)
+  const made = await deps.projects.accessFor(id, person.id)
+  if (made) return made.memberRole === 'owner' ? jsonResponse({ id }, 201, corsHeaders) : jsonResponse({ error: 'bad-project' }, 400, corsHeaders)
   // G-2 (`limits.ts`): the projects a person owns hold up to 1 GB. A project arriving is
   // counted at what it sends until its object measures it, and the files its materials keep,
   // which the studio sends next (`fileBytes`), must fit beside it: a project with no room for
@@ -180,7 +208,6 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   const bytes = utf8Bytes(JSON.stringify(body))
   if ((await deps.projects.bytesOwnedBy(person.id)) + bytes + reading.fileBytes > LIMITS_ON_USE.storageBytes) return limitAnswer('storage-full', corsHeaders)
 
-  const id = deps.newProjectId()
   const at = deps.nowMs()
   // ACCT-1: a project in the browser's Trash arrives in its owner's Trash, with the time it
   // went there (never later than now); its 30 days count from its arrival (`trashedBefore`).

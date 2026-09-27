@@ -21,6 +21,7 @@ import { PROJECT_ACCESS_URL } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
 import { Harness, makeDoc, sectionText, sqliteProjectSql, type } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+import { idsByCreateKey, withCreateKey } from './testSupport/projectFixtures'
 
 const DatabaseSync = await loadDatabaseSync()
 
@@ -98,7 +99,7 @@ async function build() {
     sessions,
     projects: new D1ProjectStore(db),
     rooms,
-    newProjectId: () => `shared-${(ids += 1)}`,
+    projectIdFor: idsByCreateKey(() => `shared-${(ids += 1)}`),
     nowMs: () => AT,
     // G-1: no test here says a protocol the server cannot serve (`projectRoutes.test.ts` does).
     closedSocket: () => {
@@ -147,7 +148,7 @@ async function build() {
     // names one keeps it.
     if (!url.searchParams.has('protocol')) url.searchParams.set('protocol', String(SHARED_PROJECT_PROTOCOL))
     const response = (await handleProjectRequest(
-      new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }),
+      new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(withCreateKey(method, path, options.body)) }),
       url,
       deps,
     ))!

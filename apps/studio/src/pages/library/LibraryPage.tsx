@@ -57,11 +57,11 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
 import { ProjectRow, type ProjectRowProps } from './ProjectRow'
 import { SharedProjectCard, type SharedProjectCardProps } from './SharedProjectCard'
-import { useStudioStorage, type SharedCopy, type SharedCopyListing } from '@/shared/persistence/studioStorage'
-import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
+import { useStudioStorage, type SharedCopy } from '@/shared/persistence/studioStorage'
 import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
-import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
+import { cardFacts, frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
+import { useCopiesHere } from './useCopiesHere'
 import './library.css'
 
 // The phone's library (ADR 0247 point 4), its own chunk: fetched only under 600px, so the
@@ -107,15 +107,6 @@ function typeLabelOf(typeId: string | null): string | null {
   return typeId === null ? null : projectTypeFor(typeId).label
 }
 
-/** A shared project's type, from this device's copy of its own record, read as the writer's own
- *  cards read theirs: the card's type for a project shared before the server's list named it,
- *  or `null` for such a project never open here, whose card then shows none. */
-function typeLabelOfCopy(copy: SharedCopy): string | null {
-  const record = copy.snapshot ? Object.values(copy.snapshot.records.collections.project ?? {})[0] : undefined
-  if (!record) return null
-  const metadata = typeof record.metadata === 'object' && record.metadata !== null ? (record.metadata as Record<string, unknown>) : undefined
-  return projectTypeFor(projectTypeIdOf({ metadata })).label
-}
 
 export interface LibraryPageProps {
   /** A shared project's Share, from its card (S-12): the shell opens the Share dialog on it. */
@@ -186,6 +177,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     refreshLibrary,
     noticeFoot,
     accountListRead,
+    projectsOnThisDevice,
   } = useStudio()
 
   // The Formats older writing can be imported as — DATA (ADR 0002), read once. The
@@ -279,23 +271,27 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
   searchPerson.current = myId
-  // With no connection (S-12), the cards are this device's copies, as the list last named them:
-  // each opens and edits from its copy (`working-offline-on-a-shared-item.md`).
-  const [copyListings, setCopyListings] = useState<readonly SharedCopyListing[]>([])
+  // THIS DEVICE'S COPIES (S-12, ACCT-6), read live (`useCopiesHere`): each card's type when the
+  // list names none, what each project holds for its card's facts (ACCT-3), the work waiting in
+  // each, and, with no connection, the cards themselves, as the list last named them: each opens
+  // and edits from its copy (`working-offline-on-a-shared-item.md`).
+  const copiesHere = useCopiesHere(storage.sharedCopies, myId)
+  const copyListings = useMemo(() => [...copiesHere.values()].flatMap((copy) => (copy.listing ? [copy.listing] : [])), [copiesHere])
   const listings = serverListings ?? (account.offline ? copyListings : null)
   const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
-  const entries = useMemo(
+  const allEntries = useMemo(
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
     [rows, accountsShown, listings, myId, sharedWithMeOnly],
   )
-  // THIS DEVICE'S COPIES (S-12): each card's type comes from the copy of the project's own
-  // record, when it has been open here. Each time the person's list is read, the copies keep
-  // step with it: a copy's listing is the list's, and the copy of a project no longer in the
-  // list goes (they left it, were removed, or it was deleted forever), since removal only ends
-  // access and nothing is kept for them. Only this person's copies are touched. Then every project
-  // in the list is kept on this device (ACCT-6), fetched in the background when its change time
-  // moved since its copy, so any of them opens without a connection.
-  const [copyTypes, setCopyTypes] = useState<ReadonlyMap<string, string>>(new Map())
+  // ON THIS DEVICE (ACCT-3, ADR 0248 point 4; `moving-work-to-the-account.md` row 10): signed in,
+  // a project of this browser's own that the account would not take is listed apart, under a
+  // heading that names where it is, as Apple Notes heads the notes kept only on the device. A
+  // project still on its way is not among them: its card stays where it was until it arrives.
+  const { entries, onThisDevice } = useMemo(() => {
+    const here = new Set(myId === null ? [] : projectsOnThisDevice)
+    const apart = (entry: (typeof allEntries)[number]) => entry.kind === 'local' && here.has(entry.row.project.id)
+    return { entries: allEntries.filter((entry) => !apart(entry)), onThisDevice: allEntries.filter(apart) }
+  }, [allEntries, projectsOnThisDevice, myId])
   // The name a kept project's copy carries, the one the others see (S-18, `shownName.ts`).
   const keeperName = useRef<string | null>(null)
   keeperName.current = person ? shownName(person) : null
@@ -303,42 +299,33 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // back online, each project in the person's list whose copy here holds work the server does
   // not have yet, for the banner at the foot of the library. Its Later closes it for these
   // projects; a change in which ones are waiting shows it again.
-  const [unsynced, setUnsynced] = useState<readonly UnsyncedProject[]>([])
+  const unsynced = useMemo((): UnsyncedProject[] => {
+    const named = new Map((serverListings ?? []).map((listing) => [listing.id, listing]))
+    return [...copiesHere].flatMap(([id, copy]) => {
+      const listing = named.get(id)
+      return listing && copy.unsent ? [{ id, name: listing.name }] : []
+    })
+  }, [copiesHere, serverListings])
   const [laterFor, setLaterFor] = useState<string | null>(null)
   const unsyncedKey = unsynced.map((project) => project.id).join('\n')
+  // Each time the person's list is read, the copies keep step with it: a copy's listing is the
+  // list's, and the copy of a project no longer in the list goes (they left it, were removed, or
+  // it was deleted forever), since removal only ends access and nothing is kept for them. Only
+  // this person's copies are touched. Then every project in the list is kept on this device
+  // (ACCT-6), fetched in the background when its change time moved since its copy, so any of them
+  // opens without a connection. What the cards show of the copies follows from the store itself.
   useEffect(() => {
-    if (myId === null) {
-      setCopyTypes(new Map())
-      setCopyListings([])
-      setUnsynced([])
-      return
-    }
+    if (myId === null || serverListings === null) return
     let cancelled = false
     void (async () => {
       const copies = await storage.sharedCopies.list(myId).catch((): SharedCopy[] => [])
-      if (serverListings !== null) {
-        const listed = new Map(serverListings.map((listing) => [listing.id, listing]))
-        for (const copy of copies) {
-          const listing = listed.get(copy.sharedId)
-          if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
-          else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
-        }
-        if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings)
-      }
-      const types = new Map<string, string>()
+      const listed = new Map(serverListings.map((listing) => [listing.id, listing]))
       for (const copy of copies) {
-        const label = typeLabelOfCopy(copy)
-        if (label !== null) types.set(copy.sharedId, label)
+        const listing = listed.get(copy.sharedId)
+        if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
+        else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
       }
-      const named = new Map((serverListings ?? []).map((listing) => [listing.id, listing]))
-      const waiting = copies.flatMap((copy) => {
-        const listing = named.get(copy.sharedId)
-        return listing && holdsUnsentWork(copy) ? [{ id: copy.sharedId, name: listing.name }] : []
-      })
-      if (cancelled) return
-      setCopyTypes(types)
-      setCopyListings(copies.flatMap((copy) => (copy.snapshot !== null && copy.listing !== null ? [copy.listing] : [])))
-      setUnsynced(waiting)
+      if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings)
     })()
     return () => {
       cancelled = true
@@ -581,8 +568,8 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
 
   // The list's rows, the writer's own projects and the shared ones in one order, each
   // project drawn by the row it is handed: the desk's cards, or the phone's rows.
-  const listRows = (Row: ComponentType<ProjectRowProps>, Shared: ComponentType<SharedProjectCardProps>) =>
-    entries.map((entry) => {
+  const listRows = (Row: ComponentType<ProjectRowProps>, Shared: ComponentType<SharedProjectCardProps>, list: typeof entries = entries) =>
+    list.map((entry) => {
       if (entry.kind === 'local') {
         const { project } = entry.row
         return (
@@ -600,12 +587,19 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         )
       }
       const { listing } = entry
+      const held = copiesHere.get(listing.id)?.contents ?? null
       return (
         <Shared
           key={`server-${listing.id}`}
           listing={listing}
           mine={entry.mine}
-          typeLabel={typeLabelOf(listing.type ?? null) ?? copyTypes.get(listing.id) ?? null}
+          // Every card's facts (ACCT-3); in "Shared with me", when it was shared, the list's order.
+          facts={cardFacts({
+            typeLabel: typeLabelOf(listing.type ?? null) ?? copiesHere.get(listing.id)?.typeLabel ?? null,
+            owner: entry.mine ? null : listing.ownerName,
+            documentCount: held?.documentCount ?? null,
+            at: !entry.mine && sharedWithMeOnly ? new Date(listing.sharedAt).toISOString() : (held?.lastWorkedAt ?? null),
+          })}
           renameBlockedReason={roleLimit(listing.role, 'edit')}
           onOpen={() => openSharedProject(listing.id)}
           onCopyLink={() => void actions.copyLink(listing.id)}
@@ -655,6 +649,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       <Suspense fallback={null}>
         <PhoneLibrary
           {...{ menus, offlineBanner, listStatus, listRows, showsTrash, showTrash, setShowTrash, trashProps }}
+          onThisDevice={onThisDevice.length > 0 ? (Row, Shared) => listRows(Row, Shared, onThisDevice) : null}
           search={hasWriting ? { value: searchInput, onChange: setSearchInput } : null}
           results={
             isSearchActive
@@ -764,6 +759,16 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
                 <ul className="project-list">{listRows(ProjectRow, SharedProjectCard)}</ul>
               ))}
           </section>
+
+          {onThisDevice.length > 0 && (
+            <section className="library__section" aria-label="On this device">
+              <div className="library__section-head">
+                <span className="w-card-title library__section-label">On this device</span>
+                <span className="w-meta library__section-count">{onThisDevice.length}</span>
+              </div>
+              <ul className="project-list">{listRows(ProjectRow, SharedProjectCard, onThisDevice)}</ul>
+            </section>
+          )}
 
           {/* THE TRASH — ONE CARD, NOT A LIST OF DELETED THINGS (ADR 0141; owner
               register row 34, "don't invent things"). Every trash surface checked —

@@ -40,3 +40,33 @@ export function insertAccessRequest(db: DatabaseSync, projectId: string, userId:
 export function count(db: DatabaseSync, sql: string, ...params: string[]): number {
   return Number((db.prepare(sql).get(...params) as { n: number }).n)
 }
+
+/**
+ * Project ids by sender and create key, as `keyedProjectId` gives the Worker one, but readable:
+ * the first time a person makes a project with a key, `mint` names it (`shared-1`, `shared-2`...),
+ * and the same person with the same key is given that id again.
+ */
+export function idsByCreateKey(mint: () => string): (userId: string, createKey: string) => Promise<string> {
+  const ids = new Map<string, string>()
+  return (userId, createKey) => {
+    const key = `${userId}\n${createKey}`
+    let id = ids.get(key)
+    if (id === undefined) {
+      id = mint()
+      ids.set(key, id)
+    }
+    return Promise.resolve(id)
+  }
+}
+
+/** A create key, as a studio mints one for each project it makes on the account. */
+export function newCreateKey(): string {
+  return crypto.randomUUID()
+}
+
+/** A request's body as the studio sends it: a project made on the account carries its create
+ *  key (`sharingClient.ts`'s `createSharedProject`), unless the test gave one or means none. */
+export function withCreateKey(method: string, path: string, body: unknown): unknown {
+  if (method !== 'POST' || path !== '/api/projects' || typeof body !== 'object' || body === null || Array.isArray(body) || 'createKey' in body) return body
+  return { ...body, createKey: newCreateKey() }
+}

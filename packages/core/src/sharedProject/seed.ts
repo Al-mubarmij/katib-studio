@@ -110,6 +110,13 @@ export interface ProjectSeedBody {
   readonly fileBytes?: number
 }
 
+/** The body of `POST /api/projects` as a studio sends it: the seed, with the create key its
+ *  studio minted for it once and sends again with every retry, so a project sent twice is made
+ *  once (ACCT-3, `keyedProjectId`, the server's). */
+export interface ProjectCreateBody extends ProjectSeedBody {
+  readonly createKey: string
+}
+
 /**
  * The saved versions one document brings when its project moves to the account (ACCT-1; ADR
  * 0248 point 4), newest first: every named one, then the unnamed ones from the time the server
