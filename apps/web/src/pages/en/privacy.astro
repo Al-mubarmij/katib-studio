@@ -55,6 +55,11 @@
  * forever by the server, with its history.
  * Evidence: "Shared projects remain in Trash for 30 days, then they’re deleted forever." — reference/patterns/deleting-a-shared-item.md
  *
+ * 2026-09-27 (COST-2): a project's history is not kept as long as the project: every version
+ * for 30 days, then the named ones and each document's latest (ADR 0249 point 1). The line that
+ * the history stays until the project is deleted, untrue since G-2, is rewritten.
+ * Evidence: "every version for 30 days, then only the named ones" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -72,7 +77,6 @@
  * Evidence: "it shows who changed what and restores any point" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "as the servers of Google Docs, Figma and Notion can: encrypted on the way and on disk, not sealed against the studio" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "D1 holds accounts, members, roles, invitations and the list of projects; R2 holds history snapshots." — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "the history kept as long as the project exists" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the owner's Move to trash keeps the project shared and open to everyone else until Delete forever, from the Trash, ends it for everyone" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a document deleted inside a shared project stays on the server" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "removing someone only ends their access; sharing ends the Google Docs way, by Remove access on each person and General access set to Restricted; any member but the owner can leave." — decisions/0236-shared-projects-on-the-server.md
@@ -94,7 +98,7 @@ import '../../styles/document.css'
 const title = 'Privacy'
 const description =
   'What Katib Studio does with your data: your work stays on your device unless you choose to share it, you need an account only to share, and this site sets no cookies.'
-const updated = '25 September 2026'
+const updated = '27 September 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -142,7 +146,9 @@ const updated = '25 September 2026'
           of Google Docs, Figma and Notion can. It is encrypted on its way and where it is stored.
         </p>
         <p>
-          A shared project and its history stay on the server until it is deleted forever. When the
+          A shared project stays on the server until it is deleted forever. Every version of its
+          documents is kept for 30 days; after that, the named versions are kept, and each document's
+          latest version. When the
           owner moves it to the Trash, it stays shared, and the people in it keep their access until
           the owner restores it or deletes it forever. A project left in the Trash for 30 days is
           deleted forever. Deleting it forever deletes the server's copy for everyone. A document deleted inside a shared project stays on the server, where

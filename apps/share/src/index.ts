@@ -384,10 +384,9 @@ export class ProjectRoom implements DurableObject {
       touch: async (projectId, at, bytes) => {
         const store = new D1SharingStore(env.DB)
         await store.touch(projectId, at)
-        // G-2: what the project holds, for its owner's 15 GB (`limits.ts`).
+        // G-2: what the project holds, for its owner's 1 GB (`limits.ts`).
         await store.setBytes(projectId, bytes)
       },
-      size: () => ctx.storage.sql.databaseSize,
       storageFull: async (projectId) => (await new D1SharingStore(env.DB).bytesOfOwnerOf(projectId)) >= LIMITS_ON_USE.storageBytes,
       rename: (projectId, name) => new D1SharingStore(env.DB).rename(projectId, name),
       notices: new CommentNoticeMailer({

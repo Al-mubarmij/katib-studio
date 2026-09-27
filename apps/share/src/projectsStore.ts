@@ -30,7 +30,6 @@ import {
 import type { NoticeDirectory } from './commentNoticeMailer'
 import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
 import { parseEmailLang } from './signInCodeEmail'
-import { readAccountTime } from './limits'
 
 /** `access_request.state`'s three values (`migrations/0003_shared_projects.sql`'s own CHECK). */
 export type AccessRequestState = 'pending' | 'granted' | 'declined'
@@ -203,8 +202,6 @@ export const PROJECTS_SQL = {
   putNoticeChoice: `INSERT INTO notification_choice (user_id, comments, lang, updated_at) VALUES (?, ?, ?, ?)
     ON CONFLICT (user_id) DO UPDATE SET comments = excluded.comments, lang = excluded.lang, updated_at = excluded.updated_at`,
   // ---- G-2: limits on use (`0009_limits.sql`, `limits.ts`) ----
-  /** When the person's account was made (Better Auth's `date` column). */
-  accountCreatedAt: `SELECT createdAt AS created_at FROM "user" WHERE id = ?`,
   /** What a person sent in the hours after `?` (the last 24 buckets, with the current one). */
   sentSince: `SELECT COALESCE(SUM(count), 0) AS n FROM sent_by_person WHERE user_id = ? AND hour > ?`,
   addSent: `INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)
@@ -261,7 +258,7 @@ export interface NewSharedProject {
 
 /** What `POST /api/projects` (S-3, `projectRoutes.ts`) needs: the project's row with its owner, and
  *  taking it back when its content could not be stored; since G-2, what the projects a person
- *  owns already hold, for the 15 GB (`limits.ts`). */
+ *  owns already hold, for the 1 GB (`limits.ts`). */
 export interface ProjectCreator {
   createProject(project: NewSharedProject): Promise<void>
   deleteProject(projectId: string): Promise<void>
@@ -547,8 +544,6 @@ export interface SharingStore extends ProjectAccessReader {
   /** The project's row, and with it the owner's (ON DELETE CASCADE). */
   deleteProject(projectId: string): Promise<void>
   // ---- G-2: limits on use (`limits.ts`) ----
-  /** When the person's account was made, or `null` when it cannot be read. */
-  accountCreatedAt(userId: string): Promise<number | null>
   /** What the person sent in the hours after `afterHour`. */
   sentSince(userId: string, afterHour: number): Promise<number>
   addSent(userId: string, hour: number, count: number): Promise<void>
@@ -819,11 +814,6 @@ export class D1SharingStore implements SharingStore {
   }
 
   // ---- G-2: limits on use ----
-
-  async accountCreatedAt(userId: string): Promise<number | null> {
-    const row = await this.db.prepare(PROJECTS_SQL.accountCreatedAt).bind(userId).first<{ created_at: unknown }>()
-    return row ? readAccountTime(row.created_at) : null
-  }
 
   async sentSince(userId: string, afterHour: number): Promise<number> {
     const row = await this.db.prepare(PROJECTS_SQL.sentSince).bind(userId, afterHour).first<{ n: number }>()

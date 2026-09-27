@@ -1,14 +1,14 @@
 /**
- * Limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it): the numbers and their rules
+ * Limits on use (G-2; ADR 0240 point 4, as ADR 0248 and ADR 0249 amend it): the numbers
  * (`limits.ts`), and what the project's object does with them, the real `ProjectRoomCore` over
- * `node:sqlite` (`testSupport/projectRoomFakes.ts`): it tells the list what the project holds, it
- * refuses a new document at the owner's storage limit while typing goes on, and it merges
- * versions older than 30 days down to 100 a document, never a named one. The routes' own limits
- * are in `sharingRoutes.test.ts`.
+ * `node:sqlite` (`testSupport/projectRoomFakes.ts`): it tells the list what the project holds,
+ * only the writer's own, it refuses a new document at the owner's storage limit while typing goes
+ * on, and past 30 days it keeps only the named versions and each document's latest. The routes'
+ * own limits are in `sharingRoutes.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest'
-import { hourOf, invitationsAllowed, LIMITS_ON_USE, readAccountTime, DAY_MS, HOUR_MS } from './limits'
+import { hourOf, LIMITS_ON_USE, DAY_MS, HOUR_MS } from './limits'
 import { documentSnapshotKey, readProjectSeed, recordsSnapshotKey, type ProjectSeed } from './projectRoom'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import { Harness, makeDoc, sectionText, sqliteProjectSql, type } from './testSupport/projectRoomFakes'
@@ -19,31 +19,21 @@ const PROJECT = 'project-1'
 const NOW = 1_790_000_000_000
 
 describe('the numbers (G-2)', () => {
-  it('are the ADR\'s own: GitHub\'s invitations, Better Auth\'s people, the studio\'s 20 an hour, Google\'s 15 GB, Drive\'s 30 days and 100 versions', () => {
+  it('are ADR 0249\'s own: 50 invitations a day for everyone, 20 people, 20 an hour, 1 GB, 25 MB a file, 30 days of versions', () => {
     expect(LIMITS_ON_USE).toMatchObject({
-      invitationsFirstMonth: 50,
-      invitations: 500,
-      peoplePerProject: 100,
-      waitingPerProject: 100,
+      invitations: 50,
+      peoplePerProject: 20,
+      waitingPerProject: 20,
       sharesAnHour: 20,
-      storageBytes: 15 * 1024 * 1024 * 1024,
+      storageGigabytes: 1,
+      storageBytes: 1024 * 1024 * 1024,
+      fileMegabytes: 25,
+      fileBytes: 25 * 1024 * 1024,
       historyKeepsEveryMs: 30 * DAY_MS,
-      historyOlderKept: 100,
     })
   })
 
-  it('allows 50 invitations a day in an account\'s first month, 500 after, and 50 when its age cannot be read', () => {
-    expect(invitationsAllowed(NOW - 29 * DAY_MS, NOW)).toBe(50)
-    expect(invitationsAllowed(NOW - 31 * DAY_MS, NOW)).toBe(500)
-    expect(invitationsAllowed(null, NOW)).toBe(50)
-  })
-
-  it('reads the account\'s time as Better Auth writes it, and counts by the hour', () => {
-    expect(readAccountTime('2026-09-01T10:00:00.000Z')).toBe(Date.parse('2026-09-01T10:00:00.000Z'))
-    expect(readAccountTime(NOW)).toBe(NOW)
-    expect(readAccountTime(String(NOW))).toBe(NOW)
-    expect(readAccountTime('not a time')).toBeNull()
-    expect(readAccountTime(null)).toBeNull()
+  it('counts by the hour', () => {
     expect(hourOf(NOW)).toBe(Math.floor(NOW / HOUR_MS))
   })
 })
@@ -68,11 +58,23 @@ async function setup() {
 }
 
 describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () => {
-  it('tells the list what the project holds: its storage and its history in R2', async () => {
-    const { harness } = await setup()
-    const inR2 = [...harness.bucket.objects.values()].reduce((sum, object) => sum + new TextEncoder().encode(object.body).length, 0)
-    expect(harness.touched.at(-1)).toEqual({ projectId: PROJECT, at: NOW, bytes: harness.storageSize + inR2 })
-    expect(harness.core.bytesHeld()).toBe(harness.storageSize + inR2)
+  it('tells the list what the project holds: the versions of the writing its history keeps, never the server\'s own logs', async () => {
+    const { harness, db } = await setup()
+    const inR2 = () => [...harness.bucket.objects.values()].reduce((sum, object) => sum + new TextEncoder().encode(object.body).length, 0)
+    expect(harness.touched.at(-1)).toEqual({ projectId: PROJECT, at: NOW, bytes: inR2() })
+    expect(harness.core.bytesHeld()).toBe(inR2())
+    // Typing grows the step log and the change log, which the writer never pays for; the next
+    // version of the writing counts.
+    const owner = harness.open('owner', 'owner', 'owner')
+    await harness.settle()
+    type(owner, 'd1', 's1', ' more')
+    await harness.settle()
+    const logged = Number((db.prepare('SELECT COUNT(*) AS n FROM step_batch').get() as { n: number }).n)
+    expect(logged).toBeGreaterThan(0)
+    harness.now = NOW + 1000
+    await harness.core.writeHistory()
+    expect(harness.core.bytesHeld()).toBe(inR2())
+    expect(harness.touched.at(-1)!.bytes).toBe(inR2())
   })
 
   it('refuses a new document at the owner\'s storage limit, and never refuses typing', async () => {
@@ -94,12 +96,12 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
     expect(owner.client.unconfirmed()).toBe(0)
   })
 
-  it('keeps every version for 30 days, then merges the unnamed ones down to 100 a document, never a named one', async () => {
+  it('keeps every version for 30 days, then only the named ones and the document\'s latest', async () => {
     const { harness } = await setup()
     const owner = harness.open('owner', 'owner', 'owner')
     await harness.settle()
-    // A version a day for 140 days, the tenth named: at the last, the 110 older than 30 days
-    // are merged down to 100 unnamed ones, with the named one kept beside them.
+    // A version a day for 140 days, the tenth named: at the last, every unnamed one older than
+    // 30 days is merged, and the named one is kept.
     for (let day = 0; day < 140; day += 1) {
       harness.now = NOW + day * DAY_MS
       type(owner, 'd1', 's1', '.')
@@ -114,11 +116,27 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
     const recent = all.filter((version) => version.at >= harness.now - 30 * DAY_MS)
     const older = all.filter((version) => version.at < harness.now - 30 * DAY_MS)
     expect(recent.length).toBeGreaterThanOrEqual(30)
-    // The newest 100 older unnamed ones, and the named one, are left.
-    expect(older.filter((version) => version.name === null)).toHaveLength(100)
-    expect(older.some((version) => version.name === 'The tenth')).toBe(true)
+    // Of the older ones, only the named one is left.
+    expect(older.map((version) => version.name)).toEqual(['The tenth'])
     // Nothing a kept version reads was deleted.
     for (const version of all) expect(await harness.core.historyVersion('d1', version.id)).not.toBeNull()
+  })
+
+  it('keeps a document\'s latest version however old it is: the document as it stands', async () => {
+    const { harness } = await setup()
+    const owner = harness.open('owner', 'owner', 'owner')
+    await harness.settle()
+    // The Script's one version is the project as it was shared. Sixty days on, only another
+    // document changes, and the history is written again.
+    const [first] = harness.core.listHistory('d1', null, 1000).versions
+    owner.client.addDocument('d2', makeDoc([{ id: 't1', text: 'Two' }]))
+    await harness.settle()
+    harness.now = NOW + 60 * DAY_MS
+    type(owner, 'd2', 't1', '!')
+    await harness.settle()
+    await harness.core.writeHistory()
+    expect(harness.core.listHistory('d1', null, 1000).versions.map((version) => version.id)).toEqual([first!.id])
+    expect(await harness.core.historyVersion('d1', first!.id)).not.toBeNull()
   })
 
   it('moves a merged version\'s editors into the version after it, and deletes its snapshots from R2', async () => {
@@ -126,8 +144,8 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
     const ana = harness.open('ana', 'ana', 'editor')
     const ben = harness.open('ben', 'ben', 'editor')
     await harness.settle()
-    // The first version (ana's) is merged into the next (ben's) once 101 older ones stand behind it.
-    for (let day = 0; day < 102; day += 1) {
+    // The first version (ana's) is merged into the next (ben's) once it is older than 30 days.
+    for (let day = 0; day < 2; day += 1) {
       harness.now = NOW + day * DAY_MS
       type(day === 0 ? ana : ben, 'd1', 's1', '.')
       await harness.settle()
@@ -150,7 +168,7 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
     const inR2 = [...harness.bucket.objects.entries()]
       .filter(([key]) => key.startsWith(`${PROJECT}/`))
       .reduce((sum, [, object]) => sum + new TextEncoder().encode(object.body).length, 0)
-    expect(harness.core.bytesHeld()).toBe(harness.storageSize + inR2)
+    expect(harness.core.bytesHeld()).toBe(inR2)
     expect(canvasSchema.nodeFromJSON((await harness.core.historyVersion('d1', next.seq))!.doc)).toBeTruthy()
   })
 })

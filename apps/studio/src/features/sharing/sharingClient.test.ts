@@ -67,9 +67,9 @@ describe('a limit on use the server reached (G-2; `a-limit-on-use.md`)', () => {
     expect(await requestAccess('srv-1')).toEqual({ ok: false, message: quota })
     expect(await transferOwnership('srv-1', 'u2')).toEqual({ ok: false, message: quota })
     answer(409, { error: 'project-full' })
-    expect(await approveRequest('srv-1', 'u2', 'editor')).toEqual({ ok: false, message: 'You can share a project with up to 100 people.' })
+    expect(await approveRequest('srv-1', 'u2', 'editor')).toEqual({ ok: false, message: 'You can share a project with up to 20 people.' })
     answer(413, { error: 'storage-full' })
-    expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {} })).toEqual({ ok: false, message: 'Your projects are over the 15 GB limit.', reason: 'storage-full' })
+    expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {} })).toEqual({ ok: false, message: 'Your projects are over the 1 GB limit.', reason: 'storage-full' })
     answer(413, { error: 'too-large' })
     expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {} })).toEqual({ ok: false, message: 'This project is too large to share.', reason: 'too-large' })
     // ACCT-2: a project the server did not answer for is tried again; one it refused is not.

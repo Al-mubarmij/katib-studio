@@ -168,7 +168,7 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   }
   const reading = readProjectSeed(body)
   if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
-  // G-2 (`limits.ts`): the projects a person owns hold up to 15 GB. A project arriving is
+  // G-2 (`limits.ts`): the projects a person owns hold up to 1 GB. A project arriving is
   // counted at what it sends until its object measures it. There is no hourly cap here: a
   // project counts toward sharing when someone else is first added to it (ADR 0248 point 9).
   const bytes = utf8Bytes(JSON.stringify(body))

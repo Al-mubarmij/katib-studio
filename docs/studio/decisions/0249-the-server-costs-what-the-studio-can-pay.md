@@ -27,7 +27,7 @@
    |---|---|---|
    | Storage a person | **1 GB**: writing, versions and files counted together; only what the writer made counts, never the server's own logs | Obsidian Sync Standard "1 GB", counting versions and attachments; Craft Free "1 GB storage" |
    | Largest file a material holds | **25 MB**, kept in R2 | Craft Free "25 MB media upload limit"; tldraw's `ROOM_SIZE_LIMIT_MB = 25` |
-   | History | **every version for 30 days, then only the named ones**, which count toward the 1 GB | Obsidian Sync Standard "Version history: 1 month"; Craft's 30 days; Docs keeps named versions out of its merge |
+   | History | **every version for 30 days, then only the named ones**, which count toward the 1 GB, with each document's latest version, which is the document as it stands | Obsidian Sync Standard "Version history: 1 month"; Craft's 30 days; Docs keeps named versions out of its merge |
    | People a project | **20**, and **20** invitations waiting | Obsidian: "The maximum number of collaborators on a shared vault is 20 users." |
    | Invitations a day | **50 in any 24 hours**, for everyone | GitHub's lower figure; none of the small products publishes one |
    | Projects shared an hour | **20**, counted when someone else is first added | the studio's own cap for the reader's link |
@@ -59,7 +59,7 @@
 | Unit | What | When |
 |---|---|---|
 | COST-1 | Points 2 to 7: batches, the caret, the change time, the change log, the records snapshot, the log settings, with the protocol's version raised if the wire changes (ADR 0240 §1: the server deploys first) | landed 2026-09-27 |
-| COST-2 | Point 1: the limits' values and words, the terms, privacy and help pages, the pattern record, and `bytesHeld` counting only the writer's own | with COST-1 |
+| COST-2 | Point 1: the limits' values and words, the terms, privacy and help pages, the pattern record, and `bytesHeld` counting only the writer's own | landed 2026-09-27 |
 | MB-3 | A material's files in R2, at most 25 MB each, fetched when opened (point 8) | after COST-2 |
 | ACCT-6 | Every project's writing on every device, fetching only what changed (point 8) | after COST-1 |
 

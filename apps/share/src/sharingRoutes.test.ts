@@ -718,11 +718,11 @@ describe('the close code a removed person\'s socket gets', () => {
   })
 })
 
-describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it)', () => {
+describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 0248 and ADR 0249 amend it)', () => {
   const HOUR = 3_600_000
   const invite = (to: string[]) => ({ emails: to.map(email), role: 'editor' as const, notify: true, note: '', lang: 'en' })
 
-  it('stops a Send that would pass 50 invitations in 24 hours in an account\'s first month, storing and sending nothing', async () => {
+  it('stops a Send that would pass 50 invitations in 24 hours, storing and sending nothing', async () => {
     const { share, call, mail, sqlite, clock } = await build()
     const { owner, projectId } = await share()
     sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.userId, hourOf(clock.now) - 23, 49)
@@ -738,26 +738,25 @@ describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 024
     expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['stranger']) })).status).toBe(200)
   })
 
-  it('allows 500 a day once the account is more than a month old', async () => {
+  it('allows 50 a day however old the account is', async () => {
     const { share, call, sqlite, clock } = await build()
     const { owner, projectId } = await share()
-    sqlite.prepare('UPDATE "user" SET createdAt = ? WHERE id = ?').run(new Date(clock.now - 31 * 24 * HOUR).toISOString(), owner.userId)
-    sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.userId, hourOf(clock.now), 450)
+    sqlite.prepare('UPDATE "user" SET createdAt = ? WHERE id = ?').run(new Date(clock.now - 365 * 24 * HOUR).toISOString(), owner.userId)
+    sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.userId, hourOf(clock.now), 49)
     expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['newbie']) })).status).toBe(200)
-    sqlite.prepare('UPDATE sent_by_person SET count = 500 WHERE user_id = ?').run(owner.userId)
     expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['stranger']) })).status).toBe(429)
   })
 
-  it('keeps a project to 100 people and 100 invitations waiting', async () => {
+  it('keeps a project to 20 people and 20 invitations waiting', async () => {
     const { share, signIn, call, sqlite } = await build()
     const { owner, projectId } = await share()
-    for (let index = 0; index < 98; index += 1) {
+    for (let index = 0; index < 18; index += 1) {
       insertUser(sqlite, `filler-${index}`)
       insertMember(sqlite, projectId, `filler-${index}`, 'viewer')
     }
     await signIn('ed')
     await signIn('com')
-    // 99 people now: one more is 100, two more is 101.
+    // 19 people now: one more is 20, two more is 21.
     expect(await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['ed', 'com']) })).toMatchObject({ status: 409, json: { error: 'project-full' } })
     expect((await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: invite(['ed']) })).status).toBe(200)
     // Waiting invitations are counted apart from the people.
@@ -765,7 +764,7 @@ describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 024
       const created = await call('POST', '/api/projects', { as: owner, body: { name: 'Two', documents: [], collections: {} } })
       return { projectId: created.json!.id as string }
     })()
-    for (let index = 0; index < 100; index += 1) {
+    for (let index = 0; index < 20; index += 1) {
       sqlite.prepare(`INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at, accepted_at) VALUES (?, ?, ?, 'viewer', ?, ?, 0, 0, NULL)`)
         .run(`w-${index}`, second, `waiting-${index}@example.com`, owner.userId, `w-${index}`)
     }
@@ -813,7 +812,7 @@ describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 024
     expect(mail.sent).toEqual([])
   })
 
-  it('refuses a project that would take its owner past 15 GB', async () => {
+  it('refuses a project that would take its owner past 1 GB', async () => {
     const { share, call, sqlite } = await build()
     const { owner, projectId } = await share()
     sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS_ON_USE.storageBytes - 10, projectId)

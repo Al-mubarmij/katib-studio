@@ -1,5 +1,5 @@
 /**
- * Limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it): what a person reads when the
+ * Limits on use (G-2; ADR 0240 point 4, as ADR 0248 and ADR 0249 amend it): what a person reads when the
  * server stops an act at a limit, in the words of `reference/patterns/a-limit-on-use.md`, and
  * that nothing was changed. The server is its own code (`shareStandIn.ts`): the routes, the
  * list's tables and the project's object, so the refusals are the server's own, reached as a
@@ -56,9 +56,9 @@ for (const language of ['en', 'ar'] as const) {
       server.close()
     })
 
-    test('past 50 invitations in a day in an account\'s first month, Send says the sharing quota and sends nothing', async ({ browser, browserName }) => {
+    test('past 50 invitations in a day, Send says the sharing quota and sends nothing', async ({ browser, browserName }) => {
       const owner = server.person('owner')
-      server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS_ON_USE.invitationsFirstMonth)
+      server.sqlite.prepare('INSERT INTO sent_by_person (user_id, hour, count) VALUES (?, ?, ?)').run(owner.id, hourOf(Date.now()), LIMITS_ON_USE.invitations)
       const { context, page, id } = await openProject(browser, server, owner, language)
       await invite(page, 'ed@example.com')
       const alert = page.getByRole('alert').filter({ hasText: 'quota' })
@@ -69,7 +69,7 @@ for (const language of ['en', 'ar'] as const) {
       await context.close()
     })
 
-    test('a project with 100 people takes no one more, and Send says so', async ({ browser, browserName }) => {
+    test('a project with 20 people takes no one more, and Send says so', async ({ browser, browserName }) => {
       const owner = server.person('owner')
       const { context, page, id } = await openProject(browser, server, owner, language)
       for (let index = 0; index < LIMITS_ON_USE.peoplePerProject - 1; index += 1) {
@@ -78,15 +78,15 @@ for (const language of ['en', 'ar'] as const) {
       }
       const ed = server.person('ed')
       await invite(page, ed.email)
-      const alert = page.getByRole('alert').filter({ hasText: '100 people' })
-      await expect(alert).toHaveText('You can share a project with up to 100 people.')
+      const alert = page.getByRole('alert').filter({ hasText: '20 people' })
+      await expect(alert).toHaveText('You can share a project with up to 20 people.')
       expect(server.members(id)).toHaveLength(LIMITS_ON_USE.peoplePerProject)
       expect(server.mail.sent).toEqual([])
       await shot(page, `${language}-project-full`, browserName)
       await context.close()
     })
 
-    test('at 15 GB a new document is not added and the studio says why; typing still saves', async ({ browser, browserName }) => {
+    test('at 1 GB a new document is not added and the studio says why; typing still saves', async ({ browser, browserName }) => {
       const owner = server.person('owner')
       const { context, page, id } = await openProject(browser, server, owner, language)
       server.sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS_ON_USE.storageBytes, id)
@@ -94,7 +94,7 @@ for (const language of ['en', 'ar'] as const) {
       await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: /^Add document/ }).first().click()
       const addMenu = page.getByRole('menu').last()
       await addMenu.getByRole('menuitem').first().click()
-      await expect(page.getByText('Your projects are over the 15 GB limit.')).toBeVisible()
+      await expect(page.getByText('Your projects are over the 1 GB limit.')).toBeVisible()
       // The new document is not in the project, and the writer is back in the one that is.
       const canvas = page.locator('.ProseMirror').first()
       await expect(canvas).toContainText(CONTENT[language].body)

@@ -47,16 +47,21 @@
  * Evidence: "Shared projects remain in Trash for 30 days, then they’re deleted forever." — reference/patterns/deleting-a-shared-item.md
  *
  * 2026-09-26 (G-2): a Limits section, said once each, with the numbers the server enforces
- * (`@katib/core/sharedProject/limits`), from G-2's design; ADR 0249 lowers them in its unit
- * COST-2, which rewrites this section. The storage and version lines name shared projects,
- * the only ones on the studio's servers until ADR 0248's move lands.
- * Evidence: "You can invite up to 50 people a day in your first month, and up to 500 a day after that." — reference/service-gaps-design-2026-09-25.md
+ * (`@katib/core/sharedProject/limits`).
  * Evidence: "An access request and an ownership offer each count as one." — decisions/0240-running-the-service.md
- * Evidence: "A shared project can have up to 100 people, and up to 100 invitations waiting." — reference/service-gaps-design-2026-09-25.md
  * Evidence: "The hourly cap on sharing counts a project when someone else is first added" — decisions/0248-projects-on-the-account.md
- * Evidence: "your shared projects can hold up to 15 GB in all." — reference/service-gaps-design-2026-09-25.md
- * Evidence: "every version for 30 days; after that, unnamed versions are merged until at most 100 older ones are left; named versions are never merged" — reference/service-gaps-design-2026-09-25.md
  * Evidence: "The terms page gains a Limits section." — decisions/0240-running-the-service.md
+ *
+ * 2026-09-27 (COST-2): the section rewritten to ADR 0249's numbers, sized to products of the
+ * studio's own size: 50 invitations a day for everyone, 20 people and 20 waiting on a project,
+ * 1 GB for the projects a person owns, a file up to 25 MB, and every version for 30 days, then
+ * the named ones. Each document's latest version stays too: it is the document as it stands
+ * (`apps/share/src/projectRoom.ts`, `mergeOldVersions`).
+ * Evidence: "**50 in any 24 hours**, for everyone" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ * Evidence: "The maximum number of collaborators on a shared vault is 20 users." — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ * Evidence: "writing, versions and files counted together" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ * Evidence: "a material's file is at most 25 MB and is kept in R2" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
+ * Evidence: "every version for 30 days, then only the named ones" — decisions/0249-the-server-costs-what-the-studio-can-pay.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
@@ -64,7 +69,7 @@ import '../../styles/document.css'
 const title = 'Terms'
 const description =
   'The terms for using Katib Studio: free while it is early, your work is yours, an account is for one person, and the software is provided as it is.'
-const updated = '26 September 2026'
+const updated = '27 September 2026'
 ---
 
 <Base locale="en" route="terms" title={title} description={description}>
@@ -133,20 +138,20 @@ const updated = '26 September 2026'
       <section class="stack-2">
         <h2>Limits</h2>
         <p>
-          You can send up to 50 invitations in any 24 hours while your account is less than a month
-          old, and up to 500 after that. A request for access and an offer of ownership each count as one.
+          You can send up to 50 invitations in any 24 hours. A request for access and an offer of
+          ownership each count as one.
         </p>
         <p>
-          A project can have up to 100 people and up to 100 invitations waiting. You can share up to 20
+          A project can have up to 20 people and up to 20 invitations waiting. You can share up to 20
           projects an hour with other people.
         </p>
         <p>
-          The shared projects you own can hold up to 15 GB in all.
+          The projects you own can hold up to 1 GB in all, counting their versions and files. A file
+          can be up to 25 MB.
         </p>
         <p>
-          In a shared project, every version of a document is kept for 30 days. After that, versions
-          without a name are merged until 100 older ones are left for each document. Named versions are
-          always kept.
+          Every version of a document is kept for 30 days. After that, the named versions are kept,
+          and each document's latest version. Name a version to keep it.
         </p>
       </section>
 

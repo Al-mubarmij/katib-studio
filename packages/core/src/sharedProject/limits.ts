@@ -7,51 +7,59 @@
  * `docs/studio/reference/patterns/a-limit-on-use.md`, whose lines say "[number]" where a
  * number goes. Plain values, no platform, so both ends import them.
  *
- *  - Invitations: 50 in any 24 hours while an account is under a month old, 500 after. GitHub:
- *    "To prevent abuse, you can only create 50 organization invitations within a 24-hour period.
- *    If your organization is more than one month old or on a paid plan, the limit is 500
- *    invitations per 24 hour period." Each address a Send reaches counts one, and so does each
- *    access request and each ownership offer: each sends an email from the studio's address.
- *  - A project: up to 100 people, the owner among them, and up to 100 invitations waiting,
- *    Better Auth's own `membershipLimit` and `invitationLimit`.
+ * Sized to products of the studio's own size, not a giant's (ADR 0249 point 1; the sources are
+ * `docs/studio/research/sizing-to-the-studios-own-budget.md`):
+ *  - Storage: 1 GB across the projects a person owns, writing, versions and files counted
+ *    together. Obsidian Sync Standard's "1 GB", where "Version history and attachments are also
+ *    counted", and Craft Free's "1 GB storage". Only what the writer made counts: the versions
+ *    the server keeps of their writing, never the server's own logs. Typing in an existing
+ *    document is never refused for it: the limit stops new projects, new documents and new files.
+ *  - A material's file: at most 25 MB, Craft Free's "25 MB media upload limit" (tldraw's
+ *    `ROOM_SIZE_LIMIT_MB = 25`). The server keeps files once MB-3 lands, and asks it there.
+ *  - Version history: every version for 30 days, then only the named ones, which count toward
+ *    the storage; Obsidian Sync Standard's "1 month", Craft's 30 days. Each document's latest
+ *    version stays too: it is the document as it stands, what the next version is compared with.
+ *  - A project: up to 20 people, the owner among them, and up to 20 invitations waiting.
+ *    Obsidian: "The maximum number of collaborators on a shared vault is 20 users."
+ *  - Invitations: 50 in any 24 hours, for everyone, GitHub's lower figure ("you can only create
+ *    50 organization invitations within a 24-hour period"); none of the small products publishes
+ *    one. Each address a Send reaches counts one, and so does each access request and each
+ *    ownership offer: each sends an email from the studio's address.
  *  - Sharing: a person may first share 20 of their projects with someone else in an hour, the
  *    studio's own cap for the reader's link (`pagesCore.ts`). A project counts once, when someone
  *    other than its owner is first added to it; a project moved to the account, with only its
  *    owner in it, never counts (ADR 0248 point 9).
- *  - Storage: 15 GB across the projects a person owns, Google's "up to 15 GB of cloud storage at
- *    no charge". Typing in an existing document is never refused for it: the limit stops new
- *    projects, new documents and new files.
- *  - Version history: every version for 30 days; after that, unnamed versions are merged until
- *    100 older ones are left per document; a named version is never merged (Docs' merge and its
- *    exemption for named versions, Drive's 30 days and 100 versions).
  */
 
 const DAY = 24 * 3_600_000
 
 /** The storage limit as the studio says it, in GB; `storageBytes` counts it. */
-const STORAGE_GB = 15
+const STORAGE_GB = 1
+
+/** The largest file a material holds, as the studio says it, in MB; `fileBytes` counts it. */
+const FILE_MB = 25
 
 export const LIMITS_ON_USE = {
-  /** Invitations in any 24 hours, in an account's first month (GitHub). */
-  invitationsFirstMonth: 50,
-  /** Invitations in any 24 hours, after it (GitHub). */
-  invitations: 500,
-  /** An account's first month: 30 days. */
-  firstMonthMs: 30 * DAY,
-  /** People with access to one project, the owner among them (Better Auth's `membershipLimit`). */
-  peoplePerProject: 100,
-  /** Invitations waiting on one project (Better Auth's `invitationLimit`). */
-  waitingPerProject: 100,
+  /** Invitations in any 24 hours (GitHub's 50). */
+  invitations: 50,
+  /** People with access to one project, the owner among them (Obsidian's 20). */
+  peoplePerProject: 20,
+  /** Invitations waiting on one project. */
+  waitingPerProject: 20,
   /** Projects a person first shares with someone else in one hour (the studio's own 20). */
   sharesAnHour: 20,
-  /** What the projects a person owns may hold on the server, in GB as the studio says it (Google's 15). */
+  /** What the projects a person owns may hold on the server, in GB as the studio says it
+   *  (Obsidian's and Craft's 1). */
   storageGigabytes: STORAGE_GB,
   /** The same limit in bytes, as the server counts it: a GB is 1024³ bytes. */
   storageBytes: STORAGE_GB * 1024 ** 3,
-  /** Every version of a document is kept this long (Drive's 30 days). */
+  /** The largest file a material holds, in MB as the studio says it (Craft's 25). */
+  fileMegabytes: FILE_MB,
+  /** The same limit in bytes: an MB is 1024² bytes. */
+  fileBytes: FILE_MB * 1024 ** 2,
+  /** Every version of a document is kept this long; after it, only the named ones and the
+   *  document's latest (Obsidian's month). */
   historyKeepsEveryMs: 30 * DAY,
-  /** Older unnamed versions kept per document once merged (Drive's 100). */
-  historyOlderKept: 100,
   /** The saved versions a document brings when its project moves to the account (ACCT-1;
    *  ADR 0248 point 4): as many as this browser keeps of one (`versionsStore.ts`'s 50), named
    *  ones first (`versionsBrought`, `seed.ts`). */

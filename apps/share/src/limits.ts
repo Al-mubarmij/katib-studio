@@ -17,22 +17,6 @@ export function hourOf(ms: number): number {
   return Math.floor(ms / HOUR_MS)
 }
 
-/** The invitations a person may send in any 24 hours: fewer in the account's first month. An
- *  account whose age cannot be read is treated as new. */
-export function invitationsAllowed(accountCreatedAt: number | null, now: number): number {
-  if (accountCreatedAt === null || now - accountCreatedAt < LIMITS_ON_USE.firstMonthMs) return LIMITS_ON_USE.invitationsFirstMonth
-  return LIMITS_ON_USE.invitations
-}
-
-/** A time Better Auth wrote in its `date` columns (an ISO string, or milliseconds), or `null`. */
-export function readAccountTime(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (typeof value !== 'string' || value.trim() === '') return null
-  if (/^\d+$/.test(value.trim())) return Number(value.trim())
-  const parsed = Date.parse(value)
-  return Number.isNaN(parsed) ? null : parsed
-}
-
 /** The answer a route gives when a limit is reached (the studio reads `error`). */
 export type LimitRefusal = 'sharing-quota' | 'project-full' | 'storage-full'
 

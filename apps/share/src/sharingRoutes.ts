@@ -93,7 +93,7 @@ import { logFailure, logRejections } from './failureLog'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
-import { hourOf, invitationsAllowed, LIMITS_ON_USE, type LimitRefusal } from './limits'
+import { hourOf, LIMITS_ON_USE, type LimitRefusal } from './limits'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -680,15 +680,15 @@ async function takeOffServer({ deps, cors }: RouteContext, projectId: string): P
 }
 
 // ---------------------------------------------------------------------------
-// Limits on use (G-2; ADR 0240 point 4, as ADR 0248 amends it; `limits.ts`)
+// Limits on use (G-2; ADR 0240 point 4, as ADR 0248 and ADR 0249 amend it; `limits.ts`)
 // ---------------------------------------------------------------------------
 
-/** `sharing-quota` when `count` more invitations would pass what this person may send in any 24
- *  hours (fewer in the account's first month); `null` when they may. */
+/** `sharing-quota` when `count` more invitations would pass what anyone may send in any 24
+ *  hours; `null` when they may. */
 async function limitOfSending(deps: SharingRouteDeps, userId: string, count: number, at: number): Promise<LimitRefusal | null> {
   if (count <= 0) return null
-  const [createdAt, sent] = await Promise.all([deps.store.accountCreatedAt(userId), deps.store.sentSince(userId, hourOf(at) - 24)])
-  return sent + count > invitationsAllowed(createdAt, at) ? 'sharing-quota' : null
+  const sent = await deps.store.sentSince(userId, hourOf(at) - 24)
+  return sent + count > LIMITS_ON_USE.invitations ? 'sharing-quota' : null
 }
 
 /** `sharing-quota` when this person has already first shared as many projects this hour as they

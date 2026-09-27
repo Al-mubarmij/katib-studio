@@ -175,13 +175,9 @@ export interface ProjectRoomDeps {
   /** A fresh random id, for telling sockets apart. */
   newId: () => string
   /** Tells the list of projects when this one last changed (S-5: "when each changed" in a
-   *  person's library), and since G-2 what it holds on the server (`bytes`: this object's storage
-   *  and its history in R2, for its owner's 15 GB); called after history is written. Absent in
-   *  tests that do not ask. */
+   *  person's library), and since G-2 what it holds on the server (`bytes`, `bytesHeld`, for its
+   *  owner's 1 GB); called after history is written. Absent in tests that do not ask. */
   touch?: (projectId: string, at: number, bytes: number) => Promise<void>
-  /** The size of this object's own storage in bytes (`ctx.storage.sql.databaseSize`, G-2).
-   *  Absent: only the history in R2 is counted. */
-  size?: () => number
   /** Whether the projects of this project's owner are at their storage limit (G-2): a new
    *  document is then refused with `storage-full`; typing never is. Absent: never full. */
   storageFull?: (projectId: string) => Promise<boolean>
@@ -1267,8 +1263,8 @@ export class ProjectRoomCore {
       for (const documentId of documentIds) this.store.setMeta(checkedKey(documentId), String(seq))
       this.store.setMeta(HISTORY_BYTES, String(this.historyBytes() + written))
     })
-    // G-2: versions older than 30 days are merged down to 100 per document. A failure leaves
-    // them for the next write.
+    // G-2: versions older than 30 days go, but for the named ones and each document's latest.
+    // A failure leaves them for the next write.
     try {
       await this.mergeOldVersions(at)
     } catch (error) {
@@ -1288,17 +1284,24 @@ export class ProjectRoomCore {
     return Number(this.store.meta(HISTORY_BYTES) ?? '0') || 0
   }
 
-  /** What this project holds on the server: its object's storage and its history (G-2). */
+  /**
+   * What this project holds on the server, for its owner's storage (G-2; ADR 0249 point 1): only
+   * what the writer made, the versions of their writing and records its history keeps in R2,
+   * the named ones and the latest among them. The object's own storage is not counted: beside
+   * the writing as it stands, which the latest version holds, it keeps the server's logs (the
+   * step log, the change log), and those are never the writer's to pay for.
+   */
   bytesHeld(): number {
-    return (this.deps.size?.() ?? 0) + this.historyBytes()
+    return this.historyBytes()
   }
 
   /**
-   * The history merge (G-2; ADR 0240 point 4): every version of a document is kept for 30 days.
-   * Past that, its unnamed versions beyond the newest 100 of them are merged into the version
-   * after each, which gains their editors, and their snapshots in R2 are deleted unless a
-   * version still kept, or the next one to be written, reads them. A named version is never
-   * merged. Docs' merge and its exemption for named versions; Drive's 30 days and 100 versions.
+   * The history merge (G-2; ADR 0240 point 4, as ADR 0249 point 1 sets it): every version of a
+   * document is kept for 30 days. Past that, only the named ones stay, and the document's
+   * latest, which is the document as it stands and what the next version is compared with. The
+   * others are merged into the version after each, which gains their editors, and their
+   * snapshots in R2 are deleted unless a version still kept, or the next one to be written,
+   * reads them. Docs' merge and its exemption for named versions; Obsidian's month.
    */
   private async mergeOldVersions(at: number): Promise<void> {
     const projectId = this.store.meta('project_id')
@@ -1306,8 +1309,9 @@ export class ProjectRoomCore {
     const keys = new Set<string>()
     this.store.transaction(() => {
       for (const documentId of this.store.documentIds()) {
+        const latest = this.store.lastHistory(documentId)?.seq
         const old = this.store.unnamedHistoryBefore(documentId, at - LIMITS_ON_USE.historyKeepsEveryMs)
-        const merged = old.slice(LIMITS_ON_USE.historyOlderKept).reverse()
+        const merged = old.filter((row) => row.seq !== latest).reverse()
         for (const listed of merged) {
           // Read again: a version merged just before this one may have given it editors.
           const row = this.store.historyRow(documentId, listed.seq) ?? listed

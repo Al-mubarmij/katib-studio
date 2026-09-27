@@ -1558,7 +1558,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Version history',
-          note: 'Properties > Version history lists the project’s versions by day, with a dot for each person who changed something. Name a version to keep it at the top. Restoring a version adds a new one and deletes nothing.',
+          note: 'Properties > Version history lists the project’s versions by day, the named ones first, with a dot for each person who changed something. Versions are kept for 30 days. Name a version to keep it. Restoring a version adds a new one and deletes nothing.',
         },
         {
           term: 'Leave',

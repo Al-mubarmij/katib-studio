@@ -220,7 +220,6 @@ export class ShareStandIn {
         await sharing.touch(id, at)
         await sharing.setBytes(id, bytes)
       },
-      size: () => 4096,
       storageFull: async (id) => (await sharing.bytesOfOwnerOf(id)) >= LIMITS_ON_USE.storageBytes,
       rename: (id, name) => sharing.rename(id, name),
     })
