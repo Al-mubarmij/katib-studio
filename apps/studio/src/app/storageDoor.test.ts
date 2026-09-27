@@ -142,7 +142,6 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
     { name: 'MAX_VERSIONS_PER_DOC', reason: "the store's own cap per document, a number; no I/O (S-8 keeps a shared document's history within it)" },
   ],
   [join(DOOR_DIR, 'backupFolderStore.ts')]: [
-    { name: 'isBackupReminderDue', reason: 'a date comparison, no I/O' },
     { name: 'describeAutomaticBackup', reason: 'formats a sentence from already-read facts, no I/O' },
     { name: 'pruneBackupFileNames', reason: 'sorts/slices a filename list, no I/O' },
     { name: 'backupFileNamesForProject', reason: 'filters a filename list, no I/O' },

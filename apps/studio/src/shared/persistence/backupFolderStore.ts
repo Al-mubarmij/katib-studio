@@ -292,20 +292,6 @@ export function recordBackupFailure(projectId: string, at: string, reason: strin
   writeLastBackupRecord(projectId, { ...existing, lastFailureAt: at, lastFailureReason: reason })
 }
 
-/* ---- the unsupported-browser export reminder ---------------------------------- */
-
-/** Reasoned, not cited (Safari's own storage-eviction window is seven days) — open
- *  to owner override, named explicitly in ADR 0115. */
-const REMINDER_STALE_DAYS = 7
-
-/** Whether the reminder should fire: no protective copy (manual or automatic) is
- *  on record for this project, or the newest one is older than the stale window. */
-export function isBackupReminderDue(record: LastBackupRecord, nowIsoStamp: string): boolean {
-  if (!record.lastSuccessAt) return true
-  const ageMs = Date.parse(nowIsoStamp) - Date.parse(record.lastSuccessAt)
-  return ageMs > REMINDER_STALE_DAYS * 24 * 60 * 60 * 1000
-}
-
 /* ---- the one sentence the Preferences pane reads ------------------------------ */
 
 function formatBackupTime(iso: string): string {
@@ -324,9 +310,8 @@ function formatBackupTime(iso: string): string {
 export function describeAutomaticBackup(status: BackupFolderStatus, record: LastBackupRecord): string {
   if (status.kind === 'unsupported') {
     return (
-      'This browser cannot give the studio a folder to write to (no File System ' +
-      'Access support). Use File > “Download a copy (.ktb)…” now and ' +
-      'then to keep a safety copy outside the browser.'
+      'This browser cannot keep a backup folder. File > “Download a copy ' +
+      '(.ktb)…” saves a copy wherever you choose.'
     )
   }
   if (status.kind === 'none') {

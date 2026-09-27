@@ -102,9 +102,8 @@ folder is and WHETHER writing to it is currently possible:
   small per-project record, `crashBackup.ts`'s `katib.backup.<id>` key-prefix idiom
   (`katib.autobackup.<projectId>`). **Both the automatic engine AND a successful manual
   export write into this SAME record** — a completed `File ▸ Copy this project to a
-  file` genuinely puts a fresh copy outside the browser too, so it counts toward "when
-  was this project last protected" for the export reminder (§5) on browsers that can
-  never run the automatic engine at all. It does NOT count as an "automatic backup" in
+  file` genuinely puts a fresh copy outside the browser too, so the record says when
+  a copy of this project last left the browser, on any browser. It does NOT count as an "automatic backup" in
   Preferences (`describeAutomaticBackup()` only ever reads an `origin: 'automatic'`
   success) — crediting a manual act to the automatic mechanism would be exactly the kind
   of dishonest status ADR 0004 refuses.
@@ -162,16 +161,11 @@ Where FSA is absent (Safari/Firefox, confirmed via caniuse in the corpus): the p
 states plainly that this browser cannot offer a folder, and shows no chooser at all —
 there is nothing it could do.
 
-**8. The fallback reminder (Safari/Firefox)** — a dismissible, non-sticky notice
-pointing at the EXISTING `file.exportProject` handler (one shared writer, never a
-duplicate), shown at most once per session (an in-memory ref, this component's own
-lifetime — a reload starts a fresh session) and only when `isBackupReminderDue()` says
-the last known protective copy (manual OR automatic — automatic is impossible here, so
-in practice always manual) is older than **7 days** or absent. **The 7-day figure is
-reasoned, not cited**: Safari's own storage-eviction window is seven days, so a reminder
-cadence shorter than that window is the only cadence that can plausibly matter — no
-external source states this AS a reminder-cadence recommendation, and it is **open to
-owner override**.
+**8. No fallback reminder (Safari/Firefox).** A browser that cannot offer a folder gets
+nothing from the engine: `runBackupAfterSave()` returns. The weekly reminder this point
+first held, with its seven-day clock `isBackupReminderDue()`, was open to owner override and
+was overridden on 2026-09-27 (ADR 0162 point 6): no standing caution while nothing is wrong.
+File ▸ "Download a copy (.ktb)…" is there when the writer wants one.
 
 **9. `file.backupNow` in `commands.ts`**, modeled exactly on `file.exportProject`
 (`NEEDS_PROJECT`, `run: (c) => c.backupNow()`), labeled **"Back up now"** — Time

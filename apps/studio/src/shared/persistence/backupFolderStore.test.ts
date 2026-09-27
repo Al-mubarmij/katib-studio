@@ -6,7 +6,6 @@ import {
   describeAutomaticBackup,
   getLastBackupRecord,
   hasDirectoryPickerSupport,
-  isBackupReminderDue,
   loadBackupHandle,
   pickBackupDirectory,
   pruneBackupFileNames,
@@ -323,26 +322,10 @@ describe('the small per-project "last backup" record (localStorage)', () => {
   })
 })
 
-describe('isBackupReminderDue', () => {
-  const now = '2026-08-26T00:00:00.000Z'
-
-  it('is due when there is no record at all', () => {
-    expect(isBackupReminderDue({}, now)).toBe(true)
-  })
-
-  it('is NOT due within the 7-day window', () => {
-    expect(isBackupReminderDue({ lastSuccessAt: '2026-08-20T00:00:00.000Z' }, now)).toBe(false)
-  })
-
-  it('is due once the last success is older than 7 days', () => {
-    expect(isBackupReminderDue({ lastSuccessAt: '2026-08-18T00:00:00.000Z' }, now)).toBe(true)
-  })
-})
-
 describe('describeAutomaticBackup — every reachable state, one sentence function', () => {
   it('states plainly that the browser cannot offer a folder at all', () => {
     expect(describeAutomaticBackup({ kind: 'unsupported' }, {})).toMatch(
-      /cannot give the studio a folder/i,
+      /cannot keep a backup folder/i,
     )
   })
 

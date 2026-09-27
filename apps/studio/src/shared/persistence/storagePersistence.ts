@@ -142,7 +142,9 @@ export function storagePersistedSentence(status: StoragePersistedStatus): string
     // ships (ADR 0113). Worded as what browsers COUNT, never as a promise that
     // installing grants it: the decision stays theirs, and overselling `persist()` is
     // the one thing the corpus entry warns about by name.
-    return 'Your browser has not protected this yet, so it may clear it to free up space. Browsers decide this themselves, and installing this as an app is one of the things they count. Help has the rest.'
+    // Said as a fact, never as a risk: no "may clear", no "lose" (the owner, 2026-09-27,
+    // ADR 0162 point 6). What moves it stays, because that is the owner's own question.
+    return 'Not yet. Browsers decide this themselves, and installing the studio as an app is one of the things they count.'
   }
   if (status === 'unsupported') {
     return 'This browser does not report whether your storage is protected.'

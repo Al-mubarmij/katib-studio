@@ -46,7 +46,6 @@ const rotateProjectBackupsMock = vi.fn<(...args: unknown[]) => Promise<void>>()
 const recordBackupSuccessMock = vi.fn<(...args: unknown[]) => void>()
 const recordBackupFailureMock = vi.fn<(...args: unknown[]) => void>()
 const getLastBackupRecordMock = vi.fn<(...args: unknown[]) => object>(() => ({}))
-const isBackupReminderDueMock = vi.fn<(...args: unknown[]) => boolean>(() => true)
 
 vi.mock('@/shared/persistence/backupFolderStore', () => ({
   hasDirectoryPickerSupport: () => hasDirectoryPickerSupportMock(),
@@ -61,7 +60,6 @@ vi.mock('@/shared/persistence/backupFolderStore', () => ({
   recordBackupSuccess: (...args: unknown[]) => recordBackupSuccessMock(...args),
   recordBackupFailure: (...args: unknown[]) => recordBackupFailureMock(...args),
   getLastBackupRecord: (...args: unknown[]) => getLastBackupRecordMock(...args),
-  isBackupReminderDue: (...args: unknown[]) => isBackupReminderDueMock(...args),
 }))
 
 const downloadFileMock = vi.fn<(...args: unknown[]) => { filename: string; mime: string; content: string }>(
@@ -206,7 +204,6 @@ beforeEach(() => {
   requestBackupPermissionMock.mockResolvedValue('granted')
   writeAndRotateBackupMock.mockResolvedValue(undefined)
   getLastBackupRecordMock.mockReturnValue({})
-  isBackupReminderDueMock.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -340,11 +337,10 @@ describe('the engine: save() success triggers a write, and never throws on failu
   })
 })
 
-describe('the unsupported-browser export reminder — at most once per session', () => {
-  it('fires once, pointing at the manual export, when no protective copy is on record', async () => {
+describe('a browser that cannot keep a backup folder — no reminder (ADR 0162 point 6)', () => {
+  it('saves without any banner or notice, however long since the last copy', async () => {
     hasDirectoryPickerSupportMock.mockReturnValue(false)
     getLastBackupRecordMock.mockReturnValue({})
-    isBackupReminderDueMock.mockReturnValue(true)
     harness = mountStudio()
     await openDocument(harness)
     await flush()
@@ -353,41 +349,9 @@ describe('the unsupported-browser export reminder — at most once per session',
       await harness?.studio().save()
     })
     await flush()
-    // A banner, kept until a copy is downloaded (ADR 0237 C-4).
-    expect(harness.studio().banner?.text).toMatch(/can.t keep an automatic backup folder/i)
-    expect(harness.studio().banner?.action?.label).toBe('Download a copy')
-    expect(isBackupReminderDueMock).toHaveBeenCalledTimes(1)
-
-    // Saving again does not raise it a second time this session.
-    await act(async () => {
-      await harness?.studio().save()
-    })
-    await flush()
-    expect(isBackupReminderDueMock).toHaveBeenCalledTimes(1)
-
-    // Download a copy is what it asks for; once a copy is written, it comes down.
-    await act(async () => {
-      harness!.studio().banner!.action!.run()
-      await Promise.resolve()
-    })
-    await flush()
-    expect(downloadFileMock).toHaveBeenCalledTimes(1)
     expect(harness.studio().banner).toBeNull()
     expect(harness.studio().notice).toBeNull()
-  })
-
-  it('never fires when the last protective copy is not due for one', async () => {
-    hasDirectoryPickerSupportMock.mockReturnValue(false)
-    isBackupReminderDueMock.mockReturnValue(false)
-    harness = mountStudio()
-    await openDocument(harness)
-    await flush()
-
-    await act(async () => {
-      await harness?.studio().save()
-    })
-    await flush()
-    expect(harness.studio().notice).toBeNull()
+    expect(writeAndRotateBackupMock).not.toHaveBeenCalled()
   })
 })
 

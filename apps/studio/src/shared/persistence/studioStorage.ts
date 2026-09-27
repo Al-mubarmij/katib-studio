@@ -38,7 +38,7 @@
  *    guest's studio on it.
  *
  * Pure helpers that do no I/O (`makeCut`, `previewOf`, `lostTakesMessage`,
- * `suggestedKtbFileName`, `remapImportedDocument`, `isBackupReminderDue`,
+ * `suggestedKtbFileName`, `remapImportedDocument`,
  * `describeAutomaticBackup`, `pruneBackupFileNames`, `backupFileNamesForProject`,
  * `suggestedBackupFileName`, `storagePersistedSentence`, `formatStorageEstimate`, and the
  * versions store's cap `MAX_VERSIONS_PER_DOC`) are

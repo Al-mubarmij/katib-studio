@@ -165,12 +165,12 @@ describe('storagePersistedSentence — one honest sentence per state (ADR 0114)'
   it('never claims outright safety, and never conflates unsupported with denied', () => {
     expect(storagePersistedSentence(true)).toMatch(/protected/i)
     expect(storagePersistedSentence(true)).not.toMatch(/safe/i)
-    expect(storagePersistedSentence(false)).toMatch(/may clear/i)
-    // ADR 0114 addendum: the "false" sentence answers the owner's own question — what
-    // moves this — rather than stopping at the risk. It names what browsers COUNT, and
-    // never promises that installing earns the grant; the decision stays theirs, and
-    // promising it would be the same overselling the corpus warns about, reversed.
-    expect(storagePersistedSentence(false)).toMatch(/installing this as an app/i)
+    // ADR 0162 point 6 (the owner, 2026-09-27): the "false" sentence is a fact, never a
+    // caution — no "clear", no "lose", no "risk".
+    expect(storagePersistedSentence(false)).not.toMatch(/clear|lose|lost|risk/i)
+    // ADR 0114 addendum: it answers the owner's own question — what moves this. It names
+    // what browsers COUNT, and never promises that installing earns the grant.
+    expect(storagePersistedSentence(false)).toMatch(/installing the studio as an app/i)
     expect(storagePersistedSentence(false)).toMatch(/browsers decide this themselves/i)
     expect(storagePersistedSentence(false)).not.toMatch(/will be protected/i)
     expect(storagePersistedSentence('unsupported')).toMatch(/does not report/i)

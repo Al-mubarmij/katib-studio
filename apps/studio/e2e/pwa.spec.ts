@@ -57,7 +57,7 @@ test('storage: Backups tells the truth about persistence (ADRs 0114, 0162)', asy
   const persisted = await page.evaluate(() => navigator.storage.persisted())
   const storageFact = backups.locator('dt').filter({ hasText: /^This browser’s storage$/ }).locator('+ dd')
   await expect(storageFact).toContainText(
-    persisted ? 'protected from being cleared automatically' : 'may clear',
+    persisted ? 'protected from being cleared automatically' : 'Not yet.',
   )
 })
 

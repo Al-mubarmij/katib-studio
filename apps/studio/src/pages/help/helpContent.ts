@@ -1142,15 +1142,15 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'This browser can decide to clear that storage if it needs the space back, the same as it can for any other website. After your first save, the studio asks it to protect this site’s storage from being cleared that way — most browsers grant it quietly, and Firefox may ask you once. Preferences > Backups states plainly whether it was granted: protected, may be cleared, or not reported by this browser.',
+      text: 'After your first save, the studio asks this browser to keep its storage for good. Most browsers agree without asking, and Firefox may ask you once. Preferences > Backups shows the answer.',
     },
     {
       kind: 'para',
-      text: 'Safari is a separate case, and that request does not cover it. Safari deletes a site’s storage after seven days without a visit to it, whether or not the browser protected it above. Installed as a Home Screen web app (Share > Add to Home Screen on iPhone/iPad, or your browser’s Install option on a Mac), Katib Studio gets its own seven-day usage counter instead, reset every time you open it as an app — that is what actually answers Safari’s rule, not the request above.',
+      text: 'Safari keeps a website’s storage while you keep visiting it; after seven days without a visit it can remove it. Added to the Home Screen (Share > Add to Home Screen on iPhone and iPad, or your browser’s Install option on a Mac), Katib Studio counts those days from each time you open it.',
     },
     {
       kind: 'para',
-      text: 'Whatever this browser does, File > Download a copy (.ktb) puts a real copy outside it entirely, any time you run it by hand. An automatic backup folder (above, where this browser can offer one) does the same thing without you having to remember — together they are the two ways to protect your work that nothing above changes.',
+      text: 'File > Download a copy (.ktb) saves a copy outside the browser whenever you choose. An automatic backup folder, where this browser offers one, does the same after each save.',
     },
   ],
 }

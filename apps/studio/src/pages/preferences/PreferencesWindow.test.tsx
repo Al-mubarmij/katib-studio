@@ -146,10 +146,11 @@ describe('Preferences ▸ Backups — the new storage facts (ADR 0114)', () => {
     expect(factNote('This browser’s storage')).toMatch(/protected from being cleared automatically/i)
   })
 
-  it('states "may clear" when persisted() resolves false', async () => {
+  it('states "Not yet", never a caution, when persisted() resolves false', async () => {
     stubStorageManager({ persisted: () => Promise.resolve(false) })
     await openBackupsPane()
-    expect(factNote('This browser’s storage')).toMatch(/may clear/i)
+    expect(factNote('This browser’s storage')).toMatch(/^Not yet\./)
+    expect(factNote('This browser’s storage')).not.toMatch(/clear|lose|risk/i)
   })
 
   it('states plainly when the browser does not report persistence at all', async () => {
@@ -218,7 +219,7 @@ describe('Preferences ▸ Backups — the automatic backup folder (ADR 0115)', (
   it('states plainly that this browser cannot offer a folder, and shows no chooser', async () => {
     stubStorageManager({ persisted: () => Promise.resolve(true) })
     await openBackupsPane()
-    expect(factNote('Automatic backups')).toMatch(/cannot give the studio a folder/i)
+    expect(factNote('Automatic backups')).toMatch(/cannot keep a backup folder/i)
     expect(
       all<HTMLButtonElement>('button').some((el) => el.textContent?.trim() === 'Choose a backup folder…'),
     ).toBe(false)

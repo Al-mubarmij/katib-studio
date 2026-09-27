@@ -294,26 +294,22 @@ describe('the storage-status Help content (ADR 0114)', () => {
   const saving = textOf('saving')
 
   it('says where work lives, and names the studio\'s own persist() request in plain words', () => {
-    expect(saving).toMatch(/this browser can decide to clear that storage/i)
-    expect(saving).toMatch(/protect this site.s storage/i)
-    expect(saving).toMatch(/preferences > backups/i)
+    expect(saving).toMatch(/asks this browser to keep its storage for good/i)
+    expect(saving).toMatch(/preferences > backups shows the answer/i)
   })
 
-  it('states the Safari nuance by name — persist() does not answer it, the Home Screen install does', () => {
-    // The exact mechanism the corpus entry verified against WebKit's own blog post: a
-    // home-screen web app gets its OWN seven-day counter, reset by using the app — not
-    // blanket immunity, and not fixed by the persistent-storage request above.
-    expect(saving).toContain(
-      'Safari deletes a site’s storage after seven days without a visit to it, whether or not the browser protected it above.',
-    )
-    expect(saving).toContain(
-      'Katib Studio gets its own seven-day usage counter instead, reset every time you open it as an app',
-    )
+  it('states the Safari fact once, plainly, with what answers it: the Home Screen app counts from each opening', () => {
+    // The mechanism the corpus entry verified against WebKit's own blog post: a
+    // home-screen web app gets its OWN seven-day counter, reset by using the app. Said as
+    // a fact, not a caution (ADR 0162 point 6, the owner, 2026-09-27).
+    expect(saving).toMatch(/after seven days without a visit it can remove it/i)
+    expect(saving).toMatch(/counts those days from each time you open it/i)
     expect(saving).toMatch(/add to home screen/i)
+    expect(saving).not.toMatch(/deletes|whether or not|lose your work|at risk/i)
   })
 
   it('still points at the manual .ktb export as a way outside the browser entirely', () => {
-    expect(saving).toMatch(/puts a real copy outside it entirely/i)
+    expect(saving).toMatch(/saves a copy outside the browser whenever you choose/i)
     // "Download a copy (.ktb)" — the export row's label since ADR 0134 (it was
     // "Copy this project to a file (.ktb)" until the standard-words pass).
     expect(saving).toMatch(/download a copy \(\.ktb\)/i)
@@ -346,9 +342,9 @@ describe('the automatic backup folder\'s Help content (ADR 0115)', () => {
     expect(saving).toMatch(/never a replacement for save/i)
   })
 
-  it('now names TWO ways to protect the work, not one — the stale singular claim is gone', () => {
-    expect(saving).toMatch(/the two ways to protect your work/i)
-    expect(saving).not.toMatch(/the one way to protect your work/i)
+  it('names the download and the folder side by side, and no longer as ways to "protect your work"', () => {
+    expect(saving).toMatch(/an automatic backup folder, where this browser offers one, does the same after each save/i)
+    expect(saving).not.toMatch(/ways? to protect your work/i)
   })
 })
 

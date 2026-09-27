@@ -270,7 +270,7 @@ import {
 // `storageDoor.test.ts` (the door's guard) expects.
 import { makeCut, type Cut } from '@/shared/persistence/cutsStore'
 import { lostTakesMessage } from '@/shared/persistence/takesStore'
-import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
+import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
@@ -389,7 +389,7 @@ function isQuotaExceededError(err: unknown): boolean {
  * document's save, the project's own record, the safety copy of what is on screen, the
  * backup folder, and the copy a browser without one is asked to download.
  */
-type BannerKey = 'save' | 'project-save' | 'protect' | 'backup-folder' | 'backup-copy'
+type BannerKey = 'save' | 'project-save' | 'protect' | 'backup-folder'
 
 /**
  * The ONE quota-specific message every save failure surfaces it with — written once so
@@ -1571,7 +1571,6 @@ export function StudioProvider({
   const { hasPendingKtbImport } = storage.importJournal
   const {
     clearBackupHandle,
-    getLastBackupRecord,
     hasDirectoryPickerSupport,
     loadBackupHandle,
     pickBackupDirectory,
@@ -1645,7 +1644,6 @@ export function StudioProvider({
   // lifetime — a full reload starts a fresh session, which is the same granularity
   // `registerStudioSw`'s update notice already uses for "posted once, not renewed").
   const reconnectNoticeShownRef = useRef(false)
-  const exportReminderShownRef = useRef(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [noticeFoot, setNoticeFoot] = useState<HTMLDivElement | null>(null)
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
@@ -3485,13 +3483,11 @@ export function StudioProvider({
       // success, so this never makes Preferences claim an AUTOMATIC backup ran.
       if (wrote) {
         recordBackupSuccess(project.id, stamp, 'manual')
-        // A copy downloaded is what the unsupported-browser banner asked for.
-        clearBanner('backup-copy')
       }
     } catch {
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
-  }, [repository, protectVisibleWork, recordBackupSuccess, storage, clearBanner])
+  }, [repository, protectVisibleWork, recordBackupSuccess, storage])
 
   /**
    * THE NOTE'S OWN DECLARATION for the document being exported (ADR 0209).
@@ -3592,9 +3588,8 @@ export function StudioProvider({
    *    the engine is silent (Preferences carries the invitation instead);
    *  - a connected, permitted folder gets the actual write + rotation, recorded
    *    honestly either way;
-   *  - a browser that cannot offer a folder at all gets the honest fallback: a
-   *    dismissible reminder toward the existing manual export, at most once per
-   *    session and only when the last known protective copy is stale or absent.
+   *  - a browser that cannot offer a folder at all is silent too; File ▸ "Download a
+   *    copy (.ktb)…" is there when the writer wants one (ADR 0162 point 6).
    * NOTHING here ever throws into `save()` — every failure is caught and recorded,
    * never surfaced as a save failure, because the backup is a byproduct of the
    * checkpoint, not the checkpoint itself (ADR 0011).
@@ -3604,25 +3599,9 @@ export function StudioProvider({
       const stamp = nowIso()
       const status = backupFolderStatusRef.current
 
-      if (status.kind === 'unsupported') {
-        if (exportReminderShownRef.current) return
-        const projectId = projectIdOf(doc)
-        const record = getLastBackupRecord(projectId)
-        if (!isBackupReminderDue(record, stamp)) return
-        exportReminderShownRef.current = true
-        raiseBanner('backup-copy', {
-          kind: 'info',
-          text:
-            'This browser can’t keep an automatic backup folder. Use File > ' +
-            '"Download a copy (.ktb)…" now and then to keep a safety copy ' +
-            'outside the browser.',
-          action: {
-            label: 'Download a copy',
-            run: () => void exportProject(projectId),
-          },
-        })
-        return
-      }
+      // Nothing to write to, and nothing to say: a standing reminder to back up while
+      // nothing is wrong is the caution the owner ruled out (2026-09-27, ADR 0162 point 6).
+      if (status.kind === 'unsupported') return
 
       if (status.kind !== 'active') return
       const handle = backupHandleRef.current
@@ -3649,7 +3628,7 @@ export function StudioProvider({
         )
       }
     },
-    [repository, exportProject, getLastBackupRecord, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage, raiseBanner],
+    [repository, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage],
   )
 
   /**

@@ -1,6 +1,6 @@
 # ADR 0162 — The storage fact has one home, and it is not the status bar
 
-- **Status:** Accepted
+- **Status:** Accepted; point 6 added 2026-09-27 by the owner's ruling
 - **Date:** 2026-09-03
 - **Supersedes:** ADR 0114's PLACEMENT decision only. Everything else in ADR 0114 stands:
   the honest four-state fact, the one sentence per state, no colour and no verdict, and
@@ -56,6 +56,15 @@ on where it stands.
 5. `pages/editor/StorageStatusItem.test.tsx` is renamed `storageStatus.test.tsx`, since the
    item it was named for no longer exists. It now guards that the bar carries no storage
    item, and that the status resolves and follows a later grant.
+6. **No standing caution anywhere about where the work is kept.** The owner, 2026-09-27:
+   "i don't want any warnings or ... anxiety alerts if it's local on the device, it looks very
+   bad on the screen and makes users panic." ADR 0115's weekly "Download a copy" banner on a
+   browser without a backup folder is gone, with `isBackupReminderDue`. The pane's two lines
+   state facts: "Not yet." for an ungranted `persist()`, and "This browser cannot keep a backup
+   folder" with where the download goes. Help states Safari's seven days once, with what
+   answers it. A real failure is still told, plainly, once: a save that failed, storage that
+   is full, a backup that did not write (`reference/` audit of 2026-09-27, fifteen messages,
+   three standing ones).
 
 ## What this does not do
 
