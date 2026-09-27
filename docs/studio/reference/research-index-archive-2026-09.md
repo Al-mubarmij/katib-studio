@@ -35,3 +35,8 @@ Moved 2026-09-26 (sizing the costly numbers, ADR 0240 point 4 and ADR 0248), to 
 
 - [Arabic operations a writer INVOKES on purpose](arabic-invocable-operations.md) — a DISCOVERY pass cutting the three earlier Arabic passes a new way: of everything shipping software does to Arabic text, which items are things a writer RUNS — a named command, a place, sometimes a chord — rather than a setting, a display preference or a passive check.
 - [A project's instruments on a phone](phone-instrument-screens.md) — Google Ads' phone "Edit ad" (candidates per slot, preview behind an icon), Docs for Android's one-at-a-time spelling bar, iPhone's "Add Language" row, Kindle's notes behind a top icon (secondary), HIG segmented controls, switches, steppers and edit-mode reordering, Material 3's on-focus help, the keyboard at 346/301pt; 2026-09-26
+
+Moved 2026-09-27 (the Skim/Coverage merge grounding, A2/row 56), to make room for one new corpus entry; each keeps a short row with its link in the index:
+
+- [Sub-surfaces, and the way back](sub-surfaces-and-the-way-back.md) — where a back control goes (top-left, unanimous: Apple, Microsoft, Material, YouTube Studio) and Microsoft's two extra rules (put it in the title bar if the title bar is customised; grey it rather than move the UI, but omit it entirely only if there will *never* be a backstack)
+- [In-app identity placement — where real apps show their own brand mark inside the working app, and where they deliberately don't](in-app-identity-placement.md) — a DISCOVERY pass, post-ADR 0152, on whether/where the delivered kaf/K identity mark belongs anywhere inside the app's own UI (it is applied to icons/favicons only today)
