@@ -21,8 +21,8 @@ the studio derives everything the work needs from the writing itself: the other 
 the same piece, its structure and timing, and the package the next person needs to take it
 on. Each project type ends where its writing's job ends. It feels like software people
 already know how to use. Nothing is invented and nothing is scored; craft aids, and any AI
-if it ever comes, stay optional, pulled by the writer, after the writing. The work stays on
-the writer's own machine.
+if it ever comes, stay optional, pulled by the writer, after the writing. The work stays with
+the writer: on their own device, and on their account once they sign in.
 
 It is for a broad audience of creators, not for one person. The YouTube video is the first
 project type and the proof, never the product. The Charter names the formats: long video,
@@ -79,7 +79,6 @@ briefs; the main session reviews, runs the gate, commits and deploys. Stop line 
 accounts in two browsers, one shares a project, the other accepts and works in it, every document
 and record live, history restores, a commenter and a viewer meet their limits, walked on the
 deployed app with screenshots of both sides to the owner.
-§1's "The work stays on the writer's own machine" is untrue for a shared project and waits on the owner's wording (A21).
 
 **Where the session of 2026-09-26 stands.** Everything live is as it was; one alert waits on the owner (A29). C-4 and AE-1 landed. The materials rebuild (MB-1), sections (SX-1) and an Arabic project (AR-1) came back with every test green and failed on screen, so none landed. ADR 0246 now makes each unit's job a set of real-browser checks its builder writes first and runs until they pass. The owner then asked for a map and a checklist used as the work goes, not an audit that stops it, and for today's three to be fully working for a project in hand. SX-1 and AR-1 landed on 2026-09-26, each proved on screen: sections work like the manuscript tools, and an Arabic project starts from Arabic's own parts (المقدمة · the episode's points · الخاتمة; a Short مقدمة · فكرة · ختام). MB-1 landed the same day: a source reads at full height beside the script, at the page's size, with its acts at the selected words. The phone and tablet studio runs beside it in four units: PH-0 landed on 2026-09-26 (an invitation opened on a phone keeps its link), and PH-1 the same day: the phone's shape (the Library, a project and a document as a stack with Back, each screen's top bar and More, the panels and windows as sheets, saving as it changes) and the tablet's sidebar. The owner lifted the wall the same day, so the live app runs on a phone. The owner then approved a whole phone design, every screen drawn (`reference/phone-design-2026-09-26/`); ADR 0247 is rewritten to it and its units P0 to P3 replace PH-2 and PH-3, P0 the phone's parts first. The owner also ruled that a signed-in writer's projects stay on their account (ADR 0248, roadmap row 45), grounded next. The owner decided its open points on 2026-09-26 (it saves by itself on a phone, the prompter stays on one device, comments show as highlights). Then the Brief, S-14, G-2, G-4 and the other menus.
 

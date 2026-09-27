@@ -852,3 +852,28 @@ S-12b, S-18, G-3, G-1 and the records since are on the local `main`, gate green,
 An iPhone's Home Screen app keeps its own storage, so it opens empty though Safari holds the projects. Say so? Draft: "Projects made in Safari stay there. Download a copy (.ktb) there, then add it here."
 
 _Answered 2026-09-26: the owner, on the phone design, "do what you recommend" and, of projects kept on the account, "yes". The empty Home Screen library says nothing; signing in brings the projects (ADR 0247, ADR 0248)._
+
+
+### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
+
+NOW §1 still says "The work stays on the writer's own machine", and only the owner changes
+that text. Shared projects (ADR 0236) and projects kept on the account (ADR 0248) make it
+untrue. Proposed: **"The work stays with the writer: on their own device, and on their account
+once they sign in."** Accept it or correct it.
+Nothing waits on it. Decided unless a line overturns it: the privacy page names **Monzir
+Zaroug (Monzir Bashir)** as the one who holds the data, the name given for the copyright line
+(A15).
+
+_Answered 2026-09-27: the owner, "ok, but i don't want any warnings or ... anxiety alerts if it's local on the device, it looks very bad on the screen and makes users panic." NOW §1 takes the sentence; no standing caution about where the work is kept (LOG, 2026-09-27)._
+
+### A2. Should Skim and Coverage become one columned overview?
+
+Proposed in `roadmap.md`'s later bucket with its **Scrivener Outliner** precedent. Not
+sequenced, and it is a product question rather than a fix: two lenses that answer related
+questions might read better as one table with columns, or might be two things a writer
+genuinely wants separately. **Nobody has asked a writer.** No work should start on it
+without the owner adopting it.
+
+The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
+
+_Answered 2026-09-27: the owner, "merge". Skim and Coverage become one overview with columns on the desk; grounded next, then an ADR and a build (roadmap row 56)._

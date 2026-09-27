@@ -45,16 +45,6 @@ orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it,
 
 ADR 0248 makes its autosave rule untrue. Paste: **"No autosave in a signed-out writer's own project on the desk; a project on the account, and any project on a phone, saves as it changes (ADR 0011, ADR 0236, ADR 0247, ADR 0248)."**
 
-### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
-
-NOW §1 still says "The work stays on the writer's own machine", and only the owner changes
-that text. Shared projects (ADR 0236) and projects kept on the account (ADR 0248) make it
-untrue. Proposed: **"The work stays with the writer: on their own device, and on their account
-once they sign in."** Accept it or correct it.
-Nothing waits on it. Decided unless a line overturns it: the privacy page names **Monzir
-Zaroug (Monzir Bashir)** as the one who holds the data, the name given for the copyright line
-(A15).
-
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 
 The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
@@ -360,13 +350,3 @@ listed until Phase 9 ships; **C-083 shipped 2026-08-23 (ADR 0105)**.
 phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 
 ---
-
-### A2. Should Skim and Coverage become one columned overview?
-
-Proposed in `roadmap.md`'s later bucket with its **Scrivener Outliner** precedent. Not
-sequenced, and it is a product question rather than a fix: two lenses that answer related
-questions might read better as one table with columns, or might be two things a writer
-genuinely wants separately. **Nobody has asked a writer.** No work should start on it
-without the owner adopting it.
-
-The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
