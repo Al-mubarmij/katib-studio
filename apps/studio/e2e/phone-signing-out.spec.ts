@@ -12,7 +12,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { keptHere, signInWithCode, signOutFromMenu } from './accountHelpers'
-import { expectInsideWindow } from './phoneHelpers'
+import { expectInsideWindow, expectSignedOutOnPhone } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
 const CONTENT = {
@@ -70,7 +70,7 @@ for (const language of ['en', 'ar'] as const) {
       const testInfo = test.info()
       await backToLibrary(page, words.project)
       await signOutFromMenu(page)
-      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+      await expectSignedOutOnPhone(page)
       await expectNothingKept(page, id)
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toHaveCount(0)
       await shot(page, `${language}-signed-out`, testInfo.project.name)
@@ -78,12 +78,12 @@ for (const language of ['en', 'ar'] as const) {
       const asked = server.asked.length
       await signInWithCode(page, 'bo@example.com')
       await expect.poll(() => server.asked.slice(asked)).toContain('GET /api/projects')
-      await expect(page.getByText(/^No projects yet — make your first one/)).toBeVisible()
+      await expect(page.getByText(/^No projects yet\./)).toBeVisible()
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toHaveCount(0)
       expect((await keptHere(page)).copies).toEqual([])
       await shot(page, `${language}-next-person`, testInfo.project.name)
       await signOutFromMenu(page)
-      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+      await expectSignedOutOnPhone(page)
 
       await signInWithCode(page, 'ana@example.com')
       const open = page.getByRole('button', { name: `Open ${words.project}` })
@@ -108,7 +108,7 @@ for (const language of ['en', 'ar'] as const) {
       await expectInsideWindow(page, [discard])
       await shot(page, `${language}-unsent-question`, testInfo.project.name)
       await discard.click()
-      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+      await expectSignedOutOnPhone(page)
       await expectNothingKept(page, id)
       await shot(page, `${language}-discarded`, testInfo.project.name)
       server.restore(context)

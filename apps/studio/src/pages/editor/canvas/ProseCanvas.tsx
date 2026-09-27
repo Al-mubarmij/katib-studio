@@ -31,6 +31,8 @@ import {
   type RefObject,
 } from 'react'
 import {
+  capCount,
+  capSentence,
   deliverablesOf,
   linkedMaterialsFor,
   marksOf,
@@ -99,7 +101,7 @@ import {
   type CanvasFind,
   type CanvasMarkVisibility,
 } from './chrome'
-import { type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
+import { type PhoneSectionLine, type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
 import '../takes.css'
 import '../clips.css'
@@ -339,6 +341,28 @@ interface ProseCanvasProps {
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
   /**
+   * The page on a phone (ADR 0247; the phone design's §6.2 and §6.3): each heading's small
+   * line above its title, the ⋯ on the caret's section opening `onOpenSectionMenu`, and no
+   * caret put in the page as it opens (a phone opens a document to be read, and iOS raises
+   * no keyboard for a focus nobody tapped).
+   */
+  phone?: boolean
+  /** The small line's code, fetched with the phone's document screen. */
+  phoneLine?: PhoneSectionLine
+  /** The section's menu, from a phone heading's ⋯. */
+  onOpenSectionMenu?: (sectionId: string, button: HTMLElement) => void
+  /**
+   * Reading View (the phone design's §6.16): the page is read, never typed in, the keyboard
+   * never rises, and a tap on a mark opens its place.
+   */
+  readingView?: boolean
+  /**
+   * How far from the window's edges the caret is kept when the page brings it into view:
+   * a phone's page scrolls the window under its bars (the top bar over it, and the bar on
+   * the keyboard under it), so the caret keeps clear of both.
+   */
+  scrollMargin?: { top: number; bottom: number }
+  /**
    * The line a DERIVED document draws at the top of its page — where it came from, and
    * whether that source has been saved since (ADR 0038). A node rather than a flag,
    * because the canvas has no business knowing what lineage is; absent for every ordinary
@@ -405,6 +429,11 @@ export function ProseCanvas({
   banner,
   findBar,
   lineage,
+  phone = false,
+  phoneLine,
+  onOpenSectionMenu,
+  readingView = false,
+  scrollMargin,
 }: ProseCanvasProps) {
   const {
     activeDocument,
@@ -531,8 +560,13 @@ export function ProseCanvas({
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
       const alternates = takesForSection(section.id)
+      // A capped slot's count, in the Inspector's words (`SectionCapRow`), for the phone's
+      // small line; every beat of a script has none.
+      const cap = phone ? activeFormat?.structureTemplate.find((slot) => slot.role === section.role)?.cap : undefined
       map.set(section.id, {
         label: section.title || 'Untitled section',
+        ...(phone ? { roleWord: marker(section) } : {}),
+        ...(cap ? { capLine: capSentence(capCount(section.body, cap), cap.unit) } : {}),
         reel: section.reel === true,
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
@@ -545,7 +579,7 @@ export function ProseCanvas({
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo])
+  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -577,8 +611,9 @@ export function ProseCanvas({
       onRemoveBreathMark,
       onOpenPromises,
       onOpenHeldBeats,
+      ...(phone && onOpenSectionMenu ? { onOpenSectionMenu } : {}),
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises, onOpenHeldBeats],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises, onOpenHeldBeats, phone, onOpenSectionMenu],
   )
 
   // The promise marks' canvas trace (ADR 0133 addendum): how many setups and payoffs
@@ -702,8 +737,14 @@ export function ProseCanvas({
       pickedCommentId: pickedCommentId ?? null,
       onPickComment,
       onReleaseComment,
+      phone,
+      phoneLine,
+      readingView,
     }),
     [
+      phone,
+      phoneLine,
+      readingView,
       find,
       focus,
       lensOn,
@@ -847,7 +888,8 @@ export function ProseCanvas({
     marker,
     onChange,
     manuscript,
-    editable: editLimit === null,
+    editable: editLimit === null && !readingView,
+    scrollMargin,
     onPaste: capturePaste,
     onSelectSection,
     onBodySelectionChange: handleBodySelectionChange,
@@ -858,7 +900,9 @@ export function ProseCanvas({
     onAtMenuChange: setAtMenuOpen,
     // The caret lands in the writing when a document opens — unless the manuscript is
     // not what is on screen, in which case there is nothing to land in yet.
-    autoFocus: !manuscriptHidden,
+    // Not on a phone, where a document opens to be read, as Notes, Pages and Docs open one:
+    // iOS raises no keyboard for a focus nobody tapped (`phone-keyboard-findings.md` §4.7).
+    autoFocus: !manuscriptHidden && !phone,
     registerSection,
     chrome,
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so

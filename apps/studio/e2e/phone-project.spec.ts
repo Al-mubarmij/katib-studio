@@ -33,6 +33,7 @@ import {
   projectNamed,
   topBarOf,
 } from './phoneHelpers'
+import { documentTitle, openDocumentMore } from './phoneDocument'
 
 /** Open the named project from the library: one tap, onto its last-open document. */
 async function openProject(page: Page, title: string): Promise<void> {
@@ -61,9 +62,10 @@ for (const size of PHONE_SIZES) {
         const back = bar.getByRole('button', { name: new RegExp(`^Back to .*${escapeRegExp(words.title)}`) })
         await expect(back).toBeVisible()
         expect(await directionOf(back)).toBe(directionFor(language))
-        await expect(bar.getByRole('button', { name: 'Undo' })).toBeVisible()
-        await expect(bar.getByRole('button', { name: 'Show properties' })).toBeVisible()
+        // Reading (the phone design's §6.2): Outline and More; Properties is More's (§6.9).
+        await expect(bar.getByRole('button', { name: 'Outline' })).toBeVisible()
         await expect(bar.getByRole('button', { name: 'More' })).toBeVisible()
+        await expect(bar.getByRole('button', { name: 'Show properties' })).toHaveCount(0)
         // A writer's own project saves as it changes on a phone (ADR 0247 point 7).
         await expect(bar.getByRole('button', { name: 'Save' })).toHaveCount(0)
         await expectTargets(bar)
@@ -152,7 +154,7 @@ for (const size of PHONE_SIZES) {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
       await openProject(page, CONTENT.en.title)
-      await topBarOf(page).getByRole('button', { name: 'Show properties' }).tap()
+      await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Properties', exact: true }).tap()
       const sheet = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide properties' }) })
       await expect(sheet).toBeVisible()
       // Nonmodal: no scrim, the page above still in view.
@@ -173,7 +175,7 @@ for (const size of PHONE_SIZES) {
       await dragDown(page, sheet.getByRole('button', { name: 'Drag handle' }), size.height)
       await expect(sheet).toBeHidden()
       // It opens again and closes by its own word.
-      await topBarOf(page).getByRole('button', { name: 'Show properties' }).tap()
+      await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Properties', exact: true }).tap()
       await sheet.getByRole('button', { name: 'Hide properties' }).tap()
       await expect(sheet).toBeHidden()
     })
@@ -182,11 +184,9 @@ for (const size of PHONE_SIZES) {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
       await openProject(page, CONTENT.en.title)
-      const more = topBarOf(page).getByRole('button', { name: 'More' })
-      await more.tap()
-      const menu = page.getByRole('menu', { name: 'More' })
-      await expect(menu).toBeVisible()
-      // The phone design's §6.9, a menu sheet (it is long).
+      const title = await documentTitle(page)
+      const menu = await openDocumentMore(page)
+      // The phone design's §6.9, a menu sheet (it is long), titled with the document's title.
       await expect(page.locator('.phone-sheet').filter({ has: menu })).toBeVisible()
       for (const row of ['Find and replace', 'Review writing', 'Properties', 'View options', 'Rename…', 'Version history', 'Export', 'Command palette', 'Studio help']) {
         await expect(menu.getByRole('menuitem', { name: row, exact: true })).toBeVisible()
@@ -203,12 +203,12 @@ for (const size of PHONE_SIZES) {
       // with Back in the sheet's bar.
       await menu.getByRole('menuitem', { name: 'View options', exact: true }).tap()
       const view = page.getByRole('menu', { name: 'View options' })
-      await expect(page.getByRole('button', { name: 'Back to More' })).toBeVisible()
+      await expect(page.getByRole('button', { name: `Back to ${title}` })).toBeVisible()
       // A row with a checkmark is a menu item checkbox (APG Menu).
       await expect(view.getByRole('menuitemcheckbox', { name: 'Focus lens' })).toBeVisible()
-      await page.getByRole('button', { name: 'Back to More' }).tap()
+      await page.getByRole('button', { name: `Back to ${title}` }).tap()
       // Review writing opens the Shelf at its findings (Part 2, decision 14).
-      await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Review writing' }).tap()
+      await menu.getByRole('menuitem', { name: 'Review writing' }).tap()
       const shelf = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide shelf' }) })
       await expect(shelf).toBeVisible()
       await shelf.getByRole('button', { name: 'Hide shelf' }).tap()

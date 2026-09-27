@@ -261,6 +261,9 @@ const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorT
 const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
 const DocumentStatus = lazy(() => touchScreens().then((m) => ({ default: m.DocumentStatus })))
 const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) => ({ default: m.HistoryLayer })))
+/** The document's own top bar on a phone, in its three states (the phone design's §6.2),
+ *  fetched only at a phone's size. */
+const DocumentTopBar = lazy(() => import('@/pages/phone/documentScreen').then((m) => ({ default: m.DocumentTopBar })))
 
 /** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
 function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
@@ -291,13 +294,16 @@ import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarItem } from './MenuBar'
 import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
+import type { PhoneSectionLine } from './canvas/sectionTools'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
-import { useWindowClass } from '@/shared/useCompactShell'
+import { useMediaMatch, useWindowClass } from '@/shared/useCompactShell'
+import { roleLimit } from '@/features/sharing/roleLimits'
+import { errorNotice, infoNotice } from '@/features/session/notice'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import './editor.css'
 
@@ -333,6 +339,12 @@ type PropertiesRevealTarget =
 /** How long to let a smooth scroll settle before starting the pulse, when `scrollend`
  *  is unavailable or the target needed no scrolling at all. */
 const SCROLL_SETTLE_MS = 320
+/**
+ * How far the caret keeps from the window's edges on a phone, where the page scrolls the
+ * window: under the 48px top bar with 8 to spare, and 8 over the foot (the phone design's
+ * §6.2 and §6.5).
+ */
+const PHONE_PAGE_MARGIN = { top: 56, bottom: 8 } as const
 
 /** Where the page goes once the section an act made or moved is on it (`revealSection`). */
 interface PendingReveal {
@@ -1627,6 +1639,39 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | null>(null)
   const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
   /**
+   * THE DOCUMENT ON A PHONE (the phone design's §6.2 and §6.16). Reading View is the writer's
+   * choice from More, and where the writer's role cannot edit it is the only state; the page
+   * is then read, never typed in. The bar keeps the rest of its state itself
+   * (`pages/phone/documentScreen.tsx`).
+   */
+  const [readingViewChosen, setReadingViewChosen] = useState(false)
+  // A heading's small line on a phone: its code comes with the document's screen, so the desk
+  // never loads it (`pages/phone/sectionLine.ts`).
+  const [phoneLine, setPhoneLine] = useState<PhoneSectionLine | undefined>(undefined)
+  useEffect(() => {
+    if (!isCompact || phoneLine) return
+    let live = true
+    void import('@/pages/phone/documentScreen').then((screen) => {
+      if (live) setPhoneLine(screen.PHONE_SECTION_LINE)
+    })
+    return () => {
+      live = false
+    }
+  }, [isCompact, phoneLine])
+  // Under 480 tall a phone is on its side (§6.21): one bar, which slides away as the writer types.
+  const phoneOnItsSide = useMediaMatch('(height < 30rem)')
+  // A viewer's or a commenter's page is only ever read (ADR 0236 §1.8; §6.16).
+  const phoneRoleLimit = roleLimit(liveRole, 'edit')
+  const phoneReadingView = isCompact && (readingViewChosen || phoneRoleLimit !== null)
+  /** "Ask to edit" (§6.9, group 0): the desk's own request, its answer the notice. */
+  const askToEdit = useCallback(async () => {
+    const sharedId = activeProject?.sharedId
+    if (sharedId === undefined) return
+    const { requestAccess } = await import('@/features/sharing/sharingClient')
+    const outcome = await requestAccess(sharedId)
+    showNotice(outcome.ok ? infoNotice('Your request to edit was sent.') : errorNotice(outcome.message))
+  }, [activeProject?.sharedId, showNotice])
+  /**
    * THE DOCKS THAT GIVE WAY TO THE PANE BESIDE THE WRITING (ADR 0244 §3; `besideWidth.ts`
    * `docksGivingWay`). `showNavigator` and `showProperties` stay the writer's own choice,
    * the one a saved layout carries; what the desk draws is that choice less a dock that
@@ -1722,6 +1767,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+
+  /** The phone is showing the writing: its page scrolls the window (the phone design's §1.7). */
+  const phonePage = isCompact && phoneScreen === 'document' && projectView === null
+  const phonePageRef = useRef(phonePage)
+  phonePageRef.current = phonePage
 
   // On a phone, opening a project view (Deliverables, Packaging, Brief, Hand off…) — by any
   // route: the list's row, a More row, the palette — pushes the document's screen, which
@@ -2421,7 +2471,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       start()
       return
     }
-    const scroller = scrollRef.current
+    // On a phone the page scrolls the window (§1.7), so the window says when it has settled.
+    const scroller: HTMLElement | Window | null = phonePageRef.current ? window : scrollRef.current
     if (scroller && 'onscrollend' in window) {
       const onEnd = () => {
         scroller.removeEventListener('scrollend', onEnd)
@@ -5031,9 +5082,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     /** Set for a material row (ADR 0040 second addendum): the same hold-back, for the
      *  material this click just picked rather than a section. */
     forMaterialId?: string
+    /** The button that opened it, on a phone (a heading's ⋯): the menu goes back to it. */
+    anchor?: HTMLElement
+    /** The menu's own title where it names its object in full (a section's menu on a phone). */
+    title?: string
   } | null>(null)
   openContextMenuKind.current = contextMenuAt?.kind ?? null
   const closeContextMenu = useCallback(() => setContextMenuAt(null), [])
+
+  /**
+   * A phone heading's ⋯ (the phone design's §6.3 and §6.7): the section's menu, titled with the
+   * section's full title, opened from the button and going back to it. The section is picked
+   * first, as a right-click on its row does, so every row names it.
+   */
+  const openSectionMenu = useCallback(
+    (sectionId: string, button: HTMLElement) => {
+      if (!contextMenu) return
+      const title = activeDocument?.sections.find((section) => section.id === sectionId)?.title.trim() || 'Untitled section'
+      const box = button.getBoundingClientRect()
+      setPickedSectionId(sectionId)
+      setContextMenuAt({ kind: 'tree-section', x: box.left, y: box.bottom, forSectionId: sectionId, anchor: button, title })
+    },
+    [contextMenu, activeDocument],
+  )
 
   const onEditorContextMenu = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -5501,7 +5572,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         )
         if (topmost) setVisibleSectionId(topmost)
       },
-      { root, rootMargin: '0px 0px -68% 0px', threshold: 0 },
+      // On a phone the page scrolls the window (the phone design's §1.7), so the viewport is
+      // the root; the desk's page scrolls inside its own box.
+      { root: phonePageRef.current ? null : root, rootMargin: '0px 0px -68% 0px', threshold: 0 },
     )
     for (const el of sectionEls.current.values()) observer.observe(el)
     // Hand the observer to the registration funnel, so elements that re-register
@@ -5511,7 +5584,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sectionObserver.current = null
       observer.disconnect()
     }
-  }, [sectionKey])
+  }, [sectionKey, phonePage])
 
   // ── The status bar's trailing cluster, as data (ADR 0137 + its addendum) ─────────
   // The twelve toggles in the bar's own pinned order — what each one MEANS is the
@@ -5716,6 +5789,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
   // status readout is not over it (ADR 0247 P3A; the phone design's Part 7).
   const phoneInstrumentBar = isCompact && projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)
+  /**
+   * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
+   * is in, over a page that scrolls the window.
+   */
+  const documentTitle = activeDocument.title.trim() || 'Untitled'
+  const openThreads = (activeDocument.comments ?? []).filter((comment) => comment.state === 'open').length
+  const openComments = () => {
+    // The Comments tab of the Properties sheet, until the Comments sheet (§6.11) takes it.
+    setPropertiesTab('comments')
+    setTouchSheet('properties')
+  }
   const touchBar = touchShell ? (
     <Suspense fallback={null}>
       {onProjectScreen ? (
@@ -5724,7 +5808,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
           more={buildMore ? () => buildMore('project') : undefined}
         />
-      ) : phoneInstrumentBar ? null : (
+      ) : phoneInstrumentBar ? null : isCompact && projectView === null ? (
+        <DocumentTopBar
+          title={documentTitle}
+          back={{ label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }}
+          titleField={
+            renamingDocument === 'bar' ? (
+              <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
+            ) : undefined
+          }
+          readingView={phoneReadingView}
+          role={phoneRoleLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
+          offline={liveSaveState === 'offline'}
+          comments={{ count: openThreads, open: touchSheet === 'properties' && propertiesTab === 'comments', onOpen: openComments }}
+          // The Outline (§6.10): until its sheet lands, the Skim lens lists the sections.
+          outline={{ open: skimLens, filtered: false, onOpen: () => showSkim(!skimLens) }}
+          buildMore={buildMore ? (locals) => buildMore('document', locals) : undefined}
+          onReadingView={setReadingViewChosen}
+          onAskToEdit={() => void askToEdit()}
+          hidesOnTyping={focusLens || phoneOnItsSide}
+          barActs={contextMenu?.buildBarActs}
+        />
+      ) : (
         <EditorTopBar
           title={pageTitle}
           back={
@@ -5829,7 +5934,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           too, purely so a test can read it back — there is no CSS rule keyed to
           `[data-text-size="standard"]`, so it changes nothing. */}
       <div
-        className={cn('ed-root', touchShell && 'ed-root--touch', isCompact && 'ed-root--compact')}
+        className={cn(
+          'ed-root',
+          touchShell && 'ed-root--touch',
+          isCompact && 'ed-root--compact',
+          // The phone's page, which scrolls the window under its bar (`canvas.css`).
+          phonePage && 'ed-root--phone-page',
+        )}
         data-text-size={textSize}
         data-file-over={fileOver ?? undefined}
         onContextMenu={onEditorContextMenu}
@@ -6058,6 +6169,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           )}
           banner={crashBanner}
           findBar={findBar}
+          // The page on a phone (the phone design's §6.2 and §6.3): each heading's small line
+          // and its ⋯, Reading View, and the caret kept clear of the bar over the page.
+          phone={isCompact}
+          phoneLine={phoneLine}
+          onOpenSectionMenu={openSectionMenu}
+          readingView={phoneReadingView}
+          scrollMargin={isCompact ? PHONE_PAGE_MARGIN : undefined}
           // Only a derived document has one; `LineageLine` returns null for every other,
           // so this costs an unstamped document nothing (ADR 0038).
           lineage={<LineageLine />}
@@ -6550,10 +6668,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // than re-use the last, so placement and first-row focus both run again
           // instead of being skipped as "already done".
           key={`${contextMenuAt.kind}-${contextMenuAt.x}-${contextMenuAt.y}`}
-          label={builtContextMenu.label}
+          label={contextMenuAt.title ?? builtContextMenu.label}
           items={builtContextMenu.items}
           x={contextMenuAt.x}
           y={contextMenuAt.y}
+          anchor={contextMenuAt.anchor}
           onClose={closeContextMenu}
           // A right-click menu flips to the pointer's other side near an edge of the
           // window (`the-text-context-menu.md`, Steps 2), whichever surface it opened on.

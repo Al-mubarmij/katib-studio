@@ -186,7 +186,7 @@ export interface ContextMenuSeam {
    * from the same registry, resolved here for the same reason as `build`: only the shell
    * holds the command context. Absent where no shell hands them in (a test's page).
    */
-  buildMore?: (screen: EditorScreen) => MenuBarItem[]
+  buildMore?: (screen: EditorScreen, locals?: readonly MenuBarAction[]) => MenuBarItem[]
   buildBarActs?: () => ScreenBarActs | null
 }
 

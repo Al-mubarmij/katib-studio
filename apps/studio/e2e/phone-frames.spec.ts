@@ -28,6 +28,7 @@ import {
   projectNamed,
   topBarOf,
 } from './phoneHelpers'
+import { documentTitle, openDocumentMore } from './phoneDocument'
 
 /** Open the named project from the library: one tap, onto its last-open document. */
 async function openProject(page: Page, title: string): Promise<void> {
@@ -99,10 +100,12 @@ for (const size of PHONE_SIZES) {
         expect(await body.evaluate((el) => getComputedStyle(el).display)).toBe('flex')
         expect(await body.evaluate((el) => getComputedStyle(el).gridTemplateColumns)).toBe('none')
         const bar = topBarOf(page)
-        await throughMenu(page, bar.getByRole('button', { name: 'More' }), 'More')
+        // The document's More is a menu sheet titled with the document's title (§6.9).
+        const title = await documentTitle(page)
+        await throughMenu(page, bar.getByRole('button', { name: 'More' }), title)
 
-        // The Inspector, opened as the walk opened it.
-        await bar.getByRole('button', { name: 'Show properties' }).tap()
+        // The Inspector, from More ▸ Properties (§6.9, group 3).
+        await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Properties', exact: true }).tap()
         const inspector = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide properties' }) })
         await expect(inspector).toBeVisible()
         await expectNoSidewaysScroll(page, 'the Inspector')
@@ -110,8 +113,7 @@ for (const size of PHONE_SIZES) {
         await expect(inspector).toBeHidden()
 
         // The Shelf, from More ▸ Review writing (the phone design's Part 2, decision 14).
-        await bar.getByRole('button', { name: 'More' }).tap()
-        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Review writing' }).tap()
+        await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Review writing' }).tap()
         const shelf = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide shelf' }) })
         await expect(shelf).toBeVisible()
         await expectNoSidewaysScroll(page, 'the Shelf')
@@ -127,8 +129,7 @@ for (const size of PHONE_SIZES) {
         await expect(status).toBeHidden()
 
         // A window: Studio help, from More (Preferences is the Library's, §1.6).
-        await bar.getByRole('button', { name: 'More' }).tap()
-        await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Studio help' }).tap()
+        await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Studio help' }).tap()
         const help = page.getByRole('dialog', { name: 'Studio help' })
         await expect(help).toBeVisible()
         await expectNoSidewaysScroll(page, 'the Studio help window')

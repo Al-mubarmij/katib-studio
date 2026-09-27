@@ -174,6 +174,17 @@ export function FocusIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/** The Outline's glyph on a phone: a list of three rows, each a dot and its line, as the
+ *  outline buttons of Docs and Ulysses draw it (the phone design's §6.2). */
+export function OutlineIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M9 6.5h11M9 12h11M9 17.5h11" strokeLinecap="round" />
+      <path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" strokeLinecap="round" strokeWidth="2.6" />
+    </svg>
+  )
+}
+
 export function LanesIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>

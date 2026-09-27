@@ -1,0 +1,26 @@
+/*
+ * The document's one top bar on a phone (the phone design's §6.2, §1.7 and §6.21;
+ * `documentScreen.tsx`). The page scrolls the window under it, so it stands over the page's
+ * top at the visual viewport's top (`visualViewportFrame.ts`), and it slides away up while
+ * the writer reads down the page.
+ */
+.phone-document-bar {
+  position: fixed;
+  inset-block-start: var(--visual-frame-top, 0px);
+  inset-inline: 0;
+  z-index: var(--w-z-topbar);
+  transition: transform var(--w-motion-drawer) var(--w-motion-easing);
+}
+.phone-document-bar[data-away] {
+  transform: translateY(-100%);
+}
+/* The page's own colour under the bar, and a hairline between them (§3.1). */
+.phone-document-bar > .phone-bar {
+  position: static;
+  box-shadow: inset 0 -1px 0 var(--w-line-hairline);
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-document-bar {
+    transition: none;
+  }
+}

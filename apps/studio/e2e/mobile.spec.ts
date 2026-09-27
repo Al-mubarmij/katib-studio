@@ -9,6 +9,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { newProjectByTouch, openStudio, topBarOf } from './phoneHelpers'
+import { openDocumentMore } from './phoneDocument'
 
 /**
  * Tab thirty times, and the keyboard never lands on the page behind the sheet: it is in the
@@ -55,9 +56,8 @@ test('the document\'s More takes the keyboard to its first row and hands it back
   await openStudio(page)
   await openNewProject(page)
   const more = topBarOf(page).getByRole('button', { name: 'More' })
-  await more.tap()
-  const menu = page.getByRole('menu', { name: 'More' })
-  await expect(menu).toBeVisible()
+  // The document's More is a menu sheet titled with the document's title (§6.9).
+  const menu = await openDocumentMore(page)
   // The document's More is long, so a menu sheet; its first row is the type's first instrument,
   // a row with a tick (menuitemcheckbox), so any row's role is read.
   await expect(menu.locator('[role^="menuitem"]').first()).toBeFocused()

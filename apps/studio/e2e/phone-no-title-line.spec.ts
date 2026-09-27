@@ -18,6 +18,7 @@ import {
   projectNamed,
   topBarOf,
 } from './phoneHelpers'
+import { openDocumentMore } from './phoneDocument'
 
 /** A document name in each language, given through the top bar's Rename…. */
 const NAMES = { en: 'The Andalus script', ar: 'نص حلقة الأندلس' } as const
@@ -35,8 +36,7 @@ async function openProject(page: Page, title: string): Promise<void> {
 
 /** The More's Rename…: the title becomes a field holding the name, selected; a new name, then Done. */
 async function renameFromTheTitle(page: Page, from: string, to: string): Promise<void> {
-  await topBarOf(page).getByRole('button', { name: 'More' }).tap()
-  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Rename…' }).tap()
+  await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Rename…' }).tap()
   const field = topBarOf(page).getByRole('textbox', { name: 'Document name' })
   await expect(field).toBeFocused()
   await expect(field).toHaveValue(from)
@@ -85,9 +85,7 @@ async function expectPageStartsWithTheWriting(page: Page, name: string): Promise
  * (the phone design's §6.9).
  */
 async function pressLens(page: Page, lens: string): Promise<boolean> {
-  await topBarOf(page).getByRole('button', { name: 'More' }).tap()
-  const more = page.getByRole('menu', { name: 'More' })
-  await expect(more).toBeVisible()
+  const more = await openDocumentMore(page)
   let menu = more
   if ((await more.getByRole('menuitemcheckbox', { name: lens, exact: true }).count()) === 0) {
     await more.getByRole('menuitem', { name: 'View options', exact: true }).tap()

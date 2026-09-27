@@ -39,6 +39,7 @@ import {
   promiseBadgeKey,
   pronunciationMarkerKey,
   sectionToolsKey,
+  type PhoneSectionLine,
   type SectionToolsHandlers,
   type SectionToolsInfo,
 } from './sectionTools'
@@ -197,6 +198,21 @@ export interface CanvasChrome {
    * its Reply field holds typed words. No focus moves.
    */
   onReleaseComment?: () => void
+  /**
+   * The page on a phone (the phone design's §6.3): each heading shows its small line (the
+   * role's word, the promise tags and the facts as words, and a ⋯ on the caret's section)
+   * above the title, in place of the desk's tool row beside it and the badges inside it.
+   */
+  phone?: boolean
+  /** The small line's code, the phone's own chunk's; until it arrives a phone heading draws
+   *  its title alone. */
+  phoneLine?: PhoneSectionLine
+  /**
+   * Reading View (the phone design's §6.16): the page is read, not written, so a tap on a mark
+   * opens its place, as the desk's Cmd or Ctrl and a click does, and a tap on the words picks
+   * nothing.
+   */
+  readingView?: boolean
 }
 
 /** The box itself: one object the studio mutates and the editor reads. */
@@ -227,7 +243,7 @@ export function chromeSignature(chrome: CanvasChrome): string {
   const sections = [...chrome.sections]
     .map(
       ([id, s]) =>
-        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}`,
+        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}.${s.roleWord ?? ''}.${s.capLine ?? ''}`,
     )
     .join(',')
   const comments = (chrome.comments ?? []).map((comment) => `${comment.id}.${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
@@ -256,7 +272,7 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // The picked comment rides the fingerprint (ADR 0237 C-4): picking a card must redraw
   // its words stronger, and picking another must take that back.
   const picked = chrome.pickedCommentId ?? ''
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}`
+  return `${chrome.phone ? 'p' : ''}${chrome.phoneLine ? 'l' : ''}${chrome.readingView ? 'r' : ''}${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -452,6 +468,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
     onAddAfter: (id) => box.current.handlers.onAddAfter(id),
     onRemove: (id) => box.current.handlers.onRemove(id),
     onPick: (id) => box.current.handlers.onPick(id),
+    onOpenSectionMenu: (id, button) => box.current.handlers.onOpenSectionMenu?.(id, button),
   }
   return new Plugin({
     /**
@@ -562,7 +579,9 @@ export function chromePlugin(box: ChromeBox): Plugin {
         // (Windows/Linux) held, nothing else. A plain click falls through to the caret
         // the engine already placed; Shift and Alt keep meaning something else.
         if (event.button !== 0 || event.shiftKey || event.altKey) return false
-        if (!event.metaKey && !event.ctrlKey) {
+        // In Reading View a plain tap is the way in (the phone design's §6.16).
+        const follows = event.metaKey || event.ctrlKey || box.current.readingView === true
+        if (!follows) {
           // A plain click on commented words PICKS the comment (ADR 0237 C-4; the comments
           // record, row 9: "A click on them opens or lights the card"): its card lights in
           // the margin beside them. The caret lands where the click put it, nothing opens
@@ -759,13 +778,34 @@ export function chromePlugin(box: ChromeBox): Plugin {
           // The row keeps its identity while its key does, so the page redraws it only
           // when a take is recorded or a mark comes off, and it swallows its own presses.
           const heading = node.firstChild
-          if (heading && heading.type.name === 'heading') {
-            const key = sectionToolsKey(id, info)
+          const promise = promiseBySection.get(id)
+          const heldBeatCount = heldBeatCountBySection.get(id) ?? 0
+          // On a phone the row is the heading's small line, drawn above the title by the
+          // phone's own code (`pages/phone/sectionLine.ts`), and it carries the promise tags
+          // and the Held Beats itself; until that code arrives the title stands alone.
+          const line = chrome.phone ? chrome.phoneLine : undefined
+          if (heading && heading.type.name === 'heading' && (line || !chrome.phone)) {
+            const lineMarks = {
+              setup: (promise?.setups ?? 0) > 0,
+              payoff: (promise?.payoffs ?? 0) > 0,
+              heldBeats: heldBeatCount,
+            }
+            const withMenu = chrome.handlers.onOpenSectionMenu !== undefined
+            const key = line ? `${line.key(id, info, lineMarks)}:${withMenu ? 1 : 0}` : sectionToolsKey(id, info)
             let row = toolRows.get(id)
-            if (!row || row.key !== key) row = { key, build: () => buildSectionTools(id, info, liveHandlers) }
+            if (!row || row.key !== key) {
+              row = {
+                key,
+                build: line
+                  ? () => line.build(id, info, lineMarks, withMenu ? liveHandlers : { ...liveHandlers, onOpenSectionMenu: undefined })
+                  : () => buildSectionTools(id, info, liveHandlers),
+              }
+            }
             drawnRows.set(id, row)
             decorations.push(Decoration.node(offset + 1, offset + 1 + heading.nodeSize, {}, { sectionTools: row }))
           }
+          // The badges below are the desk's; a phone's small line says the same words.
+          if (chrome.phone) return
 
           // ---- the promise badges (ADR 0133 addendum) -------------------------
           // A widget at the HEADING'S CONTENT START (`offset + 2`, side −1): the
@@ -776,7 +816,6 @@ export function chromePlugin(box: ChromeBox): Plugin {
           // needed absolute positioning into a corner the tool row already claims.
           // Same furniture posture as every widget above; the DOM placement is pinned
           // by canvas.dom.test.ts.
-          const promise = promiseBySection.get(id)
           if (promise) {
             for (const kind of ['setup', 'payoff'] as const) {
               const count = kind === 'setup' ? promise.setups : promise.payoffs
@@ -801,7 +840,6 @@ export function chromePlugin(box: ChromeBox): Plugin {
           // so a section carrying both reads them in one line, narrative order (what
           // happens, what is promised, what is held). Same furniture posture as every
           // widget above: never in the writing, never on the Tab path.
-          const heldBeatCount = heldBeatCountBySection.get(id) ?? 0
           if (heldBeatCount > 0) {
             decorations.push(
               Decoration.widget(

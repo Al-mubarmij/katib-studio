@@ -822,7 +822,7 @@ function AppShellInner() {
       buildToolbarOverflow: () => buildToolbarOverflowMenu(renderCtxRef.current),
       buildAtMenu: () => buildAtMenu(renderCtxRef.current),
       buildSlashMenu: () => buildSlashMenu(renderCtxRef.current),
-      buildMore: (screen) => phoneMenus?.buildPhoneMore(screen, renderCtxRef.current) ?? [],
+      buildMore: (screen, locals) => phoneMenus?.buildPhoneMore(screen, renderCtxRef.current, locals) ?? [],
       buildBarActs: () => phoneMenus?.buildPhoneBarActs(renderCtxRef.current) ?? null,
     }),
     [phoneMenus],

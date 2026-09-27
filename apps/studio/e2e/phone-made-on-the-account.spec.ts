@@ -12,6 +12,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { projectTypeFor } from '@katib/packs'
 import { ownProjects } from './accountHelpers'
+import { newProjectByTouch } from './phoneHelpers'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const VIDEO = projectTypeFor('project.long-video')
@@ -41,15 +42,7 @@ async function phone(browser: Browser, testInfo: TestInfo, server: ShareStandIn,
 
 /** The create button's sheet: the video kind, the language, Create; lands in its Script. */
 async function makeProject(page: Page, language: Language): Promise<void> {
-  await page.getByRole('button', { name: 'New project' }).tap()
-  const sheet = page.getByRole('dialog', { name: 'New project' })
-  await sheet.getByRole('radio', { name: VIDEO.label, exact: true }).check()
-  await sheet.locator('#np-language-row').tap()
-  const languages = sheet.getByRole('radiogroup', { name: 'Language' })
-  await languages.locator('label.np-choice').filter({ hasText: new RegExp(`^${WORDS[language].language}$`) }).tap()
-  await expect(languages).toBeHidden()
-  await sheet.getByRole('button', { name: 'Create' }).tap()
-  await expect(page.locator('.ProseMirror').first()).toBeVisible()
+  await newProjectByTouch(page, VIDEO.label, WORDS[language].language)
 }
 
 for (const language of ['en', 'ar'] as const) {

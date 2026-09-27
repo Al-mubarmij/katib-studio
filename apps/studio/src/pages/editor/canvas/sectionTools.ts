@@ -21,7 +21,7 @@
  * the very defect that plugin closes. So each marker and badge says the page's own
  * language outright.
  */
-function speaksTheInterface(element: HTMLElement): void {
+export function speaksTheInterface(element: HTMLElement): void {
   const lang = document.documentElement.lang
   if (lang) element.lang = lang
 }
@@ -38,6 +38,21 @@ export interface SectionToolsInfo {
   sources: readonly string[]
   /** Is a lane soloed with this section outside it? */
   offLane: boolean
+  /**
+   * The role's word as the heading shows it (`ProseCanvas`'s `marker`): empty when the title
+   * already says it. Read by the phone's small line only; the desk draws the schema's own
+   * marker inside the heading.
+   */
+  roleWord?: string
+  /** A capped section's count, in the Inspector's words ("6 characters left of 30."). */
+  capLine?: string
+}
+
+/** Which promise marks and Held Beats a section carries, for the phone's small line. */
+export interface SectionLineMarks {
+  setup: boolean
+  payoff: boolean
+  heldBeats: number
 }
 
 /** What the row does. Every one of these is the provider action the old row called. */
@@ -90,6 +105,12 @@ export interface SectionToolsHandlers {
    * mounted without the Inspector simply has an inert badge rather than a broken one.
    */
   onOpenHeldBeats?: (sectionId: string) => void
+  /**
+   * The section's menu, from the phone heading's ⋯ (the phone design's §6.3 and §6.7). The
+   * button is handed over so the menu can go back to it when it closes. Optional: a canvas
+   * mounted without the page draws no ⋯.
+   */
+  onOpenSectionMenu?: (sectionId: string, button: HTMLElement) => void
 }
 
 /**
@@ -377,7 +398,7 @@ function icon(path: string): SVGSVGElement {
  * the sentence the writer was in — the same reason a word processor's toolbar doesn't
  * move your cursor. Tab still reaches every button, so the row stays keyboard-operable.
  */
-function toolButton(className: string, label: string, run: () => void): HTMLButtonElement {
+export function toolButton(className: string, label: string, run: () => void): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = className
@@ -388,6 +409,16 @@ function toolButton(className: string, label: string, run: () => void): HTMLButt
     run()
   })
   return button
+}
+
+/**
+ * A phone heading's small line (the phone design's §6.3): its widget key and its builder. The
+ * code is the phone's own (`pages/phone/sectionLine.ts`), fetched only at a phone's size, and
+ * handed to the canvas through its chrome, so the desk never loads it.
+ */
+export interface PhoneSectionLine {
+  key: (id: string, info: SectionToolsInfo, marks: SectionLineMarks) => string
+  build: (id: string, info: SectionToolsInfo, marks: SectionLineMarks, handlers: SectionToolsHandlers) => HTMLElement
 }
 
 /**

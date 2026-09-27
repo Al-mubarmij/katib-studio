@@ -64,7 +64,7 @@ const press = (row: MenuBarAction) => () => {
  * Undo, the undo arrow named "Undo", and on a held press its menu with Redo (Pages: "Touch and
  * hold [the Undo button], then tap Redo."), the row wearing the redo arrow.
  */
-function UndoButton({ undo, redo }: { undo: MenuBarAction; redo: MenuBarAction }) {
+export function UndoButton({ undo, redo }: { undo: MenuBarAction; redo: MenuBarAction }) {
   const [heldAt, setHeldAt] = useState<{ x: number; y: number } | null>(null)
   const held = useLongPress((point) => setHeldAt(point))
   return (

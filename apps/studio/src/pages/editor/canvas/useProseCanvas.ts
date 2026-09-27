@@ -137,6 +137,12 @@ export interface ProseCanvasWiring {
    * so a commenter can comment on them.
    */
   editable?: boolean
+  /**
+   * How far from the scroller's edges the caret is kept when the page brings it into view
+   * (ProseMirror's own `scrollMargin`): a phone's page scrolls the window under a top bar
+   * and, while writing, over the bar on the keyboard. Absent: the engine's default.
+   */
+  scrollMargin?: { top: number; bottom: number }
   /** Hand each section's element up, for the binder's jump-to and the scroll-spy. */
   registerSection?: (id: string, el: HTMLElement | null) => void
   /**
@@ -906,6 +912,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // physical typing and spellcheck/autocorrect are untouched.
       attributes: { ...CANVAS_EDITOR_ATTRIBUTES },
       editable: () => wiringRef.current.editable !== false,
+      ...(wiringRef.current.scrollMargin
+        ? { scrollMargin: { top: wiringRef.current.scrollMargin.top, bottom: wiringRef.current.scrollMargin.bottom, left: 5, right: 5 } }
+        : {}),
       // Direct EditorView props run before state-plugin props. Claiming native history
       // input here keeps prosemirror-history's own beforeinput handler from bypassing
       // the studio's unified router (and, in particular, its abandoned-redo floor).
@@ -1092,6 +1101,55 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     rememberEcho(snapshotProse(view.state.doc))
     publishSectionElements()
   }, [source, marker, echoSignature, rememberEcho, publishSectionElements])
+
+  // The caret's margin from the window's edges follows the phone's bars as they come and go.
+  const marginTop = wiring.scrollMargin?.top
+  const marginBottom = wiring.scrollMargin?.bottom
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || marginTop === undefined || marginBottom === undefined) return
+    view.setProps({ scrollMargin: { top: marginTop, bottom: marginBottom, left: 5, right: 5 } })
+  }, [marginTop, marginBottom])
+
+  /**
+   * THE CARET COMES BACK OVER THE KEYBOARD (`phone-keyboard-findings.md` §4 point 6). A
+   * phone's keyboard shrinks only the visual viewport, and the line the writer tapped or is
+   * writing can end up under it. ProseMirror measures against the visual viewport, so bringing
+   * the selection into view puts the caret above the new foot, the `scrollMargin` above clear
+   * of the bars. Only where the page keeps such a margin (a phone's page, which scrolls the
+   * window); the desk's page has its own scroller.
+   *
+   * Asked when the keyboard rises (the visual viewport's resize) and when the caret moves
+   * (`selectionchange`): the keyboard can rise as the tap's focus lands, before the tap has
+   * put the caret where the finger was. A frame later, and only while the caret is outside
+   * the room, so typing in view dispatches nothing.
+   */
+  const keepsMargin = marginTop !== undefined
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!keepsMargin || !viewport) return
+    let frame = 0
+    const reveal = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const view = viewRef.current
+        if (!view?.hasFocus()) return
+        const margin = wiringRef.current.scrollMargin ?? { top: 0, bottom: 0 }
+        // The room as ProseMirror measures it (`windowRect`): the visual viewport from 0.
+        const caret = view.coordsAtPos(view.state.selection.head)
+        if (caret.bottom > viewport.height - margin.bottom || caret.top < margin.top) {
+          view.dispatch(view.state.tr.scrollIntoView())
+        }
+      })
+    }
+    viewport.addEventListener('resize', reveal)
+    document.addEventListener('selectionchange', reveal)
+    return () => {
+      cancelAnimationFrame(frame)
+      viewport.removeEventListener('resize', reveal)
+      document.removeEventListener('selectionchange', reveal)
+    }
+  }, [keepsMargin])
 
   // The studio changed what it wants DRAWN (a find match moved, Focus went on, a take
   // was recorded). Put the new box in place and nudge the editor with an empty

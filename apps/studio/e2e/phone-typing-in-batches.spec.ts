@@ -13,6 +13,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { signOutFromMenu } from './accountHelpers'
+import { expectSignedOutOnPhone } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DOCUMENT = 'doc-seeded'
@@ -169,7 +170,7 @@ for (const language of ['en', 'ar'] as const) {
       await page.getByRole('button', { name: 'Back to the Library' }).click()
       await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
       await signOutFromMenu(page)
-      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+      await expectSignedOutOnPhone(page)
       await expect(page.getByRole('dialog', { name: 'Sync your offline changes' })).toHaveCount(0)
       expect(server.textOf(id, DOCUMENT)).toContain(`${content.words.body}${content.typed}`)
       await shot(page, `${language}-phone-signed-out`, testInfo.project.name)

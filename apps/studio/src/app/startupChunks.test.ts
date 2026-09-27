@@ -240,6 +240,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Phone library chunk (gzip, on demand)', glob: 'dist/assets/PhoneLibrary-*.js', module: 'apps/studio/src/pages/library/PhoneLibrary.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./PhoneLibrary')", phone: true },
   { row: 'Phone menus chunk (gzip, on demand)', glob: 'dist/assets/phoneMenus-*.js', module: 'apps/studio/src/app/phoneMenus.ts', importer: 'apps/studio/src/app/AppShell.tsx', reach: "import('./phoneMenus')", phone: true },
   { row: "Editor's phone screens chunk (gzip, on demand)", glob: 'dist/assets/editorScreens-*.js', module: 'apps/studio/src/pages/phone/editorScreens.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/editorScreens')", phone: true },
+  // The document's screen on a phone (P1C): its bar, and the headings' small line the canvas
+  // takes from it.
+  { row: "Document's phone screen chunk (gzip, on demand)", glob: 'dist/assets/documentScreen-*.js', module: 'apps/studio/src/pages/phone/documentScreen.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/documentScreen')", phone: true },
   { row: 'Top bar and More chunk (gzip, on demand)', glob: 'dist/assets/MoreButton-*.js', module: 'apps/studio/src/pages/phone/MoreButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './MoreButton'", phone: true },
   { row: 'Sheet chunk (gzip, on demand)', glob: 'dist/assets/Sheet-*.js', module: 'apps/studio/src/shared/phone/Sheet.tsx', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/Sheet'", phone: true },
   { row: 'History stack chunk (gzip, on demand)', glob: 'dist/assets/historyStack-*.js', module: 'apps/studio/src/shared/phone/historyStack.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/phone/historyStack')", phone: true },
@@ -269,6 +272,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/phoneMenu-*.css', source: 'apps/studio/src/pages/phone/phoneMenu.css' },
   { glob: 'dist/assets/editorScreens-*.css', source: 'apps/studio/src/pages/phone/editorScreens.css' },
   { glob: 'dist/assets/PhoneDeliverables-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
+  { glob: 'dist/assets/documentScreen-*.css', source: 'apps/studio/src/pages/phone/documentScreen.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

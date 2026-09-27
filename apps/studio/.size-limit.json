@@ -52,6 +52,7 @@
       "!dist/assets/PhoneLibrary-*.js",
       "!dist/assets/phoneMenus-*.js",
       "!dist/assets/editorScreens-*.js",
+      "!dist/assets/documentScreen-*.js",
       "!dist/assets/MoreButton-*.js",
       "!dist/assets/Sheet-*.js",
       "!dist/assets/historyStack-*.js",
@@ -382,9 +383,15 @@
     "gzip": true
   },
   {
+    "name": "Document's phone screen chunk (gzip, on demand)",
+    "path": "dist/assets/documentScreen-*.js",
+    "limit": "2.6 kB",
+    "gzip": true
+  },
+  {
     "name": "Top bar and More chunk (gzip, on demand)",
     "path": "dist/assets/MoreButton-*.js",
-    "limit": "1.05 kB",
+    "limit": "1.15 kB",
     "gzip": true
   },
   {
@@ -465,6 +472,7 @@
       "dist/assets/PhoneLibrary-*.js",
       "dist/assets/phoneMenus-*.js",
       "dist/assets/editorScreens-*.js",
+      "dist/assets/documentScreen-*.js",
       "dist/assets/MoreButton-*.js",
       "dist/assets/Sheet-*.js",
       "dist/assets/historyStack-*.js",
@@ -481,9 +489,10 @@
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
       "dist/assets/editorScreens-*.css",
-      "dist/assets/PhoneDeliverables-*.css"
+      "dist/assets/PhoneDeliverables-*.css",
+      "dist/assets/documentScreen-*.css"
     ],
-    "limit": "40.6 kB",
+    "limit": "44.4 kB",
     "gzip": true
   },
   {
@@ -503,7 +512,8 @@
       "!dist/assets/PhoneLibrary-*.css",
       "!dist/assets/phoneMenu-*.css",
       "!dist/assets/editorScreens-*.css",
-      "!dist/assets/PhoneDeliverables-*.css"
+      "!dist/assets/PhoneDeliverables-*.css",
+      "!dist/assets/documentScreen-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

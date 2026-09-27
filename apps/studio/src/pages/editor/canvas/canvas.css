@@ -805,3 +805,137 @@
 .pc-swatch:active {
   transform: translateY(var(--w-press-shift));
 }
+
+/* ==== THE PAGE ON A PHONE (ADR 0247; the phone design's §6.3, §1.7, §6.21, §6.22) ==========
+   The document's screen on a phone: the page under one top bar and nothing else (Notes,
+   Pages and Docs). `ed-root--phone-page` is set while the phone shows the writing.
+
+   WHAT SCROLLS (§1.7). The page scrolls the window, not a box inside it, so Safari shrinks its
+   bars while the writer reads and a tap on the status bar goes to the top. The shell stops
+   being a fixed-height column for it (the list screens' rule in `phone.css`, for the page),
+   and the top bar stands over the page's top, fixed, sliding away on the writer's drag
+   (`documentScreen.css`). While the keyboard is up the bars follow the visual viewport. */
+@media (width < 37.5rem), (height < 30rem) {
+  .app-shell:has(.ed-root--phone-page) {
+    block-size: auto;
+    min-block-size: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+    padding-block-start: 0;
+  }
+  .app-shell:has(.ed-root--phone-page) .app-shell__view {
+    flex: 1 0 auto;
+    overflow: visible;
+    overflow-x: clip;
+  }
+  .app-shell__view > .ed-root--phone-page {
+    block-size: auto;
+    min-block-size: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+    /* The writing's page is the card's colour to the window's edges (§6.3, "no page edge"). */
+    background-color: var(--w-surface-card);
+  }
+  .ed-root--phone-page .ed-body,
+  .ed-root--phone-page .ed-centre,
+  .ed-root--phone-page .ed-stage,
+  .ed-root--phone-page .ed-manuscript,
+  .ed-root--phone-page .ed-ms-scroll {
+    flex: 1 0 auto;
+    min-block-size: 0;
+    overflow: visible;
+  }
+  /* Room under the fixed bar: its 48px and the top safe area. */
+  .ed-root--phone-page .ed-body {
+    padding-block-start: calc(var(--w-space-12) + env(safe-area-inset-top));
+  }
+  /* A heading brought to the top lands 16 under the bar, not behind it. */
+  .ed-root--phone-page .pc-section {
+    scroll-margin-block-start: calc(var(--w-space-12) + var(--w-space-4) + env(safe-area-inset-top));
+  }
+
+  /* THE COLUMN (§6.3): the width less 16px each side, 16 under the bar, and after the last
+     row 48 more, with the bottom safe area while the keyboard is down. */
+  .ed-root--phone-page .ed-column {
+    padding-block: var(--w-space-4) calc(var(--w-space-12) + env(safe-area-inset-bottom));
+  }
+  :root[data-visual-frame='keyboard'] .ed-root--phone-page .ed-column {
+    padding-block-end: var(--w-space-12);
+  }
+  /* The column is the measure on a phone; the desk's paragraph cap does not narrow it. */
+  .ed-root--phone-page .pc-para {
+    max-inline-size: none;
+  }
+
+  /* "Add section" (§6.3): a 48px row after the last section, 24 above it, a 24px "+" and
+     the words at 17 in the accent (the desk's end-of-page row; Reminders' "New Reminder"). */
+  .ed-root--phone-page .ed-add-section {
+    min-block-size: var(--w-space-12);
+    margin-block-start: var(--w-space-6);
+    gap: var(--w-space-2);
+    font-size: var(--w-text-body);
+    font-weight: var(--w-weight-regular);
+    color: var(--w-accent-nile);
+  }
+  .ed-root--phone-page .ed-add-section-icon,
+  .ed-root--phone-page .ed-add-section:hover .ed-add-section-icon {
+    color: var(--w-accent-nile);
+  }
+  .ed-root--phone-page .ed-add-section-icon svg {
+    inline-size: var(--w-space-6);
+    block-size: var(--w-space-6);
+  }
+}
+
+/* A PHONE ON ITS SIDE (§6.21): the column keeps the desk's reading width, centred. */
+@media (height < 30rem) {
+  .ed-root--phone-page .ed-column {
+    max-inline-size: var(--w-reading-column);
+  }
+}
+
+/* ---- the heading on a phone: two lines (§6.3) --------------------------------------------
+   The small line, then the title at the column's full width: 18 + 4 + 28 + 9 = 59px (an
+   Arabic title's line is 33, 64 in all). 37 above each section's small line, none above the
+   first, whose 16 is the column's. The desk's role marker inside the heading and its badges
+   are not drawn: the small line says their words (`pages/phone/sectionLine.ts`, whose
+   stylesheet draws it). */
+.ed-root--compact .pc-section {
+  margin-block-start: 37px;
+}
+.ed-root--compact .pc-section:first-child {
+  margin-block-start: 0;
+}
+.ed-root--compact .pc-heading-line {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--w-space-1);
+  margin-block-end: 9px;
+}
+.ed-root--compact .pc-heading-line > .ed-section-line {
+  order: -1;
+}
+.ed-root--compact .pc-heading {
+  display: block;
+  margin: 0;
+}
+.ed-root--compact .pc-heading > .pc-marker {
+  display: none;
+}
+/* The title: Title 2, 22 on 28, the reading face at 600, the column's full width, wrapping
+   between words only. */
+.ed-root--compact .pc-heading-text {
+  display: block;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  line-height: 28px;
+  font-weight: var(--w-weight-semibold);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* An Arabic title: Noto Naskh Arabic at 700 on 33 (§6.22). */
+.ed-root--compact .pc-heading-line[dir='rtl'] .pc-heading-text {
+  font-weight: 700;
+  line-height: 33px;
+}

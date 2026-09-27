@@ -1,0 +1,103 @@
+/* A HEADING'S SMALL LINE ON A PHONE (ADR 0247; the phone design's §6.3), fetched with its code
+   (`sectionLine.ts`) only at a phone's size. The heading's two-line layout it stands in is the
+   page's own (`canvas.css`, "the heading on a phone"). */
+
+/* A section with no small line: its ⋯ stands at the end of the title's first line, and that
+   line always leaves its 44px, so nothing moves when the ⋯ appears. */
+.ed-root--compact .pc-heading-line:has(> .ed-section-line--bare) .pc-heading-text::before {
+  content: '';
+  float: inline-end;
+  inline-size: var(--w-touch-target);
+  block-size: 1px;
+}
+
+/* The small line: Footnote 13 on 18 in the interface face, one line, cut with "…" in its own
+   direction; the role's word in the accent (English capitals spaced 0.06em, Arabic as
+   typed), the promise tags in their own hue, the facts in the secondary ink. It is always
+   shown; only its ⋯ waits for the caret. */
+.ed-section-tools.ed-section-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 18px;
+  margin: 0;
+  padding-inline-end: var(--w-touch-target);
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+  user-select: none;
+}
+.ed-section-tools.ed-section-line--bare {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  min-block-size: 28px;
+  padding: 0;
+}
+.ed-section-line__words {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ed-section-line__role,
+.ed-section-line__tag {
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ed-section-line__role {
+  color: var(--w-accent-nile);
+}
+.ed-section-line__role:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.ed-section-line__tag {
+  color: var(--w-chart-2);
+}
+/* The ⋯ "More actions for [title]": a 24px glyph in the secondary ink in a 44×44 target at
+   the small line's trailing end, its glyph on the line and its target rising into the space
+   above, so it covers none of the title; shown only on the section the caret is in while
+   the writer writes (mock 11, Reading, shows none; mock 12b, Writing, shows it). */
+.ed-section-more {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-end: -10px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0 0 1px;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  visibility: hidden;
+  cursor: pointer;
+}
+.ed-section-line--bare .ed-section-more {
+  inset-block: -8px auto;
+  align-items: center;
+  padding: 0;
+}
+.ed-section-more svg {
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+}
+.ProseMirror-focused .pc-section.is-caret .ed-section-more {
+  visibility: visible;
+}
+.ed-section-more:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.ed-section-more:active {
+  background-color: var(--w-press-surface);
+}

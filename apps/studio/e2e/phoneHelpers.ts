@@ -269,21 +269,53 @@ export async function writeAndSave(page: Page, text: string): Promise<void> {
 
 /**
  * A new project by touch: New project (the phone's create button, or from 600 the library's
- * own button) opens the New project window (ADR 0243); the kind's row, then Create.
+ * own button) opens the New project window (ADR 0243); the kind's row, the language when one is
+ * named (the window's Language row, the owner's ruling of 2026-09-26), then Create. The one way
+ * every check makes a project by touch, so a change to the window changes one place.
  */
-export async function newProjectByTouch(page: Page, kind = 'YouTube video'): Promise<void> {
+export async function newProjectByTouch(page: Page, kind = 'YouTube video', language?: string): Promise<void> {
   await page.getByRole('button', { name: 'New project' }).tap()
-  const window = page.getByRole('dialog', { name: 'New project' })
+  // On a phone the window's name is its page's ("New project", then "Language"), so it is found
+  // by its class; from 600 by its name.
+  const window = isPhone(page) ? page.locator('.phone-new-project[role="dialog"]') : page.getByRole('dialog', { name: 'New project' })
   if (isPhone(page)) {
     // On a phone the create button's menu comes first, a sheet titled "New" (§4.1), and the
-    // window's kinds are an option list, each its name over its line from the pack (§4.3).
+    // window's kinds and languages are option lists, each its name over its line (§4.3).
     await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
-    await window.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${kind}$`) }) }).tap()
+    const option = (list: Locator, label: string) =>
+      list.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
+    await option(window, kind).tap()
+    if (language) {
+      await window.locator('button.phone-choice').tap()
+      const languages = window.getByRole('group', { name: 'Language' })
+      await option(languages, language).tap()
+      await expect(languages).toBeHidden()
+    }
   } else {
     await window.locator('label.np-choice').filter({ hasText: new RegExp(`^${kind}$`) }).tap()
+    if (language) {
+      await window.locator('#np-language-row').tap()
+      const languages = window.getByRole('radiogroup', { name: 'Language' })
+      await languages.locator('label.np-choice').filter({ hasText: new RegExp(`^${language}$`) }).tap()
+      await expect(languages).toBeHidden()
+    }
   }
   await window.getByRole('button', { name: 'Create' }).tap()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
+}
+
+/**
+ * Signed out on a phone: the Library's bar has no account button, and More's first row is
+ * "Sign in…" (the phone design's §1.6; `phone-library.spec.ts`). The menu closes again.
+ */
+export async function expectSignedOutOnPhone(page: Page): Promise<void> {
+  const bar = topBarOf(page)
+  await expect(page.getByRole('button', { name: 'Open user menu' })).toHaveCount(0)
+  await bar.getByRole('button', { name: 'More' }).tap()
+  const menu = page.getByRole('menu', { name: 'More' })
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Sign in…')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
 }
 
 /** Is the page at a phone's size (the studio's own test, `useCompactShell`: under 600 wide or

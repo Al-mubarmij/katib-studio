@@ -5,6 +5,7 @@
  * accessible names. Not a `.spec` file: no assertions here.
  */
 import { expect, type Page } from '@playwright/test'
+import { isPhone, topBarOf } from './phoneHelpers'
 import { SIGN_IN_CODE } from './shareStandIn'
 
 /** What this browser keeps of shared projects: each copy's person and project, the person it
@@ -90,7 +91,14 @@ export async function signOutFromMenu(page: Page): Promise<void> {
 
 /** Sign in with the stand-in's code (`sign-in-with-an-emailed-code.md`). */
 export async function signInWithCode(page: Page, email: string): Promise<void> {
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  // On a phone, signed out, Sign in is the first row of the Library's More (the phone design's
+  // §1.6); from 600 it is the bar's own button.
+  if (isPhone(page)) {
+    await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Sign in…' }).tap()
+  } else {
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  }
   const window = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
   await window.getByLabel('Email address').fill(email)
   await window.getByRole('button', { name: 'Continue', exact: true }).click()

@@ -10,6 +10,7 @@
  */
 import { test, expect, type Locator } from '@playwright/test'
 import { CONTENT, LANGUAGES, PHONE_SIZES, boxOf, expectInsideWindow, newProjectByTouch, openStudio, projectNamed, topBarOf } from './phoneHelpers'
+import { documentTitle } from './phoneDocument'
 
 const near = (actual: number, expected: number, what: string, slack = 1) =>
   expect(Math.abs(actual - expected), `${what}: ${actual} against ${expected}`).toBeLessThanOrEqual(slack)
@@ -89,15 +90,17 @@ for (const size of PHONE_SIZES) {
       await openStudio(page)
       await newProjectByTouch(page)
       const more = topBarOf(page).getByRole('button', { name: 'More' })
+      // Titled with the document's title (§6.9).
+      const title = await documentTitle(page)
       await more.tap()
-      const sheet = page.getByRole('dialog', { name: 'More' })
+      const sheet = page.getByRole('dialog', { name: title })
       await expect(sheet).toBeVisible()
       const box = await boxOf(sheet)
       near(box.x, 0, 'the sheet starts at the edge')
       near(box.width, size.width, 'the sheet runs the width')
       near(box.y + box.height, size.height, 'the sheet stands on the foot')
       await expect(sheet.getByRole('button', { name: 'Close menu' })).toBeVisible()
-      const menu = sheet.getByRole('menu', { name: 'More' })
+      const menu = sheet.getByRole('menu', { name: title })
       const rows = menu.locator('[role^="menuitem"]')
       const count = await rows.count()
       expect(count, 'more than eight rows').toBeGreaterThan(8)
@@ -113,7 +116,7 @@ for (const size of PHONE_SIZES) {
       const page2 = page.getByRole('dialog', { name: 'View options' })
       await expect(page2.getByRole('menu', { name: 'View options' })).toBeVisible()
       near((await boxOf(page2)).width, size.width, 'the same sheet')
-      await page2.getByRole('button', { name: 'Back to More' }).tap()
+      await page2.getByRole('button', { name: `Back to ${title}` }).tap()
       await expect(menu).toBeVisible()
 
       await sheet.getByRole('button', { name: 'Close menu' }).tap()
