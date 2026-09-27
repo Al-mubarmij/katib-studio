@@ -18,6 +18,7 @@ declare global {
 class FakeHistory implements HistoryLike {
   entries: unknown[] = [null]
   index = 0
+  scrollRestoration?: ScrollRestoration
   private queued: (() => void)[] = []
   readonly events = new EventTarget()
 
@@ -204,6 +205,13 @@ describe('the history stack (ADR 0247 point 1)', () => {
       vi.unstubAllGlobals()
     }
     await Promise.resolve()
+  })
+
+  it('never lets the browser move the page as an entry goes: its scroll restoration is off', () => {
+    const history = new FakeHistory()
+    history.scrollRestoration = 'auto'
+    new HistoryStack(history, history.events, () => {})
+    expect(history.scrollRestoration).toBe('manual')
   })
 })
 

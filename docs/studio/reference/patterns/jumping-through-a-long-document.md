@@ -1,63 +1,54 @@
 # Jumping through a long document on a phone
 
-_Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 (finished 2026-09-26). Draft for the main session. The desk's form is the Navigator's tree beside the page (`a-section-in-the-project-tree.md`). This record is the phone form: a position cue at the foot of the page, and the document's outline as a sheet from it. Evidence: `../mobile-page-journey-2026-09-25.md` Part 4._
+_Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 (finished 2026-09-26). Rewritten 2026-09-27 by P2A (ADR 0247) to the phone design the owner approved (`../phone-design-2026-09-26/phone-design.md` §6.10, Part 2 decisions 3 and 4): the Outline opens from an icon in the top bar, not from a position control at the page's foot. The desk's form is the Navigator's tree beside the page (`a-section-in-the-project-tree.md`) and the desk's Outline (roadmap row 56). Evidence: `../mobile-page-journey-2026-09-25.md` Part 4; `../../research/phone-writing-screen-precedents.md` §3._
 
-- **Pattern:** reading a long document on a phone, the writer sees which part they are in from a small control at the bottom of the screen. A tap on it opens the document's headings from the bottom, and a tap on a heading goes there and closes the list.
+- **Pattern:** reading a long document on a phone, the writer opens the document's outline from the top of the screen. A list of its headings rises from the bottom, with how long the document is at its head; a tap on a heading goes there and closes the list. The same list filters the headings, and in an edit mode it reorders them.
 - **Sources:**
-  - Pages for iPhone, "Quick navigation", https://support.apple.com/guide/pages-iphone/quick-navigation-tan72488052/ios, and "Table of contents", https://support.apple.com/guide/pages-iphone/table-of-contents-tan5b8c588d6/ios
-  - Pages for iPhone, "Add and format sections" (Pass A's copy Pass A's capture `pages-iphone-sections.txt` (not filed))
-  - Google Docs Help, "Use a document outline", Android https://support.google.com/docs/answer/6367684?hl=en&co=GENIE.Platform%3DAndroid and iPhone `...%3DiOS`
-  - Bear FAQ, "Table of Contents and Backlinks", https://bear.app/faq/how-to-use-the-info-panel-table-of-contents-and-backlinks-in-bear/
-  - Apple HIG, "Scroll views", https://developer.apple.com/design/human-interface-guidelines/scroll-views
-  - Where they differ: Docs opens its outline from More, and Bear from ⓘ at the top; Pages opens it from the page number button at the bottom. This record follows Pages, because its button is also the position cue that ADR 0110 found no precedent for, and it is at the thumb.
-- **Date:** 2026-09-25
+  - Ulysses, "Everything at Your Fingertips: The Dashboard on iPhone", https://stories.ulysses.app/the-dashboard-on-iphone/: "the dashboard on the iPhone is not a sidebar but an overlay"; Progress shows "your text's number of characters, words, and average reading time"; the Outline "displays all headings in a hierarchical order"
+  - Ulysses Help, "Dashboard", https://help.ulysses.app/en_US/the-dashboard/dashboard: "you can see the sheet's statistics and goal from here"; a tap on a heading goes there
+  - Pages for iPhone, "Table of contents", https://support.apple.com/guide/pages-iphone/table-of-contents-tan5b8c588d6/ios: "Tap an entry to jump to that page and close the table of contents."
+  - Google Docs Help, "Use a document outline", Android https://support.google.com/docs/answer/6367684?hl=en&co=GENIE.Platform%3DAndroid and iPhone `...%3DiOS`: "Tap the heading you want to go to in the document. You will move to that place in the document."
+  - Bear FAQ, "Table of Contents and Backlinks", https://bear.app/faq/how-to-use-the-info-panel-table-of-contents-and-backlinks-in-bear/: the table of contents opens from the top of the note
+  - Apple HIG, "Toolbars", https://developer.apple.com/design/human-interface-guidelines/toolbars, and "Sheets", https://developer.apple.com/design/human-interface-guidelines/sheets
+  - Where they differ: Pages opens its table of contents from a page number button at the bottom; Docs from More; Bear and Ulysses from the top. This record follows the top (Ulysses, Bear), because the owner ruled out anything floating at the page's foot and the foot belongs to the bar on the keyboard (§6.10; Part 2, decision 4). The figures at the list's head are Ulysses' (its dashboard holds the outline and the figures in one overlay).
+- **Date:** 2026-09-25 (sources); rewritten 2026-09-27
 
 ## Elements
 
 | # | Kind | Words | Does |
 |---|---|---|---|
-| 1 | button | — | The page number button "at the bottom center of the screen" (Pages). It shows where the reader is and opens the navigation. "If you don't see a page number button, tap [the More button] and turn Navigator on." |
-| 2 | other control | — | The view it opens: "Tap the page number button at the bottom of the screen, then tap Table of Contents at the bottom of the view that opens." (Pages). Docs: "The outline will open on the bottom." |
-| 3 | heading | Table of Contents | The list's name (Pages). Docs: "Document outline". |
-| 4 | link | [heading] | One entry per heading: "Entries in the TOC are links, so you can tap a link to jump to that page." "Tap an entry to jump to that page and close the table of contents." (Pages). Docs: "Tap the heading you want to go to in the document. You will move to that place in the document." Bear: "Click or tap any heading in the ToC to quickly navigate to that part of the note." |
+| 1 | button | Outline | The icon in the document's top bar that opens the list (Ulysses' dashboard icon; Bear's top control). |
+| 2 | heading | Outline | The list's name (Docs: "Document outline"; Ulysses: "Outline"). |
+| 3 | text | [number of characters, words, and average reading time] | The document's figures at the list's head (Ulysses: Progress). |
+| 4 | link | [heading] | One entry per heading: "Tap an entry to jump to that page and close the table of contents." (Pages). |
 | 5 | button | Close document outline | Closes the list without going anywhere (Docs). |
-| 6 | other control | — | Back to the start: "Tap the status bar (the border displaying the time, above the Pages toolbar)." (Pages). |
-| 7 | other control | — | The scroll indicator "shows whether the currently visible content is near the beginning, middle, or end of the view" (HIG). |
 
 ## Sizes, states and gestures
 
-- **The position control (row 1):**
-  - centred at the page's foot, above the safe area, with a 44px target;
-  - its label is the title of the section in view, truncated at the end in the title's own direction. The studio already computes that section for the tree: "The scroll-spy's answer, so the outline can light the section the viewport is showing" (`EditorPage.tsx:3080-3084`, `visibleSectionId`);
-  - it shows only when the page is not being edited, since while editing the bar holds the edge;
-  - it moves out of the way of Pass A's tab bar when that is up (to settle with Pass A).
-- **The outline sheet (rows 2 to 5):**
-  - a sheet from the bottom (Pass A's sheet record), at medium height, taller by a drag;
-  - one row per section, in order, each at least 44px, holding the title (in its own direction, ADR 0242 §6), the role's word and the section's length, as the desk's tree shows them;
-  - the section in view is marked (`aria-current="location"`);
-  - each row also has the reorder handle (`reordering-in-a-list-by-touch.md`) and a "•••" (`a-section-heading-on-a-phone.md`);
-  - it closes by the handle's swipe down, by a tap outside, or after a jump.
-- **The jump:**
-  - The page scrolls so the heading stands at the top of the view, with the caret at the heading's start.
-  - The page is not focused, so no keyboard rises, until the writer taps the text.
-  - HIG: scroll "back to the insertion point as soon as they begin to enter text"; ProseMirror's own scroll does that.
-- **Gestures:** tap; a swipe down on the sheet's handle to close; a hold or the handle to reorder.
+- **The Outline icon (row 1):** a list glyph in a 48×48 target in the document's Reading bar (§6.2), before More. It shows as pressed while a filter is on. While the keyboard is up it is not in the bar: Done first.
+- **The sheet (rows 2 to 5):** a panel sheet (`a-sheet-and-its-heights.md`) that opens at the large height, so the whole piece's shape is in view; dragged down it keeps the medium height (mock 19b). Its bar: "Outline", then "Edit" (while reordering, "Done"), then the close glyph.
+- **The head line and the filter (row 3)** share one 44px row under the bar. The head line leads with the length in the format's own unit, in the ink, then the words and any target in the secondary ink ("4 min run · 576 words"). A tap on it opens Word count (`a-status-readout.md`). The filter trails, a pop-up button in the accent. While a filter is on, the head line counts its reach: "1 of 6 sections".
+- **A row (row 4):** plain, 88px (64 for a section with no small line). Line 1 the section's small line as the page's heading shows it; line 2 its title, up to two lines; line 3 its opening words with its length trailing ("0:24"). The section in view is marked (`aria-current`). A row reads in its heading's direction: an Arabic document's rows run right to left.
+- **The jump:** the sheet closes and the heading stands at the top of the page, under the bar. The page is not focused, so no keyboard rises until the writer taps the text.
+- **A long press on a row** opens the section's menu (`a-section-heading-on-a-phone.md`).
+- **Edit** shows the reorder handles (`reordering-in-a-list-by-touch.md`). It is not offered while a filter hides rows.
 
 ## Steps
 
-1. The writer, reading, sees "Payoff beat" at the page's foot.
-2. The writer taps it. The outline rises from the bottom, with "Payoff beat" marked.
-3. The writer taps "Hook". The sheet closes, and the page stands at the Hook's heading.
-4. The writer taps into the text and types. The keyboard rises, the bar stands on it, and the position control goes.
+1. The writer, reading, taps Outline in the top bar. The list rises at the large height, the section in view marked, "4 min run · 576 words" at its head.
+2. The writer taps "How the word traveled". The sheet closes, and the page stands at that heading.
+3. The writer opens the Outline again and picks "Marked as a Short" from the filter. The list shows the one marked section, the head line reads "1 of 6 sections", and the page dims the others. The Outline icon shows pressed.
+4. The writer picks "All sections". Every row is back.
 
 ## Differences
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 1 | [section title] | the studio's page has sections and no pages, so the cue names the section | ADR 0014 (one continuous page) |
-| 1 | Outline | the control's name for a screen reader, followed by the section's title and its place: "[title], 3 of 9" | the corpus's name for the job (`research/tracking-position-in-long-documents.md`); open point for the vocabulary check |
-| 1 | always on | Pages asks for Navigator to be turned on first; the studio's page always has sections | this record |
-| 3 | Outline | the sheet's heading, the same word as row 1 | open point for the vocabulary check |
-| 4 | [title] · [role] · [length] | the desk tree's facts for each section | `a-section-in-the-project-tree.md` |
-| 5 | not shown | the sheet closes by its handle or a tap outside (Pass A's sheet record); a close button would be a second way in the same place | Pass A's sheet record |
-| 6 | the outline's first row | the status-bar tap may not reach the page's own scroller on iOS | device check K8 |
+| 3 | 4 min run · 576 words · Target 5 min | the studio's figure is the format's own length (run time for a script, read time for a newsletter, words for an article), then the words, then a spoken format's runtime target where one is set, in the status bar's words; Ulysses' characters, words and reading time are one format's figures | the phone design's Part 2, decision 3 (ADR 0247) |
+| 3 | [n] of [total] sections | while a filter is on, the head line states its reach, the desk's own shown-of-total words (`ManuscriptMasthead.tsx`, the Keywords filter's count) | `research/keyword-filtering-presentation.md` (ADR 0079 addendum) |
+| 3 | Filter | the list filters by what the desk's lenses showed; the menu's name is the desk Outline's (row 56) | the phone design's §6.10 |
+| 3 | All sections · Marked as a Short · Linked to a source · No source linked · [keyword] | the filter's choices replace the desk's Skim, Coverage and Shorts lenses and its Keywords filter over the page; a choice filters the list and the page | the phone design's §6.10 and Part 11 |
+| 4 | [small line] · [title] · [opening words] · [length] | the page heading's facts, the title, and Skim's opening line, with the section's length in the format's unit (a clock for a spoken format, words otherwise) | the phone design's §6.10 |
+| 5 | Close | the sheet's close glyph takes the desk's word for closing a sheet | the phone design's Part 2, decision 9 |
+| 2 | Edit · Done | the edit mode that shows the reorder handles, in the bar's act place | `reordering-in-a-list-by-touch.md` row 3; the phone design's §6.10 |
+| 4 | Outline | the list's own name for a screen reader | the phone design's Part 11 |

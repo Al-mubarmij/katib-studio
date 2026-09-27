@@ -378,8 +378,8 @@ describe("the document's More (§6.9)", () => {
 
   it('opens View options with the page\'s settings, Text size and Marks as groups inside it', () => {
     const view = groupOf(buildPhoneMore('document', script(), LOCALS), 'View options')
-    // The Outline is the top bar's button (ADR 0250), so it is not listed here; Shorts only
-    // where the format uses them.
+    // The Outline is the top bar's button (ADR 0250), and on a phone its filter holds Shorts
+    // (§6.10, P2A), so neither is listed here.
     expect(labels(view?.items ?? [])).toEqual(['Focus lens', 'Text size', 'Marks', 'Hide comments', 'Show Word Count', 'Read beside'])
     expect(labels(groupOf(view?.items ?? [], 'Text size')?.items ?? [])).toEqual(['Standard', 'Large', 'Largest'])
   })

@@ -203,9 +203,9 @@ const DOCUMENT_ROW: readonly Entry[] = [
 /** View options (§6.9): settings of the page, each the registry's own row. */
 const VIEW_OPTIONS: readonly Entry[] = [
   { ids: ['view.lens.focus'] },
-  // Skim and Coverage are the Outline now (ADR 0250), which the top bar opens. Shorts goes
-  // to the Outline's filter (§6.10); it stays here until the phone's Outline takes it.
-  { ids: ['view.lens.reels'] },
+  // Skim and Coverage are the Outline (ADR 0250), which the top bar opens; on a phone its
+  // filter holds them and Shorts: "Linked to a source", "No source linked", "Marked as a
+  // Short" (§6.10, P2A).
   { group: 'Text size', entries: [{ prefix: 'view.textSize.' }] },
   { group: 'Marks', entries: [{ prefix: 'view.marks.' }] },
   { ids: ['view.comments.hide'] },

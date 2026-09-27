@@ -416,6 +416,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/preferences/PhonePreferencesWindow.tsx',
   'pages/help/PhoneHelpWindow.tsx',
   'pages/account/PhoneAccountWindow.tsx',
+  // The Outline on a phone (ADR 0247 P2A; the phone design's §6.10), outside the suffix net,
+  // from the long document's record and the touch reorder's record.
+  'pages/editor/OutlineSheet.tsx',
 ]
 
 interface LegacyRow {

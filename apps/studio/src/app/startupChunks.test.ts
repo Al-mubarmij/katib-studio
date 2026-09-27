@@ -293,6 +293,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Comments on a phone (P2B): the list, a thread and the box for a new comment, fetched the
   // first time a phone opens its comments.
   { row: 'Comments on a phone chunk (gzip, on demand)', glob: 'dist/assets/commentsSheet-*.js', module: 'apps/studio/src/pages/phone/commentsSheet.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/commentsSheet')", phone: true },
+  // The Outline on a phone (P2A): its sheet, fetched the first time a phone opens it, reaches the
+  // canvas with a heading's small line.
+  { row: 'Outline sheet chunk (gzip, on demand)', glob: 'dist/assets/OutlineSheet-*.js', module: 'apps/studio/src/pages/editor/OutlineSheet.tsx', importer: 'apps/studio/src/pages/phone/sectionLine.ts', reach: "import('@/pages/editor/OutlineSheet')", phone: true },
+  // Word count's counter, shown or not and where (P2A): the document's More and the counter share it.
+  { row: "Word counter's choice chunk (gzip, on demand)", glob: 'dist/assets/wordCounterChoice-*.js', module: 'apps/studio/src/shared/phone/wordCounterChoice.ts', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "from '@/shared/phone/wordCounterChoice'", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -305,6 +310,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/documentScreen-*.css', source: 'apps/studio/src/pages/phone/documentScreen.css' },
   { glob: 'dist/assets/commentsSheet-*.css', source: 'apps/studio/src/pages/phone/commentsSheet.css' },
   { glob: 'dist/assets/keyboardSheets-*.css', source: 'apps/studio/src/pages/phone/keyboardSheets.css' },
+  { glob: 'dist/assets/OutlineSheet-*.css', source: 'apps/studio/src/pages/editor/outlineSheet.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

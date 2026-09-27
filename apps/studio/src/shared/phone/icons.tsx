@@ -8,6 +8,16 @@
  */
 import { DEFAULT_ICON_SIZE, STROKE, type IconProps } from '@/shared/icons'
 
+/** The reorder handle at a row's trailing end in the Outline's Edit (UIKit's reorder control:
+ *  "gray, multiple horizontal bar control on the right side of the cell"). */
+export function ReorderIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.6" className={className} width={size} height={size} {...STROKE}>
+      <path d="M5 8.5h14M5 12h14M5 15.5h14" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /**
  * Two people, one behind the other: the mark on a shared project's row in the phone's Library
  * (S-5). Google Drive marks a shared file with the same people glyph; the path data is Lucide's

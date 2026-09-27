@@ -314,9 +314,10 @@ export function formatTickerReadout(
  * THE LENGTH FIGURE, the format's own unit first (ADR 0250; the phone design's Part 2,
  * decision 3): "4 min run · 576 words" for a script, "0:45 · 112 words" for a Short, "6
  * posts · 300 words" for a thread. The head line of the Outline leads with it, on the desk
- * and on a phone. The terms are the status bar's own (`formatTickerReadout` above), only
- * their order differs, so the two can never disagree about a number. Where words ARE the
- * unit, or the count the unit needs was not given, the ticker's order stands.
+ * and on a phone, and so do the status bar, the Inspector and a phone's Word count (ADR 0247).
+ * The terms are the ticker's own (`formatTickerReadout` above), only their order differs, so
+ * the two can never disagree about a number. Where words ARE the unit, or the count the unit
+ * needs was not given, the ticker's order stands.
  */
 export function formatLengthFigure(
   words: number,

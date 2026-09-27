@@ -13,6 +13,10 @@
  * `ed-reel-chip`) so the controls retain their hover reveal and keyboard reach; the
  * marks themselves are drawn by the shared chip (`ed-chip`, editor.css).
  */
+import type { ComponentType } from 'react'
+import type { Section } from '@katib/core'
+import type { CanvasOutlineSheetProps } from '../OutlineSheet'
+import type { OutlineFilter } from '../outlineFilter'
 
 /**
  * Furniture standing INSIDE the writing speaks the interface's language, not the
@@ -412,13 +416,19 @@ export function toolButton(className: string, label: string, run: () => void): H
 }
 
 /**
- * A phone heading's small line (the phone design's §6.3): its widget key and its builder. The
- * code is the phone's own (`pages/phone/sectionLine.ts`), fetched only at a phone's size, and
- * handed to the canvas through its chrome, so the desk never loads it.
+ * A phone heading's small line (the phone design's §6.3): its widget key, its builder, and its
+ * words; and the Outline (§6.10), whose rows repeat those words and whose filter dims the page.
+ * The code is the phone's own (`pages/phone/sectionLine.ts`), fetched only at a phone's size,
+ * and handed to the canvas through its chrome, so the desk never loads it.
  */
 export interface PhoneSectionLine {
   key: (id: string, info: SectionToolsInfo, marks: SectionLineMarks) => string
   build: (id: string, info: SectionToolsInfo, marks: SectionLineMarks, handlers: SectionToolsHandlers) => HTMLElement
+  words: (info: SectionToolsInfo, marks: SectionLineMarks) => { role: string; tags: string[]; facts: string[] }
+  /** Whether the Outline's filter keeps a section (`outlineFilter.ts`). */
+  kept: (filter: OutlineFilter, section: Pick<Section, 'reel' | 'threads'>, sources: number) => boolean
+  /** The Outline's sheet (`OutlineSheet.tsx`). */
+  Outline: ComponentType<CanvasOutlineSheetProps>
 }
 
 /**

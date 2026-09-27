@@ -1,8 +1,8 @@
 import {
   formatChapterStamp,
   formatFrontTime,
+  formatLengthFigure,
   formatSeconds,
-  formatTickerReadout,
   paceBasis,
   paceValueBasis,
   reelRuntimeMinutes,
@@ -100,7 +100,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
   // material to "0 min run" while the clips beneath it read 0:21 and 0:03. A total
   // that disagrees with its own parts is the same defect QA 17 reported one level up,
   // and mm:ss is the unit the packs already give a short (`format.short-video`).
-  const readout = formatTickerReadout(
+  // Led by that unit, as every length the studio states is (the phone design's Part 2,
+  // decision 3): "0:45 · 112 words".
+  const readout = formatLengthFigure(
     reelWordCount(activeDocument),
     reelRuntimeMinutes(activeDocument, tempo, activeFormat),
     'sec',

@@ -1,16 +1,58 @@
 /*
- * The status readout on a phone (ADR 0247 point 7; `StatusReadout.tsx`,
- * `reference/patterns/a-status-readout.md`): a small pill near the foot of the page, off the
- * text column, above the bottom safe area; its hit region the 44px token. Its own file, so the
- * rules load with the part, and only where the editor draws it.
+ * Word count and the counter on a phone (ADR 0247; the phone design's §6.14;
+ * `StatusReadout.tsx`, `reference/patterns/a-status-readout.md`). Its own file, so the rules
+ * load with the part, and only where the editor draws it.
  */
 
-.phone-status {
+/* The counter: a 44px target near the bottom of the page, off the text, holding a 32px pill of
+   the overlay's colour with the lead figure at 13 (mock 28b). It starts at the bottom's middle,
+   16px over the page's foot, and the writer drags it to any corner. */
+.phone-counter {
   position: fixed;
-  inset-block-end: calc(var(--w-space-3) + env(safe-area-inset-bottom));
-  inset-inline-end: calc(var(--w-space-3) + env(safe-area-inset-right));
   z-index: var(--w-z-banner);
-  min-block-size: var(--w-touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+  cursor: pointer;
+  --counter-edge: var(--w-gutter-phone);
+  --counter-foot: calc(var(--w-space-4) + env(safe-area-inset-bottom));
+  --counter-head: calc(var(--w-space-12) + var(--w-space-2) + env(safe-area-inset-top));
+}
+.phone-counter--bottom {
+  inset-block-end: var(--counter-foot);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+}
+.phone-counter--bottom-start {
+  inset-block-end: var(--counter-foot);
+  inset-inline-start: var(--counter-edge);
+}
+.phone-counter--bottom-end {
+  inset-block-end: var(--counter-foot);
+  inset-inline-end: var(--counter-edge);
+}
+.phone-counter--top-start {
+  inset-block-start: var(--counter-head);
+  inset-inline-start: var(--counter-edge);
+}
+.phone-counter--top-end {
+  inset-block-start: var(--counter-head);
+  inset-inline-end: var(--counter-edge);
+}
+.phone-counter.is-dragging {
+  cursor: grabbing;
+}
+.phone-counter__pill {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--w-space-8);
   padding-inline: var(--w-space-3);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-full);
@@ -19,15 +61,18 @@
   font-family: var(--w-font-ui);
   font-size: var(--w-text-meta);
   font-variant-numeric: tabular-nums;
-  color: var(--w-ink-secondary);
-  cursor: pointer;
+  line-height: 1;
+  color: var(--w-ink-primary);
+  white-space: nowrap;
 }
-.phone-status:focus-visible {
+.phone-counter:focus-visible {
+  outline: none;
+}
+.phone-counter:focus-visible .phone-counter__pill {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-
-.phone-status-sheet .phone-sheet__body {
-  padding-inline: var(--w-space-4);
-  padding-block-end: var(--w-space-4);
+/* While the keyboard is up the bar on the keyboard holds the page's foot. */
+:root[data-visual-frame='keyboard'] .phone-counter {
+  display: none;
 }

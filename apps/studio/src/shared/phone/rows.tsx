@@ -126,6 +126,11 @@ export interface ListRowProps {
   className?: string
   /** A ref to the row's list item (a menu hangs beside it; a long press lifts it). */
   rowRef?: (element: HTMLLIElement | null) => void
+  /**
+   * The row's own direction, where the whole row mirrors its words rather than keeping the
+   * chrome's layout: the Outline's rows read as the page's headings do (§6.10).
+   */
+  dir?: 'ltr' | 'rtl'
 }
 
 /** How many lines a row holds: its height (48, 64 or 88). */
@@ -158,6 +163,7 @@ export function ListRow(props: ListRowProps) {
     haspopup,
     className,
     rowRef,
+    dir,
   } = props
   const lines = linesOf(props)
   const tick =
@@ -204,6 +210,7 @@ export function ListRow(props: ListRowProps) {
   return (
     <li
       ref={rowRef}
+      dir={dir}
       className={cn(
         'phone-item',
         `phone-item--${lines}`,

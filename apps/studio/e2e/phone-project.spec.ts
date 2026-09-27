@@ -375,20 +375,16 @@ for (const size of PHONE_SIZES) {
       await expect(shelf).toBeHidden()
     })
 
-    test('the status readout sits near the foot and opens its sheet of the rest', async ({ page }) => {
+    test('nothing floats at the foot of the page, and Word count opens from More', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
       await openProjectByTouch(page, CONTENT.en.title)
-      const readout = page.locator('.phone-status')
-      await expect(readout).toBeVisible()
-      const box = await boxOf(readout)
-      expect(box.y + box.height).toBeGreaterThanOrEqual(size.height - 96)
-      expect(box.height).toBeGreaterThanOrEqual(44)
-      await readout.tap()
-      const sheet = page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Close' }) })
+      // The counter is off until the writer turns it on (§6.14).
+      await expect(page.locator('.phone-counter')).toHaveCount(0)
+      await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Word count' }).tap()
+      const sheet = page.locator('.phone-word-count')
       await expect(sheet).toBeVisible()
-      await expect(sheet.getByText(/^Reading ≈ /)).toBeVisible()
-      await expect(sheet.getByText('Runtime target')).toBeVisible()
+      await expect(sheet.getByText('Reading', { exact: true })).toBeVisible()
       await sheet.getByRole('button', { name: 'Close' }).tap()
       await expect(sheet).toBeHidden()
     })

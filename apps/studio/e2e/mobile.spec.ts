@@ -44,12 +44,15 @@ test('the New project window, a sheet, traps focus and hands it back', async ({ 
   await expectTrapped(page, create)
 })
 
-test('the status sheet traps focus and hands it back', async ({ page }) => {
+test('Word count is a panel sheet: nothing behind it is shut off, and Close takes it away', async ({ page }) => {
   await openStudio(page)
   await openNewProject(page)
-  const readout = page.locator('.phone-status')
-  await readout.tap()
-  await expectTrapped(page, readout)
+  await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Word count' }).tap()
+  const sheet = page.locator('.phone-word-count')
+  await expect(sheet).toBeVisible()
+  await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Close' }).tap()
+  await expect(sheet).toBeHidden()
 })
 
 test('the document\'s More takes the keyboard to its first row and hands it back on Escape', async ({ page }) => {

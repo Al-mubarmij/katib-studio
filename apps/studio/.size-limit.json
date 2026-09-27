@@ -78,7 +78,9 @@
       "!dist/assets/PhonePreferencesWindow-*.js",
       "!dist/assets/PhoneHelpWindow-*.js",
       "!dist/assets/PhoneAccountWindow-*.js",
-      "!dist/assets/PhoneCommandPalette-*.js"
+      "!dist/assets/PhoneCommandPalette-*.js",
+      "!dist/assets/OutlineSheet-*.js",
+      "!dist/assets/wordCounterChoice-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -398,13 +400,13 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "2.4 kB",
+    "limit": "4.1 kB",
     "gzip": true
   },
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "2.6 kB",
+    "limit": "3.15 kB",
     "gzip": true
   },
   {
@@ -552,6 +554,18 @@
     "gzip": true
   },
   {
+    "name": "Outline sheet chunk (gzip, on demand)",
+    "path": "dist/assets/OutlineSheet-*.js",
+    "limit": "3.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Word counter's choice chunk (gzip, on demand)",
+    "path": "dist/assets/wordCounterChoice-*.js",
+    "limit": "0.52 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -581,6 +595,8 @@
       "dist/assets/PhoneHelpWindow-*.js",
       "dist/assets/PhoneAccountWindow-*.js",
       "dist/assets/PhoneCommandPalette-*.js",
+      "dist/assets/OutlineSheet-*.js",
+      "dist/assets/wordCounterChoice-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -588,9 +604,10 @@
       "dist/assets/PhoneDeliverables-*.css",
       "dist/assets/documentScreen-*.css",
       "dist/assets/commentsSheet-*.css",
-      "dist/assets/keyboardSheets-*.css"
+      "dist/assets/keyboardSheets-*.css",
+      "dist/assets/OutlineSheet-*.css"
     ],
-    "limit": "66.5 kB",
+    "limit": "74 kB",
     "gzip": true
   },
   {
@@ -613,7 +630,8 @@
       "!dist/assets/PhoneDeliverables-*.css",
       "!dist/assets/documentScreen-*.css",
       "!dist/assets/commentsSheet-*.css",
-      "!dist/assets/keyboardSheets-*.css"
+      "!dist/assets/keyboardSheets-*.css",
+      "!dist/assets/OutlineSheet-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

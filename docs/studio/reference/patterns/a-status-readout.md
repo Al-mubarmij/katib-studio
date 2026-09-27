@@ -1,40 +1,44 @@
-# A status readout on a phone
+# Word count on a phone
 
-_A pattern record (ADR 0237), for a surface the phone's path needs and no record held. Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26._
+_A pattern record (ADR 0237), for a surface the phone's path needs and no record held. Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26. Rewritten 2026-09-27 by P2A (ADR 0247) to the phone design the owner approved (`../phone-design-2026-09-26/phone-design.md` §6.14, Part 2 decisions 3 and 24): the figure is off until the writer turns it on, and the statistics are a sheet of their own._
 
-- **Pattern:** the desk's status bar does not fit a phone. The one figure a writer watches (length, reading time or runtime) floats as a small counter near the bottom of the page. Tapping it opens the rest of the status facts in one short sheet: the save state, reading time, length, the runtime target. Selecting text makes the counter count the selection.
+- **Pattern:** the desk's status bar does not fit a phone. The writer opens the document's statistics as a short sheet: its language, its save state, its length, its words, its reading time, its runtime target. With words selected, the sheet counts the selection. A small counter showing the one figure the writer watches can be turned on; it sits near the bottom of the page, a tap on it opens the statistics, and the writer drags it to a corner.
 - **Sources:**
-  - Pages for iPhone, "Show word count and other statistics", https://support.apple.com/guide/pages-iphone/show-word-count-and-other-statistics-tand47165437/15.3/ios/1.0: "Tap [the More button] at the top of the screen, tap View Options, then tap Show Word Count."; "The word count appears near the bottom of the screen—you can drag it to a corner to reposition it."; "To see other statistics, tap the word counter."; "To display another statistic in the counter, tap it."; "select the text that you want to check—the count updates to reflect only the selected text."
-  - Obsidian Help, "Status bar", https://help.obsidian.md/status-bar (source text: github.com/obsidianmd/obsidian-help, en/User interface/Status bar.md): it shows "small bits of information in the bottom right corner of the window"; what the mobile app shows in its place is not stated (not found).
-  - Apple HIG, Toolbars, https://developer.apple.com/design/human-interface-guidelines/toolbars: "Consider temporarily hiding toolbars for a distraction-free experience".
-  - Where they differ: only Pages documents a phone's readout; Obsidian's page covers the desk. This record follows Pages.
-- **Date:** 2026-09-25 (sources); written 2026-09-26
+  - Pages for iPhone, "Show word count and other statistics", https://support.apple.com/guide/pages-iphone/show-word-count-and-other-statistics-tand47165437/15.3/ios/1.0: "Tap [the More button] at the top of the screen, tap View Options, then tap Show Word Count."; "The word count appears near the bottom of the screen—you can drag it to a corner to reposition it."; "To see other statistics, tap the word counter."; "select the text that you want to check—the count updates to reflect only the selected text."
+  - Ulysses, "Everything at Your Fingertips: The Dashboard on iPhone", https://stories.ulysses.app/the-dashboard-on-iphone/: Progress shows "your text's number of characters, words, and average reading time"
+  - Apple HIG, "Lists and tables", https://developer.apple.com/design/human-interface-guidelines/lists-and-tables (a label leading and its value trailing, Settings' form)
+  - Where they differ: Pages shows its statistics from the counter; Ulysses from its dashboard. This record follows Pages for the counter and its sheet, and adds the document's More as the sheet's first door (Pages' own route to the setting).
+- **Date:** 2026-09-25 (sources); rewritten 2026-09-27
 
 ## Elements
 
 | # | Kind | Words | Does |
 |---|---|---|---|
-| 1 | button | [one figure: Pages "word count"] | shows the figure; tapping it opens the statistics |
-| 2 | menu item | [each statistic: Pages characters with and without spaces, words, paragraphs, pages] | picks which one the counter shows |
-| 3 | other control | — (the counter's place: dragged to a corner) | moves it out of the way |
+| 1 | toggle | Show Word Count | In the document's More ▸ View Options; turns the counter on (Pages). |
+| 2 | button | [one figure: Pages "word count"] | The counter near the bottom of the screen; tapping it opens the statistics (Pages). |
+| 3 | other control | — | The counter's place: dragged to a corner (Pages). |
+| 4 | text | [each statistic: Pages characters with and without spaces, words, paragraphs, pages] | The statistics, each a row; with text selected they count the selection (Pages). |
 
 ## Steps
 
-1. The writer turns the counter on from the document's More ▸ View Options (Pages), or finds it on. It shows near the bottom of the page.
-2. The writer taps it. A list of the statistics opens; tapping one makes the counter show it.
-3. The writer selects a passage. The counter counts only the selection.
+1. The writer opens More ▸ Word count. A short sheet rises over the lower part of the page, titled by the document's format, a row per figure.
+2. The writer turns on View options ▸ Show Word Count. The counter shows near the bottom of the page.
+3. The writer drags the counter to the top right corner. It stays there.
+4. The writer selects a passage and opens Word count. The sheet reads "Selection" and counts only the passage.
 
 ## Sizes, states and gestures
 
-- The counter: a small pill, its hit region 44 pt tall, off the page's text column, above the bottom safe area.
-- It hides while the keyboard is up; Pass B's bar above the keyboard holds that edge then.
-- Gesture: drag to a corner (Pages).
+- **The sheet:** a nonmodal panel sheet as tall as its rows (`a-sheet-and-its-heights.md`), so the page stays in view above it; plain rows of 48, the label leading and the value trailing. Closed by its close glyph, a swipe down, or the system back.
+- **The counter:** the lead figure at 13 in a 32px pill of the overlay's colour, inside a 44px target, near the bottom of the page in the middle. It hides while the keyboard is up (the bar on the keyboard holds that edge). Off by default; whether it shows and where it stands are remembered by the browser.
+- **Doors:** More ▸ Word count; the Outline's head line (`jumping-through-a-long-document.md`); the counter.
 
 ## Differences
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 1 | the desk's length readout and "Reading ≈ [minutes]" (`EditorPage.tsx`, status bar, `ed-statusbar-length`, `ed-statusbar-clocks`) | the studio's figures are length and time, not words alone | ADR 0039 for the words; which figure shows first is the owner's |
-| 2 | the sheet holds the desk's status facts, in the desk's order: the format ("[Format]"), the save state ("Saving…", "Unsaved changes", "Saved [time]"; in a shared project "Saved", "Syncing", "Offline", "Saved to this device"), "Reading ≈ [minutes]", the length, "Runtime target" (`EditorPage.tsx:5156-5165`; `SaveStatus.tsx:42-63`) | the studio's status bar has more than statistics; on a phone they are hidden today (`editor.css:506`, "its readouts clip at this width") | this record; the sheet is `a-sheet-and-its-heights.md` |
-| — | while there are unsaved changes, the document's top bar holds a "Save" button | the studio saves only when asked (ADR 0011) and no phone precedent does; with the status bar hidden, nothing on a phone says the work is unsaved | for the owner: ADR 0011 against HIG File management ("avoid making people take an explicit action to save") and Pages ("Pages automatically saves your document as you work") |
-| 3 | no drag | a dragged position is a layout setting the studio would have to keep; the counter's one place is enough | this record |
+| 2 | 4 min run · 0:45 · 6 min read · 1,240 words | the studio's lead figure is the format's own length, not a word count: the run time for a script, the clock for a Short, the read time for a newsletter, the words for an article | the phone design's Part 2, decision 3 (ADR 0247) |
+| 4 | Language · Saved · Length · Words · Reading · Runtime target | the desk's status bar facts, in its order and words: the project's language, the save state (the one place it shows while nothing is wrong), the length in the format's unit, the words, the reading clock where the format states a pace, and the runtime target where a spoken format has one. The design's "Speaking" row is left out: on a spoken format the length is the run time, the speaking figure itself, and the desk states it once (ADR 0042; `honestClock.test.tsx`) | the phone design's §6.14 |
+| 4 | Document | the sheet's title is the document's format ("Video script"), or, for a document with none, the desk's word for it (`EditorPage.tsx`'s status bar) | the phone design's §6.14 |
+| 4 | Selection | the sheet's title while words are selected | Pages: "the count updates to reflect only the selected text" |
+| 4 | Saving… · Unsaved changes · Syncing · Offline · Saved to this device | the save state's own words where it is not "Saved" (`SaveStatus.tsx`) | ADR 0011; ADR 0236 |
+| — | Close | the sheet's close glyph takes the desk's word | the phone design's Part 2, decision 9 |

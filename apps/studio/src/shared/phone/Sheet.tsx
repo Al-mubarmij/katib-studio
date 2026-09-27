@@ -80,6 +80,9 @@ export interface SheetProps {
   modal?: boolean
   /** The heights a panel may take, lowest first; it opens at the first. A window is large. */
   heights?: readonly SheetHeight[]
+  /** The height it opens at, where that is not the first: the Outline opens large and keeps
+   *  medium when dragged down (§6.10). */
+  openAt?: SheetHeight
   /** The close glyph and its name, the desk's word; `null` for a sheet with Cancel and no glyph. */
   close?: { label: string } | null
   /** "Cancel" at the leading end: a form not yet sent. */
@@ -136,6 +139,7 @@ function OpenSheet({
   kind = 'panel',
   modal: modalProp,
   heights: heightsProp,
+  openAt,
   close = { label: CLOSE_LABEL },
   cancel,
   act,
@@ -159,7 +163,7 @@ function OpenSheet({
   useEffect(() => {
     onCloseRef.current = onClose
   })
-  const drag = useSheetDrag(sheetRef, heights, onClose, holdOnSwipe)
+  const drag = useSheetDrag(sheetRef, heights, onClose, holdOnSwipe, openAt)
   const trapTab = useFocusTrap(sheetRef)
   useHistoryLayer(true, onClose)
   useVisualViewportFrame(true)

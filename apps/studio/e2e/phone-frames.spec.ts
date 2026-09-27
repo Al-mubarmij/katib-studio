@@ -115,11 +115,11 @@ for (const size of PHONE_SIZES) {
         await shelf.getByRole('button', { name: 'Hide shelf' }).tap()
         await expect(shelf).toBeHidden()
 
-        // The status sheet, from the readout.
-        await page.locator('.phone-status').tap()
-        const status = page.locator('.phone-sheet').filter({ has: page.getByText(/^Reading ≈ /) })
+        // Word count, from More (§6.14).
+        await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Word count' }).tap()
+        const status = page.locator('.phone-word-count')
         await expect(status).toBeVisible()
-        await expectNoSidewaysScroll(page, 'the status sheet')
+        await expectNoSidewaysScroll(page, 'Word count')
         await status.getByRole('button', { name: 'Close' }).tap()
         await expect(status).toBeHidden()
 

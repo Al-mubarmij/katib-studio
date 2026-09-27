@@ -76,3 +76,17 @@ test('narrow: at the narrowest desktop width the twelve fit — nothing clips, n
     )
   expect(clipped).toEqual([])
 })
+
+test('the length leads, in the format’s own unit, before the reading clock (ADR 0247)', async ({ page }) => {
+  // The phone design's Part 2, decision 3: every surface's first figure is the format's own
+  // length, the desk's status bar included. A video script's is its run time.
+  await newProject(page)
+  const length = bar(page).locator('.ed-statusbar-length')
+  await expect(length).toHaveText(/^\d+ min run · [\d,]+ words?$/)
+  const order = await bar(page).evaluate((footer) =>
+    [...footer.querySelectorAll('.ed-statusbar-length, .ed-statusbar-clocks')].map((item) =>
+      item.classList.contains('ed-statusbar-length') ? 'length' : 'clock',
+    ),
+  )
+  expect(order).toEqual(['length', 'clock'])
+})

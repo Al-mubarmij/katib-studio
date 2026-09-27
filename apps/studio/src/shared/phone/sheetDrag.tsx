@@ -99,8 +99,10 @@ export function useSheetDrag(
   heights: readonly SheetHeight[],
   onDismiss: () => void,
   hold = false,
+  /** The height it opens at, where that is not its lowest (the Outline opens large, §6.10). */
+  openAt?: SheetHeight,
 ): SheetDrag {
-  const [height, setHeight] = useState<SheetHeight>(heights[0] ?? 'content')
+  const [height, setHeight] = useState<SheetHeight>(openAt !== undefined && heights.includes(openAt) ? openAt : (heights[0] ?? 'content'))
   const [dragging, setDragging] = useState<{ offset: number; startHeight: number } | null>(null)
   const drag = useRef<Drag | null>(null)
   const justDragged = useRef(false)

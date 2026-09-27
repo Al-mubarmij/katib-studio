@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { formatTickerReadout } from '@katib/core'
+import { formatLengthFigure, formatTickerReadout } from '@katib/core'
 
 /**
  * THE SHORTS CLOCK, guarded at the source (ADR 0030).
@@ -26,7 +26,9 @@ const LENS = readFileSync(join(__dirname, 'ReelsLens.tsx'), 'utf8')
 
 describe('the Shorts lens counts one way', () => {
   it('states its total in mm:ss, not in the document Format’s minutes', () => {
-    expect(LENS).toMatch(/formatTickerReadout\([\s\S]*?'sec',\s*\)/)
+    // Led by its own unit, as every length the studio states is (the phone design's Part 2,
+    // decision 3; ADR 0247): "0:24 · 57 words".
+    expect(LENS).toMatch(/formatLengthFigure\([\s\S]*?'sec',\s*\)/)
     // The regression itself: reading the document's own unit is what produced "0 min run".
     expect(LENS).not.toContain('activeFormat?.lengthUnit')
   })
@@ -46,6 +48,7 @@ describe('the Shorts lens counts one way', () => {
     // 24 seconds of marked material: "0 min run" says nothing, "0:24" says the thing.
     expect(formatTickerReadout(57, 24 / 60, 'sec')).toBe('57 words · 0:24')
     expect(formatTickerReadout(57, 24 / 60, 'run-min')).toBe('57 words · 0 min run')
+    expect(formatLengthFigure(57, 24 / 60, 'sec')).toBe('0:24 · 57 words')
   })
 
   it('shows WHERE each short appears — front time, at the same pace as its duration (ADR 0051)', () => {

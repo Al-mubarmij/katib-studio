@@ -15,12 +15,16 @@ export const documentBar = (page: Page): Locator => page.locator('.phone-documen
 /** The writing's own editable page. */
 export const writing = (page: Page): Locator => page.locator('.ProseMirror').first()
 
-/** The document's title as its bar shows it, which names its More's menu sheet (§6.9). Scoped
- *  to the document's own bar (`documentBar`), never `.first()` of every `.phone-bar__title-line`
- *  on the page: the screen it was pushed from can still be mounted and away (P1B), and while a
- *  writer's own project shares its title's own words with the project's, a race between the
- *  two screens' bars would otherwise sometimes read the wrong one. */
-export const documentTitle = (page: Page): Promise<string> => documentBar(page).locator('.phone-bar__title-line').innerText()
+/**
+ * The document's title as its bar shows it, which names its More's menu sheet (§6.9). Read from
+ * the document's own bar: the project's screen stays under the page (§1.4), and its bar, with
+ * the project's title, can still be the first bar in the page for a moment after the document
+ * opens.
+ */
+export async function documentTitle(page: Page): Promise<string> {
+  await expect(documentBar(page)).toBeVisible()
+  return documentBar(page).locator('.phone-bar__title-line').innerText()
+}
 
 /** The document's More, opened from its bar: a menu sheet titled with the document's title. */
 export async function openDocumentMore(page: Page): Promise<Locator> {

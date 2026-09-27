@@ -48,7 +48,6 @@ import {
   findMatches,
   documentCharacterCount,
   formatLengthFigure,
-  formatTickerReadout,
   briefField,
   briefTerms,
   readBackConfirmedOn,
@@ -260,15 +259,16 @@ const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) =>
 const ReadBesidePane = lazy(() => import('./materials/ReadBesidePane').then((m) => ({ default: m.ReadBesidePane })))
 /** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
 const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
-/** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets and the
- *  status readout, one module fetched only at a phone's or a tablet's width (ADR 0129's
- *  budget), with the stack's history entries (`historyStack.ts`). The desk loads none of it. */
+/** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets, and
+ *  Word count with its counter, one module fetched only at a phone's or a tablet's width
+ *  (ADR 0129's budget), with the stack's history entries (`historyStack.ts`). The desk loads
+ *  none of it. */
 const touchScreens = () => import('@/pages/phone/editorScreens')
 const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorTopBar })))
 const ProjectTopBar = lazy(() => touchScreens().then((m) => ({ default: m.ProjectTopBar })))
 const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
-const DocumentStatus = lazy(() => touchScreens().then((m) => ({ default: m.DocumentStatus })))
 const ProjectScreen = lazy(() => touchScreens().then((m) => ({ default: m.ProjectScreen })))
+const DocumentWordCount = lazy(() => touchScreens().then((m) => ({ default: m.DocumentWordCount })))
 const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) => ({ default: m.HistoryLayer })))
 /** The document's own top bar on a phone, in its three states (the phone design's §6.2),
  *  fetched only at a phone's size. */
@@ -324,7 +324,7 @@ import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useMediaMatch, useWindowClass } from '@/shared/useCompactShell'
 import { errorNotice, infoNotice } from '@/features/session/notice'
-import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
+import type { OutlineFilter } from './outlineFilter'
 import './editor.css'
 
 /**
@@ -1683,8 +1683,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   const phoneScreenRef = useRef(phoneScreen)
   phoneScreenRef.current = phoneScreen
-  const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | null>(null)
+  const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | 'outline' | 'wordCount' | null>(null)
   const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
+  /**
+   * THE OUTLINE AND WORD COUNT ON A PHONE (ADR 0247; the phone design's §6.10 and §6.14), two
+   * more of the sheets that rise one at a time: the Outline's filter, which dims the page and
+   * shows the top bar's Outline as pressed, back to "All sections" (null) with each document.
+   */
+  const [outlineFilter, setOutlineFilter] = useState<OutlineFilter | null>(null)
+  useEffect(() => setOutlineFilter(null), [activeDocId])
+  const openWordCount = useCallback(() => setTouchSheet('wordCount'), [])
   /**
    * THE DOCUMENT ON A PHONE (the phone design's §6.2 and §6.16). Reading View is the writer's
    * choice from More, and where the writer's role cannot edit it is the only state; the page
@@ -3767,7 +3775,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPhoneComments(to)
     setPickedComment(null)
   }, [])
-  // One sheet at a time (§3.2): the Properties or the Shelf sheet rising takes the comments down.
+  // One sheet at a time (§3.2): Properties, the Shelf, the Outline or Word count rising takes the
+  // comments down.
   useEffect(() => {
     if (touchSheet !== null && phoneCommentsNow.current !== null) leavePhoneThread(null)
   }, [touchSheet, leavePhoneThread])
@@ -5840,24 +5849,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   if (!activeDocument) return null
 
+  // THE LENGTH, the format's own unit first (`formatLengthFigure`; ADR 0250, and the phone
+  // design's Part 2, decision 3, ADR 0247): "4 min run · 576 words". The status bar, the
+  // Inspector's Length row, the Outline's head line on the desk and on a phone, and a phone's
+  // Word count all read this one figure.
   const unit = activeFormat?.lengthUnit ?? 'read-min'
-  // Counted only when the Format asks for it (the ticker's second term below says why).
+  // Counted only when the Format asks for it: a Format whose sections are a destination's
+  // capped slots is measured in characters (ADR 0208), and no arithmetic over words and
+  // minutes produces that number. Segmenting the whole manuscript on every keystroke to feed
+  // a figure that will not print it is work nobody sees.
   const characterCount = unit === 'chars' ? documentCharacterCount(activeDocument) : undefined
-  // The section count goes with it because a thread is measured in POSTS, and one section
-  // is one post (ADR 0038). Every other unit ignores it.
-  const readout = formatTickerReadout(
-    wordCount,
-    runtimeMinutes,
-    unit,
-    activeDocument.sections.length,
-    // And the character count goes with it for the same reason (ADR 0208): a Format
-    // whose sections are a destination's capped slots is measured in characters, and
-    // no arithmetic over words and minutes produces that number. Every other unit
-    // ignores it. Counted only when the Format actually asks for it — segmenting the
-    // whole manuscript on every keystroke to feed a readout that will not print it
-    // is work nobody sees.
-    characterCount,
-  )
+  // The section count goes with it because a thread is measured in POSTS, and one section is
+  // one post (ADR 0038). Every other unit ignores it.
+  const readout = formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount)
   // The Outline's head line leads with the same numbers, the format's own unit first
   // (ADR 0250; the phone design's Part 2, decision 3), and its header's menu is built here,
   // where the registry's rows are.
@@ -5866,7 +5870,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     onLayoutChange: setOutlineLayout,
     sort: outlineSort,
     onSortChange: setOutlineSort,
-    length: formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount),
+    length: readout,
     onColumnMenu: openOutlineMenu,
   }
   const outlineMenuRows =
@@ -6044,8 +6048,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           role={phoneRoleLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
           offline={liveSaveState === 'offline'}
           comments={{ count: openThreads, open: phoneComments !== null && phoneComments.page !== 'new', onOpen: openComments }}
-          // The Outline (§6.10): until its sheet lands, the desk's Outline lists the sections.
-          outline={{ open: outlineLens, filtered: false, onOpen: () => showOutline(!outlineLens) }}
+          // The Outline (§6.10): its sheet, and pressed while its filter is on.
+          outline={{
+            open: touchSheet === 'outline',
+            filtered: outlineFilter !== null,
+            onOpen: () => setTouchSheet((open) => (open === 'outline' ? null : 'outline')),
+          }}
+          // Word count (§6.14): More's row.
+          onWordCount={openWordCount}
           buildMore={buildMore ? (locals) => buildMore('document', locals) : undefined}
           onReadingView={setReadingViewChosen}
           onAskToEdit={() => void askToEdit()}
@@ -6073,31 +6083,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
     </Suspense>
   ) : null
-  const readingClock = `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`
+  /**
+   * WORD COUNT AND ITS COUNTER UNDER 840 (the phone design's §6.14): the phone's own code reads
+   * the status bar's facts and lays them out (`editorScreens.tsx`); the page hands in what only
+   * it holds, the selection and the save time. The counter shows on a phone once the writer
+   * turns it on; a tablet keeps it at the foot of its page, where its status stood before.
+   */
   const touchStatus =
     touchShell && !onProjectScreen && !phoneInstrumentBar ? (
       <Suspense fallback={null}>
-        <DocumentStatus figure={statesAPace(activeFormat) ? readingClock : readout} sheetTitle={formatLabel}>
-          <li>
-            <span>{formatLabel}</span>
-            <span>{projectLanguage.label}</span>
-          </li>
-          {liveSaveState !== null ? (
-            <li>
-              <SaveStatus state={liveSaveState} waiting={liveSaveDetail?.waiting ?? 0} onDevice={liveSaveDetail?.onDevice ?? false} />
-            </li>
-          ) : saveState ? (
-            <li>{saveState}</li>
-          ) : null}
-          {statesAPace(activeFormat) ? <li>{readingClock}</li> : null}
-          <li>{readout}</li>
-          {spokenSurface ? (
-            <li>
-              <span>{RUNTIME_TARGET_LABEL}</span>
-              <span>{targetLine || '—'}</span>
-            </li>
-          ) : null}
-        </DocumentStatus>
+        <DocumentWordCount
+          open={touchSheet === 'wordCount'}
+          onClose={closeTouchSheet}
+          figure={readout}
+          selection={liveBodySelection?.quote ?? ''}
+          savedAt={savedAt}
+          onOpen={openWordCount}
+          counterAlways={!isCompact}
+        />
       </Suspense>
     ) : null
 
@@ -6406,6 +6409,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           phone={isCompact}
           phoneLine={phoneLine}
           onOpenSectionMenu={openSectionMenu}
+          // The Outline on a phone (§6.10): a tap closes it and puts the heading at the top of
+          // the page, with no caret, so no keyboard rises; a move goes the way every move does.
+          phoneOutline={
+            phonePage
+              ? {
+                  open: touchSheet === 'outline',
+                  onClose: closeTouchSheet,
+                  filter: outlineFilter,
+                  onFilter: setOutlineFilter,
+                  currentId: visibleSectionId,
+                  onPick: scrollToSection,
+                  onOpenWordCount: openWordCount,
+                  onMove: moveSectionAndShow,
+                  length: readout,
+                }
+              : undefined
+          }
           // The bar on the keyboard (`FormattingToolbar.tsx`'s head comment; §6.4 and §6.6):
           // Undo/Redo, "View comment" (interim, until P2B's Comments sheet), Insert and the
           // Format sheet's Arabic rows — each resolved live, only the shell holds the context.
@@ -7138,29 +7158,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             which is draw.io's at-the-decision-point precedent and the one place a
             writer can act on it. A permanent "Storage at risk" chip is the pattern
             Excalidraw shipped, was challenged on, and revised. */}
-        {/* NO CLOCK WHERE THE FORMAT STATES NO PACE (ADR 0215), the same rule the
-            Inspector's own Time row follows one pane over. A naming sheet is a shortlist
-            and a search ad is met in a result list; neither is read at a pace, and
-            "Reading ≈ 0 min" on a page of single lines is a figure for a delivery that
-            never happens — one layer up from the speaking pace ADR 0169 stopped quoting
-            for a Format nobody speaks. The condition is the Format's own omitted
-            `tempoWpm`, not a list of length units written here: the unit list was true of
-            the ads and false of every `lines` Format with the same defect. The `length`
-            item beside this one still prints, in whatever this Format is really measured
-            in. */}
-        {statesAPace(activeFormat) ? (
-          <span
-            className="ed-statusbar-item ed-statusbar-clocks"
-            title={
-              spokenSurface
-                ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
-                : readingClockMethod(twoClocks, pace)
-            }
-          >
-            {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
-          </span>
-        ) : null}
-        {/* THE SPEAKING FIGURE'S OWN BASIS (ADR 0042 §1). On a run-minutes Format this
+        {/* THE LENGTH LEADS (the phone design's Part 2, decision 3, ADR 0247): the format's own
+            unit is the bar's first figure, before any reading clock, as on a phone.
+            THE SPEAKING FIGURE'S OWN BASIS (ADR 0042 §1). On a run-minutes Format this
             ticker's "N min run" IS the speaking figure — the one §4 above stopped
             printing a second time — so it carries the same method sentence its
             neighbour does rather than being the only pace-bearing number in the bar
@@ -7176,6 +7176,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         >
           {readout}
         </span>
+        {/* NO CLOCK WHERE THE FORMAT STATES NO PACE (ADR 0215), the same rule the
+            Inspector's own Time row follows one pane over. A naming sheet is a shortlist
+            and a search ad is met in a result list; neither is read at a pace, and
+            "Reading ≈ 0 min" on a page of single lines is a figure for a delivery that
+            never happens — one layer up from the speaking pace ADR 0169 stopped quoting
+            for a Format nobody speaks. The condition is the Format's own omitted
+            `tempoWpm`, not a list of length units written here: the unit list was true of
+            the ads and false of every `lines` Format with the same defect. The `length`
+            item before this one still prints, in whatever this Format is really measured
+            in. */}
+        {statesAPace(activeFormat) ? (
+          <span
+            className="ed-statusbar-item ed-statusbar-clocks"
+            title={
+              spokenSurface
+                ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
+                : readingClockMethod(twoClocks, pace)
+            }
+          >
+            {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
+          </span>
+        ) : null}
         {/* A runtime target is "I am aiming at an eight-minute video" — it is defined in
             minutes of SPEECH and counted on the speaking clock (`targets.ts`). A
             Newsletter, Thread or Article is read silently, so the figure is not a smaller

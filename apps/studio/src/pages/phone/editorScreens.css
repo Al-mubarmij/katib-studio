@@ -1,6 +1,6 @@
 /*
  * The editor's screens under 840 (ADR 0247; `editorScreens.tsx`): the top bar's buttons, a
- * panel in its sheet, the status sheet's facts, and the project's list at touch sizes. Loaded
+ * panel in its sheet, and the project's list at touch sizes. Loaded
  * with those parts, only at a phone's or a tablet's width. Where the page and its sidebar sit
  * is `editor.css`'s, with the page's own grid, so the layout never waits on this file.
  */
@@ -76,29 +76,6 @@
   display: flex;
   flex-direction: column;
   overflow: clip;
-}
-
-/* ---- The status sheet's facts, in the desk bar's order ---- */
-
-.phone-status-facts {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--w-ink-secondary);
-}
-.phone-status-facts > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--w-space-3);
-  min-block-size: var(--w-space-12);
-  border-block-end: 1px solid var(--w-line-hairline);
-}
-.phone-status-facts > li:last-child {
-  border-block-end: 0;
 }
 
 /* ---- The project's list at touch sizes: 48px rows (ADR 0247 point 9) ---- */

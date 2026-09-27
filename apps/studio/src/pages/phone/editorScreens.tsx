@@ -1,6 +1,6 @@
 /**
  * THE EDITOR'S SCREENS UNDER 840 (ADR 0247 points 1, 2, 3, 7 and 8): the top bar each screen
- * wears, the sheet a panel rises in, and the status readout. Fetched only where they are
+ * wears, the sheet a panel rises in, and Word count with its counter. Fetched only where they are
  * drawn, at a phone's or a tablet's width (ADR 0129's budget); the desk never loads them.
  *
  * THE TOP BAR. On a phone the project's own screen shows its title, Back to the Library, the
@@ -22,23 +22,42 @@
  * Precedent: `reference/patterns/the-navigation-stack.md`, `the-overflow-menu.md` and
  * `reference/patterns/a-document-menu-in-the-title.md` for the bar and its title as a field;
  * `a-sheet-and-its-heights.md` for the panel sheets; `the-tablet-sidebar-and-split-layouts.md`
- * for the sidebar button; `a-status-readout.md` for the readout;
- * `reference/patterns/rows-and-lists-on-a-phone.md` for the project's screen,
+ * for the sidebar button; `reference/patterns/a-status-readout.md` for Word count and the
+ * counter; `reference/patterns/rows-and-lists-on-a-phone.md` for the project's screen,
  * `reference/patterns/a-long-press-menu-on-a-row.md` for a document row's menu and
  * `reference/patterns/a-create-button-and-its-menu.md` for Add.
  */
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import {
+  chromeCount,
+  clockTempos,
+  countWords,
+  formatLengthFigure,
+  formatMinutes,
+  isSpokenSurface,
+  runtimeMinutesForText,
+  runtimeTargetOf,
+  spokenWpm,
+  statesAPace,
+  targetReadout,
+  type LengthUnit,
+} from '@katib/core'
 import { cn } from '@katib/ui'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import type { PhoneProjectScreen, TreeRow } from '@/pages/editor/projectTreeModel'
+import { RUNTIME_TARGET_LABEL } from '@/pages/editor/RuntimeTargetPointer'
 import { HANDOFF_LABEL } from '@/shared/commandFacts'
 import { PanelLeftIcon, PanelRightIcon } from '@/shared/icons'
+import type { LiveSaveState } from '@/shared/persistence/studioStorage'
 import { RedoIcon, UndoIcon } from '@/shared/phone/icons'
 import { takeLanding, useHistoryLayer } from '@/shared/phone/historyStack'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
-import { StatusReadout } from '@/shared/phone/StatusReadout'
+import { WordCountSheet, WordCounter, type WordCountRow } from '@/shared/phone/StatusReadout'
+import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
 import { TopBar, type TopBarBack, type TopBarPrimary } from '@/shared/phone/TopBar'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { Tooltip } from '@/shared/Tooltip'
@@ -436,20 +455,127 @@ function DocumentRow({ row, onOpen, menu }: { row: TreeRow; onOpen: () => void; 
   )
 }
 
-export interface DocumentStatusProps {
-  /** The one figure the desk's status bar leads with for this document. */
-  figure: string
-  /** The sheet's name: the document's Format. */
-  sheetTitle: string
-  /** The rest of the desk's status, in its order. */
-  children: ReactNode
+/** The facts Word count states, the desk's status bar's (`EditorPage.tsx`). */
+export interface WordCountFacts {
+  language: string
+  save: { live: LiveSaveState | null; waiting: number; onDevice: boolean; saving: boolean; dirty: boolean; savedAt: string }
+  /** The length, the format's own unit first ("4 min run · 576 words"). */
+  readout: string
+  words: number
+  /** The reading clock, where the format states a pace; else null. */
+  readingMinutes: number | null
+  /** The runtime target's minutes, on a spoken format with one set; else null. */
+  target: number | null
+  /** The words selected on the page, or nothing. */
+  selection: string
+  unit: LengthUnit
+  readingWpm: number
+  speakingWpm: number
 }
 
-/** The status readout near the foot of the page, and its sheet of the rest. */
-export function DocumentStatus({ figure, sheetTitle, children }: DocumentStatusProps) {
+/** The save state in the status bar's own words (`SaveStatus.tsx`, and the bar's own). */
+function saveRows({ live, waiting, onDevice, saving, dirty, savedAt }: WordCountFacts['save']): WordCountRow[] {
+  if (live === 'saved') return [{ label: 'Saved' }]
+  if (live === 'saving') return [{ label: 'Syncing', value: String(waiting) }]
+  if (live === 'offline') return [{ label: 'Offline', ...(onDevice ? { value: 'Saved to this device' } : {}) }]
+  if (saving) return [{ label: 'Saving…' }]
+  if (dirty) return [{ label: 'Unsaved changes' }]
+  return savedAt ? [{ label: 'Saved', value: savedAt }] : []
+}
+
+/** The format's own figure, the length's first term ("4 min run"). */
+const leadOf = (readout: string) => readout.split(' · ')[0] ?? readout
+
+/**
+ * Word count's rows: the desk's status bar facts, in its order, each a label and its value. The
+ * desk states no separate speaking figure, since the run time is it (ADR 0042), so neither does
+ * this. With words selected, the rows count the selection (Pages: "the count updates to reflect
+ * only the selected text").
+ */
+export function wordCountRows(facts: WordCountFacts): WordCountRow[] {
+  const reading = (minutes: number): WordCountRow[] => (facts.readingMinutes === null ? [] : [{ label: 'Reading', value: `≈ ${formatMinutes(minutes)}` }])
+  const selected = facts.selection.trim()
+  if (selected) {
+    const words = countWords(selected)
+    const minutes = runtimeMinutesForText(selected, facts.unit === 'read-min' ? facts.readingWpm : facts.speakingWpm)
+    return [
+      { label: 'Length', value: leadOf(formatLengthFigure(words, minutes, facts.unit)) },
+      { label: 'Words', value: chromeCount(words) },
+      ...reading(runtimeMinutesForText(selected, facts.readingWpm)),
+    ]
+  }
+  return [
+    { label: 'Language', value: facts.language },
+    ...saveRows(facts.save),
+    { label: 'Length', value: leadOf(facts.readout) },
+    { label: 'Words', value: chromeCount(facts.words) },
+    ...reading(facts.readingMinutes ?? 0),
+    ...(facts.target === null ? [] : [{ label: RUNTIME_TARGET_LABEL, value: `${facts.target} min` }]),
+  ]
+}
+
+export interface DocumentWordCountProps {
+  open: boolean
+  onClose: () => void
+  /** The document's length, the format's own unit first: the status bar's figure. */
+  figure: string
+  /** The words selected on the page, or nothing. */
+  selection: string
+  /** The status bar's save time ("6:47 PM"). */
+  savedAt: string
+  /** Open Word count: the counter's tap. */
+  onOpen: () => void
+  /** Whether the counter always shows, as the tablet's status did; on a phone, once turned on. */
+  counterAlways: boolean
+}
+
+/** Word count and its counter (§6.14), from the open document's facts. */
+export function DocumentWordCount({ open, onClose, figure, selection, savedAt, onOpen, counterAlways }: DocumentWordCountProps) {
+  const [counter, setCounter] = useWordCounterChoice()
+  // The counter, when it opened the sheet, for the keyboard to go back to; More's row and the
+  // Outline's head line close as the sheet rises, so nothing else is kept.
+  const [opener, setOpener] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!open) setOpener(null)
+  }, [open])
+  const { activeDocument, activeFormat, wordCount, twoClocks, projectLanguage, liveSaveState, liveSaveDetail, saving, dirty } = useStudio()
+  const { pace } = usePreferences()
+  if (!activeDocument) return null
+  const spoken = isSpokenSurface(activeFormat)
+  const target = spoken ? targetReadout(activeDocument, runtimeTargetOf(activeDocument), activeFormat, pace) : null
+  const facts: WordCountFacts = {
+    language: projectLanguage.label,
+    save: { live: liveSaveState, waiting: liveSaveDetail?.waiting ?? 0, onDevice: liveSaveDetail?.onDevice ?? false, saving, dirty, savedAt },
+    readout: figure,
+    words: wordCount,
+    readingMinutes: statesAPace(activeFormat) ? twoClocks.readingMinutes : null,
+    target: target ? target.minutes : null,
+    selection,
+    unit: activeFormat?.lengthUnit ?? 'read-min',
+    readingWpm: clockTempos(activeFormat, pace).readingWpm,
+    speakingWpm: spokenWpm(activeDocument, activeFormat, pace),
+  }
   return (
-    <StatusReadout figure={figure} sheetTitle={sheetTitle}>
-      <ul className="phone-status-facts">{children}</ul>
-    </StatusReadout>
+    <>
+      <WordCountSheet
+        open={open}
+        onClose={onClose}
+        title={selection.trim() ? 'Selection' : (activeFormat?.label ?? 'Document')}
+        rows={open ? wordCountRows(facts) : []}
+        opener={opener}
+      />
+      {counterAlways || counter.shown ? (
+        <WordCounter
+          figure={leadOf(figure)}
+          place={counter.place}
+          onPlace={(place) => setCounter({ ...counter, place })}
+          expanded={open}
+          onOpen={(button) => {
+            setOpener(button)
+            onOpen()
+          }}
+        />
+      ) : null}
+    </>
   )
 }

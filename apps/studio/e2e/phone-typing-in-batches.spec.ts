@@ -13,6 +13,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { signOutFromMenu } from './accountHelpers'
+import { openDocumentMore } from './phoneDocument'
 import { expectSignedOutOnPhone } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
@@ -76,11 +77,11 @@ async function typeAtEnd(page: Page, text: string, language: Language): Promise<
   else await page.keyboard.type(text)
 }
 
-/** What the document's status sheet says of the saving, read and closed again: Saved, and
- *  never "Syncing" on a healthy connection. */
+/** What Word count says of the saving, read and closed again: Saved, and never "Syncing" on a
+ *  healthy connection (§6.14: the one place the save state shows while nothing is wrong). */
 async function savingSays(page: Page, words: string, project: string, name: string): Promise<void> {
-  await page.locator('.phone-status').tap()
-  const sheet = page.getByRole('dialog')
+  await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Word count' }).tap()
+  const sheet = page.locator('.phone-word-count')
   await expect(sheet).toContainText(words)
   await expect(sheet).not.toContainText('Syncing')
   await shot(page, name, project)

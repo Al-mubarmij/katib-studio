@@ -41,6 +41,7 @@ import { CommentIcon, OutlineIcon } from '@/shared/icons'
 import { usePageHasFocus } from '@/shared/phone/pageHasFocus'
 import { BarIconButton, TopBar, type TopBarBack } from '@/shared/phone/TopBar'
 import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
+import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
 import { MoreButton } from './MoreButton'
 import './documentScreen.css'
 
@@ -62,6 +63,8 @@ export interface DocumentTopBarProps {
   comments: { count: number; open: boolean; onOpen: () => void }
   /** The Outline: its sheet, and whether a filter is on. */
   outline?: { open: boolean; filtered: boolean; onOpen: () => void }
+  /** Word count (§6.14): More's "Word count"; View options' "Show Word Count" is the counter's. */
+  onWordCount?: () => void
   /** The document's More with the screen's own rows handed in (`app/phoneMenus.ts`). */
   buildMore?: (locals: readonly MenuBarAction[]) => MenuBarItem[]
   /** Reading View on or off (More's "Reading View", the bar's Edit). */
@@ -164,6 +167,7 @@ export function DocumentTopBar({
   offline,
   comments,
   outline,
+  onWordCount,
   buildMore,
   onReadingView,
   onAskToEdit,
@@ -174,6 +178,7 @@ export function DocumentTopBar({
   onEndTyping,
 }: DocumentTopBarProps) {
   const away = useBarAway(hidesOnTyping)
+  const [counter, setCounter] = useWordCounterChoice()
   // The bar stands where the writer sees it while the keyboard is up, as a sheet does.
   useVisualViewportFrame(true)
   const typing = usePageHasFocus() || findOpen || keyboardSheetOpen
@@ -187,12 +192,25 @@ export function DocumentTopBar({
     onReadingView(on)
   }
   // The screen's own rows in its More (§6.9): Ask to edit for a viewer or a commenter, else
-  // Reading View (Edit while in it); and Comments.
+  // Reading View (Edit while in it); Comments; Word count, and View options' Show Word Count,
+  // ticked while the counter shows (Pages' own toggle).
   const locals: MenuBarAction[] = [
     role !== null
       ? { kind: 'action', id: LOCAL_ACTS.askToEdit, label: 'Ask to edit', run: onAskToEdit }
       : { kind: 'action', id: LOCAL_ACTS.readingView, label: readingView ? 'Edit' : 'Reading View', run: () => setReadingView(!readingView) },
     { kind: 'action', id: LOCAL_ACTS.comments, label: 'Comments', run: comments.onOpen },
+    ...(onWordCount
+      ? ([
+          { kind: 'action', id: LOCAL_ACTS.wordCount, label: 'Word count', run: onWordCount },
+          {
+            kind: 'action',
+            id: LOCAL_ACTS.showWordCount,
+            label: 'Show Word Count',
+            checked: counter.shown,
+            run: () => setCounter({ ...counter, shown: !counter.shown }),
+          },
+        ] satisfies MenuBarAction[])
+      : []),
   ]
   // The second line: what limits the page, and a shared project out of reach, joined " · ".
   // The words are the desk's: the share window's roles, `SaveStatus`'s "Offline".

@@ -33,6 +33,7 @@ import { useEffect, useRef } from 'react'
 /** The part of `window.history` the stack uses. */
 export interface HistoryLike {
   readonly state: unknown
+  scrollRestoration?: ScrollRestoration
   pushState(data: unknown, unused: string): void
   go(delta: number): void
 }
@@ -75,6 +76,10 @@ export class HistoryStack {
     private readonly schedule: (task: () => void) => void = (task) => queueMicrotask(task),
   ) {
     this.base = depthOf(history.state)
+    // An entry is a layer, not a place on the page, so going back to one never moves the page.
+    // Left to the browser, Chrome puts the page back where it stood when the entry was left:
+    // the Outline's jump to a section is undone as its sheet's entry goes.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     target.addEventListener('popstate', this.onPopState)
   }
 

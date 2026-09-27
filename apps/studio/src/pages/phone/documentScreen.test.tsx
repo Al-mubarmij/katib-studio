@@ -5,6 +5,7 @@ import { expectAxeClean } from '@/testA11y'
 import { preloadPhoneMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { LOCAL_ACTS } from '@/pages/phone/localActs'
+import { createMemoryStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
 import { DocumentTopBar, type DocumentTopBarProps } from './documentScreen'
 
@@ -70,7 +71,14 @@ function mount(over: Partial<DocumentTopBarProps> = {}) {
     ...over,
   }
   root = createRoot(container)
-  act(() => root?.render(<DocumentTopBar {...props} />))
+  // The counter's choice (Word count's "Show Word Count") is kept in the view state.
+  act(() =>
+    root?.render(
+      <StudioStorageContext.Provider value={createMemoryStorage()}>
+        <DocumentTopBar {...props} />
+      </StudioStorageContext.Provider>,
+    ),
+  )
   return { props, page }
 }
 
@@ -120,6 +128,26 @@ describe("the document's top bar on a phone (§6.2)", () => {
       [LOCAL_ACTS.comments, 'Comments'],
     ])
     expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('The word for coffee')
+  })
+
+  it('More holds Word count, and View options\' Show Word Count, ticked once chosen (§6.14)', () => {
+    const built: MenuBarItem[][] = []
+    const onWordCount = vi.fn()
+    mount({ onWordCount, buildMore: (locals) => (built.push([...locals]), [...locals]) })
+    const openMore = () => act(() => document.querySelector<HTMLButtonElement>('button[aria-label="More"]')?.click())
+    openMore()
+    const rows = () => built.at(-1)?.flatMap((item) => (item.kind === 'action' ? [[item.id, item.label, item.checked ?? null]] : [])) ?? []
+    expect(rows().slice(2)).toEqual([
+      [LOCAL_ACTS.wordCount, 'Word count', null],
+      [LOCAL_ACTS.showWordCount, 'Show Word Count', false],
+    ])
+    const act0 = built.at(-1)?.find((item) => item.kind === 'action' && item.id === LOCAL_ACTS.wordCount)
+    if (act0?.kind === 'action') act(() => act0.run())
+    expect(onWordCount).toHaveBeenCalledOnce()
+    const show = built.at(-1)?.find((item) => item.kind === 'action' && item.id === LOCAL_ACTS.showWordCount)
+    if (show?.kind === 'action') act(() => show.run())
+    openMore()
+    expect(rows().at(-1)).toEqual([LOCAL_ACTS.showWordCount, 'Show Word Count', true])
   })
 
   it('a viewer or a commenter: the second line says so, More asks to edit, and there is no Edit', () => {

@@ -3,6 +3,8 @@
  * fetched with the document's screen only at a phone's size and handed to the canvas through
  * its chrome (`PhoneSectionLine`), so the desk never loads it.
  */
+import { lazy } from 'react'
+import { keptByFilter } from '@/pages/editor/outlineFilter'
 import {
   speaksTheInterface,
   toolButton,
@@ -145,5 +147,17 @@ export function buildSectionLine(
   return row
 }
 
-/** The small line, as the canvas's chrome takes it. */
-export const PHONE_SECTION_LINE: PhoneSectionLine = { key: sectionLineKey, build: buildSectionLine }
+/** The Outline's sheet (§6.10), fetched the first time the writer opens it. */
+const OutlineSheet = lazy(() => import('@/pages/editor/OutlineSheet').then((m) => ({ default: m.CanvasOutlineSheet })))
+
+/**
+ * The small line, as the canvas's chrome takes it; its words, which the Outline's rows repeat;
+ * and the Outline itself with its filter's rule, which dims the page (§6.10).
+ */
+export const PHONE_SECTION_LINE: PhoneSectionLine = {
+  key: sectionLineKey,
+  build: buildSectionLine,
+  words: sectionLineWords,
+  kept: keptByFilter,
+  Outline: OutlineSheet,
+}

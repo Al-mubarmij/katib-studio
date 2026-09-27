@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { openingLine } from './openingLine'
 import { splitSentences } from './sentences'
 
 /**
@@ -72,5 +73,21 @@ describe('splitting prose into sentences', () => {
     expect(splitSentences('Unfinished writing is normal writing')).toEqual([
       'Unfinished writing is normal writing',
     ])
+  })
+})
+
+describe('a section’s opening line', () => {
+  it('is the first sentence, whitespace collapsed', () => {
+    expect(openingLine('  Every morning,\n most of the planet says a word. Then another.')).toBe('Every morning, most of the planet says a word.')
+  })
+  it('stops at an Arabic question mark too', () => {
+    expect(openingLine('من أين جاءت الكلمة؟ من اليمن.')).toBe('من أين جاءت الكلمة؟')
+  })
+  it('cuts a long sentence at its fourteenth word', () => {
+    const long = Array.from({ length: 20 }, (_, i) => `w${i + 1}`).join(' ')
+    expect(openingLine(long)).toBe(`${Array.from({ length: 14 }, (_, i) => `w${i + 1}`).join(' ')}…`)
+  })
+  it('is empty for an empty section', () => {
+    expect(openingLine(' \n ')).toBe('')
   })
 })

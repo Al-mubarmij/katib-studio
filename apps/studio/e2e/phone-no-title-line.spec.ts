@@ -26,8 +26,9 @@ import { openDocumentMore } from './phoneDocument'
 const NAMES = { en: 'The Andalus script', ar: 'نص حلقة الأندلس' } as const
 
 /** The lenses, as the View group of the More names them (`commands.ts`, `view.lens.*`). The
- *  Outline is the top bar's own button (ADR 0250), not a row here. */
-const LENSES = ['Focus lens', 'Shorts', 'Teleprompter', 'Preview', 'Side by side'] as const
+ *  Outline is the top bar's own button (ADR 0250), and Shorts is its filter on a phone (§6.10);
+ *  neither is a row here. */
+const LENSES = ['Focus lens', 'Teleprompter', 'Preview', 'Side by side'] as const
 
 const settle = (page: Page) => page.waitForTimeout(120)
 
@@ -176,8 +177,8 @@ test.describe('at 390×844', () => {
     const measured = await page.evaluate(() => {
       const bar = document.querySelector('.phone-bar')!.getBoundingClientRect()
       const scroller = document.querySelector('.ed-ms-scroll')!.getBoundingClientRect()
-      const readout = document.querySelector('.phone-status')
-      const bottom = Math.min(scroller.bottom, window.innerHeight, readout ? readout.getBoundingClientRect().top : Infinity)
+      const counter = document.querySelector('.phone-counter')
+      const bottom = Math.min(scroller.bottom, window.innerHeight, counter ? counter.getBoundingClientRect().top : Infinity)
       const root = document.querySelector('.ProseMirror')!
       const lines = new Set<number>()
       for (const block of root.querySelectorAll<HTMLElement>('.pc-heading-text, .pc-para')) {

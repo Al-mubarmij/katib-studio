@@ -62,6 +62,7 @@ import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { type OutlineSettings } from '../outlineColumns'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
+import type { OutlineFilter } from '../outlineFilter'
 
 /**
  * The read lenses, fetched on the first press of one (ADR 0188).
@@ -83,6 +84,28 @@ const SideBySideLens = lazy(() =>
   import('../readLenses').then((m) => ({ default: m.SideBySideLens })),
 )
 const AdCardLens = lazy(() => import('../readLenses').then((m) => ({ default: m.AdCardLens })))
+
+/**
+ * THE OUTLINE ON A PHONE (ADR 0247; the phone design's §6.10): whether its sheet is up, its
+ * filter (null while every section shows), and what the page does with the writer's acts in
+ * it. The canvas draws the rows from the sections' facts it already holds for the headings'
+ * small lines, and dims on the page the sections the filter leaves out, as the desk's Keywords
+ * filter does. The sheet and the filter's rule are the phone's code, handed in with the small
+ * line (`PhoneSectionLine`).
+ */
+export interface CanvasOutline {
+  open: boolean
+  onClose: () => void
+  filter: OutlineFilter | null
+  onFilter: (filter: OutlineFilter | null) => void
+  /** The section in view on the page. */
+  currentId: string | null
+  onPick: (id: string) => void
+  onOpenWordCount: () => void
+  onMove: (fromId: string, toId: string) => void
+  /** The document's length, the status bar's figure. */
+  length: string
+}
 import {
   useProseCanvas,
   type AtMenuOpen,
@@ -353,6 +376,8 @@ interface ProseCanvasProps {
   phoneLine?: PhoneSectionLine
   /** The section's menu, from a phone heading's ⋯. */
   onOpenSectionMenu?: (sectionId: string, button: HTMLElement) => void
+  /** The Outline on a phone (`CanvasOutline`), a sheet over the page rather than a lens. */
+  phoneOutline?: CanvasOutline
   /**
    * The bar on the keyboard (`FormattingToolbar.tsx`'s head comment; the phone design's
    * §6.4): Undo and Redo, resolved live the same way the desk's own bar buttons are
@@ -454,6 +479,7 @@ export function ProseCanvas({
   phone = false,
   phoneLine,
   onOpenSectionMenu,
+  phoneOutline,
   barActs,
   onViewComment,
   insertMenu,
@@ -582,6 +608,10 @@ export function ProseCanvas({
     [activeDocument, editSection, renameActive],
   )
 
+  // The Outline's filter, a phone's alone (§6.10): the sections it leaves out are dimmed on the
+  // page the way a keyword's solo dims them on the desk.
+  const outlineFilter = phone && phoneLine ? (phoneOutline?.filter ?? null) : null
+
   // What each section's tool row is showing. Every fact comes from its existing owner:
   // takes from the provider and source lineage from the core document query.
   const sectionInfo = useMemo(() => {
@@ -591,6 +621,9 @@ export function ProseCanvas({
       // A capped slot's count, in the Inspector's words (`SectionCapRow`), for the phone's
       // small line; every beat of a script has none.
       const cap = phone ? activeFormat?.structureTemplate.find((slot) => slot.role === section.role)?.cap : undefined
+      const sources = activeDocument
+        ? linkedMaterialsFor(activeDocument, section.id).map((material) => material.title.trim() || 'Untitled material')
+        : []
       map.set(section.id, {
         label: section.title || 'Untitled section',
         ...(phone ? { roleWord: marker(section) } : {}),
@@ -598,16 +631,14 @@ export function ProseCanvas({
         reel: section.reel === true,
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
-        sources: activeDocument
-          ? linkedMaterialsFor(activeDocument, section.id).map(
-              (material) => material.title.trim() || 'Untitled material',
-            )
-          : [],
-        offLane: activeSolo !== null && !(section.threads ?? []).includes(activeSolo),
+        sources,
+        offLane:
+          (activeSolo !== null && !(section.threads ?? []).includes(activeSolo)) ||
+          (outlineFilter !== null && phoneLine?.kept(outlineFilter, section, sources.length) === false),
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker])
+  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -677,6 +708,8 @@ export function ProseCanvas({
     }
     return [...counts.entries()].map(([sectionId, count]) => ({ sectionId, count }))
   }, [activeDocument])
+
+  const outlineOpen = phone && phoneOutline?.open === true
 
   const chrome = useMemo<CanvasChrome>(
     // A read lens replaces the page, so nothing is drawn over it while one is up.
@@ -1234,15 +1267,19 @@ export function ProseCanvas({
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="ed-ms-scroll" ref={scrollRef} onMouseDown={handlePageMouseDown}>
         <div className={cn('ed-column pc-column', prompter && 'is-prompter', outline && 'is-outline')}>
-          <ManuscriptMasthead
-            bare={!lensOn}
-            threads={threads}
-            solo={activeSolo}
-            // The stated count (row 56): computed from the same section data the
-            // solo-lane dim reads, so the number and the paint cannot disagree.
-            counts={soloSectionCounts(sections, activeSolo) ?? undefined}
-            onSoloChange={setSolo}
-          />
+          {/* On a phone the Keywords filter is the Outline's (§6.10), so nothing is drawn
+              above the writing. */}
+          {phone ? null : (
+            <ManuscriptMasthead
+              bare={!lensOn}
+              threads={threads}
+              solo={activeSolo}
+              // The stated count (row 56): computed from the same section data the
+              // solo-lane dim reads, so the number and the paint cannot disagree.
+              counts={soloSectionCounts(sections, activeSolo) ?? undefined}
+              onSoloChange={setSolo}
+            />
+          )}
 
           {/* Above the writing and inside the column, so it is read on arrival and then
               left behind. It stays up under a read lens too: it is a fact about the whole
@@ -1318,6 +1355,21 @@ export function ProseCanvas({
             )}
           </Suspense>
           {comparisonLens}
+          {outlineOpen && phoneOutline && phoneLine ? (
+            <Suspense fallback={null}>
+              <phoneLine.Outline
+                {...phoneOutline}
+                onSectionMenu={onOpenSectionMenu}
+                sections={sections}
+                threads={threads}
+                info={sectionInfo}
+                promises={promiseTrace}
+                heldBeats={heldBeatTrace}
+                line={phoneLine}
+                tempo={tempo}
+              />
+            </Suspense>
+          ) : null}
 
           {!lensOn && editLimit === null && (
             <button type="button" className="ed-add-section" onClick={() => addSectionHere()}>
