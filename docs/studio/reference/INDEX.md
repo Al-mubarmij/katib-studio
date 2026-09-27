@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (65)
+## Grounding (66)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -79,6 +79,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 | [phone-design-2026-09-26/phone-design.md](phone-design-2026-09-26/phone-design.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/for-the-owner.md](phone-design-2026-09-26/for-the-owner.md) | 0247 | 2026-09-26 |
+| [phone-comments-and-materials-grounding-2026-09-27.md](phone-comments-and-materials-grounding-2026-09-27.md) | 0247 | 2026-09-27 |
 | [projects-on-the-account-grounding-2026-09-26.md](projects-on-the-account-grounding-2026-09-26.md) | 0248 | 2026-09-26 |
 | [server-cost-sizing-2026-09-26.md](server-cost-sizing-2026-09-26.md) | 0249 | 2026-09-26 |
 
