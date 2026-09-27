@@ -52,6 +52,7 @@ const FAMILY = [
   { row: 'Shared project chunk (gzip, on demand)', glob: 'dist/assets/sharedManuscript-*.js', module: 'apps/studio/src/pages/share/sharedManuscript.ts', importer: 'apps/studio/src/main.tsx', reach: "import('@/pages/share/sharedManuscript')" },
   // The one mover (ACCT-2), loaded once someone signs in.
   { row: 'Moving work to the account chunk (gzip, on demand)', glob: 'dist/assets/moveToAccount-*.js', module: 'apps/studio/src/features/sharing/moveToAccount.ts', importer: 'apps/studio/src/features/sharing/react/useAccountMover.ts', reach: "import('../moveToAccount')" },
+  { row: "A project's files to and from the server chunk (gzip, on demand)", glob: 'dist/assets/projectFiles-*.js', module: 'apps/studio/src/features/sharing/projectFiles.ts', importer: 'apps/studio/src/features/sharing/sharedProjectsEngine.ts', reach: "import('./projectFiles')" },
 ] as const
 
 describe("the shared projects' on-demand chunks (S-6a)", () => {

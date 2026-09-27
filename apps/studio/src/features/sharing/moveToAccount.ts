@@ -31,7 +31,8 @@ export interface AccountMoverDeps {
   viewState: StudioStorage['viewState']
   /** A project moved: a page of it that is open becomes the account's, or it is let go. */
   moved: (projectId: string, sharedId: string) => void
-  /** A project the server will not take, in the record's words. */
+  /** A project the server will not take, or a file of one that moved it had no room for, in
+   *  the record's words. */
   refused: (message: string) => void
   /** A project's name, for the sentence that says it is too large. */
   nameOf: (projectId: string) => string
@@ -86,6 +87,7 @@ export function createAccountMover(deps: AccountMoverDeps): AccountMover {
     if (outcome.ok) {
       leaveWaiting(projectId)
       deps.moved(projectId, outcome.sharedId)
+      if (outcome.withheld !== undefined) deps.refused(outcome.withheld)
     } else if (outcome.reason !== 'unreachable') {
       const name = deps.nameOf(projectId)
       leaveWaiting(projectId)

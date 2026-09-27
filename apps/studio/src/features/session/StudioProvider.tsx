@@ -3465,12 +3465,19 @@ export function StudioProvider({
       const stamp = nowIso()
       const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
         await import('@/shared/persistence/ktbArchive')
+      // A project on the account: the copy carries its materials' files whole, fetching any
+      // this device never held from the project's place (`projectFiles.ts`).
+      const sharedId = project.sharedId
+      const store =
+        sharedId === undefined
+          ? storage
+          : { ...storage, materialFiles: (await import('@/features/sharing/projectFiles')).filesFromServer(storage.materialFiles, sharedId) }
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
         project,
         visibleDocument: activeDocRef.current,
-        store: storage,
+        store,
       })
       // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
       // that reaches this catch is a real failure worth telling the writer about.

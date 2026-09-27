@@ -28,6 +28,8 @@ export interface MaterialFileStore {
   /** Writes the bytes only when nothing is kept under this key yet. */
   putIfAbsent: (key: string, file: StoredMaterialFile) => Promise<void>
   get: (key: string) => Promise<StoredMaterialFile | null>
+  /** Whether bytes are kept under this key, without reading them. */
+  has: (key: string) => Promise<boolean>
 }
 
 export function createBrowserMaterialFiles(): MaterialFileStore {
@@ -45,6 +47,10 @@ export function createBrowserMaterialFiles(): MaterialFileStore {
     async get(key) {
       const db = await getDb()
       return (await db.get(MATERIAL_FILES_STORE, key)) ?? null
+    },
+    async has(key) {
+      const db = await getDb()
+      return (await db.getKey(MATERIAL_FILES_STORE, key)) !== undefined
     },
   }
 }
@@ -67,6 +73,9 @@ export function createMemoryMaterialFiles(): MaterialFileStore {
     get(key) {
       const file = files.get(key)
       return Promise.resolve(file ? copy(file) : null)
+    },
+    has(key) {
+      return Promise.resolve(files.has(key))
     },
   }
 }

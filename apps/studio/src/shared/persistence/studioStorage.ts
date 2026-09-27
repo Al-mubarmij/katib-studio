@@ -263,9 +263,11 @@ export type LiveOpenOutcome =
  * there yet. `unreachable`: no answer, or the project could not be read back yet, to be tried
  * again; `storage-full` and `too-large`: the server will not take it; `refused`: any other
  * refusal; `gone`: the project is no longer in this browser. `message` is Share's sentence.
+ * `withheld`: the project moved, but a file its materials keep found no room on the account and
+ * stays on this device only; the limit's own sentence.
  */
 export type AccountMove =
-  | { ok: true; sharedId: string }
+  | { ok: true; sharedId: string; withheld?: string }
   | { ok: false; reason: 'unreachable' | 'storage-full' | 'too-large' | 'refused' | 'gone'; message: string }
 
 /**
@@ -594,6 +596,7 @@ function materialFilesOnDemand(inIndexedDb: boolean): MaterialFileStore {
     put: async (key, file) => (await at()).put(key, file),
     putIfAbsent: async (key, file) => (await at()).putIfAbsent(key, file),
     get: async (key) => (await at()).get(key),
+    has: async (key) => (await at()).has(key),
   }
 }
 

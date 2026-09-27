@@ -83,6 +83,7 @@ import {
   documentChanges,
   documentRecordId,
   isChangeTimeOnly,
+  may,
   mayEditManuscript,
   mayWriteCollection,
   newClientId,
@@ -112,6 +113,7 @@ import {
   type SharedProjectEvent,
 } from '@katib/core/sharedProject'
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
+import type { FilesSent } from './projectFiles'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
   AccountMove,
@@ -363,6 +365,14 @@ function documentOfRecord(recordId: string): string {
 }
 
 const PROJECT_LEVEL = new Set(['project', 'sharedMaterials'])
+
+/** How a linked local copy's adoption went: `withheld`, a file the account had no room for,
+ *  kept on this device only, in the limit's own sentence (`projectFiles.ts`). */
+interface Adoption {
+  adopted: boolean
+  withheld: string | null
+}
+const NOT_ADOPTED: Adoption = { adopted: false, withheld: null }
 
 export function createSharedProjectsDoor(
   own: StudioStorage,
@@ -1273,10 +1283,14 @@ export function createSharedProjectsDoor(
   }
 
   /** Each project being adopted, so the library's migration and a move never run it twice. */
-  const adopting = new Map<string, Promise<boolean>>()
+  const adopting = new Map<string, Promise<Adoption>>()
 
   /** The migration of a linked local copy (the door's `live.adopt`, `studioStorage.ts`). */
   function adopt(project: Project, userId: string, name: string): Promise<boolean> {
+    return adoption(project, userId, name).then((outcome) => outcome.adopted)
+  }
+
+  function adoption(project: Project, userId: string, name: string): Promise<Adoption> {
     let running = adopting.get(project.id)
     if (!running) {
       running = adoptOnce(project, userId, name).finally(() => adopting.delete(project.id))
@@ -1285,13 +1299,13 @@ export function createSharedProjectsDoor(
     return running
   }
 
-  async function adoptOnce(project: Project, userId: string, name: string): Promise<boolean> {
+  async function adoptOnce(project: Project, userId: string, name: string): Promise<Adoption> {
     const sharedId = project.sharedId
-    if (sharedId === undefined) return false
+    if (sharedId === undefined) return NOT_ADOPTED
     // Only a project of the writer's own still linked here is adopted; the shared project's own
     // record (which carries the same id while it is open) has nothing local to bring.
     const linked = (await own.projects.list()).some((candidate) => candidate.id === project.id && candidate.sharedId === sharedId)
-    if (!linked) return true
+    if (!linked) return { adopted: true, withheld: null }
     // Opened here for the migration alone, it is let go again once it is done; one the person
     // already has open stays open.
     const wasOpen = helds.has(sharedId)
@@ -1305,10 +1319,29 @@ export function createSharedProjectsDoor(
     return adopted
   }
 
-  async function adoptOpen(project: Project, sharedId: string, userId: string, name: string): Promise<boolean> {
+  /**
+   * The files the local project's materials keep, sent to the project's own place on the server
+   * (the server keeps each project's files under its id, so a moved project or a duplicate has
+   * none there until a device that holds them sends them), before anything of the local copy is
+   * let go. Only a role that may add files sends them. `ok: false` while the server cannot be
+   * reached: the adoption waits, and the same files sent again are kept once.
+   */
+  async function sendKeptFiles(project: Project, held: Held): Promise<FilesSent> {
+    const role = held.client.role()
+    if (role === null || !may(role, 'edit')) return { ok: true, withheld: null }
+    const { fileKeysHere, projectDocumentIdsHere } = await import('./moveProjectToServer')
+    const keys = await fileKeysHere(project, await projectDocumentIdsHere(project, own), own)
+    if (keys.length === 0) return { ok: true, withheld: null }
+    const { sendFilesToServer } = await import('./projectFiles')
+    return sendFilesToServer(held.sharedId, keys, own.materialFiles)
+  }
+
+  async function adoptOpen(project: Project, sharedId: string, userId: string, name: string): Promise<Adoption> {
     const outcome = await open(sharedId, userId, name)
     const held = helds.get(sharedId)
-    if (!outcome.ok || !held) return false
+    if (!outcome.ok || !held) return NOT_ADOPTED
+    const files = await sendKeptFiles(project, held)
+    if (!files.ok || helds.get(sharedId) !== held) return NOT_ADOPTED
     const local: StudioDocument[] = []
     for (const summary of await own.documents.list()) {
       if (summary.projectId !== project.id) continue
@@ -1330,17 +1363,17 @@ export function createSharedProjectsDoor(
         // Written on this machine and never on the server: it joins the shared project.
         write(document, { manuscript: true })
       } else {
-        return false
+        return NOT_ADOPTED
       }
     }
-    if (!(await settled(held, ADOPT_SETTLE_MS))) return false
+    if (!(await settled(held, ADOPT_SETTLE_MS))) return NOT_ADOPTED
     for (const document of local) await own.documents.delete(document.id)
     await own.projects.delete(project.id)
     markMovedHere(project.id, false)
     leaveWhatCameAlong(held)
     emit({ kind: 'projects' })
     emit({ kind: 'documents' })
-    return true
+    return { adopted: true, withheld: files.withheld }
   }
 
   /**
@@ -1401,13 +1434,13 @@ export function createSharedProjectsDoor(
     }
     held ??= start(sharedId, person.id, person.name)
     held.handingOver = true
-    const adopted = await adopt({ ...project, sharedId }, person.id, person.name)
-    if (!adopted) {
+    const adopted = await adoption({ ...project, sharedId }, person.id, person.name)
+    if (!adopted.adopted) {
       held.handingOver = false
       emit({ kind: 'saveState' })
       return { ok: false, reason: 'unreachable', message: failed }
     }
-    return { ok: true, sharedId }
+    return adopted.withheld === null ? { ok: true, sharedId } : { ok: true, sharedId, withheld: adopted.withheld }
   }
 
   /** The door's `live.handOver`: the project's pages become the account's. */

@@ -13,7 +13,8 @@
  *    or gone for everyone, and this device's copy with it.
  *  - DUPLICATE: a copy of the project as the person's own, through the studio's one copy of a
  *    project (`.ktb`'s export and import, which mint fresh ids for everything), without its
- *    history, which stays with the shared project.
+ *    history, which stays with the shared project, and with its materials' files, fetched first
+ *    where this device never held them.
  *  - RENAME: the project's own record, through the server, which tells every library.
  *  - COPY LINK: the project's link, as the Share dialog copies it.
  *
@@ -145,9 +146,12 @@ export function useSharedProjectActions(): SharedProjectActions {
       const held = storage.live.content(sharedId)
       if (!held) return false
       // The one Duplicate a writer's own project takes too, "[name] (Copy)"; the history
-      // stays with the shared project.
-      const { duplicateProject } = await import('@/features/session/duplicateProject')
-      const { imported, projectId } = await duplicateProject(held.project, storage.documents, storage.projects, storage, new Date().toISOString())
+      // stays with the shared project. The copy carries its materials' files whole: one this
+      // device never fetched comes from the project's place first, so the copy's own place
+      // has it once the copy moves (`projectFiles.ts`).
+      const [{ duplicateProject }, { filesFromServer }] = await Promise.all([import('@/features/session/duplicateProject'), import('@/features/sharing/projectFiles')])
+      const store = { ...storage, materialFiles: filesFromServer(storage.materialFiles, sharedId) }
+      const { imported, projectId } = await duplicateProject(held.project, storage.documents, storage.projects, store, new Date().toISOString())
       if (projectId !== null) studioRef.current.keepOnAccount(projectId)
       return imported > 0 || held.documents.length === 0
     })

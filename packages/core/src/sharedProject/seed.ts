@@ -105,6 +105,9 @@ export interface ProjectSeedBody {
   readonly collections: SeedCollections
   /** When the project went to the browser's Trash (ISO), for a project that is there. */
   readonly trashedAt?: string
+  /** What the files its materials keep come to, in bytes, sent next to the project's own place
+   *  (ADR 0248 point 5); left out when there are none. The server keeps room for them first. */
+  readonly fileBytes?: number
 }
 
 /**

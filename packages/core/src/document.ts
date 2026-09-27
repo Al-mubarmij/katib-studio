@@ -274,6 +274,19 @@ export interface MaterialFile {
 }
 
 /**
+ * Every file the materials of these documents keep, each key once, in the order first met:
+ * what a copy of the documents needs beside them (a `.ktb`, a project moved to the account,
+ * a duplicate). A History version's snapshot is a document too.
+ */
+export function materialFilesOf(documents: Iterable<{ readonly materials?: readonly MaterialItem[] }>): MaterialFile[] {
+  const files = new Map<string, MaterialFile>()
+  for (const document of documents) {
+    for (const material of document.materials ?? []) if (material.file && !files.has(material.file.key)) files.set(material.file.key, material.file)
+  }
+  return [...files.values()]
+}
+
+/**
  * One piece of research/reference kept alongside the draft — a source, a quote, an
  * excerpt, a link. Materials are a first-class LINKED sibling of the manuscript
  * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so the

@@ -270,13 +270,16 @@ export interface ProjectSeed {
   trashedAt: number | null
 }
 
-export type SeedReading = { ok: true; seed: ProjectSeed } | { ok: false; reason: 'bad-frame' | 'too-large' }
+/** `fileBytes`: what the files its materials keep come to, which the studio sends next (0 when
+ *  the seed names none); only the Worker reads it, for the owner's 1 GB. */
+export type SeedReading = { ok: true; seed: ProjectSeed; fileBytes: number } | { ok: false; reason: 'bad-frame' | 'too-large' }
 
 const MAX_NAME_LENGTH = 500
 
-/** The keys a seed must have, and the one it may (ACCT-1: a project in the browser's Trash). */
+/** The keys a seed must have, and the ones it may: ACCT-1's for a project in the browser's
+ *  Trash, and what the files its materials keep come to (ADR 0248 point 5). */
 const SEED_KEYS = ['name', 'documents', 'collections'] as const
-const SEED_OPTIONAL_KEYS = ['trashedAt'] as const
+const SEED_OPTIONAL_KEYS = ['trashedAt', 'fileBytes'] as const
 
 /**
  * The body of `POST /api/projects`, checked whole before anything is stored: a name, every
@@ -297,6 +300,8 @@ export function readProjectSeed(value: unknown): SeedReading {
   if (keys.some((key) => !(SEED_KEYS as readonly string[]).includes(key) && !(SEED_OPTIONAL_KEYS as readonly string[]).includes(key))) return { ok: false, reason: 'bad-frame' }
   if (typeof body.name !== 'string' || body.name.trim() === '' || body.name.length > MAX_NAME_LENGTH) return { ok: false, reason: 'bad-frame' }
   if (!Array.isArray(body.documents)) return { ok: false, reason: 'bad-frame' }
+  const fileBytes = 'fileBytes' in body ? body.fileBytes : 0
+  if (typeof fileBytes !== 'number' || !Number.isSafeInteger(fileBytes) || fileBytes < 0) return { ok: false, reason: 'bad-frame' }
   let trashedAt: number | null = null
   if ('trashedAt' in body) {
     trashedAt = typeof body.trashedAt === 'string' ? Date.parse(body.trashedAt) : Number.NaN
@@ -325,7 +330,7 @@ export function readProjectSeed(value: unknown): SeedReading {
     seen.add(entry.documentId)
     documents.push({ documentId: entry.documentId, doc })
   }
-  return { ok: true, seed: { name: body.name, documents, collections, trashedAt } }
+  return { ok: true, seed: { name: body.name, documents, collections, trashedAt }, fileBytes }
 }
 
 /** ProseMirror JSON to a valid document of the canvas schema, or `null`. */

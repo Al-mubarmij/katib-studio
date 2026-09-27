@@ -147,6 +147,18 @@ describe('the one mover', () => {
     mover.stop()
   })
 
+  it('says once, in the limit\'s words, a file a moved project kept that found no room on the account', async () => {
+    const full = `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
+    const h = harness((projectId) => ({ ok: true, sharedId: `srv-${projectId}`, withheld: full }))
+    const mover = createAccountMover(h.deps)
+    mover.made('p1')
+    await vi.runAllTimersAsync()
+    expect(h.moved).toEqual([['p1', 'srv-p1']])
+    expect(h.refused).toEqual([full])
+    expect(h.waiting()).toEqual({})
+    mover.stop()
+  })
+
   it('says nothing of a refusal that is not the writer\'s to act on, and drops a project that is gone', async () => {
     const h = harness((projectId) =>
       projectId === 'p1' ? { ok: false, reason: 'refused', message: 'The project could not be shared. Try again.' } : { ok: false, reason: 'gone', message: 'The project could not be shared. Try again.' },

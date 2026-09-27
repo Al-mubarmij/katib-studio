@@ -34,6 +34,7 @@
       "!dist/assets/moveProjectToServer-*.js",
       "!dist/assets/sharedManuscript-*.js",
       "!dist/assets/moveToAccount-*.js",
+      "!dist/assets/projectFiles-*.js",
       "!dist/assets/commentParts-*.js",
       "!dist/assets/CommentCard-*.js",
       "!dist/assets/CommentsTab-*.js",
@@ -321,6 +322,12 @@
     "gzip": true
   },
   {
+    "name": "A project's files to and from the server chunk (gzip, on demand)",
+    "path": "dist/assets/projectFiles-*.js",
+    "limit": "0.42 kB",
+    "gzip": true
+  },
+  {
     "name": "Shared projects, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/SignInWindow-*.js",
@@ -335,9 +342,10 @@
       "dist/assets/sharingClient-*.js",
       "dist/assets/moveProjectToServer-*.js",
       "dist/assets/sharedManuscript-*.js",
-      "dist/assets/moveToAccount-*.js"
+      "dist/assets/moveToAccount-*.js",
+      "dist/assets/projectFiles-*.js"
     ],
-    "limit": "40 kB",
+    "limit": "45 kB",
     "gzip": true
   },
   {

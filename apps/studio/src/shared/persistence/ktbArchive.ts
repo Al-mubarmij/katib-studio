@@ -35,6 +35,7 @@ import {
   KTB_MIME,
   KtbFormatError,
   deliverablesOf,
+  materialFilesOf,
   packagingOf,
   parseKtb,
   projectIdOf,
@@ -161,14 +162,9 @@ async function keptFilesOf(
   documents: readonly StudioDocument[],
   versions: Record<string, DocumentVersion[]>,
 ): Promise<Record<string, KtbMaterialFile> | undefined> {
-  const keys = new Set<string>()
-  const collect = (materials: StudioDocument['materials']): void => {
-    for (const material of materials ?? []) if (material.file) keys.add(material.file.key)
-  }
-  for (const document of documents) collect(document.materials)
-  for (const history of Object.values(versions)) for (const version of history) collect(version.snapshot.materials)
+  const named = materialFilesOf([...documents, ...Object.values(versions).flatMap((history) => history.map((version) => version.snapshot))])
   const files: Record<string, KtbMaterialFile> = {}
-  for (const key of keys) {
+  for (const { key } of named) {
     const kept = await store.materialFiles.get(key)
     if (kept) files[key] = { type: kept.type, data: base64FromBytes(kept.bytes) }
   }

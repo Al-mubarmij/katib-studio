@@ -176,12 +176,8 @@ async function localOrFetched(seam: MaterialFileSeam, doc: StudioDocument, file:
   if (kept) return kept
   const sharedId = seam.sharedProjectId(doc.id)
   if (!sharedId) return null
-  const { fetchMaterialFile } = await import('@/features/sharing/sharingClient')
-  const fetched = await fetchMaterialFile(sharedId, file.key)
-  if (!fetched) return null
-  const stored: StoredMaterialFile = { type: fetched.type || file.type, bytes: fetched.bytes }
-  await seam.store.putIfAbsent(file.key, stored)
-  return stored
+  const { filesFromServer } = await import('@/features/sharing/projectFiles')
+  return filesFromServer(seam.store, sharedId).get(file.key)
 }
 
 /**

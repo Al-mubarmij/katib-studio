@@ -43,6 +43,7 @@ export const STAND_IN_BROWSER = { serviceWorkers: 'block' } as const
 /** The header the stand-in names the signed-in person in, in place of Better Auth's cookie. */
 const PERSON_HEADER = 'X-Stand-In-Person'
 const LIVE = /\/api\/projects\/([^/?]+)\/live/
+const FILE = /^\/api\/projects\/[^/]+\/materials\/files\/[^/]+$/
 
 export interface StandInPerson {
   id: string
@@ -87,6 +88,8 @@ export class ShareStandIn {
   private readonly unreachable = new Set<BrowserContext>()
   /** How long a studio's `POST /api/projects` waits before the server answers it (`holdCreates`). */
   private createDelayMs = 0
+  /** How long a material's file sent by a studio waits before the server takes it (`holdFiles`). */
+  private fileDelayMs = 0
   /** Each browser's open sockets, for `cut`. */
   private readonly socketsOf = new Map<BrowserContext, Set<ProjectSocket & { open: boolean }>>()
 
@@ -135,6 +138,13 @@ export class ShareStandIn {
   /** Every project a studio sends from now on is answered `ms` late, as over a slow network. */
   holdCreates(ms: number): void {
     this.createDelayMs = ms
+  }
+
+  /** Every material's file a studio sends from now on reaches the server `ms` late, as a large
+   *  file over a slow network: a browser cut off (`cut`) or a tab closed meanwhile never
+   *  delivers it. */
+  holdFiles(ms: number): void {
+    this.fileDelayMs = ms
   }
 
   /** `owner` adds `person`, who has an account, to the project at `role`, with no email. */
@@ -302,6 +312,13 @@ export class ShareStandIn {
     }
 
     if (method === 'POST' && url.pathname === '/api/projects' && this.createDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.createDelayMs))
+    if (method === 'PUT' && FILE.test(url.pathname) && this.fileDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, this.fileDelayMs))
+      // The network went, or the tab was closed, before the whole file arrived: nothing reaches
+      // the server, and the page (if it is still there) hears a failed request.
+      if (this.unreachable.has(context)) return route.abort('internetdisconnected').catch(() => {})
+      if (request.frame().page().isClosed()) return
+    }
     const read = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
     // Binary-safe (MB-3's own bytes): `postData()` decodes as text and mangles anything that
     // is not valid UTF-8 (a PNG's own magic byte, 0x89, came back as the replacement

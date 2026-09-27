@@ -172,10 +172,13 @@ async function createProject(request: Request, url: URL, deps: ProjectRouteDeps)
   const reading = readProjectSeed(body)
   if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
   // G-2 (`limits.ts`): the projects a person owns hold up to 1 GB. A project arriving is
-  // counted at what it sends until its object measures it. There is no hourly cap here: a
-  // project counts toward sharing when someone else is first added to it (ADR 0248 point 9).
+  // counted at what it sends until its object measures it, and the files its materials keep,
+  // which the studio sends next (`fileBytes`), must fit beside it: a project with no room for
+  // its files stays whole in the studio rather than arriving without them (ADR 0248 point 4).
+  // There is no hourly cap here: a project counts toward sharing when someone else is first
+  // added to it (ADR 0248 point 9).
   const bytes = utf8Bytes(JSON.stringify(body))
-  if ((await deps.projects.bytesOwnedBy(person.id)) + bytes > LIMITS_ON_USE.storageBytes) return limitAnswer('storage-full', corsHeaders)
+  if ((await deps.projects.bytesOwnedBy(person.id)) + bytes + reading.fileBytes > LIMITS_ON_USE.storageBytes) return limitAnswer('storage-full', corsHeaders)
 
   const id = deps.newProjectId()
   const at = deps.nowMs()

@@ -821,6 +821,19 @@ describe.skipIf(!DatabaseSync)('limits on use (G-2; ADR 0240 point 4, as ADR 024
     expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_project')).toBe(1)
   })
 
+  it('refuses a project whose kept files would take its owner past 1 GB, before anything is made (ADR 0248 point 5)', async () => {
+    const { share, call, sqlite } = await build()
+    const { owner, projectId } = await share()
+    sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(LIMITS_ON_USE.storageBytes - 100_000, projectId)
+    const seed = { name: 'With its files', documents: [], collections: {} }
+    const refused = await call('POST', '/api/projects', { as: owner, body: { ...seed, fileBytes: 200_000 } })
+    expect(refused).toMatchObject({ status: 413, json: { error: 'storage-full' } })
+    expect(count(sqlite, 'SELECT COUNT(*) AS n FROM shared_project')).toBe(1)
+    expect((await call('POST', '/api/projects', { as: owner, body: { ...seed, fileBytes: 1_000 } })).status).toBe(201)
+    expect((await call('POST', '/api/projects', { as: owner, body: { ...seed, fileBytes: -1 } })).status).toBe(400)
+    expect((await call('POST', '/api/projects', { as: owner, body: { ...seed, fileBytes: '1000' } })).status).toBe(400)
+  })
+
   it('forgets a person\'s counts with their account', async () => {
     const { share, call, sqlite } = await build()
     const { owner, projectId } = await share()
