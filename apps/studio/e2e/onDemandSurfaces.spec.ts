@@ -37,11 +37,9 @@ test('each on-demand surface arrives when the writer opens it', async ({ page })
   await viewMenu(page, 'Packaging')
   await expect(page.locator('.pk-view')).toBeVisible()
 
-  // The read lenses chunk: three of the five, each replacing the last.
-  await viewMenu(page, 'Skim')
-  await expect(page.locator('.ed-skim')).toBeVisible()
-  await viewMenu(page, 'Coverage')
-  await expect(page.locator('.ed-cov')).toBeVisible()
+  // The read lenses chunk: two of them, the second replacing the first.
+  await viewMenu(page, 'Outline')
+  await expect(page.locator('.ed-outline')).toBeVisible()
   await viewMenu(page, 'Preview')
   await expect(page.locator('.pv-frame').first()).toBeVisible()
   await viewMenu(page, 'Preview')

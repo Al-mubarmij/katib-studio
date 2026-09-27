@@ -1,6 +1,6 @@
 # ADR 0216 — The long sales page, and the rung a block is written for
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the Skim lens it names is now the Outline, and `preview.skim` is `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0216, claimed on the `adr-numbers` ledger before this ADR was written
   (ADR 0185), so no other branch can hold it. The ledger gave the highest plus one, which

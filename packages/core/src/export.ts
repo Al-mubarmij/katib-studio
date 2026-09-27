@@ -987,7 +987,7 @@ export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNot
  * looked: Docs' "Insert bibliography" lists the sources, never their text, and Zotero's
  * updates "based on the citations in the document". So a material the writing does not
  * use is not listed, and a used one's body never is; the writer's own "Research" file
- * keeps the bodies. "Used" is the one derived fact the tree's note and Coverage read
+ * keeps the bodies. "Used" is the one derived fact the tree's note reads
  * (`materialUsageForDocument`, ADR 0026).
  *
  * Additive: the manuscript part is exactly `toMarkdown`, and when no material is used the

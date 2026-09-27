@@ -126,8 +126,8 @@ export const LONG_VIDEO_FORMAT: Format = {
    * Two lanes came off, both because they were a THIRD rendering of data that already
    * had two homes:
    *  · `sections` duplicated the Navigator tree (every section, in order) AND the Skim
-   *    lens (title + opening line + count for every section). Its card even derived the
-   *    same opening line Skim does.
+   *    lens (title + opening line + count for every section), now the Outline (ADR 0250).
+   *    Its card even derived the same opening line the Outline does.
    *  · `reels` duplicated the Shorts lens — a whole centre-pane view of exactly this —
    *    and the Inspector's own "Mark as a Short" control. Three places for one mark.
    *
@@ -149,7 +149,7 @@ export const LONG_VIDEO_FORMAT: Format = {
    * feature-availability-is-data rule).
    */
   timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes', 'exposure'],
-  previewLenses: ['preview.teleprompter', 'preview.skim'],
+  previewLenses: ['preview.teleprompter', 'preview.outline'],
   // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
   // 19): a script that leaves the studio to be read on paper, or opened by someone
   // who does not have the studio, is what a video script is FOR. They sit before the
@@ -281,7 +281,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // already carry `sections` and `reels`. A Short is one cut, so its whole shelf is the
   // two readings that have no other home.
   timelineLanes: ['promises', 'held-beats', 'takes'],
-  previewLenses: ['preview.teleprompter', 'preview.skim'],
+  previewLenses: ['preview.teleprompter', 'preview.outline'],
   // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
   // 19): a script that leaves the studio to be read on paper, or opened by someone
   // who does not have the studio, is what a video script is FOR. They sit before the
@@ -340,12 +340,12 @@ export const NEWSLETTER_FORMAT: Format = {
     { role: 'section', label: 'Section', labels: { ar: 'القسم' }, hint: 'Short paragraphs read better here than dense blocks.' },
     { role: 'ps', label: 'P.S.', max: 1 },
   ],
-  // The same de-duplication as the two video Formats (DA-C): the tree and the Skim lens
+  // The same de-duplication as the two video Formats (DA-C): the tree and the Outline
   // already carry `sections`. `reels` goes too — a newsletter is not cut into Shorts,
   // so the lane was declaring a mark this Format's writer never makes. `takes` joins
   // for the same reason it joins the others: alternates had no document-wide view.
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.paginated', 'preview.skim'],
+  previewLenses: ['preview.paginated', 'preview.outline'],
   shipPresets: ['export.email-html', 'export.plaintext'],
   repurposeTargets: [],
   // The same reason the Short Format declares it above: a newsletter version of a video
@@ -478,7 +478,7 @@ export const THREAD_FORMAT: Format = {
   // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are
   // the ones with no other home: named lanes across the posts, and the alternates.
   timelineLanes: ['threads', 'takes'],
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   shipPresets: ['export.plaintext'],
   repurposeTargets: [],
   // The same reason the Short and the Newsletter declare it (ADR 0037 §3): a thread cut
@@ -551,7 +551,7 @@ export const ARTICLE_FORMAT: Format = {
     { role: 'cta', label: 'Closing ask', max: 1, hint: 'What the reader should do next.' },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.paginated', 'preview.skim'],
+  previewLenses: ['preview.paginated', 'preview.outline'],
   shipPresets: ['export.plaintext', 'export.email-html'],
   repurposeTargets: [],
   // See THREAD_FORMAT above, and ADR 0037 §3.
@@ -665,7 +665,7 @@ export const MESSAGE_FORMAT: Format = {
   // WHICH project types offer it is the second fact with its own home, the type's
   // `standaloneFormatIds` (ADR 0207), so this row cannot appear in a video's File menu.
   standaloneCreation: true,
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
   // Plain text and Markdown arrive as universals (`exportMenuEntries`).
@@ -885,7 +885,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   // chosen over stay — which for an ad set is the whole working method.
   timelineLanes: ['threads', 'promises', 'takes'],
   // The search result card (ADR 0233), the record `previewFrames.ts` holds under that id.
-  previewLenses: ['preview.google-search-result', 'preview.skim'],
+  previewLenses: ['preview.google-search-result', 'preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   /**
@@ -997,7 +997,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
   timelineLanes: ['threads', 'promises', 'takes'],
   // The same card with Microsoft's own rules on it (ADR 0233) — its own record, because
   // the underscore in a path is Microsoft's published rule and not Google's.
-  previewLenses: ['preview.microsoft-search-result', 'preview.skim'],
+  previewLenses: ['preview.microsoft-search-result', 'preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
@@ -1077,7 +1077,7 @@ export const META_AD_FORMAT: Format = {
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
   // The feed card (ADR 0233) — a post at a phone's width, not a search result.
-  previewLenses: ['preview.meta-feed', 'preview.skim'],
+  previewLenses: ['preview.meta-feed', 'preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
@@ -1130,9 +1130,10 @@ export const META_AD_FORMAT: Format = {
  * where tempo is meaningless (a tagline)"). Its length is how many candidates are on the
  * table, and one section is one candidate.
  *
- * THE BOARD IS THE SKIM LENS, not a new surface. Skim already collapses every section to
- * its role label, its opening line and an honest word count
- * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * THE BOARD IS THE OUTLINE, not a new surface (ADR 0250; ADR 0207 chose the Skim lens,
+ * which the Outline took in). It already sets every section in a row with its role label,
+ * its opening line and an honest word count
+ * (`apps/studio/src/pages/editor/OutlineView.tsx`), which over one-line sections IS the
  * side-by-side read of every candidate with its length beside it. Building a second
  * gallery would be a hand-rolled copy of a shipped pattern (ADR 0046), and taking the
  * candidates off the prose canvas would take the Findings, the craft instruments and the
@@ -1175,7 +1176,7 @@ export const NAMING_FORMAT: Format = {
   // so a writer can read which candidates carry which pillar; `takes` because a candidate
   // is one line the writer chose over others, which is what the alternates are for.
   timelineLanes: ['threads', 'takes'],
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and the shortlist is part of
   // it — the same two presets the Message declares, for the same reason.
@@ -1265,8 +1266,8 @@ export const NAMING_FORMAT: Format = {
  * Message sentence each came from (ADR 0149 phases 1 and 2). That record is the
  * "provenance" half of §2A's sentence, already built.
  *
- * THE BOARD IS THE SKIM LENS, for the naming sheet's reason (ADR 0207): Skim collapses
- * every section to its role label, its opening line and a word count, which over
+ * THE BOARD IS THE OUTLINE, for the naming sheet's reason (ADR 0207, ADR 0250): it sets
+ * every section in a row with its role label, its opening line and a word count, which over
  * one-line sections is the side-by-side read of every candidate. A gallery of its own
  * would be a hand-rolled copy of a shipped pattern (ADR 0046) and would take the
  * Findings, the craft instruments and the Arabic checks off the writing with it.
@@ -1314,7 +1315,7 @@ export const LINE_SHEET_FORMAT: Format = {
   // so a writer can read which line carries which pillar; `takes` because a line's
   // lengths ARE its alternates, which is this Format's whole mechanism.
   timelineLanes: ['threads', 'takes'],
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and the lines are part of it —
   // the same two presets the Message and the naming sheet declare.
@@ -1483,10 +1484,10 @@ export const LANDING_PAGE_FORMAT: Format = {
   // a promise made in one document and paid off in another, which is what the promises
   // lane already carries across a campaign's documents.
   timelineLanes: ['threads', 'promises', 'takes'],
-  // Skim and not `preview.paginated`: a landing page is one continuous page a visitor
+  // The Outline and not `preview.paginated`: a landing page is one continuous page a visitor
   // scrolls, not a thing cut into pages, so the lens that reads it as its own sections is
   // the one that tells the truth about it.
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   /**
@@ -1629,12 +1630,12 @@ export const WEB_PAGE_FORMAT: Format = {
   // the section of the page that carries it, a promise made in an ad is paid off on the
   // page it lands on, and `takes` holds the headlines this one was chosen over.
   timelineLanes: ['threads', 'promises', 'takes'],
-  // Skim is the heading outline the feature map's Web page row asks for, and it is the
+  // The Outline is the heading outline the feature map's Web page row asks for, and it is the
   // closest thing the studio has to §2A:81's "responsive preview" — the page read as a
   // skimmer reads it. Paginated is the plain read. Neither draws a rendered page: a
   // static frame that showed a designed page would be a finished visual, which is not
   // what this studio shows (CLAUDE.md's visuals rule).
-  previewLenses: ['preview.paginated', 'preview.skim'],
+  previewLenses: ['preview.paginated', 'preview.outline'],
   // The deck a copywriter hands over is a Word file, converging across three practitioner
   // sources (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval
   // copy, and plain text is what a developer pastes from. Plain text and Markdown also
@@ -1717,9 +1718,9 @@ export const WEB_PAGE_FORMAT: Format = {
  * slot label instead. A second serializer would have been a second answer to a question
  * ADR 0195 had already answered.
  *
- * THE GRID IS THE SKIM LENS, the same answer the naming sheet gives (ADR 0207). Skim
- * collapses every section to its role label, its title and its opening line
- * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * THE GRID IS THE OUTLINE, the same answer the naming sheet gives (ADR 0207, ADR 0250).
+ * It sets every section in a row with its role label, its title and its opening line
+ * (`apps/studio/src/pages/editor/OutlineView.tsx`), which over one-line sections IS the
  * key → string table read down a page: kind, key, string. Building a spreadsheet surface
  * would hand-roll a shipped pattern (ADR 0046) and take the writing off the canvas — the
  * mistake ADR 0201 backed out.
@@ -1816,7 +1817,7 @@ export const MICROCOPY_FORMAT: Format = {
   // `takes` because an alternate wording is what a Take already is (ADR 0194), which is
   // why the archive's "short-variant column" is not a column here.
   timelineLanes: ['threads', 'takes'],
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   // Nothing is cut FROM a strings sheet. Empty means the derive submenu says so rather
   // than opening onto nothing (this file's own header rule).
@@ -2081,10 +2082,10 @@ export const SALES_PAGE_FORMAT: Format = {
    * (`research-2026-08-11-copywriting-deliverables.md` line 183).
    */
   timelineLanes: ['threads', 'promises', 'takes', 'stages'],
-  // Skim alone, the landing page's reason (ADR 0211): a sales page is one continuous page
+  // The Outline alone, the landing page's reason (ADR 0211): a sales page is one continuous page
   // a reader scrolls, not a thing cut into pages, so the lens that reads it as its own
   // blocks is the one that tells the truth about it. Neither lens draws a designed page.
-  previewLenses: ['preview.skim'],
+  previewLenses: ['preview.outline'],
   // The deck a copywriter hands over is a Word file across three practitioner sources
   // (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval copy. Plain
   // text and Markdown arrive as universals (`exportMenuEntries`).

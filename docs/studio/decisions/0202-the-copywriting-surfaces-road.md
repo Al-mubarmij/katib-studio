@@ -1,6 +1,6 @@
 # ADR 0202 — The copywriting road is the eight surfaces, not the fourteen mechanisms
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): `preview.skim` is now `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0202, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

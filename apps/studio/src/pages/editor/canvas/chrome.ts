@@ -55,8 +55,8 @@ export interface CanvasFind {
  * Which anchored kinds are currently DRAWN (View ▸ Marks).
  *
  * Show/hide only. Hiding a kind never touches the record under it or the command that
- * made it: a comment that is not drawn is still open, still counted in Coverage, still
- * in Findings and the Inspector — which is Google Docs' own stated behaviour for the
+ * made it: a comment that is not drawn is still open, still counted, still in Findings
+ * and the Inspector — which is Google Docs' own stated behaviour for the
  * same switch ("won't remove them from the document") and what the durable-range model
  * already promises (ADR 0019/0020/0025). Find highlights are not here: they are already
  * governed by whether the find bar is open.

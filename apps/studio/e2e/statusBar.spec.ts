@@ -29,9 +29,8 @@ import { newProject } from './helpers'
 /** The trailing cluster, in its pinned on-bar order (ADR 0137 §4). */
 const CLUSTER = [
   'Focus',
-  'Skim',
+  'Outline',
   'Shorts',
-  'Coverage',
   'Teleprompter',
   'Preview',
   'Brief',

@@ -88,8 +88,8 @@ describe('the product-strings sheet is a Format, not a feature', () => {
   it('stays on the one continuous canvas — the thing ADR 0201 backed out', () => {
     expect(microcopy().editorSurface).toBe('prose')
     expect(isSpokenSurface(microcopy())).toBe(false)
-    // The grid is the Skim lens over one-line sections, not a surface of its own.
-    expect(microcopy().previewLenses).toEqual(['preview.skim'])
+    // The grid is the Outline over one-line sections, not a surface of its own.
+    expect(microcopy().previewLenses).toEqual(['preview.outline'])
   })
 
   it('declares that its section titles are keys, and is the only Format that does', () => {

@@ -1159,7 +1159,7 @@ export interface StudioValue {
   moveMaterialSource: (materialId: string, sourceId: string, delta: number) => void
 
   // Sources — which material a section rests on (lineage.ts). Writer language: a
-  // section is "linked" to a "source"; the lens over the whole piece is "Coverage".
+  // section is "linked" to a "source"; the Outline's Source column reads it (ADR 0250).
   /** Say that this section rests on this material. Linking the same pair twice is a no-op. */
   linkMaterial: (materialId: string, sectionId: string) => void
   /** Take one link back off. Nothing else changes — the words on both ends stay put. */

@@ -34,9 +34,8 @@ const LANE_LABELS: Record<TimelineLane, string> = {
   // brief all say one thing (ADR 0039). Not "Stages": that would name the ladder's
   // rungs rather than what they are rungs OF, and it is the vaguer of the two.
   stages: 'Awareness',
-  // Not "Coverage": that word is already the Coverage lens (sections linked to a
-  // research Material, `CoverageView.tsx`) — a different fact entirely (ADR 0039,
-  // ADR 0095). "Exposure" is the corpus's own settled name for this reading
+  // Not "Coverage": that word is already the Findings check for empty and short sections
+  // (`findCoverage`) — a different fact entirely (ADR 0039, ADR 0095). "Exposure" is the corpus's own settled name for this reading
   // (`research/coverage-and-exposure-views.md`) and collides with nothing shipped.
   exposure: 'Exposure',
 }

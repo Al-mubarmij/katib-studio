@@ -1,6 +1,6 @@
 # ADR 0013 — The studio workspace architecture (containers, budgets, build order)
 
-**Status:** accepted (owner directive 2026-08-12: "rethink the entire architecture… systematically, no patches, a real studio").
+**Status:** accepted (owner directive 2026-08-12: "rethink the entire architecture… systematically, no patches, a real studio"). Superseded in part by ADR 0250 (2026-09-27): the Skim and Coverage lenses in its list are now one lens, the Outline.
 **Basis:** the owner-commissioned craft audit (`reference/ui-craft-audit-2026-08-12.md`) and its placement map. No prior design choice is owner-locked; the bar is professional studio software (Final Cut / Logic / Scrivener / iA Writer / VS Code conventions).
 
 ## Decision — five containers, hard budgets

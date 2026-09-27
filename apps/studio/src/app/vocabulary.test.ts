@@ -193,9 +193,9 @@ const RESERVED: ReservedWord[] = [
       "the Shelf's footage-coverage Timeline lane — a 1-D bar over the video's own " +
       'estimated runtime, showing which passages have footage marked and where the ' +
       'gaps are (P7 Feature B, ADR 0095)',
-    // Deliberately NOT "coverage": that word is already the sections-linked-to-a-
-    // research-Material lens (`CoverageView.tsx`, `EditorPage.tsx`'s "Coverage" toggle) —
-    // a genuinely different fact. "Exposure" is the corpus's own settled name
+    // Deliberately NOT "coverage": that word is already the Findings check for empty and
+    // short sections (`findCoverage`), and it named the sections-linked-to-a-source lens
+    // until the Outline took that in (ADR 0250) — a genuinely different fact. "Exposure" is the corpus's own settled name
     // (`research/coverage-and-exposure-views.md`) and, checked here, collides with
     // nothing else shipped.
     banned: /\bexposures?\b/i,

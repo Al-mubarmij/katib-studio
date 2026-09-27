@@ -25,8 +25,9 @@ import { openDocumentMore } from './phoneDocument'
 /** A document name in each language, given through the top bar's Rename…. */
 const NAMES = { en: 'The Andalus script', ar: 'نص حلقة الأندلس' } as const
 
-/** The lenses, as the View group of the More names them (`commands.ts`, `view.lens.*`). */
-const LENSES = ['Focus lens', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Preview', 'Side by side'] as const
+/** The lenses, as the View group of the More names them (`commands.ts`, `view.lens.*`). The
+ *  Outline is the top bar's own button (ADR 0250), not a row here. */
+const LENSES = ['Focus lens', 'Shorts', 'Teleprompter', 'Preview', 'Side by side'] as const
 
 const settle = (page: Page) => page.waitForTimeout(120)
 

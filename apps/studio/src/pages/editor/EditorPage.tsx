@@ -46,6 +46,7 @@ import {
   documentThreads,
   findMatches,
   documentCharacterCount,
+  formatLengthFigure,
   formatTickerReadout,
   briefField,
   briefTerms,
@@ -162,10 +163,9 @@ import {
   ClipIcon,
   ColumnsIcon,
   DeliverablesIcon,
-  EyeIcon,
   FocusIcon,
-  LinkIcon,
   MoreIcon,
+  OutlineIcon,
   PackagingIcon,
   PanelBottomIcon,
   PanelLeftIcon,
@@ -296,13 +296,21 @@ import './deliverables/deliverables.css'
 import './publish/publish.css'
 import './sequence/sequence.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
+import {
+  OUTLINE_LAYOUT_KEY,
+  parseOutlineLayout,
+  withColumnShown,
+  type OutlineColumnId,
+  type OutlineLayout,
+  type OutlineSort,
+} from './outlineColumns'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { CommentMargin, type CommentsView } from './comments/CommentMargin'
 import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords, replyDraftKey } from './comments/commentDrafts'
 import { escapeFrom, inCommentHome } from './comments/commentRelease'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
-import { type MenuBarItem } from './MenuBar'
+import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
@@ -667,11 +675,16 @@ export interface EditorCommandBridge {
   showShelf: boolean
   hasSavedLayout: boolean
   focusLens: boolean
-  skimLens: boolean
+  /** The Outline (ADR 0250): every section as a row of a table, in place of Skim and Coverage. */
+  outlineLens: boolean
   /** The Reels lens — read only what is marked for a reel (surface brief 002). */
   reelsLens: boolean
-  /** The Coverage lens — which parts of the piece rest on a source, and which don't. */
-  coverageLens: boolean
+  /**
+   * The Outline's ticked columns (View ▸ Outline columns, ADR 0250), and the tick itself.
+   * Optional, like `commentsView`: a bridge without them (a test's) shows none ticked.
+   */
+  outlineColumns?: readonly OutlineColumnId[]
+  toggleOutlineColumn?: (id: OutlineColumnId) => void
   /** Is the teleprompter lens up (ADR 0036 §1)? */
   prompterLens: boolean
   /** Is the Preview lens up — the script played through as a video mockup (ADR 0074)? */
@@ -807,15 +820,13 @@ export interface EditorCommandBridge {
    */
   back: { label: string; accessibleName: string; go: () => void }
   toggleFocusLens: () => void
-  /** Turning Skim on turns Reels off — they both replace the page. */
-  toggleSkimLens: () => void
-  /** …and the mirror image: turning Reels on turns Skim off. */
+  /** Turning the Outline on turns Reels off — they both replace the page. */
+  toggleOutlineLens: () => void
+  /** …and the mirror image: turning Reels on turns the Outline off. */
   toggleReelsLens: () => void
   togglePrompterLens: () => void
   /** Turning Preview on puts whichever other read lens was up away (ADR 0074). */
   togglePreviewLens: () => void
-  /** Same rule again: turning Coverage on puts whichever other read lens was up away. */
-  toggleCoverageLens: () => void
   /** And again for Side by side — one lens up at a time, whichever door it came through. */
   toggleSideBySideLens: () => void
   defaultLayout: () => void
@@ -1486,7 +1497,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
   }, [activeDocument, activeFormat, spokenTempo])
   // Which research has made it into the writing and which has not — the other half of
-  // Coverage, read from the SAME links from the other end (ADR 0008: a complementary
+  // the Outline's Source column, read from the SAME links from the other end (ADR 0008: a complementary
   // pair ships together). Derived, never ticked.
   const materialUsage = useMemo(
     () =>
@@ -2018,42 +2029,68 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [])
 
   // The reading/writing LENSES over the manuscript — Focus (dim everything but the
-  // paragraph being written) and Skim (collapse the piece to its shape). They live
+  // paragraph being written) and the Outline (the piece as a table). They live
   // here, not inside the manuscript, because three things drive them now: the header
   // chips, the View menu and a keyboard shortcut. One state, three handles.
   const [focusLens, setFocusLens] = useState(false)
-  const [skimLens, setSkimLens] = useState(false)
+  // The Outline (ADR 0250) — every section as a row, every fact as a column.
+  const [outlineLens, setOutlineLens] = useState(false)
   // Reels (surface brief 002) — read only the sections marked for a reel, in order.
   const [reelsLens, setReelsLens] = useState(false)
-  // Coverage — which parts of the piece rest on a source, and which don't.
-  const [coverageLens, setCoverageLens] = useState(false)
   // Teleprompter — the script as the presenter will read it (ADR 0036 §1).
   const [prompterLens, setPrompterLens] = useState(false)
   // Preview — the script played through as a video mockup (ADR 0074).
   const [previewLens, setPreviewLens] = useState(false)
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
+  // The Outline's columns (ADR 0250): one studio-wide layout, kept where the dock widths are
+  // kept, and the sort, which lasts only while the studio is open and never moves a section
+  // (Scrivener's own rule, "it will not impact the underlying order").
+  const [outlineLayout, setOutlineLayout] = useState<OutlineLayout>(() => {
+    try {
+      return parseOutlineLayout(viewState.get(OUTLINE_LAYOUT_KEY))
+    } catch {
+      return parseOutlineLayout(null)
+    }
+  })
+  useEffect(() => viewState.set(OUTLINE_LAYOUT_KEY, JSON.stringify(outlineLayout)), [outlineLayout, viewState])
+  const [outlineSort, setOutlineSort] = useState<OutlineSort | null>(null)
+  const toggleOutlineColumn = useCallback(
+    (id: OutlineColumnId) => setOutlineLayout((layout) => withColumnShown(layout, id, !layout.shown.includes(id))),
+    [],
+  )
+  // A header's right-click: the column list (View ▸ Outline columns' own rows), then the
+  // Outline's own Move column left and right for the column it was opened on.
+  const [outlineMenu, setOutlineMenu] = useState<{
+    column: OutlineColumnId
+    x: number
+    y: number
+    moves: readonly MenuBarAction[]
+  } | null>(null)
+  const openOutlineMenu = useCallback(
+    (column: OutlineColumnId, at: { x: number; y: number }, moves: readonly MenuBarAction[]) =>
+      setOutlineMenu({ column, ...at, moves }),
+    [],
+  )
   // The version whose page is showing (S-7, Version history): a past page, never the live draft.
   const [versionView, setVersionView] = useState<VersionView | null>(null)
 
   // THE one transition seam for centre read lenses. A past version's page is a lens just
-  // like Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
+  // like the Outline and Reels, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'sideBySide' | 'comparison',
+    target: 'manuscript' | 'outline' | 'reels' | 'prompter' | 'preview' | 'sideBySide' | 'comparison',
     comparison: VersionView | null = null,
   ) => {
-    setSkimLens(target === 'skim')
+    setOutlineLens(target === 'outline')
     setReelsLens(target === 'reels')
-    setCoverageLens(target === 'coverage')
     setPrompterLens(target === 'prompter')
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
     setVersionView(target === 'comparison' ? comparison : null)
   }, [])
-  const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
+  const showOutline = useCallback((on: boolean) => transitionReadLens(on ? 'outline' : 'manuscript'), [transitionReadLens])
   const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
-  const showCoverage = useCallback((on: boolean) => transitionReadLens(on ? 'coverage' : 'manuscript'), [transitionReadLens])
   const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
   const showPreview = useCallback((on: boolean) => transitionReadLens(on ? 'preview' : 'manuscript'), [transitionReadLens])
 
@@ -2075,7 +2112,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * behind the view.
    */
   const pressReadLens = useCallback(
-    (target: 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'sideBySide', on: boolean) => {
+    (target: 'outline' | 'reels' | 'prompter' | 'preview' | 'sideBySide', on: boolean) => {
       if (projectView !== null) {
         setProjectView(null)
         transitionReadLens(target)
@@ -5363,9 +5400,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showShelf: shelfShown,
       hasSavedLayout,
       focusLens,
-      skimLens,
+      outlineLens,
       reelsLens,
-      coverageLens,
+      outlineColumns: outlineLayout.shown,
+      toggleOutlineColumn,
       prompterLens,
       previewLens,
       sideBySideLens,
@@ -5412,9 +5450,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // row and a status-bar button can never disagree — about which lens is up, or
       // about what pressing one from a project view does.
       toggleFocusLens: pressFocusLens,
-      toggleSkimLens: () => pressReadLens('skim', skimLens),
+      toggleOutlineLens: () => pressReadLens('outline', outlineLens),
       toggleReelsLens: () => pressReadLens('reels', reelsLens),
-      toggleCoverageLens: () => pressReadLens('coverage', coverageLens),
       togglePrompterLens: () => pressReadLens('prompter', prompterLens),
       togglePreviewLens: () => pressReadLens('preview', previewLens),
       toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
@@ -5540,9 +5577,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       shelfShown,
       hasSavedLayout,
       focusLens,
-      skimLens,
+      outlineLens,
       reelsLens,
-      coverageLens,
+      outlineLayout.shown,
+      toggleOutlineColumn,
       prompterLens,
       previewLens,
       sideBySideLens,
@@ -5674,15 +5712,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // collapse — they are structurally different citizens (ADR 0137).
   const statusClusterEntries: StatusClusterEntry[] = [
     { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
-    { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: manuscriptOnScreen && skimLens, press: () => pressReadLens('skim', skimLens) },
+    { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
     // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
     // three view switchers below already do — greyed with the reason, never missing
     // (ADR 0169, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
     // declaration, and each is the SAME one its View-menu row reads, so the two handles on
-    // one switch can never disagree. Focus, Skim and Coverage carry no condition: they read
+    // one switch can never disagree. Focus and the Outline carry no condition: they read
     // the writing and the sources behind it, which every Format has.
     { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, disabled: !reelCapable, disabledReason: 'This format does not use Shorts.', press: () => pressReadLens('reels', reelsLens) },
-    { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
     { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
     // Preview's condition is "does this Format declare a frame at all" (ADR 0233) — a
     // video frame or one of the ad cards — and the sentence comes from the one home that
@@ -5779,6 +5816,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   if (!activeDocument) return null
 
   const unit = activeFormat?.lengthUnit ?? 'read-min'
+  // Counted only when the Format asks for it (the ticker's second term below says why).
+  const characterCount = unit === 'chars' ? documentCharacterCount(activeDocument) : undefined
   // The section count goes with it because a thread is measured in POSTS, and one section
   // is one post (ADR 0038). Every other unit ignores it.
   const readout = formatTickerReadout(
@@ -5792,8 +5831,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // ignores it. Counted only when the Format actually asks for it — segmenting the
     // whole manuscript on every keystroke to feed a readout that will not print it
     // is work nobody sees.
-    unit === 'chars' ? documentCharacterCount(activeDocument) : undefined,
+    characterCount,
   )
+  // The Outline's head line leads with the same numbers, the format's own unit first
+  // (ADR 0250; the phone design's Part 2, decision 3), and its header's menu is built here,
+  // where the registry's rows are.
+  const outlineSettings = {
+    layout: outlineLayout,
+    onLayoutChange: setOutlineLayout,
+    sort: outlineSort,
+    onSortChange: setOutlineSort,
+    length: formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount),
+    onColumnMenu: openOutlineMenu,
+  }
+  const outlineMenuRows =
+    contextMenu && outlineMenu
+      ? [...contextMenu.build('outline-columns').items, { kind: 'separator', id: 'outline-move' } as const, ...outlineMenu.moves]
+      : null
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
   // ADR 0011 — this only REPORTS state; the Save action lives in the File menu). A shared
@@ -5965,8 +6019,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           role={phoneRoleLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
           offline={liveSaveState === 'offline'}
           comments={{ count: openThreads, open: phoneComments !== null && phoneComments.page !== 'new', onOpen: openComments }}
-          // The Outline (§6.10): until its sheet lands, the Skim lens lists the sections.
-          outline={{ open: skimLens, filtered: false, onOpen: () => showSkim(!skimLens) }}
+          // The Outline (§6.10): until its sheet lands, the desk's Outline lists the sections.
+          outline={{ open: outlineLens, filtered: false, onOpen: () => showOutline(!outlineLens) }}
           buildMore={buildMore ? (locals) => buildMore('document', locals) : undefined}
           onReadingView={setReadingViewChosen}
           onAskToEdit={() => void askToEdit()}
@@ -6293,12 +6347,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           threads={threads}
           find={findOpen ? { matches, current: clampedFindIndex } : null}
           focus={focusLens}
-          skim={skimLens}
-          onSkimChange={showSkim}
+          outline={outlineLens}
+          onOutlineChange={showOutline}
+          outlineSettings={outlineSettings}
           reels={reelsLens}
           onReelsChange={showReels}
-          coverage={coverageLens}
-          onCoverageChange={showCoverage}
           prompter={prompterLens}
           onPrompterChange={showPrompter}
           preview={previewLens}
@@ -6830,6 +6883,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onClose={closeContextMenu}
           // A right-click menu flips to the pointer's other side near an edge of the
           // window (`the-text-context-menu.md`, Steps 2), whichever surface it opened on.
+          opensAtPointer
+        />
+      ) : null}
+
+      {/* The Outline's header menu (ADR 0250), at the pointer like every right-click menu. */}
+      {outlineMenuRows && outlineMenu ? (
+        <ContextMenu
+          key={`outline-${outlineMenu.column}-${outlineMenu.x}-${outlineMenu.y}`}
+          label="Outline columns"
+          items={outlineMenuRows}
+          x={outlineMenu.x}
+          y={outlineMenu.y}
+          onClose={() => setOutlineMenu(null)}
           opensAtPointer
         />
       ) : null}

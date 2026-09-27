@@ -1,6 +1,6 @@
 # ADR 0048 — F5: The standard toolbar, and one icon language
 
-- **Status:** Accepted (2026-08-20)
+- **Status:** Accepted (2026-08-20) Superseded in part by ADR 0250 (2026-09-27): the status bar's Skim and Coverage controls are now one, Outline.
 - **Phase:** F5 of the production-run fix sequence (`reference/production-run-2026-08-18-review/FIX-PHASES.md`), carrying owner directives #2 ("a proper standard familiar text editor toolbar and not this nonsense") and #3 (icon-only where an icon is enough), plus the lens chip row measured into this phase on 2026-08-20, plus the owner's toolbar-behaviour directive given mid-phase: formatting must work at a caret, before the words are typed.
 - **Cuts:** C-053, C-054, C-055, C-076 — closed. See §10.
 - **Builds on:** ADR 0033 (the status bar's toggle cluster and its one-slot arithmetic), ADR 0035 (marks as spans beside the plain string), ADR 0039 (one word, one thing), ADR 0046 (one pattern, one implementation; the a11y guards), ADR 0047 (a greyed control carries its reason, `aria-disabled` never `disabled`).

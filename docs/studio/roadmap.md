@@ -63,7 +63,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 53 | W-A11 | owner | The Shelf to Panel rename | waiting | A11: Panel already names a dock | — | — |
 | 54 | W-A10 | owner | Claim and disclosure (PUB-008) and the command effect-labels | waiting | A10: two deferred build items | — | — |
 | 55 | W-A1 | owner | The Properties dock material pass | waiting | A1: the dock wears the wrong material | — | — |
-| 56 | W-A2 | desk | Skim and Coverage as one overview with columns | planned | the owner's "merge", 2026-09-27; grounding, then an ADR | — | — |
+| 56 | W-A2 | desk | Skim and Coverage as one overview with columns | landed | the Outline; the phone's is P2A | 0250 | 2026-09-27 |
 | 57 | W-A12 | owner | Verify the first-pass Arabic strings, three catalogs | waiting | A12: one native-speaker pass | — | — |
 | 58 | W-A8 | owner | Teleprompter view options, three follow-ups still live | waiting | A8: three follow-ups after the build | 0083 0084 | — |
 | 59 | W-A15 | owner | The license posture and the copyright name | waiting | A15: the owner may override the research | 0117 | — |

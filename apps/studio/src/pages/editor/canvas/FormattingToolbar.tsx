@@ -68,8 +68,7 @@
  *
  * "Link" is this studio's own equivalent of a word processor's hyperlink button —
  * `edit.linkSourcePassage` (ADR 0020), which points a manuscript passage at the
- * source it came from. It shares the chain-link glyph Coverage already draws for
- * the same idea, because they ARE the same idea.
+ * source it came from, and it draws the chain-link glyph for it.
  *
  * ── TWO GATES, BECAUSE THERE ARE TWO CONDITIONS ────────────────────────────────
  *

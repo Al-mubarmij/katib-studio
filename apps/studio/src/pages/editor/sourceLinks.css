@@ -1,0 +1,16 @@
+/*
+ * The small "N sources" mark in the manuscript's section hover-tools row: one of the two
+ * homes of the source-to-section link, the other the Outline's Source column (ADR 0250,
+ * `outline.css`). The "Linked to:" line lives on a material's own full page
+ * (`.mr-section-links` in `materials/materials.css`).
+ *
+ * Kept out of editor.css for the same reason takes.css and clips.css are: the instrument
+ * can be lifted or retired in one piece.
+ */
+
+/* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
+   nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
+/* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the marks beside it. */
+.ed-source-chip {
+  flex: none;
+}

@@ -1,7 +1,7 @@
 # ADR 0206 — The ad set is a campaign asset, cut from the Message
 
 - **Status:** Accepted; amended by ADR 0233 (2026-09-12), which supersedes the "no ad
-  preview" refusal below and re-verifies Google's numbers first-hand.
+  preview" refusal below and re-verifies Google's numbers first-hand. Superseded in part by ADR 0250 (2026-09-27): `preview.skim` is now `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0206, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

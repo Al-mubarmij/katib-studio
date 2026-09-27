@@ -2,7 +2,7 @@
  * The Side by side lens (ADR 0232) — the alternatives written from one brief, read
  * against each other.
  *
- * Its own sheet beside `coverage.css`, `preview.css` and `teleprompter.css`, for the
+ * Its own sheet beside `outline.css`, `preview.css` and `teleprompter.css`, for the
  * reason those keep theirs: the whole instrument can be lifted or retired in one piece,
  * and it rides down with the read-lenses chunk rather than the editor's own CSS.
  *

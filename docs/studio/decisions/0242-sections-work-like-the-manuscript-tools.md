@@ -1,6 +1,6 @@
 # ADR 0242 — Sections work like the manuscript tools, in either direction
 
-- **Status:** Accepted (2026-09-25); point 2 rewritten and point 8 added on landing, 2026-09-26. Rewrites ADR 0166's join rule (point 4 below) and extends ADR 0175's direction to headings. ADR 0097 (roles) and ADR 0023 §4 (the tree reorders sections) stand.
+- **Status:** Accepted (2026-09-25); point 2 rewritten and point 8 added on landing, 2026-09-26. Rewrites ADR 0166's join rule (point 4 below) and extends ADR 0175's direction to headings. ADR 0097 (roles) and ADR 0023 §4 (the tree reorders sections) stand. Superseded in part by ADR 0250 (2026-09-27): the Skim and Coverage lenses it names are now the Outline.
 - **Date:** 2026-09-25
 - **Numbering:** 0242, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0014 (one continuous page), ADR 0097 (section roles), ADR 0166 (split and join), ADR 0175 (a paragraph's direction), ADR 0023 §4 (reorder in the tree), ADR 0054 (the one pulse), ADR 0237 (every surface copies a record).

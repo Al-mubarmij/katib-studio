@@ -44,13 +44,13 @@ import './adCards.css'
 interface AdCardLensProps {
   document: StudioDocument
   /**
-   * The live Format. Taken the way `PreviewLens` and `SkimView` take it, and deliberately
+   * The live Format. Taken the way `PreviewLens` and `OutlineView` take it, and deliberately
    * not read here: every word this lens draws is either the writer's own or the frame
    * record's, and the Format is what the page resolved the frame FROM.
    */
   format: Format | null
   frame: PreviewFrame
-  /** Leave the lens and put the caret in that section — `SkimView`'s own row contract. */
+  /** Leave the lens and put the caret in that section — `OutlineView`'s own row contract. */
   onPick: (id: string) => void
 }
 
@@ -70,7 +70,7 @@ function written(document: StudioDocument, role: string): Section[] {
   return document.sections.filter((section) => section.role === role && lineOf(section) !== '')
 }
 
-/** The press-to-open row, as `SkimView` writes it: a real button naming its own section. */
+/** The press-to-open row, as `OutlineView` writes it: a real button naming its own section. */
 function Slot({
   section,
   onPick,

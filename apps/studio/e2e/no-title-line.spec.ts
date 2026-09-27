@@ -55,7 +55,7 @@ const LANGUAGES = {
 type Language = keyof typeof LANGUAGES
 
 /** The lenses on the status bar, each a toggle (`statusBar.spec.ts`'s cluster). */
-const LENSES = ['Focus', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Preview'] as const
+const LENSES = ['Focus', 'Outline', 'Shorts', 'Teleprompter', 'Preview'] as const
 
 /** Let the engine take a click's caret before the next key (`sections.spec.ts` waits the same). */
 const settle = (page: Page) => page.waitForTimeout(120)

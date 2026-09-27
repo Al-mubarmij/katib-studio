@@ -79,7 +79,7 @@
   color: var(--w-ink-primary);
 }
 
-/* The heading of a whole VIEW that fills a pane (Coverage, Reels, Skim, a craft
+/* The heading of a whole VIEW that fills a pane (Reels, a craft
    method) — and, inside a page that carries `.w-page-title`, the heading of one titled
    PART of it ("Title", "Description", "Chapters"). One level down from the page's own
    name, one level up from a row's. */

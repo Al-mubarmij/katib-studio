@@ -97,7 +97,7 @@ export type TimelineLane =
   // over the video's own estimated runtime showing which passages have footage marked
   // (`shotCoverage`, ADR 0078) and where the gaps are — a gap is left as a plain,
   // unmarked stretch of the bar, never a separate warning object. Not called "Coverage":
-  // that word is already the sections-linked-to-a-Material lens (`CoverageView.tsx`).
+  // that word is already the Findings check for empty and short sections (`findCoverage`).
   | 'exposure'
 
 /* ---- the counted slot: a cap somebody else published (ADR 0208) ------------

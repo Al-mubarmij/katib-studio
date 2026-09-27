@@ -1,6 +1,6 @@
 # ADR 0137 — The bottom bar is the view rail: go there from anywhere
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the view rail's Skim and Coverage lenses are now one, Outline.
 - **Date:** 2026-08-27
 - **Authority:** owner directives 2026-08-27 — "all views should be on the bottom bar"
   and the view buttons "need to be accessed from everywhere not only when the script

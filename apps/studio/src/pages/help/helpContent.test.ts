@@ -81,9 +81,8 @@ describe('the Help home', () => {
   it('names every craft instrument in plain words', () => {
     const craft = textOf('craft')
     for (const instrument of [
-      'Skim',
+      'Outline',
       'Shorts',
-      'Coverage',
       'Rhythm',
       'Takes',
       'Cuts',

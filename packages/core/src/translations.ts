@@ -374,11 +374,11 @@ export function translationSectionBodies(
 /* ---- coverage: which sections are translated in each language (LANG-009) ------
  *
  * A plain readout of what is PRESENT, never a quality score — the same posture the
- * source-lineage Coverage lens takes ("presence, not a verdict", ADR 0004), and the same
- * shape every localization tool ships (Weblate's "untranslated strings", Crowdin's
+ * Outline's Source column takes ("presence, not a verdict", ADR 0004, ADR 0250), and the
+ * same shape every localization tool ships (Weblate's "untranslated strings", Crowdin's
  * "Untranslated" filter and per-language progress). It is deliberately NOT called
- * "coverage" to a writer — that word already names the source-lineage lens (ADR 0039);
- * the surface reads "untranslated sections".
+ * "coverage" to a writer — that word already names a Findings check (ADR 0039); the
+ * surface reads "untranslated sections".
  *
  * Two honesty rules decide the arithmetic:
  *  · The denominator is only sections that HAVE prose. A section with no script text

@@ -30,9 +30,9 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * marked material end to end ship together. The module and its symbols keep the `reel`
  * id; every word a writer reads here says "Short" (ADR 0030, label-only).
  *
- * It is the Skim lens's sibling: a derived read view over the one continuous page
- * (ADR 0003), never a mode that gates editing. Where Skim collapses every section to
- * its shape, Reels does the opposite — it drops every section that ISN'T marked and
+ * It is the Outline's sibling: a derived read view over the one continuous page
+ * (ADR 0003), never a mode that gates editing. Where the Outline collapses every section
+ * to a row, Reels does the opposite — it drops every section that ISN'T marked and
  * reads the ones that are, in document order, in full, as one continuous piece. That
  * is the honest answer to "what would the short actually be?".
  *

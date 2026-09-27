@@ -104,11 +104,12 @@ describe('it stays on the canvas, so the studio reads it', () => {
     expect(findings.filter((finding) => finding.check === 'coverage')).toEqual([])
   })
 
-  it('reads its candidates side by side through the shipped Skim lens, not a new board', () => {
-    // Skim already collapses every section to its role label, its opening line and an
-    // honest word count, which over one-line sections IS the comparison board M14 asks
-    // for. A second gallery would be a hand-rolled copy of a shipped pattern (ADR 0046).
-    expect(NAMING_FORMAT.previewLenses).toEqual(['preview.skim'])
+  it('reads its candidates side by side through the shipped Outline, not a new board', () => {
+    // The Outline (ADR 0250) already sets every section in a row with its role label, its
+    // opening line and an honest word count, which over one-line sections IS the comparison
+    // board M14 asks for. A second gallery would be a hand-rolled copy of a shipped pattern
+    // (ADR 0046).
+    expect(NAMING_FORMAT.previewLenses).toEqual(['preview.outline'])
   })
 })
 

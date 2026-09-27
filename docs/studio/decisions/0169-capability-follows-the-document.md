@@ -3,7 +3,7 @@
 **Status:** accepted, 2026-09-04. Sharpens ADR 0002 (formats and packs are DATA) and
 ADR 0037 §2 (Packaging and Deliverables are per-document); completes the gating phase
 ADR 0149 phase 2b opened and left with three pieces outstanding. Reads ADR 0081's
-`isSpokenSurface` and does not change it.
+`isSpokenSurface` and does not change it. Superseded in part by ADR 0250 (2026-09-27): Skim and Coverage, which carry no condition here, are now one lens, the Outline, which carries none either.
 
 **Number.** This ADR was written as 0161 and renumbered to **0169** on 2026-09-04, the
 second collision of the day: PR #9's `0161-the-pronouncer-stands-where-the-word-is.md`

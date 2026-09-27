@@ -188,7 +188,7 @@ describe('Version history acceptance', () => {
     expect(host?.querySelector('[aria-label="Version history"] .ed-versions-lock-input')).not.toBeNull()
   })
 
-  it('leaves Skim and picks the comment when a row of the Comments tab is opened, its words deleted', async () => {
+  it('leaves the Outline and picks the comment when a row of the Comments tab is opened, its words deleted', async () => {
     const repository = new CountingDocuments()
     mount(repository)
     const format = listFormats()[0]
@@ -203,9 +203,9 @@ describe('Version history acceptance', () => {
     })
     expect(studio().activeDocument?.comments?.[0]?.anchor.state).toBe('detached')
 
-    act(() => bridge?.toggleSkimLens())
-    // Skim is a read lens, fetched on demand now (ADR 0188) — wait for it to really mount.
-    await lazyViewReady(() => host, '.ed-skim')
+    act(() => bridge?.toggleOutlineLens())
+    // The Outline is a read lens, fetched on demand now (ADR 0188) — wait for it to really mount.
+    await lazyViewReady(() => host, '.ed-outline')
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     // The Comments tab of the Properties dock (ADR 0237 C-4): the comment's row keeps the
     // words it was left on, quoted, and no label (its record's Differences row 6).

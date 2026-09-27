@@ -1,6 +1,6 @@
 # ADR 0214 — The load-bearing line, and its lengths
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the Skim lens this reads as the board is now the Outline, and `preview.skim` is `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0214, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

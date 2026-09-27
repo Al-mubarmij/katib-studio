@@ -1,6 +1,6 @@
 # ADR 0188 — What the studio downloads before the writer chooses anything
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the read lenses chunk holds the Outline in place of Skim and Coverage.
 - **Date:** 2026-09-04
 - **Numbering:** 0188, claimed on the `adr-numbers` ledger before this ADR was written
   (ADR 0185), so no other branch can hold it. This unit was written under the old scanning

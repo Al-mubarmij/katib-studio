@@ -34,7 +34,7 @@ describe('the ad Formats declare their frame, and only they do (ADR 0233)', () =
       // Format's native default" — Preview draws the card, and the list still says the
       // assets can be read as a list too.
       expect(format!.previewLenses[0]).toBe(frame!.id)
-      expect(format!.previewLenses).toContain('preview.skim')
+      expect(format!.previewLenses).toContain('preview.outline')
     }
   })
 

@@ -24,7 +24,7 @@ import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@
  * precedents, where "highlighted" means "left at full strength") — and, while the
  * filter is on, its reach is a STATED COUNT beside the control: Excel AutoFilter's
  * "6 of 9 records found", the clearest indicator precedent the research pass found,
- * in the studio's own shown-of-total wording (`CoverageView`, `CraftTab`).
+ * in the studio's own shown-of-total wording (`OutlineView`, `CraftTab`).
  */
 interface ManuscriptMastheadProps {
   /** The lanes that exist in this document. No lanes, no Keywords picker at all. */

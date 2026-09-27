@@ -10,10 +10,10 @@
  * version history, `.ktb` export/import and duplication.
  *
  * WRITER LANGUAGE (the UI never says "lineage" or "provenance"): a section is "linked"
- * to a "source", and the lens that shows which parts rest on one is "Coverage".
+ * to a "source", and the Outline's Source column shows which parts rest on one (ADR 0250).
  *
  * TWO RULES THAT KEEP IT HONEST
- *  1. PRESENCE, NEVER A VERDICT. Coverage answers "is there a source behind this?" and
+ *  1. PRESENCE, NEVER A VERDICT. A link answers "is there a source behind this?" and
  *     nothing else. It is not a score, not a percentage, not a colour (ADR 0004): a
  *     section with no link is not "bad" — an opinion paragraph SHOULD rest on nothing.
  *  2. NOTHING IS SILENTLY PRUNED. Removing a section or a material never deletes the
@@ -145,7 +145,7 @@ export function restoreLinks(doc: StudioDocument, sectionId: string, restoring: 
 
 /**
  * The materials one section is linked to, in the document's own materials order —
- * what the section's "N sources" mark counts and what the Coverage lens reads. Links
+ * what the section's "N sources" mark counts and what the Outline's Source column reads. Links
  * whose material is gone are skipped (never pruned, just not shown — see the file
  * header), and a material linked twice is still one material.
  */
@@ -182,7 +182,7 @@ export function linkedSectionsFor(doc: StudioDocument, materialId: string): Sect
 export interface SectionCoverage {
   sectionId: string
   title: string
-  /** The Format slot this section came from, if it has one (for the lens's marker). */
+  /** The Format slot this section came from, if it has one (for the Outline's role mark). */
   role?: string
   /** The materials behind it, de-duplicated and resolved against the live document. */
   materialIds: string[]
@@ -201,8 +201,10 @@ export interface DocumentCoverage {
 
 /**
  * Which parts of the piece rest on a source, and which don't. Every section is here, in
- * order, whether or not anything is linked to it: the lens's job is to show the WHOLE
- * page and let the eye find the gaps, not to hand back a filtered list of "problems".
+ * order, whether or not anything is linked to it. The Outline shows the whole page by
+ * default; its filter (All sections · Linked to a source · No source linked, ADR 0250)
+ * narrows the rows only when the writer picks it, with no count and no colour on the
+ * choice, so it is the writer's view of the page and never a list of "problems".
  */
 export function coverageForDocument(doc: StudioDocument): DocumentCoverage {
   const live = new Set((doc.materials ?? []).map((m) => m.id))
@@ -237,7 +239,7 @@ export function coverageForDocument(doc: StudioDocument): DocumentCoverage {
 
 /* ---- used and unused research (the other half of coverage) ---------------
  *
- * Coverage above answers "does this section rest on a source?". This answers the
+ * `coverageForDocument` above answers "does this section rest on a source?". This answers the
  * mirror question the research itself asks: "have I actually used this?" They are one
  * complementary pair and ship together (ADR 0008) — the same links read from the other
  * end, with no second record and no new data.

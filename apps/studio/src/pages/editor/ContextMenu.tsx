@@ -117,6 +117,8 @@ export type ContextMenuKind =
   | 'deliverable'
   /** The status bar's language (ADR 0243 §1): File ▸ Language's own rows. */
   | 'language'
+  /** An Outline column's header (ADR 0250): View ▸ Outline columns' own rows. */
+  | 'outline-columns'
 
 /** One resolved menu: what it acts on, and the registry rows that act on it. */
 export interface BuiltContextMenu {

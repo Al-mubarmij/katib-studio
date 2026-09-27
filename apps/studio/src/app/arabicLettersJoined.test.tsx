@@ -3,9 +3,12 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createDocument } from '@katib/core'
 import { LONG_VIDEO_DELIVERABLES_PROFILE, LONG_VIDEO_FORMAT, YOUTUBE_PACKAGING_PROFILE } from '@katib/packs'
+import { roleLabel } from '@/pages/editor/InspectorTab'
 import { PromiseStrip } from '@/pages/editor/PromiseStrip'
-import { SkimView } from '@/pages/editor/SkimView'
+import { OutlineView } from '@/pages/editor/OutlineView'
+import { defaultOutlineLayout } from '@/pages/editor/outlineColumns'
 import { ShortFrame } from '@/pages/editor/deliverables/ShortFrame'
 import { PackagingPreview } from '@/pages/editor/packaging/PackagingPreview'
 
@@ -98,15 +101,32 @@ function render(markup: string): HTMLElement {
 
 describe('each element says its own language and direction (ADR 0243 §3)', () => {
   it('the read lenses\' role marker carries the Arabic word\'s lang, and none for English', () => {
-    const sections = [{ id: 's1', role: 'hook', title: 'افتتاحية', body: '' }]
-    // The hook's part in the video script's own Arabic structure (ADR 0243 §2).
-    const arabic = render(
-      renderToStaticMarkup(<SkimView sections={sections} format={LONG_VIDEO_FORMAT} language="ar" onPick={() => {}} />),
-    )
+    const document = { ...createDocument(LONG_VIDEO_FORMAT), sections: [{ id: 's1', role: 'hook', title: 'افتتاحية', body: '' }] }
+    // The hook's part in the video script's own Arabic structure (ADR 0243 §2), through
+    // the page's own rule for the word before a title, which the Outline is handed.
+    const outline = (language?: string) =>
+      renderToStaticMarkup(
+        <OutlineView
+          document={document}
+          format={LONG_VIDEO_FORMAT}
+          marker={(section) => (section.role ? roleLabel(section.role, LONG_VIDEO_FORMAT, language) : '')}
+          tempo={150}
+          settings={{
+            layout: defaultOutlineLayout(),
+            onLayoutChange: () => {},
+            sort: null,
+            onSortChange: () => {},
+            length: '',
+            onColumnMenu: () => {},
+          }}
+          onPick={() => {}}
+        />,
+      )
+    const arabic = render(outline('ar'))
     const marker = arabic.querySelector('.ed-section-marker')!
     expect(marker.textContent).toBe('المقدمة')
     expect(marker.getAttribute('lang')).toBe('ar')
-    const english = render(renderToStaticMarkup(<SkimView sections={sections} format={LONG_VIDEO_FORMAT} onPick={() => {}} />))
+    const english = render(outline())
     expect(english.querySelector('.ed-section-marker')?.hasAttribute('lang')).toBe(false)
   })
 

@@ -1,6 +1,6 @@
 # ADR 0207 — Naming and taglines, as a Campaign deliverable
 
-- **Status:** Accepted
+- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the Skim lens this reads as the board is now the Outline, and `preview.skim` is `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0207, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

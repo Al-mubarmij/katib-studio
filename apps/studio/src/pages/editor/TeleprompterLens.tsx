@@ -67,8 +67,8 @@ import {
 import './teleprompter.css'
 
 /**
- * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083) — the fourth read lens,
- * beside Skim, Shorts and Coverage.
+ * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083) — a read lens, beside the
+ * Outline and Shorts.
  *
  * WHY IT EXISTS. `toAutocue()` has produced a correct plain-text prompter file since
  * Phase 0, and R10 names what a file cannot do: it is blind. Descript ships a prompter

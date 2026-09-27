@@ -189,7 +189,7 @@ const PROJECT_TREE: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Along the bottom of the window, Brief, Packaging and Deliverables are also buttons: press one from wherever you are to go straight there, and press it again to come back to the script. The reading lenses — Skim, Coverage, the teleprompter, the preview and the rest — sit beside them the same way, reachable from any view. Materials, Shelf and Properties are separate toggles beside those buttons, one toggle per panel; Findings is not a button of its own, it is a tab inside the Shelf.',
+      text: 'Along the bottom of the window, Brief, Packaging and Deliverables are also buttons: press one from wherever you are to go straight there, and press it again to come back to the script. The reading lenses — the Outline, the teleprompter, the preview and the rest — sit beside them the same way, reachable from any view. Materials, Shelf and Properties are separate toggles beside those buttons, one toggle per panel; Findings is not a button of its own, it is a tab inside the Shelf.',
     },
   ],
 }
@@ -246,7 +246,7 @@ const WRITING: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'The script is one page you scroll and type into, broken into sections. There is no separate outline to keep in step: the Sections rows in the tree ARE the outline, so adding a beat is adding a section and reordering the outline reorders the script.',
+      text: 'The script is one page you scroll and type into, broken into sections. There is no second plan to keep in step: the Sections rows in the tree are the script’s own order, so adding a beat is adding a section and moving a row moves the script.',
     },
     {
       kind: 'para',
@@ -337,7 +337,7 @@ const RESEARCH: HelpPage = {
   summary: 'Keeping sources, reading them beside the script, and saying which lines rest on which.',
   section: 'Writing',
   keywords: [
-    'materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused',
+    'materials', 'sources', 'notes', 'link', 'outline', 'quote', 'used', 'unused',
   ],
   blocks: [
     {
@@ -368,8 +368,8 @@ const RESEARCH: HelpPage = {
           note: 'A source is Used once a section of the writing, or exact words in one, is linked to it, and Unused until then. Its row in the tree says which.',
         },
         {
-          term: 'Coverage',
-          note: 'View > Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
+          term: 'Which sections rest on a source',
+          note: 'View > Outline has a Source column: the sources behind each section, or “No source linked”. Its filter shows only the sections linked to a source, or only those with none. It reports presence, never a score.',
         },
         {
           term: 'Where a source came from',
@@ -386,7 +386,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
+    'outline','columns','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
   ],
   blocks: [
     {
@@ -401,16 +401,12 @@ const CRAFT: HelpPage = {
           note: 'Dims everything except the paragraph your caret is in, and the light moves with you as you type — the same idea as a typewriter or focus-writing mode.',
         },
         {
-          term: 'Skim (View > Skim)',
-          note: 'Read the piece as its opening lines only — what a reader skimming would take away.',
+          term: 'Outline (View > Outline)',
+          note: 'Every section as a row of a table: its title, its opening line, its words and the sources behind it. Choose the columns from View > Outline columns, or right-click a column’s name. Drag a name to move its column, or its edge to make the column wider or narrower. Click a name to sort by it; the page keeps its own order. Click a row to go to that section.',
         },
         {
           term: 'Shorts (View > Shorts)',
           note: 'Read only the sections you marked to become a short, in order, each with its own estimated length.',
-        },
-        {
-          term: 'Coverage (View > Coverage)',
-          note: 'Which parts of the page rest on a source. Presence, never a verdict.',
         },
         {
           // ADR 0233. The lens facts list had no Preview row at all, which is how the

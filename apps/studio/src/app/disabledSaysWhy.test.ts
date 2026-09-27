@@ -94,12 +94,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     showShelf: false,
     hasSavedLayout: false,
     focusLens: false,
-    skimLens: false,
+    outlineLens: false,
     reelsLens: false,
     prompterLens: false,
     previewLens: false,
     sideBySideLens: false,
-    coverageLens: false,
     marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
     setAllMarks: () => {},
@@ -115,12 +114,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     manuscriptOnScreen: true,
     back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
     toggleFocusLens: () => {},
-    toggleSkimLens: () => {},
+    toggleOutlineLens: () => {},
     toggleReelsLens: () => {},
     togglePrompterLens: () => {},
     togglePreviewLens: () => {},
     toggleSideBySideLens: () => {},
-    toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
     saveLayout: () => {},
@@ -329,7 +327,7 @@ describe('a role\'s limits in a shared project', () => {
       if (command.needs === 'comment') expect(commandUnavailableReason(command, commenter), command.id).toBeNull()
       else expect(commandUnavailableReason(command, commenter), command.id).toBe('You can comment on this project but not change it.')
     }
-    expect(rows(commenter).get('view.lens.skim')?.disabled).toBeFalsy()
+    expect(rows(commenter).get('view.lens.outline')?.disabled).toBeFalsy()
   })
 
   it('changes nothing for an editor, the owner, or the writer\'s own document', () => {

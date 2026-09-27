@@ -102,12 +102,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     showShelf: false,
     hasSavedLayout: false,
     focusLens: false,
-    skimLens: false,
+    outlineLens: false,
     reelsLens: false,
     prompterLens: false,
     previewLens: false,
     sideBySideLens: false,
-    coverageLens: false,
     marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
     setAllMarks: () => {},
@@ -123,12 +122,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     manuscriptOnScreen: true,
     back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
     toggleFocusLens: () => {},
-    toggleSkimLens: () => {},
+    toggleOutlineLens: () => {},
     toggleReelsLens: () => {},
     togglePrompterLens: () => {},
     togglePreviewLens: () => {},
     toggleSideBySideLens: () => {},
-    toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
     saveLayout: () => {},
@@ -176,9 +174,9 @@ const byId = (context: CommandContext, id: string) =>
 
 const LENS_IDS = [
   'view.lens.focus',
-  'view.lens.skim',
+  // The Outline (ADR 0250), Skim and Coverage in one row.
+  'view.lens.outline',
   'view.lens.reels',
-  'view.lens.coverage',
   'view.lens.teleprompter',
   'view.lens.preview',
   // The seventh (ADR 0232). It joins this list because the go-there contract is the
@@ -186,7 +184,7 @@ const LENS_IDS = [
   'view.lens.sideBySide',
 ] as const
 
-describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
+describe('the six lens rows go there from anywhere (ADR 0137)', () => {
   it('every lens row is live while a project view hides the manuscript', () => {
     // `liveDocumentDeclared` is switched on here and nowhere else in this fixture: the
     // Video script this context describes is a project type that declares NO live
@@ -228,8 +226,8 @@ describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
       expect(commandEnabled(row, text), `${id} should grey on a text Format`).toBe(false)
       expect(commandUnavailableReason(row, text)).toBe(why)
     }
-    // The other three read the writing and the sources behind it, which every Format has.
-    for (const id of ['view.lens.focus', 'view.lens.skim', 'view.lens.coverage']) {
+    // The other two read the writing and the sources behind it, which every Format has.
+    for (const id of ['view.lens.focus', 'view.lens.outline']) {
       const row = byId(text, id)!
       expect(commandEnabled(row, text), `${id} should stay live on a text Format`).toBe(true)
       expect(commandUnavailableReason(row, text)).toBeNull()
@@ -267,22 +265,22 @@ describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
     const behindBrief = editorCtx({
       manuscriptOnScreen: false,
       projectViewOnScreen: 'brief',
-      skimLens: true,
+      outlineLens: true,
     })
-    expect(byId(behindBrief, 'view.lens.skim')!.checked?.(behindBrief)).toBe(false)
-    const showing = editorCtx({ skimLens: true })
-    expect(byId(showing, 'view.lens.skim')!.checked?.(showing)).toBe(true)
+    expect(byId(behindBrief, 'view.lens.outline')!.checked?.(behindBrief)).toBe(false)
+    const showing = editorCtx({ outlineLens: true })
+    expect(byId(showing, 'view.lens.outline')!.checked?.(showing)).toBe(true)
   })
 
   it('runs the bridge toggle, which owns the go-there step', () => {
-    const toggleSkimLens = vi.fn()
+    const toggleOutlineLens = vi.fn()
     const overPackaging = editorCtx({
       manuscriptOnScreen: false,
       projectViewOnScreen: 'packaging',
-      toggleSkimLens,
+      toggleOutlineLens,
     })
-    byId(overPackaging, 'view.lens.skim')!.run(overPackaging)
-    expect(toggleSkimLens).toHaveBeenCalledTimes(1)
+    byId(overPackaging, 'view.lens.outline')!.run(overPackaging)
+    expect(toggleOutlineLens).toHaveBeenCalledTimes(1)
   })
 })
 

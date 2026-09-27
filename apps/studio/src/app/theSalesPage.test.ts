@@ -186,7 +186,7 @@ describe('the read-length meter, and every video instrument that stays away', ()
   })
 
   it('reads as the page a reader scrolls, and leaves as the deck the trade hands over', () => {
-    expect(SALES_PAGE_FORMAT.previewLenses).toEqual(['preview.skim'])
+    expect(SALES_PAGE_FORMAT.previewLenses).toEqual(['preview.outline'])
     expect(SALES_PAGE_FORMAT.shipPresets).toEqual(['export.docx', 'export.pdf'])
   })
 

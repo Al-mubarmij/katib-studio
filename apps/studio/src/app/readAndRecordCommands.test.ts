@@ -90,12 +90,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     showShelf: false,
     hasSavedLayout: false,
     focusLens: false,
-    skimLens: false,
+    outlineLens: false,
     reelsLens: false,
     prompterLens: false,
     previewLens: false,
     sideBySideLens: false,
-    coverageLens: false,
     marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
     setAllMarks: () => {},
@@ -111,12 +110,11 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     manuscriptOnScreen: true,
     back: { label: 'Library', accessibleName: 'Back to the Library', go: () => {} },
     toggleFocusLens: () => {},
-    toggleSkimLens: () => {},
+    toggleOutlineLens: () => {},
     toggleReelsLens: () => {},
     togglePrompterLens: () => {},
     togglePreviewLens: () => {},
     toggleSideBySideLens: () => {},
-    toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
     saveLayout: () => {},
@@ -278,7 +276,7 @@ describe('the teleprompter row (ADR 0036 §1)', () => {
     expect(byId(on, 'view.lens.teleprompter')!.checked?.(on)).toBe(true)
   })
 
-  it('takes no shortcut — a lens you reach for between passes, like Shorts and Coverage', () => {
+  it('takes no shortcut — a lens you reach for between passes, like Shorts', () => {
     expect(byId(editorCtx(), 'view.lens.teleprompter')?.shortcut).toBeUndefined()
     expect(byId(editorCtx(), 'view.lens.reels')?.shortcut).toBeUndefined()
   })

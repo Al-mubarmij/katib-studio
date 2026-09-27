@@ -35,6 +35,7 @@ import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+import { OUTLINE_COLUMNS } from '@/pages/editor/outlineColumns'
 import {
   ADD_COMMENT_SHORTCUT,
   ARABIC_OPERATION_LABELS,
@@ -2382,20 +2383,22 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.toggleFocusLens(),
   },
   {
-    id: 'view.lens.skim',
-    label: 'Skim',
+    id: 'view.lens.outline',
+    // The Outline (ADR 0250): every section as a row of a table, the Skim and Coverage
+    // lenses in one. It keeps Skim's shortcut; Coverage had none to free.
+    label: 'Outline',
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+K',
     ...NEEDS_PROJECT,
-    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.skimLens ?? false),
-    run: (c) => c.editor?.toggleSkimLens(),
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.outlineLens ?? false),
+    run: (c) => c.editor?.toggleOutlineLens(),
   },
   {
     id: 'view.lens.reels',
     // Shorts reads ONLY the marked sections, in order — the playback half of the mark
     // (ADR 0008). No shortcut: it is a lens you reach for now and then, not one you
-    // flip mid-sentence. Turning it on turns Skim off (they both replace the page) —
+    // flip mid-sentence. Turning it on turns the Outline off (they both replace the page) —
     // that rule lives with the lens state, not here. The id stays `reels` and the word
     // is "Shorts" (ADR 0030, label-only).
     label: 'Shorts',
@@ -2416,27 +2419,13 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.toggleReelsLens(),
   },
   {
-    id: 'view.lens.coverage',
-    // Coverage reads the whole page and says which parts rest on a source — the other
-    // half of the Material↔Section link (ADR 0008). Named for what the writer sees, never
-    // "lineage" or "provenance", and it reports presence, never a score (ADR 0004). No
-    // shortcut, for the same reason Reels has none: a lens you reach for between
-    // passes, not one you flip mid-sentence.
-    label: 'Coverage',
-    menu: ['View'],
-    group: 'lenses',
-    ...NEEDS_PROJECT,
-    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.coverageLens ?? false),
-    run: (c) => c.editor?.toggleCoverageLens(),
-  },
-  {
     id: 'view.lens.teleprompter',
     // The script as the presenter will read it (ADR 0036 §1) — prompter type, one
     // sentence to a line, playing at the labelled speaking clock. It is the fifth lens
     // and the fourth in this exclusive family, and the roadmap's own "cold read /
     // typeset lenses" row for this format.
     //
-    // No shortcut, on the same rule as Shorts and Coverage: a lens you reach for between
+    // No shortcut, on the same rule as Shorts: a lens you reach for between
     // passes, not one you flip mid-sentence.
     label: 'Teleprompter',
     menu: ['View'],
@@ -2457,7 +2446,7 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.lens.preview',
     // The script played through as a video mockup (ADR 0074) — the fifth read lens and
     // the fifth in this exclusive family: turning it on puts whichever other lens was up
-    // away. No shortcut, on the same rule as Shorts, Coverage and the Teleprompter: a lens
+    // away. No shortcut, on the same rule as Shorts and the Teleprompter: a lens
     // you reach for between passes, not one you flip mid-sentence. The word "Preview" is a
     // generic word (no vocabulary row).
     label: 'Preview',
@@ -2484,7 +2473,7 @@ const REGISTRY: CommandEntry[] = [
     // and the one line of why (ADR 0232) — the reading half of ADR 0231's record, and
     // the SEVENTH lens: ADR 0013 caps the centre at ten.
     //
-    // No shortcut, on the same rule as Shorts, Coverage, the Teleprompter and Preview: a
+    // No shortcut, on the same rule as Shorts, the Teleprompter and Preview: a
     // lens you reach for between passes, not one you flip mid-sentence. Choosing which
     // alternative the client sees is about as far from mid-sentence as this studio goes.
     label: 'Side by side',
@@ -2536,7 +2525,7 @@ const REGISTRY: CommandEntry[] = [
    * the identical reachable-from-anywhere contract (F6, C-044).
    *
    * No shortcuts: none of the surveyed rails keys its pages, and a destination you
-   * visit between passes is not a thing you flip mid-sentence (the Shorts/Coverage
+   * visit between passes is not a thing you flip mid-sentence (the Shorts
    * rule, one group up).
    */
   {
@@ -2696,6 +2685,32 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => c.editor?.marks.doNotTranslate ?? true,
     run: (c) => c.editor?.toggleMark('doNotTranslate'),
   },
+
+  /**
+   * VIEW ▸ OUTLINE COLUMNS — which columns the Outline shows (ADR 0250), the list Scrivener's
+   * Outliner offers from View ▸ Outliner Options and from its header row (whose right-click
+   * opens these same rows, `contextMenus.ts`). One tick per column, in the default order.
+   * Title is always shown, checked and greyed, as Scrivener draws it. Runtime is there on a
+   * kind of project with a spoken format and live on one; Keywords live on a format with the
+   * lane, the Inspector's own two rules. A tick is one studio-wide layout, kept.
+   */
+  ...OUTLINE_COLUMNS.map(
+    (column): Command => ({
+      id: `view.outline.column.${column.id}`,
+      label: column.label,
+      menu: ['View', 'Outline columns'],
+      ...(column.id === 'runtime' ? { visible: (c: CommandContext) => jobHas(c, (job) => job.spokenSurface) } : {}),
+      ...(column.id === 'title'
+        ? { enabled: () => false, whyDisabled: () => 'The Title column is always shown.' }
+        : column.id === 'runtime'
+          ? NEEDS_DECLARED_VIEW((c) => c.editor?.spokenSurface === true, 'This format has no runtime.')
+          : column.id === 'keywords'
+            ? NEEDS_DECLARED_VIEW((c) => c.editor?.threadsDeclared === true, 'This format does not use keywords.')
+            : NEEDS_PROJECT),
+      checked: (c) => column.id === 'title' || (c.editor?.outlineColumns ?? []).includes(column.id),
+      run: (c) => c.editor?.toggleOutlineColumn?.(column.id),
+    }),
+  ),
 
   /**
    * VIEW ▸ EDITOR WIDTH — how wide the writing runs (N1).

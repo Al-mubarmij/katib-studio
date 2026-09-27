@@ -15,7 +15,7 @@
  *    ordinary `editSection` — see `onChange` and the note on the find box below;
  *  · every section carries its tool row again (add after · remove · Reel · N takes);
  *  · Focus dims to the PARAGRAPH holding the caret, not the whole section;
- *  · Skim and Reels replace the writing page, and
+ *  · the Outline and Reels replace the writing page, and
  *    the lens chips above the canvas are literally the same component (ManuscriptMasthead).
  */
 import {
@@ -60,20 +60,20 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
+import { type OutlineSettings } from '../outlineColumns'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 
 /**
  * The read lenses, fetched on the first press of one (ADR 0188).
  *
- * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter,
+ * They are a way of READING what is written — the Outline, Reels, the teleprompter,
  * Preview and Side by side — and only one can be up at a time, so a writer who stays on the canvas
  * never downloads any of them. One module boundary (`readLenses.ts`) for the whole
  * family, because pressing one lens after another is one piece of work. Each named
  * export re-maps to a default for `React.lazy`, the shape the app shell already ships
  * (`research/code-splitting-and-bundle-budgets.md` §2).
  */
-const SkimView = lazy(() => import('../readLenses').then((m) => ({ default: m.SkimView })))
-const CoverageView = lazy(() => import('../readLenses').then((m) => ({ default: m.CoverageView })))
+const OutlineView = lazy(() => import('../readLenses').then((m) => ({ default: m.OutlineView })))
 const ReelsLens = lazy(() => import('../readLenses').then((m) => ({ default: m.ReelsLens })))
 const TeleprompterLens = lazy(() =>
   import('../readLenses').then((m) => ({ default: m.TeleprompterLens })),
@@ -105,7 +105,7 @@ import { type PhoneSectionLine, type SectionToolsHandlers, type SectionToolsInfo
 import { type CanvasDoc } from './sync'
 import '../takes.css'
 import '../clips.css'
-import '../coverage.css'
+import '../sourceLinks.css'
 import './canvas.css'
 import './marks.css'
 
@@ -298,13 +298,13 @@ interface ProseCanvasProps {
    * this canvas still owns.
    */
   focus: boolean
-  skim: boolean
-  onSkimChange: (on: boolean) => void
+  /** The Outline (ADR 0250): every section as a row, every fact as a column. */
+  outline: boolean
+  onOutlineChange: (on: boolean) => void
+  /** Its columns, its sort, the length figure and the header's menu, from the page. */
+  outlineSettings: OutlineSettings
   reels: boolean
   onReelsChange: (on: boolean) => void
-  /** Coverage — which parts rest on a source. The third read lens; same mounting. */
-  coverage: boolean
-  onCoverageChange: (on: boolean) => void
   /** A temporary read-only History comparison that replaces, but never unmounts, the canvas. */
   /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
   prompter: boolean
@@ -414,12 +414,11 @@ export function ProseCanvas({
   threads,
   find,
   focus,
-  skim,
-  onSkimChange,
+  outline,
+  onOutlineChange,
+  outlineSettings,
   reels,
   onReelsChange,
-  coverage,
-  onCoverageChange,
   prompter,
   onPrompterChange,
   preview,
@@ -465,10 +464,10 @@ export function ProseCanvas({
   const [solo, setSolo] = useState<string | null>(null)
   const activeSolo = solo !== null && threads.includes(solo) ? solo : null
 
-  // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
-  // is one question with one answer.
+  // The Outline, Reels and the rest all REPLACE the page with a read view, so "am I
+  // reading?" is one question with one answer.
   const lensOn =
-    skim || reels || coverage || prompter || preview || sideBySide || comparisonLens != null
+    outline || reels || prompter || preview || sideBySide || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -1085,14 +1084,13 @@ export function ProseCanvas({
   // placed straight away — no waiting for a re-render, and the undo history survives.
   const pickSection = useCallback(
     (id: string) => {
-      onSkimChange(false)
+      onOutlineChange(false)
       onReelsChange(false)
-      onCoverageChange(false)
       onPrompterChange(false)
       onPreviewChange(false)
       requestAnimationFrame(() => focusSection(id))
     },
-    [onSkimChange, onReelsChange, onCoverageChange, onPrompterChange, onPreviewChange, focusSection],
+    [onOutlineChange, onReelsChange, onPrompterChange, onPreviewChange, focusSection],
   )
 
   // THE MIDDLE IS THE `main` LANDMARK, AND IT IS NAMED (F6, C-050). A landmark with no
@@ -1180,7 +1178,7 @@ export function ProseCanvas({
           keyboard equivalent is the caret, already inside the editable region. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="ed-ms-scroll" ref={scrollRef} onMouseDown={handlePageMouseDown}>
-        <div className={cn('ed-column pc-column', prompter && 'is-prompter')}>
+        <div className={cn('ed-column pc-column', prompter && 'is-prompter', outline && 'is-outline')}>
           <ManuscriptMasthead
             bare={!lensOn}
             threads={threads}
@@ -1210,7 +1208,7 @@ export function ProseCanvas({
           <h1 className="w-visually-hidden">{activeDocument?.title.trim() || 'Untitled'}</h1>
 
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
-              writer's cursor and its undo history, so coming back from Skim lands you
+              writer's cursor and its undo history, so coming back from the Outline lands you
               where you left rather than at the top of a freshly built page. */}
           {source ? (
             <div className="pc-mount" ref={mountRef} hidden={lensOn} />
@@ -1225,11 +1223,17 @@ export function ProseCanvas({
               stands where the lens will be — the app shell's own wording for the same
               wait (ADR 0046, one implementation, two render sites). */}
           <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-            {skim && (
-              <SkimView sections={sections} format={activeFormat} language={contentLanguage} onPick={pickSection} />
+            {outline && activeDocument && (
+              <OutlineView
+                document={activeDocument}
+                format={activeFormat}
+                marker={marker}
+                tempo={tempo}
+                settings={outlineSettings}
+                onPick={pickSection}
+              />
             )}
             {reels && <ReelsLens onPick={pickSection} />}
-            {coverage && <CoverageView onPick={pickSection} />}
             {prompter && <TeleprompterLens onPick={pickSection} />}
             {sideBySide && <SideBySideLens />}
             {/* ONE LENS, TWO FRAMES (ADR 0233). Preview draws the piece inside the frame

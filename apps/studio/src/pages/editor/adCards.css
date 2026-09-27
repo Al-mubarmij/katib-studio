@@ -1,7 +1,7 @@
 /*
  * The ad card lens (ADR 0233) — the search result card and the feed card.
  *
- * Its own sheet beside `sideBySide.css`, `coverage.css`, `preview.css` and
+ * Its own sheet beside `sideBySide.css`, `outline.css`, `preview.css` and
  * `teleprompter.css`, for the reason those keep theirs: the whole instrument can be
  * lifted or retired in one piece, and it rides down with the read-lenses chunk rather
  * than the editor's own CSS.
@@ -103,7 +103,7 @@
 
 /* ---- the press-to-open slot ---------------------------------------------- */
 
-/* Every one of the writer's own lines is a real button (`SkimView`'s row): pressing it
+/* Every one of the writer's own lines is a real button (`OutlineView`'s row): pressing it
    leaves the lens and puts the caret in that section. It is drawn as the line itself —
    the card is the destination's, so a control's chrome inside it would be a lie about
    what the reader sees. The focus ring is the app's own. */

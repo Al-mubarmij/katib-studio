@@ -55,12 +55,11 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
       showShelf: false,
       hasSavedLayout: false,
       focusLens: false,
-      skimLens: false,
+      outlineLens: false,
       reelsLens: false,
       prompterLens: false,
       previewLens: false,
       sideBySideLens: false,
-      coverageLens: false,
       marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
       shotListLabel: 'Shot list',
       setAllMarks: noop,
@@ -76,12 +75,11 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
       manuscriptOnScreen: true,
       back: { label: 'Library', accessibleName: 'Back to the Library', go: noop },
       toggleFocusLens: noop,
-      toggleSkimLens: noop,
+      toggleOutlineLens: noop,
       toggleReelsLens: noop,
       togglePrompterLens: noop,
       togglePreviewLens: noop,
       toggleSideBySideLens: noop,
-      toggleCoverageLens: noop,
       defaultLayout: noop,
       hidePanels: noop,
       saveLayout: noop,
@@ -380,9 +378,9 @@ describe("the document's More (§6.9)", () => {
 
   it('opens View options with the page\'s settings, Text size and Marks as groups inside it', () => {
     const view = groupOf(buildPhoneMore('document', script(), LOCALS), 'View options')
-    // Skim and Coverage stay here until the Outline takes them (§6.10, P1C); Shorts only where
-    // the format uses them.
-    expect(labels(view?.items ?? [])).toEqual(['Focus lens', 'Skim', 'Coverage', 'Text size', 'Marks', 'Hide comments', 'Show Word Count', 'Read beside'])
+    // The Outline is the top bar's button (ADR 0250), so it is not listed here; Shorts only
+    // where the format uses them.
+    expect(labels(view?.items ?? [])).toEqual(['Focus lens', 'Text size', 'Marks', 'Hide comments', 'Show Word Count', 'Read beside'])
     expect(labels(groupOf(view?.items ?? [], 'Text size')?.items ?? [])).toEqual(['Standard', 'Large', 'Largest'])
   })
 

@@ -149,24 +149,23 @@ describe('Side by side joins the exclusive lens family (ADR 0232)', () => {
     await openCampaignWithTwo()
     expect(editor().sideBySideLens).toBe(false)
 
-    act(() => railButton('Skim').click())
-    expect(editor().skimLens).toBe(true)
+    act(() => railButton('Outline').click())
+    expect(editor().outlineLens).toBe(true)
 
     act(() => railButton('Side by side').click())
     await lazyViewReady(() => host, '.ed-sbs')
     expect(editor().sideBySideLens).toBe(true)
     // The whole point of one transition seam: nothing is left behind to reappear.
-    expect(editor().skimLens).toBe(false)
-    expect(editor().coverageLens).toBe(false)
+    expect(editor().outlineLens).toBe(false)
     expect(railButton('Side by side').getAttribute('aria-pressed')).toBe('true')
 
     // And the mirror image — another lens takes the page back off it. Waited for, not
     // asserted straight after the press: both lenses are fetched on demand (ADR 0188),
     // and while the next one is still arriving the Suspense boundary keeps the last
     // committed tree in the DOM. What the family promises is where it LANDS.
-    act(() => railButton('Coverage').click())
-    await lazyViewReady(() => host, '.ed-cov')
-    expect(editor().coverageLens).toBe(true)
+    act(() => railButton('Outline').click())
+    await lazyViewReady(() => host, '.ed-outline')
+    expect(editor().outlineLens).toBe(true)
     expect(editor().sideBySideLens).toBe(false)
     expect(host!.querySelector('.ed-sbs')).toBeNull()
   })

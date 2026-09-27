@@ -40,7 +40,7 @@ interface ClipsTabProps {
 /**
  * The opening line for a clip row: the first sentence, or the first ~12 words,
  * whichever comes first. Whitespace is collapsed so a line stays a line. (The same
- * shape as the Skim lens's opening line, tuned shorter for the narrower dock.)
+ * shape as the Outline's opening line, tuned shorter for the narrower dock.)
  */
 function openingLine(body: string): string {
   const text = body.trim().replace(/\s+/g, ' ')

@@ -198,7 +198,7 @@
  * stays fully static. Reduced motion freezes both to the exact static artwork ADR 0085
  * shipped — the rest/base state below already equals it, so "off" is not a degraded
  * state, following the studio's own `prefers-reduced-motion` convention (pulse.ts,
- * clips.css, coverage.css): hold the resting frame rather than removing it.
+ * clips.css, outline.css): hold the resting frame rather than removing it.
  */
 
 /* `footage.animation` — the leading dot travels the arc it already draws (the dashed

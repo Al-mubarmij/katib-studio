@@ -357,7 +357,7 @@
  * Relocated from the dock card's "Linked to:" line (ADR 0040 Addendum: a material is
  * inspected on its own page now, not a sidebar card) rather than dropped — it is the
  * only place left that can take one of these links off. Same chip grammar the card
- * used: a name that jumps, an × that unlinks. `coverage.css` used to own this; deleted
+ * used: a name that jumps, an × that unlinks. `sourceLinks.css` used to own this; deleted
  * there, restated here as the record of where it actually lives now.
  */
 .mr-section-links {

@@ -151,20 +151,6 @@ export function SearchIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
-/** Skim's lens glyph: the open eye every reading-mode icon set uses. */
-export function EyeIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
-      <path
-        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  )
-}
-
 export function FocusIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
@@ -177,8 +163,9 @@ export function FocusIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
-/** The Outline's glyph on a phone: a list of three rows, each a dot and its line, as the
- *  outline buttons of Docs and Ulysses draw it (the phone design's §6.2). */
+/** The Outline's glyph, on the phone's top bar and the desk's view rail (ADR 0250): a list
+ *  of three rows, each a dot and its line, as the outline buttons of Docs and Ulysses draw
+ *  it (the phone design's §6.2). */
 export function OutlineIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
@@ -207,9 +194,9 @@ export function ClipIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
 }
 
 /**
- * The chain-link glyph: Coverage's "which parts rest on a source" lens, and the
- * formatting toolbar's "Link source passage" command (`edit.linkSourcePassage`,
- * ADR 0020) — the same idea, a manuscript passage linked to where it came from.
+ * The chain-link glyph: the formatting toolbar's "Link source passage" command
+ * (`edit.linkSourcePassage`, ADR 0020), a manuscript passage linked to where it came
+ * from.
  */
 export function LinkIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (

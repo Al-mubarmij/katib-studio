@@ -127,7 +127,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "13 kB",
+    "limit": "15.6 kB",
     "gzip": true
   },
   {

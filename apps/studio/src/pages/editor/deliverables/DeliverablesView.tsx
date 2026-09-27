@@ -18,7 +18,7 @@
  * language at a time, paired per paragraph). Its untranslated-sections readout (LANG-009)
  * is the same file's "Translation coverage / progress views" pass (Weblate/Crowdin: a
  * plain count + a per-unit present/absent list, never a score), drawn in the source-
- * lineage Coverage lens's own "presence, not a verdict" form (ADR 0004). Its source-
+ * lineage Source column's own "presence, not a verdict" form (ADR 0004, ADR 0250). Its source-
  * change staleness flag (LEX-035) is the same file's "Source-change staleness" pass —
  * gettext PO's `fuzzy` flag, Weblate's "Needs editing", Poedit's "Needs Work" — drawn in
  * the shot list's own detached-warning span (`.w-note--loud.dl-warn`, just below) with a

@@ -178,8 +178,6 @@ const CENSUS: readonly string[] = [
   // disk, and this build added the `Precedent:` line each row below cites in its own
   // file head. Marker panel (Premiere Markers / Final Cut Keyword Collections):
   'pages/editor/ClipsTab.tsx',
-  // Per-material used/unused finding, extended to per-section coverage:
-  'pages/editor/CoverageView.tsx',
   // Sudowrite's Brainstorm/Story Bible for Method/Ideate — MIXED: Memory's own bookmarks/
   // reading-list precedent (Safari Reading List, Pocket) is named in the corpus entry but
   // not yet independently checked, and the file's own head comment says so honestly.
@@ -228,8 +226,6 @@ const CENSUS: readonly string[] = [
   // was not seen marked there and in each frame's source sentence. All three citations
   // are in the file head.
   'pages/editor/AdCardLens.tsx',
-  // Scrivener's Outliner/Corkboard and Google Docs' Outline:
-  'pages/editor/SkimView.tsx',
   // Version history (S-7) — Google Docs' version history panel, with Figma's and Notion's
   // restore that keeps what it replaces, in the Properties dock beside the Inspector; it
   // replaced the Versions tab and the History comparison. The file head cites the
@@ -410,6 +406,10 @@ const FROM_PATTERN: readonly string[] = [
   // the suffix net, from `a-comment-on-a-phone.md` and the desk's `comments-in-a-document.md`:
   // the list, a thread and the box for a new comment, in one sheet.
   'pages/phone/commentsSheet.tsx',
+  // The Outline (ADR 0250, roadmap row 56): the Skim and Coverage lenses as one table with
+  // columns, from `an-outline-with-columns.md` (Scrivener's Outliner, Final Draft's Navigator,
+  // the W3C's sortable table).
+  'pages/editor/OutlineView.tsx',
 ]
 
 interface LegacyRow {
@@ -452,7 +452,6 @@ const LEGACY: readonly LegacyRow[] = [
   { file: 'pages/editor/publish/PublishView.tsx', unit: NOT_YET },
   { file: 'pages/editor/RhythmTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/ClipsTab.tsx', unit: NOT_YET },
-  { file: 'pages/editor/CoverageView.tsx', unit: NOT_YET },
   { file: 'pages/editor/CraftTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/CutsTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/FindingsPanel.tsx', unit: NOT_YET },
@@ -464,7 +463,6 @@ const LEGACY: readonly LegacyRow[] = [
   { file: 'pages/editor/ReelsLens.tsx', unit: NOT_YET },
   { file: 'pages/editor/SideBySideLens.tsx', unit: NOT_YET },
   { file: 'pages/editor/AdCardLens.tsx', unit: NOT_YET },
-  { file: 'pages/editor/SkimView.tsx', unit: NOT_YET },
   { file: 'pages/editor/brief/BriefView.tsx', unit: NOT_YET },
   { file: 'pages/editor/sequence/SequenceView.tsx', unit: NOT_YET },
   { file: 'pages/editor/deliverables/HandoffView.tsx', unit: NOT_YET },
@@ -480,12 +478,14 @@ const LEGACY: readonly LegacyRow[] = [
  * LEGACY's length: 45 on the day ADR 0237 froze it, 2026-09-24, and 41 once C-2 took the
  * account setup's four rows out (Sign in, Account, Notifications, which C-2 removed, and the
  * account corner); 40 once S-12 rebuilt "You need access" from `access-ended.md`; 38 after
- * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records. It is
- * lowered by one for each row a commit takes out, and never raised.
+ * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records; 35 once
+ * ADR 0250 put the Skim and Coverage lenses into one Outline, recorded in
+ * `an-outline-with-columns.md`. It is lowered by one for each row a commit takes out, and
+ * never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 37
+const LEGACY_CEILING = 35
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

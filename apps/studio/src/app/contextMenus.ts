@@ -315,6 +315,17 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
     label: 'Language',
     rows: [{ menuPath: ['File', 'Language'] }],
   },
+
+  /**
+   * AN OUTLINE COLUMN'S HEADER (ADR 0250). A right-click on a header opens the column list,
+   * as Scrivener's Outliner does from its header row; its rows are View ▸ Outline columns'
+   * own, taken as the whole menu path, so the two can never tick different columns. The page
+   * adds the column's own Move column left and right after them.
+   */
+  'outline-columns': {
+    label: 'Outline columns',
+    rows: [{ menuPath: ['View', 'Outline columns'] }],
+  },
 }
 
 /**

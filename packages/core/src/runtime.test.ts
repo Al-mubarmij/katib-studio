@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   countWords,
   formatMinutes,
+  formatLengthFigure,
   formatTickerReadout,
   frontTimes,
   runtimeMinutesForText,
@@ -80,6 +81,18 @@ describe('length engine (honest proxy, not a score — ADR 0004)', () => {
     // A caller that cannot say the count says words and minutes rather than guessing,
     // exactly as `posts` does.
     expect(formatTickerReadout(9, 1, 'lines')).toBe(formatTickerReadout(9, 1, 'words'))
+  })
+
+  it('leads with the format’s own figure, the ticker’s terms in the other order (ADR 0250)', () => {
+    expect(formatLengthFigure(576, 4, 'run-min')).toBe('4 min run · 576 words')
+    expect(formatLengthFigure(1240, 6, 'read-min')).toBe('6 min read · 1,240 words')
+    expect(formatLengthFigure(112, 0.75, 'sec')).toBe('0:45 · 112 words')
+    expect(formatLengthFigure(300, 1, 'posts', 7)).toBe('7 posts · 300 words')
+    expect(formatLengthFigure(9, 0, 'lines', 1)).toBe('1 line · 9 words')
+    expect(formatLengthFigure(20, 0, 'chars', undefined, 120)).toBe('120 characters · 20 words')
+    // Words are the unit, or the unit's count was not given: the ticker's order stands.
+    expect(formatLengthFigure(1240, 6, 'words')).toBe(formatTickerReadout(1240, 6, 'words'))
+    expect(formatLengthFigure(9, 1, 'lines')).toBe(formatTickerReadout(9, 1, 'lines'))
   })
 
   it('rolls minutes into hours past sixty', () => {

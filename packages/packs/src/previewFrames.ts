@@ -98,7 +98,7 @@ export const PREVIEW_FRAMES: readonly PreviewFrame[] = [
  *
  * The FIRST entry in `previewLenses` that has a record wins, which is that list's own
  * contract — "the first is the Format's native default" (`types.ts`). Every ad Format
- * names its card first and `'preview.skim'` after it, so the card is what Preview
+ * names its card first and `'preview.outline'` after it, so the card is what Preview
  * draws and the list still says what else the Format can be read as.
  */
 export function previewFrameFor(format: Format | null): PreviewFrame | null {

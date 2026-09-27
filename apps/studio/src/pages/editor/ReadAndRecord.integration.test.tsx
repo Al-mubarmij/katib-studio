@@ -186,9 +186,8 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(chips).toEqual([
       'Navigator',
       'Focus',
-      'Skim',
+      'Outline',
       'Shorts',
-      'Coverage',
       'Teleprompter',
       'Preview',
       // Side by side, the seventh lens (ADR 0232) — the job's alternatives read against
@@ -222,9 +221,8 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(names).toEqual([
       'Navigator',
       'Focus',
-      'Skim',
+      'Outline',
       'Shorts',
-      'Coverage',
       'Teleprompter',
       'Preview',
       'Side by side',

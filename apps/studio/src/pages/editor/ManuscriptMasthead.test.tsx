@@ -5,7 +5,7 @@
  * the control — "N of M sections" — never something to infer from squinting at the
  * dimmed page. Excel's AutoFilter is the precedent the research names as the clearest
  * in its whole pass ("6 of 9 records found": both shown and total, stated), and the
- * wording is the studio's own shown-of-total shape (`CoverageView`, `CraftTab`).
+ * wording is the studio's own shown-of-total shape (`OutlineView`, `CraftTab`).
  * The dim itself is the long-shipped solo-lane mechanism and is proven where it lives
  * (`canvas.dom.test.ts`); this file covers the count.
  */

@@ -58,8 +58,8 @@ import './deliverables/deliverables.css'
 import './preview.css'
 
 /**
- * THE PREVIEW LENS (ADR 0074) — the fifth read lens, beside Skim, Shorts, Coverage and
- * the Teleprompter. It plays the script through as a video mockup: the teleprompter words
+ * THE PREVIEW LENS (ADR 0074) — a read lens, beside the Outline, Shorts and the
+ * Teleprompter. It plays the script through as a video mockup: the teleprompter words
  * reading past a mock frame, with the writer's own captions, on-screen text, quote cards
  * and camera-angle calls composited on top at the moment each is anchored to — every time
  * the studio's own estimated clock, never a measurement.

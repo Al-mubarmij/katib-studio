@@ -1,0 +1,215 @@
+/*
+ * The Outline (ADR 0250): the page's sections as one table, across the editor pane's
+ * full width, as Scrivener's Outliner fills its editor (`.ed-column.is-outline` in
+ * editor.css releases the reading column). Fetched with the read lenses (ADR 0188).
+ *
+ * Warraq tokens and logical properties only. A section with no source is drawn in the
+ * faint ink an empty state uses, never a warning colour and never a dot (ADR 0004).
+ */
+
+.ed-outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+
+/* The head line leading and the filter trailing share one row (the phone design's §6.10,
+   drawn at the desk's width). */
+.ed-outline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+.ed-outline-head {
+  margin: 0;
+}
+.ed-outline-length {
+  color: var(--w-ink-primary);
+}
+.ed-outline-filter {
+  flex: none;
+}
+
+.ed-outline-scroll {
+  overflow-x: auto;
+}
+/* Fixed layout: every column keeps the width the writer gave it, and one takes the rest of
+   the row: the Opening line, as Scrivener's Title and Synopsis column does, or the last
+   column when the Opening line is hidden (Final Draft's Script column). */
+.ed-outline-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.ed-outline-colhead {
+  position: relative;
+  padding: 0;
+  text-align: start;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+/* The header's whole cell is its button: a click sorts, a drag moves the column, a
+   right-click opens the column list. */
+.ed-outline-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2) var(--w-space-3);
+  font-family: inherit;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.ed-outline-sort-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-outline-sort-mark {
+  flex: none;
+}
+.ed-outline-sort:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-outline-sort:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+/* A header being dragged fades; a line shows where it will land (the tree's own drop
+   line, `projectTree.css`). */
+.ed-outline-colhead.is-dragging {
+  opacity: 0.5;
+}
+.ed-outline-colhead.drop-before::before,
+.ed-outline-colhead.drop-after::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  background-color: var(--w-accent-nile);
+}
+.ed-outline-colhead.drop-before::before {
+  inset-inline-start: 0;
+}
+.ed-outline-colhead.drop-after::after {
+  inset-inline-end: 0;
+}
+
+/* A row answers a click anywhere across it: its title's button reaches over the row. */
+.ed-outline-row {
+  position: relative;
+  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+.ed-outline-row:hover {
+  background-color: var(--w-surface-sunken);
+}
+.ed-outline-cell {
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+  text-align: start;
+  vertical-align: baseline;
+  font-weight: var(--w-weight-regular);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-outline-cell--number {
+  font-variant-numeric: tabular-nums;
+}
+.ed-outline-open {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  inline-size: 100%;
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.ed-outline-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.ed-outline-open:focus-visible {
+  outline: none;
+}
+.ed-outline-open:focus-visible::after {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--w-radius-control);
+}
+.ed-outline-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The writer's own sentence, in the reading face (Skim's rule). */
+.ed-outline-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+}
+.ed-outline-item + .ed-outline-item::before {
+  content: ' · ';
+}
+/* A section that rests on nothing says so in its Source cell, quietly: the faint ink an
+   empty state uses, never a warning colour (ADR 0004). The rest of its row reads as any other. */
+.ed-outline-bare {
+  font-style: italic;
+  color: var(--w-ink-faint);
+}
+.ed-outline-none {
+  margin: 0;
+  color: var(--w-ink-faint);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+}
+
+/* On a phone or a small tablet (under 840) the table reads as a list, a row per section,
+   its title, then its opening line, then its facts: the table-on-a-phone record's form,
+   until the phone's own Outline sheet (the phone design's §6.10) takes this place. */
+.ed-root--compact .ed-outline-table,
+.ed-root--compact .ed-outline-table tbody,
+.ed-root--compact .ed-outline-row,
+.ed-root--compact .ed-outline-cell {
+  display: block;
+  min-inline-size: 0;
+}
+.ed-root--compact .ed-outline-table thead,
+.ed-root--compact .ed-outline-table colgroup {
+  display: none;
+}
+.ed-root--compact .ed-outline-row {
+  padding-block: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-root--compact .ed-outline-cell {
+  padding-block: 0;
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-outline-row {
+    transition: none;
+  }
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.ed-outline-row:active,
+.ed-outline-sort:active {
+  background-color: var(--w-press-surface);
+}

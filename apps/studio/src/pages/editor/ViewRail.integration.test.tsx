@@ -168,7 +168,7 @@ describe('the project-view buttons (ADR 0137): Brief, Packaging, Deliverables', 
     expect(editor().projectViewOnScreen).toBe('brief')
     // From Brief, Deliverables is one press away — no control in the rail carries
     // aria-disabled while a sibling view is up (the retired F5 grey).
-    for (const label of ['Brief', 'Packaging', 'Deliverables', 'Focus', 'Skim', 'Shorts', 'Coverage', 'Teleprompter', 'Preview']) {
+    for (const label of ['Brief', 'Packaging', 'Deliverables', 'Focus', 'Outline', 'Shorts', 'Teleprompter', 'Preview']) {
       expect(railButton(label).hasAttribute('aria-disabled'), `${label} must not grey`).toBe(false)
     }
     act(() => railButton('Deliverables').click())
@@ -209,20 +209,20 @@ describe('the lens buttons go there from anywhere (ADR 0137)', () => {
 
   it('a lens left on behind a view comes back SHOWING — applied, not silently toggled off', async () => {
     await openScript()
-    act(() => railButton('Skim').click())
-    expect(editor().skimLens).toBe(true)
+    act(() => railButton('Outline').click())
+    expect(editor().outlineLens).toBe(true)
     // Leave for Packaging: the lens state survives behind the view (a view swap is
     // navigation, not a mode change — ADR 0003), but the button honestly un-presses,
     // because the lens is not what the writer is looking at.
     act(() => railButton('Packaging').click())
-    expect(editor().skimLens).toBe(true)
-    expect(railButton('Skim').getAttribute('aria-pressed')).toBe('false')
+    expect(editor().outlineLens).toBe(true)
+    expect(railButton('Outline').getAttribute('aria-pressed')).toBe('false')
     // The press means "show me the script through this lens" — NOT a blind toggle
     // that would flip the hidden state off and land on the plain manuscript.
-    act(() => railButton('Skim').click())
+    act(() => railButton('Outline').click())
     expect(editor().projectViewOnScreen).toBeNull()
-    expect(editor().skimLens).toBe(true)
-    expect(railButton('Skim').getAttribute('aria-pressed')).toBe('true')
+    expect(editor().outlineLens).toBe(true)
+    expect(railButton('Outline').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('Focus takes the same go-there step, though it is not in the exclusive family', async () => {
@@ -240,27 +240,27 @@ describe('the lens buttons go there from anywhere (ADR 0137)', () => {
     await openScript()
     act(() => railButton('Deliverables').click())
     expect(manuscriptShowing()).toBe(false)
-    // The way `View ▸ Skim` and the palette run it.
-    act(() => editor().toggleSkimLens())
+    // The way `View ▸ Outline` and the palette run it.
+    act(() => editor().toggleOutlineLens())
     expect(manuscriptShowing()).toBe(true)
-    expect(editor().skimLens).toBe(true)
+    expect(editor().outlineLens).toBe(true)
   })
 
-  it('on the manuscript the six stay the plain toggles they always were', async () => {
+  it('on the manuscript the lenses stay the plain toggles they always were', async () => {
     await openScript()
-    act(() => railButton('Skim').click())
-    expect(editor().skimLens).toBe(true)
-    act(() => railButton('Skim').click())
-    expect(editor().skimLens).toBe(false)
+    act(() => railButton('Outline').click())
+    expect(editor().outlineLens).toBe(true)
+    act(() => railButton('Outline').click())
+    expect(editor().outlineLens).toBe(false)
   })
 })
 
 describe('the cluster overflows into the kebab instead of clipping (ADR 0137 addendum)', () => {
   const CLUSTER_ORDER = [
     'Focus',
-    'Skim',
+    // The Outline (ADR 0250) takes Skim's place, and Coverage's goes with it.
+    'Outline',
     'Shorts',
-    'Coverage',
     'Teleprompter',
     'Preview',
     // The seventh lens (ADR 0232) — last of the lens run, ahead of the views' separator.

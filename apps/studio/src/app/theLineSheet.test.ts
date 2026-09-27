@@ -103,7 +103,7 @@ describe('it stays on the canvas, so the studio reads it', () => {
   it('mounts the prose canvas — never a surface of its own (ADR 0014, ADR 0201)', () => {
     expect(LINE_SHEET_FORMAT.editorSurface).toBe('prose')
     expect(isSpokenSurface(LINE_SHEET_FORMAT)).toBe(false)
-    expect(LINE_SHEET_FORMAT.previewLenses).toEqual(['preview.skim'])
+    expect(LINE_SHEET_FORMAT.previewLenses).toEqual(['preview.outline'])
   })
 
   it('reads every check the studio runs, in English and in Arabic', () => {

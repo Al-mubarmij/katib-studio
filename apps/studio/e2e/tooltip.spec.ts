@@ -52,8 +52,8 @@ test('a pointer merely crossing a control summons nothing', async ({ page }) => 
 
 test('the next control along the row shows at once — the app is still warm', async ({ page }) => {
   await newProject(page)
-  await statusToggle(page, 'Skim').hover()
-  await expect(bubble(page)).toHaveText('Skim', { timeout: 2_000 })
+  await statusToggle(page, 'Outline').hover()
+  await expect(bubble(page)).toHaveText('Outline', { timeout: 2_000 })
 
   // Straight onto its neighbour. No second wait: a toolbar answers as fast as the
   // pointer moves once the first hint has been earned.
