@@ -187,6 +187,14 @@ const CREATE_KEYS_KEY = 'katib.moveToAccount.keys'
  *  (ACCT-3), by its local id: its id on the account. */
 const TRASH_SENT_KEY = 'katib.moveToAccount.trashSent'
 
+/**
+ * The project is open here: held for the writer, and not only to keep this device's copy of it
+ * (ACCT-6), which no page shows and the studio's own stores do not read. Every "is it open"
+ * this file answers asks this, so an act that needs the project open opens it (`open`) rather
+ * than finding it half there.
+ */
+const openHere = (held: Held | undefined): held is Held => held !== undefined && !held.keeping
+
 /** One project of one person's, for the fences where their access ended (`endedHere`). */
 const fenceKey = (userId: string, sharedId: string): string => `${userId}\n${sharedId}`
 
@@ -465,7 +473,7 @@ export function createSharedProjectsDoor(
   // ---- which shared project holds what -----------------------------------------------------
 
   function liveHelds(): Held[] {
-    return [...helds.values()].filter((held) => held.live && !held.keeping)
+    return [...helds.values()].filter((held) => held.live && openHere(held))
   }
 
   function inProject(held: Held, documentId: string): boolean {
@@ -1146,18 +1154,28 @@ export function createSharedProjectsDoor(
     held.keeping = true
     const whole = await arrivedWhole(held)
     // The writer opened it meanwhile: it is theirs now, and its copy is kept as it changes.
-    if (helds.get(listing.id) !== held || !held.keeping) return
+    if (!keptOnly(held)) return
     if (whole) {
       await writeCopy(held)
       await own.sharedCopies.update(userId, listing.id, { listing, keptAt: listing.updatedAt }, false)
     }
-    close(held)
+    // Asked again: the writer may have opened it while its copy was being written.
+    if (keptOnly(held)) close(held)
+  }
+
+  /**
+   * Still held only to keep this device's copy (ACCT-6). The writer may open the project at any
+   * wait of the keeper's (`open`), and from then it is theirs: the keeper lets go only a project
+   * it still keeps.
+   */
+  function keptOnly(held: Held): boolean {
+    return helds.get(held.sharedId) === held && held.keeping
   }
 
   /** The project has arrived from the server whole (`caughtUp`), within `KEEP_WAIT_MS`. */
   async function arrivedWhole(held: Held): Promise<boolean> {
     for (let waited = 0; ; waited += 50) {
-      if (helds.get(held.sharedId) !== held || !held.keeping) return false
+      if (!keptOnly(held)) return false
       if (held.client.caughtUp()) return true
       if (waited >= KEEP_WAIT_MS) return false
       await new Promise((resolve) => setTimeout(resolve, 50))
@@ -1456,7 +1474,7 @@ export function createSharedProjectsDoor(
     if (!linked) return { adopted: true, withheld: null }
     // Opened here for the migration alone, it is let go again once it is done; one the person
     // already has open stays open.
-    const wasOpen = helds.has(sharedId)
+    const wasOpen = openHere(helds.get(sharedId))
     const adopted = await adoptOpen(project, sharedId, userId, name)
     const held = helds.get(sharedId)
     if (!wasOpen && held) {
@@ -1675,7 +1693,7 @@ export function createSharedProjectsDoor(
           return sentHere === undefined || (there !== null && writingOf(there) === writingOf(sentHere))
         })
     }
-    if (helds.get(sharedId) === held) close(held)
+    if (keptOnly(held)) close(held)
     if (!whole) return { ok: false, reason: 'unreachable', message: failed }
     own.projectTrash.eraseProjectPermanently(record.id)
     setInMap(TRASH_SENT_KEY, record.id, null)
@@ -1694,7 +1712,7 @@ export function createSharedProjectsDoor(
   /** Everything of an open shared project, as `read.ts` reads it back (S-8). */
   function content(sharedId: string): SharedProjectCopy | null {
     const held = helds.get(sharedId)
-    if (!held || !held.live) return null
+    if (!openHere(held) || !held.live) return null
     const found = readProjectContent(held.client, (documentId) => {
       const state = held.client.documentState(documentId)
       return state ? codec.read(state.doc) : null

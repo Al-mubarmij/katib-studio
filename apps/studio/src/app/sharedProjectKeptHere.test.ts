@@ -153,6 +153,53 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     expect((await offline.live.open(SHARED_ID, ANA.userId, ANA.name)).ok).toBe(true)
     expect(await bodyOf(offline)).toBe('ارتفع النهر في الليل. ثم هدأ.')
   })
+
+  it('is not open while it is only being kept: an act that needs it open opens it, finds its documents, and it stays open (S-12)', async () => {
+    const seed = buildProjectSeed({ project: PROJECT, documents: [DOCUMENT], takes: {}, cuts: {}, savedLines: [] }, (doc) => manuscriptCodec.toManuscript(doc).toJSON())
+    const server = (await FakeProjectServer.create(SHARED_ID, ANA.userId, seed))!
+    const base = createMemoryStorage()
+    // The keeper is held at its copy's write, with the project arrived and not yet let go.
+    let reached = false
+    let letThrough!: () => void
+    const gate = new Promise<void>((resolve) => {
+      letThrough = resolve
+    })
+    const own: StudioStorage = {
+      ...base,
+      sharedCopies: {
+        ...base.sharedCopies,
+        update: async (userId, sharedId, change, create) => {
+          if (change.snapshot) {
+            reached = true
+            await gate
+          }
+          return base.sharedCopies.update(userId, sharedId, change, create)
+        },
+      },
+    }
+    const studio = door(own, counted(server, ANA, []))
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)], Date.now())
+    await until(() => reached, 'the project arrived for its copy')
+
+    // Kept only: no page shows it and the studio's stores hold nothing of it, so it is not
+    // open, and Duplicate or Rename opens it before it reads it.
+    expect(studio.live.content(SHARED_ID)).toBeNull()
+    expect((await studio.documents.list()).map((summary) => summary.id)).toEqual([])
+    expect((await studio.live.open(SHARED_ID, ANA.userId, ANA.name)).ok).toBe(true)
+    expect(studio.live.content(SHARED_ID)!.documents.map((document) => document.id)).toEqual(['d1'])
+    expect((await studio.documents.list()).map((summary) => summary.id)).toEqual(['d1'])
+    expect(await bodyOf(studio)).toBe('ارتفع النهر في الليل.')
+
+    // The keeper's copy is written now, and the keeper lets nothing go: the project is the
+    // writer's until the act is done with it.
+    letThrough()
+    await until(async () => (await base.sharedCopies.get(ANA.userId, SHARED_ID))?.keptAt === 100, 'its copy written')
+    for (let turn = 0; turn < 20; turn += 1) await wait(5)
+    expect(studio.live.content(SHARED_ID)!.documents.map((document) => document.id)).toEqual(['d1'])
+    expect((await studio.documents.list()).map((summary) => summary.id)).toEqual(['d1'])
+    studio.live.release(SHARED_ID)
+    expect(studio.live.content(SHARED_ID)).toBeNull()
+  })
 })
 
 describe.skipIf(!hasSqlite)('access ended, fenced on this device (S-8, S-12)', () => {

@@ -223,3 +223,7 @@ At sign-in, and at each start signed in, every project of this browser's own now
 ## Addendum, 2026-09-28 (ADR 0236, the fix after ACCT-3) — access ended, fenced on the device
 
 When a person's access to a project ends here, its copy's row becomes a fence the copies store keeps and every write checks, and the keeper reads the fence and when its list was asked for before it fetches. The store's part is in the start, since the storage door is; it adds 0.33 kB to `all JS a writer loads` and to the entry, looked at as the ACCT-3 addendum asks, and cannot leave it, since every write to a copy passes through it. The engine's part is in the Shared project chunk, which measures 21.9 of 23.5 kB; the shared-projects family measures 44.53 of 45. Measured on ACCT-3: entry JS 194.41 of 195; all JS a writer loads 343.34 of 345; every JS chunk 617.01 of 640. No limit moved.
+
+## Addendum, 2026-09-28 (ADR 0248, the fix after ACCT-6) — a kept project is not open
+
+The keeper's two checks are in the Shared project chunk, which measures 21.91 of 23.5 kB; the shared-projects family measures 44.52 of 45. Measured with ACCT-9, ACCT-3 and the two fixes rebased on `main` after P3D: entry JS 194.41 of 195; all JS a writer loads 343.36 of 345; every JS chunk 617.02 of 640. No limit moved.
