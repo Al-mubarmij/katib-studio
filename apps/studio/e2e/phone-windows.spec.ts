@@ -34,13 +34,30 @@ import {
 } from './phoneHelpers'
 import { openDocumentMore } from './phoneDocument'
 
+// A page the studio's own service worker controls sends its requests past `page.route` and
+// `context.route` alike in WebKit, to the real server — `shareStandIn.ts`'s own finding, for
+// every spec that opens its own `browser.newContext`. This file's tests share the default
+// `page` instead, so the block goes here, file-wide: found when `Sign in…` timed out out of
+// the Library's More after this file's own second reload (`projectNamed`, then `page.goto`)
+// let the worker take the page — its first load never has one, and Playwright's WebKit lost
+// the real `/api/switch` past it to the real server, its real CORS answer, 403 (never a real
+// iPhone's own, which asks no mock).
+test.use({ serviceWorkers: 'block' })
+
 /** The account server the built studio asks (`invitationOnAPhone.spec.ts`'s own). */
 const SERVER = 'https://share.katibstudio.com'
 const PERSON = { id: 'user-amina', name: 'Amina Yusuf', email: 'amina@example.com' }
 
-/** The account server, stood in for: signed out until `signedIn`, then this one person. */
+/**
+ * The account server, stood in for: signed out until `signedIn`, then this one person. A
+ * CONTEXT route, as `invitationOnAPhone.spec.ts`'s own is: a route on the `Page` itself does
+ * not survive every reload in WebKit (found here — after `projectNamed`'s own `page.goto`,
+ * the next `/api/switch` reached the real server and its real CORS answer, 403, leaving
+ * `accountsShown` false and "Sign in…" missing from the Library's More; a real iPhone asks no
+ * mock and would never see this). The context's route holds across every navigation.
+ */
 async function standIn(page: Page, state: { signedIn: boolean }): Promise<void> {
-  await page.route(`${SERVER}/**`, async (route) => {
+  await page.context().route(`${SERVER}/**`, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const method = request.method()
@@ -221,7 +238,11 @@ for (const size of PHONE_SIZES) {
       const google = sheet.getByRole('button', { name: 'Continue with Google' })
       const email = sheet.getByRole('textbox', { name: 'Email address' })
       const next = sheet.getByRole('button', { name: 'Continue', exact: true })
-      for (const control of [google, email, next]) {
+      // The address sits in the phone's own field (`PhoneField`): the 48px control the design
+      // means is its box, border to border (`phone.css`'s `.phone-field__box`) — the bare
+      // input inside it is 2px shorter by design, filling the box less the box's own edge.
+      const emailBox = email.locator('xpath=..')
+      for (const control of [google, emailBox, next]) {
         const box = await boxOf(control)
         expect(box.height).toBeGreaterThanOrEqual(47.5)
         expect(Math.round(box.x)).toBe(16)

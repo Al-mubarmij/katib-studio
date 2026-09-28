@@ -591,3 +591,31 @@ export async function runMenuAct(page: Page, size: { width: number; height: numb
   await page.getByRole('menu', { name: menu }).getByRole('menuitem', { name: item }).click()
   await page.setViewportSize(size)
 }
+
+/**
+ * Words selected in the text `root` holds, as a held finger and the handles leave them (a
+ * real DOM selection, which the page reads on `selectionchange`). Set again while the browser
+ * has not taken it: WebKit, once in about a dozen runs, still moves the caret from the tap
+ * that opened the field a beat after this sets the range, so the words are selected once and
+ * then lost — the failure a fixed wait cannot see, since most runs never race it at all. One
+ * helper for every phone spec that selects words this way, not a copy per file.
+ */
+export async function selectWordsIn(page: Page, root: string, words: string): Promise<void> {
+  const select = ({ selector, text }: { selector: string; text: string }): string => {
+    if (getSelection()?.toString() === text) return text
+    const scope = document.querySelector(selector)
+    if (!scope) throw new Error(`${selector} is not on the page`)
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent?.indexOf(text) ?? -1
+      if (at >= 0) {
+        getSelection()!.setBaseAndExtent(node, at, node, at + text.length)
+        return ''
+      }
+    }
+    throw new Error(`"${text}" is not in ${selector}`)
+  }
+  await expect.poll(() => page.evaluate(select, { selector: root, text: words }), { intervals: [100, 250, 500] }).toBe(words)
+  // The page reads the selection from the browser's next selectionchange: a writer's pace.
+  await page.waitForTimeout(250)
+}

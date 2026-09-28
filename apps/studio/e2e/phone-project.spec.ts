@@ -273,6 +273,7 @@ for (const size of PHONE_SIZES) {
         /^Language/,
         'Download a copy (.ktb)…',
         'Show deleted documents',
+        'Command palette',
         'Studio help',
         'Move to trash',
       ])

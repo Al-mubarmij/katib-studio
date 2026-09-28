@@ -19,7 +19,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { KEYBOARD, keyboardTop, withKeyboard } from './onScreenKeyboard'
 import { ARABIC, documentBar, linesInRoom, openArabicProject, openDocumentMore, openTutorialScript, writing } from './phoneDocument'
-import { boxOf, expectInsideWindow, MIN_TARGET, PHONE_SIZES } from './phoneHelpers'
+import { boxOf, expectInsideWindow, MIN_TARGET, PHONE_SIZES, selectWordsIn } from './phoneHelpers'
 
 /** The bar on the keyboard: the studio's one toolbar, drawn for the phone (§6.4). */
 const keyboardBar = (page: Page): Locator => page.locator('.pc-keyboard-bar')
@@ -61,34 +61,6 @@ async function settled(page: Page): Promise<void> {
 /** A section's paragraph: the payoff's first (a heading above it), or any by index. */
 const paragraph = (page: Page, section: number, index = 0) =>
   writing(page).locator('.pc-section').nth(section).locator('.pc-para').nth(index)
-
-/**
- * Select `needle` in the paragraph holding it, the way a finger's drag ends up: a real DOM
- * selection, which the page reads on `selectionchange`.
- */
-async function selectWords(page: Page, needle: string): Promise<void> {
-  await page.evaluate((text) => {
-    const walker = document.createTreeWalker(document.querySelector('.ProseMirror')!, NodeFilter.SHOW_TEXT)
-    let node: Text | null = null
-    while (walker.nextNode()) {
-      const current = walker.currentNode as Text
-      if ((current.textContent ?? '').includes(text)) {
-        node = current
-        break
-      }
-    }
-    if (!node) throw new Error(`no text node holding ${text}`)
-    const start = node.textContent.indexOf(text)
-    const range = document.createRange()
-    range.setStart(node, start)
-    range.setEnd(node, start + text.length)
-    const selection = window.getSelection()
-    selection?.removeAllRanges()
-    selection?.addRange(range)
-  }, needle)
-  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
-  await page.waitForTimeout(120)
-}
 
 /** The bar's Undo and Redo, by their names, and the top bar without Undo. */
 const BAR_ORDER = ['Format', 'Bold', 'Italic', 'Add comment', 'Insert', 'Undo', 'Redo']
@@ -138,7 +110,7 @@ for (const size of PHONE_SIZES) {
       await openTutorialScript(page)
       await paragraph(page, 2).tap()
       await expect.poll(() => pageHasFocus(page)).toBe(true)
-      await selectWords(page, 'kahve')
+      await selectWordsIn(page, '.ProseMirror', 'kahve')
       const bold = keyboardBar(page).getByRole('button', { name: 'Bold' })
       await expect(bold).toHaveAttribute('aria-pressed', 'false')
       await bold.tap()
@@ -157,7 +129,7 @@ for (const size of PHONE_SIZES) {
       await openTutorialScript(page)
       await paragraph(page, 2).tap()
       await expect.poll(() => pageHasFocus(page)).toBe(true)
-      await selectWords(page, 'kahve')
+      await selectWordsIn(page, '.ProseMirror', 'kahve')
       const bar = keyboardBar(page)
       const before = await boxOf(bar)
       const scrolled = await page.evaluate(() => window.scrollY)
@@ -217,7 +189,7 @@ for (const size of PHONE_SIZES) {
       await openTutorialScript(page)
       await paragraph(page, 2).tap()
       await expect.poll(() => pageHasFocus(page)).toBe(true)
-      await selectWords(page, 'kahve')
+      await selectWordsIn(page, '.ProseMirror', 'kahve')
       await keyboardBar(page).getByRole('button', { name: 'Format' }).tap()
       const sheet = keyboardPlace(page)
       await sheet.getByRole('button', { name: /^Highlight/ }).tap()
@@ -242,7 +214,7 @@ for (const size of PHONE_SIZES) {
       await openTutorialScript(page)
       await paragraph(page, 2).tap()
       await expect.poll(() => pageHasFocus(page)).toBe(true)
-      await selectWords(page, 'kahve')
+      await selectWordsIn(page, '.ProseMirror', 'kahve')
       const insert = keyboardBar(page).getByRole('button', { name: 'Insert' })
       await insert.tap()
       const sheet = keyboardPlace(page)
@@ -458,7 +430,7 @@ test.describe('an Arabic page', () => {
     const bar = keyboardBar(page)
     await expect(bar).toBeVisible()
     expect(await barButtons(bar)).toEqual(BAR_ORDER)
-    await selectWords(page, 'قهوة')
+    await selectWordsIn(page, '.ProseMirror', 'قهوة')
     await bar.getByRole('button', { name: 'Bold' }).tap()
     await expect(writing(page).locator('strong', { hasText: 'قهوة' }).first()).toBeVisible()
     await bar.getByRole('button', { name: 'Format' }).tap()
@@ -509,7 +481,7 @@ test.describe('pictures beside the mocks, at 390×844', () => {
     await openTutorialScript(page)
     await paragraph(page, 2).tap()
     await expect.poll(() => pageHasFocus(page)).toBe(true)
-    await selectWords(page, 'rebuilt')
+    await selectWordsIn(page, '.ProseMirror', 'rebuilt')
     await shoot(page, '12-writing-bar-en')
     await keyboardBar(page).getByRole('button', { name: 'Format' }).tap()
     await expect(keyboardPlace(page)).toBeVisible()

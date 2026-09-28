@@ -87,7 +87,12 @@
       "!dist/assets/propertiesCraft-*.js",
       "!dist/assets/rowReorder-*.js",
       "!dist/assets/SwipeRow-*.js",
-      "!dist/assets/SegmentedControl-*.js"
+      "!dist/assets/SegmentedControl-*.js",
+      "!dist/assets/TopBar-*.js",
+      "!dist/assets/phoneInstrument-*.js",
+      "!dist/assets/phoneWords-*.js",
+      "!dist/assets/localActs-*.js",
+      "!dist/assets/pageHasFocus-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -525,6 +530,36 @@
     "gzip": true
   },
   {
+    "name": "Phone top bar chunk (gzip, on demand)",
+    "path": "dist/assets/TopBar-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone instrument screen chunk (gzip, on demand)",
+    "path": "dist/assets/phoneInstrument-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone words chunk (gzip, on demand)",
+    "path": "dist/assets/phoneWords-*.js",
+    "limit": "0.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone local acts chunk (gzip, on demand)",
+    "path": "dist/assets/localActs-*.js",
+    "limit": "0.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "Page-has-focus chunk (gzip, on demand)",
+    "path": "dist/assets/pageHasFocus-*.js",
+    "limit": "0.35 kB",
+    "gzip": true
+  },
+  {
     "name": "Long press chunk (gzip, on demand)",
     "path": "dist/assets/useLongPress-*.js",
     "limit": "0.6 kB",
@@ -653,6 +688,11 @@
       "dist/assets/rowReorder-*.js",
       "dist/assets/SwipeRow-*.js",
       "dist/assets/SegmentedControl-*.js",
+      "dist/assets/TopBar-*.js",
+      "dist/assets/phoneInstrument-*.js",
+      "dist/assets/phoneWords-*.js",
+      "dist/assets/localActs-*.js",
+      "dist/assets/pageHasFocus-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",

@@ -315,6 +315,17 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Reordering a list by touch chunk (gzip, on demand)', glob: 'dist/assets/rowReorder-*.js', module: 'apps/studio/src/shared/phone/rowReorder.ts', importer: 'apps/studio/src/pages/editor/OutlineSheet.tsx', reach: "from '@/shared/phone/rowReorder'", phone: true },
   { row: 'Swipe actions on a row chunk (gzip, on demand)', glob: 'dist/assets/SwipeRow-*.js', module: 'apps/studio/src/shared/phone/SwipeRow.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "from '@/shared/phone/SwipeRow'", phone: true },
   { row: 'Segmented control chunk (gzip, on demand)', glob: 'dist/assets/SegmentedControl-*.js', module: 'apps/studio/src/pages/phone/SegmentedControl.tsx', importer: 'apps/studio/src/pages/phone/commentsSheet.tsx', reach: "from './SegmentedControl'", phone: true },
+  // Five small phone-only parts, each shared by more chunks than the one that first drew it,
+  // so the bundler splits it into a chunk of its own rather than duplicating it in each
+  // (found with no size row of their own, ADR 0129 addendum): the top bar every phone screen
+  // and window draws; the instrument screen P3A onward builds its own from; the small words a
+  // phone menu shares (Cancel, Back to…); the Library's phone-only local acts (Sign in…,
+  // Rename…, Move to trash); and the keyboard-bar's own read of whether the page has focus.
+  { row: 'Phone top bar chunk (gzip, on demand)', glob: 'dist/assets/TopBar-*.js', module: 'apps/studio/src/shared/phone/TopBar.tsx', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "from '@/shared/phone/TopBar'", phone: true },
+  { row: 'Phone instrument screen chunk (gzip, on demand)', glob: 'dist/assets/phoneInstrument-*.js', module: 'apps/studio/src/pages/editor/deliverables/phoneInstrument.tsx', importer: 'apps/studio/src/pages/editor/deliverables/PhoneShotList.tsx', reach: "from './phoneInstrument'", phone: true },
+  { row: 'Phone words chunk (gzip, on demand)', glob: 'dist/assets/phoneWords-*.js', module: 'apps/studio/src/shared/phone/phoneWords.ts', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/phoneWords'", phone: true },
+  { row: 'Phone local acts chunk (gzip, on demand)', glob: 'dist/assets/localActs-*.js', module: 'apps/studio/src/pages/phone/localActs.ts', importer: 'apps/studio/src/app/phoneMenus.ts', reach: "from '@/pages/phone/localActs'", phone: true },
+  { row: 'Page-has-focus chunk (gzip, on demand)', glob: 'dist/assets/pageHasFocus-*.js', module: 'apps/studio/src/shared/phone/pageHasFocus.ts', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "from '@/shared/phone/pageHasFocus'", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
