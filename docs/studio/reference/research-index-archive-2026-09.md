@@ -39,4 +39,9 @@ Moved 2026-09-26 (sizing the costly numbers, ADR 0240 point 4 and ADR 0248), to 
 Moved 2026-09-27 (the Skim/Coverage merge grounding, A2/row 56), to make room for one new corpus entry; each keeps a short row with its link in the index:
 
 - [Sub-surfaces, and the way back](sub-surfaces-and-the-way-back.md) — where a back control goes (top-left, unanimous: Apple, Microsoft, Material, YouTube Studio) and Microsoft's two extra rules (put it in the title bar if the title bar is customised; grey it rather than move the UI, but omit it entirely only if there will *never* be a backstack)
+
+Moved 2026-09-28 (the sync-mechanisms grounding, ADR 0248/0249), to make room for one new corpus entry; each keeps a short row with its link in the index:
+
+- [Copywriting in Arabic and the MENA market, in practice and in tooling](copywriting-discovery-arabic-and-mena-market.md) — a DISCOVERY pass: "White Arabic", "Arabic-first" briefing, a nine-field Arabic brief, Mawthooq, ABG, Egypt's contest rule, سجع and جناس as slogan craft, an awarded Arabic content style guide. Checked 2026-09-06
+- [What clients ask for, what sits past the line, and what nobody has built](copywriting-discovery-client-side-edges-and-unbuilt.md) — a DISCOVERY pass: the revision round as a contractual unit, options with a client-facing reason, the client's choice recorded nowhere, no view across jobs, brief intake through Jira and Typeform. Checked 2026-09-06
 - [In-app identity placement — where real apps show their own brand mark inside the working app, and where they deliberately don't](in-app-identity-placement.md) — a DISCOVERY pass, post-ADR 0152, on whether/where the delivered kaf/K identity mark belongs anywhere inside the app's own UI (it is applied to icons/favicons only today)
