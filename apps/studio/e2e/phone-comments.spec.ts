@@ -597,6 +597,14 @@ for (const language of ['en', 'ar'] as const) {
         await resolve.tap({ force: true })
         await expect(resolve).toBeVisible()
         await expect(threadText(page)).toHaveText(words.threads[0].body)
+        if (role === 'commenter') {
+          // A commenter's page takes no keyboard: selected words bring the bar and its Comment.
+          await sheetOf(page).getByRole('button', { name: 'Close' }).tap()
+          await expect(sheetOf(page)).toHaveCount(0)
+          await selectWords(page, words.added.quote)
+          await keyboardBar(page).getByRole('button', { name: 'Add comment' }).tap()
+          await expect(page.locator('.phone-comments-sheet--new textarea[aria-label="Comment"]')).toBeVisible()
+        }
         server.close()
         await phone.context.close()
       })

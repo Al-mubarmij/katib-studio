@@ -1173,6 +1173,11 @@ export function ProseCanvas({
         onViewComment,
         insertMenu,
         away: keyboardBarAway,
+        // A commenter's page takes no keyboard: the bar stands while words are selected.
+        shownWithoutKeyboard:
+          editLimit !== null &&
+          roleLimit(liveRole, 'comment') === null &&
+          (selectionSpan.span === 'single' || selectionSpan.span === 'cross'),
       }
     : undefined
   const formatSheetSpec: KeyboardFormatSheet | undefined = phone

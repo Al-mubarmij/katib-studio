@@ -174,6 +174,10 @@ export interface KeyboardBar {
   /** Another bar stands in this one's place on the keyboard (a finding at the page's foot,
    *  the phone design's §6.13): this one gives way. */
   away?: boolean
+  /** A commenter's page takes no keyboard, so the writing never holds the focus: the bar
+   *  stands at the page's foot while words are selected, for its Comment (the owner,
+   *  2026-09-28). */
+  shownWithoutKeyboard?: boolean
 }
 
 /** The Format sheet's own quiet routes and its way back to the keyboard (head comment). */
