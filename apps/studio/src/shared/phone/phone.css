@@ -1274,6 +1274,11 @@ label.phone-item__main:active {
 .phone-window .acct-form form {
   gap: var(--w-space-4);
 }
+/* A field in a window's own form stands at the form's edge: the form already sits at the
+   gutter, so the field's own gutter would put it 16px further in than the cards (mocks 77, 80). */
+.phone-window form .phone-field {
+  margin-inline: 0;
+}
 .phone-window .w-label {
   font-size: var(--w-text-body-sm);
   line-height: 20px;
