@@ -185,7 +185,7 @@ export function KeyboardToolbar({
         className="pc-toolbar pc-keyboard-bar"
         role="toolbar"
         aria-label="Formatting"
-        hidden={!pageHasFocus && !sheet}
+        hidden={(!pageHasFocus && !sheet) || keyboard.away === true}
         ref={rootRef}
         onKeyDown={onKeyDown}
         onFocus={(event) => makeCurrent(event.target)}

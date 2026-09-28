@@ -93,7 +93,10 @@
       "!dist/assets/phoneWords-*.js",
       "!dist/assets/localActs-*.js",
       "!dist/assets/pageHasFocus-*.js",
-      "!dist/assets/PhoneBrief-*.js"
+      "!dist/assets/PhoneBrief-*.js",
+      "!dist/assets/reviewSheet-*.js",
+      "!dist/assets/ActsRow-*.js",
+      "!dist/assets/timelineCards-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -167,7 +170,7 @@
   {
     "name": "Shelf chunk (gzip, on demand)",
     "path": "dist/assets/Shelf-*.js",
-    "limit": "8 kB",
+    "limit": "5.3 kB",
     "gzip": true
   },
   {
@@ -657,6 +660,24 @@
     "gzip": true
   },
   {
+    "name": "Review writing on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/reviewSheet-*.js",
+    "limit": "5.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "A row's acts chunk (gzip, on demand)",
+    "path": "dist/assets/ActsRow-*.js",
+    "limit": "0.52 kB",
+    "gzip": true
+  },
+  {
+    "name": "Findings and timeline lists chunk (gzip, on demand)",
+    "path": "dist/assets/timelineCards-*.js",
+    "limit": "3.3 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -701,6 +722,8 @@
       "dist/assets/localActs-*.js",
       "dist/assets/pageHasFocus-*.js",
       "dist/assets/PhoneBrief-*.js",
+      "dist/assets/reviewSheet-*.js",
+      "dist/assets/ActsRow-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -713,9 +736,10 @@
       "dist/assets/PhonePackaging-*.css",
       "dist/assets/PhonePublish-*.css",
       "dist/assets/phoneInstrument-*.css",
-      "dist/assets/propertiesSheet-*.css"
+      "dist/assets/propertiesSheet-*.css",
+      "dist/assets/reviewSheet-*.css"
     ],
-    "limit": "99 kB",
+    "limit": "110.5 kB",
     "gzip": true
   },
   {
@@ -743,7 +767,8 @@
       "!dist/assets/PhonePackaging-*.css",
       "!dist/assets/PhonePublish-*.css",
       "!dist/assets/phoneInstrument-*.css",
-      "!dist/assets/propertiesSheet-*.css"
+      "!dist/assets/propertiesSheet-*.css",
+      "!dist/assets/reviewSheet-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

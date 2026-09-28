@@ -122,8 +122,9 @@ export async function roomOf(page: Page): Promise<{ top: number; bottom: number 
     const top = barBox && barBox.bottom > 0 ? barBox.bottom : 0
     const viewport = window.visualViewport
     let bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
-    // Whatever stands at the foot over the page: the bar on the keyboard, the find row, a sheet.
-    for (const foot of document.querySelectorAll('.pc-keyboard-bar, .ed-find-row, .phone-sheet')) {
+    // Whatever stands at the foot over the page: the bar on the keyboard, the find row, a sheet,
+    // a finding's bar.
+    for (const foot of document.querySelectorAll('.pc-keyboard-bar, .ed-find-row, .phone-sheet, .phone-finding-bar')) {
       const box = foot.getBoundingClientRect()
       if (box.height > 0 && box.top < bottom && box.bottom > top) bottom = Math.min(bottom, box.top)
     }

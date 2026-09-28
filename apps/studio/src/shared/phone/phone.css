@@ -909,6 +909,19 @@ label.phone-item__main:active {
   box-shadow: var(--w-shadow-popover);
 }
 
+/* A desk dock's views in a sheet (Properties, Review writing): they stand on the sheet's own
+   colour, not the desk panel's card, and the sheet's body is the one scroller. The first rows
+   start under the bar; the 24 a headless group keeps from the one before has nothing before it. */
+.phone-dock-sheet .ed-tabpanel {
+  display: block;
+  overflow: visible;
+  background: none;
+}
+.phone-dock-sheet__body > :first-child > .phone-group:first-child:not(:has(> .phone-group__heading)),
+.phone-dock-sheet__body > .phone-group:first-child:not(:has(> .phone-group__heading)) {
+  margin-block-start: 0;
+}
+
 /* ---- The search band (`SearchBand.tsx`, §3.7) ---------------------------------------- */
 
 .phone-search {

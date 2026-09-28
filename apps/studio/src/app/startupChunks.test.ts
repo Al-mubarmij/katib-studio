@@ -329,6 +329,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // The Brief on a phone (P3E): the desk's view fetches its phone screen the first time a
   // phone opens the Brief, the same seam Packaging's and Hand off's own phone screens use.
   { row: 'The Brief on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneBrief-*.js', module: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx', importer: 'apps/studio/src/pages/editor/brief/BriefView.tsx', reach: "import('./PhoneBrief')", phone: true },
+  // Review writing on a phone (P2D): the sheet and the finding's bar; a row's swipe and its ⋯,
+  // shared with Properties; and what Findings and the lanes hold, shared with the desk's Shelf
+  // (so a desk chunk, not the phone family's).
+  { row: 'Review writing on a phone chunk (gzip, on demand)', glob: 'dist/assets/reviewSheet-*.js', module: 'apps/studio/src/pages/phone/reviewSheet.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/reviewSheet')", phone: true },
+  { row: "A row's acts chunk (gzip, on demand)", glob: 'dist/assets/ActsRow-*.js', module: 'apps/studio/src/pages/phone/ActsRow.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "from './ActsRow'", phone: true },
+  { row: 'Findings and timeline lists chunk (gzip, on demand)', glob: 'dist/assets/timelineCards-*.js', module: 'apps/studio/src/pages/editor/timelineCards.ts', importer: 'apps/studio/src/pages/editor/TimelineLanes.tsx', reach: "from './timelineCards'", phone: false },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -349,6 +355,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   // SECOND lazy view (PhonePackaging) reached it from a different async boundary.
   { glob: 'dist/assets/phoneInstrument-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
   { glob: 'dist/assets/propertiesSheet-*.css', source: 'apps/studio/src/pages/phone/propertiesSheet.css' },
+  { glob: 'dist/assets/reviewSheet-*.css', source: 'apps/studio/src/pages/phone/reviewSheet.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

@@ -388,6 +388,8 @@ interface ProseCanvasProps {
   onViewComment?: () => void
   /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`). */
   insertMenu?: () => BuiltContextMenu
+  /** A finding's bar stands in the bar's place on the keyboard (the phone design's §6.13). */
+  keyboardBarAway?: boolean
   /** The Format sheet's Arabic rows, resolved live (`buildPhoneFormatArabic`). */
   arabicMenu?: () => BuiltContextMenu
   /**
@@ -483,6 +485,7 @@ export function ProseCanvas({
   barActs,
   onViewComment,
   insertMenu,
+  keyboardBarAway = false,
   arabicMenu,
   onKeyboardSheetOpenChange,
   registerEndKeyboardSheet,
@@ -1162,7 +1165,7 @@ export function ProseCanvas({
    * (`focusWriting`, then `revealCaret` once the keyboard has room again).
    */
   const keyboardBar: KeyboardBar | undefined = phone
-    ? { acts: barActs, onViewComment, insertMenu }
+    ? { acts: barActs, onViewComment, insertMenu, away: keyboardBarAway }
     : undefined
   const formatSheetSpec: KeyboardFormatSheet | undefined = phone
     ? {

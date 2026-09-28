@@ -88,6 +88,11 @@ export function ListGroup({ heading, typedHeading = false, footer, className, ch
 export interface ListRowProps {
   /** Line 1. */
   title: ReactNode
+  /**
+   * Line 1's words, where it is drawn from more than a string (a quote with the flagged words
+   * in semibold): the line takes their direction, as a string title does.
+   */
+  titleText?: string
   /** Line 2. */
   detail?: ReactNode
   /** Line 3. */
@@ -143,6 +148,7 @@ function linesOf(props: Pick<ListRowProps, 'detail' | 'extra' | 'detailWraps' | 
 export function ListRow(props: ListRowProps) {
   const {
     title,
+    titleText,
     detail,
     extra,
     detailWraps = false,
@@ -182,7 +188,7 @@ export function ListRow(props: ListRowProps) {
         </span>
       ) : null}
       <span className="phone-item__text">
-        <span className={cn('phone-item__line1', titleWraps && 'phone-item__line1--wraps')} {...ownDirection(title)}>
+        <span className={cn('phone-item__line1', titleWraps && 'phone-item__line1--wraps')} {...ownDirection(titleText ?? title)}>
           {title}
         </span>
         {second !== undefined ? (

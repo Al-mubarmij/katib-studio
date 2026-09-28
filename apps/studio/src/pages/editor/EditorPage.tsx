@@ -279,6 +279,9 @@ const PhoneComments = lazy(() => import('@/pages/phone/commentsSheet').then((m) 
 /** A phone's Properties (§6.12): the Inspector and Craft as rows in a panel sheet, fetched the
  *  first time a phone opens them. */
 const PhoneProperties = lazy(() => import('@/pages/phone/propertiesSheet').then((m) => ({ default: m.PhoneProperties })))
+/** A phone's Review writing (§6.13): Findings and Rhythm as rows in a panel sheet, and a
+ *  finding's bar at the page's foot, fetched the first time a phone opens them. */
+const PhoneReview = lazy(() => import('@/pages/phone/reviewSheet').then((m) => ({ default: m.PhoneReview })))
 
 /** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
 function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
@@ -320,6 +323,8 @@ import { useClipboardReadable, type CanvasBodySelection } from './canvas/usePros
 import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
 import type { PhonePropertiesReveal } from '@/pages/phone/propertiesSheet'
+import type { CanvasMatch } from './canvas/find'
+import type { PhoneReviewRound } from './findingsModel'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
@@ -1700,6 +1705,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   phoneScreenRef.current = phoneScreen
   const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | 'outline' | 'wordCount' | null>(null)
   const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
+  /**
+   * A ROUND OF FINDINGS ON A PHONE (the phone design's §6.13): a tap on a finding in Review
+   * writing lowers the sheet, marks its words on the page as find marks a match, and shows the
+   * finding's bar at the page's foot; the bar's close, or the browser's Back, brings the sheet
+   * back where it was (`pages/phone/reviewSheet.tsx`).
+   */
+  const [phoneRound, setPhoneRound] = useState<PhoneReviewRound | null>(null)
+  const [phoneRoundMark, setPhoneRoundMark] = useState<CanvasMatch | null>(null)
+  const startPhoneRound = useCallback((round: PhoneReviewRound) => {
+    setPhoneRound(round)
+    setTouchSheet(null)
+  }, [])
+  const endPhoneRound = useCallback(() => {
+    setPhoneRound(null)
+    setPhoneRoundMark(null)
+    setTouchSheet('shelf')
+  }, [])
   /**
    * THE OUTLINE AND WORD COUNT ON A PHONE (ADR 0247; the phone design's §6.10 and §6.14), two
    * more of the sheets that rise one at a time: the Outline's filter, which dims the page and
@@ -5058,6 +5080,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /** Whether the Shelf is up: its sheet under 840, the desk's choice from 840. */
   const shelfShown = touchShell ? touchSheet === 'shelf' : showShelf
   const shelfOnScreen = shelfShown && projectView === null
+  // A round of findings ends, its sheet not coming back, when the writer goes elsewhere:
+  // another sheet, Find, the project's screen, a project view, another document.
+  const phoneRoundGoes = touchSheet !== null || findOpen || phoneScreen === 'project' || projectView !== null
+  useEffect(() => {
+    if (!phoneRoundGoes) return
+    setPhoneRound(null)
+    setPhoneRoundMark(null)
+  }, [phoneRoundGoes])
+  useEffect(() => {
+    setPhoneRound(null)
+    setPhoneRoundMark(null)
+  }, [activeDocId])
 
   /**
    * And the same question about the WRITING, for the same reason (F5's review). A project
@@ -6198,6 +6232,68 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     </Suspense>
   ) : null
 
+  /**
+   * What the Shelf reads and does, handed alike to the desk's dock and to a phone's Review
+   * writing (ADR 0247; the phone design's §6.13), so the two never differ in a row or an act.
+   * Built only while one of them is up.
+   */
+  const shelfProps =
+    shelfOnScreen || phoneRound !== null
+      ? {
+          findings: checks,
+          documentWord,
+          onRunChecks: runChecksNow,
+          arabicManuscript,
+          readsWholeJob: jobPlan !== null,
+          onJump: (id: string) => {
+            // A must-say line that is MISSING has no place in the manuscript to jump to,
+            // so its finding points at the brief that asks for it (ADR 0191) — and this
+            // is where that pseudo-section id becomes the one move that helps: go and
+            // read the line. Every other finding is in the writing, and scrolls to it.
+            if (id.startsWith('brief:')) {
+              setProjectView('brief')
+              return
+            }
+            scrollToSection(id)
+          },
+          onFixFinding: fixFinding,
+          onAddOwnWord: addWordToTerms,
+          onIgnoreFinding: ignoreFinding,
+          dismissals: dismissalsOf(activeDocument),
+          onRestoreDismissal: restoreDismissal,
+          promises: promiseRows,
+          sourceLinks: (activeDocument.passageLinks ?? []).filter(
+            (link) => link.material.state === 'detached' || link.manuscript.state === 'detached',
+          ),
+          onJumpSourceLink: (link: MaterialPassageLink) => {
+            if (link.manuscript.state === 'attached') {
+              transitionReadLens('manuscript')
+              setPickedSectionId(link.manuscript.sectionId)
+              requestAnimationFrame(() => rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end))
+            } else if (link.material.state === 'attached') {
+              transitionReadLens('manuscript')
+              // The source beside the writing, at the words the loose end came from
+              // (ADR 0244 §5), so the writer finds where it belongs without leaving the page.
+              showLinkedWords(link)
+            } else {
+              transitionReadLens('manuscript')
+              requestAnimationFrame(() => rangeActions.current?.focusSection(link.manuscript.sectionId))
+            }
+          },
+          screenNotes: (deliverables?.screenNotes ?? []).filter((note) => note.anchor.state === 'detached'),
+          onJumpScreenNote: (note: ScreenNote) => locateSection(note.anchor.sectionId),
+          shotRows: deliverables ? shotListRows(activeDocument, deliverables).filter((row) => row.detached) : [],
+          onJumpShotRow: (row: { sectionId: string }) => locateSection(row.sectionId),
+          sections: activeDocument.sections,
+          format: activeFormat,
+          document: activeDocument,
+          takes,
+          timelineTempoWpm: spokenTempo,
+          noMaterialSectionIds,
+          noTranslationSectionIds,
+        }
+      : null
+
   return (
     // The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`).
     <CommentDraftsContext.Provider value={commentDrafts}>
@@ -6416,7 +6512,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           marks={marks}
           onRemove={handleRemoveSection}
           threads={threads}
-          find={findOpen ? { matches, current: clampedFindIndex } : null}
+          find={
+            findOpen
+              ? { matches, current: clampedFindIndex }
+              : phoneRound && phoneRoundMark
+                ? { matches: [phoneRoundMark], current: 0 }
+                : null
+          }
+          keyboardBarAway={phoneRound !== null}
           focus={focusLens}
           outline={outlineLens}
           onOutlineChange={showOutline}
@@ -6919,7 +7022,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             rhythm strip). With a project view in the middle there is no manuscript
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
-        {shelfOnScreen && (
+        {shelfOnScreen && !isCompact && shelfProps && (
           <PanelFrame sheet={touchShell ? { title: 'Shelf', closeLabel: 'Hide shelf', onClose: closeTouchSheet } : null}>
           <Suspense fallback={null}>
           <Shelf
@@ -6932,67 +7035,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerMax={SHELF_MAX}
             resizerDefault={SHELF_DEFAULT}
             onResizerChange={setShelfHeight}
-            findings={checks}
-            documentWord={documentWord}
-            onRunChecks={runChecksNow}
-            arabicManuscript={arabicManuscript}
-            readsWholeJob={jobPlan !== null}
-            onJump={(id) => {
-              // A must-say line that is MISSING has no place in the manuscript to jump to,
-              // so its finding points at the brief that asks for it (ADR 0191) — and this
-              // is where that pseudo-section id becomes the one move that helps: go and
-              // read the line. Every other finding is in the writing, and scrolls to it.
-              if (id.startsWith('brief:')) {
-                setProjectView('brief')
-                return
-              }
-              scrollToSection(id)
-            }}
-            onFixFinding={fixFinding}
-            onAddOwnWord={addWordToTerms}
-            onIgnoreFinding={ignoreFinding}
-            dismissals={dismissalsOf(activeDocument)}
-            onRestoreDismissal={restoreDismissal}
-            promises={promiseRows}
-            sourceLinks={(activeDocument.passageLinks ?? []).filter((link) =>
-              link.material.state === 'detached' || link.manuscript.state === 'detached',
-            )}
-            onJumpSourceLink={(link) => {
-              if (link.manuscript.state === 'attached') {
-                transitionReadLens('manuscript')
-                setPickedSectionId(link.manuscript.sectionId)
-                requestAnimationFrame(() => rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end))
-              } else if (link.material.state === 'attached') {
-                transitionReadLens('manuscript')
-                // The source beside the writing, at the words the loose end came from
-                // (ADR 0244 §5), so the writer finds where it belongs without leaving the page.
-                showLinkedWords(link)
-              } else {
-                transitionReadLens('manuscript')
-                requestAnimationFrame(() => rangeActions.current?.focusSection(link.manuscript.sectionId))
-              }
-            }}
-            screenNotes={(deliverables?.screenNotes ?? []).filter(
-              (note) => note.anchor.state === 'detached',
-            )}
-            onJumpScreenNote={(note) => locateSection(note.anchor.sectionId)}
-            shotRows={
-              deliverables
-                ? shotListRows(activeDocument, deliverables).filter((row) => row.detached)
-                : []
-            }
-            onJumpShotRow={(row) => locateSection(row.sectionId)}
-            sections={activeDocument.sections}
-            format={activeFormat}
-            document={activeDocument}
-            takes={takes}
-            timelineTempoWpm={spokenTempo}
-            noMaterialSectionIds={noMaterialSectionIds}
-            noTranslationSectionIds={noTranslationSectionIds}
+            {...shelfProps}
           />
           </Suspense>
           </PanelFrame>
         )}
+        {isCompact && (shelfOnScreen || phoneRound !== null) && shelfProps ? (
+          <Suspense fallback={null}>
+            <PhoneReview
+              onClose={closeTouchSheet}
+              tab={shelfTab}
+              onTab={setShelfTab}
+              round={phoneRound}
+              onStartRound={startPhoneRound}
+              onEndRound={endPhoneRound}
+              onMark={setPhoneRoundMark}
+              {...shelfProps}
+            />
+          </Suspense>
+        ) : null}
       </div>
 
       {/* The right-click menu (N5). It is `position: fixed` and anchored to the

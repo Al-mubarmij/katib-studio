@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { type Section } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { analyzeRhythm, type RhythmStats, type SectionRhythm } from './rhythm'
+import { analyzeRhythm, rhythmStats, rhythmStripLabel, type RhythmStats, type SectionRhythm } from './rhythm'
 
 /**
  * Rhythm — the "sentence rhythm strip" (roadmap Phase 2), re-homed to the bottom shelf
@@ -85,7 +85,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
   return (
     <div className="ed-rhythm">
       {perSection.map((s) => {
-        const { sentences, count, average, shortest, longest } = s.rhythm
+        const { sentences, count } = s.rhythm
         const title = s.title || 'Untitled section'
         return (
           <section key={s.id} className="ed-rhythm-section" aria-label={`Rhythm — ${title}`}>
@@ -95,7 +95,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
               <div
                 className="ed-rhythm-strip"
                 role="img"
-                aria-label={`${plural(count, 'sentence')}; shortest ${shortest}, longest ${longest} words`}
+                aria-label={rhythmStripLabel(s.rhythm)}
               >
                 {sentences.map((words, i) => (
                   <span
@@ -114,9 +114,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
               <Bidi>{title}</Bidi>
             </h3>
             {count > 0 && (
-              <p className="w-meta ed-rhythm-stats">
-                {plural(count, 'sentence')} · avg {average} · {shortest}–{longest} words
-              </p>
+              <p className="w-meta ed-rhythm-stats">{rhythmStats(s.rhythm)}</p>
             )}
           </section>
         )

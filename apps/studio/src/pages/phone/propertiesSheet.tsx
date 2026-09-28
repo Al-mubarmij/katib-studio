@@ -85,10 +85,11 @@ import { ChoiceRow, FactRow, OptionList, PhoneField, SwitchRow } from '@/shared/
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { backTo } from '@/shared/phone/phoneWords'
-import { ListGroup, ListRow, ownDirection } from '@/shared/phone/rows'
+import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useRowReorder } from '@/shared/phone/rowReorder'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
+import { ActsRow } from './ActsRow'
 import { MoreButton } from './MoreButton'
 import { SegmentedControl } from './SegmentedControl'
 import './propertiesSheet.css'
@@ -312,7 +313,7 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         heading={page !== null && heldPage === null}
         modal={false}
         heights={HEIGHTS}
-        className="phone-properties"
+        className="phone-properties phone-dock-sheet"
         close={heldPage ? null : { label: HIDE_PROPERTIES }}
         back={page && !heldPage ? { accessibleName: backTo(below), onBack: pop } : undefined}
         cancel={heldPage ? pop : undefined}
@@ -320,7 +321,7 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         holdOnSwipe={heldPage !== null}
         barContent={page ? undefined : <SegmentedControl container="Properties" segments={SEGMENTS} active={tab} onChange={(next) => onTab(next)} />}
       >
-        <div ref={bodyRef} className="phone-properties__body">
+        <div ref={bodyRef} className="phone-dock-sheet__body">
           {page ? (
             <PageBody
               key={pages.length}
@@ -516,37 +517,6 @@ function SourcesGroup({ section, push }: { section: Section; push: (page: Page) 
         )
       })}
     </ListGroup>
-  )
-}
-
-/** A row whose acts are its swipe, and its ⋯ for the keyboard and a screen reader (§3.4). */
-function ActsRow({ title, detail, acts, menuLabel, rowClass }: { title: string; detail?: ReactNode; acts: readonly SwipeAct[]; menuLabel: string; rowClass?: string }) {
-  const items: MenuBarItem[] = acts.map((act) => ({ kind: 'action', id: act.id, label: act.label, run: act.onAct }))
-  return (
-    <SwipeRow className={cn('phone-item', detail !== undefined ? 'phone-item--2' : 'phone-item--1', rowClass)} fullSwipe acts={acts}>
-      <div className="phone-item__main">
-        <span className="phone-item__text">
-          <span className="phone-item__line1" {...ownDirection(title)}>
-            {title}
-          </span>
-          {detail !== undefined ? (
-            <span className="phone-item__line2" {...ownDirection(detail)}>
-              {detail}
-            </span>
-          ) : null}
-        </span>
-      </div>
-      <span className="phone-item__trailing">
-        <MoreButton
-          place="row"
-          items={items}
-          label={`More actions for ${title}`}
-          hint="More actions"
-          menuLabel={menuLabel}
-          destructive={acts.filter((act) => act.destructive).map((act) => act.id)}
-        />
-      </span>
-    </SwipeRow>
   )
 }
 

@@ -148,3 +148,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [journeys/projects-on-the-account.md](journeys/projects-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
 | [the-instruments-on-a-phone.md](the-instruments-on-a-phone.md) | P3A 0247 | 2026-09-27 |
 | [an-outline-with-columns.md](an-outline-with-columns.md) | row 56 0250 | 2026-09-27 |
+| [a-finding-at-the-pages-foot.md](a-finding-at-the-pages-foot.md) | P2D 0247 | 2026-09-28 |

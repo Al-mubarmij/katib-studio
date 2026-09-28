@@ -171,6 +171,9 @@ export interface KeyboardBar {
   /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`).
    *  Absent, "+" does not draw. */
   insertMenu?: () => BuiltContextMenu
+  /** Another bar stands in this one's place on the keyboard (a finding at the page's foot,
+   *  the phone design's §6.13): this one gives way. */
+  away?: boolean
 }
 
 /** The Format sheet's own quiet routes and its way back to the keyboard (head comment). */

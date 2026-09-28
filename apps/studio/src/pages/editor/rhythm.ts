@@ -75,3 +75,18 @@ export function analyzeSectionsRhythm(sections: readonly Section[]): SectionRhyt
     rhythm: analyzeRhythm(section.body),
   }))
 }
+
+const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`
+
+/**
+ * What a strip says to a screen reader: its count and its range. The desk's Rhythm tab and a
+ * phone's (`pages/phone/reviewSheet.tsx`) say it in one set of words.
+ */
+export function rhythmStripLabel(rhythm: RhythmStats): string {
+  return `${plural(rhythm.count, 'sentence')}; shortest ${rhythm.shortest}, longest ${rhythm.longest} words`
+}
+
+/** The strip's line of plain counts under its title: "4 sentences · avg 9.5 · 3–17 words". */
+export function rhythmStats(rhythm: RhythmStats): string {
+  return `${plural(rhythm.count, 'sentence')} · avg ${rhythm.average} · ${rhythm.shortest}–${rhythm.longest} words`
+}

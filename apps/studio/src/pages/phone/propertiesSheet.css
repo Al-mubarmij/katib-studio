@@ -7,13 +7,9 @@
  * desk's dock keeps its own look.
  */
 
-/* The rows stand on the sheet's own colour, not the desk panel's card (mocks 23 and 24), and
-   the sheet's body is the one scroller. */
-.phone-properties .ed-tabpanel {
-  display: block;
-  overflow: visible;
-  background: none;
-}
+/* The rows stand on the sheet's own colour (mocks 23 and 24): `.phone-dock-sheet`, in
+   `shared/phone/phone.css`. */
+
 /* Every field in the sheet takes its text at 17, the phone's field size (Part 0), the desk's
    cards on Craft's pages included: Safari on an iPhone zooms the page into a field whose text
    is under 16 as it takes the caret. */
@@ -21,10 +17,7 @@
   font-size: var(--w-text-body);
 }
 
-/* The first rows start under the bar; the 24 a headless card keeps from the one before has
-   nothing before it here. */
-.phone-properties__body > :first-child > .phone-group:first-child:not(:has(> .phone-group__heading)),
-.phone-properties__body > .phone-group:first-child:not(:has(> .phone-group__heading)),
+/* Craft's ladder, when it has nothing to show, keeps no space before the rows under it. */
 .phone-craft__ladder:empty + .phone-group {
   margin-block-start: 0;
 }

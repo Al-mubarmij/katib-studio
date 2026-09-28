@@ -205,9 +205,11 @@ const RESERVED: ReservedWord[] = [
     literals: new Set(['exposure']),
     classes: new Set(['ed-exposure-bar', 'ed-exposure-segment', 'ed-exposure-caption']),
     homes: [
-      // The lane's own title, written out for a reader in exactly the one file that
-      // renders it.
+      // The lane's own title, written out once for a reader (`timelineCards.ts`), and the two
+      // files that draw the lane: the desk's Shelf and a phone's Review writing (P2D).
+      /^apps\/studio\/src\/pages\/editor\/timelineCards\.ts$/,
       /^apps\/studio\/src\/pages\/editor\/TimelineLanes\.tsx$/,
+      /^apps\/studio\/src\/pages\/phone\/reviewSheet\.tsx$/,
     ],
   },
   {
