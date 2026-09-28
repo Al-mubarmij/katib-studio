@@ -126,6 +126,38 @@ describe.each(stores)('the device copies, %s', (_, make) => {
     expect(told).toHaveLength(5)
   })
 
+  it('fences a copy where access ended: no write makes it again until the project is theirs again (S-8)', async () => {
+    await copies.update('me', 'srv-1', { listing: LISTING, snapshot: snapshot(false) }, true)
+    const told: string[] = []
+    const stop = copies.watch((change) => told.push(change.sharedId ?? 'all'))
+    await copies.end('me', 'srv-1', 1_000)
+    expect(told).toEqual(['srv-1'])
+    stop()
+    // No copy: a fence, read on its own.
+    expect(await copies.get('me', 'srv-1')).toBeUndefined()
+    expect((await copies.list('me')).map((copy) => copy.sharedId)).toEqual([])
+    expect(await copies.endedAt('me', 'srv-1')).toBe(1_000)
+    expect(await copies.endedAt('me', 'srv-2')).toBeNull()
+    // Refused, whether it would make the copy or change it.
+    expect(await copies.update('me', 'srv-1', { snapshot: snapshot(false) }, true)).toBe(false)
+    expect(await copies.update('me', 'srv-1', { listing: LISTING }, false)).toBe(false)
+    expect(await copies.get('me', 'srv-1')).toBeUndefined()
+    expect(await copies.endedAt('me', 'srv-1')).toBe(1_000)
+    // Another person's copy of the same project is theirs.
+    expect(await copies.update('you', 'srv-1', { listing: LISTING }, true)).toBe(true)
+    // Theirs again: the fence goes, and the copy may be written.
+    await copies.reopen('me', 'srv-1')
+    expect(await copies.endedAt('me', 'srv-1')).toBeNull()
+    expect(await copies.update('me', 'srv-1', { snapshot: snapshot(false) }, true)).toBe(true)
+    // Reopening a copy that is not fenced leaves it.
+    await copies.reopen('me', 'srv-1')
+    expect((await copies.get('me', 'srv-1'))?.snapshot).not.toBeNull()
+    // Signed out, the fences go with the copies.
+    await copies.end('me', 'srv-2', 2_000)
+    await copies.removeAll('me')
+    expect(await copies.endedAt('me', 'srv-2')).toBeNull()
+  })
+
   it('remembers the person last signed in here, and forgets them', async () => {
     expect(await copies.lastPerson()).toBeNull()
     await copies.rememberPerson({ id: 'me', name: 'Mona', email: 'mona@example.com' })

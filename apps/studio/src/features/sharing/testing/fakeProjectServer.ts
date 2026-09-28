@@ -13,8 +13,8 @@
  * Not a `.test` file: no assertions live here.
  */
 import type { DatabaseSync as DatabaseSyncInstance } from 'node:sqlite'
-import { may, type ProjectRole } from '@katib/core/sharedProject'
-import { ProjectRoomCore, readProjectSeed, type ProjectPerson } from '../../../../../share/src/projectRoom'
+import { effectiveRole, may, type ProjectRole } from '@katib/core/sharedProject'
+import { ProjectRoomCore, readProjectSeed, type ProjectAccess, type ProjectPerson } from '../../../../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../../../../share/src/projectRoomStore'
 import { FakeAlarms, FakeBucket, FakeFileBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
 
@@ -42,6 +42,9 @@ export class FakeProjectServer {
   private lines: Line[] = []
   /** People whose connections are refused, as if their network were down. */
   private readonly away = new Set<string>()
+  /** Who the project lets in, once a test has changed it (`updateAccess`); until then, everyone
+   *  a studio is handed as. */
+  private access: ProjectAccess | null = null
   /** People whose frames wait on their way to the server, the connection open: a slow network. */
   private readonly held = new Set<string>()
   private pumpScheduled = false
@@ -161,8 +164,9 @@ export class FakeProjectServer {
   }
 
   private connect(person: ProjectPerson, studio: StudioSocketLike): void {
-    if (this.away.has(person.userId)) {
-      // The network is down: the socket never opens.
+    // The network is down, or the Worker answers 403 to someone the project no longer lets in
+    // (`projectRoutes.ts`, by the database's answer): the socket never opens.
+    if (this.away.has(person.userId) || (this.access !== null && effectiveRole(this.access.members[person.userId] ?? null, this.access.generalAccess) === null)) {
       setTimeout(() => {
         studio.readyState = 3
         studio.fire('close', { code: 1006 })
@@ -253,6 +257,16 @@ export class FakeProjectServer {
       }
       if (!moved) return
     }
+  }
+
+  /**
+   * The project's access changes (S-5, S-8), as the Worker changes it: the database first, so a
+   * connection of someone it no longer names is refused from now on, then the object is told
+   * (`tellRoom`), which closes theirs out.
+   */
+  updateAccess(access: ProjectAccess): void {
+    this.access = access
+    this.core.updateAccess(access)
   }
 
   /** This person's network goes down: their sockets drop, with whatever was on its way, and

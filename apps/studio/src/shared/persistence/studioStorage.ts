@@ -479,7 +479,7 @@ export interface StudioStorage {
      * holds work not yet sent waits for the writer to open it. A newer list takes over from an
      * older one; signing out stops it.
      */
-    keepEvery: (userId: string, name: string, listings: readonly SharedCopyListing[]) => void
+    keepEvery: (userId: string, name: string, listings: readonly SharedCopyListing[], listedAt: number) => void
     /**
      * ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own that carries a
      * `sharedId` (S-5 kept one on the project a machine shared, frozen from the moment it was

@@ -6,6 +6,12 @@
  * projects' door with the canvas's own codec, joined to `apps/share`'s `ProjectRoomCore` on
  * `node:sqlite` through `FakeProjectServer`, as the other shared-project tests join it. Skips
  * itself where this Node has no `node:sqlite`.
+ *
+ * And where a person's access to a project ended here (S-8), its fence (`sharedCopies.end`): a
+ * list asked for before it ended keeps nothing of the project, though the server here lets the
+ * connection in (`core.updateAccess`, as a connection let in before the Worker's own check saw
+ * the removal would be); a list asked for after it that names the project, or the server letting
+ * the person in, makes it theirs again.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
@@ -87,7 +93,7 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     const opened: string[] = []
     const studio = door(own, counted(server, ANA, opened))
 
-    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)])
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)], Date.now())
     await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.keptAt === 100, 'the project kept here')
     const copy = (await own.sharedCopies.get(ANA.userId, SHARED_ID))!
     expect(copy.snapshot).not.toBeNull()
@@ -112,11 +118,11 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     const own = createMemoryStorage()
     const opened: string[] = []
     const studio = door(own, counted(server, ANA, opened))
-    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)])
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)], Date.now())
     await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.keptAt === 100, 'the project kept here')
 
     // The same list again: nothing is fetched.
-    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)])
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)], Date.now())
     await wait(100)
     expect(opened).toHaveLength(1)
 
@@ -124,7 +130,7 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     const before = (await own.sharedCopies.get(ANA.userId, SHARED_ID))!
     await own.sharedCopies.update(ANA.userId, SHARED_ID, { snapshot: before.snapshot }, false)
     expect((await own.sharedCopies.get(ANA.userId, SHARED_ID))!.contents).toBeUndefined()
-    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)])
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(100)], Date.now())
     await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.contents !== undefined, 'what it holds, read')
     expect((await own.sharedCopies.get(ANA.userId, SHARED_ID))!.contents).toEqual({ documentCount: 1, lastWorkedAt: AT })
     expect(opened).toHaveLength(1)
@@ -137,7 +143,7 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     await other.live.sendNow()
     await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('ثم هدأ.'), 'their words on the server')
 
-    studio.live.keepEvery(ANA.userId, ANA.name, [listing(200)])
+    studio.live.keepEvery(ANA.userId, ANA.name, [listing(200)], Date.now())
     await until(async () => (await own.sharedCopies.get(ANA.userId, SHARED_ID))?.keptAt === 200, 'the project kept again')
     expect(opened).toHaveLength(2)
     // Its card's time is now when Ben wrote.
@@ -146,5 +152,59 @@ describe.skipIf(!hasSqlite)('every project on every device (ACCT-6)', () => {
     const offline = door(own, counted(server, ANA, []))
     expect((await offline.live.open(SHARED_ID, ANA.userId, ANA.name)).ok).toBe(true)
     expect(await bodyOf(offline)).toBe('ارتفع النهر في الليل. ثم هدأ.')
+  })
+})
+
+describe.skipIf(!hasSqlite)('access ended, fenced on this device (S-8, S-12)', () => {
+  const benListing = (updatedAt: number): SharedCopyListing => ({ ...listing(updatedAt), role: 'editor' })
+  const copyOf = (own: StudioStorage) => own.sharedCopies.get(BEN.userId, SHARED_ID)
+
+  /** Ben keeps the project, opens it, and is removed while it is open: its copy goes. */
+  async function removedWhileOpen() {
+    const seed = buildProjectSeed({ project: PROJECT, documents: [DOCUMENT], takes: {}, cuts: {}, savedLines: [] }, (doc) => manuscriptCodec.toManuscript(doc).toJSON())
+    const server = (await FakeProjectServer.create(SHARED_ID, ANA.userId, seed))!
+    const own = createMemoryStorage()
+    const opened: string[] = []
+    const studio = door(own, counted(server, BEN, opened))
+    // The list asked for while he was still in it.
+    const askedBefore = Date.now()
+    studio.live.keepEvery(BEN.userId, BEN.name, [benListing(100)], askedBefore)
+    await until(async () => (await copyOf(own))?.keptAt === 100, 'the project kept here')
+    expect((await studio.live.open(SHARED_ID, BEN.userId, BEN.name)).ok).toBe(true)
+    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner' } })
+    await until(async () => (await own.sharedCopies.endedAt(BEN.userId, SHARED_ID)) !== null, 'its copy gone, its fence standing')
+    return { server, own, opened, studio, askedBefore }
+  }
+
+  it('keeps nothing of it from a list asked for before the access ended, and keeps it again from one asked for after', async () => {
+    const { server, own, opened, studio, askedBefore } = await removedWhileOpen()
+    expect(await copyOf(own)).toBeUndefined()
+    const sockets = opened.length
+
+    // The list read before he was removed arrives now, still naming the project: nothing is
+    // fetched, though this server would let the connection in, and nothing is kept.
+    studio.live.keepEvery(BEN.userId, BEN.name, [benListing(100)], askedBefore)
+    for (let turn = 0; turn < 60; turn += 1) await wait(5)
+    expect(opened).toHaveLength(sockets)
+    expect(await copyOf(own)).toBeUndefined()
+    expect(await own.sharedCopies.endedAt(BEN.userId, SHARED_ID)).not.toBeNull()
+    // Nor does any write reach it, whichever part of the studio begins it.
+    expect(await own.sharedCopies.update(BEN.userId, SHARED_ID, { personName: BEN.name, listing: benListing(100) }, true)).toBe(false)
+
+    // Added back: a list asked for now names it, and it is kept again.
+    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
+    studio.live.keepEvery(BEN.userId, BEN.name, [benListing(200)], Date.now())
+    await until(async () => (await copyOf(own))?.keptAt === 200, 'the project kept again')
+    expect((await copyOf(own))!.snapshot).not.toBeNull()
+    expect(await own.sharedCopies.endedAt(BEN.userId, SHARED_ID)).toBeNull()
+  })
+
+  it('makes it theirs again when the server lets them in: its copy is kept as it changes', async () => {
+    const { server, own, studio } = await removedWhileOpen()
+    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
+    // Opened from the invitation's link, before any list is read again.
+    expect((await studio.live.open(SHARED_ID, BEN.userId, BEN.name)).ok).toBe(true)
+    await until(async () => (await copyOf(own))?.snapshot != null, 'its copy written again')
+    expect(await own.sharedCopies.endedAt(BEN.userId, SHARED_ID)).toBeNull()
   })
 })

@@ -30,6 +30,14 @@
  * as Replicache's subscriptions, Firestore's `onSnapshot` and PowerSync's watch queries re-run
  * against their local store. Nothing that writes a copy says why, and no view is told by name.
  *
+ * ACCESS ENDED, FENCED (S-8, S-12; the grounding's Part 2 B): when a person's access to a project
+ * ends here, its copy goes and a fence takes its row in the same write (`end`): a row holding
+ * nothing but when access ended. While it stands, no write makes or changes the copy (`update`
+ * refuses it, inside the write's own transaction), so work begun before the access ended, or a
+ * list read before it, cannot bring the copy back, whichever part of the studio it comes from.
+ * Only a sign that the project is theirs again takes the fence down (`reopen`): a list asked for
+ * after it that names the project, or the server letting them in.
+ *
  * Reached only through the storage door (`studioStorage.ts`, member `sharedCopies`); the memory
  * door keeps the same rows in a `Map`.
  */
@@ -78,6 +86,9 @@ export interface SharedCopy {
    * rather than the whole snapshot. Absent with no snapshot, and on a copy written before.
    */
   contents?: ProjectContents
+  /** When this person's access to the project ended here (ms): the row is its fence, and holds
+   *  nothing else (`end`). */
+  endedAt?: number
   /** ISO time of the last write. */
   savedAt: string
 }
@@ -99,16 +110,24 @@ export interface DevicePerson {
 }
 
 export interface SharedCopies {
-  /** Every copy this person has on this device. */
+  /** Every copy this person has on this device; a fence is none (`endedAt` reads it). */
   list: (userId: string) => Promise<SharedCopy[]>
   get: (userId: string, sharedId: string) => Promise<SharedCopy | undefined>
   /**
-   * Changes one copy in one transaction, keeping what the change leaves out. A copy that does
-   * not exist yet is made only when `create` is set; otherwise nothing happens.
+   * Changes one copy in one transaction, keeping what the change leaves out, and answers whether
+   * it wrote. A copy that does not exist yet is made only when `create` is set; otherwise nothing
+   * happens. Nothing is written where access to the project ended (`end`).
    */
-  update: (userId: string, sharedId: string, change: SharedCopyChange, create: boolean) => Promise<void>
+  update: (userId: string, sharedId: string, change: SharedCopyChange, create: boolean) => Promise<boolean>
+  /** This person's access to the project ended here at `at`: its copy goes, and its fence stands
+   *  in the same write. */
+  end: (userId: string, sharedId: string, at: number) => Promise<void>
+  /** When access to the project ended here, while its fence stands; `null` when none does. */
+  endedAt: (userId: string, sharedId: string) => Promise<number | null>
+  /** The project is theirs again: its fence goes, and its copy may be written. */
+  reopen: (userId: string, sharedId: string) => Promise<void>
   remove: (userId: string, sharedId: string) => Promise<void>
-  /** Every copy of this person's (their account was deleted). */
+  /** Every copy of this person's, and every fence (they signed out, or their account was deleted). */
   removeAll: (userId: string) => Promise<void>
   /** Every copy of this person's with nothing left to send (they signed out); a copy still
    *  holding work not yet on the server stays, for their next sign-in to send. */
@@ -228,6 +247,11 @@ function newest(people: readonly KeptPerson[]): DevicePerson | null {
   return found ? { id: found.id, name: found.name, email: found.email } : null
 }
 
+/** A fence where access to the project ended at `at` (`end`). */
+function fence(userId: string, sharedId: string, at: number): SharedCopy {
+  return { userId, sharedId, personName: '', listing: null, snapshot: null, endedAt: at, savedAt: new Date().toISOString() }
+}
+
 function merged(existing: SharedCopy | undefined, userId: string, sharedId: string, change: SharedCopyChange, at: string): SharedCopy {
   return {
     userId,
@@ -258,18 +282,32 @@ export function createBrowserSharedCopies(): SharedCopies {
     }))
   return {
     async list(userId) {
-      return (await database()).getAllFromIndex(COPIES, BY_USER, userId)
+      return (await (await database()).getAllFromIndex(COPIES, BY_USER, userId)).filter((copy) => copy.endedAt === undefined)
     },
     async get(userId, sharedId) {
-      return (await database()).get(COPIES, [userId, sharedId])
+      const copy = await (await database()).get(COPIES, [userId, sharedId])
+      return copy?.endedAt === undefined ? copy : undefined
     },
     async update(userId, sharedId, change, create) {
       const tx = (await database()).transaction(COPIES, 'readwrite')
       const existing = await tx.store.get([userId, sharedId])
-      const written = existing !== undefined || create
+      const written = existing?.endedAt === undefined && (existing !== undefined || create)
       if (written) await tx.store.put(merged(existing, userId, sharedId, change, new Date().toISOString()))
       await tx.done
       if (written) tell({ userId, sharedId })
+      return written
+    },
+    async end(userId, sharedId, at) {
+      await (await database()).put(COPIES, fence(userId, sharedId, at))
+      tell({ userId, sharedId })
+    },
+    async endedAt(userId, sharedId) {
+      return (await (await database()).get(COPIES, [userId, sharedId]))?.endedAt ?? null
+    },
+    async reopen(userId, sharedId) {
+      const tx = (await database()).transaction(COPIES, 'readwrite')
+      if ((await tx.store.get([userId, sharedId]))?.endedAt !== undefined) await tx.store.delete([userId, sharedId])
+      await tx.done
     },
     async remove(userId, sharedId) {
       await (await database()).delete(COPIES, [userId, sharedId])
@@ -310,17 +348,28 @@ export function createMemorySharedCopies(): SharedCopies {
   const people = new Map<string, KeptPerson>()
   const key = (userId: string, sharedId: string) => JSON.stringify([userId, sharedId])
   return {
-    list: (userId) => Promise.resolve([...rows.values()].filter((copy) => copy.userId === userId).map((copy) => structuredClone(copy))),
+    list: (userId) => Promise.resolve([...rows.values()].filter((copy) => copy.userId === userId && copy.endedAt === undefined).map((copy) => structuredClone(copy))),
     get: (userId, sharedId) => {
       const found = rows.get(key(userId, sharedId))
-      return Promise.resolve(found ? structuredClone(found) : undefined)
+      return Promise.resolve(found && found.endedAt === undefined ? structuredClone(found) : undefined)
     },
     update: (userId, sharedId, change, create) => {
       const existing = rows.get(key(userId, sharedId))
-      if (existing || create) {
+      const written = existing?.endedAt === undefined && (existing !== undefined || create)
+      if (written) {
         rows.set(key(userId, sharedId), structuredClone(merged(existing, userId, sharedId, change, new Date().toISOString())))
         tell({ userId, sharedId })
       }
+      return Promise.resolve(written)
+    },
+    end: (userId, sharedId, at) => {
+      rows.set(key(userId, sharedId), fence(userId, sharedId, at))
+      tell({ userId, sharedId })
+      return Promise.resolve()
+    },
+    endedAt: (userId, sharedId) => Promise.resolve(rows.get(key(userId, sharedId))?.endedAt ?? null),
+    reopen: (userId, sharedId) => {
+      if (rows.get(key(userId, sharedId))?.endedAt !== undefined) rows.delete(key(userId, sharedId))
       return Promise.resolve()
     },
     remove: (userId, sharedId) => {

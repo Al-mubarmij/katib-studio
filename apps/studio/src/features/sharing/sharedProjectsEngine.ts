@@ -187,6 +187,9 @@ const CREATE_KEYS_KEY = 'katib.moveToAccount.keys'
  *  (ACCT-3), by its local id: its id on the account. */
 const TRASH_SENT_KEY = 'katib.moveToAccount.trashSent'
 
+/** One project of one person's, for the fences where their access ended (`endedHere`). */
+const fenceKey = (userId: string, sharedId: string): string => `${userId}\n${sharedId}`
+
 /** How often this person's place goes out at most while they type or move: ten times a
  *  second, the rate the old co-writing link sent it at (ADR 0235, T1-4). */
 const PRESENCE_EVERY_MS = 100
@@ -407,6 +410,9 @@ export function createSharedProjectsDoor(
 ): SharedProjectsDoor {
   const { codec } = options
   const helds = new Map<string, Held>()
+  /** Where this person's access to a project ended while this studio ran (S-8), by `fenceKey`:
+   *  when. The store keeps the same fence across reloads and tabs (`sharedCopies.end`). */
+  const endedHere = new Map<string, number>()
   /** Every change to the studio, but a document's own while its project hands over (ACCT-2):
    *  the page shows the writer's own words until it becomes the account's. */
   const emit = (change: LiveChange): void => {
@@ -1008,13 +1014,15 @@ export function createSharedProjectsDoor(
   async function writeCopy(held: Held): Promise<void> {
     if (held.copyTimer !== null) clearTimeout(held.copyTimer)
     held.copyTimer = null
-    if (!held.live || held.forgotten) return
+    // Checked as the copy is written, not only when the work that writes it began: access to the
+    // project may have ended meanwhile (`ended`), and the store refuses the write if it has.
+    if (!held.live || held.forgotten || endedHere.has(fenceKey(held.userId, held.sharedId))) return
     const snapshot = held.client.snapshot()
     if (!snapshot) return
     const upTo = held.changes
     try {
       // With what it holds, for its card in the library (ACCT-3), which reads the copy live.
-      await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name, contents: projectContents(held.client) }, true)
+      if (!(await own.sharedCopies.update(held.userId, held.sharedId, { snapshot, personName: held.name, contents: projectContents(held.client) }, true))) return
     } catch {
       // The browser's storage refused (full, or blocked): the copy stays as it was.
       return
@@ -1031,9 +1039,10 @@ export function createSharedProjectsDoor(
    * and the takes and cuts of its documents in the writer's own stores go. A document the writer's
    * own library still holds keeps its takes and cuts: it is theirs, not the account's. The one way
    * a project goes from this browser: the person signed out (`leaveDevice`), let its work go
-   * (`forget`), or lost access to it (`ended`).
+   * (`forget`), or lost access to it (`ended`), when `endedAt` says when and each copy's fence
+   * takes its row.
    */
-  async function removeFromDevice(userId: string, only: ReadonlySet<string> | null): Promise<void> {
+  async function removeFromDevice(userId: string, only: ReadonlySet<string> | null, endedAt?: number): Promise<void> {
     const sharedIds = new Set(only ?? [])
     const documentIds = new Set<string>()
     // Closed at once, before anything is read: nothing more is written for them.
@@ -1053,6 +1062,7 @@ export function createSharedProjectsDoor(
       for (const id of projectDocumentIds(collectionsView(copy.snapshot.records.collections))) documentIds.add(id)
     }
     if (only === null) await own.sharedCopies.removeAll(userId).catch(() => {})
+    else if (endedAt !== undefined) for (const sharedId of sharedIds) await own.sharedCopies.end(userId, sharedId, endedAt).catch(() => {})
     else for (const sharedId of sharedIds) await own.sharedCopies.remove(userId, sharedId).catch(() => {})
     // Signed out, no one's last document is kept: the next person here starts from none.
     forgetLast(only === null ? null : sharedIds)
@@ -1071,29 +1081,30 @@ export function createSharedProjectsDoor(
   function leaveDevice(userId: string): Promise<void> {
     if (keepNext?.userId === userId) keepNext = null
     keepRun += 1
+    for (const fenced of [...endedHere.keys()]) if (fenced.startsWith(`${userId}\n`)) endedHere.delete(fenced)
     return removeFromDevice(userId, null)
   }
 
   // ---- every project on this device (ACCT-6) -----------------------------------------------
 
   /** The list to keep next, when one arrives while another is being kept. */
-  let keepNext: { userId: string; name: string; listings: readonly SharedCopyListing[] } | null = null
+  let keepNext: { userId: string; name: string; listings: readonly SharedCopyListing[]; listedAt: number } | null = null
   let keeper: Promise<void> | null = null
   /** Moves on at sign-out: a list being kept for the person who left stops. */
   let keepRun = 0
 
   /** The door's `live.keepEvery` (`studioStorage.ts`). */
-  function keepEvery(userId: string, name: string, listings: readonly SharedCopyListing[]): void {
-    keepNext = { userId, name, listings }
+  function keepEvery(userId: string, name: string, listings: readonly SharedCopyListing[], listedAt: number): void {
+    keepNext = { userId, name, listings, listedAt }
     keeper ??= (async () => {
       while (keepNext) {
-        const next: { userId: string; name: string; listings: readonly SharedCopyListing[] } = keepNext
+        const next: { userId: string; name: string; listings: readonly SharedCopyListing[]; listedAt: number } = keepNext
         keepNext = null
         const run = keepRun
         for (const listing of next.listings) {
           // Signed out, or a newer list to keep instead: what is kept already is not fetched again.
           if (run !== keepRun || keepNext) break
-          await keepOne(next.userId, next.name, listing).catch(() => {})
+          await keepOne(next.userId, next.name, listing, next.listedAt).catch(() => {})
         }
       }
     })().finally(() => {
@@ -1105,9 +1116,18 @@ export function createSharedProjectsDoor(
    * One project of the list kept in this device's copy, fetched only when its change time moved
    * since the copy was last brought up to it. It is opened through the server for this alone and
    * let go once it holds the project as the server has it; the copy then names the list's time.
+   *
+   * Where this person's access to the project ended here, a list asked for before it ended
+   * (`listedAt`) names what is no longer theirs, and keeps nothing; one asked for after it that
+   * names the project says it is theirs again, and its fence goes (the grounding's Part 2 B).
    */
-  async function keepOne(userId: string, name: string, listing: SharedCopyListing): Promise<void> {
+  async function keepOne(userId: string, name: string, listing: SharedCopyListing, listedAt: number): Promise<void> {
     if (listing.trashedAt !== null) return
+    const fenced = endedHere.get(fenceKey(userId, listing.id)) ?? (await own.sharedCopies.endedAt(userId, listing.id).catch(() => null))
+    if (fenced !== null) {
+      if (listedAt <= fenced) return
+      reopenHere(userId, listing.id)
+    }
     const copy = await own.sharedCopies.get(userId, listing.id).catch(() => undefined)
     if (copy?.snapshot && (copy.keptAt ?? -1) >= listing.updatedAt) {
       // A copy kept before its card read what it holds (ACCT-3) is read here, with no fetching.
@@ -1153,6 +1173,8 @@ export function createSharedProjectsDoor(
   function onEvent(held: Held, event: SharedProjectEvent): void {
     // A project fetched only for this device's copy (ACCT-6) tells the studio nothing, and its
     // copy is written once it has arrived whole (`keepOne`).
+    // The server let this person in: the project is theirs now, whatever ended before.
+    if (event.type === 'status' && event.status === 'live' && !held.forgotten) reopenHere(held.userId, held.sharedId)
     if (held.keeping) {
       if (event.type === 'status' && event.status === 'live' && !held.live) {
         held.live = true
@@ -1373,11 +1395,22 @@ export function createSharedProjectsDoor(
   function ended(held: Held): void {
     if (helds.get(held.sharedId) !== held) return
     const project = held.live ? (held.lastProject ?? projectOf(held)) : null
+    // Fenced before anything else runs: no work of this studio's, begun before or after, writes
+    // the copy again until the project is theirs again (`keepOne`, `writeCopy`).
+    const at = Date.now()
+    endedHere.set(fenceKey(held.userId, held.sharedId), at)
     held.forgotten = true
     if (held.copyTimer !== null) clearTimeout(held.copyTimer)
     held.copyTimer = null
     if (project && !held.keeping) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
-    void removeFromDevice(held.userId, new Set([held.sharedId]))
+    void removeFromDevice(held.userId, new Set([held.sharedId]), at)
+  }
+
+  /** The project is this person's again: a list asked for after its access ended names it, or
+   *  the server let them in. Its fence goes, here and in the store. */
+  function reopenHere(userId: string, sharedId: string): void {
+    endedHere.delete(fenceKey(userId, sharedId))
+    void own.sharedCopies.reopen(userId, sharedId).catch(() => {})
   }
 
   /** The writing of a document, to tell a local copy from the server's: its title and each

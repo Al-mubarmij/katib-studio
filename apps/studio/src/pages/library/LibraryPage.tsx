@@ -267,7 +267,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // and each time a project reaches the account from here (ACCT-2, the one mover).
   const [listingsRead, setListingsRead] = useState(0)
   const reread = () => setListingsRead((read) => read + 1)
-  const serverListings = useSharedProjects(account.status, listingsRead + accountListRead)
+  const { projects: serverListings, askedAt: listedAt } = useSharedProjects(account.status, listingsRead + accountListRead)
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
   searchPerson.current = myId
@@ -325,12 +325,12 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
         else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
       }
-      if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings)
+      if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings, listedAt)
     })()
     return () => {
       cancelled = true
     }
-  }, [myId, serverListings, storage])
+  }, [myId, serverListings, listedAt, storage])
   // ONE PROJECT, NOT TWO (S-12, the migration): a project of the writer's own still linked to
   // the server (S-5's frozen copy of a project this device shared) becomes the shared
   // project's copy on this device, once, when the person's list holds it (`live.adopt`). A

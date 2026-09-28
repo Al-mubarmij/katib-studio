@@ -140,10 +140,10 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       },
       // A list whose every project this device already keeps as it is asks nothing of the
       // server: the engine loads only for a project to fetch.
-      keepEvery(userId, name, listings) {
+      keepEvery(userId, name, listings, listedAt) {
         void (async () => {
           if (shared) {
-            shared.live.keepEvery(userId, name, listings)
+            shared.live.keepEvery(userId, name, listings, listedAt)
             return
           }
           const copies = new Map((await own.sharedCopies.list(userId).catch(() => [])).map((copy) => [copy.sharedId, copy]))
@@ -153,7 +153,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
           })
           if (!behind) return
           const engine = await loaded()
-          engine?.live.keepEvery(userId, name, listings)
+          engine?.live.keepEvery(userId, name, listings, listedAt)
         })()
       },
       // A person with no copy on this device has nothing to search: the engine stays unloaded.

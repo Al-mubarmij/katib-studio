@@ -148,6 +148,17 @@ function listingFor(userId: string, trashedAt: number | null = null): SharedProj
 }
 
 /**
+ * `userId` is no longer in the project, removed or gone of their own accord, as the Worker does
+ * it: the database first, so their list no longer names the project and a connection of theirs is
+ * refused, then the object is told, which closes theirs out. A list that still named it would have
+ * this device keep the project again (ACCT-6), which the real list never asks for.
+ */
+function endAccess(server: FakeProjectServer, sharing: FakeSharingServer, userId: string): void {
+  sharing.projects = sharing.projects.filter((listing) => listing.id !== SHARED_ID)
+  server.updateAccess({ generalAccess: 'off', members: Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => id !== userId).map(([id, person]) => [id, person.role])) })
+}
+
+/**
  * The sharing routes, faked at `fetch` for the person signed in (`userId`), with the project's
  * people as the server lists them; leaving and deleting act on the real object as the Worker's
  * routes do.
@@ -175,9 +186,7 @@ function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSha
     const path = new URL(input).pathname
     const method = init.method ?? 'GET'
     if (path === `/api/projects/${SHARED_ID}` && method === 'DELETE') await server.core.purge()
-    if (path === `/api/projects/${SHARED_ID}/leave`) {
-      server.core.updateAccess({ generalAccess: 'off', members: Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => id !== userId).map(([id, person]) => [id, person.role])) })
-    }
+    if (path === `/api/projects/${SHARED_ID}/leave`) endAccess(server, sharing, userId)
     // The version history routes, from the same object (S-7's own fake).
     return (await server.history(new Request(input, init), userId, PEOPLE)) ?? answer(input, init)
   })
@@ -277,7 +286,7 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
 
   it('a person removed while the project is open only loses access: it closes, "You need access" shows, and the copy goes', async () => {
     const server = await projectServer()
-    serve(server, 'ben')
+    const sharing = serve(server, 'ben')
     const ana = await mountStudio(server, 'ana')
     const ben = await mountStudio(server, 'ben')
     await openProject(ana)
@@ -285,12 +294,19 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
     // Ben's device keeps its copy of the project while it is open.
     expect((await copiesUntil(ben, (count) => count > 0)).map((copy) => copy.sharedId)).toEqual([SHARED_ID])
 
-    act(() => server.core.updateAccess({ generalAccess: 'off', members: { ana: 'owner' } }))
+    const listReads = () => sharing.calls.filter((call) => call.method === 'GET' && call.path === '/api/projects').length
+    const readBefore = listReads()
+    act(() => endAccess(server, sharing, 'ben'))
     await until(() => ben.latest!.view === 'library', 'Ben back in the library')
     await until(() => document.querySelector('[role="dialog"][aria-label="You need access"]') !== null, 'You need access')
     expect(ben.latest!.notice).toBeNull()
     expect(ben.latest!.projects.some((project) => project.sharedId === SHARED_ID)).toBe(false)
     expect(await copiesUntil(ben, (count) => count === 0)).toEqual([])
+    // And it stays gone: the library reads his list again, and nothing brings the project back
+    // to this device in the time a keep of it takes.
+    await until(() => listReads() > readBefore, 'his list read again')
+    for (let turn = 0; turn < 300; turn += 1) await flush()
+    expect(await ben.own.sharedCopies.list(ben.userId)).toEqual([])
     // Nothing of the project is handed to Ben as his own.
     expect(await ben.own.projects.list()).toEqual([])
     // The owner is where they were.
