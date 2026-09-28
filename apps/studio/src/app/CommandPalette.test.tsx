@@ -6,6 +6,8 @@ import { expectAxeClean } from '@/testA11y'
 import { isPaletteShortcut } from './AppShell'
 import { commandEnabled, resolveCommands, type CommandContext } from './commands'
 import { buildCommandGroups, CommandPalette, fuzzyMatchScore } from './CommandPalette'
+import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { lazyViewReady } from '@/testLazyReady'
 
 /**
  * `buildCommandGroups` has no opinion of its own about what a command is — it only
@@ -723,5 +725,88 @@ describe('CommandPalette (ADR 0124 — the shared focus trap)', () => {
     await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
     expect(document.activeElement).toBe(opener)
     opener.remove()
+  })
+})
+
+/**
+ * THE PALETTE ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mock 81): the same
+ * registry and search as the phone's window sheet. The bar is the field, with Cancel last; the
+ * results are rows in cards under their menu paths, no keys printed; the commands no phone More
+ * offers are left out; a tap runs its command and closes the palette.
+ */
+describe('CommandPalette on a phone (Part 8, mock 81)', () => {
+  let root: Root | null = null
+  let host: HTMLDivElement | null = null
+
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === COMPACT_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    )
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+  })
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    host?.remove()
+    host = null
+    root = null
+    vi.unstubAllGlobals()
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  })
+
+  async function openOnAPhone(ctx: CommandContext, onClose = () => {}) {
+    act(() => root?.render(<CommandPalette open ctx={ctx} onClose={onClose} />))
+    await lazyViewReady(() => document.body, '.phone-window--palette')
+  }
+  const field = () => document.querySelector<HTMLInputElement>('.phone-window--palette .phone-sheet__head input')!
+  const rowLabels = () => [...document.querySelectorAll('.phone-window--palette .phone-item__line1')].map((row) => row.textContent)
+
+  it('is a window whose bar is the field, focused, with Cancel last; rows in cards under their paths, no keys', async () => {
+    await openOnAPhone(libraryCtx({ canUndo: true, canRedo: true }))
+    expect(field().getAttribute('aria-label')).toBe('Command palette')
+    expect(field().placeholder).toBe('Type a command…')
+    expect(document.activeElement).toBe(field())
+    expect([...document.querySelectorAll('.phone-sheet__head button')].map((button) => button.textContent)).toEqual(['Cancel'])
+    expect(document.querySelector('[role="combobox"], [role="listbox"]')).toBeNull()
+    expect(document.querySelectorAll('.phone-window--palette .phone-group__heading').length).toBeGreaterThan(0)
+    expect(rowLabels()).toContain('Preferences…')
+    expect(document.querySelector('.phone-window--palette kbd, .phone-window--palette .w-kbd')).toBeNull()
+    await expectAxeClean(document.querySelector('.phone-sheet-layer')!)
+  })
+
+  it('leaves out what no phone More offers: Back up now, Show navigator', async () => {
+    const ctx = libraryCtx({ view: 'editor', hasDocument: true, projectTitle: 'The Andalus episode', documentTitle: 'Script', editor: editorBridge() })
+    await openOnAPhone(ctx)
+    const desk = buildCommandGroups(ctx, '')
+      .flatMap((group) => group.rows)
+      .filter((row) => row.command.id === 'file.backupNow' || row.command.id === 'view.toggleSections')
+      .map((row) => row.label)
+    expect(desk).toEqual(['Back up now', 'Show navigator'])
+    expect(rowLabels().filter((label) => desk.includes(label ?? ''))).toEqual([])
+    expect(rowLabels()).toContain('Preferences…')
+  })
+
+  it('narrows as it is typed, says so when nothing matches, and a tap runs the command and closes', async () => {
+    const openPreferences = vi.fn()
+    const onClose = vi.fn()
+    await openOnAPhone(libraryCtx({ openPreferences }), onClose)
+    act(() => type(field(), 'zzzzqqqqxxxx-not-a-command'))
+    expect(document.querySelector('.phone-window__empty')?.textContent).toBe('No matching commands')
+    act(() => type(field(), 'Preferences'))
+    const row = [...document.querySelectorAll<HTMLElement>('.phone-window--palette .phone-item__main')].find(
+      (button) => button.textContent === 'Preferences…',
+    )
+    act(() => row?.click())
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(openPreferences).toHaveBeenCalledTimes(1)
   })
 })

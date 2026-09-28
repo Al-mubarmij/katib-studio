@@ -16,15 +16,20 @@
  * The pages themselves are in `helpContent.ts`, and seven of them are built from the
  * packs so they cannot drift from what the studio actually does.
  *
+ * ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mocks 75 and 76) the window is its
+ * own module, fetched only there (`PhoneHelpWindow.tsx`): the search and the sections' pages
+ * as a list, a row pushing its page, which reads the phone's way where a page has one.
+ *
  * Precedent: research/in-app-help-browsing-patterns.md — Notion's Help & Support panel
  * and the Intercom/Zendesk embeddable-widget convention (search-narrowed list, content
  * beside it); an earlier version of this comment over-attributed the shape to "VS
  * Code" specifically, corrected here per that entry's own finding.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { withKbdChips } from '@/shared/KbdChip'
-import { StudioWindow, WindowListRow, WindowPageBar, useWindowPages } from '@/shared/windowPages'
+import { StudioWindow } from '@/shared/StudioWindow'
+import { useCompactShell } from '@/shared/useCompactShell'
 import {
   buildHelpPages,
   helpSections,
@@ -38,12 +43,13 @@ const pageButtonId = (id: string) => `hw-page-${id}`
  * Help prose is data (`helpContent.ts` strings), so its menu-path separators are
  * wrapped at render time (`withPathSeparators`, ADR 0147): the visible text is
  * exactly the string, and each ` > ` gains the accessible name "and then". Search
- * (`searchHelpPages`) still works over the plain strings — only rendering changes.
+ * (`searchHelpPages`) still works over the plain strings — only rendering changes. On a phone
+ * (`phone`) a block reads the phone's way where it has one (`helpContent.ts`, `HelpBlock`).
  */
-function Block({ block }: { block: HelpBlock }) {
+export function Block({ block, phone = false }: { block: HelpBlock; phone?: boolean }) {
   switch (block.kind) {
     case 'para':
-      return <p className="w-prose hw-para">{withKbdChips(withPathSeparators(block.text))}</p>
+      return <p className="w-prose hw-para">{withKbdChips(withPathSeparators(phone ? (block.phone ?? block.text) : block.text))}</p>
     case 'list':
       return (
         <ul className="hw-list">
@@ -71,9 +77,11 @@ function Block({ block }: { block: HelpBlock }) {
                     aria-hidden="true"
                   />
                 ) : null}
-                {withKbdChips(withPathSeparators(item.term))}
+                {withKbdChips(withPathSeparators(phone ? (item.phone?.term ?? item.term) : item.term))}
               </dt>
-              <dd className="w-note hw-fact-note">{withKbdChips(withPathSeparators(item.note))}</dd>
+              <dd className="w-note hw-fact-note">
+                {withKbdChips(withPathSeparators(phone ? (item.phone?.note ?? item.note) : item.note))}
+              </dd>
             </div>
           ))}
         </dl>
@@ -99,32 +107,37 @@ export interface HelpWindowProps {
   onOpenTutorial: () => void
 }
 
-export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowProps) {
+/** The tutorial's offer, beside its button on Getting started. */
+export const TUTORIAL_NOTE =
+  'It makes an ordinary project you can change, break and delete. Scrivener has taught its writers this way for years, and it works better than reading about a studio: using one that is already filled in.'
+
+// The phone's form (the head comment), fetched only under 600px.
+const PhoneHelpWindow = lazy(() => import('./PhoneHelpWindow'))
+
+export function HelpWindow(props: HelpWindowProps) {
+  const phone = useCompactShell()
+  if (!phone) return <DeskHelpWindow {...props} />
+  return props.open ? (
+    <Suspense fallback={null}>
+      <PhoneHelpWindow onClose={props.onClose} topic={props.topic ?? null} onOpenTutorial={props.onOpenTutorial} />
+    </Suspense>
+  ) : null
+}
+
+function DeskHelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowProps) {
   const pages = useMemo(() => buildHelpPages(), [])
   const [query, setQuery] = useState('')
   const [pageId, setPageId] = useState<string>(pages[0]?.id ?? '')
   const paneRef = useRef<HTMLDivElement>(null)
-  // ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md` rows 3 and 4)
-  // the window is a full-height sheet (`StudioWindow`), and its search and list of pages
-  // are the sheet's first screen: a page pushes in, with Back to the list. An opening at a
-  // topic lands on that page.
-  const sheet = useWindowPages(open)
-  const { phone, push } = sheet
-  const openPage = (id: string) => {
-    setPageId(id)
-    if (phone) push(pageButtonId(id))
-  }
+  const openPage = (id: string) => setPageId(id)
 
   // Opening at a topic, or opening again after a different topic, both land here. The
   // guard on `open` is what keeps a writer's place while they read: changing pages
   // inside the window must not be undone by this effect.
   useEffect(() => {
     if (!open) return
-    if (topic && pages.some((page) => page.id === topic)) {
-      setPageId(topic)
-      if (phone) push(pageButtonId(topic))
-    }
-  }, [open, topic, pages, phone, push])
+    if (topic && pages.some((page) => page.id === topic)) setPageId(topic)
+  }, [open, topic, pages])
 
   const matches = useMemo(() => searchHelpPages(pages, query), [pages, query])
 
@@ -148,9 +161,8 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
 
   return (
     <StudioWindow open={open} title="Studio help" onClose={onClose} variant="help">
-      <div className="hw" ref={sheet.rootRef}>
-        {phone && sheet.pushed ? <WindowPageBar windowTitle="Studio help" onBack={sheet.pop} /> : null}
-        <div className="hw-rail" hidden={phone && sheet.pushed}>
+      <div className="hw">
+        <div className="hw-rail">
           <label className="w-label hw-search-label">
             Search help
             <input
@@ -171,20 +183,11 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
               sections.map((section) => (
                 <div key={section} className="hw-group">
                   <h3 className="w-card-title hw-group-title">{section}</h3>
-                  <ul className={phone ? 'hw-pages sw-list' : 'hw-pages'}>
+                  <ul className="hw-pages">
                     {matches
                       .filter((page) => page.section === section)
                       .map((page) => {
                         const isCurrent = page.id === current?.id
-                        if (phone) {
-                          return (
-                            <li key={page.id}>
-                              <WindowListRow id={pageButtonId(page.id)} onOpen={() => openPage(page.id)}>
-                                {page.title}
-                              </WindowListRow>
-                            </li>
-                          )
-                        }
                         return (
                           <li key={page.id}>
                             <button
@@ -222,7 +225,6 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
           tabIndex={0}
           role="region"
           aria-label="Help article"
-          hidden={phone && !sheet.pushed}
         >
           {current ? (
             <article className="hw-article" aria-labelledby={`hw-title-${current.id}`}>
@@ -242,11 +244,7 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
                   >
                     Open the tutorial project
                   </button>
-                  <p className="w-note hw-para">
-                    It makes an ordinary project you can change, break and delete. Scrivener
-                    has taught its writers this way for years, and it works better than reading
-                    about a studio: using one that is already filled in.
-                  </p>
+                  <p className="w-note hw-para">{TUTORIAL_NOTE}</p>
                 </div>
               ) : null}
             </article>

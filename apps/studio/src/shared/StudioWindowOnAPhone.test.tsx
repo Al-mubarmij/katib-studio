@@ -1,15 +1,21 @@
-import { act, useState } from 'react'
+import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { StudioWindow, WindowListRow, WindowPageBar, useWindowPages } from './windowPages'
+import { StudioWindow } from './StudioWindow'
+import { Sheet } from './phone/Sheet'
+import { ListGroup, ListRow } from './phone/rows'
+import { usePushedPage } from './windowPages'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { lazyViewReady } from '@/testLazyReady'
 import { expectAxeClean } from '@/testA11y'
 
 /**
- * THE STUDIO'S WINDOWS ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md`):
- * under 600px a window is a full-height sheet with a grabber that closes it, and a window with
- * a rail opens on its list, a row pushing its page with Back to the list. From 600 up, the
- * centred window as before (`StudioWindow.test.tsx`, which runs with no `matchMedia`).
+ * THE STUDIO'S WINDOWS ON A PHONE (ADR 0247 point 3; the phone design's §3.2 and Part 8;
+ * `reference/patterns/a-window-on-a-phone.md`): under 600px a window is the phone's window
+ * sheet, fetched then: one bar, the title and the close glyph, or what the window hands it
+ * (Cancel and its act); no grabber. A window with pages pushes a page inside its sheet, with
+ * Back to the list. From 600 up, the centred window as before (`StudioWindow.test.tsx`, which
+ * runs with no `matchMedia`).
  */
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -55,34 +61,37 @@ function click(element: Element | null | undefined) {
   act(() => element.click())
 }
 
-/** A window with a rail of two pages, the shape Preferences and Help take. */
-function TwoPages({ onClose }: { onClose: () => void }) {
-  const pages = useWindowPages(true)
-  const [page, setPage] = useState('One')
+const sheetReady = () => lazyViewReady(() => document.body, '.phone-sheet')
+const barButtons = () =>
+  [...document.querySelectorAll('.phone-sheet__head button')].map((button) => button.getAttribute('aria-label') ?? button.textContent)
+
+/** A window with two pages, the shape Preferences, Help and the account take. */
+function TwoPages() {
+  const { page, push, pop } = usePushedPage<'One' | 'Two'>()
   return (
-    <StudioWindow open title="Things" onClose={onClose} variant="preferences">
-      <div ref={pages.rootRef}>
-        {pages.phone && pages.pushed ? <WindowPageBar windowTitle="Things" heading={page} onBack={pages.pop} /> : null}
-        {!pages.phone || !pages.pushed ? (
-          <ul className="sw-list" aria-label="Pages">
-            {['One', 'Two'].map((name) => (
-              <li key={name}>
-                <WindowListRow
-                  id={`row-${name}`}
-                  onOpen={() => {
-                    setPage(name)
-                    pages.push(`row-${name}`)
-                  }}
-                >
-                  {name}
-                </WindowListRow>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p hidden={pages.phone && !pages.pushed}>{page}’s page</p>
+    <Sheet
+      open
+      kind="window"
+      title={page ?? 'Things'}
+      onClose={() => {}}
+      back={page ? { accessibleName: 'Back to Things', onBack: pop } : undefined}
+      className="phone-window"
+    >
+      {page ? <p>{page}’s page</p> : null}
+      <div className="phone-window__list" hidden={page !== null}>
+        <ListGroup>
+          {(['One', 'Two'] as const).map((name) => (
+            <ListRow
+              key={name}
+              title={name}
+              chevron
+              rowRef={(row) => row?.querySelector('button')?.setAttribute('id', `row-${name}`)}
+              onPress={() => push(name, document.getElementById(`row-${name}`))}
+            />
+          ))}
+        </ListGroup>
       </div>
-    </StudioWindow>
+    </Sheet>
   )
 }
 
@@ -96,61 +105,81 @@ describe('a window on a phone (ADR 0247 point 3)', () => {
         <p>Body</p>
       </StudioWindow>,
     )
-    // The stack writes its entry a microtask later (`historyStack.ts`). First in this file:
-    // the page's stack is one for the whole page, and a window closed by an earlier test
-    // leaves its Back still on its way in jsdom.
+    await sheetReady()
+    // The stack writes its entry a microtask later (`historyStack.ts`).
     await act(async () => {
       await Promise.resolve()
     })
     expect(depth()).toBe(before + 1)
   })
 
-  it('is a full-height sheet with a grabber that closes it, its title and Close unchanged', async () => {
+  it('is the window sheet: one bar with its title and the close glyph, no grabber', async () => {
     stubWidth(true)
     const onClose = vi.fn()
     mount(
-      <StudioWindow open title="About Katib Studio" onClose={onClose} variant="about">
+      <StudioWindow open title="Move to trash" onClose={onClose} variant="move-to-trash">
         <p>Body</p>
       </StudioWindow>,
     )
-    const panel = document.querySelector('[role="dialog"]')
-    expect(panel?.classList.contains('sw-panel--sheet')).toBe(true)
-    expect(document.querySelector('.sw-backdrop')?.classList.contains('sw-backdrop--sheet')).toBe(true)
-    expect(panel?.querySelector('h2')?.textContent).toBe('About Katib Studio')
-    expect([...(panel?.querySelectorAll('button') ?? [])].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
-      'Drag handle',
-      'Close',
-    ])
-    await expectAxeClean(host!)
-    click(panel?.querySelector('[aria-label="Drag handle"]'))
+    await sheetReady()
+    const sheet = document.querySelector('.phone-sheet')
+    expect(sheet?.classList.contains('phone-sheet--window')).toBe(true)
+    expect(sheet?.classList.contains('phone-window--move-to-trash')).toBe(true)
+    expect(sheet?.getAttribute('role')).toBe('dialog')
+    expect(sheet?.getAttribute('aria-label') ?? document.getElementById(sheet?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+      'Move to trash',
+    )
+    expect(sheet?.querySelector('.phone-sheet__title')?.textContent).toBe('Move to trash')
+    expect(document.querySelector('.phone-sheet__grabber')).toBeNull()
+    expect(document.querySelector('.sw-panel')).toBeNull()
+    expect(barButtons()).toEqual(['Close'])
+    await expectAxeClean(document.querySelector<HTMLElement>('.phone-sheet-layer')!)
+    click(document.querySelector('.phone-sheet__close'))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('stays the centred window from 600 up: no sheet, no grabber', () => {
+  it('holds what the window hands its bar: Cancel first, its act last, dimmed until it can run', async () => {
+    stubWidth(true)
+    const onClose = vi.fn()
+    const onAct = vi.fn()
+    mount(
+      <StudioWindow open title="Share" onClose={onClose} variant="share" phone={{ cancel: onClose, act: { label: 'Send', onAct, disabled: true }, close: null }}>
+        <p>Body</p>
+      </StudioWindow>,
+    )
+    await sheetReady()
+    expect(barButtons()).toEqual(['Cancel', 'Send'])
+    const send = [...document.querySelectorAll('.phone-sheet__head button')].find((button) => button.textContent === 'Send')
+    expect(send?.getAttribute('aria-disabled')).toBe('true')
+    click(send)
+    expect(onAct).not.toHaveBeenCalled()
+    click([...document.querySelectorAll('.phone-sheet__head button')].find((button) => button.textContent === 'Cancel'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays the centred window from 600 up: no sheet', () => {
     stubWidth(false)
     mount(
       <StudioWindow open title="Preferences" onClose={() => {}} variant="preferences">
         <p>Body</p>
       </StudioWindow>,
     )
-    expect(document.querySelector('.sw-panel--sheet')).toBeNull()
-    expect(document.querySelector('[aria-label="Drag handle"]')).toBeNull()
+    expect(document.querySelector('.phone-sheet')).toBeNull()
+    expect(document.querySelector('.sw-panel')).not.toBeNull()
   })
 
-  it('opens a window with a rail on its list; a row pushes its page with Back to the list', async () => {
+  it('pushes a page inside the sheet with Back to its list; Back gives the keyboard to the row again', async () => {
     stubWidth(true)
-    mount(<TwoPages onClose={() => {}} />)
-    const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.sw-list__row')]
+    mount(<TwoPages />)
+    const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.phone-window__list:not([hidden]) .phone-item__main')]
     expect(rows().map((row) => row.textContent)).toEqual(['One', 'Two'])
-    expect(document.querySelector('p[hidden]')).not.toBeNull()
     click(rows()[1])
-    const back = document.querySelector<HTMLButtonElement>('.sw-page-bar__back')
+    const back = document.querySelector<HTMLButtonElement>('.phone-sheet__back')
     expect(back?.getAttribute('aria-label')).toBe('Back to Things')
     expect(document.activeElement).toBe(back)
-    expect(document.querySelector('.sw-page-bar h3')?.textContent).toBe('Two')
+    expect(document.querySelector('.phone-sheet__title')?.textContent).toBe('Two')
     expect(rows()).toHaveLength(0)
-    expect(document.querySelector('p[hidden]')).toBeNull()
-    await expectAxeClean(host!)
+    await expectAxeClean(document.querySelector<HTMLElement>('.phone-sheet-layer')!)
     click(back)
     expect(rows()).toHaveLength(2)
     expect(document.activeElement?.id).toBe('row-Two')

@@ -103,6 +103,13 @@ export interface SheetProps {
    * a tapped button, so what had the keyboard as the sheet opened may be nothing.
    */
   opener?: HTMLElement | null
+  /**
+   * Focus the first control past the grabber and the close as the sheet opens (StudioWindow's
+   * rule, above). `false` leaves focus where it is instead: Share's field would else pull the
+   * keyboard up over "People with access" the instant the sheet appears (mock 80, ADR 0247
+   * P1E review) — the writer taps the field to type, as on the desk's own dialog. Default true.
+   */
+  focusOnOpen?: boolean
   className?: string
   children: ReactNode
 }
@@ -139,6 +146,7 @@ function OpenSheet({
   grabber = true,
   foot,
   opener: openedBy,
+  focusOnOpen = true,
   className,
   children,
 }: SheetProps) {
@@ -163,7 +171,7 @@ function OpenSheet({
   useEffect(() => {
     const opener = openedByRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
     const sheet = sheetRef.current
-    if (modal && sheet) {
+    if (modal && sheet && focusOnOpen) {
       const body = sheet.querySelector<HTMLElement>('.phone-sheet__body')
       const first = (body ? focusableWithin(body)[0] : undefined) ?? focusableWithin(sheet)[0]
       first?.focus()
@@ -176,7 +184,7 @@ function OpenSheet({
         }
       })
     }
-  }, [modal])
+  }, [modal, focusOnOpen])
 
   // A modal sheet: everything else on the page is inert until it closes (the head comment).
   // Only what this sheet made inert is given back, so a sheet over a sheet restores the one

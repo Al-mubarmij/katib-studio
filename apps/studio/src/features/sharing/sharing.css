@@ -49,6 +49,17 @@
   min-inline-size: 0;
 }
 
+/* The general-access select's own wrapper: on the desk it does nothing (`display: contents`
+   drops it from the box tree, so the select is `.share-row`'s own child exactly as before, its
+   native appearance and arrow untouched); a phone turns it into the select's own positioned box
+   and draws the chevron itself (`phone.css`). */
+.share-choice {
+  display: contents;
+}
+.share-choice__chevron {
+  display: none;
+}
+
 .share-check {
   display: inline-flex;
   align-items: center;

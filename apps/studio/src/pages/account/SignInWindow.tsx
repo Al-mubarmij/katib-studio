@@ -56,6 +56,8 @@ import { GoogleGIcon } from '@/shared/icons'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { shareReturnAddress, type SignInReason } from '@/features/account/react/useAccountState'
 import type { ActionOutcome } from '@/features/account/accountClient'
+import { useCompactShell } from '@/shared/useCompactShell'
+import { PhoneField } from '@/shared/phone/controls'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
 
@@ -77,6 +79,7 @@ function looksLikeAddress(value: string): boolean {
 
 export function SignInWindow({ open, onClose }: SignInWindowProps) {
   const account = useAccountContext()
+  const isCompact = useCompactShell()
 
   const [step, setStep] = useState<Step>({ kind: 'email' })
   const [email, setEmail] = useState('')
@@ -205,7 +208,9 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
   }
 
   return (
-    <StudioWindow open={open} title="Sign in to Katib Studio" onClose={onClose} variant="sign-in">
+    // On a phone its bar is "Cancel" and the title (the phone design's Part 8, mock 77): a form
+    // not yet sent, whose steps' Continue is a full-width button in the body.
+    <StudioWindow open={open} title="Sign in to Katib Studio" onClose={onClose} variant="sign-in" phone={{ cancel: onClose, close: null }}>
       {step.kind === 'email' && (
         <div className="acct-form">
           {account.google && (
@@ -232,21 +237,37 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
           )}
           <form noValidate onSubmit={(event) => void sendCode(event)}>
             <div className="acct-group">
-              <label className="w-label" htmlFor={emailFieldId}>
-                Email address
-              </label>
-              <input
-                ref={fieldRef}
-                id={emailFieldId}
-                className="ed-input ed-input--well acct-field"
-                type="email"
-                autoComplete="email"
-                placeholder="Enter your email address"
-                value={email}
-                aria-describedby={emailError ? errorId : undefined}
-                onChange={(event) => setEmail(event.target.value)}
-                onKeyDown={submitOnEnter}
-              />
+              {isCompact ? (
+                <PhoneField
+                  inputRef={fieldRef}
+                  label="Email address"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="Enter your email address"
+                  value={email}
+                  onChange={setEmail}
+                  countId={emailError ? errorId : undefined}
+                  onReturn={() => fieldRef.current?.form?.requestSubmit()}
+                />
+              ) : (
+                <>
+                  <label className="w-label" htmlFor={emailFieldId}>
+                    Email address
+                  </label>
+                  <input
+                    ref={fieldRef}
+                    id={emailFieldId}
+                    className="ed-input ed-input--well acct-field"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Enter your email address"
+                    value={email}
+                    aria-describedby={emailError ? errorId : undefined}
+                    onChange={(event) => setEmail(event.target.value)}
+                    onKeyDown={submitOnEnter}
+                  />
+                </>
+              )}
               {emailError === 'service' ? (
                 <div id={errorId} className="acct-group" role="alert">
                   <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>

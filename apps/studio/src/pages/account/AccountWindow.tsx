@@ -42,6 +42,10 @@
  * opened it takes it back when Cancel closes it, so the keyboard never falls to <body> out of
  * an open dialog (ADR 0236, row T1).
  *
+ * ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mock 79) the window is its own module,
+ * fetched only there (`PhoneAccountWindow.tsx`): grouped rows that push their pages, on the same
+ * state and acts (`useAccountSettings`) and the same forms (the components below).
+ *
  * Every endpoint call is a dynamic `import()` of `@/features/account/accountClient` (and of
  * `@/features/sharing/sharingClient` for the owned projects), the on-demand idiom of ADR 0188.
  *
@@ -55,9 +59,10 @@
  * account that owns projects others are in, Notion's account deletion, copied from
  * `docs/studio/reference/patterns/deleting-an-account-that-owns-shared-items.md` (ADR 0237).
  */
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { autoDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
 import { downloadFile } from '@/shared/download'
@@ -90,7 +95,11 @@ function looksLikeAddress(value: string): boolean {
   return /^[^\s@]+@[^\s@]+$/.test(value.trim())
 }
 
-export function AccountWindow({ open, onClose, section = null }: AccountWindowProps) {
+/**
+ * The account window's state and its acts (the head comment's sections): the desk's window and
+ * the phone's pages draw from the same one. Null while no one is signed in.
+ */
+export function useAccountSettings({ open, onClose, section = null }: AccountWindowProps) {
   const account = useAccountContext()
   const { showNotice } = useStudio()
   const { sharedCopies } = useStudioStorage()
@@ -363,71 +372,304 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
     setDeleteFailed(false)
   }
 
-  // The confirmation's field and the service's problem: the same in both confirmations.
-  const confirmationField = (
-    <>
-      <div className="acct-group">
-        <label className="w-label" htmlFor={confirmFieldId}>
-          Confirmation
-        </label>
-        <input
-          ref={confirmFieldRef}
-          id={confirmFieldId}
-          className="ed-input ed-input--well acct-field"
-          type="text"
-          autoComplete="off"
-          placeholder="Delete account"
-          value={confirmation}
-          aria-describedby={problemShown ? deleteErrorId : undefined}
-          onChange={(event) => setConfirmation(event.target.value)}
-        />
-        {problemShown && (
-          <div id={deleteErrorId} className="acct-group" role="alert">
-            <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-            <p className="w-note is-error">Try again later.</p>
-          </div>
-        )}
-      </div>
-    </>
-  )
+  /** The change of address, from its first form (the phone's Email address page opens here). */
+  const startAddressChange = () => {
+    setNewEmail('')
+    setNewEmailError(null)
+    setEmailPhase({ kind: 'new-address' })
+  }
 
+  return {
+    person,
+    editingProfile,
+    setEditingProfile,
+    draftName,
+    setDraftName,
+    nameMissing,
+    nameFailed,
+    savingName,
+    emailPhase,
+    setEmailPhase,
+    newEmail,
+    setNewEmail,
+    newEmailError,
+    sendingCode,
+    choice,
+    notificationsFailed,
+    exportFailed,
+    deleteOpen,
+    setDeleteOpen,
+    confirmation,
+    setConfirmation,
+    deleting,
+    ids: {
+      nameFieldId,
+      nameErrorId,
+      newEmailFieldId,
+      newEmailErrorId,
+      notificationsErrorId,
+      exportErrorId,
+      confirmFieldId,
+      deleteErrorId,
+    },
+    refs: { choicesRef, nameFieldRef, updateProfileRef, newEmailFieldRef, changedRef, confirmFieldRef, deleteButtonRef },
+    openProfile,
+    saveProfile,
+    requestCode,
+    checkChangeCode,
+    resendChangeCode,
+    startAddressChange,
+    choose,
+    startExport,
+    confirmed,
+    ownedRead,
+    ownedList,
+    withOthers,
+    problemShown,
+    deleteAccount,
+    cancelDelete,
+  }
+}
+
+/** The account's state and acts, as both forms draw them. */
+export type AccountSettings = NonNullable<ReturnType<typeof useAccountSettings>>
+
+
+/** `a-problem-with-the-service.md`'s two elements, where the failed action is. */
+function ServiceProblem({ id }: { id?: string }) {
   return (
-    <StudioWindow open={open} title="Account" onClose={onClose} variant="account">
+    <div id={id} className="acct-group" role="alert">
+      <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+      <p className="w-note is-error">Try again later.</p>
+    </div>
+  )
+}
+
+/** The profile form's field ("Full name") and its errors. */
+export function NameField({ a }: { a: AccountSettings }) {
+  const { draftName, setDraftName, nameMissing, nameFailed, ids, refs } = a
+  return (
+    <div className="acct-group">
+      <label className="w-label" htmlFor={ids.nameFieldId}>
+        Full name
+      </label>
+      <input
+        ref={refs.nameFieldRef}
+        id={ids.nameFieldId}
+        className="ed-input ed-input--well acct-field"
+        type="text"
+        {...autoDir(draftName)}
+        autoComplete="name"
+        value={draftName}
+        aria-describedby={nameMissing || nameFailed ? ids.nameErrorId : undefined}
+        onChange={(event) => setDraftName(event.target.value)}
+        onKeyDown={submitOnEnter}
+      />
+      {nameFailed ? (
+        <ServiceProblem id={ids.nameErrorId} />
+      ) : (
+        nameMissing && (
+          <p id={ids.nameErrorId} className="w-note w-note--loud is-error" role="alert">
+            Enter your full name
+          </p>
+        )
+      )}
+    </div>
+  )
+}
+
+/** The change of address after its first form: the new address's form, its code, its end. */
+export function EmailChange({ a }: { a: AccountSettings }) {
+  const { emailPhase, setEmailPhase, newEmail, setNewEmail, newEmailError, ids, refs } = a
+  if (emailPhase.kind === 'new-address') {
+    return (
+      <form noValidate onSubmit={(event) => void a.requestCode(event)}>
+        <h3 className="w-view-title acct-heading">Enter your new email address</h3>
+        <div className="acct-group">
+          <label className="w-label" htmlFor={ids.newEmailFieldId}>
+            Email address
+          </label>
+          <input
+            ref={refs.newEmailFieldRef}
+            id={ids.newEmailFieldId}
+            className="ed-input ed-input--well acct-field"
+            type="email"
+            autoComplete="email"
+            value={newEmail}
+            aria-describedby={newEmailError ? ids.newEmailErrorId : undefined}
+            onChange={(event) => setNewEmail(event.target.value)}
+            onKeyDown={submitOnEnter}
+          />
+          {newEmailError === 'service' ? (
+            <ServiceProblem id={ids.newEmailErrorId} />
+          ) : (
+            newEmailError && (
+              <p id={ids.newEmailErrorId} className="w-note w-note--loud is-error" role="alert">
+                {newEmailError === 'empty'
+                  ? 'Enter your email address'
+                  : newEmailError === 'format'
+                    ? 'Enter an email address in the correct format, like name@example.com'
+                    : 'You are already using that email address. Enter a different email address.'}
+              </p>
+            )
+          )}
+        </div>
+        <button type="submit" className="ed-control ed-control--primary acct-wide">
+          Continue
+        </button>
+      </form>
+    )
+  }
+  if (emailPhase.kind === 'code') {
+    return (
+      <EmailCodeStep
+        email={emailPhase.newEmail}
+        check={(code) => a.checkChangeCode(emailPhase.newEmail, code)}
+        resend={() => a.resendChangeCode(emailPhase.newEmail)}
+        onEdit={() => setEmailPhase({ kind: 'new-address' })}
+      />
+    )
+  }
+  if (emailPhase.kind === 'changed') {
+    return (
+      <div className="acct-group">
+        <h3 ref={refs.changedRef} tabIndex={-1} className="w-view-title acct-heading">
+          You’ve changed your email address
+        </h3>
+        <p className="w-note">Your email address has been changed to {emailPhase.newEmail}</p>
+      </div>
+    )
+  }
+  return null
+}
+
+/** The comment emails' three choices, each with its sentence. */
+export const NOTIFICATION_CHOICES = [
+  { id: 'all', label: 'All comments', help: 'You\'ll be notified about all new comments.' },
+  { id: 'replies', label: 'Comments for you', help: 'You\'ll be notified about @mentions and comments involving you.' },
+  { id: 'none', label: 'None', help: 'Never receive emails about comments.' },
+] as const satisfies readonly { id: CommentEmails; label: string; help: string }[]
+
+/** A notification choice or an export the service could not take. */
+export function NotificationsProblem({ a }: { a: AccountSettings }) {
+  return a.notificationsFailed ? <ServiceProblem id={a.ids.notificationsErrorId} /> : null
+}
+export function ExportProblem({ a }: { a: AccountSettings }) {
+  return a.exportFailed ? <ServiceProblem id={a.ids.exportErrorId} /> : null
+}
+
+/**
+ * The confirmation of Delete account, in its two forms (the head comment's last section): its
+ * words, the list of the person's projects, the typed phrase and the last button; Cancel where
+ * the desk opens it in place (a phone's page has Back instead).
+ */
+export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCancel?: () => void }) {
+  const { confirmation, setConfirmation, deleting, confirmed, ownedRead, ownedList, withOthers, problemShown, ids, refs } = a
+  const field = (
+    <div className="acct-group">
+      <label className="w-label" htmlFor={ids.confirmFieldId}>
+        Confirmation
+      </label>
+      <input
+        ref={refs.confirmFieldRef}
+        id={ids.confirmFieldId}
+        className="ed-input ed-input--well acct-field"
+        type="text"
+        autoComplete="off"
+        placeholder="Delete account"
+        value={confirmation}
+        aria-describedby={problemShown ? ids.deleteErrorId : undefined}
+        onChange={(event) => setConfirmation(event.target.value)}
+      />
+      {problemShown && <ServiceProblem id={ids.deleteErrorId} />}
+    </div>
+  )
+  const cancel = onCancel ? (
+    <button type="button" className="ed-control" onClick={onCancel}>
+      Cancel
+    </button>
+  ) : null
+  if (withOthers.length > 0) {
+    return (
+      <div className="acct-delete-block">
+        <h3 className="w-view-title acct-heading">Delete your entire account permanently?</h3>
+        <p className="w-note">
+          This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will be
+          deleted, and you will be removed from all shared projects.
+        </p>
+        <ul className="acct-list">
+          {withOthers.map((project) => (
+            <li key={project.id} className="w-value" {...autoDir(project.name)}>
+              {project.name}
+            </li>
+          ))}
+        </ul>
+        <p className="w-note">Type "Delete account" below to continue.</p>
+        {field}
+        <div className="acct-actions">
+          <button type="button" className="ed-control acct-delete" disabled={deleting || !confirmed} onClick={() => void a.deleteAccount()}>
+            Permanently delete account and {withOthers.length} projects
+          </button>
+          {cancel}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="acct-delete-block">
+      <h3 className="w-view-title acct-heading">Delete account</h3>
+      <p className="w-note">Are you sure you want to delete your account?</p>
+      {ownedList.length > 0 && (
+        <>
+          <p className="w-note">This will permanently delete:</p>
+          <ul className="acct-list">
+            {ownedList.map((project) => (
+              <li key={project.id} className="w-value" {...autoDir(project.name)}>
+                {project.name}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="w-note">This action is permanent and irreversible.</p>
+      <p className="w-note">Type "Delete account" below to continue.</p>
+      {field}
+      <div className="acct-actions">
+        <button type="button" className="ed-control acct-delete" disabled={deleting || !confirmed || !ownedRead} onClick={() => void a.deleteAccount()}>
+          Delete account
+        </button>
+        {cancel}
+      </div>
+    </div>
+  )
+}
+
+// The phone's form (the head comment), fetched only under 600px.
+const PhoneAccountWindow = lazy(() => import('./PhoneAccountWindow'))
+
+export function AccountWindow(props: AccountWindowProps) {
+  const phone = useCompactShell()
+  if (!phone) return <DeskAccountWindow {...props} />
+  return props.open ? (
+    <Suspense fallback={null}>
+      <PhoneAccountWindow onClose={props.onClose} section={props.section ?? null} />
+    </Suspense>
+  ) : null
+}
+
+function DeskAccountWindow(props: AccountWindowProps) {
+  const a = useAccountSettings(props)
+  if (!a) return null
+  const { person, editingProfile, setEditingProfile, emailPhase, choice, deleteOpen, setDeleteOpen, refs, ids } = a
+  return (
+    <StudioWindow open={props.open} title="Account" onClose={props.onClose} variant="account">
       <div className="acct-form">
         <section className="acct-section">
           <h3 className="w-view-title acct-heading">Profile</h3>
           {editingProfile ? (
-            <form noValidate onSubmit={(event) => void saveProfile(event)}>
+            <form noValidate onSubmit={(event) => void a.saveProfile(event)}>
               <h4 className="w-label acct-heading">Update profile</h4>
-              <div className="acct-group">
-                <label className="w-label" htmlFor={nameFieldId}>
-                  Full name
-                </label>
-                <input
-                  ref={nameFieldRef}
-                  id={nameFieldId}
-                  className="ed-input ed-input--well acct-field"
-                  type="text"
-                  {...autoDir(draftName)}
-                  autoComplete="name"
-                  value={draftName}
-                  aria-describedby={nameMissing || nameFailed ? nameErrorId : undefined}
-                  onChange={(event) => setDraftName(event.target.value)}
-                  onKeyDown={submitOnEnter}
-                />
-                {nameFailed ? (
-                  <div id={nameErrorId} className="acct-group" role="alert">
-                    <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                    <p className="w-note is-error">Try again later.</p>
-                  </div>
-                ) : (
-                  nameMissing && (
-                    <p id={nameErrorId} className="w-note w-note--loud is-error" role="alert">
-                      Enter your full name
-                    </p>
-                  )
-                )}
-              </div>
+              <NameField a={a} />
               <div className="acct-actions">
                 <button type="submit" className="ed-control ed-control--primary">
                   Save
@@ -442,7 +684,7 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
               <p className="w-value acct-value" {...autoDir(person.name)}>
                 {person.name}
               </p>
-              <button ref={updateProfileRef} type="button" className="ed-control" onClick={openProfile}>
+              <button ref={refs.updateProfileRef} type="button" className="ed-control" onClick={a.openProfile}>
                 Update profile
               </button>
             </>
@@ -450,78 +692,16 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
         </section>
 
         <section className="acct-section">
-          {emailPhase.kind === 'view' && (
+          {emailPhase.kind === 'view' ? (
             <>
               <p className="w-label acct-heading">Email address</p>
               <p className="w-value acct-value">{person.email}</p>
-              <button
-                type="button"
-                className="ed-link"
-                onClick={() => {
-                  setNewEmail('')
-                  setNewEmailError(null)
-                  setEmailPhase({ kind: 'new-address' })
-                }}
-              >
+              <button type="button" className="ed-link" onClick={a.startAddressChange}>
                 Change email address
               </button>
             </>
-          )}
-          {emailPhase.kind === 'new-address' && (
-            <form noValidate onSubmit={(event) => void requestCode(event)}>
-              <h3 className="w-view-title acct-heading">Enter your new email address</h3>
-              <div className="acct-group">
-                <label className="w-label" htmlFor={newEmailFieldId}>
-                  Email address
-                </label>
-                <input
-                  ref={newEmailFieldRef}
-                  id={newEmailFieldId}
-                  className="ed-input ed-input--well acct-field"
-                  type="email"
-                  autoComplete="email"
-                  value={newEmail}
-                  aria-describedby={newEmailError ? newEmailErrorId : undefined}
-                  onChange={(event) => setNewEmail(event.target.value)}
-                  onKeyDown={submitOnEnter}
-                />
-                {newEmailError === 'service' ? (
-                  <div id={newEmailErrorId} className="acct-group" role="alert">
-                    <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                    <p className="w-note is-error">Try again later.</p>
-                  </div>
-                ) : (
-                  newEmailError && (
-                    <p id={newEmailErrorId} className="w-note w-note--loud is-error" role="alert">
-                      {newEmailError === 'empty'
-                        ? 'Enter your email address'
-                        : newEmailError === 'format'
-                          ? 'Enter an email address in the correct format, like name@example.com'
-                          : 'You are already using that email address. Enter a different email address.'}
-                    </p>
-                  )
-                )}
-              </div>
-              <button type="submit" className="ed-control ed-control--primary acct-wide">
-                Continue
-              </button>
-            </form>
-          )}
-          {emailPhase.kind === 'code' && (
-            <EmailCodeStep
-              email={emailPhase.newEmail}
-              check={(code) => checkChangeCode(emailPhase.newEmail, code)}
-              resend={() => resendChangeCode(emailPhase.newEmail)}
-              onEdit={() => setEmailPhase({ kind: 'new-address' })}
-            />
-          )}
-          {emailPhase.kind === 'changed' && (
-            <div className="acct-group">
-              <h3 ref={changedRef} tabIndex={-1} className="w-view-title acct-heading">
-                You’ve changed your email address
-              </h3>
-              <p className="w-note">Your email address has been changed to {emailPhase.newEmail}</p>
-            </div>
+          ) : (
+            <EmailChange a={a} />
           )}
         </section>
 
@@ -530,61 +710,30 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
           <fieldset className="pw-fieldset">
             <legend className="w-label pw-legend">Comments</legend>
             <div
-              ref={choicesRef}
+              ref={refs.choicesRef}
               className="pw-choices"
               role="radiogroup"
               aria-label="Comments"
-              aria-describedby={notificationsFailed ? notificationsErrorId : undefined}
+              aria-describedby={a.notificationsFailed ? ids.notificationsErrorId : undefined}
             >
-              <label className="pw-choice-label">
-                <input
-                  type="radio"
-                  name="comment-emails"
-                  value="all"
-                  checked={choice === 'all'}
-                  disabled={choice === null}
-                  onChange={() => void choose('all')}
-                />
-                <span className="pw-choice-text">
-                  <span className="w-value pw-choice-name">All comments</span>
-                  <span className="w-note pw-choice-blurb">You'll be notified about all new comments.</span>
-                </span>
-              </label>
-              <label className="pw-choice-label">
-                <input
-                  type="radio"
-                  name="comment-emails"
-                  value="replies"
-                  checked={choice === 'replies'}
-                  disabled={choice === null}
-                  onChange={() => void choose('replies')}
-                />
-                <span className="pw-choice-text">
-                  <span className="w-value pw-choice-name">Comments for you</span>
-                  <span className="w-note pw-choice-blurb">You'll be notified about @mentions and comments involving you.</span>
-                </span>
-              </label>
-              <label className="pw-choice-label">
-                <input
-                  type="radio"
-                  name="comment-emails"
-                  value="none"
-                  checked={choice === 'none'}
-                  disabled={choice === null}
-                  onChange={() => void choose('none')}
-                />
-                <span className="pw-choice-text">
-                  <span className="w-value pw-choice-name">None</span>
-                  <span className="w-note pw-choice-blurb">Never receive emails about comments.</span>
-                </span>
-              </label>
+              {NOTIFICATION_CHOICES.map((option) => (
+                <label key={option.id} className="pw-choice-label">
+                  <input
+                    type="radio"
+                    name="comment-emails"
+                    value={option.id}
+                    checked={choice === option.id}
+                    disabled={choice === null}
+                    onChange={() => void a.choose(option.id)}
+                  />
+                  <span className="pw-choice-text">
+                    <span className="w-value pw-choice-name">{option.label}</span>
+                    <span className="w-note pw-choice-blurb">{option.help}</span>
+                  </span>
+                </label>
+              ))}
             </div>
-            {notificationsFailed && (
-              <div id={notificationsErrorId} className="acct-group" role="alert">
-                <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                <p className="w-note is-error">Try again later.</p>
-              </div>
-            )}
+            <NotificationsProblem a={a} />
           </fieldset>
         </section>
 
@@ -593,77 +742,21 @@ export function AccountWindow({ open, onClose, section = null }: AccountWindowPr
           <button
             type="button"
             className="ed-control"
-            aria-describedby={exportFailed ? exportErrorId : undefined}
-            onClick={() => void startExport()}
+            aria-describedby={a.exportFailed ? ids.exportErrorId : undefined}
+            onClick={() => void a.startExport()}
           >
             Start export
           </button>
-          {exportFailed && (
-            <div id={exportErrorId} className="acct-group" role="alert">
-              <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-              <p className="w-note is-error">Try again later.</p>
-            </div>
-          )}
+          <ExportProblem a={a} />
         </section>
 
         <section className="acct-section">
-          {deleteOpen && withOthers.length > 0 ? (
-            <div className="acct-delete-block">
-              <h3 className="w-view-title acct-heading">Delete your entire account permanently?</h3>
-              <p className="w-note">
-                This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will
-                be deleted, and you will be removed from all shared projects.
-              </p>
-              <ul className="acct-list">
-                {withOthers.map((project) => (
-                  <li key={project.id} className="w-value" {...autoDir(project.name)}>
-                    {project.name}
-                  </li>
-                ))}
-              </ul>
-              <p className="w-note">Type "Delete account" below to continue.</p>
-              {confirmationField}
-              <div className="acct-actions">
-                <button type="button" className="ed-control" disabled={deleting || !confirmed} onClick={() => void deleteAccount()}>
-                  Permanently delete account and {withOthers.length} projects
-                </button>
-                <button type="button" className="ed-control" onClick={cancelDelete}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : deleteOpen ? (
-            <div className="acct-delete-block">
-              <h3 className="w-view-title acct-heading">Delete account</h3>
-              <p className="w-note">Are you sure you want to delete your account?</p>
-              {ownedList.length > 0 && (
-                <>
-                  <p className="w-note">This will permanently delete:</p>
-                  <ul className="acct-list">
-                    {ownedList.map((project) => (
-                      <li key={project.id} className="w-value" {...autoDir(project.name)}>
-                        {project.name}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <p className="w-note">This action is permanent and irreversible.</p>
-              <p className="w-note">Type "Delete account" below to continue.</p>
-              {confirmationField}
-              <div className="acct-actions">
-                <button type="button" className="ed-control" disabled={deleting || !confirmed || !ownedRead} onClick={() => void deleteAccount()}>
-                  Delete account
-                </button>
-                <button type="button" className="ed-control" onClick={cancelDelete}>
-                  Cancel
-                </button>
-              </div>
-            </div>
+          {deleteOpen ? (
+            <DeleteConfirmation a={a} onCancel={a.cancelDelete} />
           ) : (
             <>
               <h3 className="w-view-title acct-heading">Delete account</h3>
-              <button ref={deleteButtonRef} type="button" className="ed-control" onClick={() => setDeleteOpen(true)}>
+              <button ref={refs.deleteButtonRef} type="button" className="ed-control" onClick={() => setDeleteOpen(true)}>
                 Delete account
               </button>
             </>

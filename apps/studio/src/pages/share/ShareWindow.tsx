@@ -54,9 +54,12 @@ import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { shownName } from '@/shared/shownName'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { focusableWithin } from '@/shared/focusableWithin'
+import { ChevronDownIcon } from '@/shared/icons'
+import { PhoneField } from '@/shared/phone/controls'
 import { useSharedProjectActions } from './useSharedProjectActions'
 import type {
   AccessRequest,
@@ -114,6 +117,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const studio = useStudio()
   const { showNotice } = studio
   const account = useAccountContext()
+  const isCompact = useCompactShell()
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const sharedId = project?.sharedId ?? null
 
@@ -141,6 +145,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const transferHeadingId = useId()
   const transferRef = useRef<HTMLElement | null>(null)
   const emailsRef = useRef<HTMLInputElement | null>(null)
+  const addForm = useRef<HTMLFormElement | null>(null)
   // The confirmation takes focus as it appears, as `useInlineConfirm`'s own does.
   useEffect(() => {
     if (transferTo && transferRef.current) focusableWithin(transferRef.current)[0]?.focus()
@@ -350,7 +355,27 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const windowTitle = project ? `Share “${project.title}”` : 'Share'
 
   return (
-    <StudioWindow open={open} title={windowTitle} onClose={onClose} variant="share">
+    <StudioWindow
+      open={open}
+      title={windowTitle}
+      onClose={onClose}
+      variant="share"
+      // On a phone the footers' acts are the bar's (the phone design's Part 8, mock 80): "Done"
+      // last; while an address is typed, "Cancel" first and "Send" last, and a swipe does not
+      // drop what was typed. The field takes the keyboard only once the writer taps it, never
+      // on open: it would else cover "People with access" the instant the sheet appears.
+      phone={
+        inviting
+          ? {
+              cancel: cancelInvite,
+              act: { label: busy ? 'Sending…' : 'Send', onAct: () => addForm.current?.requestSubmit(), disabled: busy || emails.trim() === '' },
+              close: null,
+              holdOnSwipe: true,
+              focusOnOpen: false,
+            }
+          : { act: { label: 'Done', onAct: onClose }, close: null, focusOnOpen: false }
+      }
+    >
       <div className="share-form">
         {offeredToMe && !inviting && (
           <section className="share-section" aria-labelledby={offerHeadingId}>
@@ -375,21 +400,36 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
         )}
 
         {mayShare && (
-          <form className="share-add" onSubmit={(event) => void send(event)}>
-            <label className="w-label" htmlFor={emailsId}>
-              Add people by email
-            </label>
+          <form ref={addForm} className="share-add" onSubmit={(event) => void send(event)}>
+            {!isCompact && (
+              <label className="w-label" htmlFor={emailsId}>
+                Add people by email
+              </label>
+            )}
             <div className="share-row">
-              <input
-                ref={emailsRef}
-                id={emailsId}
-                className="ed-input ed-input--well share-grow"
-                type="text"
-                inputMode="email"
-                autoComplete="off"
-                value={emails}
-                onChange={(event) => setEmails(event.target.value)}
-              />
+              {isCompact ? (
+                <PhoneField
+                  inputRef={emailsRef}
+                  label="Add people by email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={emails}
+                  onChange={setEmails}
+                  className="share-grow"
+                />
+              ) : (
+                <input
+                  ref={emailsRef}
+                  id={emailsId}
+                  className="ed-input ed-input--well share-grow"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={emails}
+                  onChange={(event) => setEmails(event.target.value)}
+                />
+              )}
               {inviting && (
                 <>
                   <label className="w-visually-hidden" htmlFor={roleId}>
@@ -573,16 +613,24 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                   General access
                 </label>
                 <div className="share-row">
-                  <select
-                    id={accessId}
-                    className="ed-input ed-input--well"
-                    value={view.generalAccess === 'off' ? 'off' : 'link'}
-                    disabled={!mayShare}
-                    onChange={(event) => onLinkAccess(event.target.value === 'off' ? 'off' : 'viewer')}
-                  >
-                    <option value="off">Restricted</option>
-                    <option value="link">Anyone with the link</option>
-                  </select>
+                  {/* The select's own choice, wrapped so a phone can draw its own trailing
+                      chevron: the native one sits on top of the native inset `appearance: auto`
+                      still reserves even once `padding` is zeroed, which is what put "Restricted"
+                      further in than the caption under it (mock 80's own left edge, ADR 0247 P1E
+                      review). The desk keeps its native control untouched (`phone.css` only). */}
+                  <span className="share-choice">
+                    <select
+                      id={accessId}
+                      className="ed-input ed-input--well share-choice__select"
+                      value={view.generalAccess === 'off' ? 'off' : 'link'}
+                      disabled={!mayShare}
+                      onChange={(event) => onLinkAccess(event.target.value === 'off' ? 'off' : 'viewer')}
+                    >
+                      <option value="off">Restricted</option>
+                      <option value="link">Anyone with the link</option>
+                    </select>
+                    <ChevronDownIcon className="share-choice__chevron" size={16} />
+                  </span>
                   {view.generalAccess !== 'off' && (
                     <select
                       className="ed-input ed-input--well"

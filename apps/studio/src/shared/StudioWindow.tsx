@@ -24,18 +24,18 @@
  * categories, a rail of pages — is each window's own business, because a fixed set of
  * settings and a searchable set of documents are not the same navigation problem.
  *
- * ON A PHONE (ADR 0247 point 3), under 600px, every window is a full-height sheet: the
- * window's width, from under the top safe area to the foot, with a grabber above its title
- * that closes it on a swipe down or a press, and one entry in the browser's history, so the
- * browser's Back closes it too (a page pushed inside it takes its own entry above this one).
- * Its title and its Close keep the desk's words. From 600 up, the centred window, as before.
- * A window with a rail (Preferences, Help) takes its phone parts from `windowPages.tsx`: its
- * rail becomes the sheet's first list, and a row pushes its page with Back to the list, as the
- * phone's own Settings does. Precedent: `reference/patterns/a-window-on-a-phone.md`.
+ * ON A PHONE (ADR 0247 point 3; the phone design's §3.2 and Part 8), under 600px, every window
+ * is the phone's window sheet (`windowPages.tsx`, fetched then): full height, no grabber, the
+ * screen's colour, one entry in the browser's history so the browser's Back closes it, and one
+ * bar: the title leading and the close glyph named "Close" trailing, or what the window hands
+ * in as `phone` (Cancel and its act, Done, a field in the title's place). The sheet keeps the
+ * keyboard and gives it back itself (`Sheet.tsx`), so this shell's own focus handling is the
+ * desk's only. A window with pages (Preferences, Studio help, the account) draws its own sheet,
+ * a list whose rows push their pages, as the phone's own Settings does. From 600 up, the
+ * centred window, as before. Precedent: `reference/patterns/a-window-on-a-phone.md`.
  *
  * A WINDOW THAT ENDS IN AN ACT (New project) brings its own header controls: `headerStart`
- * before the title and `headerEnd` in Close's place, `null` for none. On a phone they are
- * Cancel and the act, the sheet's top bar (Apple's HIG, Sheets); on the desk the window puts
+ * before the title and `headerEnd` in Close's place, `null` for none; the desk's window puts
  * Cancel and the act at its own foot, as Pages' template chooser does, and has no Close.
  * When the act takes the writer somewhere else (Create opens the new project), the keyboard
  * goes with it rather than back to what opened the window (`returnsFocus`), as the APG's
@@ -55,8 +55,36 @@ import { lastFocusedElement } from './focusHistory'
 import { useCompactShell } from './useCompactShell'
 import { useFocusTrap } from './useFocusTrap'
 
-// The sheet's grabber and history entry (`windowPages.tsx`), fetched when a window opens on a phone.
-const WindowSheet = lazy(() => import('./windowPages'))
+// The phone's window sheet (`windowPages.tsx`), fetched when a window opens on a phone.
+const PhoneWindow = lazy(() => import('./windowPages'))
+
+/**
+ * A window's bar on a phone, where it holds more than the title and the close glyph (the phone
+ * design's §3.2): a form's "Cancel" and its act ("Send", "Done"), a field in the title's place.
+ */
+export interface PhoneWindowBar {
+  /** The bar's title, where it is not the window's own. */
+  title?: string
+  /** Show the title in the bar (About shows none). */
+  heading?: boolean
+  /** A page pushed inside: Back, named "Back to [the window's title]". */
+  back?: { accessibleName: string; onBack: () => void }
+  /** "Cancel" at the leading end: a form not yet sent. */
+  cancel?: () => void
+  /** The window's one act, trailing: "Done", "Send", dimmed until it can run. */
+  act?: { label: string; onAct: () => void; disabled?: boolean }
+  /** The close glyph's name; `null` for a form that has Cancel instead. */
+  close?: { label: string } | null
+  /** A control in the title's place (the command palette's field). */
+  barContent?: ReactNode
+  /** Trailing controls before the act and the close glyph. */
+  barEnd?: ReactNode
+  /** Typed words not yet sent: a swipe down does not close it. */
+  holdOnSwipe?: boolean
+  /** Leave focus where it is on open, past `Sheet`'s own rule — a field here would pull the
+   *  keyboard over something the writer needs to see first (Share, mock 80). Default true. */
+  focusOnOpen?: boolean
+}
 
 export interface StudioWindowProps {
   open: boolean
@@ -85,6 +113,8 @@ export interface StudioWindowProps {
   /** False when the window closes by an act that takes the writer elsewhere: the keyboard is
    *  then left for that place rather than given back to what opened the window. */
   returnsFocus?: boolean
+  /** Its bar on a phone (`PhoneWindowBar`); left out, the title and the close glyph. */
+  phone?: PhoneWindowBar
 }
 
 export function StudioWindow({
@@ -96,6 +126,7 @@ export function StudioWindow({
   headerStart,
   headerEnd,
   returnsFocus = true,
+  phone,
 }: StudioWindowProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   // Where the keyboard was before the window took it — the same discipline the command
@@ -106,12 +137,11 @@ export function StudioWindow({
   useEffect(() => {
     returnsFocusRef.current = returnsFocus
   }, [returnsFocus])
-  // The sheet's form on a phone (see the head comment): one height, the full one, so the
-  // grabber's press and a swipe down both close it.
+  // The sheet's form on a phone (see the head comment), which keeps the keyboard itself.
   const sheet = useCompactShell()
 
   useEffect(() => {
-    if (!open) return
+    if (!open || sheet) return
     // `document.activeElement` first, and the shell's own focus history when it has
     // nothing to say (ADR 0189). A window that ARRIVES on the press — Help, since
     // ADR 0130 — mounts after the shell has gone `inert` for the modal, which has already
@@ -153,14 +183,14 @@ export function StudioWindow({
         target?.focus()
       })
     }
-  }, [open])
+  }, [open, sheet])
 
   // Escape from outside the panel. WebKit's Tab moves only between text fields, so in a window
   // with none it walks the keyboard out to the browser's own chrome and leaves it on <body>,
   // where the panel's own Escape (below) never hears it. A native modal dialog still closes on
   // Escape there, and so does this one (ADR 0124: Escape always works).
   useEffect(() => {
-    if (!open) return
+    if (!open || sheet) return
     const onDocumentKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       const active = document.activeElement
@@ -170,7 +200,7 @@ export function StudioWindow({
     }
     document.addEventListener('keydown', onDocumentKeyDown)
     return () => document.removeEventListener('keydown', onDocumentKeyDown)
-  }, [open, onClose])
+  }, [open, sheet, onClose])
 
   // The shared trap (ADR 0124, extracted from this file's own original
   // implementation) handles Tab/Shift+Tab; Escape stays this window's own business,
@@ -189,12 +219,22 @@ export function StudioWindow({
 
   if (!open) return null
 
+  if (sheet) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneWindow title={title} onClose={onClose} variant={variant} bar={phone}>
+          {children}
+        </PhoneWindow>
+      </Suspense>
+    )
+  }
+
   return (
     // The modal scrim, same as the palette's: dead space, dismissed by Escape from
     // inside the trapped panel. Naming it would announce a button that is not one.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className={cn('sw-backdrop', sheet && 'sw-backdrop--sheet')}
+      className="sw-backdrop"
       onMouseDown={(event) => {
         // Only the scrim itself dismisses — a mouse-up that drifts off a control inside
         // the panel must not close the window out from under the writer.
@@ -206,7 +246,7 @@ export function StudioWindow({
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={panelRef}
-        className={cn('sw-panel', `sw-panel--${variant}`, sheet && 'sw-panel--sheet')}
+        className={cn('sw-panel', `sw-panel--${variant}`)}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -218,11 +258,6 @@ export function StudioWindow({
             not inside a dialog. The APG's own dialog examples use a plain div for the
             title bar for the same reason. */}
         <div className="sw-header">
-          {sheet ? (
-            <Suspense fallback={null}>
-              <WindowSheet panelRef={panelRef} onClose={onClose} />
-            </Suspense>
-          ) : null}
           {headerStart}
           <h2 className="w-page-title sw-title">{title}</h2>
           {headerEnd === undefined ? (

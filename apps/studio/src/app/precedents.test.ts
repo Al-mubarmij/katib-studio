@@ -410,6 +410,12 @@ const FROM_PATTERN: readonly string[] = [
   // columns, from `an-outline-with-columns.md` (Scrivener's Outliner, Final Draft's Navigator,
   // the W3C's sortable table).
   'pages/editor/OutlineView.tsx',
+  // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
+  // form fetched only there, from the same records: Preferences' categories, Studio help's
+  // pages and the account's rows, each pushing its pages inside the window sheet.
+  'pages/preferences/PhonePreferencesWindow.tsx',
+  'pages/help/PhoneHelpWindow.tsx',
+  'pages/account/PhoneAccountWindow.tsx',
 ]
 
 interface LegacyRow {

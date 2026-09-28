@@ -36,7 +36,8 @@ export interface AboutWindowProps {
 
 export function AboutWindow({ open, onClose }: AboutWindowProps) {
   return (
-    <StudioWindow open={open} title="About Katib Studio" onClose={onClose} variant="about">
+    // On a phone: the close glyph alone in its bar, the marks and the rights centred (mock 83).
+    <StudioWindow open={open} title="About Katib Studio" onClose={onClose} variant="about" phone={{ heading: false }}>
       <div className="aw">
         <KatibSymbolIcon className="aw-symbol" />
         {/* The English wordmark treatment (standard §8: Newsreader 600, title case,

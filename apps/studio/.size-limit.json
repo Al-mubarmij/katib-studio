@@ -72,7 +72,13 @@
       "!dist/assets/commentsSheet-*.js",
       "!dist/assets/CreateButton-*.js",
       "!dist/assets/DockedToolbar-*.js",
-      "!dist/assets/keyboardSheets-*.js"
+      "!dist/assets/keyboardSheets-*.js",
+      "!dist/assets/Alert-*.js",
+      "!dist/assets/SearchBand-*.js",
+      "!dist/assets/PhonePreferencesWindow-*.js",
+      "!dist/assets/PhoneHelpWindow-*.js",
+      "!dist/assets/PhoneAccountWindow-*.js",
+      "!dist/assets/PhoneCommandPalette-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -257,7 +263,7 @@
   {
     "name": "Account window chunk (gzip, on demand)",
     "path": "dist/assets/AccountWindow-*.js",
-    "limit": "4 kB",
+    "limit": "4.95 kB",
     "gzip": true
   },
   {
@@ -422,7 +428,7 @@
   {
     "name": "Sheet chunk (gzip, on demand)",
     "path": "dist/assets/Sheet-*.js",
-    "limit": "1.6 kB",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
@@ -470,6 +476,42 @@
   {
     "name": "Window pages chunk (gzip, on demand)",
     "path": "dist/assets/windowPages-*.js",
+    "limit": "0.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone alert chunk (gzip, on demand)",
+    "path": "dist/assets/Alert-*.js",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "Phone search band chunk (gzip, on demand)",
+    "path": "dist/assets/SearchBand-*.js",
+    "limit": "0.72 kB",
+    "gzip": true
+  },
+  {
+    "name": "Preferences on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhonePreferencesWindow-*.js",
+    "limit": "1.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Studio help on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneHelpWindow-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "Account on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneAccountWindow-*.js",
+    "limit": "1.45 kB",
+    "gzip": true
+  },
+  {
+    "name": "Command palette on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneCommandPalette-*.js",
     "limit": "0.95 kB",
     "gzip": true
   },
@@ -533,6 +575,12 @@
       "dist/assets/CreateButton-*.js",
       "dist/assets/DockedToolbar-*.js",
       "dist/assets/keyboardSheets-*.js",
+      "dist/assets/Alert-*.js",
+      "dist/assets/SearchBand-*.js",
+      "dist/assets/PhonePreferencesWindow-*.js",
+      "dist/assets/PhoneHelpWindow-*.js",
+      "dist/assets/PhoneAccountWindow-*.js",
+      "dist/assets/PhoneCommandPalette-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -542,7 +590,7 @@
       "dist/assets/commentsSheet-*.css",
       "dist/assets/keyboardSheets-*.css"
     ],
-    "limit": "53.7 kB",
+    "limit": "66.5 kB",
     "gzip": true
   },
   {

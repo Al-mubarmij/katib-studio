@@ -183,6 +183,7 @@ const PROJECT: readonly Entry[] = [
   'break',
   { ids: ['file.exportProject', 'file.showDeletedDocuments'] },
   'break',
+  { ids: ['view.commandPalette'] },
   'help',
   'break',
   { ids: ['file.trashProject'] },

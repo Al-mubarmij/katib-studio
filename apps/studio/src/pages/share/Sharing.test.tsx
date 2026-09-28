@@ -29,6 +29,7 @@ import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/featu
 import { createDoor } from './sharedManuscript'
 import { ShareWindow } from './ShareWindow'
 import { NoAccessWindow } from './NoAccessWindow'
+import { COMPACT_QUERY } from '@/shared/useCompactShell'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -526,6 +527,77 @@ describe("the Share dialog's two views, Google Docs' own (ADR 0236, row T1)", ()
     await mountOwner(onClose)
     await click(button('Done'))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * SHARE ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mock 80): the same dialog in the
+ * phone's window sheet, its footers' acts in the bar: "Done" last; while an address is typed,
+ * "Cancel" first and "Send" last.
+ */
+describe('the Share dialog on a phone (Part 8, mock 80)', () => {
+  const people = {
+    name: 'Episode 12',
+    role: 'owner' as const,
+    generalAccess: 'off' as const,
+    people: [
+      { userId: 'me', name: 'Mona', email: ME.email, role: 'owner' as const },
+      { userId: 'ed-id', name: 'Ed', email: 'ed@example.com', role: 'editor' as const },
+    ],
+    pending: [],
+  }
+  const field = () => labelled<HTMLInputElement>('Add people by email')
+  const bar = () => [...document.querySelectorAll('.phone-sheet__head button')].map((candidate) => candidate.textContent?.trim())
+  const barButton = (text: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('.phone-sheet__head button')].find((candidate) => candidate.textContent?.trim() === text)!
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === COMPACT_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    )
+  })
+
+  async function mountOwner(onClose: () => void = () => {}) {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people } })
+    await mountShare(server, await storageWith('srv-1'), onClose)
+    await until(() => document.querySelector('.phone-window--share') !== null && document.body.textContent?.includes('Ed') === true, 'the people')
+    return server
+  }
+
+  it('is the window sheet, its title the project’s, with Done last in its bar', async () => {
+    const onClose = vi.fn()
+    await mountOwner(onClose)
+    expect(document.querySelector('.phone-sheet__title')?.textContent).toMatch(/^Share “/)
+    expect(bar()).toEqual(['Done'])
+    await click(barButton('Done'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns its bar to Cancel and Send while an address is typed; Send sends, and the bar is Done again', async () => {
+    const server = await mountOwner()
+    act(() => field().focus())
+    typeInto(field(), 'sam@example.com')
+    expect(bar()).toEqual(['Cancel', 'Send'])
+    await click(barButton('Send'))
+    await until(() => server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST'), 'the people sent')
+    await until(() => bar().join() === 'Done', 'the first view')
+    expect(field().value).toBe('')
+  })
+
+  it('Cancel in the bar gives the invitation up, sending nothing', async () => {
+    const server = await mountOwner()
+    act(() => field().focus())
+    typeInto(field(), 'sam@example.com')
+    await click(barButton('Cancel'))
+    expect(field().value).toBe('')
+    expect(bar()).toEqual(['Done'])
+    expect(server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST')).toBe(false)
   })
 })
 

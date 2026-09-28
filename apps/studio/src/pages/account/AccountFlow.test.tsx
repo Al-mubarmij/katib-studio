@@ -31,6 +31,8 @@ import { AccountProvider, useAccountContext } from '@/features/account/react/Acc
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { SignInWindow } from './SignInWindow'
 import { AccountWindow } from './AccountWindow'
+import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { expectAxeClean } from '@/testA11y'
 
 interface FakePerson {
   id: string
@@ -1229,5 +1231,97 @@ describe('with no connection (S-12)', () => {
     // Still signed in, and still remembered: the shell shows the question (`OfflineChangesWindow`).
     expect(container.querySelector('.acct-avatar')).not.toBeNull()
     expect(await storage.sharedCopies.lastPerson()).toEqual(AMINA)
+  })
+})
+
+/**
+ * THE ACCOUNT ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mock 79): the same state
+ * and acts as the desk's window, drawn as the phone's window sheet: grouped rows that push
+ * their pages, as iOS Settings' own account screen does.
+ */
+describe('Account on a phone (Part 8, mock 79)', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === COMPACT_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    )
+  })
+
+  async function openAccountOnAPhone(overrides: Partial<FakeServer> = {}) {
+    const server: FakeServer = { ...OPEN, person: { ...AMINA }, ...overrides }
+    await mount(server)
+    act(() => latestAccount!.openAccount())
+    await until(() => document.querySelector('.phone-window--account .phone-item') !== null, 'the account sheet')
+    await settle()
+    return server
+  }
+  const listRows = () => [...document.querySelectorAll<HTMLElement>('.phone-window__list:not([hidden]) .phone-item')]
+  const rowNamed = (name: string) =>
+    listRows()
+      .find((row) => row.querySelector('.phone-item__line1')?.textContent === name)
+      ?.querySelector<HTMLElement>('.phone-item__main') ?? null
+  const barTitle = () => document.querySelector('.phone-sheet__title')?.textContent
+
+  it('lists Profile (the name, the address), Notifications, Export account data and a red Delete account', async () => {
+    await openAccountOnAPhone()
+    expect(barTitle()).toBe('Account')
+    expect(listRows().map((row) => [row.querySelector('.phone-item__line1')?.textContent, row.querySelector('.phone-item__value')?.textContent ?? null])).toEqual([
+      ['Full name', 'Amina'],
+      ['Email address', 'amina@example.com'],
+      ['Notifications', 'Comments for you'],
+      ['Export account data', null],
+      ['Delete account', null],
+    ])
+    expect([...document.querySelectorAll('.phone-window .phone-group__heading')].map((heading) => heading.textContent)).toEqual(['Profile'])
+    expect(rowNamed('Export account data')?.classList.contains('phone-item__main--act')).toBe(true)
+    expect(rowNamed('Delete account')?.classList.contains('phone-item__main--destructive')).toBe(true)
+    await expectAxeClean(document.querySelector('.phone-sheet-layer')!)
+  })
+
+  it('Full name pushes its page, with Save in the bar; a saved name comes back to the list', async () => {
+    const server = await openAccountOnAPhone()
+    await click(rowNamed('Full name')!)
+    expect(barTitle()).toBe('Full name')
+    expect(document.querySelector('.phone-sheet__back')?.getAttribute('aria-label')).toBe('Back to Account')
+    expect(field('Full name').value).toBe('Amina')
+    typeInto(field('Full name'), 'Amina Y')
+    await click(document.querySelector<HTMLElement>('.phone-sheet__act')!)
+    expect(server.person!.name).toBe('Amina Y')
+    expect(lastNotice).toBe('Your profile has been updated.')
+    expect(barTitle()).toBe('Account')
+    expect(rowNamed('Full name')?.querySelector('.phone-item__value')?.textContent).toBe('Amina Y')
+  })
+
+  it('Notifications is a checked list, saved the moment one is picked', async () => {
+    const server = await openAccountOnAPhone({ notifications: 'replies' })
+    await click(rowNamed('Notifications')!)
+    expect(barTitle()).toBe('Notifications')
+    const radios = [...document.querySelectorAll<HTMLInputElement>('.phone-window input[type="radio"]')]
+    expect(radios.map((radio) => radio.closest('label')?.querySelector('.phone-item__line1')?.textContent)).toEqual(['All comments', 'Comments for you', 'None'])
+    expect(radios.find((radio) => radio.checked)?.value).toBe('replies')
+    await click(radios[2]!)
+    expect(server.notifications).toBe('none')
+    await click(document.querySelector<HTMLElement>('.phone-sheet__back')!)
+    expect(rowNamed('Notifications')?.querySelector('.phone-item__value')?.textContent).toBe('None')
+  })
+
+  it('Delete account pushes its page: the desk’s words and the typed phrase, Back and no Cancel', async () => {
+    await openAccountOnAPhone()
+    await click(rowNamed('Delete account')!)
+    expect(barTitle()).toBe('Delete account')
+    const last = [...document.querySelectorAll<HTMLButtonElement>('.phone-window .acct-delete')]
+    expect(last.map((button) => button.textContent)).toEqual(['Delete account'])
+    expect(last[0]?.disabled).toBe(true)
+    expect(findButton('Cancel', document.querySelector('.phone-window')!)).toBeUndefined()
+    typeInto(field('Confirmation'), 'Delete account')
+    await settle()
+    expect(document.querySelector<HTMLButtonElement>('.phone-window .acct-delete')?.disabled).toBe(false)
+    await click(document.querySelector<HTMLElement>('.phone-sheet__back')!)
+    expect(barTitle()).toBe('Account')
   })
 })

@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -6,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { useFocusTrap } from '@/shared/useFocusTrap'
 import {
   commandEnabled,
@@ -26,6 +29,9 @@ import {
  * It is the one sanctioned floating surface besides menus and toasts — a menu, in
  * the pro sense: a centered, top-third panel over whichever screen is showing
  * (library or editor), opened the same way everywhere (⌘K, wired once in AppShell).
+ *
+ * On a phone it is the phone's window sheet, its own chunk fetched only there
+ * (`PhoneCommandPalette.tsx`; the phone design's Part 8, mock 81).
  */
 
 interface PaletteRow {
@@ -96,7 +102,20 @@ export interface CommandPaletteProps {
   onClose: () => void
 }
 
-export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
+// The phone's form (the head comment), fetched only under 600px.
+const PhoneCommandPalette = lazy(() => import('./PhoneCommandPalette'))
+
+export function CommandPalette(props: CommandPaletteProps) {
+  const phone = useCompactShell()
+  if (!phone) return <DeskCommandPalette {...props} />
+  return props.open ? (
+    <Suspense fallback={null}>
+      <PhoneCommandPalette ctx={props.ctx} onClose={props.onClose} />
+    </Suspense>
+  ) : null
+}
+
+function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [highlighted, setHighlighted] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)

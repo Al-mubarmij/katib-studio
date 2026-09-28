@@ -266,8 +266,9 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/shared\/persistence\/backupFolderStore\.ts$/,
       /^apps\/studio\/src\/app\/commands\.ts$/,
       // The Preferences ▸ Backups pane — both senses (the crash net's own
-      // pre-existing prose, and this unit's new live facts) are explained here.
-      /^apps\/studio\/src\/pages\/preferences\/PreferencesWindow\.tsx$/,
+      // pre-existing prose, and this unit's new live facts) are explained here; on a
+      // phone, the same pane's facts (ADR 0247 P1E).
+      /^apps\/studio\/src\/pages\/preferences\/(Phone)?PreferencesWindow\.tsx$/,
       // The Saving/history/backups Help page — same dual-sense reason.
       /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
     ],

@@ -289,25 +289,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/help/HelpWindow.tsx',
-    line: 84,
+    line: 92,
     classes: 'w-note hw-source',
     reason: 'Help rendering a page’s own "source" block — this IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 141,
+    line: 146,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 207,
+    line: 226,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 208,
+    line: 227,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },
@@ -334,24 +334,62 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 550,
-    classes: 'w-note pw-choice-blurb',
+    line: 442,
+    classes: 'w-note w-note--loud is-error',
     reason:
-      'A radio option\'s own one-line caption, which comment emails "All comments" brings, in the words of `notification-settings.md` row 4 (ADR 0237 C-2) — the Preferences choice row\'s shape, beside the choice it names.',
+      'The whole `ServiceProblem` component is only ever mounted where a field or an action has just failed (`a.notificationsFailed ? … : null`, `problemShown && …`, each call site\'s own failed flag) — a caller\'s choice of WHEN to mount it, the same limit `ProjectNodeView`\'s row states.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 564,
-    classes: 'w-note pw-choice-blurb',
-    reason:
-      'A radio option\'s own one-line caption, what "Comments for you" means, in the words of `notification-settings.md` row 6\'s Differences (ADR 0237 C-2, the C-2 second pass) — the same shape as the row above, beside the choice it names.',
+    line: 443,
+    classes: 'w-note is-error',
+    reason: '`ServiceProblem`\'s own second line ("Try again later") — the same component-level condition as the row above.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 578,
+    line: 539,
+    classes: 'w-note',
+    reason:
+      '`EmailChange` is itself mounted only mid-change (`emailPhase.kind === \'view\' ? … : <EmailChange a={a} />`), and this confirmation shows only on the one phase that follows a successful change (`if (emailPhase.kind === \'changed\') return …`) — two guards stacked above the JSX, neither the JSX-local check can see.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 596,
+    classes: 'w-note',
+    reason:
+      'The whole `DeleteConfirmation` component is only ever mounted once the writer has pressed Delete account (`deleteOpen` on the desk, `page === \'delete\'` on the phone) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This is the warning naming what is lost where another person is in a project the writer owns.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 607,
+    classes: 'w-note',
+    reason: 'Same component-level condition as the row above — the confirm-phrase instruction on the branch where another person is in an owned project.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 621,
+    classes: 'w-note',
+    reason: 'Same component-level condition as the rows above — the opening question on the branch where no other person is in an owned project.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 634,
+    classes: 'w-note',
+    reason: 'Same component-level condition as the rows above — the permanence warning on the plain branch.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 635,
+    classes: 'w-note',
+    reason:
+      'Same component-level condition as the rows above — the confirm-phrase instruction on the plain branch (`DeleteConfirmation`\'s own duplicate of the row 607 instruction, reached on the other branch).',
+  },
+  {
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 731,
     classes: 'w-note pw-choice-blurb',
     reason:
-      'A radio option\'s own one-line caption, what "None" means, in the words of `notification-settings.md` row 8\'s Differences (ADR 0237 C-2) — the same shape as the row above, beside the choice it names.',
+      'Each option\'s own one-line caption, from `NOTIFICATION_CHOICES`\'s own templated row — the Preferences choice row\'s shape, in the words of `notification-settings.md` rows 4, 6 and 8 (ADR 0237 C-2), now one row templated over the pack\'s own list rather than one hand-written paragraph per choice.',
   },
   {
     file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',

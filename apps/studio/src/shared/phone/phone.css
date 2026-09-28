@@ -1234,6 +1234,15 @@ label.phone-item__main:active {
 .phone-window .phone-search.is-active {
   inset-block-start: 0;
 }
+/* The palette's field takes the keyboard the instant it opens (`PhoneCommandPalette.tsx`); a
+   ring drawn on arrival, before the writer has done anything, reads as an error rather than a
+   focus state — the same reasoning as the phone's Find field (`p1d-land`'s `editor.css`,
+   `.ed-find--phone .ed-find-input:focus-visible`), and the mock draws none (mock 81). Scoped to
+   the palette, not `.phone-search__input` itself: the Library's own search band still wants a
+   ring for a keyboard-reached focus, since it is never auto-focused open. */
+.phone-window--palette .phone-search__input:focus-visible {
+  outline: none;
+}
 /* The command palette's field fills its bar, Cancel after it, 16px in from the edge as the
    search band's Cancel is. */
 .phone-palette__field {
@@ -1528,10 +1537,31 @@ label.phone-pace:has(:focus-visible) {
   border-start-end-radius: var(--w-radius-card);
   background: var(--w-surface-card);
 }
-.phone-window--share .share-section:has(> label.w-sub) > .share-row > select.ed-input--well:first-child {
+/* The choice's own wrapper (`sharing.css`'s `.share-choice`, inert on the desk) becomes the
+   positioned box here, so the select's own trailing chevron can sit over it: `appearance: auto`
+   reserves inset space for its native one even once `padding` is zeroed (below), which is what
+   put "Restricted" further in than the caption under it — both start at the row's own 16px now
+   (mock 80, ADR 0247 P1E review). */
+.phone-window--share .share-section:has(> label.w-sub) > .share-row > .share-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
   flex: 1;
+}
+.phone-window--share .share-section:has(> label.w-sub) > .share-row > .share-choice > .share-choice__select {
+  flex: 1;
+  inline-size: 100%;
+  appearance: none;
+  padding-inline-end: 22px;
   color: var(--w-ink-primary);
   text-align: start;
+}
+.phone-window--share .share-choice__chevron {
+  display: block;
+  position: absolute;
+  inset-inline-end: 2px;
+  color: var(--w-ink-secondary);
+  pointer-events: none;
 }
 .phone-window--share .share-section:has(> label.w-sub) > .w-meta {
   padding-block-end: var(--w-space-3);

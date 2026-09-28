@@ -153,8 +153,8 @@ export function storagePersistedSentence(status: StoragePersistedStatus): string
 }
 
 /** Rounds to whole megabytes; a real, non-zero amount under 1 MB reads as "<1 MB"
- *  rather than a misleading "0 MB". */
-function approxMB(bytes: number): string {
+ *  rather than a misleading "0 MB". The phone's Backups row reads it too. */
+export function approxMB(bytes: number): string {
   const mb = bytes / (1024 * 1024)
   if (mb > 0 && mb < 1) return '<1 MB'
   return `${Math.round(mb)} MB`
@@ -162,7 +162,7 @@ function approxMB(bytes: number): string {
 
 /** Whole gigabytes down to 1 GB; below that, megabytes — a browser's own storage
  *  settings pages round the same way rather than printing "0 GB". */
-function approxGB(bytes: number): string {
+export function approxGB(bytes: number): string {
   const gb = bytes / (1024 * 1024 * 1024)
   if (gb < 1) return approxMB(bytes)
   return `${Math.round(gb)} GB`

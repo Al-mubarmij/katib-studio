@@ -249,6 +249,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // without the top bar.
   { row: 'Top bar and create button chunk (gzip, on demand)', glob: 'dist/assets/CreateButton-*.js', module: 'apps/studio/src/pages/phone/CreateButton.tsx', importer: 'apps/studio/src/pages/phone/editorScreens.tsx', reach: "from './CreateButton'", phone: true },
   { row: 'Docked toolbar chunk (gzip, on demand)', glob: 'dist/assets/DockedToolbar-*.js', module: 'apps/studio/src/shared/phone/DockedToolbar.tsx', importer: 'apps/studio/src/pages/phone/commentsSheet.tsx', reach: "from '@/shared/phone/DockedToolbar'", phone: true },
+  // The sheet itself, which the windows (P1E) now reach as the screens already did.
   { row: 'Sheet chunk (gzip, on demand)', glob: 'dist/assets/Sheet-*.js', module: 'apps/studio/src/shared/phone/Sheet.tsx', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/Sheet'", phone: true },
   { row: 'History stack chunk (gzip, on demand)', glob: 'dist/assets/historyStack-*.js', module: 'apps/studio/src/shared/phone/historyStack.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/phone/historyStack')", phone: true },
   // A menu drawn for a finger (P0): `ContextMenu` fetches it the first time a phone opens one.
@@ -276,6 +277,15 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // The New project window's phone form (P1A), fetched only when a phone opens the window.
   { row: 'New project window on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneNewProjectWindow-*.js', module: 'apps/studio/src/pages/library/PhoneNewProjectWindow.tsx', importer: 'apps/studio/src/pages/library/NewProjectWindow.tsx', reach: "import('./PhoneNewProjectWindow')", phone: true },
   { row: 'Window pages chunk (gzip, on demand)', glob: 'dist/assets/windowPages-*.js', module: 'apps/studio/src/shared/windowPages.tsx', importer: 'apps/studio/src/shared/StudioWindow.tsx', reach: "import('./windowPages')", phone: true },
+  // The alert and the search band (P0), each its own chunk once more than one phone window
+  // reaches it (P1E).
+  { row: 'Phone alert chunk (gzip, on demand)', glob: 'dist/assets/Alert-*.js', module: 'apps/studio/src/shared/phone/Alert.tsx', importer: 'apps/studio/src/pages/preferences/PhonePreferencesWindow.tsx', reach: "from '@/shared/phone/Alert'", phone: true },
+  { row: 'Phone search band chunk (gzip, on demand)', glob: 'dist/assets/SearchBand-*.js', module: 'apps/studio/src/shared/phone/SearchBand.tsx', importer: 'apps/studio/src/pages/help/PhoneHelpWindow.tsx', reach: "from '@/shared/phone/SearchBand'", phone: true },
+  // The studio's windows on a phone (P1E), each fetched only when a phone opens it.
+  { row: 'Preferences on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePreferencesWindow-*.js', module: 'apps/studio/src/pages/preferences/PhonePreferencesWindow.tsx', importer: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx', reach: "import('./PhonePreferencesWindow')", phone: true },
+  { row: 'Studio help on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneHelpWindow-*.js', module: 'apps/studio/src/pages/help/PhoneHelpWindow.tsx', importer: 'apps/studio/src/pages/help/HelpWindow.tsx', reach: "import('./PhoneHelpWindow')", phone: true },
+  { row: 'Account on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneAccountWindow-*.js', module: 'apps/studio/src/pages/account/PhoneAccountWindow.tsx', importer: 'apps/studio/src/pages/account/AccountWindow.tsx', reach: "import('./PhoneAccountWindow')", phone: true },
+  { row: 'Command palette on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneCommandPalette-*.js', module: 'apps/studio/src/app/PhoneCommandPalette.tsx', importer: 'apps/studio/src/app/CommandPalette.tsx', reach: "import('./PhoneCommandPalette')", phone: true },
   { row: 'Long press chunk (gzip, on demand)', glob: 'dist/assets/useLongPress-*.js', module: 'apps/studio/src/shared/phone/useLongPress.ts', importer: 'apps/studio/src/pages/library/ProjectRow.tsx', reach: "import('@/shared/phone/useLongPress')", phone: true },
   // The deliverables on a phone (P3A): the desk's view fetches its phone screens the first
   // time a phone opens Deliverables.

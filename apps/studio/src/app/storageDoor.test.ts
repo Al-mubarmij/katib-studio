@@ -150,6 +150,8 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   [join(DOOR_DIR, 'storagePersistence.ts')]: [
     { name: 'storagePersistedSentence', reason: 'formats a sentence from an already-read status, no I/O' },
     { name: 'formatStorageEstimate', reason: 'formats a sentence from an already-read estimate, no I/O' },
+    { name: 'approxMB', reason: 'rounds an already-read byte count to MB, no I/O — the phone Backups row\'s own value (P1E)' },
+    { name: 'approxGB', reason: 'rounds an already-read byte count to GB (falling back to `approxMB`), no I/O — the phone Backups row\'s own value (P1E)' },
   ],
   [join(DOOR_DIR, 'ktbFileName.ts')]: [
     { name: 'suggestedKtbFileName', reason: 'a string transform, no I/O' },

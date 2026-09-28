@@ -42,8 +42,14 @@ import {
 
 /* ---- the shape of a page --------------------------------------------------- */
 
+/**
+ * ONE PAGE, TWO READINGS (the phone design's Part 8): where a page names the desk's way (a menu
+ * path, a key, "this computer"), a phone reads the phone's way instead. `phone` holds that
+ * reading, in the desk's voice; the window shows it under 600px, as the desk's own help already
+ * varies its keys by platform. Search finds either.
+ */
 export type HelpBlock =
-  | { kind: 'para'; text: string }
+  | { kind: 'para'; text: string; phone?: string }
   | { kind: 'list'; items: readonly string[] }
   /**
    * A term and what it means — the shape most of this studio's vocabulary needs.
@@ -52,7 +58,10 @@ export type HelpBlock =
    * `View ▸ Marks`' own decorations already use — a Grammarly/Google-Docs-style
    * published colour key, not a second palette invented for Help.
    */
-  | { kind: 'facts'; items: readonly { term: string; note: string; swatch?: string }[] }
+  | {
+      kind: 'facts'
+      items: readonly { term: string; note: string; swatch?: string; phone?: { term?: string; note?: string } }[]
+    }
   /** Somebody else's published words, with the attribution beside them. */
   | { kind: 'source'; text: string }
 
@@ -73,9 +82,10 @@ export interface HelpPage {
 export function pageText(page: HelpPage): string {
   const parts: string[] = [page.title, page.summary, ...(page.keywords ?? [])]
   for (const block of page.blocks) {
-    if (block.kind === 'para' || block.kind === 'source') parts.push(block.text)
+    if (block.kind === 'para') parts.push(block.text, block.phone ?? '')
+    else if (block.kind === 'source') parts.push(block.text)
     else if (block.kind === 'list') parts.push(...block.items)
-    else for (const item of block.items) parts.push(item.term, item.note)
+    else for (const item of block.items) parts.push(item.term, item.note, item.phone?.term ?? '', item.phone?.note ?? '')
   }
   return parts.join('\n')
 }
@@ -104,14 +114,20 @@ const GETTING_STARTED: HelpPage = {
     {
       kind: 'para',
       text: 'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this computer unless you share a project. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+      phone:
+        'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this phone unless you share a project. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
     },
     {
       kind: 'para',
       text: 'You start a project of a project type, and the YouTube video is the type built so far. The shortest way in: New project > YouTube video > Create. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing that one project type.',
+      phone:
+        'You start a project of a project type, and the YouTube video is the type built so far. The shortest way in: the + button in the Library, then New project…, then Create. The project opens with a Script already in it; tap the Script and you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing that one project type.',
     },
     {
       kind: 'para',
       text: 'If you would rather learn by poking at something real, use Help > Open the tutorial project. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
+      phone:
+        'If you would rather learn by poking at something real, use More > Open the tutorial project in the Library. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
     },
     {
       kind: 'facts',
@@ -119,6 +135,10 @@ const GETTING_STARTED: HelpPage = {
         {
           term: 'You save; the studio does not',
           note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”. A shared project is the exception: it saves each change as you make it.',
+          phone: {
+            term: 'A phone saves as it changes',
+            note: 'It saves two seconds after you stop typing, and at once when you lock the phone or switch to another app.',
+          },
         },
         {
           term: 'Signing in',
@@ -131,10 +151,17 @@ const GETTING_STARTED: HelpPage = {
         {
           term: 'Everything is one keystroke away',
           note: '⌘K opens the command palette, which lists everything the studio can do and runs it.',
+          phone: {
+            term: 'The command palette',
+            note: 'More > Command palette, in the Library or on a document, lists everything the studio can do and runs it.',
+          },
         },
         {
           term: 'Ink, by default',
           note: 'The studio opens in Ink, its dark palette. Switch to Paper, the light one, or System, which follows this computer, in Preferences (⌘,) under Appearance.',
+          phone: {
+            note: 'The studio opens in Ink, its dark palette. Switch to Paper, the light one, or System, which follows this phone, in Preferences under Appearance.',
+          },
         },
         {
           term: 'Computer, tablet and phone',
@@ -1106,6 +1133,8 @@ const SAVING: HelpPage = {
     {
       kind: 'para',
       text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File > Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently. A shared project is the one exception: it saves each change as you make it, so Save stays greyed there (see “Sharing a project”).',
+      phone:
+        'A phone saves as it changes: two seconds after you stop typing, and at once when you lock the phone or switch to another app. A shared project saves each change as you make it (see “Sharing a project”).',
     },
     {
       kind: 'facts',

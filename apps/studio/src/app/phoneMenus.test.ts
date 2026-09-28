@@ -258,7 +258,7 @@ describe("the project's More (§1.6; Part 5)", () => {
     { id: 'en', label: 'English' },
   ]
 
-  it('holds Share, Rename, Language, the copy out, the deleted documents, Studio help, and Move to trash last', () => {
+  it('holds Share, Rename, Language, the copy out, the deleted documents, Command palette, Studio help, and Move to trash last', () => {
     const ctx = context({ accountsShown: true, languageChoices: languages, projectLanguageId: 'ar' })
     const more = buildPhoneMore('project', ctx, [
       local(LOCAL_ACTS.rename, 'Rename…'),
@@ -267,7 +267,7 @@ describe("the project's More (§1.6; Part 5)", () => {
     expect(groups(more)).toEqual([
       ['Share…', 'Rename…', 'Language'],
       ['Download a copy (.ktb)…', 'Show deleted documents'],
-      ['Studio help'],
+      ['Command palette', 'Studio help'],
       ['Move to trash'],
     ])
     // Language opens File ▸ Language's rows, the one in force ticked.

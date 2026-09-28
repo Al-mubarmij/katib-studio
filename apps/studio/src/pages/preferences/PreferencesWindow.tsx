@@ -23,6 +23,10 @@
  *  · Backups states what the studio already does and offers no control, because a
  *    frequency knob would be the first brick of the autosave ADR 0011 refuses.
  *
+ * ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mocks 73 and 74) the window is its
+ * own module, fetched only there (`PhonePreferencesWindow.tsx`): a list of the categories whose
+ * rows push their pages, on the same preferences.
+ *
  * Precedent: research/settings-window-categorization.md — confirmed against live Adobe/
  * Literature & Latte/VS Code sources, with one correction folded in above: Premiere ships
  * sixteen categories, not fifteen. The Backups pane's storage facts (ADR 0114) follow
@@ -31,7 +35,7 @@
  * work. The pane's automatic-backup controls (ADR 0115) follow the SAME entry's §3 —
  * `showDirectoryPicker({mode:'readwrite'})`'s own native chooser, no custom widget.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
   ARABIC_SPEAKING_BAND,
   ARABIC_SPEAKING_SOURCE,
@@ -46,7 +50,8 @@ import {
 } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
-import { StudioWindow, WindowListRow, WindowPageBar, useWindowPages } from '@/shared/windowPages'
+import { StudioWindow } from '@/shared/StudioWindow'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import {
@@ -148,6 +153,36 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
+ * A pace as it is typed: held as text while the writer types, so a half-typed "1" does not
+ * snap to the minimum and fight the keyboard, and normalised on the way out, not on every key.
+ * Empty is a real answer — "no pace of my own", which is not the same as any number and must
+ * not be stored as one. The desk's field and the phone's row both type through it.
+ */
+export function usePaceDraft(value: number | undefined, onChange: (next: number | undefined) => void) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (value === undefined ? '' : String(value))
+  const commit = (raw: string) => {
+    setDraft(null)
+    const trimmed = raw.trim()
+    if (trimmed === '') {
+      onChange(undefined)
+      return
+    }
+    onChange(normalisePace(Number.parseInt(trimmed, 10)))
+  }
+  return { shown, setDraft, commit }
+}
+
+/** The pace fields' bounds and keyboard, the same on the desk and on a phone. */
+export const PACE_INPUT = {
+  type: 'number',
+  inputMode: 'numeric',
+  min: MIN_PACE_WPM,
+  max: MAX_PACE_WPM,
+  step: 1,
+} as const
+
+/**
  * One pace field. Empty is a real answer and the field says so — "no pace of my own",
  * which is not the same as any number and must not be stored as one.
  */
@@ -170,19 +205,7 @@ function PaceField({
   source: string
   onChange: (next: number | undefined) => void
 }) {
-  // Held as text while the writer types, so a half-typed "1" does not snap to the
-  // minimum and fight the keyboard. It is normalised on the way out, not on every key.
-  const [draft, setDraft] = useState<string | null>(null)
-  const shown = draft ?? (value === undefined ? '' : String(value))
-  const commit = (raw: string) => {
-    setDraft(null)
-    const trimmed = raw.trim()
-    if (trimmed === '') {
-      onChange(undefined)
-      return
-    }
-    onChange(normalisePace(Number.parseInt(trimmed, 10)))
-  }
+  const { shown, setDraft, commit } = usePaceDraft(value, onChange)
   return (
     <div className="pw-field">
       <label className="w-label pw-field-label">
@@ -191,11 +214,7 @@ function PaceField({
           <input
             id={id}
             className="ed-input ed-input--well pw-number"
-            type="number"
-            inputMode="numeric"
-            min={MIN_PACE_WPM}
-            max={MAX_PACE_WPM}
-            step={1}
+            {...PACE_INPUT}
             placeholder={String(fallback)}
             value={shown}
             onChange={(event) => setDraft(event.target.value)}
@@ -217,7 +236,23 @@ export interface PreferencesWindowProps {
   shortcuts: readonly ShortcutRow[]
 }
 
-export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowProps) {
+/** The Speaking field's help: what the one number drives, and the published ranges. */
+export const SPEAKING_PACE_HINT = `Used for the speaking clock, a runtime target’s word budget, a marked Short’s estimated length, the chapter times and the files you hand off, all at this one number. English: ${ENGLISH_SPEAKING_RANGE}. Arabic: ${ARABIC_SPEAKING_BAND}.`
+
+// The phone's form (the head comment), fetched only under 600px.
+const PhonePreferencesWindow = lazy(() => import('./PhonePreferencesWindow'))
+
+export function PreferencesWindow(props: PreferencesWindowProps) {
+  const phone = useCompactShell()
+  if (!phone) return <DeskPreferencesWindow {...props} />
+  return props.open ? (
+    <Suspense fallback={null}>
+      <PhonePreferencesWindow onClose={props.onClose} />
+    </Suspense>
+  ) : null
+}
+
+function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowProps) {
   const {
     preferences,
     setPreferences,
@@ -245,13 +280,6 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
-  // ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md` rows 3 and 4)
-  // the window is a full-height sheet (`StudioWindow`), and the rail becomes its first list:
-  // a category pushes its page, with Back to the list, as the phone's own Settings does.
-  const pages = useWindowPages(open)
-  const { phone: onPhone, pushed: pagePushed, push: pushPage } = pages
-  const rowId = (id: string) => `pw-row-${id}`
-  const categoryLabel = CATEGORIES.find((entry) => entry.id === category)?.label
 
   // A fresh read each time the Backups pane is actually opened — cheap, and it means a
   // writer who frees up disk space and reopens Preferences sees a current number rather
@@ -287,17 +315,12 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
       setCategory('general')
       return
     }
-    // On a phone the pace fields are on General's page, pushed first.
-    if (onPhone && !pagePushed) {
-      pushPage('pw-row-general')
-      return
-    }
     const input = document.getElementById('pw-pace-speaking')
     if (!(input instanceof HTMLInputElement)) return
     clearPaceFocusRequest()
     input.focus()
     input.scrollIntoView({ block: 'nearest' })
-  }, [open, paceFocusRequested, category, clearPaceFocusRequest, onPhone, pagePushed, pushPage])
+  }, [open, paceFocusRequested, category, clearPaceFocusRequest])
 
   /**
    * The shortcuts the writer asked for, grouped by menu path. Grouping and filtering
@@ -318,86 +341,61 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
 
   return (
     <StudioWindow open={open} title="Preferences" onClose={onClose} variant="preferences">
-      <div className="pw" ref={pages.rootRef}>
-        {pages.phone ? (
-          pages.pushed ? (
-            <WindowPageBar windowTitle="Preferences" heading={categoryLabel} onBack={pages.pop} />
-          ) : (
-            <ul className="sw-list" aria-label="Preference categories">
-              {CATEGORIES.map((entry) => (
-                <li key={entry.id}>
-                  <WindowListRow
-                    id={rowId(entry.id)}
-                    onOpen={() => {
-                      setCategory(entry.id)
-                      pages.push(rowId(entry.id))
-                    }}
-                  >
-                    {entry.label}
-                  </WindowListRow>
-                </li>
-              ))}
-            </ul>
-          )
-        ) : (
-          <div
-            className="pw-rail"
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label="Preference categories"
-          >
-            {CATEGORIES.map((entry) => {
-              const selected = entry.id === category
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  id={tabId(entry.id)}
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={panelId(entry.id)}
-                  // One tab stop for the whole rail, arrows move within it — the APG
-                  // Tabs pattern, the sibling of the Tree View and Accordion patterns
-                  // the Navigator already follows.
-                  tabIndex={selected ? 0 : -1}
-                  className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
-                  onClick={() => setCategory(entry.id)}
-                  onKeyDown={(event) => {
-                    const index = CATEGORIES.findIndex((c) => c.id === category)
-                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-                      event.preventDefault()
-                      const next = CATEGORIES[(index + 1) % CATEGORIES.length]
-                      if (next) {
-                        setCategory(next.id)
-                        document.getElementById(tabId(next.id))?.focus()
-                      }
-                    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-                      event.preventDefault()
-                      const previous =
-                        CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
-                      if (previous) {
-                        setCategory(previous.id)
-                        document.getElementById(tabId(previous.id))?.focus()
-                      }
+      <div className="pw">
+        <div
+          className="pw-rail"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Preference categories"
+        >
+          {CATEGORIES.map((entry) => {
+            const selected = entry.id === category
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                id={tabId(entry.id)}
+                role="tab"
+                aria-selected={selected}
+                aria-controls={panelId(entry.id)}
+                // One tab stop for the whole rail, arrows move within it — the APG
+                // Tabs pattern, the sibling of the Tree View and Accordion patterns
+                // the Navigator already follows.
+                tabIndex={selected ? 0 : -1}
+                className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
+                onClick={() => setCategory(entry.id)}
+                onKeyDown={(event) => {
+                  const index = CATEGORIES.findIndex((c) => c.id === category)
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                    event.preventDefault()
+                    const next = CATEGORIES[(index + 1) % CATEGORIES.length]
+                    if (next) {
+                      setCategory(next.id)
+                      document.getElementById(tabId(next.id))?.focus()
                     }
-                  }}
-                >
-                  {entry.label}
-                </button>
-              )
-            })}
-          </div>
-        )}
+                  } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+                    event.preventDefault()
+                    const previous =
+                      CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
+                    if (previous) {
+                      setCategory(previous.id)
+                      document.getElementById(tabId(previous.id))?.focus()
+                    }
+                  }
+                }}
+              >
+                {entry.label}
+              </button>
+            )
+          })}
+        </div>
 
-        {/* On a phone the page is a region named for its category, shown once pushed. */}
         <div
           className="pw-pane"
           id={panelId(category)}
-          role={pages.phone ? 'region' : 'tabpanel'}
-          aria-labelledby={pages.phone ? undefined : tabId(category)}
-          aria-label={pages.phone ? categoryLabel : undefined}
+          role="tabpanel"
+          aria-labelledby={tabId(category)}
           tabIndex={0}
-          hidden={pages.phone && !pages.pushed}
         >
           {category === 'general' ? (
             <section className="pw-section">
@@ -412,7 +410,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 label="Speaking"
                 value={preferences.speakingWpm}
                 fallback={SPEAKING_WPM}
-                hint={`Used for the speaking clock, a runtime target’s word budget, a marked Short’s estimated length, the chapter times and the files you hand off, all at this one number. English: ${ENGLISH_SPEAKING_RANGE}. Arabic: ${ARABIC_SPEAKING_BAND}.`}
+                hint={SPEAKING_PACE_HINT}
                 source={`${ENGLISH_SPEAKING_SOURCE} ${ARABIC_SPEAKING_SOURCE}`}
                 onChange={(speakingWpm) => setPreferences({ speakingWpm })}
               />

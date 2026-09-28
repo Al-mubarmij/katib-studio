@@ -15,12 +15,14 @@ import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { expectAxeClean } from '@/testA11y'
 import { PreferencesWindow } from './PreferencesWindow'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { lazyViewReady } from '@/testLazyReady'
 
 /**
- * PREFERENCES ON A PHONE (ADR 0247 point 3; `reference/patterns/a-window-on-a-phone.md` rows 3
- * and 4): the window's rail of categories is the sheet's first list, and a category pushes its
- * page with "Back to Preferences". The desk's tabs are pinned by `PreferencesWindow.test.tsx`
- * and `paceRoute.test.tsx`, which run with no `matchMedia`, at the expanded width.
+ * PREFERENCES ON A PHONE (ADR 0247 point 3; the phone design's Part 8, mocks 73 and 74): the
+ * window sheet opens on a card of categories and a last red row that puts everything back,
+ * asking first; a category pushes its page with "Back to Preferences". The desk's tabs are
+ * pinned by `PreferencesWindow.test.tsx` and `paceRoute.test.tsx`, which run with no
+ * `matchMedia`, at the expanded width.
  */
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -85,7 +87,7 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-function openPreferences() {
+async function openPreferences() {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -99,40 +101,63 @@ function openPreferences() {
       </PreferencesProvider>,
     ),
   )
+  await lazyViewReady(() => document.body, '.phone-window--preferences')
 }
 
-const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.sw-list__row')]
+const layer = () => document.querySelector<HTMLElement>('.phone-sheet-layer')!
+const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.phone-window__list:not([hidden]) .phone-item__main')]
+const title = () => document.querySelector('.phone-sheet__title')?.textContent
 
 describe('Preferences on a phone (ADR 0247 point 3)', () => {
-  it('opens on the list of categories, with no tabs', async () => {
-    openPreferences()
-    expect(rows().map((row) => row.textContent)).toEqual(['General', 'Editor', 'Appearance', 'Shortcuts', 'Backups'])
+  it('opens on its categories, Shortcuts left out, and the red row that puts everything back', async () => {
+    await openPreferences()
+    expect(title()).toBe('Preferences')
+    expect(rows().map((row) => row.textContent)).toEqual([
+      'General',
+      'Editor',
+      'Appearance',
+      'Backups',
+      'Put everything back to the studio’s defaults',
+    ])
+    expect(rows()[4]?.classList.contains('phone-item__main--destructive')).toBe(true)
     expect(document.querySelector('[role="tab"]')).toBeNull()
-    expect(document.querySelector('.pw-pane')?.hasAttribute('hidden')).toBe(true)
-    expect(document.activeElement).toBe(rows()[0])
-    await expectAxeClean(host!)
+    await expectAxeClean(layer())
+  })
+
+  it('asks before it puts everything back', async () => {
+    await openPreferences()
+    act(() => rows()[4]?.click())
+    const alert = document.querySelector('[role="alertdialog"]')
+    expect(alert?.textContent).toContain('Put everything back to the studio’s defaults')
+    expect([...(alert?.querySelectorAll('button') ?? [])].map((button) => button.textContent)).toEqual(['Cancel', 'Put everything back'])
   })
 
   it('pushes a category’s page with Back to Preferences, and Back returns to its row', async () => {
-    openPreferences()
+    await openPreferences()
     act(() => rows()[2]?.click())
-    const back = document.querySelector<HTMLButtonElement>('.sw-page-bar__back')
+    const back = document.querySelector<HTMLButtonElement>('.phone-sheet__back')
     expect(back?.getAttribute('aria-label')).toBe('Back to Preferences')
     expect(document.activeElement).toBe(back)
-    expect(document.querySelector('.sw-page-bar h3')?.textContent).toBe('Appearance')
-    const pane = document.querySelector('.pw-pane')
-    expect(pane?.hasAttribute('hidden')).toBe(false)
-    expect(pane?.getAttribute('role')).toBe('region')
-    expect(pane?.getAttribute('aria-label')).toBe('Appearance')
+    expect(title()).toBe('Appearance')
+    // The page's choices: Paper, Ink, Follow the system, a checked list of the browser's radios.
+    const radios = [...document.querySelectorAll<HTMLInputElement>('.phone-window input[type="radio"]')]
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual(['Paper', 'Ink', 'Follow the system'])
     expect(rows()).toHaveLength(0)
-    // The page's choices are a radio group whose children are the radios (APG).
-    const group = pane?.querySelector('[role="radiogroup"]')
-    expect(group).not.toBeNull()
-    expect(group?.querySelector('li')).toBeNull()
-    expect(group?.querySelectorAll('input[type="radio"]').length).toBeGreaterThan(1)
-    await expectAxeClean(host!)
+    await expectAxeClean(layer())
     act(() => back?.click())
+    expect(title()).toBe('Preferences')
     expect(rows()).toHaveLength(5)
     expect(document.activeElement).toBe(rows()[2])
+  })
+
+  it('General holds the two paces, each a field on the number pad with its unit after it', async () => {
+    await openPreferences()
+    act(() => rows()[0]?.click())
+    const fields = [...document.querySelectorAll<HTMLInputElement>('.phone-pace__field')]
+    expect(fields).toHaveLength(2)
+    expect(fields.map((field) => field.closest('label')?.querySelector('.phone-item__line1')?.textContent)).toEqual(['Speaking', 'Reading'])
+    expect(fields.every((field) => field.inputMode === 'numeric')).toBe(true)
+    expect(document.querySelector('.phone-group__heading')?.textContent).toBe('Your pace')
+    await expectAxeClean(layer())
   })
 })
