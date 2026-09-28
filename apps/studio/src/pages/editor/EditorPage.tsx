@@ -5987,15 +5987,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const buildProjectMenu = contextMenu?.buildProjectMenu
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
   // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
-  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7). Packaging and
-  // Hand off draw their own bar throughout on a phone (ADR 0247 P3C, P3D; the phone design's
-  // §7.11, §7.12) — one node each, never a list, so neither needs a per-screen check the way
-  // a deliverable's does.
+  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7). Packaging, Hand
+  // off and the Brief draw their own bar throughout on a phone (ADR 0247 P3C, P3D, P3E; the
+  // phone design's §7.11 to §7.13) — one node each, never a list, so none needs a per-screen
+  // check the way a deliverable's does.
   const phoneInstrumentBar =
     isCompact &&
     ((projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)) ||
       projectView === 'packaging' ||
-      projectView === 'publish')
+      projectView === 'publish' ||
+      projectView === 'brief')
   /**
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
@@ -6644,6 +6645,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // stands right now — so a rewritten restatement arrives here unmarked.
             readBackConfirmedOn={readBackConfirmed}
             onConfirmReadBack={() => confirmReadBack(readBack)}
+            // The phone's own screen (ADR 0247 P3E): Back to the project's own screen, the
+            // same seam Packaging's and Hand off's phone screens already use.
+            phone={
+              isCompact
+                ? { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
+                : undefined
+            }
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView

@@ -483,9 +483,17 @@ export async function expectField(page: Page, label: string, direction?: string)
   return input
 }
 
-/** Chooses an answer on an option list: the radio is the browser's own, hidden under its row. */
+/**
+ * Chooses an answer on an option list: the radio is the browser's own, hidden under its row.
+ * Matched on the row's own line 1, the way `newProjectByTouch`'s own `option()` already
+ * matches a `phone-option` row (ADR 0046) — never the radio's accessible name, which an
+ * option carrying help (`OptionList`'s own `option.help`, a second line inside the SAME
+ * `<label>`) folds into one string with the label, so an exact name match on the label
+ * alone never resolves (found building the Brief's closed choices, ADR 0247 P3E: the
+ * first option lists here with help text on every row).
+ */
 export const chooseAnswer = (page: Page, name: string) =>
-  page.locator('.phone-option').filter({ has: page.getByRole('radio', { name, exact: true }) }).tap()
+  page.locator('.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${name}$`) }) }).tap()
 
 /** The tutorial project, opened, on its own screen (the project's list of what it holds). */
 export async function openTutorial(page: Page): Promise<void> {

@@ -1,10 +1,19 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
+import type { PhoneBriefSeam } from './PhoneBrief'
+
+// Under 600, the phone's own screen (ADR 0247 P3E; the phone design's §7.13), fetched only
+// there (ADR 0129's budget); the desk never loads it — the same lazy seam `PublishView`
+// already uses for `PhonePublish`. A line comment, not a JSDoc block, so it never reads as
+// this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of the
+// real one below.
+const PhoneBrief = lazy(() => import('./PhoneBrief').then((m) => ({ default: m.PhoneBrief })))
 
 /**
  * The BRIEF node's view (ADR 0026) — the few plain lines this video is decided by,
@@ -76,7 +85,7 @@ import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
  * ships one — so the control's form is borrowed from a neighbouring trade, not from a
  * copywriting tool, and this line says so rather than implying a transcription.
  */
-interface BriefViewProps {
+export interface BriefViewProps {
   profile: BriefProfile
   brief: Brief
   onEdit: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
@@ -105,9 +114,29 @@ interface BriefViewProps {
   readBackConfirmedOn: string | null
   /** Mark the read-back on the page confirmed, dated today. */
   onConfirmReadBack: () => void
+  /** Under 600, the phone's own screen (ADR 0247 P3E); absent on the desk. */
+  phone?: PhoneBriefSeam
 }
 
-export function BriefView({
+/**
+ * Under 600 the phone's own screen draws (ADR 0247 P3E), the same seam `PackagingView` and
+ * `PublishView` already use for their own phone screens: one hook, then the branch, so the
+ * desk's own hooks below stay in `DeskBriefView`, called in the same order on every one of
+ * ITS renders (`react-hooks/rules-of-hooks`).
+ */
+export function BriefView(props: BriefViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneBrief {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskBriefView {...props} />
+}
+
+function DeskBriefView({
   profile,
   brief,
   onEdit,
@@ -255,7 +284,7 @@ function ReadBackMark({
  * shown as it was stored rather than as an em dash: the writer's own record is a better
  * answer than a placeholder for something that is really there.
  */
-function readableDay(stamp: string): string {
+export function readableDay(stamp: string): string {
   const day = new Date(`${stamp}T00:00:00`)
   if (Number.isNaN(day.getTime())) return stamp
   return day.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })

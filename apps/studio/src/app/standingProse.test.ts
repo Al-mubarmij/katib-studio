@@ -80,16 +80,37 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 162,
+    line: 191,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 318,
+    line: 347,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
+    line: 227,
+    classes: 'w-note phone-brief__fill-note',
+    reason:
+      'The whole `FillOutcome` component is only ever mounted once a file has been read (`{outcome ? <FillOutcome outcome={outcome} /> : …}`, PhoneBrief.tsx\'s own fill screen) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This branch is the file\'s own reason it could not be read (`UnreadableBriefFileError`\'s sentence, `fileImports.ts`), a live fact about the file just chosen, not standing explanation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
+    line: 230,
+    classes: 'w-note phone-brief__fill-note',
+    reason:
+      'Same component-level condition as the row above — what the import found, in the desk\'s own words (`BriefView.tsx`\'s `BriefFileImport`, ADR 0046): which fields the file just chosen filled, a live consequence of that file, not standing explanation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
+    line: 251,
+    classes: 'w-note phone-brief__unplaced-text',
+    reason:
+      'A passage\'s own exact text, one per unplaced heading — the manifest-row shape, repeated by `.map()` the way `publishRecipes.ts`\'s checklist rows already are (a second mechanical limit on top of the row above\'s: the guard also stops at a `.map()` callback\'s own function boundary). Shown only once `outcome.unplaced.length > 0`, inside the same caller-guarded `FillOutcome`.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',

@@ -326,6 +326,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Phone words chunk (gzip, on demand)', glob: 'dist/assets/phoneWords-*.js', module: 'apps/studio/src/shared/phone/phoneWords.ts', importer: 'apps/studio/src/pages/phone/menuOnAPhone.tsx', reach: "from '@/shared/phone/phoneWords'", phone: true },
   { row: 'Phone local acts chunk (gzip, on demand)', glob: 'dist/assets/localActs-*.js', module: 'apps/studio/src/pages/phone/localActs.ts', importer: 'apps/studio/src/app/phoneMenus.ts', reach: "from '@/pages/phone/localActs'", phone: true },
   { row: 'Page-has-focus chunk (gzip, on demand)', glob: 'dist/assets/pageHasFocus-*.js', module: 'apps/studio/src/shared/phone/pageHasFocus.ts', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "from '@/shared/phone/pageHasFocus'", phone: true },
+  // The Brief on a phone (P3E): the desk's view fetches its phone screen the first time a
+  // phone opens the Brief, the same seam Packaging's and Hand off's own phone screens use.
+  { row: 'The Brief on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneBrief-*.js', module: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx', importer: 'apps/studio/src/pages/editor/brief/BriefView.tsx', reach: "import('./PhoneBrief')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */

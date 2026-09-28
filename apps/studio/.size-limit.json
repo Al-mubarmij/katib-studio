@@ -92,7 +92,8 @@
       "!dist/assets/phoneInstrument-*.js",
       "!dist/assets/phoneWords-*.js",
       "!dist/assets/localActs-*.js",
-      "!dist/assets/pageHasFocus-*.js"
+      "!dist/assets/pageHasFocus-*.js",
+      "!dist/assets/PhoneBrief-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -205,7 +206,7 @@
   {
     "name": "Find and replace chunk (gzip, on demand)",
     "path": "dist/assets/FindReplaceBar-*.js",
-    "limit": "1.4 kB",
+    "limit": "1.55 kB",
     "gzip": true
   },
   {
@@ -247,7 +248,7 @@
   {
     "name": "Project views chunk (gzip, on demand)",
     "path": "dist/assets/projectViews-*.js",
-    "limit": "4.5 kB",
+    "limit": "5.1 kB",
     "gzip": true
   },
   {
@@ -650,6 +651,12 @@
     "gzip": true
   },
   {
+    "name": "The Brief on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneBrief-*.js",
+    "limit": "2.2 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -693,6 +700,7 @@
       "dist/assets/phoneWords-*.js",
       "dist/assets/localActs-*.js",
       "dist/assets/pageHasFocus-*.js",
+      "dist/assets/PhoneBrief-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",

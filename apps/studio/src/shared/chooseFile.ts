@@ -7,11 +7,16 @@
  * person's own act. The input is made, used once and removed, the idiom `ktbArchive.ts`'s
  * `readViaFileInput` already uses; the `cancel` event, where a browser sends one, removes
  * it when nothing is chosen too.
+ *
+ * `accept` narrows the dialog to the file types the caller can actually use, the same
+ * attribute the desk's own `<input type="file">` rows already carry (a Brief's own import
+ * row, ADR 0247 P3E) — omitted, the dialog offers everything, this helper's own first shape.
  */
-export function chooseFile(): Promise<File | null> {
+export function chooseFile(accept?: string): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
+    if (accept) input.accept = accept
     input.style.display = 'none'
     const done = (file: File | null): void => {
       input.remove()
