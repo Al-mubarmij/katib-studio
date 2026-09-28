@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   assembleProductionPacket,
   buildPublishRegistry,
@@ -46,7 +46,16 @@ import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/share
 import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { exportLabelsFor } from '../deliverables/exportLabels'
+import type { PhonePublishSeam } from './PhonePublish'
+
+// Under 600, the phone's own screen (ADR 0247 P3D; the phone design's §7.12), fetched only
+// there (ADR 0129's budget); the desk never loads it — the same lazy seam `PackagingView`
+// already uses for `PhonePackaging`. A line comment, not a JSDoc block, so it never reads as
+// this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of the
+// real one below.
+const PhonePublish = lazy(() => import('./PhonePublish').then((m) => ({ default: m.PhonePublish })))
 
 /**
  * FILE ▸ HAND OFF (ADR 0027) — the project's OUT nodes as one folder to hand over.
@@ -175,6 +184,8 @@ export interface PublishViewProps {
   versions: readonly DocumentVersion[]
   /** Injected only so a test can publish without a clock. */
   now?: () => string
+  /** Under 600, the phone's own screen (ADR 0247 P3D); absent on the desk. */
+  phone?: PhonePublishSeam
 }
 
 type Outcome =
@@ -192,7 +203,7 @@ type Outcome =
  * comment has none on record, and the chapter file's rules are a different shape
  * (a first stamp, a count, a minimum length) already stated in the packaging view.
  */
-function packagingCapsByArtifact(
+export function packagingCapsByArtifact(
   profile: PackagingProfile | null,
 ): Readonly<Record<string, LengthCap>> | undefined {
   if (!profile) return undefined
@@ -203,7 +214,25 @@ function packagingCapsByArtifact(
   }
 }
 
+/**
+ * Under 600 the phone's own screen draws (ADR 0247 P3D), the same seam `PackagingView`
+ * already uses for its own phone screen: one hook, then the branch, so the desk's own
+ * hooks below stay in `DeskPublishView`, called in the same order on every one of ITS
+ * renders (`react-hooks/rules-of-hooks`).
+ */
 export function PublishView(props: PublishViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhonePublish {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskPublishView {...props} />
+}
+
+function DeskPublishView(props: PublishViewProps) {
   const {
     document: doc,
     format,

@@ -525,6 +525,40 @@ export async function openDeliverable(page: Page, name: string): Promise<void> {
   await expect(bar(page).getByRole('heading', { level: 1, name })).toBeVisible()
 }
 
+/** Whether the page's own device (`navigator.userAgent`) answers Mac-shaped: the command
+ *  palette and a select-all take ⌘ there, Ctrl otherwise. Read from the PAGE, not the host
+ *  Playwright runs on (`phone-hand-off.spec.ts`'s own finding: `ControlOrMeta` answers the
+ *  host, and the iPhone and Pixel profiles disagree with each other and, on a Mac host, with
+ *  the Pixel). */
+export async function isMacDevice(page: Page): Promise<boolean> {
+  return page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent))
+}
+
+/**
+ * The Command palette (⌘K/Ctrl+K, by the page's own device), searched and its first matching
+ * row run. `AppShell.tsx` opens it "unconditionally, so it opens the palette from anywhere" —
+ * a real, shipped, width-independent path to a command id (`phone-hand-off.spec.ts`'s own way,
+ * from the project's own screen). On a phone it is `PhoneCommandPalette.tsx`'s own window, a
+ * plain search field (`role=searchbox`, not the desk's combobox) over a list of buttons, no
+ * `option` role among them (iOS's own search-over-a-list, its own leading comment says): both
+ * queries below are scoped to the dialog, since the field's own name and a row's own label can
+ * each still match something on the SCREEN BEHIND the palette (the project bar's own trailing
+ * "Hand off", for one). NOT proven from inside the writing itself with a live selection: a
+ * check that needs one of the passage-anchored Insert acts (Add on-screen text, Add quote card,
+ * Add to shot list) or "Mark as a Short" goes through `runMenuAct` below instead, which runs
+ * them from the menu bar, the route already proven (`phone-deliverables.spec.ts`,
+ * `phone-screen-notes.spec.ts`).
+ */
+export async function runPaletteCommand(page: Page, search: string, optionName: string | RegExp = search): Promise<void> {
+  const mac = await isMacDevice(page)
+  await page.keyboard.press(mac ? 'Meta+k' : 'Control+k')
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+  await expect(palette).toBeVisible()
+  await palette.getByRole('searchbox').fill(search)
+  await palette.getByRole('button', { name: optionName }).first().click()
+  await expect(palette).toBeHidden()
+}
+
 /**
  * One Insert (or Markers) act, `menu`/`item`, run on the FIRST paragraph already on the page
  * — the way a passage-anchored "-ar" screenshot (measured against a mock that shows genuine

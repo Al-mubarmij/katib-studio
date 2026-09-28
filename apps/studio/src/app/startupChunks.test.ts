@@ -301,6 +301,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Packaging on a phone (P3C): the desk's view fetches its phone screen the first time a
   // phone opens Packaging.
   { row: 'Packaging on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePackaging-*.js', module: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx', importer: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx', reach: "import('./PhonePackaging')", phone: true },
+  // Hand off on a phone (P3D): the desk's view fetches its phone screen the first time a
+  // phone opens Hand off, the same seam Packaging's own phone screen uses.
+  { row: 'Hand off on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePublish-*.js', module: 'apps/studio/src/pages/editor/publish/PhonePublish.tsx', importer: 'apps/studio/src/pages/editor/publish/PublishView.tsx', reach: "import('./PhonePublish')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -315,8 +318,9 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/keyboardSheets-*.css', source: 'apps/studio/src/pages/phone/keyboardSheets.css' },
   { glob: 'dist/assets/OutlineSheet-*.css', source: 'apps/studio/src/pages/editor/outlineSheet.css' },
   { glob: 'dist/assets/PhonePackaging-*.css', source: 'apps/studio/src/pages/editor/packaging/phonePackaging.css' },
-  // Shared by every phone view built on `InstrumentScreen` (P3A, P3B, P3C): merged into the
-  // Deliverables chunk while that was the only caller, split into its own chunk once a
+  { glob: 'dist/assets/PhonePublish-*.css', source: 'apps/studio/src/pages/editor/publish/phonePublish.css' },
+  // Shared by every phone view built on `InstrumentScreen` (P3A, P3B, P3C, P3D): merged into
+  // the Deliverables chunk while that was the only caller, split into its own chunk once a
   // SECOND lazy view (PhonePackaging) reached it from a different async boundary.
   { glob: 'dist/assets/phoneInstrument-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
 ]

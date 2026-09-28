@@ -81,7 +81,8 @@
       "!dist/assets/PhoneCommandPalette-*.js",
       "!dist/assets/OutlineSheet-*.js",
       "!dist/assets/wordCounterChoice-*.js",
-      "!dist/assets/PhonePackaging-*.js"
+      "!dist/assets/PhonePackaging-*.js",
+      "!dist/assets/PhonePublish-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -573,6 +574,12 @@
     "gzip": true
   },
   {
+    "name": "Hand off on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhonePublish-*.js",
+    "limit": "3.8 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -605,6 +612,7 @@
       "dist/assets/OutlineSheet-*.js",
       "dist/assets/wordCounterChoice-*.js",
       "dist/assets/PhonePackaging-*.js",
+      "dist/assets/PhonePublish-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -615,9 +623,10 @@
       "dist/assets/keyboardSheets-*.css",
       "dist/assets/OutlineSheet-*.css",
       "dist/assets/PhonePackaging-*.css",
+      "dist/assets/PhonePublish-*.css",
       "dist/assets/phoneInstrument-*.css"
     ],
-    "limit": "74 kB",
+    "limit": "84 kB",
     "gzip": true
   },
   {
@@ -643,6 +652,7 @@
       "!dist/assets/keyboardSheets-*.css",
       "!dist/assets/OutlineSheet-*.css",
       "!dist/assets/PhonePackaging-*.css",
+      "!dist/assets/PhonePublish-*.css",
       "!dist/assets/phoneInstrument-*.css"
     ],
     "limit": "40 kB",

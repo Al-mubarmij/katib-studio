@@ -1,0 +1,25 @@
+/* HAND OFF ON A PHONE (ADR 0247 P3D; the phone design's §7.12). Only what the shared parts
+   (`shared/phone/phone.css`, `rows.tsx`, `controls.tsx`) do not already draw: the lead
+   sentence ahead of a stopping finding, the folder's own facts at the foot of the scroll,
+   and the outcome once the folder is made or refused. Tokens only; nothing here reaches
+   the desk's own `publish.css`. */
+
+.pb-phone__lead {
+  margin: 0;
+  padding: var(--w-space-2) var(--w-gutter-phone) 0;
+}
+
+.pb-phone__facts {
+  margin: var(--w-space-4) var(--w-gutter-phone);
+}
+
+.pb-phone__outcome {
+  margin: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+.pb-phone__outcome ul {
+  margin: var(--w-space-2) 0 0;
+  padding-inline-start: 1.25em;
+}
+.pb-phone__outcome li + li {
+  margin-block-start: var(--w-space-1);
+}
