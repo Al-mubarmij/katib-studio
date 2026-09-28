@@ -36,7 +36,7 @@
  * `reference/patterns/reordering-in-a-list-by-touch.md` (UIKit's reorder control in an edit
  * mode), laid out by the phone design's §6.10 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   chromeCount,
   countWords,
@@ -57,6 +57,7 @@ import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { ChevronDownIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { PlainList, ListRow } from '@/shared/phone/rows'
+import { useRowReorder } from '@/shared/phone/rowReorder'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { SheetHeight } from '@/shared/phone/sheetDrag'
 import { attachLongPress } from '@/shared/phone/useLongPress'
@@ -195,21 +196,6 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
 
 const HEIGHTS: readonly SheetHeight[] = ['medium', 'large']
 
-/** How near the list's top or bottom a dragged row scrolls it, and by how much a frame. */
-const EDGE = 48
-const EDGE_STEP = 8
-
-interface RowDrag {
-  id: string
-  pointerId: number
-  startY: number
-  /** The page's own offset of the list when the drag began, to follow its scroll. */
-  startScroll: number
-  /** Where it would land: before the row at this index of the shown rows (its length for last). */
-  gap: number
-  dy: number
-}
-
 export function OutlineSheet({
   onClose,
   entries,
@@ -228,8 +214,6 @@ export function OutlineSheet({
   const [editing, setEditing] = useState(false)
   const [filterMenu, setFilterMenu] = useState(false)
   const [filterButton, setFilterButton] = useState<HTMLButtonElement | null>(null)
-  const [drag, setDrag] = useState<RowDrag | null>(null)
-  const [said, setSaid] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
   const rows = shown === null ? entries : entries.filter((entry) => shown.has(entry.id))
   const filtered = filter !== null
@@ -267,62 +251,8 @@ export function OutlineSheet({
     }
   }
 
-  /** The gap a row dragged this far would land in, among the shown rows. */
-  const gapFor = (id: string, clientY: number): number => {
-    const list = listRef.current
-    if (!list) return 0
-    const items = [...list.querySelectorAll<HTMLElement>('[data-outline-row]')].filter((item) => item.dataset.outlineRow !== id)
-    const others = rows.filter((row) => row.id !== id)
-    let gap = others.length
-    for (let index = 0; index < items.length; index++) {
-      const box = items[index]!.getBoundingClientRect()
-      if (clientY < box.top + box.height / 2) {
-        gap = index
-        break
-      }
-    }
-    return gap
-  }
-
-  const handleDown = (id: string) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-    event.preventDefault()
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch {
-      // a replayed pointer cannot be captured; the drag still works
-    }
-    const scroller = listRef.current?.closest('.phone-sheet__body')
-    setDrag({ id, pointerId: event.pointerId, startY: event.clientY, startScroll: scroller?.scrollTop ?? 0, gap: rows.findIndex((row) => row.id === id), dy: 0 })
-  }
-  const handleMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const scroller = listRef.current?.closest<HTMLElement>('.phone-sheet__body')
-    if (scroller) {
-      const box = scroller.getBoundingClientRect()
-      if (event.clientY < box.top + EDGE) scroller.scrollTop -= EDGE_STEP
-      else if (event.clientY > box.bottom - EDGE) scroller.scrollTop += EDGE_STEP
-    }
-    const scrolled = (scroller?.scrollTop ?? 0) - drag.startScroll
-    setDrag({ ...drag, dy: event.clientY - drag.startY + scrolled, gap: gapFor(drag.id, event.clientY) })
-  }
-  const handleUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const moving = drag
-    setDrag(null)
-    const others = rows.filter((row) => row.id !== moving.id)
-    const from = rows.findIndex((row) => row.id === moving.id)
-    // Dropped in its own place: nothing moves.
-    if (moving.gap === from) return
-    const target = others[Math.min(moving.gap, others.length - 1)]
-    if (!target) return
-    // Before the row at `gap`, or after the last: `reorderSections` puts the section where
-    // the target stands, which is after it when the section comes from above.
-    const toId = moving.gap >= others.length ? others[others.length - 1]!.id : moving.gap > from ? others[moving.gap - 1]!.id : target.id
-    onMove(moving.id, toId)
-    const title = rows[from]?.title ?? ''
-    const at = Math.min(moving.gap, others.length) + 1
-    setSaid(`“${title}”, ${at} of ${rows.length}`)
-  }
+  const reorder = useRowReorder({ rows, listRef, onMove })
+  const drag = reorder.drag
 
   return (
     <Sheet
@@ -380,7 +310,7 @@ export function OutlineSheet({
           {rows.map((entry, index) => {
             const lined = entry.line.role !== '' || entry.line.tags.length > 0 || entry.line.facts.length > 0
             const dragged = drag?.id === entry.id
-            const landing = drag !== null && !dragged && landingBefore(drag, rows, index)
+            const landing = reorder.landsBefore(index)
             const opening = (
               <span className="phone-outline__opening-line">
                 <span className="phone-outline__opening" {...autoDir(entry.opening)}>
@@ -408,7 +338,7 @@ export function OutlineSheet({
                 dragged={dragged}
                 dy={dragged ? drag.dy : 0}
                 landing={landing}
-                landingLast={drag !== null && !dragged && index === rows.length - 1 && landsLast(drag, rows)}
+                landingLast={!dragged && index === rows.length - 1 && reorder.landsLast}
                 onPick={() => {
                   onClose()
                   onPick(entry.id)
@@ -418,12 +348,9 @@ export function OutlineSheet({
                   editing ? (
                     <button
                       type="button"
-                      className="phone-outline__handle"
+                      className="phone-reorder__handle"
                       aria-label={`Reorder “${entry.title}”`}
-                      onPointerDown={handleDown(entry.id)}
-                      onPointerMove={handleMove}
-                      onPointerUp={handleUp}
-                      onPointerCancel={() => setDrag(null)}
+                      {...reorder.handle(entry.id)}
                     >
                       <ReorderIcon size={24} />
                     </button>
@@ -435,24 +362,10 @@ export function OutlineSheet({
         </PlainList>
       </div>
       <p className="w-visually-hidden" aria-live="polite">
-        {said}
+        {reorder.said}
       </p>
     </Sheet>
   )
-}
-
-/** Whether the line of a drag lands just before this row. */
-function landingBefore(drag: RowDrag, rows: readonly OutlineEntry[], index: number): boolean {
-  const others = rows.filter((row) => row.id !== drag.id)
-  const at = others.findIndex((row) => row.id === rows[index]?.id)
-  const from = rows.findIndex((row) => row.id === drag.id)
-  return at === drag.gap && drag.gap !== from
-}
-
-/** Whether a drag lands after the last row. */
-function landsLast(drag: RowDrag, rows: readonly OutlineEntry[]): boolean {
-  const from = rows.findIndex((row) => row.id === drag.id)
-  return drag.gap >= rows.length - 1 && from !== rows.length - 1
 }
 
 /** The small line's separator, the page heading's own (`sectionLine.ts`). */
@@ -517,7 +430,7 @@ function OutlineRow({ id, current, dir, lined, line, detail, extra, editing, dra
       rowRef={(element) => {
         rowRef.current = element
         if (element) {
-          element.dataset.outlineRow = id
+          element.dataset.reorderRow = id
           element.style.translate = dragged ? `0 ${dy}px` : ''
         }
       }}

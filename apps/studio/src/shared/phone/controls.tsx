@@ -15,6 +15,8 @@
  *    trailing end of the chosen one; a tap chooses (the caller then goes back). The list is a
  *    group of the browser's own radio buttons, so the keyboard and a screen reader meet a real
  *    single choice (ADR 0044 finding 2).
+ *  · A FACT, read and not changed, is a row by the choice's rule without its chevron: the value
+ *    trailing, or its second line when the two do not fit one (Properties' Time, §6.12).
  *  · A YES OR NO is a switch, 51×31, in its row, on in the accent; the row's label is its name.
  *  · A WHOLE NUMBER THAT MOVES BY ONE is a stepper: two 44×32 halves (− +) beside its value, in
  *    the row's trailing end, each named by its caller in the desk's words.
@@ -33,6 +35,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
@@ -300,28 +303,46 @@ export interface ChoiceRowProps {
 }
 
 /**
- * A choice as a row: the answer trailing when label and answer fit one line, else the answer
- * as line 2 (64px). Measured on the screen, so the rule holds in either language and size.
+ * Whether a row's label and its answer overflow one line, measured on the screen so the rule
+ * holds in either language and size. `reserve` is what else the line holds: the row's padding,
+ * a chevron, the gaps.
  */
-export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
-  const mainRef = useRef<HTMLButtonElement>(null)
+function useAnswerBelow(mainRef: RefObject<HTMLElement | null>, reserve: number, deps: readonly unknown[]): boolean {
   const [below, setBelow] = useState(false)
   useLayoutEffect(() => {
     const main = mainRef.current
     if (!main) return
+    // The words' own widths, not their boxes': the label's line fills the row's text column
+    // whatever its words, so its box would say nothing about whether the two fit.
+    const wordsWidth = (element: HTMLElement): number => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect().width : element.scrollWidth
+    }
     const measure = () => {
       const labelEl = main.querySelector<HTMLElement>('.phone-choice__label')
       const answerEl = main.querySelector<HTMLElement>('.phone-choice__answer')
       if (!labelEl || !answerEl) return
-      // Room for both on one line: the row less its padding, the chevron and the gaps.
-      const room = main.clientWidth - 16 - 16 - 18 - 8 - 12
-      setBelow(labelEl.scrollWidth + answerEl.scrollWidth > room)
+      setBelow(wordsWidth(labelEl) + wordsWidth(answerEl) > main.clientWidth - reserve)
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     observer?.observe(main)
     return () => observer?.disconnect()
-  }, [label, answer])
+    // The caller's words are what change what fits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return below
+}
+
+/**
+ * A choice as a row: the answer trailing when label and answer fit one line, else the answer
+ * as line 2 (64px). Measured on the screen, so the rule holds in either language and size.
+ */
+export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
+  const mainRef = useRef<HTMLButtonElement>(null)
+  // Room for both on one line: the row less its padding, the chevron and the gaps.
+  const below = useAnswerBelow(mainRef, 16 + 16 + 18 + 8 + 12, [label, answer])
   return (
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1')}>
       <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} onClick={onPress}>
@@ -342,6 +363,42 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
           <ChevronRightIcon size={18} />
         </span>
       </button>
+    </li>
+  )
+}
+
+export interface FactRowProps {
+  label: string
+  /** The fact: "140", "≈ 1 min", "Reading ≈ 3 min · Speaking ≈ 4 min". */
+  value: ReactNode
+  className?: string
+}
+
+/**
+ * A fact as a row, read and not changed: the value trailing when label and value fit one line,
+ * else the value as line 2 (64px), the choice row's rule without its chevron.
+ */
+export function FactRow({ label, value, className }: FactRowProps) {
+  const mainRef = useRef<HTMLDivElement>(null)
+  // Room for both on one line: the row less its padding and the gap.
+  const below = useAnswerBelow(mainRef, 16 + 16 + 12, [label, value])
+  return (
+    <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', className)}>
+      <div ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')}>
+        <span className="phone-item__text">
+          <span className="phone-item__line1 phone-choice__label">{label}</span>
+          {below ? (
+            <span className="phone-item__line2 phone-choice__answer" {...ownDirection(value)}>
+              {value}
+            </span>
+          ) : null}
+        </span>
+        {below ? null : (
+          <span className="phone-item__value phone-choice__answer" {...ownDirection(value)}>
+            {value}
+          </span>
+        )}
+      </div>
     </li>
   )
 }

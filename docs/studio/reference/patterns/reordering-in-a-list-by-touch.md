@@ -1,6 +1,6 @@
 # Reordering in a list by touch
 
-_Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 (finished 2026-09-26). Rewritten 2026-09-27 by P2A (ADR 0247) to the phone design the owner approved (`../phone-design-2026-09-26/phone-design.md` §6.10): the handles show in an edit mode, and a long press on a row opens its menu. The desk's record is `reordering-sections-by-drag.md`, a pointer drag in the tree with its line indicator. This record is the touch form, used in the Outline sheet on a phone. Evidence: `../mobile-page-journey-2026-09-25.md` Part 6._
+_Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 (finished 2026-09-26). Rewritten 2026-09-27 by P2A (ADR 0247) to the phone design the owner approved (`../phone-design-2026-09-26/phone-design.md` §6.10): the handles show in an edit mode, and a long press on a row opens its menu. The desk's record is `reordering-sections-by-drag.md`, a pointer drag in the tree with its line indicator. This record is the touch form, used in the Outline sheet on a phone and, since P2C (2026-09-28), in Properties' Held Beats, both through one implementation (`shared/phone/rowReorder.ts`). Evidence: `../mobile-page-journey-2026-09-25.md` Part 6._
 
 - **Pattern:** the writer turns on the list's edit mode, takes a row by its handle, drags it to a new place while a line shows where it will land, and lets go. A way to move it without dragging is always there.
 - **Sources:**
@@ -57,3 +57,6 @@ _Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 
 | 4 | “[title]”, [n] of [total] | where the row went, said once by a polite live region | ADR 0242 §5 |
 | 5 | Move section up · Move section down | the way to move without a drag, in the row's own menu | ADR 0242 §5; the phone design's §6.7 |
 | 6 | not shown: the studio keeps the job on a phone | the studio does every section job on a phone (ADR 0008); Ulysses does too | ADR 0008 |
+| 1 | Edit · Done, on the Held beats heading | in Properties the sheet's bar holds the segmented control and the close, so a group's Edit stands at its heading's trailing end, as iOS Health's Summary puts Edit beside its Pinned heading | the phone design's §6.12 (ADR 0247, P2C) |
+| 2 | Reorder Held Beat [n] | the handle's name: a beat has no title, so its place in the section names it, as the desk's card does | the desk's Held Beats card (`InspectorTab.tsx`) |
+| 5 | Move earlier · Move later | a Held Beat's move without a drag, in its row's ⋯: the desk card's own two words | ADR 0242 §5; the desk's Held Beats card |

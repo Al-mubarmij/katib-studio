@@ -1,0 +1,308 @@
+/*
+ * PROPERTIES ON A PHONE (`propertiesSheet.tsx`, `propertiesCraft.tsx`; the phone design's §6.12,
+ * mocks 23, 23b, 23c, 24 and 24b). The sheet, its rows, its fields and its segmented control are
+ * the phone's parts (`shared/phone/phone.css`); these are what Properties adds: the keyword chips
+ * as 48px targets, a Promises list's 13px name, a number in its row, a heading with its Edit, the
+ * forms of its pages, and Craft's cards in one column. Everything is scoped to the sheet, so the
+ * desk's dock keeps its own look.
+ */
+
+/* The rows stand on the sheet's own colour, not the desk panel's card (mocks 23 and 24), and
+   the sheet's body is the one scroller. */
+.phone-properties .ed-tabpanel {
+  display: block;
+  overflow: visible;
+  background: none;
+}
+/* Every field in the sheet takes its text at 17, the phone's field size (Part 0), the desk's
+   cards on Craft's pages included: Safari on an iPhone zooms the page into a field whose text
+   is under 16 as it takes the caret. */
+.phone-properties :is(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  font-size: var(--w-text-body);
+}
+
+/* The first rows start under the bar; the 24 a headless card keeps from the one before has
+   nothing before it here. */
+.phone-properties__body > :first-child > .phone-group:first-child:not(:has(> .phone-group__heading)),
+.phone-properties__body > .phone-group:first-child:not(:has(> .phone-group__heading)),
+.phone-craft__ladder:empty + .phone-group {
+  margin-block-start: 0;
+}
+
+/* ---- Keywords: the desk's chips, each a 48px target (§6.12) ----------------------------- */
+
+.phone-properties__keywords .ed-threads {
+  gap: 0 var(--w-space-2);
+  margin: 0;
+  padding-inline: var(--w-gutter-phone);
+}
+/* A 36px pill with 6px over and under it: the chip's target is the row's 48. */
+.phone-properties__keywords :is(.ed-thread, .ed-thread-plus, .ed-thread-input) {
+  box-sizing: border-box;
+  min-block-size: 36px;
+  margin-block: 6px;
+  font-size: var(--w-text-body-sm);
+}
+.phone-properties__keywords .ed-thread {
+  position: relative;
+  gap: 0;
+  padding: 0;
+  color: var(--w-ink-primary);
+}
+/* The keyword's name pushes the sections it tags; its target fills the chip's height and the
+   6px over and under it. */
+.phone-properties__keywords .ed-thread-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding-block: 0;
+  padding-inline: var(--w-space-3) var(--w-space-1);
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.phone-properties__keywords .ed-thread-label::before,
+.phone-properties__keywords .ed-thread-remove::before {
+  content: '';
+  position: absolute;
+  inset-block: -6px;
+  inset-inline: 0;
+}
+.phone-properties__keywords .ed-thread-label:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--w-radius-full);
+}
+/* Remove: a 36 by 48 target at the chip's end, its × at 15. */
+.phone-properties__keywords .ed-thread-remove {
+  position: relative;
+  inline-size: 36px;
+  block-size: 36px;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+/* "+ keyword": an act, in the accent, on the control's edge (mock 23b). */
+.phone-properties__keywords .ed-thread-plus {
+  position: relative;
+  padding-inline: var(--w-space-3);
+  border-style: solid;
+  border-color: var(--w-line-control);
+  color: var(--w-accent-nile);
+}
+.phone-properties__keywords .ed-thread-plus::before {
+  content: '';
+  position: absolute;
+  inset-block: -7px;
+  inset-inline: 0;
+}
+.phone-properties__keywords .ed-thread-input {
+  inline-size: 16ch;
+  padding-inline: var(--w-space-3);
+}
+
+/* ---- Promises: each list named by a 13px secondary line over its rows (mock 23b) -------- */
+
+.phone-properties__sublist {
+  margin: 0;
+  padding-block: var(--w-space-3) var(--w-space-1);
+  padding-inline: var(--w-gutter-phone);
+  border-block-start: 1px solid var(--w-line-hairline);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+
+/* ---- Held Beats: the heading with its Edit trailing (iOS Health's "Pinned … Edit") -------- */
+
+/* A group headed by this row has its heading: no headless card's 24 over it. */
+.phone-properties .phone-group:has(> .phone-properties__heading-row) {
+  margin-block-start: 0;
+}
+.phone-properties__heading-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.phone-properties__heading-row .phone-group__heading {
+  flex: 1;
+  min-inline-size: 0;
+}
+.phone-properties__edit {
+  flex: none;
+  min-block-size: var(--w-touch-target);
+  min-inline-size: var(--w-touch-target);
+  padding-block: 0;
+  padding-inline: var(--w-space-2) var(--w-gutter-phone);
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-properties__edit:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- Document: the promise in full, and a number in its row (mock 23c) ------------------ */
+
+.phone-properties__promise .phone-item__main,
+.phone-properties__quote .phone-item__main {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.phone-properties__promise .phone-item__line2,
+.phone-properties__quote .phone-item__line2 {
+  white-space: normal;
+}
+
+/* "Runtime target", the field, "minutes": the field 72 wide in the row's height less 8. */
+.phone-properties__number .phone-item__line1 {
+  flex: 1;
+  min-inline-size: 0;
+}
+.phone-properties__number-field {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 72px;
+  block-size: 40px;
+  margin: 0;
+  padding-inline: var(--w-space-2);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+  color: var(--w-ink-primary);
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.phone-properties__number-field::-webkit-inner-spin-button,
+.phone-properties__number-field::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.phone-properties__number-field::placeholder {
+  color: var(--w-ink-secondary);
+}
+.phone-properties__number-field:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.phone-properties__unit {
+  flex: none;
+  color: var(--w-ink-secondary);
+}
+
+/* ---- A page's form: its fields one under another, 16 apart (Say why, a Held Beat) ------- */
+
+.phone-properties__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+  padding-block: var(--w-space-4);
+}
+.phone-properties__form .phone-group__footer {
+  margin-block: 0;
+}
+.phone-properties__error {
+  margin: 0;
+  margin-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-status-block);
+}
+.phone-properties__form .phone-group__heading {
+  padding-inline: var(--w-gutter-phone);
+}
+
+/* ---- Craft (mocks 24 and 24b) ------------------------------------------------------------ */
+
+/* A method's row: its name, its summary in up to two lines and its credit, about 106 tall. */
+.phone-craft__methods .phone-item--3 .phone-item__main {
+  min-block-size: 106px;
+}
+.phone-craft__ladder:empty {
+  display: none;
+}
+.phone-craft__ladder,
+.phone-craft__credit {
+  margin: 0;
+  padding-block: var(--w-space-3) 0;
+  padding-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+
+/* Acts: a four-segment control, the phone's segmented look on the desk's radio group. */
+.phone-craft__acts {
+  display: flex;
+  min-block-size: var(--w-space-12);
+  align-items: center;
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-craft__seg {
+  flex: 1;
+  display: flex;
+  block-size: 36px;
+  margin: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--w-surface-sunken);
+}
+.phone-craft__seg .ed-craft-seg-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 0;
+  padding-block: 0;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.phone-craft__seg .ed-craft-seg-btn.is-active {
+  background-color: var(--w-surface-card);
+  box-shadow: var(--w-shadow-popover);
+}
+.phone-craft__ruler-row {
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-gutter-phone);
+}
+
+/* The desk's cards in one column: Ideate's cards and the constraint rack, 16 from the edges. */
+.phone-craft__cards,
+.phone-craft__rack {
+  padding: var(--w-space-4) var(--w-gutter-phone);
+}
+
+/* A worry let be: the line struck through, as the desk's card does. */
+.phone-craft__settled {
+  color: var(--w-ink-secondary);
+  text-decoration: line-through;
+}
+.phone-craft__worries .phone-field {
+  margin-block-end: var(--w-space-2);
+}
+.phone-craft__quote .phone-item__main {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.phone-craft__quote .phone-item__line1 {
+  font-family: var(--w-font-reading);
+}

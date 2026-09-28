@@ -41,8 +41,9 @@ const viewportHeight = (page: Page) => page.evaluate(() => window.visualViewport
 /** Whether the writing's page holds the focus (the caret, and on a phone the keyboard). */
 const pageHasFocus = (page: Page) => page.evaluate(() => Boolean(document.activeElement?.closest('.pc-editor')))
 
+/** Every running animation done; one cancelled on the way rejects, and counts as done. */
 async function settled(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
   await page.waitForTimeout(250)
 }
 

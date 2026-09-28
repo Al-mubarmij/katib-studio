@@ -2,7 +2,7 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
-import { ChoiceRow, OptionList, PhoneField, Stepper, SwitchRow } from './controls'
+import { ChoiceRow, FactRow, OptionList, PhoneField, Stepper, SwitchRow } from './controls'
 
 /**
  * The controls on a phone (the phone design's Part 0 and §3.5): a field with its label above
@@ -110,6 +110,18 @@ describe('the controls (§3.5)', () => {
     expect(el.querySelectorAll('.phone-item__check:not(.is-off)')).toHaveLength(1)
     act(() => radios[1]?.click())
     expect(choose).toHaveBeenCalledWith('ar', 'tap')
+    await expectAxeClean(el)
+  })
+
+  it('a fact is a row read and not changed: its label and value, no control', async () => {
+    const el = mount(
+      <ul className="phone-items">
+        <FactRow label="Words" value="140" />
+      </ul>,
+    )
+    expect(el.querySelector('.phone-choice__label')?.textContent).toBe('Words')
+    expect(el.querySelector('.phone-choice__answer')?.textContent).toBe('140')
+    expect(el.querySelectorAll('button, input, [tabindex]')).toHaveLength(0)
     await expectAxeClean(el)
   })
 })

@@ -56,8 +56,7 @@
   text-overflow: ellipsis;
 }
 .phone-outline__length:focus-visible,
-.phone-outline__filter:focus-visible,
-.phone-outline__handle:focus-visible {
+.phone-outline__filter:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
@@ -138,45 +137,4 @@
   flex: none;
   font-variant-numeric: tabular-nums;
   direction: ltr;
-}
-
-/* Edit: a reorder handle at each row's trailing end, 44×44, its drag the finger's alone. */
-.phone-outline__handle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-touch-target);
-  block-size: var(--w-touch-target);
-  padding: 0;
-  border: 0;
-  border-radius: var(--w-radius-control);
-  background: none;
-  color: var(--w-ink-secondary);
-  cursor: grab;
-  touch-action: none;
-}
-.phone-outline__list.is-dragging .phone-outline__handle {
-  cursor: grabbing;
-}
-/* The row a finger carries, raised over the others. */
-.phone-outline__row.is-lifted {
-  z-index: 1;
-  background: var(--w-surface-overlay);
-  box-shadow: var(--w-shadow-overlay);
-}
-/* Where it will land: a line between the rows. */
-.phone-outline__row.lands-before::before,
-.phone-outline__row.lands-after::before {
-  content: '';
-  position: absolute;
-  inset-inline: var(--w-gutter-phone) 0;
-  block-size: 2px;
-  background: var(--w-accent-nile);
-  z-index: 2;
-}
-.phone-outline__row.lands-before::before {
-  inset-block-start: -1px;
-}
-.phone-outline__row.lands-after::before {
-  inset-block-end: -1px;
 }

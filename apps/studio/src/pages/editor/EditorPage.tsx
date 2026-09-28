@@ -276,6 +276,9 @@ const DocumentTopBar = lazy(() => import('@/pages/phone/documentScreen').then((m
 /** A phone's comments (§6.11): the Comments sheet and the box for a new one, fetched the first
  *  time a phone opens them. */
 const PhoneComments = lazy(() => import('@/pages/phone/commentsSheet').then((m) => ({ default: m.PhoneComments })))
+/** A phone's Properties (§6.12): the Inspector and Craft as rows in a panel sheet, fetched the
+ *  first time a phone opens them. */
+const PhoneProperties = lazy(() => import('@/pages/phone/propertiesSheet').then((m) => ({ default: m.PhoneProperties })))
 
 /** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
 function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
@@ -316,6 +319,7 @@ import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
+import type { PhonePropertiesReveal } from '@/pages/phone/propertiesSheet'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
@@ -1549,6 +1553,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => (activeDocument ? packagingOf(activeDocument) : null),
     [activeDocument],
   )
+  // The pinned promise (ADR 0024): the project bar's strip on the desk, Properties' Promise
+  // row on a phone. The brief's one idea joins the two it already showed; which FIELD that
+  // is comes from the pack (ADR 0026), so it is resolved here and passed in.
+  const pinnedPromise =
+    packaging && activeDocument
+      ? videoPromise(
+          activeDocument,
+          packaging,
+          briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : '',
+        )
+      : null
 
   // The manuscript scroll container + a live map of section-id → element, shared
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
@@ -2808,7 +2823,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesReveal({ target, token: revealToken.current })
   }, [setShowProperties])
   useEffect(() => {
-    if (!propertiesReveal) return
+    // A phone's Properties sheet reaches for its own rows (`phonePropertiesReveal`, below).
+    if (!propertiesReveal || isCompact) return
     const { target } = propertiesReveal
     // The Inspector's own rows light themselves (SourcesGroup reads
     // the reveal as a prop and report back through onRevealed below). HeldBeatsGroup
@@ -2849,7 +2865,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPropertiesReveal(null)
     el.focus()
     el.scrollIntoView({ block: 'nearest' })
-  }, [propertiesReveal, selectedSectionId, propertiesTab, propertiesShown])
+  }, [propertiesReveal, selectedSectionId, propertiesTab, propertiesShown, isCompact])
   /** The Inspector's card reveals, cleared when the card reports it has lit. */
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
   const revealSourceLink =
@@ -2870,6 +2886,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    *  panel is fetched on demand, so it takes the caret itself once it is there, as Craft does. */
   const revealLockDraft =
     propertiesReveal?.target.kind === 'lock-draft' ? { token: propertiesReveal.token } : null
+  /** The same reveals on a phone, where Properties is its own sheet and finds its own place
+   *  for each (§6.12). Naming a draft is History's (§6.20), not this sheet's. */
+  const phonePropertiesReveal = useMemo((): PhonePropertiesReveal | null => {
+    if (!propertiesReveal || !isCompact) return null
+    const { target, token } = propertiesReveal
+    if (target.kind === 'lock-draft') return null
+    return target.kind === 'source-link' ? { kind: 'source-link', id: target.id, token } : { kind: target.kind, token }
+  }, [propertiesReveal, isCompact])
   const parkAWorry = useCallback(
     () => revealInProperties({ kind: 'worries' }),
     [revealInProperties],
@@ -5899,6 +5923,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // (ADR 0042 §3), not the bare Format clock — one of the two surfaces F3's sweep missed.
   const tempo = spokenTempo
 
+  /** A source link's "Go to passage", from Properties on the desk and on a phone alike. */
+  const jumpToPassage = (link: MaterialPassageLink) => {
+    transitionReadLens('manuscript')
+    requestAnimationFrame(() => {
+      if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
+      else rangeActions.current?.focusSection(link.manuscript.sectionId)
+    })
+  }
+  /** A source link's "Go to source": the source beside the writing, at the words (ADR 0244
+   *  §5). A detached source end opens the material's own page on its link row instead, where
+   *  "Reattach source" is. */
+  const jumpToSourcePassage = (link: MaterialPassageLink) => {
+    transitionReadLens('manuscript')
+    if (showLinkedWords(link)) return
+    openMaterial(link.material.materialId)
+    setSourceJumpLinkId(link.id)
+  }
+
   // The runtime goal, if the writer set one (`targets.ts`). It rides in the status bar
   // beside the length for the same reason the length is there: it is a passive readout
   // of where the piece stands, and a writer wants it in view while writing rather than
@@ -6203,17 +6245,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
         // line. Both are read live, so rewriting either updates the strip — which is
         // the point of pinning it while you draft.
-        // The brief's one idea joins the two it already showed. Which FIELD that is
-        // comes from the pack (ADR 0026), so it is resolved here and passed in.
-        promise={
-          packaging
-            ? videoPromise(
-                activeDocument,
-                packaging,
-                briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : '',
-              )
-            : null
-        }
+        promise={pinnedPromise}
         // The one aim the job was cut to, beside the idea (ADR 0226). Resolved from the
         // pack above; empty for a production kind whose brief declares no such field, so
         // a video's strip is exactly the strip it was.
@@ -6788,7 +6820,34 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </div>
         )}
 
-        {propertiesShown && (
+        {propertiesShown && isCompact ? (
+          <Suspense fallback={null}>
+            <PhoneProperties
+              onClose={closeTouchSheet}
+              tab={propertiesTab === 'craft' ? 'craft' : 'inspector'}
+              onTab={setPropertiesTab}
+              section={selectedSection}
+              readout={readout}
+              tempo={tempo}
+              promise={
+                briefProfile?.promiseFieldId === undefined
+                  ? ''
+                  : [pinnedPromise?.idea, strategy, pinnedPromise?.title, pinnedPromise?.hook].filter(Boolean).join(' · ')
+              }
+              {...(publishRecipe?.sectionNote ? { sectionNote: publishRecipe.sectionNote } : {})}
+              heldBeatComposerOpen={heldBeatComposerOpen}
+              onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
+              onJumpPassage={jumpToPassage}
+              onJumpSourcePassage={jumpToSourcePassage}
+              // As the Outline's rows go (§6.10): the heading at the top, no caret, no keyboard.
+              onJumpToSection={scrollToSection}
+              passageSelection={liveBodySelection}
+              reveal={phonePropertiesReveal}
+              onRevealed={clearPropertiesReveal}
+            />
+          </Suspense>
+        ) : null}
+        {propertiesShown && !isCompact && (
           <PanelFrame sheet={touchShell ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
           <PropertiesPanel
             withComments={!isCompact}
@@ -6825,22 +6884,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onReleaseComment={releaseFromCard}
             commentReplyHere={replyInCommentsTab}
             commentLinkTo={commentLinkTo}
-            onJumpPassage={(link) => {
-              transitionReadLens('manuscript')
-              requestAnimationFrame(() => {
-                if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
-                else rangeActions.current?.focusSection(link.manuscript.sectionId)
-              })
-            }}
-            onJumpSourcePassage={(link) => {
-              transitionReadLens('manuscript')
-              // The source beside the writing, at the words (ADR 0244 §5). A detached
-              // source end opens the material's own page on its link row instead, where
-              // "Reattach source" is.
-              if (showLinkedWords(link)) return
-              openMaterial(link.material.materialId)
-              setSourceJumpLinkId(link.id)
-            }}
+            onJumpPassage={jumpToPassage}
+            onJumpSourcePassage={jumpToSourcePassage}
             // The Keywords card's click-through to every section a keyword is on
             // (ADR 0079, IDE-001/002) — the same jump a locator row in the project
             // tree already takes, never a second mechanism.

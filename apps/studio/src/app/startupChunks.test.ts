@@ -304,6 +304,17 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Hand off on a phone (P3D): the desk's view fetches its phone screen the first time a
   // phone opens Hand off, the same seam Packaging's own phone screen uses.
   { row: 'Hand off on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePublish-*.js', module: 'apps/studio/src/pages/editor/publish/PhonePublish.tsx', importer: 'apps/studio/src/pages/editor/publish/PublishView.tsx', reach: "import('./PhonePublish')", phone: true },
+  // Properties on a phone (P2C): the Inspector's sheet, fetched the first time a phone opens it,
+  // and Craft's pages, fetched the first time it opens one.
+  { row: 'Properties on a phone chunk (gzip, on demand)', glob: 'dist/assets/propertiesSheet-*.js', module: 'apps/studio/src/pages/phone/propertiesSheet.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/propertiesSheet')", phone: true },
+  { row: 'Craft on a phone chunk (gzip, on demand)', glob: 'dist/assets/propertiesCraft-*.js', module: 'apps/studio/src/pages/phone/propertiesCraft.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./propertiesCraft')", phone: true },
+  // The parts more than one of them share, each its own chunk once Properties reaches it too
+  // (P2C): the drag that reorders a list (the Outline's and a section's Held Beats), a row's
+  // swipe (the Library's rows and Properties'), and the segmented control (Comments' and
+  // Properties' bars).
+  { row: 'Reordering a list by touch chunk (gzip, on demand)', glob: 'dist/assets/rowReorder-*.js', module: 'apps/studio/src/shared/phone/rowReorder.ts', importer: 'apps/studio/src/pages/editor/OutlineSheet.tsx', reach: "from '@/shared/phone/rowReorder'", phone: true },
+  { row: 'Swipe actions on a row chunk (gzip, on demand)', glob: 'dist/assets/SwipeRow-*.js', module: 'apps/studio/src/shared/phone/SwipeRow.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "from '@/shared/phone/SwipeRow'", phone: true },
+  { row: 'Segmented control chunk (gzip, on demand)', glob: 'dist/assets/SegmentedControl-*.js', module: 'apps/studio/src/pages/phone/SegmentedControl.tsx', importer: 'apps/studio/src/pages/phone/commentsSheet.tsx', reach: "from './SegmentedControl'", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -323,6 +334,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   // the Deliverables chunk while that was the only caller, split into its own chunk once a
   // SECOND lazy view (PhonePackaging) reached it from a different async boundary.
   { glob: 'dist/assets/phoneInstrument-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
+  { glob: 'dist/assets/propertiesSheet-*.css', source: 'apps/studio/src/pages/phone/propertiesSheet.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

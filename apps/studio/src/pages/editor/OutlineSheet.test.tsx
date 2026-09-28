@@ -100,13 +100,13 @@ describe('the Outline (§6.10)', () => {
   it('Edit shows a reorder handle on each row and Done takes them away', async () => {
     mount()
     act(() => button('Edit')?.click())
-    const handles = [...document.querySelectorAll('.phone-outline__handle')]
+    const handles = [...document.querySelectorAll('.phone-reorder__handle')]
     expect(handles.map((handle) => handle.getAttribute('aria-label'))).toEqual(ENTRIES.map((entry) => `Reorder “${entry.title}”`))
     // While reordering, a tap on a row does not leave the list.
     expect(rows()[0]?.querySelector('button.phone-item__main')).toBeNull()
     await expectAxeClean(document.body)
     act(() => button('Done')?.click())
-    expect(document.querySelectorAll('.phone-outline__handle')).toHaveLength(0)
+    expect(document.querySelectorAll('.phone-reorder__handle')).toHaveLength(0)
   })
 
   it('while a filter is on, the head line counts its reach and Edit is not offered', () => {

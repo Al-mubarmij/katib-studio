@@ -82,7 +82,12 @@
       "!dist/assets/OutlineSheet-*.js",
       "!dist/assets/wordCounterChoice-*.js",
       "!dist/assets/PhonePackaging-*.js",
-      "!dist/assets/PhonePublish-*.js"
+      "!dist/assets/PhonePublish-*.js",
+      "!dist/assets/propertiesSheet-*.js",
+      "!dist/assets/propertiesCraft-*.js",
+      "!dist/assets/rowReorder-*.js",
+      "!dist/assets/SwipeRow-*.js",
+      "!dist/assets/SegmentedControl-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -558,7 +563,7 @@
   {
     "name": "Outline sheet chunk (gzip, on demand)",
     "path": "dist/assets/OutlineSheet-*.js",
-    "limit": "3.8 kB",
+    "limit": "3.1 kB",
     "gzip": true
   },
   {
@@ -577,6 +582,36 @@
     "name": "Hand off on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePublish-*.js",
     "limit": "3.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Properties on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/propertiesSheet-*.js",
+    "limit": "9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Craft on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/propertiesCraft-*.js",
+    "limit": "4.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Reordering a list by touch chunk (gzip, on demand)",
+    "path": "dist/assets/rowReorder-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Swipe actions on a row chunk (gzip, on demand)",
+    "path": "dist/assets/SwipeRow-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "Segmented control chunk (gzip, on demand)",
+    "path": "dist/assets/SegmentedControl-*.js",
+    "limit": "0.26 kB",
     "gzip": true
   },
   {
@@ -613,6 +648,11 @@
       "dist/assets/wordCounterChoice-*.js",
       "dist/assets/PhonePackaging-*.js",
       "dist/assets/PhonePublish-*.js",
+      "dist/assets/propertiesSheet-*.js",
+      "dist/assets/propertiesCraft-*.js",
+      "dist/assets/rowReorder-*.js",
+      "dist/assets/SwipeRow-*.js",
+      "dist/assets/SegmentedControl-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -624,9 +664,10 @@
       "dist/assets/OutlineSheet-*.css",
       "dist/assets/PhonePackaging-*.css",
       "dist/assets/PhonePublish-*.css",
-      "dist/assets/phoneInstrument-*.css"
+      "dist/assets/phoneInstrument-*.css",
+      "dist/assets/propertiesSheet-*.css"
     ],
-    "limit": "84 kB",
+    "limit": "99 kB",
     "gzip": true
   },
   {
@@ -653,7 +694,8 @@
       "!dist/assets/OutlineSheet-*.css",
       "!dist/assets/PhonePackaging-*.css",
       "!dist/assets/PhonePublish-*.css",
-      "!dist/assets/phoneInstrument-*.css"
+      "!dist/assets/phoneInstrument-*.css",
+      "!dist/assets/propertiesSheet-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

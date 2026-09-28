@@ -630,6 +630,15 @@ label.phone-item__main:active {
   background: var(--w-accent-nile);
 }
 
+/* A group with nothing in it: one row saying so ("No section selected.", "No keywords yet."),
+   its sentence in the secondary ink, wrapping when it is long. */
+.phone-item--none .phone-item__main {
+  color: var(--w-ink-secondary);
+}
+.phone-item--none .phone-item__line1 {
+  white-space: normal;
+}
+
 /* An act row in the accent; a destructive one in red; a dimmed one in the faint ink. */
 .phone-item__main--act {
   color: var(--w-accent-nile);
@@ -851,6 +860,11 @@ label.phone-item__main:active {
 /* A choice whose answer goes under its label. */
 .phone-choice--below .phone-item__line2 {
   color: var(--w-ink-secondary);
+}
+/* Trailing, the answer has what the label leaves: it trails only when the two fit
+   (`controls.tsx`), so no share of the row is kept back from it. */
+.phone-choice .phone-item__value {
+  max-inline-size: none;
 }
 
 /* ---- The segmented control (`pages/phone/SegmentedControl.tsx`, §3.5) ----------------- */
@@ -1141,6 +1155,10 @@ label.phone-item__main:active {
 }
 .phone-items--grouped .swipe-row__content {
   background: var(--w-surface-card);
+}
+/* Inside a panel sheet the rows are plain on the sheet's colour (Part 0), a swiping one too. */
+.phone-sheet--panel .swipe-row__content {
+  background: var(--w-surface-overlay);
 }
 /* A list row that swipes (`rows.tsx`'s row, inside `SwipeRow`): its main part and its trailing
    control lie in a row as a plain row's do, and its hairline stays drawn over the sliding row. */
@@ -1598,4 +1616,50 @@ label.phone-pace:has(:focus-visible) {
   justify-content: center;
   min-block-size: 100%;
   padding-inline: var(--w-gutter-phone);
+}
+
+/* ---- Reordering a list by touch (`rowReorder.ts`): the Outline's sections, a section's Held
+   Beats. In Edit a handle stands at each row's trailing end, 44×44, its drag the finger's
+   alone; the row a finger carries is raised over the others, and a line shows where it will
+   land. ---- */
+.phone-reorder__handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: grab;
+  touch-action: none;
+}
+.phone-reorder__handle:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.is-dragging .phone-reorder__handle {
+  cursor: grabbing;
+}
+.phone-item.is-lifted {
+  z-index: 1;
+  background: var(--w-surface-overlay);
+  box-shadow: var(--w-shadow-overlay);
+}
+.phone-item.lands-before::before,
+.phone-item.lands-after::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--w-gutter-phone) 0;
+  block-size: 2px;
+  background: var(--w-accent-nile);
+  z-index: 2;
+}
+.phone-item.lands-before::before {
+  inset-block-start: -1px;
+}
+.phone-item.lands-after::before {
+  inset-block-end: -1px;
 }

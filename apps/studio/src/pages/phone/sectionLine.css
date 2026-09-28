@@ -39,9 +39,11 @@
   min-block-size: 28px;
   padding: 0;
 }
+/* Clipped, not hidden: a box that hides what it overflows can still be scrolled sideways by a
+   script or a focus, and a long line (a section with its takes and sources) would slide. */
 .ed-section-line__words {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

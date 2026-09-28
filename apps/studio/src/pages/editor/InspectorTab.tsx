@@ -1978,20 +1978,68 @@ function TargetGroup() {
  * left out rather than failing the card, the same posture `jobObservationsFor` takes.
  */
 export function PillarCarriersGroup({ section }: { section: Section | null }) {
+  const { openDocument } = useStudio()
+  // Collapsible, and open by default — the Held Beats card's own shape, and the reason is
+  // the operation: the writer lands on a Pillar to see this, so a card they have to open
+  // first would answer a question nobody asked twice.
+  const [expanded, setExpanded] = useState(true)
+  const carried = useLaneCarriers(section)
+  if (!carried) return null
+  const { carriers, words } = carried
+
+  return (
+    <details
+      className="ed-insp-card ed-carried"
+      open={expanded}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary className="w-card-title ed-insp-card-title">Carried in</summary>
+      {carriers.length === 0 ? (
+        <p className="w-empty ed-insp-empty">
+          No other document names this {words.lane.toLowerCase()} as a keyword.
+        </p>
+      ) : (
+        <BoundedList
+          items={carriers}
+          what="documents"
+          as="ul"
+          className="ed-carried-list"
+          render={(carrier) => (
+            <li key={carrier.documentId}>
+              <button
+                type="button"
+                className="ed-link"
+                aria-label={`Open ${carrier.title.trim() || 'Untitled'}`}
+                onClick={() => void openDocument(carrier.documentId)}
+              >
+                <Bidi>{carrier.title.trim() || 'Untitled'}</Bidi>
+              </button>
+            </li>
+          )}
+        />
+      )}
+    </details>
+  )
+}
+
+/**
+ * The reading behind "Carried in" (above), for the desk's card and a phone's group alike: the
+ * lane the selected section is, the job's documents that carry it, and the pack's words. Null
+ * where the card does not apply (not a lane section of the job's source).
+ */
+export function useLaneCarriers(section: Section | null): {
+  carriers: readonly LaneCarrier[]
+  words: { source: string; lane: string; proof: string }
+} | null {
   const {
     activeDocument,
     activeFormat,
     activeProject,
     documents,
     liveDocument,
-    openDocument,
     readDocument,
   } = useStudio()
   const [job, setJob] = useState<readonly { document: StudioDocument; title: string }[] | null>(null)
-  // Collapsible, and open by default — the Held Beats card's own shape, and the reason is
-  // the operation: the writer lands on a Pillar to see this, so a card they have to open
-  // first would answer a question nobody asked twice.
-  const [expanded, setExpanded] = useState(true)
 
   const projectType = activeProject ? projectTypeFor(projectTypeIdOf(activeProject)) : null
   const laneRole = activeFormat?.laneRole
@@ -2075,41 +2123,7 @@ export function PillarCarriersGroup({ section }: { section: Section | null }) {
     )
   }, [job, lane, laneRole, activeFormat, projectType, words, activeDocument])
 
-  if (lane === '') return null
-
-  return (
-    <details
-      className="ed-insp-card ed-carried"
-      open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
-    >
-      <summary className="w-card-title ed-insp-card-title">Carried in</summary>
-      {carriers.length === 0 ? (
-        <p className="w-empty ed-insp-empty">
-          No other document names this {words.lane.toLowerCase()} as a keyword.
-        </p>
-      ) : (
-        <BoundedList
-          items={carriers}
-          what="documents"
-          as="ul"
-          className="ed-carried-list"
-          render={(carrier) => (
-            <li key={carrier.documentId}>
-              <button
-                type="button"
-                className="ed-link"
-                aria-label={`Open ${carrier.title.trim() || 'Untitled'}`}
-                onClick={() => void openDocument(carrier.documentId)}
-              >
-                <Bidi>{carrier.title.trim() || 'Untitled'}</Bidi>
-              </button>
-            </li>
-          )}
-        />
-      )}
-    </details>
-  )
+  return lane === '' ? null : { carriers, words }
 }
 
 function ImportFactRow() {

@@ -192,7 +192,7 @@ const VIEW_KEY = 'katib.craft.v1'
    no longer holds a closed union of them. */
 type MethodPanelId = string
 
-interface CraftView {
+export interface CraftView {
   sub: CraftSubTab
   template: MethodPanelId | null
   acts: number
@@ -221,7 +221,7 @@ const isTemplateId = (v: unknown): v is MethodPanelId => typeof v === 'string'
    be. */
 const isQuestionSetId = (v: unknown): v is IdeaQuestionSetId => typeof v === 'string'
 
-function readView(viewState: KeyValueStore): CraftView {
+export function readCraftView(viewState: KeyValueStore): CraftView {
   try {
     const raw = viewState.get(VIEW_KEY)
     if (!raw) return DEFAULT_VIEW
@@ -240,7 +240,7 @@ function readView(viewState: KeyValueStore): CraftView {
   }
 }
 
-function writeView(view: CraftView, viewState: KeyValueStore): void {
+export function writeCraftView(view: CraftView, viewState: KeyValueStore): void {
   // A blocked or full localStorage must never break the drawer — this is only a
   // convenience, and the default view is always usable (`viewState.set` itself is
   // already best-effort, see `shared/persistence/studioStorage.ts`).
@@ -675,7 +675,7 @@ function MethodPanel({
  * Three rows are this PIECE'S and one is the whole JOB'S (ADR 0227). The rack does not
  * know which: it reads `spec.scope` and writes through whichever door that names.
  */
-function ConstraintRack() {
+export function ConstraintRack() {
   const { activeDocument, setConstraint, jobConstraints, setJobConstraint } = useStudio()
   /*
    * A constraint with nothing set is not STORED — an avoid-list with no words in it
@@ -1209,7 +1209,7 @@ export function CraftTab({
   onWorriesRevealed?: () => void
 }) {
   const { viewState } = useStudioStorage()
-  const [view, setView] = useState<CraftView>(() => readView(viewState))
+  const [view, setView] = useState<CraftView>(() => readCraftView(viewState))
   const { activeProject, projectBrief } = useStudio()
   /* WHICH methods this drawer offers, and in what order, are two facts about the project
      rather than about this component: the project type names a craft profile (ADR 0192),
@@ -1233,14 +1233,14 @@ export function CraftTab({
     if (token === null) return
     setView((cur) => {
       const next = { ...cur, sub: 'memory' as const }
-      writeView(next, viewState)
+      writeCraftView(next, viewState)
       return next
     })
   }, [token, viewState])
   const update = (patch: Partial<CraftView>) => {
     setView((cur) => {
       const next = { ...cur, ...patch }
-      writeView(next, viewState)
+      writeCraftView(next, viewState)
       return next
     })
   }

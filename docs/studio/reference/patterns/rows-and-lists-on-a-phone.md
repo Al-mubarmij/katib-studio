@@ -33,6 +33,7 @@ _A pattern record (ADR 0237), for the phone design's Part 0 and §3.4 (`../phone
 - One line 48, two lines 64, three lines 88, top-aligned. The text starts 16px from the edge or the card's edge; a hairline parts rows, inset to the text.
 - Plain: edge to edge on the screen's colour, and inside a sheet over the page. Grouped: cards 16px from the screen's edges, radius 10, a heading 32 tall over each, a footer 8 under, 24 before the next heading.
 - A dimmed row gives its reason as its second line, unless its label already says why. An act row is text in the accent; a destructive row is red.
+- A group with nothing in it holds one row that says so ("No section selected.", a lane's "No keywords yet."), its sentence in the secondary ink, wrapping (`.phone-item--none`).
 
 ## Differences
 
