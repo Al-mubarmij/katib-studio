@@ -114,7 +114,8 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 104 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
 | 105 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |
 | 106 | L12 | later | The copywriting coherence graph, after the family's first surfaces | planned | — | — | — |
-| 107 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
+| 107 | L13 | later | Why an invitee's library could not be read ("Sorry, your documents could not be loaded.", hidden 2026-09-28): a failed IndexedDB open or recovery is cached until reload, and one bad record hides the whole library | planned | — | — | — |
+| 108 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
 
 ## How this stays honest
 

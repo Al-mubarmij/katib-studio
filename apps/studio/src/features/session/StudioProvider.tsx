@@ -2560,8 +2560,10 @@ export function StudioProvider({
       setDocuments(list)
       setTrashedDocuments(trashSummaries())
       setTrashedProjects(projectTrashSummaries())
-    } catch {
-      setNotice(errorNotice('Sorry, your documents could not be loaded.'))
+    } catch (error) {
+      // Not shown to the writer (the owner, 2026-09-28): an invitee saw it on a shared project
+      // with nothing to act on. Its cause is roadmap row L13; the console keeps it until then.
+      console.error('The library could not be read', error)
     } finally {
       setLoadingLibrary(false)
     }
