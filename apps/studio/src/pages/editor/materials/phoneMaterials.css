@@ -1,0 +1,248 @@
+/* MATERIALS ON A PHONE (ADR 0247 P2G; the phone design's §6.15 and §7.14, mocks 29, 61 to 64).
+   Only what the shared parts do not draw (`shared/phone/phone.css`): the list's colour and its
+   empty line, the page's address and reading size, the linking bar's two lines, the Keyword
+   sheet's field, the sources' fields and their handles, a link's two ends, and the sheet beside
+   the writing dropping to its bar while the keyboard is up. Tokens only; nothing here reaches
+   the desk. */
+
+/* ---- the list (mock 61): the page's colour under its bar ---------------------------------- */
+.phone-materials {
+  min-block-size: 100%;
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+}
+.phone-materials__empty {
+  margin: 0;
+  padding-block: var(--w-space-12) var(--w-space-4);
+  padding-inline: var(--w-gutter-phone);
+  text-align: center;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+
+/* ---- a material's page (mock 63): the card's colour, the text at 17 in the reading face ---- */
+.phone-material {
+  min-block-size: 100dvh;
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+}
+/* The address, a link under the bar, 15, left to right in either language. */
+.phone-material__address {
+  display: block;
+  margin: var(--w-space-2) var(--w-gutter-phone) 0;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--w-accent-nile);
+}
+.phone-material__address-box {
+  margin: var(--w-space-2) var(--w-gutter-phone) 0;
+}
+.phone-material__address-field {
+  text-align: left;
+}
+.phone-material__page {
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-material__page .w-prose.mr-page,
+.phone-material-beside .w-prose.mr-page {
+  font-size: var(--w-text-body);
+  /* A phone reads the page with a held finger and the system's handles, never a caret. */
+  cursor: auto;
+}
+.phone-material__page :is(.mr-page__empty, .mr-page__file),
+.phone-material-beside :is(.mr-page__empty, .mr-page__file) {
+  font-size: var(--w-text-body);
+}
+/* A page being edited is the place to type: tall enough to tap into. */
+.phone-material__page .mr-page--editing {
+  min-block-size: 40dvh;
+}
+
+/* ---- the linking bar: Cancel · the words' place · Link selection, the words under it (88) -- */
+.phone-docked.phone-linking {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 48px auto;
+  align-items: center;
+  column-gap: var(--w-space-3);
+  block-size: calc(88px + env(safe-area-inset-bottom));
+}
+.phone-docked--in-sheet.phone-linking {
+  block-size: 88px;
+}
+.phone-docked-room:has(+ .phone-linking) {
+  block-size: calc(88px + env(safe-area-inset-bottom));
+}
+.phone-linking .phone-docked__act--start {
+  grid-column: 1;
+  grid-row: 1;
+}
+.phone-linking .phone-docked__act--end {
+  grid-column: 3;
+  grid-row: 1;
+}
+.phone-linking__title {
+  grid-column: 2;
+  grid-row: 1;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+}
+.phone-linking__quote {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
+  display: block;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+
+/* ---- the Keyword sheet: the words, the chips, the field at a phone's size ----------------- */
+.phone-keyword-sheet__words {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin: 0 var(--w-gutter-phone) var(--w-space-3);
+  overflow: hidden;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  color: var(--w-ink-secondary);
+}
+.phone-keyword-sheet .ed-threads {
+  gap: var(--w-space-2);
+  padding: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+.phone-keyword-sheet .ed-chip {
+  font-size: var(--w-text-body-sm);
+}
+.phone-keyword-sheet .ed-thread-remove {
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+.phone-keyword-sheet .ed-thread-add {
+  flex: 1 1 100%;
+  display: flex;
+}
+.phone-keyword-sheet .ed-thread-input {
+  flex: 1;
+  min-block-size: var(--w-space-12);
+  font-size: var(--w-text-body);
+}
+
+/* ---- Sources and passages (mock 64) ------------------------------------------------------ */
+.phone-material-sources__group {
+  padding-block-end: var(--w-space-4);
+}
+.phone-material-sources__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  margin: 0;
+  padding: 0 var(--w-gutter-phone);
+  list-style: none;
+}
+.phone-material-source {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.phone-material-source__box {
+  flex: 1;
+  min-inline-size: 0;
+}
+.phone-material-source__remove,
+.phone-material-source__handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--w-ink-secondary);
+}
+.phone-material-source__remove {
+  color: var(--w-status-block);
+}
+/* The handle takes the finger's drag, not the sheet's scroll. */
+.phone-material-source__handle {
+  touch-action: none;
+  cursor: grab;
+}
+.phone-material-sources__add {
+  display: block;
+  min-block-size: var(--w-space-12);
+  margin-inline: var(--w-gutter-phone);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+}
+.phone-material-source__remove:focus-visible,
+.phone-material-source__handle:focus-visible,
+.phone-material-sources__add:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+/* A link's two ends, each labelled, then its state: the row grows to what it holds. */
+.phone-material-link .phone-item__main.phone-material-link__main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding-block: var(--w-space-2) var(--w-space-3);
+  text-align: start;
+}
+.phone-material-link__label,
+.phone-material-link__state {
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+.phone-material-link__state {
+  margin-block-start: var(--w-space-1);
+}
+.phone-material-link__quote {
+  display: block;
+  font-size: var(--w-text-body-sm);
+  line-height: 20px;
+  white-space: normal;
+  color: var(--w-ink-primary);
+}
+.phone-material-link .phone-item__trailing {
+  align-self: flex-start;
+  padding-block-start: var(--w-space-1);
+}
+
+/* ---- a material beside the writing (mock 29) ---------------------------------------------- */
+.phone-material-beside .phone-sheet__body {
+  padding: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+.phone-material-beside .phone-materials__empty {
+  padding-block-start: var(--w-space-6);
+}
+/* While the keyboard is up the sheet drops to its bar, so the caret above stays in view
+   (ADR 0247 point 6); it comes back as the keyboard goes. */
+:root[data-visual-frame='keyboard'] .phone-sheet.phone-material-beside {
+  block-size: auto;
+}
+:root[data-visual-frame='keyboard'] .phone-material-beside > :is(.phone-sheet__body, .phone-docked) {
+  display: none;
+}

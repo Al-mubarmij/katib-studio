@@ -56,7 +56,7 @@ import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { ChevronDownIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
-import { PlainList, ListRow } from '@/shared/phone/rows'
+import { FactsDot, PlainList, ListRow } from '@/shared/phone/rows'
 import { useRowReorder } from '@/shared/phone/rowReorder'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { SheetHeight } from '@/shared/phone/sheetDrag'
@@ -368,9 +368,6 @@ export function OutlineSheet({
   )
 }
 
-/** The small line's separator, the page heading's own (`sectionLine.ts`). */
-const BETWEEN = ' · '
-
 /** A row's small line: the role's word in the accent, the tags in their hue, the facts. */
 function SmallLine({ line }: { line: OutlineEntry['line'] }) {
   const parts: { text: string; kind: 'role' | 'tag' | 'fact' }[] = [
@@ -382,7 +379,7 @@ function SmallLine({ line }: { line: OutlineEntry['line'] }) {
     <span className="phone-outline__small-line">
       {parts.map((part, index) => (
         <span key={`${part.kind}-${part.text}`}>
-          {index > 0 ? BETWEEN : null}
+          {index > 0 ? <FactsDot /> : null}
           <span
             className={`phone-outline__${part.kind}`}
             lang={part.kind === 'role' && firstStrongDirection(part.text) === 'rtl' ? 'ar' : undefined}

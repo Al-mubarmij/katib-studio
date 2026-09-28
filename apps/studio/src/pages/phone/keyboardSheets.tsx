@@ -37,6 +37,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { cn } from '@katib/ui'
 import { swatchesFor, type ParagraphDirection, type TextMarkKind } from '@katib/core'
 import { type ControlAvailability } from '@/shared/commandFacts'
+import { sayDimmedReason } from '@/shared/dimmedReason'
 import { FormatMarkControls } from '@/pages/editor/canvas/FormatMarkControls'
 import type { KeyboardBar, KeyboardFormatSheet } from '@/pages/editor/canvas/FormattingToolbar'
 import { type SwatchMemory } from '@/pages/editor/canvas/swatches'
@@ -216,6 +217,7 @@ export function KeyboardToolbar({
           emphasisAllowed={emphasisAllowed}
           emphasisOffered={emphasisOffered}
           only={KEYBOARD_BAR_MARKS}
+          onDimmedPress={sayDimmedReason}
         />
         {onAddComment && (
           <Tooltip label={commentAvailable ? commentLabel : anchored.whyDisabled}>
@@ -226,8 +228,8 @@ export function KeyboardToolbar({
               aria-disabled={!commentAvailable || undefined}
               onMouseDown={keepSelection}
               onClick={() => {
-                if (!commentAvailable) return
-                if (commentPicked) keyboard.onViewComment?.()
+                if (!commentAvailable) sayDimmedReason(anchored.whyDisabled)
+                else if (commentPicked) keyboard.onViewComment?.()
                 else onAddComment()
               }}
             >
@@ -265,7 +267,8 @@ export function KeyboardToolbar({
                 aria-disabled={row.disabled || undefined}
                 onMouseDown={keepSelection}
                 onClick={() => {
-                  if (!row.disabled) row.run()
+                  if (row.disabled) sayDimmedReason(row.disabledReason)
+                  else row.run()
                 }}
               >
                 <Glyph />

@@ -63,6 +63,7 @@ Rows 3, 4 and 5 are alternatives: a toast carries one of them or none (M3: a sin
 | 3 to 5 | Reload to update | The one action on ADR 0113's notice that a new version is ready. It stays, because nothing else reloads the page for the writer (step 4). The studio's words are kept: no source in this pass gave words for it; Atlassian's flag for a new version says "Refresh to see the changes." as text, with no button. | ADR 0113; the main session, 2026-09-25 |
 | 3 to 5 | Reconnect backup folder | The next step on the banner "Backups are paused…" (step 6), which is none of Undo, Try again or View. ADR 0115's own words for the act are kept. No source in this pass gave words for it, and Carbon asks for two words or fewer. | ADR 0115; ADR 0237 C-4 |
 | 3 to 5 | Download a copy | The next step on the banner for a browser that cannot keep a backup folder (step 6): the File menu's own name for the act (ADR 0115), kept. No source in this pass gave words for it. | ADR 0115; ADR 0237 C-4 |
+| step 3, on a phone | — | Only a pointer that can rest on the toast stops its clock. A phone (`(hover: none)`) has none: a finger is over nothing once it lifts, so a toast that appears under the last tap still goes after its ten seconds (the phone design's §3.11, "Gone after 10 seconds"). Focus in it still holds it. | ADR 0247 P2G |
 
 Every other choice above is one a source makes, and the record says which source it follows where they differ.
 

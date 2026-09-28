@@ -286,6 +286,7 @@ import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
+import { hearDimmedReasons } from '@/shared/dimmedReason'
 import type { MaterialFileSeam } from './materialFileActs'
 import type { MaterialRemovalSeam } from './materialRemoval'
 
@@ -1150,9 +1151,10 @@ export interface StudioValue {
   /**
    * Remove a material by id. It always acts (ADR 0244 §6): the writing's passage links to
    * it detach, its section links and marked passages go with it, and ⌘Z brings all of it
-   * back. Settles once the removal has run (`materialRemoval.ts` is fetched with the first).
+   * back. Settles once the removal has run (`materialRemoval.ts` is fetched with the first),
+   * with whether the material went.
    */
-  removeMaterial: (id: string) => Promise<void>
+  removeMaterial: (id: string) => Promise<boolean>
   /**
    * A material's sources — as many as the work rests on (ADR 0170). Four acts rather
    * than one "write the whole array" call, so each lands its own undo step and each
@@ -1653,6 +1655,8 @@ export function StudioProvider({
   const reconnectNoticeShownRef = useRef(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [noticeFoot, setNoticeFoot] = useState<HTMLDivElement | null>(null)
+  // A dimmed act on a phone's bar, tapped, says why as the notice (`shared/dimmedReason.ts`).
+  useEffect(() => hearDimmedReasons((dimmedWhy) => setNotice(infoNotice(dimmedWhy))), [])
   const [backCatalogueImportOpen, setBackCatalogueImportOpen] = useState(false)
   const [cutsRev, setCutsRev] = useState(0)
   const bumpCuts = useCallback(() => setCutsRev((n) => n + 1), [])
@@ -5679,7 +5683,7 @@ export function StudioProvider({
     [applyEdit, commitMaterialBody, commitWithCuts, listCuts, live, materialFiles],
   )
   const removeMaterial = useCallback(
-    async (id: string): Promise<void> => (await import('./materialRemoval')).removeMaterial(materialSeam, id),
+    async (id: string): Promise<boolean> => (await import('./materialRemoval')).removeMaterial(materialSeam, id),
     [materialSeam],
   )
 

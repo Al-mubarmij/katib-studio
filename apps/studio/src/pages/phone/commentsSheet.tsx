@@ -238,8 +238,8 @@ function CommentsSheet({ at, comments, order, measure, linkTo, onShowList, onSho
           thread === null
             ? undefined
             : thread.state === 'open'
-              ? { label: 'Resolve', disabled: limit !== null, onAct: () => resolveRangeComment(thread.id) }
-              : { label: 'Re-open', disabled: limit !== null, onAct: () => reopenRangeComment(thread.id) }
+              ? { label: 'Resolve', disabled: limit !== null, reason: limit, onAct: () => resolveRangeComment(thread.id) }
+              : { label: 'Re-open', disabled: limit !== null, reason: limit, onAct: () => reopenRangeComment(thread.id) }
         }
         foot={
           thread ? (

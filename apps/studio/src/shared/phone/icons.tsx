@@ -107,3 +107,42 @@ export function RedoIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
     </svg>
   )
 }
+
+/**
+ * A globe (lucide `globe`, path data as published): a material added from a web address, in
+ * the Materials list's Add a material menu (mock 62).
+ */
+export function GlobeIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * A clipboard (lucide `clipboard`, path data as published): a material made from pasted text,
+ * in the same menu (mock 62).
+ */
+export function ClipboardIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect width="8" height="4" x="8" y="2" rx="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * A square of lines (lucide `square-menu`, path data as published): a material's "Sources and
+ * passages", the one standing icon in its top bar (the phone design's §7.14, ▤ in mock 63).
+ */
+export function SourcesIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M7 8h10M7 12h10M7 16h10" strokeLinecap="round" />
+    </svg>
+  )
+}

@@ -148,6 +148,19 @@ describe('the one clock (record step 3)', () => {
     expect(toast()).toBeNull()
   })
 
+  it('is not held on a phone by a pointer left where the last tap was (ADR 0247 P2G)', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query !== '(hover: hover)', media: query }))
+    try {
+      act(() => root!.render(<Slot first={passing} />))
+      pointer(toast()!, 'pointerover')
+      act(() => { vi.advanceTimersByTime(NOTICE_WINDOW_MS) })
+      expect(toast()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('stops while focus is in it, and runs again once focus leaves', () => {
     vi.useFakeTimers()
     act(() => root!.render(<Slot first={passing} />))

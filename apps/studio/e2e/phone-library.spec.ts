@@ -176,6 +176,10 @@ for (const size of PHONE_SIZES) {
         for (const title of [words.title, words.second]) {
           expect(await directionOf(rowNamed(page, title).locator('.phone-item__line1'))).toBe(directionFor(language))
           await expect(rowNamed(page, title).locator('.phone-project__facts')).toContainText('YouTube video · ')
+          // The dots are drawn and not read: the row's facts are heard as words, one after another.
+          await expect(rowNamed(page, title).getByRole('button', { name: `Open ${title}` })).toHaveAccessibleDescription(
+            /^YouTube video [^·]+$/,
+          )
         }
         // Signed out there is no list header; the Trash is the list's last row, 48 tall.
         await expect(page.locator('.phone-library__head')).toHaveCount(0)

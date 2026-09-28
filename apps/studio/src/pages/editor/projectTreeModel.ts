@@ -889,8 +889,9 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
   for (const node of input.projectType.rootNodes) {
     if (node === 'documents') continue
     if (node === 'materials') {
-      // A pushed list of its own for now — no desk screen to point at instead. P2G builds
-      // the materials list of mock 61 as the one list; this row points at it then.
+      // The row pushes the Materials list of mock 61, the one list (P2G's `PhoneMaterials`,
+      // which the screen draws in the list's place, `ProjectScreen`'s `drawn`): its rows, its
+      // menus and its create button are that screen's, so none are listed here (ADR 0046).
       projectRows.push({
         id: MATERIALS_ID,
         label: ROOT_LABELS.materials,
@@ -898,18 +899,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
         action: { kind: 'branch' },
         count: countOf(input.materials.length),
       })
-      const usedIds = new Set(input.materialUsage.materials.filter((entry) => entry.used).map((entry) => entry.materialId))
-      lists[MATERIALS_ID] = {
-        title: ROOT_LABELS.materials,
-        rows: input.materials.map((material) => ({
-          id: `${MATERIALS_ID}/${material.id}`,
-          label: material.title.trim() || 'Untitled material',
-          depth: 0,
-          action: { kind: 'open-material', materialId: material.id },
-          note: usedIds.has(material.id) ? 'Used' : 'Unused',
-        })),
-        empty: EMPTY_NOTES.materials,
-      }
+      lists[MATERIALS_ID] = { title: ROOT_LABELS.materials, rows: [], empty: EMPTY_NOTES.materials }
       continue
     }
     projectRows.push({ id: rootNodeId(node), label: ROOT_LABELS[node], depth: 0, action: { kind: 'open-view', view: node } })

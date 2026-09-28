@@ -34,11 +34,15 @@ export interface MaterialRemovalSeam {
   say: (notice: Notice) => void
 }
 
-export function removeMaterial(seam: MaterialRemovalSeam, id: string): void {
+/**
+ * Whether the material went: a phone's removal says so with Undo only when it did, since an
+ * Undo after a refusal would take back the writer's last change instead (ADR 0247 P2G).
+ */
+export function removeMaterial(seam: MaterialRemovalSeam, id: string): boolean {
   const cur = seam.current()
-  if (!cur) return
+  if (!cur) return false
   const next = removeMaterialPure(cur, id)
-  if (next === cur) return
+  if (next === cur) return false
   const heldByACut = seam.cuts(cur.id).some(
     (cut) =>
       (cut.links ?? []).some((link) => link.materialId === id) ||
@@ -46,7 +50,7 @@ export function removeMaterial(seam: MaterialRemovalSeam, id: string): void {
   )
   if (!heldByACut) {
     seam.apply(next)
-    return
+    return true
   }
   const committed = seam.commitWithCuts(cur, { ...next, updatedAt: new Date().toISOString() }, (cut) => ({
     ...cut,
@@ -54,4 +58,5 @@ export function removeMaterial(seam: MaterialRemovalSeam, id: string): void {
     ...(cut.passageLinks ? { passageLinks: cut.passageLinks.map((link) => detachSourceOf(link, id)) } : {}),
   }))
   if (!committed) seam.say(errorNotice('This Material was not removed because its Cut links could not be preserved.'))
+  return committed
 }

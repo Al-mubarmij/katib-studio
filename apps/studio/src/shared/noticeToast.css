@@ -222,12 +222,13 @@
     font-size: var(--w-text-body-sm);
     line-height: 20px;
   }
-  /* 11px above and below the words: one line sits in the 48, two make the 64. */
+  /* 11px above and below the words: one line sits in the 48, two make the 64. A margin, not
+     padding: the clamp clips at the padding's edge, so a third line showed in the padding. */
   .toast__text {
     flex: 1;
     min-inline-size: 0;
     max-inline-size: none;
-    padding-block: 11px;
+    margin-block: 11px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

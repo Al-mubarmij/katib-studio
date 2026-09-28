@@ -58,3 +58,36 @@ export function withPathSeparators(text: string): ReactNode {
     ),
   )
 }
+
+/**
+ * THE DOT BETWEEN FACTS, the other separator a line of chrome reads with, in the same home:
+ * "YouTube video · 3 documents · just now" on a phone's row, "PNG image · 240 KB" under a kept
+ * file's name, "View only · Offline" under a phone's bar. Where the path's `>` is given a name,
+ * the dot is drawn and not read, and the spaces stand outside it: a screen reader hears the
+ * facts as words one after another, where a hidden " · " would run them together
+ * ("Usedmerriam-webster.com") and a read one says "dot" inside a row's name (ADR 0247 P2G).
+ * It sits here, in the entry, because the desk's reader and the phone's rows and bar all use it.
+ */
+export function FactsDot() {
+  return (
+    <>
+      {' '}
+      <span aria-hidden="true">·</span>{' '}
+    </>
+  )
+}
+
+/**
+ * A line a caller joined with " · ", its dots drawn and not read. A phone row's lines are its
+ * button's name, and a bar's state line is its heading's, so every such line passes through
+ * here; anything but a string with a dot in it passes as it is.
+ */
+export function factsLine(line: ReactNode): ReactNode {
+  if (typeof line !== 'string' || !line.includes(' · ')) return line
+  return line.split(' · ').map((fact, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <FactsDot /> : null}
+      {fact}
+    </Fragment>
+  ))
+}

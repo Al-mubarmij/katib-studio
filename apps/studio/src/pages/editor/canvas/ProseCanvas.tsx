@@ -384,7 +384,7 @@ interface ProseCanvasProps {
    * (`app/phoneMenus.ts`'s `buildPhoneBarActs`). Absent, the bar draws without them.
    */
   barActs?: () => ScreenBarActs | null
-  /** "View comment" was pressed on the bar (interim, until P2B's Comments sheet). */
+  /** "View comment" was pressed on the bar: the picked comment's thread opens (P2B's Comments sheet). */
   onViewComment?: () => void
   /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`). */
   insertMenu?: () => BuiltContextMenu
@@ -1165,7 +1165,15 @@ export function ProseCanvas({
    * (`focusWriting`, then `revealCaret` once the keyboard has room again).
    */
   const keyboardBar: KeyboardBar | undefined = phone
-    ? { acts: barActs, onViewComment, insertMenu, away: keyboardBarAway }
+    ? {
+        acts: barActs,
+        // A caret, not a selection, in a comment's words: `chrome.ts` picked that comment as the
+        // caret moved in, and lets it go as the caret leaves (`a-comment-on-a-phone.md` row 6).
+        commentPicked: Boolean(pickedCommentId) && selectionSpan.span === 'caret',
+        onViewComment,
+        insertMenu,
+        away: keyboardBarAway,
+      }
     : undefined
   const formatSheetSpec: KeyboardFormatSheet | undefined = phone
     ? {

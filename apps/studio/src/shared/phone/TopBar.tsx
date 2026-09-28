@@ -32,7 +32,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Bidi, cn } from '@katib/ui'
 import { BackControl } from '@/shared/BackControl'
+import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon } from '@/shared/icons'
+import { factsLine } from '@/shared/PathSeparator'
 import { Tooltip } from '@/shared/Tooltip'
 import './phone.css'
 
@@ -126,7 +128,7 @@ export function TopBar({
           <span className="phone-bar__title-line">
             <Bidi>{title}</Bidi>
           </span>
-          {subtitle ? <span className="phone-bar__state">{subtitle}</span> : null}
+          {subtitle ? <span className="phone-bar__state">{factsLine(subtitle)}</span> : null}
         </h1>
       )}
       {actions || primary ? (
@@ -140,7 +142,8 @@ export function TopBar({
 }
 
 /** The primary act: text in the accent, 17 semibold, 48 tall; dimmed while it cannot run, its
- *  reason the tooltip's description (`Tooltip` wires `aria-describedby`). */
+ *  reason the tooltip's description (`Tooltip` wires `aria-describedby`) and said on a tap
+ *  (`shared/dimmedReason.ts`). */
 function PrimaryAct({ label, onPress, disabled = false, reason }: TopBarPrimary) {
   const button = (
     <button
@@ -148,7 +151,8 @@ function PrimaryAct({ label, onPress, disabled = false, reason }: TopBarPrimary)
       className="phone-bar__primary"
       aria-disabled={disabled || undefined}
       onClick={() => {
-        if (!disabled) onPress()
+        if (disabled) sayDimmedReason(reason)
+        else onPress()
       }}
     >
       {label}

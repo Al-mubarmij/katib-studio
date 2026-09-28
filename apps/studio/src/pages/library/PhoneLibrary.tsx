@@ -48,7 +48,7 @@ import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { TrashIcon } from '@/shared/icons'
 import { Alert } from '@/shared/phone/Alert'
-import { ListRow, PlainList } from '@/shared/phone/rows'
+import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
@@ -278,7 +278,7 @@ function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: Phone
                   {project !== null ? (
                     <>
                       <Bidi>{project}</Bidi>
-                      <span aria-hidden="true"> · </span>
+                      <FactsDot />
                     </>
                   ) : null}
                   <Bidi>

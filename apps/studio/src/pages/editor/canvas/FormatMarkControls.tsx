@@ -153,6 +153,12 @@ export interface FormatMarkControlsProps {
    * the rest (`pages/phone/keyboardSheets.tsx`). Absent, every offered kind draws, as before.
    */
   only?: readonly TextMarkKind[]
+  /**
+   * A press on a dimmed mark: the bar above a phone's keyboard says its reason as the notice
+   * (`shared/dimmedReason.ts`), where no tooltip shows. Absent, a press does nothing, as at
+   * the desk, whose tooltip says it.
+   */
+  onDimmedPress?: (reason: string | undefined) => void
 }
 
 const NO_SWATCH_MEMORY: SwatchMemory = {}
@@ -167,6 +173,7 @@ export function FormatMarkControls({
   emphasisAllowed = true,
   emphasisOffered = true,
   only,
+  onDimmedPress,
 }: FormatMarkControlsProps) {
   const [openSwatch, setOpenSwatch] = useState<TextMarkKind | null>(null)
   // The kinds this row draws: every mark, less the one the JOB has no use for, and less
@@ -259,8 +266,8 @@ export function FormatMarkControls({
               aria-disabled={greyed || undefined}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
-                if (greyed) return
-                onToggleMark(kind, applies)
+                if (greyed) onDimmedPress?.(whyText)
+                else onToggleMark(kind, applies)
               }}
             >
               {Glyph ? <Glyph /> : MARK_FACE[kind]}
@@ -302,8 +309,8 @@ export function FormatMarkControls({
                       }}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
-                        if (greyed) return
-                        setOpenSwatch((current) => (current === kind ? null : kind))
+                        if (greyed) onDimmedPress?.(whyText)
+                        else setOpenSwatch((current) => (current === kind ? null : kind))
                       }}
                     >
                       <ChevronDownIcon size={10} />

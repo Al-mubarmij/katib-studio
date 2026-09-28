@@ -51,6 +51,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -78,8 +79,11 @@ import { chooseFile } from '@/shared/chooseFile'
 import { useKebabMenu, withoutOrphanSeparators } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
+import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
+import { FactsDot } from '@/shared/PathSeparator'
+import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
 import { materialName } from './materialName'
 import { plainTextOf, selectInPage, selectionIn } from './pageText'
@@ -92,6 +96,23 @@ export { materialName }
  *  fetched the first time either shows (`actsOnWords.tsx`, ADR 0129's budget). */
 const SelectionActs = lazy(() => import('./actsOnWords').then((m) => ({ default: m.SelectionActs })))
 const LinkingBanner = lazy(() => import('./actsOnWords').then((m) => ({ default: m.LinkingBanner })))
+/** What the editor page hands a material's page on a phone (ADR 0247 P2G). */
+export interface PhoneMaterialSeam {
+  /** The page's Back: the list it was opened from, the document, or the project. */
+  back: TopBarBack
+  /** Opened over the document ("Open in full" from the sheet beside it): the page holds its
+   *  own history entry, so the system's Back returns to the document, as its Back does. */
+  pushed: boolean
+  /** The bar's second line, the project's state words ("View only", "Offline"), while any. */
+  subtitle?: string
+  /** "Read beside the script": the document's screen, this material in its sheet. */
+  readBeside: (materialId: string) => void
+  /** Why this person may not change the project, or null (`roleLimits.ts`). */
+  editLimit: string | null
+  /** The field a material just added opens with the keyboard in (ADR 0244 §2). */
+  takeFocus?: 'body' | 'address' | null
+  onFocusTaken?: () => void
+}
 
 /** Words picked out of a material's body: two offsets into `material.body`. */
 export interface PageSelection {
@@ -142,7 +163,7 @@ export interface MaterialReaderProps {
   /** Move one source row by `delta` places: −1 up, +1 down. */
   onMoveSource: (materialId: string, sourceId: string, delta: number) => void
   /** Take the material out of the project; ⌘Z brings it back (ADR 0244 §6). */
-  onRemove: (materialId: string) => void
+  onRemove: (materialId: string) => void | Promise<boolean>
   /** What a material that keeps its file can do with it (ADR 0244 §1). */
   fileActs: MaterialFileActs
   /** Bumped when a link starts, so the body takes the caret. */
@@ -187,7 +208,40 @@ export const materialEditable = (material: MaterialItem): boolean => !material.f
 
 /* ---- the body: a page read, or edited as an act ------------------------------- */
 
-function MaterialPage({
+const NO_LINKS: readonly MaterialPassageLink[] = []
+
+/** The links whose source end still holds words in this text, in the text's order. */
+function linkedInPage(links: readonly MaterialPassageLink[], length: number): MaterialPassageLink[] {
+  return links
+    .filter((link) => link.material.state === 'attached' && link.material.end <= length && link.material.end > link.material.start)
+    .sort((a, b) => a.material.start - b.material.start)
+}
+
+/**
+ * The text from `from` to `to`, its linked words underlined, each run carrying its link's
+ * id. Where two links share words the first holds them: one underline says the words are
+ * linked, and the Sources sheet lists every link.
+ */
+function withLinks(body: string, from: number, to: number, links: readonly MaterialPassageLink[]): ReactNode {
+  const parts: ReactNode[] = []
+  let at = from
+  for (const link of links) {
+    const start = Math.max(link.material.start, at)
+    const end = Math.min(link.material.end, to)
+    if (end <= start) continue
+    if (start > at) parts.push(body.slice(at, start))
+    parts.push(
+      <span key={`${link.id}-${start}`} className="pc-source-passage" data-link-id={link.id}>
+        {body.slice(start, end)}
+      </span>,
+    )
+    at = end
+  }
+  if (at < to) parts.push(body.slice(at, to))
+  return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
+}
+
+export function MaterialPage({
   material,
   idPrefix,
   editing,
@@ -198,7 +252,24 @@ function MaterialPage({
   onDismissWords,
   onSelecting,
   onEndEditing,
+  links = NO_LINKS,
+  onOpenLink,
+  phone = false,
 }: {
+  /**
+   * A phone reads a source without a caret: the read page takes no focus, so selecting words
+   * in it never raises the keyboard (ADR 0247 P2G). Its words are selected by a held finger
+   * and its handles, the system's own selection.
+   */
+  phone?: boolean
+  /**
+   * The links taken from this source (ADR 0020): their source ends are underlined in the
+   * text as their script ends are in the writing (`marks.css`'s `.pc-source-passage`), and
+   * lead to the other end: a tap on a phone, where the read page has no caret, and ⌘-click
+   * or Ctrl+click at the desk, as the writing's own marks open (ADR 0247 P2G).
+   */
+  links?: readonly MaterialPassageLink[]
+  onOpenLink?: (link: MaterialPassageLink) => void
   material: MaterialItem
   /** The mount's own DOM-id prefix, so the pane and the page never share an id. */
   idPrefix: string
@@ -271,6 +342,26 @@ function MaterialPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusToken])
 
+  // A linked passage leads to its other end: a plain tap on a phone (a finger held on the
+  // words selects them instead, and no click follows), ⌘-click or Ctrl+click at the desk,
+  // where a plain click puts the caret, as in the writing (ADR 0139).
+  const drawnLinks = useMemo(() => linkedInPage(links, body.length), [links, body.length])
+  useEffect(() => {
+    const root = readRef.current
+    if (!root || editing || !onOpenLink || drawnLinks.length === 0) return
+    const onClick = (event: MouseEvent) => {
+      const words = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-link-id]') : null
+      if (!words || !root.contains(words)) return
+      if (phone ? root.ownerDocument.getSelection()?.isCollapsed === false : !(event.metaKey || event.ctrlKey)) return
+      const link = drawnLinks.find((each) => each.id === words.dataset.linkId)
+      if (!link) return
+      event.preventDefault()
+      onOpenLink(link)
+    }
+    root.addEventListener('click', onClick)
+    return () => root.removeEventListener('click', onClick)
+  }, [editing, phone, drawnLinks, onOpenLink, restored])
+
   // Showing words: the page scrolls them into view and selects them, so the acts on the
   // words in hand act on these (Zotero's "Show on Page").
   useEffect(() => {
@@ -313,17 +404,38 @@ function MaterialPage({
       />
     )
 
-  // A kept file the studio reads no text from (a PDF, an image) shows its own name, the
-  // row's words for a file (`an-attached-file-in-a-list.md` row 2); its ⋮ opens it.
+  // A kept file the studio reads no text from (a PDF, an image) says what it is under its name:
+  // its kind and size, and its own name only once the material is called something else
+  // (`fileFacts.ts`); its ⋮ opens it.
   if (body === '' && material.file)
     return (
-      <p className="w-meta mr-page__file" {...autoDir(material.file.name)}>
-        <Bidi>{material.file.name}</Bidi>
+      <p className="w-meta mr-page__file">
+        {fileFacts(material.file, materialName(material)).map((fact, index) => (
+          <span key={`${index}-${fact}`}>
+            {index > 0 ? <FactsDot /> : null}
+            <Bidi>{fact}</Bidi>
+          </span>
+        ))}
       </p>
     )
   if (body === '') return <p className="w-empty mr-page__empty">Paste the research document here.</p>
 
   const found = reveal && reveal.end <= body.length && reveal.end > reveal.start ? reveal : null
+  const words = found ? (
+    <>
+      {withLinks(body, 0, found.start, drawnLinks)}
+      <mark className="mr-page__found">{withLinks(body, found.start, found.end, drawnLinks)}</mark>
+      {withLinks(body, found.end, body.length, drawnLinks)}
+    </>
+  ) : (
+    withLinks(body, 0, body.length, drawnLinks)
+  )
+  if (phone)
+    return (
+      <div key="read" ref={readRef} id={`${idPrefix}-body`} className="w-prose mr-page" {...autoDir(body)}>
+        {words}
+      </div>
+    )
   return (
     <div
       key={`read-${restored}`}
@@ -360,15 +472,7 @@ function MaterialPage({
         onDismissWords()
       }}
     >
-      {found ? (
-        <>
-          {body.slice(0, found.start)}
-          <mark className="mr-page__found">{body.slice(found.start, found.end)}</mark>
-          {body.slice(found.end)}
-        </>
-      ) : (
-        body
-      )}
+      {words}
     </div>
   )
 }
@@ -816,14 +920,14 @@ function menuRows({
       kind: 'action',
       id: 'material.remove',
       label: `Remove "${materialName(material)}"`,
-      run: () => onRemove(material.id),
+      run: () => void onRemove(material.id),
     },
   ]
 }
 
 /* ---- what both places hold: the words in hand, what is shown, whether it is edited ---- */
 
-function useReaderState(material: MaterialItem, reveal: PageReveal | null | undefined) {
+export function useReaderState(material: MaterialItem, reveal: PageReveal | null | undefined) {
   const editable = materialEditable(material)
   // A new material with nothing in it yet opens ready for its text.
   const [editing, setEditing] = useState(() => editable && material.body === '')
@@ -864,7 +968,7 @@ function useReaderState(material: MaterialItem, reveal: PageReveal | null | unde
 }
 
 /** What `useReaderState` hands a mount. */
-type ReaderState = ReturnType<typeof useReaderState>
+export type ReaderState = ReturnType<typeof useReaderState>
 
 /**
  * THE MATERIAL ITSELF, in the order both mounts show it (`a-materials-own-page.md`, "the
@@ -905,6 +1009,8 @@ function MaterialBody({
         onDismissWords={state.dismissWords}
         onSelecting={state.setSelecting}
         onEndEditing={() => state.setEditing(false)}
+        links={passageLinks}
+        onOpenLink={reader.onJumpPassage}
       />
       {actsShown && state.wordsInHand && (
         <Suspense fallback={null}>
@@ -989,7 +1095,7 @@ function MaterialLinking({
 }
 
 /** Put the caret in the field asked for, once this mount shows it (`takeFocus`). */
-function useTakeFocus(idPrefix: string, takeFocus: PaneMaterialProps['takeFocus'], onFocusTaken?: () => void) {
+export function useTakeFocus(idPrefix: string, takeFocus: PaneMaterialProps['takeFocus'], onFocusTaken?: () => void) {
   useEffect(() => {
     if (!takeFocus) return
     const field = document.getElementById(`${idPrefix}-${takeFocus}`)
@@ -1021,20 +1127,29 @@ function useFocusLinkRow(container: RefObject<HTMLElement | null>, links: readon
  * (View ▸ Editor width, ADR 0170). Its name is a heading renamed in place
  * (`a-materials-own-page.md` Differences row 1), then the document, then where it came
  * from, then the keywords and the links taken from it.
+ *
+ * On a phone the editor page draws the phone's own page in its place (`PhoneMaterials.tsx`,
+ * fetched only there), with these same props and `phone`.
  */
-export function MaterialView(
-  props: MaterialReaderProps & {
-    /** The coarse Material↔Section links this Material carries (ADR 0008). */
-    sectionLinks?: readonly { linkId: string; sectionId: string; title: string }[]
-    onJumpSection?: (sectionId: string) => void
-    onUnlinkSection?: (linkId: string) => void
-    /** A passage link to focus once this page shows (the Shelf's detached links). */
-    sourceJumpLinkId?: string | null
-    onSourceJumpHandled?: () => void
-    /** Re-pin a DETACHED source end to new words (ADR 0020's recovery route). */
-    onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
-  },
-) {
+export function MaterialView(props: MaterialViewProps) {
+  return <DeskMaterialView {...props} />
+}
+
+export type MaterialViewProps = MaterialReaderProps & {
+  /** The coarse Material↔Section links this Material carries (ADR 0008). */
+  sectionLinks?: readonly { linkId: string; sectionId: string; title: string }[]
+  onJumpSection?: (sectionId: string) => void
+  onUnlinkSection?: (linkId: string) => void
+  /** A passage link to focus once this page shows (the Shelf's detached links). */
+  sourceJumpLinkId?: string | null
+  onSourceJumpHandled?: () => void
+  /** Re-pin a DETACHED source end to new words (ADR 0020's recovery route). */
+  onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+  /** Under 600, what the phone's page reads (ADR 0247 P2G); absent on the desk. */
+  phone?: PhoneMaterialSeam
+}
+
+function DeskMaterialView(props: MaterialViewProps) {
   const { material, onEdit, reveal, sectionLinks = [], onJumpSection, onUnlinkSection, sourceJumpLinkId = null, onSourceJumpHandled } =
     props
   const viewRef = useRef<HTMLDivElement>(null)

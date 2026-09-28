@@ -335,6 +335,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Review writing on a phone chunk (gzip, on demand)', glob: 'dist/assets/reviewSheet-*.js', module: 'apps/studio/src/pages/phone/reviewSheet.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/pages/phone/reviewSheet')", phone: true },
   { row: "A row's acts chunk (gzip, on demand)", glob: 'dist/assets/ActsRow-*.js', module: 'apps/studio/src/pages/phone/ActsRow.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "from './ActsRow'", phone: true },
   { row: 'Findings and timeline lists chunk (gzip, on demand)', glob: 'dist/assets/timelineCards-*.js', module: 'apps/studio/src/pages/editor/timelineCards.ts', importer: 'apps/studio/src/pages/editor/TimelineLanes.tsx', reach: "from './timelineCards'", phone: false },
+  // Materials on a phone (P2G): the list, a material's page and the sheet beside the writing,
+  // behind one door the editor page draws them through, in the desk page's and pane's places.
+  { row: 'Materials on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneMaterials-*.js', module: 'apps/studio/src/pages/editor/materials/PhoneMaterials.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./materials/PhoneMaterials')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -356,6 +359,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/phoneInstrument-*.css', source: 'apps/studio/src/pages/editor/deliverables/phoneDeliverables.css' },
   { glob: 'dist/assets/propertiesSheet-*.css', source: 'apps/studio/src/pages/phone/propertiesSheet.css' },
   { glob: 'dist/assets/reviewSheet-*.css', source: 'apps/studio/src/pages/phone/reviewSheet.css' },
+  { glob: 'dist/assets/PhoneMaterials-*.css', source: 'apps/studio/src/pages/editor/materials/phoneMaterials.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

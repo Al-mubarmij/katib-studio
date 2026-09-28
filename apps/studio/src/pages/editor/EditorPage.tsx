@@ -191,6 +191,7 @@ import {
   deliverablesNodeId,
   documentBranchIds,
   DOCUMENTS_ID,
+  MATERIALS_ID,
   NAVIGATOR_PANELS,
   type NavigatorPanelId,
   type NavigatorSectionId,
@@ -257,6 +258,13 @@ const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ defa
  *  loads it. */
 const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.MaterialView })))
 const ReadBesidePane = lazy(() => import('./materials/ReadBesidePane').then((m) => ({ default: m.ReadBesidePane })))
+/** Materials on a phone (ADR 0247 P2G): the list the project screen pushes (mock 61), a
+ *  material's page (mock 63) and the sheet beside the writing (mock 29), drawn in the desk's
+ *  page and pane's places. One chunk behind one door, fetched only on a phone. */
+const phoneMaterials = () => import('./materials/PhoneMaterials')
+const PhoneMaterials = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterials })))
+const PhoneMaterialPage = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterialPage })))
+const PhoneMaterialBeside = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterialBeside })))
 /** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
 const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
 /** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets, and
@@ -318,6 +326,7 @@ import { escapeFrom, inCommentHome } from './comments/commentRelease'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
+import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
 import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
@@ -3916,8 +3925,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           setCommentSelection(null)
         }
       }
+      // The bar above a phone's keyboard, and the Format and Insert sheets it opens in the
+      // keyboard's place, act where the caret is: a press on them is not the writer turning
+      // away, and their "View comment" opens the comment the caret picked.
       const picked = pickedNow.current
-      if (picked && !inCommentHome(target, picked.id)) releaseComment(false)
+      if (picked && !inCommentHome(target, picked.id) && !target.closest('.pc-keyboard-bar, .pc-keyboard-place')) releaseComment(false)
     }
     // After the page's own keys: a field that answers Escape (an edit, the "@" list, the box)
     // closes first and alone (`shared/answeredKeys.ts`: in the writing, ProseMirror prevents
@@ -4790,11 +4802,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    *
    * The target rule, in the order it is asked:
    *
-   *  1. A live selection in the canvas is REPLACED by the words. That is what inserting
-   *     at a selection means in every editor, and saying it here is the whole reason
-   *     `read()` is asked before `readCaret()` — `readInsertPoint` answers with the END
-   *     of a selection, so asking it first would insert after the words the writer had
-   *     picked out and leave them standing.
+   *  1. A live selection in the canvas is REPLACED by the words while the writing is on
+   *     screen. That is what inserting at a selection means in every editor, and saying it
+   *     here is the whole reason `read()` is asked before `readCaret()` — `readInsertPoint`
+   *     answers with the END of a selection, so asking it first would insert after the
+   *     words the writer had picked out and leave them standing. From a Material's own
+   *     page, which hides the writing, the words go after the selection instead.
    *  2. Otherwise the caret, in the section it is in — the same `readCaret` the breath
    *     mark and the section split already aim with.
    *  3. Otherwise the end of the section the writer last worked in, with no blank line
@@ -4839,8 +4852,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     (materialId: string, start: number, end: number) => {
       const selection = rangeActions.current?.read() ?? null
       const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
+      // Rule 1 replaces only words the writer can see: from a view that hides the writing (a
+      // material's own page, at a desk or on a phone) the words go after the selection, and
+      // nothing out of sight is written over (ADR 0230 §3, ADR 0247 P2G).
       const target = selection
-        ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end }
+        ? projectView === null
+          ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end }
+          : { sectionId: selection.sectionId, at: selection.end }
         : caret
           ? { sectionId: caret.sectionId, at: caret.position }
           : selectedSection
@@ -4957,12 +4975,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   } | null>(null)
   const showAdded = useCallback(
     (id: string, field: 'body' | 'address' | null) => {
-      showBeside(id)
+      // On a phone each new material opens its own page with its field focused (the phone
+      // design's §7.14), from the project's screen, the Materials list or the empty sheet.
+      if (isCompact) {
+        openMaterial(id)
+        setPhoneScreen('document')
+      } else showBeside(id)
       setPendingMaterialFocus(field ? { id, field } : null)
-      // On a phone the Add menu is on the project's screen; the pane is on the document's.
-      if (isCompact) setPhoneScreen('document')
     },
-    [isCompact, showBeside],
+    [isCompact, openMaterial, showBeside],
   )
   const materialFocusTaken = useCallback(() => setPendingMaterialFocus(null), [])
   /** A file chosen or dropped, kept as a material of its own named for it (§1). */
@@ -6022,15 +6043,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
   // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
   // status readout is not over it (ADR 0247 P3A; the phone design's Part 7). Packaging, Hand
-  // off and the Brief draw their own bar throughout on a phone (ADR 0247 P3C, P3D, P3E; the
-  // phone design's §7.11 to §7.13) — one node each, never a list, so none needs a per-screen
-  // check the way a deliverable's does.
+  // off, the Brief and a material's page draw their own bar throughout on a phone (ADR 0247
+  // P3C, P3D, P3E, P2G; the phone design's §7.11 to §7.14) — one node each, never a list, so
+  // none needs a per-screen check the way a deliverable's does.
   const phoneInstrumentBar =
     isCompact &&
     ((projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)) ||
       projectView === 'packaging' ||
       projectView === 'publish' ||
-      projectView === 'brief')
+      projectView === 'brief' ||
+      projectView === 'material')
   /**
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
@@ -6041,6 +6063,52 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setTouchSheet(null)
     setPhoneComments({ page: 'list' })
   }
+  // A phone draws its own material page and sheet in the desk page's and pane's places, with
+  // the same props and a `phone` seam (ADR 0247 P2G).
+  const MaterialPageView = isCompact ? PhoneMaterialPage : MaterialView
+  const BesideView = isCompact ? PhoneMaterialBeside : ReadBesidePane
+  // The bar's "View comment" (`a-comment-on-a-phone.md` row 6): the thread of the comment the
+  // caret picked, as a tap on its words in Reading View opens it. The keyboard goes down first,
+  // so the sheet stands at its own height with the words in view above it. The Insert sheet's
+  // row names the comment it was built for.
+  const viewCommentAtCaret = (id = pickedNow.current?.id) => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    if (id) showPhoneThread(id)
+    else openComments()
+  }
+  /**
+   * THE INSERT SHEET'S FIRST ROWS, WHERE THE CARET IS (the phone design's §6.6): with the caret
+   * in a comment's words, "View comment"; in words linked to a material, "Open "[its name]"",
+   * which shows them in the sheet beside the writing. A mark's own place, as a tap on it gives
+   * in Reading View; drawn only while the caret is in such a mark.
+   */
+  const insertRows = contextMenu?.buildInsertMenu
+  const insertMenuWithCaret = insertRows
+    ? (): BuiltContextMenu => {
+        const built = insertRows()
+        const caret = rangeActions.current?.read() ? null : (rangeActions.current?.readCaret() ?? null)
+        if (!caret) return built
+        const rows: MenuBarItem[] = []
+        const picked = pickedNow.current?.id
+        if (picked) rows.push({ kind: 'action', id: 'insert.caret.comment', label: 'View comment', run: () => viewCommentAtCaret(picked) })
+        for (const link of activeDocument.passageLinks ?? []) {
+          const words = link.manuscript
+          if (words.sectionId !== caret.sectionId || words.state !== 'attached' || caret.position <= words.start || caret.position >= words.end) continue
+          const material = materialById(link.material.materialId)
+          if (!material || link.material.state !== 'attached') continue
+          rows.push({
+            kind: 'action',
+            id: `insert.caret.source.${link.id}`,
+            label: `Open "${materialName(material)}"`,
+            run: () => {
+              if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+              showLinkedWords(link)
+            },
+          })
+        }
+        return rows.length > 0 ? { ...built, items: [...rows, { kind: 'separator', id: 'insert.caret.end' }, ...built.items] } : built
+      }
+    : undefined
   // A row of a phone's project screen that goes to a page (ADR 0247 point 1): the row's own
   // act, then the document's screen, where the page shows; a version row with the
   // Inspector's sheet up.
@@ -6396,6 +6464,30 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               cuts={<CutsTab cuts={documentCuts} onRestore={restoreCutAndShow} />}
               pushed={phoneList}
               onPush={setPhoneList}
+              drawn={{
+                [MATERIALS_ID]: (
+                  <Suspense fallback={null}>
+                    <PhoneMaterials
+                      materials={activeDocument?.materials ?? []}
+                      usage={materialUsage}
+                      documentWord={documentWord}
+                      back={{ accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneList(null) }}
+                      onOpen={(id) => {
+                        openMaterial(id)
+                        setPhoneScreen('document')
+                      }}
+                      onReadBeside={(id) => {
+                        showBeside(id)
+                        setPhoneList(null)
+                        setPhoneScreen('document')
+                      }}
+                      onRemove={removeMaterial}
+                      addRows={addMaterialRows}
+                      editLimit={phoneRoleLimit}
+                    />
+                  </Suspense>
+                ),
+              }}
             />
           </Suspense>
         ) : null}
@@ -6570,11 +6662,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               : undefined
           }
           // The bar on the keyboard (`FormattingToolbar.tsx`'s head comment; §6.4 and §6.6):
-          // Undo/Redo, "View comment" (interim, until P2B's Comments sheet), Insert and the
-          // Format sheet's Arabic rows — each resolved live, only the shell holds the context.
+          // Undo/Redo, "View comment" (the thread of the comment the caret is in, the keyboard
+          // down under its sheet), Insert and the Format sheet's Arabic rows — each resolved
+          // live, only the shell holds the context.
           barActs={contextMenu?.buildBarActs}
-          onViewComment={openComments}
-          insertMenu={contextMenu?.buildInsertMenu}
+          onViewComment={() => viewCommentAtCaret()}
+          insertMenu={isCompact ? insertMenuWithCaret : contextMenu?.buildInsertMenu}
           arabicMenu={contextMenu?.buildArabicMenu}
           onKeyboardSheetOpenChange={setKeyboardSheetOpen}
           registerEndKeyboardSheet={registerEndKeyboardSheet}
@@ -6591,7 +6684,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             adds one (the owner, 2026-09-26), and with none it opens empty, with its add. */}
         {besideShowing && (
           <Suspense fallback={null}>
-          <ReadBesidePane
+          <BesideView
             documentWord={documentWord}
             material={besideMaterial}
             materials={activeDocument?.materials ?? []}
@@ -6636,6 +6729,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerMax={besideMax}
             resizerDefault={Math.min(BESIDE_DEFAULT, besideMax)}
             onResizerChange={setBesideWidth}
+            // A phone's sheet over the page (ADR 0247 P2G, mock 29), up while the document's
+            // page shows and no other sheet is.
+            phone={
+              isCompact
+                ? {
+                    shown: projectView === null && phoneScreen === 'document' && phoneComments === null && touchSheet === null,
+                    editLimit: phoneRoleLimit,
+                  }
+                : undefined
+            }
           />
           </Suspense>
         )}
@@ -6859,7 +6962,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetReason={(id, reason) => void setSequenceStep(id, { reason })}
           />
         ) : projectView === 'material' && activeMaterial ? (
-          <MaterialView
+          <MaterialPageView
             material={activeMaterial}
             documentWord={documentWord}
             onEdit={editMaterial}
@@ -6888,6 +6991,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onUnlinkSection={unlinkMaterial}
             sourceJumpLinkId={sourceJumpLinkId}
             onSourceJumpHandled={() => setSourceJumpLinkId(null)}
+            // A phone's own page (ADR 0247 P2G, mock 63). Back goes to the list it was opened
+            // from; else, while a material is read beside the writing, to the document it sits
+            // over ("Open in full"); else to the project.
+            phone={
+              isCompact
+                ? {
+                    back: pushedList
+                      ? backToProjectOrPushedList
+                      : besideOpen
+                        ? { accessibleName: `Back to “${documentTitle}”`, onBack: () => setProjectView(null) }
+                        : {
+                            accessibleName: `Back to “${activeProjectTitle}”`,
+                            onBack: () => {
+                              setProjectView(null)
+                              setPhoneScreen('project')
+                            },
+                          },
+                    pushed: !pushedList && besideOpen,
+                    subtitle: projectState,
+                    readBeside: (id) => {
+                      showBeside(id)
+                      setPhoneList(null)
+                    },
+                    editLimit: phoneRoleLimit,
+                    takeFocus: pendingMaterialFocus?.id === activeMaterial.id ? pendingMaterialFocus.field : null,
+                    onFocusTaken: materialFocusTaken,
+                  }
+                : undefined
+            }
           />
         ) : projectView === 'publish' && publishRecipe && activeFormat ? (
           // No `deliverablesProfile` in this gate (ADR 0158). What Hand off assembles is

@@ -509,9 +509,9 @@ export function phoneSeams(ctx: { readonly current: CommandContext }): {
 
 /**
  * INSERT (the bar on the keyboard's "+"; §6.6): the desk's Insert and Edit menus' groups and
- * words, in the phone design's order. "View comment" and "Open "[material]"" — the caret's own
- * place, shown only when it is in such a mark — wait on the Comments and Materials units and are
- * left out here meanwhile, the same interim rule P1C used for the comment count.
+ * words, in the phone design's order. "View comment" and "Open "[material]"", the caret's own
+ * place shown only when it is in such a mark, are put first by the editor page, which knows the
+ * marks (`EditorPage.tsx`'s `insertMenuWithCaret`, P2G).
  */
 const INSERT: readonly Entry[] = [
   {

@@ -47,6 +47,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Bidi, cn } from '@katib/ui'
+import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon, CloseIcon } from '@/shared/icons'
 import { focusableWithin } from '@/shared/focusableWithin'
 import { Tooltip } from '@/shared/Tooltip'
@@ -65,6 +66,8 @@ export interface SheetAct {
   onAct: () => void
   /** Dimmed until it can run. */
   disabled?: boolean
+  /** Why it is dimmed, when its label does not say: said on a tap (`shared/dimmedReason.ts`). */
+  reason?: string | null
 }
 
 export interface SheetProps {
@@ -218,6 +221,10 @@ function OpenSheet({
   }, [modal])
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    // A key pressed in what this sheet opened over the body (a pull-down from its More, its
+    // own portal) reaches here through React's tree, not the page's: that menu answers it,
+    // and Escape closes the menu alone.
+    if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -282,17 +289,20 @@ function OpenSheet({
             ))}
           {barEnd}
           {act ? (
-            <button
-              type="button"
-              className="phone-sheet__word phone-sheet__act"
-              aria-disabled={act.disabled || undefined}
-              onMouseDown={keepTheKeyboard}
-              onClick={() => {
-                if (!act.disabled) act.onAct()
-              }}
-            >
-              {act.label}
-            </button>
+            <Tooltip label={act.disabled ? (act.reason ?? undefined) : undefined}>
+              <button
+                type="button"
+                className="phone-sheet__word phone-sheet__act"
+                aria-disabled={act.disabled || undefined}
+                onMouseDown={keepTheKeyboard}
+                onClick={() => {
+                  if (act.disabled) sayDimmedReason(act.reason)
+                  else act.onAct()
+                }}
+              >
+                {act.label}
+              </button>
+            </Tooltip>
           ) : null}
           {close ? (
             <Tooltip label={close.label}>

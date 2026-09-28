@@ -96,7 +96,8 @@
       "!dist/assets/PhoneBrief-*.js",
       "!dist/assets/reviewSheet-*.js",
       "!dist/assets/ActsRow-*.js",
-      "!dist/assets/timelineCards-*.js"
+      "!dist/assets/timelineCards-*.js",
+      "!dist/assets/PhoneMaterials-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -215,7 +216,7 @@
   {
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
-    "limit": "6.2 kB",
+    "limit": "7.6 kB",
     "gzip": true
   },
   {
@@ -440,7 +441,7 @@
   {
     "name": "Docked toolbar chunk (gzip, on demand)",
     "path": "dist/assets/DockedToolbar-*.js",
-    "limit": "0.45 kB",
+    "limit": "0.6 kB",
     "gzip": true
   },
   {
@@ -482,7 +483,7 @@
   {
     "name": "Phone icons and screens' own acts chunk (gzip, on demand)",
     "path": "dist/assets/icons-*.js",
-    "limit": "0.7 kB",
+    "limit": "0.8 kB",
     "gzip": true
   },
   {
@@ -678,6 +679,12 @@
     "gzip": true
   },
   {
+    "name": "Materials on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneMaterials-*.js",
+    "limit": "6.8 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -724,6 +731,7 @@
       "dist/assets/PhoneBrief-*.js",
       "dist/assets/reviewSheet-*.js",
       "dist/assets/ActsRow-*.js",
+      "dist/assets/PhoneMaterials-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -737,7 +745,8 @@
       "dist/assets/PhonePublish-*.css",
       "dist/assets/phoneInstrument-*.css",
       "dist/assets/propertiesSheet-*.css",
-      "dist/assets/reviewSheet-*.css"
+      "dist/assets/reviewSheet-*.css",
+      "dist/assets/PhoneMaterials-*.css"
     ],
     "limit": "110.5 kB",
     "gzip": true
@@ -768,7 +777,8 @@
       "!dist/assets/PhonePublish-*.css",
       "!dist/assets/phoneInstrument-*.css",
       "!dist/assets/propertiesSheet-*.css",
-      "!dist/assets/reviewSheet-*.css"
+      "!dist/assets/reviewSheet-*.css",
+      "!dist/assets/PhoneMaterials-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

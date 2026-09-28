@@ -694,7 +694,7 @@ describe("a project's own screen on a phone (Part 5)", () => {
     expect(labels(screen.projectRows)).toEqual(['Brief', 'Sequence', 'Materials', 'Names and terms', 'Keywords'])
   })
 
-  it('counts the materials and lists them with their Used or Unused mark', () => {
+  it('counts the materials and pushes the one Materials list, which draws its own rows (P2G)', () => {
     const screen = phone({
       materials: [
         { id: 'm1', title: 'The etymology' },
@@ -704,12 +704,10 @@ describe("a project's own screen on a phone (Part 5)", () => {
     })
     const materials = screen.projectRows.find((row) => row.label === 'Materials')!
     expect(materials.count).toBe(2)
+    // The row pushes a list by its id; `PhoneMaterials` draws it (mock 61), never a second copy.
     const list = screen.lists[materials.id]!
-    expect(list.rows.map((row) => [row.label, row.note])).toEqual([
-      ['The etymology', 'Used'],
-      ['Untitled material', 'Unused'],
-    ])
-    expect(list.rows[0]!.action).toEqual({ kind: 'open-material', materialId: 'm1' })
+    expect(list.title).toBe('Materials')
+    expect(list.rows).toEqual([])
     // None yet: no count, and the tree's own line.
     const none = phone()
     const empty = none.projectRows.find((row) => row.label === 'Materials')!

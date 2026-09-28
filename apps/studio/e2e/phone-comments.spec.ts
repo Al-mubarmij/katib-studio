@@ -6,8 +6,9 @@
  * The editor's whole path: the invitation's email opens the project on the phone, through sign-in;
  * the email for a comment that mentions them opens the Comments sheet on that thread with its words
  * in view above the sheet; they read it, reply mentioning the writer from the list above the field
- * (the writer is emailed), select words and add a comment in the box on the keyboard, and resolve
- * a thread and open it again. The writer's desk sees each change as it lands. Then: a link opened
+ * (the writer is emailed), select words and add a comment from the bar above the keyboard (P1D) in
+ * the box on the keyboard, put the caret in those words and open the thread from the bar's "View
+ * comment", and resolve a thread and open it again. The writer's desk sees each change as it lands. Then: a link opened
  * signed out lands on its thread after sign-in; a viewer and a commenter get the desk's rules with
  * the sentence in view; a reply written offline goes when the network is back.
  *
@@ -23,7 +24,7 @@ import { canvasSchema } from '@katib/core/canvasSchema'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import { keyboardTop, withKeyboard } from './onScreenKeyboard'
 import { documentBar, writing } from './phoneDocument'
-import { boxOf, currentDocumentRow, expectInsideWindow, MIN_TARGET } from './phoneHelpers'
+import { boxOf, currentDocumentRow, expectInsideWindow, MIN_TARGET, selectWordsIn } from './phoneHelpers'
 import { ShareStandIn, SIGN_IN_CODE, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 const DESK = { width: 1280, height: 720 }
@@ -53,6 +54,7 @@ const WORDS = {
     mention: { section: 's1', quote: 'doubled in a month', text: 'Check this figure' },
     reply: 'Checked it with the market report',
     added: { section: 's2', quote: 'nobody asked why', body: 'Say who should have asked.' },
+    plain: 'Buyers paid more',
     offline: 'Written on the train',
   },
   ar: {
@@ -71,6 +73,7 @@ const WORDS = {
     mention: { section: 's1', quote: 'تضاعف في شهر', text: 'راجع هذا الرقم' },
     reply: 'راجعته مع تقرير السوق',
     added: { section: 's2', quote: 'ولم يسأل أحد لماذا', body: 'قل من كان يجب أن يسأل.' },
+    plain: 'ودفع المشترون أكثر',
     offline: 'كتبته في القطار',
   },
 } as const
@@ -252,32 +255,30 @@ async function expectPeopleAbove(page: Page, field: Locator, name: string, email
   return people
 }
 
-/** Select `words` in the writing, as a finger's drag over them leaves it. */
-async function selectWords(page: Page, words: string): Promise<void> {
+/** Select `words` in the writing, as a finger's drag over them leaves it (`selectWordsIn`). */
+const selectWords = (page: Page, words: string) => selectWordsIn(page, '.ProseMirror', words)
+
+/** The bar above the keyboard (P1D; the phone design's §6.4). */
+const keyboardBar = (page: Page) => page.getByRole('toolbar', { name: 'Formatting' })
+
+/** The caret in the middle of `words` on the page, as a tap between two of its letters leaves it. */
+async function caretIn(page: Page, words: string): Promise<void> {
   await page.evaluate((text) => {
     const root = document.querySelector('.ProseMirror')!
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const at = node.textContent?.indexOf(text) ?? -1
       if (at >= 0) {
-        getSelection()!.setBaseAndExtent(node, at, node, at + text.length)
+        const middle = at + Math.floor(text.length / 2)
+        getSelection()!.setBaseAndExtent(node, middle, node, middle)
         return
       }
     }
     throw new Error(`"${text}" is not on the page`)
   }, words)
+  await expect.poll(() => page.evaluate(() => getSelection()?.isCollapsed === true)).toBe(true)
   // The page reads a selection from the browser's next selectionchange: a writer's pace.
-  await expect.poll(() => page.evaluate(() => getSelection()?.toString() ?? '')).toBe(words)
   await page.waitForTimeout(200)
-}
-
-/** "Add comment" for the words selected: the bar's own button where it shows, else the
- *  formatting bar's More actions. */
-async function tapAddComment(page: Page): Promise<void> {
-  const direct = page.getByRole('button', { name: 'Add comment' }).first()
-  if (await direct.isVisible()) return direct.tap()
-  await page.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'More actions' }).tap()
-  await page.getByRole('menuitem', { name: 'Add comment' }).tap()
 }
 
 /** The box of `words` on the page, from the text's own rects. */
@@ -437,7 +438,8 @@ for (const language of ['en', 'ar'] as const) {
         await expect(sheetOf(page)).toHaveCount(0)
         await writing(page).getByText(words.added.quote, { exact: false }).first().tap()
         await selectWords(page, words.added.quote)
-        await tapAddComment(page)
+        // The bar above the keyboard's own Comment button, in its place between Italic and Insert.
+        await keyboardBar(page).getByRole('button', { name: 'Add comment' }).tap()
         const box = page.locator('.phone-comments-sheet--new')
         await expect(box).toBeVisible()
         const newField = box.locator('textarea[aria-label="Comment"]')
@@ -470,6 +472,35 @@ for (const language of ['en', 'ar'] as const) {
         const deskAdded = deskThreads(desk.page).filter({ hasText: added })
         const deskWords = desk.page.locator('.ProseMirror .pc-comment').filter({ hasText: words.added.quote })
         await expect(deskAdded).toHaveCount(1, { timeout: 15_000 })
+
+        // The caret in those words turns the bar's Comment into "View comment" (§6.4); it opens
+        // their thread in the sheet, the keyboard down, and the sheet's Close hands the page back.
+        await writing(page).focus()
+        await caretIn(page, words.added.quote)
+        await expect(keyboardBar(page).getByRole('button', { name: 'View comment' })).toBeVisible()
+        await keyboardBar(page).getByRole('button', { name: 'View comment' }).tap()
+        await expect(sheetTitle(page)).toHaveText('Comment')
+        await expect(threadText(page)).toHaveText(added)
+        await expect.poll(() => keyboardTop(page)).toBe(size.height)
+        await sheetOf(page).getByRole('button', { name: 'Close' }).tap()
+        await expect(sheetOf(page)).toHaveCount(0)
+        // A tap back in the same words picks the comment again, and the bar's Insert leads with
+        // the same place while the caret is there (§6.6).
+        await page.locator('.ProseMirror .pc-comment').filter({ hasText: words.added.quote }).first().tap()
+        await expect(keyboardBar(page).getByRole('button', { name: 'View comment' })).toBeVisible()
+        await keyboardBar(page).getByRole('button', { name: 'Insert' }).tap()
+        await expect(page.getByRole('menuitem').first()).toHaveText('View comment')
+        await page.getByRole('menuitem').first().tap()
+        await expect(threadText(page)).toHaveText(added)
+        await sheetOf(page).getByRole('button', { name: 'Close' }).tap()
+        await expect(sheetOf(page)).toHaveCount(0)
+        // A caret out of commented words: the button adds a comment again.
+        await writing(page).focus()
+        await caretIn(page, words.plain)
+        await expect(keyboardBar(page).getByRole('button', { name: 'Add comment' })).toBeVisible()
+        // Dimmed at a caret, a tap says why, as its tooltip does at a desk.
+        await keyboardBar(page).getByRole('button', { name: 'Add comment' }).tap({ force: true })
+        await expect(page.locator('.toast__text')).toHaveText('Select some words inside one section first.')
 
         // 7. The list, from the bar's count; resolve the new thread, then open it again.
         // The keyboard down and the bar back in its Reading state, then its count.

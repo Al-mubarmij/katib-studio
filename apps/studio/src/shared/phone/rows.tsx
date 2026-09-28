@@ -31,7 +31,8 @@
  * (`reference/phone-design-2026-09-26/phone-design.md` Part 0 and §3.4).
  */
 import { type ReactNode } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn } from '@katib/ui'
+import { FactsDot, factsLine } from '@/shared/PathSeparator'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import './phone.css'
 
@@ -41,6 +42,23 @@ import './phone.css'
  * (a `<Bidi>`).
  */
 export const ownDirection = (text: ReactNode) => (typeof text === 'string' ? autoDir(text) : {})
+
+/** The dot between a row's facts, drawn and not read (`shared/PathSeparator.tsx`). */
+export { FactsDot }
+
+/** A row's facts on its line 2, parted by the dot, each in its own direction. */
+export function RowFacts({ id, facts }: { id?: string; facts: readonly string[] }) {
+  return (
+    <span id={id} className="phone-item__line2">
+      {facts.map((fact, index) => (
+        <span key={`${index}-${fact}`}>
+          {index > 0 ? <FactsDot /> : null}
+          <Bidi>{fact}</Bidi>
+        </span>
+      ))}
+    </span>
+  )
+}
 
 export interface PlainListProps {
   /** The list's name, where the screen does not already say what it holds. */
@@ -193,12 +211,12 @@ export function ListRow(props: ListRowProps) {
         </span>
         {second !== undefined ? (
           <span className={cn('phone-item__line2', detailWraps && 'phone-item__line2--wraps')} {...ownDirection(second)}>
-            {second}
+            {factsLine(second)}
           </span>
         ) : null}
         {extra !== undefined ? (
           <span className="phone-item__line3" {...ownDirection(extra)}>
-            {extra}
+            {factsLine(extra)}
           </span>
         ) : null}
       </span>

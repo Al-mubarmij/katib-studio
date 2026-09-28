@@ -165,8 +165,8 @@ export interface KeyboardBar {
   acts?: () => ScreenBarActs | null
   /** The caret sits in commented words: the Comment button reads "View comment". */
   commentPicked?: boolean
-  /** "View comment" was pressed (interim: wherever the top bar's own count already opens a
-   *  thread, until P2B's Comments sheet replaces this). */
+  /** "View comment" was pressed: the thread of the comment the caret is in, in the Comments
+   *  sheet (P2B; `a-comment-on-a-phone.md` row 6). */
   onViewComment?: () => void
   /** The Insert sheet's rows, resolved live (`app/phoneMenus.ts`'s `buildPhoneInsertMenu`).
    *  Absent, "+" does not draw. */

@@ -1,4 +1,5 @@
 import { act, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
@@ -215,6 +216,27 @@ describe('the sheet (ADR 0247 point 3)', () => {
   it('a nonmodal sheet leaves the page behind it live', () => {
     mount(<Harness modal={false} />)
     expect(container?.inert).not.toBe(true)
+  })
+
+  it('leaves Escape to a menu it opened over the body: the menu goes, the sheet stays', () => {
+    const onClose = vi.fn()
+    mount(
+      <Sheet open onClose={onClose} title="Material" close={{ label: 'Close' }}>
+        {createPortal(
+          <div role="menu" aria-label="More">
+            <button type="button" role="menuitem">
+              Open in full
+            </button>
+          </div>,
+          document.body,
+        )}
+      </Sheet>,
+    )
+    act(() => {
+      document.querySelector('[role="menuitem"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(sheet()).not.toBeNull()
   })
 
   it('Escape closes a modal sheet when the keyboard has fallen to the page\'s body', () => {

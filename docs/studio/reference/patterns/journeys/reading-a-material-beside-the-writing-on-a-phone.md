@@ -25,17 +25,16 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-09-25 
 - **Obsidian mobile:** the tab counter, then the other note (2 taps); the same to come back (2). The writing leaves the screen.
 - **Ulysses on iPad:** "Touch and hold the sheet in the sheet list and select 'Open in New Window.'" (2), after Windowed Apps is on.
 - **iPadOS side by side:** drag an app "to the left or right edge of the screen" (1 drag); the divider sizes both.
-- **The studio, on a phone (proposed):** More ▸ "Materials beside the [Script]", or a material row's long-press ▸ "Read "[title]" beside the [Script]" (2 taps); the sheet at the medium detent with the material's title and menu fixed and one scroll; the grabber to the large detent (1); Open in full pushes the material's page with Back (1); a swipe down closes (1). A linked passage's way back opens the sheet at the words (1).
-- **The studio today, on the phone shell:** the Materials area shows the material's page in place of the writing ("one area at a time"); the writing and the source are never on the screen together.
-- **The keyboard up:** the sheet drops to its lowest height so the caret stays in view. No precedent reads and types at once on a phone; the owner decides.
+- **The studio, on a phone (built, P2G):** More ▸ "Materials beside the [Script]" or Read beside ▸ the material, or a material row's long-press or ⋯ ▸ "Read beside the script" (2 taps); the sheet at the medium detent with the material's title and menu fixed and one scroll; the grabber to the large detent (1); Open in full pushes the material's page with Back (1); a swipe down closes (1). A linked passage's way back opens the sheet at the words (1); its words are underlined in the sheet as in the writing, and a tap on them goes back to the writing's words (1). The built record is `../materials-on-a-phone.md`.
+- **The keyboard up:** the sheet drops to its bar so the caret stays in view, and rises again as the keyboard goes (ADR 0247 point 6).
 - **A tablet, 840dp and up:** the desk's pane beside the writing with the window splitter. **600 to 839dp:** the sheet, docked. **Under 600dp:** the phone path. Resized across a line, the material stays open.
 
 ## Differences
 
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
-| 1 | the desk's doors and words, reached on a phone through More and the row's long-press menu | One set of words; Pass A's menus | ADR 0244 point 3 |
+| 1 | the desk's doors and words, reached on a phone through More and the row's long-press menu; the row's own is "Read beside the script", without the name its row already shows | One set of words; Pass A's menus | ADR 0244 point 3; the phone design §7.14 (ADR 0247) |
 | 1 | the sheet's header is the material's title and its menu, fixed | "the pane's header (the material's title and its menu) stays fixed" | ADR 0244 point 3 |
 | after 3 | Open in full pushes the material's page | the desk's header control | the desk's record |
-| keyboard | the sheet drops while the keyboard is up | no precedent; follows from the nonmodal sheet | open point for the owner |
+| keyboard | the sheet drops to its bar while the keyboard is up | no precedent; follows from the nonmodal sheet | ADR 0247 point 6 |
 | tablet | the pane with the window splitter at 840dp and up | ADR 0244's splitter; Material's 360dp is its default | ADR 0244 point 3 |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type Ref } from 'react'
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
 import { CloseIcon } from './icons'
 import { withPathSeparators } from './PathSeparator'
 import { Tooltip } from './Tooltip'
@@ -15,7 +15,9 @@ import './noticeToast.css'
  * the one showing (step 2). Every passing toast is on one clock of ten seconds, which stops
  * while the pointer is over it, while focus is in it and while the window does not have
  * focus, and starts again from the full time once they leave (step 3; Atlassian's code,
- * React Spectrum, Radix). A toast stays when its action has no other way (`sticky`), when it
+ * React Spectrum, Radix). Only a pointer that can rest on it stops the clock: on a phone
+ * (`(hover: none)`) no finger is over a toast once it lifts, so nothing left under the last
+ * tap holds one there, and it goes after its ten seconds (the phone design's §3.11). A toast stays when its action has no other way (`sticky`), when it
  * reports a failure (`kind: 'error'`), and while it reports a job that has not ended
  * (`progress`) (steps 4 and 6; WCAG 4.1.3's progress case). Pressing the action closes it
  * (step 5). Dismiss is an icon button, and Esc closes the toast while focus is in it (row 6).
@@ -119,6 +121,8 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
   }, [notice, restoreFocus])
 
   const held = pointerOver || focusInside || !windowFocused
+  const restsOn = (event: ReactPointerEvent) =>
+    event.pointerType !== 'touch' && (typeof window.matchMedia !== 'function' || window.matchMedia('(hover: hover)').matches)
   const onClock = notice !== null && passes(notice)
   useEffect(() => {
     if (!onClock || held) return
@@ -184,7 +188,7 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
         <div
           ref={toastRef}
           className={passes(notice) ? 'toast toast--passes' : 'toast'}
-          onPointerEnter={() => setPointerOver(true)}
+          onPointerEnter={(event) => setPointerOver(restsOn(event))}
           onPointerLeave={() => setPointerOver(false)}
           onFocus={onFocus}
           onBlur={onBlur}

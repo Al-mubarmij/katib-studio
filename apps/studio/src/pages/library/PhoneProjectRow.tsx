@@ -37,6 +37,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Bidi, cn, autoDir } from '@katib/ui'
 import { PeopleIcon } from '@/shared/phone/icons'
+import { FactsDot } from '@/shared/phone/rows'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -50,14 +51,14 @@ import { type ProjectRowProps } from './ProjectRow'
 import { sharedProjectMenu, type SharedProjectCardProps } from './SharedProjectCard'
 import './phoneLibrary.css'
 
-/** The words of a row's facts (`cardFacts`, every card's), parted by middle dots, each part in
- *  its own direction. */
+/** The words of a row's facts (`cardFacts`, every card's), parted by middle dots drawn and not
+ *  read (`FactsDot`), each part in its own direction. */
 function Facts({ id, facts }: { id: string; facts: readonly CardFact[] }) {
   return (
     <span id={id} className="phone-item__line2 phone-project__facts">
       {facts.map((fact, index) => (
         <span key={fact.kind}>
-          {index > 0 ? <span aria-hidden="true"> · </span> : null}
+          {index > 0 ? <FactsDot /> : null}
           <Bidi>{fact.kind === 'time' ? relativeTime(fact.at) : fact.text}</Bidi>
         </span>
       ))}

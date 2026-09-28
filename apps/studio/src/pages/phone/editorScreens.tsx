@@ -307,6 +307,9 @@ export interface ProjectScreenProps {
    *  page opened from the list comes back to the list (Back names it). */
   pushed: string | null
   onPush: (id: string | null) => void
+  /** A pushed list that is its own screen, drawn in the list's place by its row's id: the
+   *  Materials list (ADR 0247 P2G), with its own bar, rows and create button. */
+  drawn?: Readonly<Record<string, ReactNode>>
   /** Hidden, not gone, while a page opened from it shows: the list stays under the page. */
   hidden?: boolean
   /** The document just opened at a place (a search result): its screen shows at once, this
@@ -336,6 +339,7 @@ export function ProjectScreen({
   cuts,
   pushed,
   onPush,
+  drawn,
   hidden = false,
   onLand,
 }: ProjectScreenProps) {
@@ -387,19 +391,23 @@ export function ProjectScreen({
           menuTitle="Add"
         />
       ) : null}
-      {list ? (
+      {list && pushed !== null ? (
         <div className="phone-project-list">
-          <TopBar title={list.title} back={{ accessibleName: backToProject(projectTitle), onBack: () => onPush(null) }} />
-          {list.tray ? (
-            <div className="phone-project-list__tray">{cuts}</div>
-          ) : list.rows.length === 0 ? (
-            <p className="phone-project-list__nothing">{list.empty}</p>
-          ) : (
-            <PlainList>
-              {list.rows.map((row) => (
-                <ListRow key={row.id} title={row.label} detail={row.note} chevron onPress={() => onOpen(row)} />
-              ))}
-            </PlainList>
+          {drawn?.[pushed] ?? (
+            <>
+              <TopBar title={list.title} back={{ accessibleName: backToProject(projectTitle), onBack: () => onPush(null) }} />
+              {list.tray ? (
+                <div className="phone-project-list__tray">{cuts}</div>
+              ) : list.rows.length === 0 ? (
+                <p className="phone-project-list__nothing">{list.empty}</p>
+              ) : (
+                <PlainList>
+                  {list.rows.map((row) => (
+                    <ListRow key={row.id} title={row.label} detail={row.note} chevron onPress={() => onOpen(row)} />
+                  ))}
+                </PlainList>
+              )}
+            </>
           )}
         </div>
       ) : null}

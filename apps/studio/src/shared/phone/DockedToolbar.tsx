@@ -3,7 +3,9 @@
  * Next ("Previous shot" · "Next shot"), or a selection's acts on a source ("Keyword" · "Insert
  * into the writing"). 56px at the screen's foot above the bottom safe area, on the page's
  * colour with a hairline on top; two text buttons (17, the accent) at its two ends, 16px in;
- * a button that cannot run (the first or last record) dimmed. It stands down while the
+ * a button that cannot run (the first or last record) dimmed, and a tap on it says its reason
+ * when it has one, as the desk's tooltip and a phone menu's second line do
+ * (`shared/dimmedReason.ts`). It stands down while the
  * keyboard is up and comes back when it goes (`visualViewportFrame.ts`), and the screen keeps
  * 56px of room at its foot, so the bar never covers the last field.
  *
@@ -18,8 +20,9 @@
  * "Previous record" and "Next record"; Material 3 Toolbars), laid out by the phone design's
  * §3.8 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
+import { sayDimmedReason } from '@/shared/dimmedReason'
 import { useVisualViewportFrame } from './visualViewportFrame'
 import './phone.css'
 
@@ -27,6 +30,8 @@ export interface DockedAct {
   label: string
   onPress: () => void
   disabled?: boolean
+  /** Why it is dimmed: said when it is tapped, and its description to a screen reader. */
+  reason?: string | null
 }
 
 export interface DockedToolbarProps {
@@ -43,17 +48,28 @@ export interface DockedToolbarProps {
 }
 
 function Act({ act, side }: { act: DockedAct; side: 'start' | 'end' }) {
+  const reasonId = useId()
+  const reason = act.disabled && act.reason ? act.reason : null
   return (
-    <button
-      type="button"
-      className={cn('phone-docked__act', `phone-docked__act--${side}`)}
-      aria-disabled={act.disabled || undefined}
-      onClick={() => {
-        if (!act.disabled) act.onPress()
-      }}
-    >
-      {act.label}
-    </button>
+    <>
+      <button
+        type="button"
+        className={cn('phone-docked__act', `phone-docked__act--${side}`)}
+        aria-disabled={act.disabled || undefined}
+        aria-describedby={reason ? reasonId : undefined}
+        onClick={() => {
+          if (act.disabled) sayDimmedReason(reason)
+          else act.onPress()
+        }}
+      >
+        {act.label}
+      </button>
+      {reason ? (
+        <span id={reasonId} className="w-visually-hidden">
+          {reason}
+        </span>
+      ) : null}
+    </>
   )
 }
 

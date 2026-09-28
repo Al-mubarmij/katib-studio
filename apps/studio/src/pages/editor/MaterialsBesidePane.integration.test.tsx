@@ -475,7 +475,7 @@ describe('a material that keeps its file, from the pane (ADR 0244 §1)', () => {
       names.push(this.download)
     })
 
-    expect(pane()!.querySelector('.mr-page__file')?.textContent).toBe('INSAG-7.pdf')
+    expect(pane()!.querySelector('.mr-page__file')?.textContent).toBe('PDF document · 4 bytes')
     browserClick(pane()!.querySelector('.mr-menu'))
     expect([...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)).toEqual([
       'Open "INSAG-7.pdf"',
@@ -761,7 +761,7 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
   })
 
-  it('on a phone, takes the writer from the project screen to the document screen, where the pane is', async () => {
+  it('on a phone, takes the writer from the project screen to the new material\'s own page (ADR 0247 P2G)', async () => {
     // A phone's width: the stack shows the project's screen or a document's (ADR 0247).
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query === COMPACT_QUERY,
@@ -793,9 +793,12 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     await lazyViewReady(() => document.body, '[role="menuitem"]')
     browserClick(menuItem('Add a material'))
     browserClick(menuItem('Paste text'))
-    await lazyViewReady(() => document.body, '.mr-pane')
+    // Each new material opens its own page on a phone, not the sheet beside the writing (the
+    // phone design's §7.14): the page over the document, named in its bar.
+    await lazyViewReady(() => document.body, '.phone-material')
 
     expect(screen()).toBe('document')
-    expect(paneTitle()).toBe('Untitled material')
+    expect(document.querySelector('.phone-material .phone-bar__title-line')?.textContent).toBe('Untitled material')
+    expect(document.querySelector('.phone-material-beside')).toBeNull()
   })
 })

@@ -406,6 +406,10 @@ const FROM_PATTERN: readonly string[] = [
   // the suffix net, from `a-comment-on-a-phone.md` and the desk's `comments-in-a-document.md`:
   // the list, a thread and the box for a new comment, in one sheet.
   'pages/phone/commentsSheet.tsx',
+  // Materials on a phone (ADR 0247 P2G; the phone design's §6.15 and §7.14, mocks 29, 61 to 64),
+  // outside the suffix net, from `materials-on-a-phone.md` and the desk's material records: the
+  // list, a material's page and its Sources and passages, and the sheet beside the writing.
+  'pages/editor/materials/PhoneMaterials.tsx',
   // The Outline (ADR 0250, roadmap row 56): the Skim and Coverage lenses as one table with
   // columns, from `an-outline-with-columns.md` (Scrivener's Outliner, Final Draft's Navigator,
   // the W3C's sortable table).

@@ -839,9 +839,10 @@ describe('a material that keeps its file (ADR 0244 §1)', () => {
     click.mockRestore()
   })
 
-  it('shows the name of a file it reads no text from, and does not open it for typing', () => {
+  it('says what a file it reads no text from is, and does not open it for typing', () => {
     renderView({ material: PDF })
-    expect(host.querySelector('.mr-page__file')?.textContent).toBe('INSAG-7.pdf')
+    // Its kind and size, as Files and Drive say them; its name is the page's own title.
+    expect(host.querySelector('.mr-page__file')?.textContent).toBe('PDF document · 3 bytes')
     expect(host.querySelector('.mr-page--editing')).toBeNull()
     expect(host.textContent).not.toContain('Paste the research document here.')
     expect(buttonNamed('Done')).toBeUndefined()
@@ -926,5 +927,43 @@ describe('a material kept as a link to a web page (ADR 0244 §2)', () => {
     renderPane({ material: LINKED, takeFocus: 'address', onFocusTaken })
     expect(document.activeElement?.id).toBe('mr-pane-m4-address')
     expect(onFocusTaken).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a linked passage is marked in its source too, and leads to the script (ADR 0247 P2G)', () => {
+  const linkedWords = (): HTMLElement | null => page().querySelector<HTMLElement>('.pc-source-passage')
+
+  it('underlines the source end as the writing underlines the script end, in the page and the pane', () => {
+    renderView({ passageLinks: [LINK] })
+    expect(linkedWords()?.textContent).toBe('commission')
+    expect(page().textContent).toBe(MATERIAL.body)
+    renderPane({ passageLinks: [LINK] })
+    expect(linkedWords()?.textContent).toBe('commission')
+  })
+
+  it('draws no mark for a link whose source end let go of its words', () => {
+    renderView({ passageLinks: [{ ...LINK, material: { ...LINK.material, state: 'detached' } }] })
+    expect(linkedWords()).toBeNull()
+  })
+
+  it('goes to the script on ⌘-click or Ctrl+click, as the writing opens a mark; a plain click puts the caret', () => {
+    const jump = vi.fn()
+    renderView({ passageLinks: [LINK], onJumpPassage: jump })
+    browserClick(linkedWords())
+    expect(jump).not.toHaveBeenCalled()
+    act(() => {
+      linkedWords()!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }))
+    })
+    expect(jump).toHaveBeenCalledWith(LINK)
+    act(() => {
+      linkedWords()!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+    })
+    expect(jump).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps one mark of the words shown when the way back lands on the linked words', () => {
+    renderView({ passageLinks: [LINK], reveal: { start: 4, end: 14, token: 1 } })
+    expect(page().querySelector('.mr-page__found')?.textContent).toBe('commission')
+    expect(page().querySelector('.mr-page__found .pc-source-passage')?.textContent).toBe('commission')
   })
 })

@@ -54,6 +54,9 @@ export interface KeywordFieldProps {
   disabled?: boolean
   /** Why the add is unavailable, said rather than left to be guessed (ADR 0047). */
   disabledReason?: string
+  /** The field stands open, with no "+ keyword" before it: a phone's Keyword sheet, which
+   *  opens for this one act (ADR 0247 P2G). */
+  open?: boolean
 }
 
 export function KeywordField({
@@ -66,8 +69,9 @@ export function KeywordField({
   renderKeyword,
   disabled,
   disabledReason,
+  open = false,
 }: KeywordFieldProps) {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(open)
   const [draft, setDraft] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
 
@@ -78,7 +82,7 @@ export function KeywordField({
   const commitDraft = (): void => {
     const value = draft.trim()
     setDraft('')
-    setAdding(false)
+    setAdding(open)
     if (!value || keywords.includes(value)) return
     onAdd(value)
   }
@@ -90,7 +94,7 @@ export function KeywordField({
     } else if (event.key === 'Escape') {
       event.preventDefault()
       setDraft('')
-      setAdding(false)
+      setAdding(open)
     }
   }
 

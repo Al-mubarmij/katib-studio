@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { computeAccessibleName } from '@/shared/accessibleName'
 import { expectAxeClean } from '@/testA11y'
 import { ListGroup, ListRow, PlainList } from './rows'
 
@@ -99,6 +100,17 @@ describe('rows (§3.4)', () => {
     const heading = el.querySelector('.phone-group__heading')
     expect(heading?.getAttribute('dir')).toBe('auto')
     expect(heading?.classList.contains('phone-group__heading--typed')).toBe(true)
+  })
+
+  it('draws the dot between a line\'s facts and leaves it out of the row\'s name (ADR 0247 P2G)', () => {
+    const el = mount(
+      <PlainList label="Projects">
+        <ListRow title="The word for coffee" detail="YouTube video · 3 documents · just now" onPress={() => {}} />
+      </PlainList>,
+    )
+    const row = el.querySelector('button')!
+    expect(row.textContent).toBe('The word for coffeeYouTube video · 3 documents · just now')
+    expect(computeAccessibleName(row).replace(/\s+/g, ' ')).toBe('The word for coffeeYouTube video 3 documents just now')
   })
 
   it('draws a plain list edge to edge and a grouped one in a card', () => {

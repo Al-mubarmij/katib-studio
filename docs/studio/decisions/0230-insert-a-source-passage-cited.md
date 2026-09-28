@@ -63,10 +63,13 @@ the same words.
 
 Resolved in `EditorPage`, in this order:
 
-1. A non-empty selection in the canvas is REPLACED by the words. That is what inserting
-   at a selection means everywhere, and it is asked FIRST because `readCaret` answers
-   with the END of a live selection — asking it first would drop the words after the ones
-   the writer had picked out and leave those standing.
+1. A non-empty selection in the canvas is REPLACED by the words while the writing is on
+   screen (the Read-beside pane, a phone's sheet beside the writing). That is what
+   inserting at a selection means everywhere, and it is asked FIRST because `readCaret`
+   answers with the END of a live selection — asking it first would drop the words after
+   the ones the writer had picked out and leave those standing. From a view that hides the
+   writing (a Material's own page, at a desk or on a phone) the words go after that
+   selection instead: nothing the writer cannot see is written over (ADR 0247 P2G).
 2. Otherwise the caret, in the section it sits in.
 3. Otherwise the end of the selected section's body — the section the writer last worked
    in. No blank line is added.

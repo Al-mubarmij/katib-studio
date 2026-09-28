@@ -63,6 +63,16 @@ export interface ReadBesidePaneProps extends Omit<PaneMaterialProps, 'material' 
   /** The width a double-click on the divider puts back. */
   resizerDefault: number
   onResizerChange: (next: number) => void
+  /** Under 600, what the phone's sheet over the page reads (ADR 0247 P2G); absent on the desk. */
+  phone?: PhoneBesideSeam
+}
+
+/** What the editor page hands the sheet a phone reads a material in (ADR 0247 P2G). */
+export interface PhoneBesideSeam {
+  /** The sheet shows: the document's page is on screen, and no other sheet is up. */
+  shown: boolean
+  /** Why this person may not change the project, or null (`roleLimits.ts`). */
+  editLimit: string | null
 }
 
 /** The pane's own id, which its divider names as the pane it sizes (`aria-controls`). */
@@ -82,6 +92,8 @@ export function materialKind(material: MaterialItem): string {
   return 'Text'
 }
 
+/** On a phone the editor page draws the sheet in its place (`PhoneMaterials.tsx`), with these
+ *  same props and `phone`. */
 export function ReadBesidePane(props: ReadBesidePaneProps) {
   const { material, takeFocus, resizerValue, resizerMin, resizerMax, resizerDefault, onResizerChange, onResizeStart } = props
   return (
@@ -115,6 +127,18 @@ export function ReadBesidePane(props: ReadBesidePaneProps) {
   )
 }
 
+/** Every material by its title and kind, the one shown ticked: the pane's chevron, and the
+ *  More of the phone's sheet (ADR 0247 P2G). */
+export function materialRows(materials: readonly MaterialItem[], shownId: string, onShow: (materialId: string) => void): MenuBarItem[] {
+  return materials.map((item) => ({
+    kind: 'action',
+    id: `material.show.${item.id}`,
+    label: `${materialName(item)} · ${materialKind(item)}`,
+    checked: item.id === shownId,
+    run: () => onShow(item.id),
+  }))
+}
+
 function MaterialSwitch({
   materials,
   shownId,
@@ -127,19 +151,7 @@ function MaterialSwitch({
   addRows: readonly MenuBarItem[]
 }) {
   const kebab = useKebabMenu(true)
-  const rows: MenuBarItem[] = [
-    ...materials.map(
-      (item): MenuBarItem => ({
-        kind: 'action',
-        id: `material.show.${item.id}`,
-        label: `${materialName(item)} · ${materialKind(item)}`,
-        checked: item.id === shownId,
-        run: () => onShow(item.id),
-      }),
-    ),
-    { kind: 'separator', id: 'material.show-separator' },
-    ...addRows,
-  ]
+  const rows: MenuBarItem[] = [...materialRows(materials, shownId, onShow), { kind: 'separator', id: 'material.show-separator' }, ...addRows]
   return (
     <>
       <Tooltip label={MATERIALS}>
