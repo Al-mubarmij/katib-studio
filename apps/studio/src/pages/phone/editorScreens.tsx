@@ -58,6 +58,8 @@ import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { WordCountSheet, WordCounter, type WordCountRow } from '@/shared/phone/StatusReadout'
 import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
+import { useCaretAboveKeyboard, useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
+import { useArrangement } from '@/shared/useCompactShell'
 import { TopBar, type TopBarBack, type TopBarPrimary } from '@/shared/phone/TopBar'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import { Tooltip } from '@/shared/Tooltip'
@@ -279,6 +281,11 @@ export function EditorTopBar({
   moreWith,
 }: EditorTopBarProps) {
   const sidebar = navigator ? (navigator.shown ? 'Hide navigator' : 'Show navigator') : null
+  // Typing on a tablet (unit T3; the tablet design's Part 7): the frame follows the keyboard
+  // as the phone's does (`editor.css` sizes it), and the line being written stays above it.
+  const tablet = useArrangement() === 'tablet'
+  useVisualViewportFrame(tablet)
+  useCaretAboveKeyboard(tablet)
   return (
     <TopBar
       className="phone-bar--editor"

@@ -6304,6 +6304,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                   reason: handoff.available.enabled ? undefined : handoff.available.whyDisabled,
                 },
                 redoButton: bodyRoom.width >= TABLET_REDO_FROM,
+                // The title's second line, only while there is a state to say (Part 4.1).
+                subtitle: projectState,
                 onWordCount: openWordCount,
                 moreWith: buildMore
                   ? (locals) => buildMore(navigatorShown ? 'page-beside-sidebar' : 'sidebar-and-page', locals)

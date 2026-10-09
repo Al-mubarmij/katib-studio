@@ -206,9 +206,6 @@
   :root:has(.phone-docked) .toast-region {
     inset-block-end: calc(56px + var(--w-space-2) + env(safe-area-inset-bottom));
   }
-  :root[data-visual-frame='keyboard'] .toast-region {
-    inset-block-end: calc(var(--visual-keyboard, 0px) + var(--w-space-2));
-  }
   .toast {
     box-sizing: border-box;
     inline-size: 100%;
@@ -253,4 +250,8 @@
   .toast--passes .toast__dismiss {
     display: none;
   }
+}
+/* 8px above the keyboard while it is up, on a phone and a tablet alike. */
+:root[data-visual-frame='keyboard'] .toast-region {
+  inset-block-end: calc(var(--visual-keyboard, 0px) + var(--w-space-2));
 }

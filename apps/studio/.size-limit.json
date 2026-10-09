@@ -485,7 +485,7 @@
   {
     "name": "Phone parts' viewport chunk (gzip, on demand)",
     "path": "dist/assets/visualViewportFrame-*.js",
-    "limit": "0.7 kB",
+    "limit": "0.92 kB",
     "gzip": true
   },
   {

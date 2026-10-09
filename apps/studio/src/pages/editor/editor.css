@@ -437,6 +437,20 @@
    only hidden, so the caret, the lens and the undo history survive the trip (ADR 0003).
    Precedent: `reference/patterns/the-navigation-stack.md`,
    `reference/patterns/the-tablet-sidebar-and-split-layouts.md`. */
+/* TYPING ON A TABLET (unit T3; the tablet design's Part 7). The on-screen keyboard shrinks
+   only the visual viewport, so while it is up the frame is held to that viewport
+   (`visualViewportFrame.ts`, the phone's own part): the bar and the toolbar stay at the top
+   and the page ends at the keyboard. The Shelf is not drawn meanwhile, unless the writer is
+   typing in it, so the page keeps the room. */
+:root[data-visual-frame='keyboard'] .ed-root--touch:not(.ed-root--compact) {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-start: var(--visual-frame-top, 0px);
+  block-size: var(--visual-frame-block, 100dvh);
+}
+:root[data-visual-frame='keyboard'] .ed-root--touch:not(.ed-root--compact) .ed-shelf:not(:focus-within) {
+  display: none;
+}
 /* A tablet keeps the desk's grid above (the tablet design's Part 3.2): the sidebar, the page,
    the Inspector where the page keeps its line beside it, the Shelf under the page. Only a
    phone's body is the stack. */

@@ -89,6 +89,47 @@ export function useVisualViewportFrame(on: boolean): void {
   }, [on])
 }
 
+/** The room kept between the caret's line and the keyboard's top. */
+const CARET_ROOM = 16
+
+/**
+ * THE LINE BEING WRITTEN STAYS ABOVE THE KEYBOARD, where the page scrolls inside the frame and
+ * not the window (a tablet's; ADR 0247 point 8, unit T3; the tablet design's Part 7). There the
+ * browser's own pan on focus does not reach the page's scroller, so when the visual viewport
+ * changes and the caret is in the page, the scroller moves the least distance that shows the
+ * caret's line, as Pages and Word keep it.
+ */
+export function useCaretAboveKeyboard(on: boolean): void {
+  useEffect(() => {
+    const viewport = typeof window === 'undefined' ? null : window.visualViewport
+    if (!on || !viewport) return
+    let frame = 0
+    const reveal = () => {
+      cancelAnimationFrame(frame)
+      // After the frame has taken its new height.
+      frame = requestAnimationFrame(() => {
+        const selection = document.getSelection()
+        const node = selection?.focusNode ?? null
+        const element = node instanceof Element ? node : (node?.parentElement ?? null)
+        if (!selection || selection.rangeCount === 0 || !element?.closest('.pc-editor')) return
+        const caret = selection.getRangeAt(0).getClientRects()[0] ?? element.getBoundingClientRect()
+        let scroller: HTMLElement | null = element.parentElement
+        while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+          scroller = scroller.parentElement
+        }
+        if (!scroller) return
+        const under = caret.bottom + CARET_ROOM - scroller.getBoundingClientRect().bottom
+        if (under > 0) scroller.scrollTop += under
+      })
+    }
+    viewport.addEventListener('resize', reveal)
+    return () => {
+      cancelAnimationFrame(frame)
+      viewport.removeEventListener('resize', reveal)
+    }
+  }, [on])
+}
+
 /** The visual viewport's height now, or the window's where the browser has none. */
 export function visualViewportHeight(): number {
   return window.visualViewport?.height ?? window.innerHeight

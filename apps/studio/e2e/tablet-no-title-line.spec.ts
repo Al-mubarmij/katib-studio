@@ -41,7 +41,9 @@ for (const size of TABLET_SIZES) {
     await field.fill(RENAMED)
     await field.press('Enter')
     await expect(field).toHaveCount(0)
-    await expect(title).toHaveText(RENAMED)
+    // The title's own line: the renamed project has something to save, and the bar says so under it.
+    await expect(title.locator('.phone-bar__title-line')).toHaveText(RENAMED)
+    await expect(title).toContainText('Unsaved changes')
     await expect(currentRow(page)).toHaveText(RENAMED)
   })
 })
