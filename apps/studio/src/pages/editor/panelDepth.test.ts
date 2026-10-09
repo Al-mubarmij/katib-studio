@@ -66,7 +66,9 @@ describe('a docked panel is part of the window (ADR 0045)', () => {
     // screen, meeting only the window's frame, so it draws none: a line there would be
     // drawn against the frame, the one place this rule says never to draw one. The
     // Properties and the Shelf are sheets under 840, with no seam to draw.
-    expect(block(EDITOR_CSS, '.ed-root--touch .ed-dock--left')).not.toContain('border')
+    // A tablet's sidebar is the desk's dock under the desk's own rule (T2), so nothing of a
+    // touch window restates its seam.
+    expect(EDITOR_CSS).not.toContain('.ed-root--touch .ed-dock--left')
     expect(block(EDITOR_CSS, '.ed-root--compact .ed-dock--left')).toContain('border-inline-end: 0')
   })
 

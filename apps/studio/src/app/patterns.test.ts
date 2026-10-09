@@ -280,6 +280,10 @@ const PATTERNS: SharedPattern[] = [
         why: "the command palette is a search field over a list, with no title bar and no close button, dismissed by Escape or a click outside (the form VS Code and Spotlight share). StudioWindow draws a titled window with a close button. It holds the focus through the same useFocusTrap.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/phone\/fullScreens\.tsx$/,
+        why: "a document's full screens on a phone (Teleprompter, Preview, Side by side): each takes the whole screen with its own bar, as the desk's lenses take the whole window. Sheet is a layer drawn over part of the screen, with a grabber, dragged away; this holds the focus with its own Tab wrap and leaves by its bar's Back and Escape.",
+      },
+      {
         path: /^apps\/studio\/src\/pages\/phone\/keyboardSheets\.tsx$/,
         why: "the panel that stands in the keyboard's place on a phone: it is the keyboard's height, has no grabber and no close glyph, and its bar's Back and Show keyboard are how it leaves. Sheet is a layer drawn over the screen and dragged between heights.",
       },
@@ -353,6 +357,14 @@ const PATTERNS: SharedPattern[] = [
       {
         path: /^apps\/studio\/src\/pages\/editor\/publish\/PhonePublish\.tsx$/,
         why: "a hand-off's outcome under its button on a phone, with the file's name and its next act. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/terms\/PhoneTerms\.tsx$/,
+        why: "what a replaced name changed, document by document, on the word's own page on a phone. It is read where it stands and changes in place, as the desk's is (TermsView); a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/keywords\/PhoneKeywords\.tsx$/,
+        why: "what a renamed keyword changed, on the keyword's own page on a phone. It is read where it stands and changes in place, as the desk's is (KeywordBoardView); a notice would say it somewhere else and take it away.",
       },
       {
         path: /^apps\/studio\/src\/pages\/editor\/terms\/TermsView\.tsx$/,
