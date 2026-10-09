@@ -109,12 +109,9 @@ function textResponse(body: string, status = 200): Response {
   return new Response(`${body}\n`, { status, headers: PLAIN_TEXT_HEADERS })
 }
 
-const DEFAULT_ALLOWED_ORIGINS = [
-  'https://app.katibstudio.com',
-  'http://localhost:5175',
-  'http://localhost:5176',
-  'http://localhost:4173',
-]
+/** The studio's own origin, and nothing else (ADR 0254): a developer's localhost rides on
+ *  `wrangler dev --var` (package.json's `dev`), never on a default a deploy could fall back to. */
+const DEFAULT_ALLOWED_ORIGINS = ['https://app.katibstudio.com']
 
 function allowedOrigins(env: Env): string[] {
   const configured = env.ALLOWED_ORIGINS?.split(',').map((origin) => origin.trim()).filter((origin) => origin !== '')

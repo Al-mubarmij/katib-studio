@@ -16,6 +16,9 @@ function unusedBinding<T>(name: string): T {
 
 function env(overrides: Partial<Env> = {}): Env {
   return {
+    // The studio's own origin, the deployed list (ADR 0254), and a local studio's, as
+    // `wrangler dev --var` adds it (package.json's `dev`).
+    ALLOWED_ORIGINS: `https://app.katibstudio.com,${ORIGIN}`,
     DB: unusedBinding<D1Database>('DB'),
     PAGES: unusedBinding<R2Bucket>('PAGES'),
     ASSETS: unusedBinding<Fetcher>('ASSETS'),

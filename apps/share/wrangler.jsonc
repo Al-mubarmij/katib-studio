@@ -149,11 +149,14 @@
   // The WebSocket-upgrade route (`/api/projects/:id/live`, src/projectRoutes.ts) checks the
   // Origin header itself — a WebSocket upgrade is not subject to CORS, so nothing enforces
   // this but the Worker's own code. Every `/api/*` route's CORS handling reads the same
-  // list. Comma-separated; a deploy for a real environment overrides this with
-  // `--var ALLOWED_ORIGINS:...` or an environment-specific block rather than
-  // editing the default below.
+  // list, and Better Auth trusts the same origins. Comma-separated. The studio's own origin
+  // only (ADR 0254): a localhost here was live for every writer, and any program on that port
+  // of their machine could have read their account with their cookie. A developer's origins
+  // (the studio's dev and preview ports) ride on `wrangler dev --var ALLOWED_ORIGINS:…` in
+  // package.json's `dev` script, which Wrangler reads over this value for a local run
+  // (developers.cloudflare.com/workers/wrangler/commands/, `--var`, read 2026-10-09).
   "vars": {
-    "ALLOWED_ORIGINS": "https://app.katibstudio.com,http://localhost:5175,http://localhost:5176,http://localhost:4173",
+    "ALLOWED_ORIGINS": "https://app.katibstudio.com",
     // The address handed out for a served page. Configuration, never the request's own origin.
     "PUBLIC_ORIGIN": "https://share.katibstudio.com",
     "PRIVACY_URL": "https://katibstudio.com/en/privacy",
@@ -171,7 +174,8 @@
     "STUDIO_URL": "https://app.katibstudio.com"
   },
 
-  // The app's own hostname, apart from app.katibstudio.com on purpose: it serves uploaded HTML.
+  // The server's own hostname, apart from app.katibstudio.com on purpose: it serves the
+  // reader's-link pages and members' files (each under its own sandboxing CSP, ADR 0254).
   "routes": [
     { "pattern": "share.katibstudio.com", "custom_domain": true }
   ]

@@ -6,8 +6,9 @@
  *
  *   node apps/share/scripts/smoke.mjs [baseUrl] [origin]
  *
- * `baseUrl` defaults to ws://localhost:8787, `origin` to http://localhost:5175 — both match
- * this repo's `ALLOWED_ORIGINS` default in wrangler.jsonc. A `ws://` or `wss://` base is read
+ * `baseUrl` defaults to ws://localhost:8787, `origin` to http://localhost:5175 — the server
+ * `pnpm --filter @katib/share dev` runs, which allows that origin by its own `--var`
+ * (wrangler.jsonc's deployed list is the studio's origin only, ADR 0254). A `ws://` or `wss://` base is read
  * as the same server over `http://` or `https://`, so the deploy line CLAUDE.md names,
  * `smoke.mjs wss://share.katibstudio.com https://app.katibstudio.com`, runs unchanged.
  *

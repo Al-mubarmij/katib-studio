@@ -28,6 +28,20 @@ describe('wrangler.jsonc', () => {
     expect(config).toContain('"SIGN_IN": "open"')
   })
 
+  // ADR 0254: the origins the server answers with credentials are the studio's own, never a
+  // developer's localhost. With `http://localhost:5175` on the live list, any program listening
+  // on that port on a writer's machine could read their account. Development's origins ride on
+  // `wrangler dev`'s own `--var` in package.json's `dev` script, never here.
+  it("names only the studio's origin, never localhost", () => {
+    const line = /"ALLOWED_ORIGINS":\s*"([^"]*)"/.exec(config)?.[1]
+    expect(line).toBe('https://app.katibstudio.com')
+    const uncommented = config
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('//'))
+      .join('\n')
+    expect(uncommented).not.toContain('localhost')
+  })
+
   // G-3 (ADR 0240 §2): the server's failures are kept in Workers Logs, and no request's query
   // (the monitor's `/health?key=`, Google's `?code=`) is kept with them; ADR 0249 point 7: not a
   // line for each request that went well.

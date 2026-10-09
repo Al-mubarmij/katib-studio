@@ -28,6 +28,8 @@ app/e2e/.results/
 .env
 .env.*
 !.env.example
+# Wrangler's local secrets for `wrangler dev` (developers.cloudflare.com/workers/development-testing/environment-variables/)
+.dev.vars*
 
 # OS / editor
 .DS_Store
