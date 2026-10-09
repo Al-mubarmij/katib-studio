@@ -364,6 +364,14 @@ function wrapMaterialFiles(bucket: R2Bucket): MaterialFileBucket {
       if (!object) return null
       return { bytes: await object.arrayBuffer(), contentType: object.httpMetadata?.contentType ?? 'application/octet-stream' }
     },
+    // `wrapHistory`'s own list and delete: a page is at most 1,000 keys, one delete up to 1,000.
+    async list(prefix, cursor) {
+      const page = await bucket.list({ prefix, ...(cursor === null ? {} : { cursor }) })
+      return { keys: page.objects.map((object) => object.key), cursor: page.truncated ? page.cursor : null }
+    },
+    async delete(keys) {
+      await bucket.delete([...keys])
+    },
   }
 }
 

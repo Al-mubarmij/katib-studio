@@ -103,6 +103,18 @@ export class FakeFileBucket implements MaterialFileBucket {
     if (this.failing) throw new Error('R2 is down')
     return this.objects.get(key) ?? null
   }
+  /** Keys a page holds, R2's own 1,000 unless a test wants to see the paging (`FakeBucket`'s way). */
+  pageSize = 1000
+  async list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }> {
+    if (this.failing) throw new Error('R2 is down')
+    const keys = [...this.objects.keys()].filter((key) => key.startsWith(prefix) && (cursor === null || key > cursor)).sort()
+    const page = keys.slice(0, this.pageSize)
+    return { keys: page, cursor: keys.length > this.pageSize ? page[page.length - 1]! : null }
+  }
+  async delete(keys: readonly string[]): Promise<void> {
+    if (this.failing) throw new Error('R2 is down')
+    for (const key of keys) this.objects.delete(key)
+  }
 }
 
 /** The server end of one connection. What it sends waits in `toClient` until delivered. */

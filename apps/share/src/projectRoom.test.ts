@@ -721,6 +721,39 @@ describe.skipIf(!DatabaseSync)('the project leaving the server (S-8)', () => {
     expect(harness.bucket.objects.size).toBe(0)
     expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(0)
   })
+
+  /**
+   * MB-3's files go with the project (ADR 0254, the blindspots pass of 2026-10-09): the bucket
+   * held them under the project's id after the project, and the account, were gone, counted and
+   * billed, and the privacy page's "Deleting it forever deletes the server's copy for everyone"
+   * was not true of them.
+   */
+  it("deletes the project's materials' files in R2, every page of them, and leaves another project's", async () => {
+    const { harness, db } = await setup()
+    await harness.core.onAlarm()
+    for (const key of ['f-1', 'f-2', 'f-3']) expect(await harness.core.putFile(key, new Uint8Array([1, 2, 3]).buffer, 'image/png')).toBe('ok')
+    await harness.fileBucket.put('project-2/f-9', new Uint8Array([9]).buffer, 'image/png')
+    harness.fileBucket.pageSize = 2 // R2 pages its list: every page is deleted
+    expect(harness.fileBucket.objects.size).toBe(4)
+    expect(harness.core.bytesHeld()).toBeGreaterThan(0)
+
+    await harness.core.purge()
+    expect([...harness.fileBucket.objects.keys()]).toEqual(['project-2/f-9'])
+    expect((db.prepare(`SELECT COUNT(*) AS n FROM meta`).get() as { n: number }).n).toBe(0)
+  })
+
+  it('keeps its storage when the files bucket cannot be reached, so asking again finishes the files too', async () => {
+    const { harness, db } = await setup()
+    await harness.core.onAlarm()
+    expect(await harness.core.putFile('f-1', new Uint8Array([1]).buffer, 'image/png')).toBe('ok')
+    harness.fileBucket.failing = true
+    await expect(harness.core.purge()).rejects.toThrow()
+    expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(2)
+    harness.fileBucket.failing = false
+    await harness.core.purge()
+    expect(harness.fileBucket.objects.size).toBe(0)
+    expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(0)
+  })
 })
 
 /**

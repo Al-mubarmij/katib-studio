@@ -131,8 +131,9 @@ const SCHEMA_VERSION = 'schema_version'
 const HISTORY_BYTES = 'history_bytes'
 
 /** What this project's materials' kept files hold in R2, in bytes (`meta`, MB-3; ADR 0249
- *  point 1): added at each file kept. Nothing here is ever taken off: a material's kept file
- *  is never deleted, the same rule as the device's own `materialFilesStore.ts`. */
+ *  point 1): added at each file kept. Nothing is taken off while the project lives: a material's
+ *  kept file is never deleted on its own, the same rule as the device's own
+ *  `materialFilesStore.ts`. The files go with the project, in `purge` (ADR 0254). */
 const FILES_BYTES = 'files_bytes'
 
 // ---------------------------------------------------------------------------
@@ -175,11 +176,24 @@ export interface HistoryBucket {
  *  `MATERIAL_FILES` R2 bucket, under the key its document already names (`MaterialFile.key`),
  *  minted once on the device that added it and never naming other bytes, so the same key
  *  reaches the same bytes on the server and on every device. `get` answers `null` for a key it
- *  does not hold. Nothing here deletes, the same rule as the device's own store. */
+ *  does not hold. No single file is deleted, the same rule as the device's own store; `list` and
+ *  `delete` are `HistoryBucket`'s own, for `purge`, when the whole project goes (ADR 0254). */
 export interface MaterialFileBucket {
   has(key: string): Promise<boolean>
   put(key: string, bytes: ArrayBuffer, contentType: string): Promise<void>
   get(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null>
+  list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }>
+  delete(keys: readonly string[]): Promise<void>
+}
+
+/** Every object under `prefix` gone, a page of keys at a time (R2's own list and delete). */
+async function deleteUnder(bucket: Pick<HistoryBucket, 'list' | 'delete'>, prefix: string): Promise<void> {
+  let cursor: string | null = null
+  do {
+    const page: { keys: string[]; cursor: string | null } = await bucket.list(prefix, cursor)
+    if (page.keys.length > 0) await bucket.delete(page.keys)
+    cursor = page.cursor
+  } while (cursor !== null)
 }
 
 export interface ProjectRoomDeps {
@@ -1078,9 +1092,10 @@ export class ProjectRoomCore {
   /**
    * The owner deleted the project: everyone here is closed out, as a removed person is
    * (`ACCESS_ENDED_CLOSE_CODE`, forgotten first so nothing they still send is taken and
-   * nothing is written when they go), the history in R2 goes, and so does every row of this
-   * object's storage and its alarm. A failure throws before the storage goes, and the Worker
-   * keeps the project's rows, so asking again finishes it.
+   * nothing is written when they go), the history in R2 goes, and the materials' kept files
+   * with it (ADR 0254: the privacy page's "Deleting it forever deletes the server's copy for
+   * everyone"), and so does every row of this object's storage and its alarm. A failure throws
+   * before the storage goes, and the Worker keeps the project's rows, so asking again finishes it.
    */
   async purge(): Promise<void> {
     const projectId = this.store.meta('project_id')
@@ -1091,12 +1106,8 @@ export class ProjectRoomCore {
     this.joiners.clear()
     this.documents.clear()
     if (projectId !== null) {
-      let cursor: string | null = null
-      do {
-        const page: { keys: string[]; cursor: string | null } = await this.deps.history.list(`${projectId}/`, cursor)
-        if (page.keys.length > 0) await this.deps.history.delete(page.keys)
-        cursor = page.cursor
-      } while (cursor !== null)
+      await deleteUnder(this.deps.history, `${projectId}/`)
+      await deleteUnder(this.deps.files, `${projectId}/`)
     }
     this.store.clear()
     await this.deps.alarms.clear()
