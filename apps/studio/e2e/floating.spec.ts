@@ -109,6 +109,9 @@ for (const direction of ['ltr', 'rtl'] as const) {
       await page.keyboard.type('word')
       // The writing is English, so its words start at the paragraph's left in both.
       await paragraph.dblclick({ position: { x: 12, y: 10 } })
+      // The menu opens over words in hand, and the shell learns of them a render after
+      // the double-click: a right-click sooner than a hand can make it gets the browser's.
+      await page.waitForTimeout(400)
       const at = await boxOf(paragraph)
       const point = { x: at.left + 12, y: (at.top + at.bottom) / 2 }
       await page.mouse.click(point.x, point.y, { button: 'right' })

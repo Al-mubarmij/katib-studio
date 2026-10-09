@@ -10,7 +10,13 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
-import { floatingMenuStyle, isPlacedForFocus, useFloating, type Placement } from '@/shared/floatingMenu'
+import {
+  floatingMenuStyle,
+  isPlacedForFocus,
+  isWithinFloatingMenu,
+  useFloating,
+  type Placement,
+} from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
 import './menubar.css'
 
@@ -223,23 +229,6 @@ function MenuDropPortal({ anchorEl, mode, className, label, onPlaced, children }
     </div>,
     document.body,
   )
-}
-
-/**
- * True while `target` sits inside the bar itself OR inside one of its portalled
- * drops — both count as "still in the menu" for click-outside and blur-out. The
- * drops are no longer DOM descendants of the bar (that is the whole fix above), so a
- * plain `rootEl.contains(target)` would say a click INSIDE an open menu was outside
- * it, closing the menu on its own row.
- */
-function isWithinMenuBar(rootEl: HTMLElement | null, target: Node | null): boolean {
-  if (!target) return false
-  if (rootEl?.contains(target)) return true
-  const drops = document.querySelectorAll(`.${FLOAT_DROP_CLASS}`)
-  for (const drop of drops) {
-    if (drop.contains(target)) return true
-  }
-  return false
 }
 
 /**
@@ -548,11 +537,11 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
 
   // Click-outside closes (the familiar dismissal). Only listens while open.
   // The drops now render through a portal, so "outside" has to mean outside the BAR
-  // AND outside whichever drop is open — see `isWithinMenuBar`.
+  // AND outside whichever drop is open — see `isWithinFloatingMenu`.
   useEffect(() => {
     if (openTop === null) return
     const onDown = (e: MouseEvent) => {
-      if (!isWithinMenuBar(rootRef.current, e.target as Node)) {
+      if (!isWithinFloatingMenu(rootRef.current, e.target as Node, FLOAT_DROP_CLASS)) {
         setOpenTop(null)
         setOpenSubPath([])
       }
@@ -566,7 +555,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
   // the React tree, portals bubble to their component ancestors regardless of where
   // they sit in the DOM — so the relatedTarget check has to recognise the drop too.
   const onRootBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
-    if (!isWithinMenuBar(rootRef.current, e.relatedTarget)) close()
+    if (!isWithinFloatingMenu(rootRef.current, e.relatedTarget, FLOAT_DROP_CLASS)) close()
   }
 
   const renderAction = (topId: string, path: readonly string[], item: MenuBarAction) => {
