@@ -248,7 +248,9 @@ for (const size of PHONE_SIZES) {
       await page.locator('.phone-project').filter({ hasText: CONTENT.en.title }).first().locator('.phone-item__main').tap()
       const bar = topBarOf(page)
       await bar.getByRole('button', { name: 'Hand off' }).tap()
-      await expect(page.locator('.pb-head__title')).toHaveText('Hand off')
+      // Hand off draws its own bar on a phone (P3D, PhonePublish.tsx, InstrumentScreen), the
+      // desk's `.pb-head__title` never mounting there.
+      await expect(topBarOf(page).getByRole('heading', { level: 1, name: 'Hand off' })).toBeVisible()
       await page.goBack()
       await expect(currentDocumentRow(page)).toBeVisible()
 

@@ -323,7 +323,21 @@ function useAnswerBelow(mainRef: RefObject<HTMLElement | null>, reserve: number,
       const labelEl = main.querySelector<HTMLElement>('.phone-choice__label')
       const answerEl = main.querySelector<HTMLElement>('.phone-choice__answer')
       if (!labelEl || !answerEl) return
-      setBelow(wordsWidth(labelEl) + wordsWidth(answerEl) > main.clientWidth - reserve)
+      // The answer is measured at the size it takes TRAILING (`.phone-item__value`'s own,
+      // this row's inherited body size) even while it currently draws smaller, as line 2
+      // below the label (`.phone-item__line2`'s own `--w-text-body-sm`): measuring its own
+      // live size there reads a narrower answer, flips the decision back to trailing, and
+      // the resize that follows flips it again — an infinite loop found on a Campaign's
+      // objective row at 390 (ADR 0247, the coordinator's fix, 2026-09-28). A detached
+      // probe in the trailing class answers "would it fit as a trailing value", the
+      // question this whole measurement is for, whichever way the row draws right now.
+      const probe = answerEl.cloneNode(true) as HTMLElement
+      probe.className = 'phone-item__value phone-choice__answer'
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;max-inline-size:none;'
+      main.appendChild(probe)
+      const answerWidth = wordsWidth(probe)
+      main.removeChild(probe)
+      setBelow(wordsWidth(labelEl) + answerWidth > main.clientWidth - reserve)
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
