@@ -288,3 +288,7 @@ The `all JS a writer loads (gzip)` row moves from **345 kB** to **346 kB**, meas
 ## Addendum, 2026-10-09 (ADR 0248, ACCT-5) — saving by where the project is kept
 
 Two on-demand rows move by this ADR's ten-per-cent method. The shared-projects family sat at 44.99 of its 45 kB; the engine now sends what waits and writes the device's copy as the page goes out of sight, which takes it past 45, and the row moves to 49.6 kB. The phone saving chunk now holds the ten-second ceiling and the alert a failed save raises on a phone; it measures 794 B against 0.6 kB, and its row moves to 0.9 kB. The entry grew by 0.54 kB: the provider knows whether someone is signed in, File and the two Preferences windows read it, and the error screen says what is safe by it. Measured rebased on `main` at `4e2f1502`: entry JS 195.18 of 196; all JS a writer loads 345.81 of 347; every JS chunk 620.05 of 640; the shared-projects family 45.06 of 49.6; the phone family 121.87 of 128. No other limit moved.
+
+## Addendum, 2026-10-09 (ADR 0248, ACCT-7) — room on the account
+
+No limit moved. The two alerts and the line they are said at are in the entry, since the projects screen raises them: 0.26 kB. The Account window's line is in its own chunk, 4.68 of 4.95 kB; Help's sentence takes its chunk to 26.29 of 27 kB; the shared-projects family measures 45.28 of 49.6 kB. Measured rebased on `main` at `47cf2898`: entry JS 195.37 of 196; all JS a writer loads 346.29 of 347; every JS chunk 620.6 of 640.

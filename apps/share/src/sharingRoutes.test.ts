@@ -189,10 +189,29 @@ describe.skipIf(!DatabaseSync)('a person\'s projects, and one project\'s link', 
     expect(mine.status).toBe(200)
     expect(mine.json).toEqual({
       projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT, sharedAt: AT, trashedAt: null, members: 2, type: null }],
+      storage: { usage: expect.any(Number) as number, limit: LIMITS_ON_USE.storageBytes },
     })
     const theirs = await call('GET', '/api/projects', { as: ed })
     expect(theirs.json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'editor', ownerName: email('owner'), sharedAt: AT, members: 2 })])
     expect(mine.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+  })
+
+  it('gives, with the list, what the projects the person owns hold and what they may: the Trash counts, another owner\'s project does not (ACCT-7)', async () => {
+    const { sqlite, share, members, call } = await build()
+    const { owner, projectId } = await share()
+    const { ed } = await members(owner, projectId, { ed: 'editor' })
+    // A second project of the owner's, in the Trash, and one of the editor's own.
+    const second = await call('POST', '/api/projects', { as: owner, body: { name: 'Episode 13', documents: [{ documentId: 'd2', doc: makeDoc([{ id: 's1', text: 'Two' }]).toJSON() }], collections: {} } })
+    const theirs = await call('POST', '/api/projects', { as: ed, body: { name: 'Notes', documents: [{ documentId: 'd3', doc: makeDoc([{ id: 's1', text: 'Three' }]).toJSON() }], collections: {} } })
+    expect(await call('POST', `/api/projects/${second.json!.id as string}/trash`, { as: owner })).toMatchObject({ status: 200 })
+    const setBytes = sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?')
+    setBytes.run(700, projectId)
+    setBytes.run(300, second.json!.id as string)
+    setBytes.run(50, theirs.json!.id as string)
+
+    expect((await call('GET', '/api/projects', { as: owner })).json!.storage).toEqual({ usage: 1000, limit: LIMITS_ON_USE.storageBytes })
+    // The editor is in the owner's project and holds none of it.
+    expect((await call('GET', '/api/projects', { as: ed })).json!.storage).toEqual({ usage: 50, limit: LIMITS_ON_USE.storageBytes })
   })
 
   it('answers the link with the person\'s role, "no-access" for someone without one, and 404 for no project', async () => {

@@ -499,6 +499,8 @@ export interface TransferRow {
 
 export interface SharingStore extends ProjectAccessReader {
   projectsFor(userId: string): Promise<ProjectListing[]>
+  /** What the projects a person owns hold on the server, the ones in the Trash too (ACCT-7). */
+  bytesOwnedBy(userId: string): Promise<number>
   project(projectId: string): Promise<ProjectSummary | null>
   people(projectId: string): Promise<ProjectPersonRow[]>
   pending(projectId: string): Promise<PendingRow[]>
@@ -850,6 +852,11 @@ export class D1SharingStore implements SharingStore {
 
   /** What the projects of this project's owner hold, this one among them (the object's check
    *  before a new document, `projectRoom.ts`). */
+  async bytesOwnedBy(userId: string): Promise<number> {
+    const row = await this.db.prepare(PROJECTS_SQL.bytesOwnedBy).bind(userId).first<{ n: number }>()
+    return Number(row?.n ?? 0)
+  }
+
   async bytesOfOwnerOf(projectId: string): Promise<number> {
     const row = await this.db.prepare(PROJECTS_SQL.bytesOfOwnerOf).bind(projectId).first<{ n: number }>()
     return Number(row?.n ?? 0)

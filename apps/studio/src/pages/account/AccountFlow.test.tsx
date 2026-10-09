@@ -47,6 +47,8 @@ interface FakeAnswer {
 }
 
 interface FakeServer {
+  /** What the person's own projects hold on the account, as the list answers it (ACCT-7). */
+  storage?: { usage: number; limit: number }
   signIn: 'open' | 'allow-list'
   google: boolean
   person: FakePerson | null
@@ -159,7 +161,7 @@ function fakeFetch(server: FakeServer) {
     if (url.pathname === '/api/projects') {
       if (server.failProjects) return Promise.resolve(jsonResponse({}, 500))
       const projects = (server.projects ?? []).map((project) => ({ ...project, ownerId: 'u1', ownerName: 'Amina', updatedAt: 1 }))
-      return Promise.resolve(jsonResponse({ projects }))
+      return Promise.resolve(jsonResponse(server.storage ? { projects, storage: server.storage } : { projects }))
     }
     return Promise.resolve(jsonResponse({}, 404))
   })
@@ -736,6 +738,23 @@ describe('Account — the settings (account-settings.md, notification-settings.m
   const win = () => dialog('Account')!
   const headings = () => [...win().querySelectorAll('h3')].map((heading) => heading.textContent?.trim())
 
+  it('shows Storage used above the export, as what is held of what may be, once the number is read (ACCT-7)', async () => {
+    const server = await openAccount({ storage: { usage: 943 * 1024 ** 2, limit: 1024 ** 3 } })
+    await until(() => callsTo(server, '/api/projects') > 0 && (win().textContent ?? '').includes('Storage used'), 'the storage line')
+    const section = [...win().querySelectorAll('.acct-section')].find((one) => one.textContent?.startsWith('Storage used'))
+    expect([...(section?.querySelectorAll('p') ?? [])].map((p) => p.textContent)).toEqual(['Storage used', '943 MB of 1 GB'])
+    const text = win().textContent ?? ''
+    expect(text.indexOf('Storage used')).toBeGreaterThan(text.indexOf('None'))
+    expect(text.indexOf('Storage used')).toBeLessThan(text.indexOf('Export account data'))
+  })
+
+  it('shows no storage line while the number is unread: a server that does not say, or no answer', async () => {
+    const server = await openAccount()
+    await until(() => callsTo(server, '/api/projects') > 0, 'the list asked')
+    await settle()
+    expect(win().textContent).not.toContain('Storage used')
+  })
+
   it('shows its sections in order: Profile, Email address, Notifications, Export account data, Delete account', async () => {
     await openAccount()
     expect(headings()).toEqual(['Profile', 'Notifications', 'Export account data', 'Delete account'])
@@ -1295,6 +1314,14 @@ describe('Account on a phone (Part 8, mock 79)', () => {
     expect(lastNotice).toBe('Your profile has been updated.')
     expect(barTitle()).toBe('Account')
     expect(rowNamed('Full name')?.querySelector('.phone-item__value')?.textContent).toBe('Amina Y')
+  })
+
+  it('Storage used is a row with its value, once the number is read (ACCT-7)', async () => {
+    await openAccountOnAPhone({ storage: { usage: 12 * 1024 ** 2, limit: 1024 ** 3 } })
+    await until(() => rowNamed('Storage used') !== null || listRows().some((row) => row.textContent?.includes('Storage used')), 'the storage row')
+    const row = listRows().find((one) => one.querySelector('.phone-item__line1')?.textContent === 'Storage used')
+    expect(row?.querySelector('.phone-item__value')?.textContent).toBe('12 MB of 1 GB')
+    expect(listRows().map((one) => one.querySelector('.phone-item__line1')?.textContent)).toEqual(['Full name', 'Email address', 'Notifications', 'Storage used', 'Export account data', 'Delete account'])
   })
 
   it('Notifications is a checked list, saved the moment one is picked', async () => {

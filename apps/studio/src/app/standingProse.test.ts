@@ -383,59 +383,59 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 442,
+    line: 459,
     classes: 'w-note w-note--loud is-error',
     reason:
       'The whole `ServiceProblem` component is only ever mounted where a field or an action has just failed (`a.notificationsFailed ? … : null`, `problemShown && …`, each call site\'s own failed flag) — a caller\'s choice of WHEN to mount it, the same limit `ProjectNodeView`\'s row states.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 443,
+    line: 460,
     classes: 'w-note is-error',
     reason: '`ServiceProblem`\'s own second line ("Try again later") — the same component-level condition as the row above.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 539,
+    line: 556,
     classes: 'w-note',
     reason:
       '`EmailChange` is itself mounted only mid-change (`emailPhase.kind === \'view\' ? … : <EmailChange a={a} />`), and this confirmation shows only on the one phase that follows a successful change (`if (emailPhase.kind === \'changed\') return …`) — two guards stacked above the JSX, neither the JSX-local check can see.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 596,
+    line: 613,
     classes: 'w-note',
     reason:
       'The whole `DeleteConfirmation` component is only ever mounted once the writer has pressed Delete account (`deleteOpen` on the desk, `page === \'delete\'` on the phone) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This is the warning naming what is lost where another person is in a project the writer owns.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 607,
+    line: 624,
     classes: 'w-note',
     reason: 'Same component-level condition as the row above — the confirm-phrase instruction on the branch where another person is in an owned project.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 621,
+    line: 638,
     classes: 'w-note',
     reason: 'Same component-level condition as the rows above — the opening question on the branch where no other person is in an owned project.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 634,
+    line: 651,
     classes: 'w-note',
     reason: 'Same component-level condition as the rows above — the permanence warning on the plain branch.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 635,
+    line: 652,
     classes: 'w-note',
     reason:
       'Same component-level condition as the rows above — the confirm-phrase instruction on the plain branch (`DeleteConfirmation`\'s own duplicate of the row 607 instruction, reached on the other branch).',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 731,
+    line: 748,
     classes: 'w-note pw-choice-blurb',
     reason:
       'Each option\'s own one-line caption, from `NOTIFICATION_CHOICES`\'s own templated row — the Preferences choice row\'s shape, in the words of `notification-settings.md` rows 4, 6 and 8 (ADR 0237 C-2), now one row templated over the pack\'s own list rather than one hand-written paragraph per choice.',

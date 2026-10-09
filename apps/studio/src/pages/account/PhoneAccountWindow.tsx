@@ -119,6 +119,11 @@ export default function PhoneAccountWindow({ onClose, section }: { onClose: () =
               onPress={() => pushFrom('notifications')}
             />
           </ListGroup>
+          {a.storageUsed !== null ? (
+            <ListGroup>
+              <ListRow title="Storage used" value={a.storageUsed} />
+            </ListGroup>
+          ) : null}
           <ListGroup footer={a.exportFailed ? <ExportProblem a={a} /> : undefined}>
             <ListRow title="Export account data" tone="act" onPress={() => void a.startExport()} />
           </ListGroup>

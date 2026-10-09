@@ -17,6 +17,10 @@
  *     from the server each time the window opens (the server's values stay `all`, `replies`,
  *     `none`); "Comments for you" carries the record's Differences line, "comments" standing in
  *     for "threads" (`vocabulary.test.ts` reserves "thread" for the Thread Format).
+ *   · Storage used: what the projects the person owns hold on the account, of what they may
+ *     ("12 MB of 1 GB"), read with their list each time the window opens (ACCT-7; ADR 0248
+ *     point 9). The label and the shape are the ones Preferences ▸ Backups uses for the
+ *     browser's own storage; nothing shows until the number has been read.
  *   · Export account data: "Start export" downloads the file at once, through the studio's
  *     one download helper (`shared/download.ts`).
  *   · Delete account: "Delete account" opens the confirmation in place; the phrase typed
@@ -68,7 +72,9 @@ import { infoNotice } from '@/features/session/notice'
 import { downloadFile } from '@/shared/download'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import type { ActionOutcome, CommentEmails } from '@/features/account/accountClient'
+import type { StorageOnTheAccount } from '@katib/core/sharedProject/limits'
 import type { SharedProjectListing } from '@/features/sharing/sharingClient'
+import { approxGB } from '@/shared/persistence/storagePersistence'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
@@ -99,6 +105,12 @@ function looksLikeAddress(value: string): boolean {
  * The account window's state and its acts (the head comment's sections): the desk's window and
  * the phone's pages draw from the same one. Null while no one is signed in.
  */
+/** "12 MB of 1 GB": what is held of what may be, each rounded as Preferences rounds the
+ *  browser's own storage. */
+export function storageUsedWords({ usage, limit }: StorageOnTheAccount): string {
+  return `${approxGB(usage)} of ${approxGB(limit)}`
+}
+
 export function useAccountSettings({ open, onClose, section = null }: AccountWindowProps) {
   const account = useAccountContext()
   const { showNotice } = useStudio()
@@ -129,6 +141,8 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
   // The shared projects the person owns: `null` while their list is being read, `'failed'`
   // when it could not be.
   const [owned, setOwned] = useState<readonly SharedProjectListing[] | 'failed' | null>(null)
+  // Room on the account (ACCT-7), read with the list.
+  const [room, setRoom] = useState<StorageOnTheAccount | null>(null)
 
   const nameFieldId = useId()
   const nameErrorId = useId()
@@ -155,6 +169,7 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
     setDeleting(false)
     setDeleteFailed(false)
     setOwned(null)
+    setRoom(null)
   }, [open])
 
   // The choice of comment emails, read from the server each time the window opens.
@@ -192,10 +207,11 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
     if (!open) return
     let cancelled = false
     void (async () => {
-      const { fetchMyProjects } = await import('@/features/sharing/sharingClient')
-      const projects = await fetchMyProjects()
+      const { fetchMyList } = await import('@/features/sharing/sharingClient')
+      const list = await fetchMyList()
       if (cancelled) return
-      setOwned(projects === null ? 'failed' : projects.filter((project) => project.role === 'owner'))
+      setOwned(list === null ? 'failed' : list.projects.filter((project) => project.role === 'owner'))
+      setRoom(list?.storage ?? null)
     })()
     return () => {
       cancelled = true
@@ -426,6 +442,7 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
     ownedList,
     withOthers,
     problemShown,
+    storageUsed: room ? storageUsedWords(room) : null,
     deleteAccount,
     cancelDelete,
   }
@@ -736,6 +753,13 @@ function DeskAccountWindow(props: AccountWindowProps) {
             <NotificationsProblem a={a} />
           </fieldset>
         </section>
+
+        {a.storageUsed !== null && (
+          <section className="acct-section">
+            <p className="w-label acct-heading">Storage used</p>
+            <p className="w-value acct-value">{a.storageUsed}</p>
+          </section>
+        )}
 
         <section className="acct-section">
           <h3 className="w-view-title acct-heading">Export account data</h3>

@@ -248,8 +248,13 @@ function match(method: string, path: string): { handler: Handler | null; params:
 // ---------------------------------------------------------------------------
 
 async function listProjects({ deps, person, cors }: RouteContext): Promise<Response> {
-  const projects = await deps.store.projectsFor(person.id)
-  return jsonResponse({ projects }, 200, cors)
+  // With the list, how much room the person's own projects take and how much they may (ACCT-7;
+  // ADR 0248 point 9): two finished numbers, Google Drive's `usage` and `limit`, on the answer
+  // the studio already asks for at sign-in and each time it comes back into view. The sum is
+  // one indexed read of the ledger each project keeps as it changes (`setBytes`); the studio
+  // shows it and never refuses from it.
+  const [projects, usage] = await Promise.all([deps.store.projectsFor(person.id), deps.store.bytesOwnedBy(person.id)])
+  return jsonResponse({ projects, storage: { usage, limit: LIMITS_ON_USE.storageBytes } }, 200, cors)
 }
 
 async function accessOf({ deps, person, cors, params }: RouteContext): Promise<Response> {

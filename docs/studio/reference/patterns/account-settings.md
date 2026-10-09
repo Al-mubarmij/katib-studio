@@ -68,3 +68,4 @@ _Rows 2 to 10 are the name, rows 11 to 22 the email, rows 23 and 24 the copy of 
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| — | Storage used | A line the sources' account pages do not have: what the person's own projects hold on the account, of what they may ("942 MB of 1 GB"). The label and the shape are the studio's own for the browser's storage (Preferences ▸ Backups; `a-window-on-a-phone.md` row 5), without "about", since this limit is exact. Drive and Obsidian show the same fact in their settings (`a-limit-on-use.md`; the grounding's Part 5.2) | ADR 0248 point 9 (ACCT-7) |

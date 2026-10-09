@@ -31,7 +31,7 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 1. The person sends invitations, asks for access, offers ownership, or shares a project with someone for the first time. Past a limit, the act stops where it was asked for, with rows 1 and 2; nothing is stored and no email goes.
 2. The person adds people to a project that already has as many as it can hold. The act stops with row 3.
 3. The person's projects hold all the storage they may. A new project, a new document or a new file stops with row 4; typing in a document already there goes on. A file larger than one may be stops with row 4 too, in the file's own words.
-4. As the storage fills, row 5 shows once; when it is full, row 6 shows once, each with row 7 (ADR 0248's unit ACCT-7).
+4. As the storage fills, row 5 shows once; when it is full, row 6 shows once, each with row 7 (ADR 0248's unit ACCT-7). In the studio "fills" is nine tenths of the limit (`limits.ts`, `storageLowAt`), each alert is the studio's one-line notice on the projects screen, and row 7 opens the Trash, whose projects still count. Room made and the line crossed again shows its alert again.
 
 ## Differences
 
@@ -49,3 +49,7 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 | Sorry, you have exceeded your sharing quota. Try again later. | stays, where the act was asked for | Send in Share, Request access, Ask to edit, transferring ownership, approving a request | `sharingClient.ts`, `limitMessage` |
 | You can share a project with up to [number] people. | stays, where the act was asked for | Send in Share, approving a request | `sharingClient.ts`, `limitMessage` |
 | Your projects are over the [number] GB limit. | stays, where the act was asked for | A project moved to the account, a new document in a project on the account | `sharingClient.ts`, `limitMessage`; `StudioProvider.tsx`, `refusalText` |
+| Storage low | goes by itself | The person's list is read (at sign-in, and each time the studio comes back into view) and their projects hold nine tenths of the limit | `storageAlerts.ts`; `LibraryPage.tsx` |
+| Storage full | stays until dismissed | The same, at the limit | `storageAlerts.ts`; `LibraryPage.tsx` |
+| Free up space | the button on either alert | Opens the Trash | `storageAlerts.ts`; `LibraryPage.tsx` |
+| Storage used: [number] MB of [number] GB | stays, in the Account window | The window opens and the list answers. The label and the shape are the studio's own for the browser's storage (Preferences ▸ Backups, `a-window-on-a-phone.md` row 5), without "about": this limit is exact | `AccountWindow.tsx`, `storageUsedWords`; `PhoneAccountWindow.tsx` |

@@ -52,6 +52,7 @@ import { BackControl } from '@/shared/BackControl'
 import { shownName } from '@/shared/shownName'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
+import { FREE_UP_SPACE, STORAGE_ALERT_WORDS, storageAlertDue } from '@/features/sharing/storageAlerts'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
@@ -181,6 +182,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     noticeFoot,
     accountListRead,
     projectsOnThisDevice,
+    showNotice,
   } = useStudio()
 
   // The Formats older writing can be imported as — DATA (ADR 0002), read once. The
@@ -283,7 +285,16 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // and each time a project reaches the account from here (ACCT-2, the one mover).
   const [listingsRead, setListingsRead] = useState(0)
   const reread = () => setListingsRead((read) => read + 1)
-  const { projects: serverListings, askedAt: listedAt } = useSharedProjects(account.status, listingsRead + accountListRead)
+  const { projects: serverListings, askedAt: listedAt, storage: room } = useSharedProjects(account.status, listingsRead + accountListRead)
+  // ROOM ON THE ACCOUNT (ACCT-7; ADR 0248 point 9): "Storage low" and "Storage full", once
+  // each as the line is crossed, with the way to the Trash, whose projects still count
+  // (`storageAlerts.ts`, `a-limit-on-use.md` step 4). Full stays until it is dismissed.
+  useEffect(() => {
+    if (!room) return
+    const due = storageAlertDue(storage.viewState, room)
+    if (!due) return
+    showNotice({ kind: due === 'full' ? 'error' : 'info', text: STORAGE_ALERT_WORDS[due], action: { label: FREE_UP_SPACE, run: () => setShowTrash(true) } })
+  }, [room, storage.viewState, showNotice])
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
   searchPerson.current = myId

@@ -138,6 +138,7 @@ import type { SharedCopyListing } from '@/shared/persistence/sharedCopiesStore'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
+import { STORAGE_TOLD_KEY } from './storageAlerts'
 
 /** One section move, as the server takes it: this section before that one, or at the end. */
 export interface SectionMove {
@@ -1068,6 +1069,8 @@ export function createSharedProjectsDoor(
     else for (const sharedId of sharedIds) await own.sharedCopies.remove(userId, sharedId).catch(() => {})
     // Signed out, no one's last document is kept: the next person here starts from none.
     forgetLast(only === null ? null : sharedIds)
+    // Nor which storage alert the person was shown (ACCT-7).
+    if (only === null && own.viewState.get(STORAGE_TOLD_KEY)) own.viewState.set(STORAGE_TOLD_KEY, '')
     const ownDocuments = new Set((await own.documents.list().catch(() => [])).map((summary) => summary.id))
     for (const id of documentIds) {
       if (ownDocuments.has(id)) continue

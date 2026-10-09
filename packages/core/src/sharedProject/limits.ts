@@ -14,6 +14,10 @@
  *    counted", and Craft Free's "1 GB storage". Only what the writer made counts: the versions
  *    the server keeps of their writing, never the server's own logs. Typing in an existing
  *    document is never refused for it: the limit stops new projects, new documents and new files.
+ *    The person is told once when nine tenths of it is held ("Storage low") and once when all
+ *    of it is (ACCT-7; ADR 0248 point 9). No product read gives its own figure for "low";
+ *    tldraw warns at 75% and 90% of a file's size, and the nearer one leaves 100 MB here, room
+ *    to finish a piece of writing, with four of the largest files still to go.
  *  - A material's file: at most 25 MB, Craft Free's "25 MB media upload limit" (tldraw's
  *    `ROOM_SIZE_LIMIT_MB = 25`). The server keeps files once MB-3 lands, and asks it there.
  *  - Version history: every version for 30 days, then only the named ones, which count toward
@@ -53,6 +57,8 @@ export const LIMITS_ON_USE = {
   storageGigabytes: STORAGE_GB,
   /** The same limit in bytes, as the server counts it: a GB is 1024³ bytes. */
   storageBytes: STORAGE_GB * 1024 ** 3,
+  /** The share of the storage held at which the person is told it is low (tldraw's 90%). */
+  storageLowAt: 0.9,
   /** The largest file a material holds, in MB as the studio says it (Craft's 25). */
   fileMegabytes: FILE_MB,
   /** The same limit in bytes: an MB is 1024² bytes. */
@@ -67,3 +73,20 @@ export const LIMITS_ON_USE = {
   /** The hourly buckets the daily purge keeps: two days, generously, as the reader's link does. */
   countsKeptHours: 48,
 } as const
+
+/** What a person's projects hold on the server and what they may hold, in bytes: the two
+ *  finished numbers the server gives with the person's list (`GET /api/projects`), in Google
+ *  Drive's shape (`storageQuota.usage`, `storageQuota.limit`). */
+export interface StorageOnTheAccount {
+  usage: number
+  limit: number
+}
+
+/** How full the account is, as the person is told it: nothing to say, low, or full. */
+export type StorageLevel = 'room' | 'low' | 'full'
+
+export function storageLevel({ usage, limit }: StorageOnTheAccount): StorageLevel {
+  if (limit <= 0) return 'room'
+  if (usage >= limit) return 'full'
+  return usage >= limit * LIMITS_ON_USE.storageLowAt ? 'low' : 'room'
+}

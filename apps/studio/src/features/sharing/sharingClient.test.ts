@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
-import { addPeople, approveRequest, createSharedProject, fetchVersion, fetchVersions, requestAccess, SERVER_URL, transferOwnership } from './sharingClient'
+import { addPeople, approveRequest, createSharedProject, fetchMyList, fetchMyProjects, fetchVersion, fetchVersions, requestAccess, SERVER_URL, transferOwnership } from './sharingClient'
 
 const checkForAppUpdate = vi.hoisted(() => vi.fn())
 vi.mock('@/shared/pwa/registerStudioSw', () => ({ checkForAppUpdate }))
@@ -81,5 +81,30 @@ describe('a limit on use the server reached (G-2; `a-limit-on-use.md`)', () => {
     expect(await createSharedProject({ name: 'Episode 12', documents: [], collections: {}, createKey: CREATE_KEY })).toMatchObject({ ok: false, reason: 'refused' })
     answer(500, { error: 'not-stored' })
     expect(await requestAccess('srv-1')).toEqual({ ok: false, message: 'The request could not be sent. Try again.' })
+  })
+})
+
+describe('the person\'s list comes with the room on the account (ACCT-7)', () => {
+  const project = { id: 'p1', name: 'Episode 12', role: 'owner', ownerId: 'u1', ownerName: 'Ana', updatedAt: 5 }
+
+  it('reads the two numbers the server gives beside the projects', async () => {
+    answer(200, { projects: [project], storage: { usage: 1234, limit: 1024 ** 3 } })
+    const list = await fetchMyList()
+    expect(list?.storage).toEqual({ usage: 1234, limit: 1024 ** 3 })
+    expect(list?.projects.map((one) => one.id)).toEqual(['p1'])
+    // The list alone is still the list.
+    expect((await fetchMyProjects())?.map((one) => one.id)).toEqual(['p1'])
+  })
+
+  it('has no room to show from a server that does not say, or says it wrongly', async () => {
+    answer(200, { projects: [project] })
+    expect((await fetchMyList())?.storage).toBeNull()
+    answer(200, { projects: [project], storage: { usage: '12', limit: 0 } })
+    expect((await fetchMyList())?.storage).toBeNull()
+  })
+
+  it('answers null when the server cannot be asked', async () => {
+    answer(500, {})
+    expect(await fetchMyList()).toBeNull()
   })
 })

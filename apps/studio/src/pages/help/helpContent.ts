@@ -34,6 +34,7 @@
  * exact failure N3 had to write a compiler-backed test to stop.
  */
 import { findSearchSpans, repurposeTargetsFor, sourceRoleLabelFor, statesAPace } from '@katib/core'
+import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
@@ -1163,7 +1164,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'When you sign in, your projects are kept on your account and open on every computer and phone where you sign in, and the projects already in this browser move there too. Without an account, they live in this browser’s storage on this computer, and a .ktb copy is how they move to another machine.',
+      text: `When you sign in, your projects are kept on your account and open on every computer and phone where you sign in, and the projects already in this browser move there too. The projects you own can hold ${LIMITS_ON_USE.storageGigabytes} GB together, counting their versions, their files and the ones in Trash; Account shows how much is used. Without an account, they live in this browser’s storage on this computer, and a .ktb copy is how they move to another machine.`,
     },
     {
       kind: 'para',

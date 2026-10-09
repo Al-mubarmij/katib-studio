@@ -27,7 +27,7 @@ import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent,
 // The frames' own entry, not the whole shared project's: this chunk loads on demand and
 // needs only the number (the size row "Sharing client chunk").
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
-import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
+import { LIMITS_ON_USE, type StorageOnTheAccount } from '@katib/core/sharedProject/limits'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 
 /** The studio's server, from the same configuration the account corner reads. */
@@ -179,14 +179,31 @@ async function change(method: string, path: string, body: unknown, failed: strin
   }
 }
 
+/** The person's list as the server answers it: their projects, and the room the ones they own
+ *  take on the account (ACCT-7), `null` from a server that does not say. */
+export interface MyList {
+  projects: SharedProjectListing[]
+  storage: StorageOnTheAccount | null
+}
+
 /** `GET /api/projects` — the person's shared projects, or `null` when the server cannot be asked. */
 export async function fetchMyProjects(): Promise<SharedProjectListing[] | null> {
+  return (await fetchMyList())?.projects ?? null
+}
+
+/** `GET /api/projects` — the list with the room, or `null` when the server cannot be asked. */
+export async function fetchMyList(): Promise<MyList | null> {
   try {
     const response = await send('GET', '/api/projects')
     if (!response.ok) return null
     const body = await readJson(response)
     if (!isRecord(body) || !Array.isArray(body.projects)) return null
-    return body.projects
+    const room = body.storage
+    const storage =
+      isRecord(room) && typeof room.usage === 'number' && typeof room.limit === 'number' && room.usage >= 0 && room.limit > 0
+        ? { usage: room.usage, limit: room.limit }
+        : null
+    const projects = body.projects
       .filter(
         (item): item is Record<string, unknown> & Pick<SharedProjectListing, 'id' | 'name' | 'role' | 'ownerId' | 'ownerName' | 'updatedAt'> =>
           isRecord(item) &&
@@ -209,6 +226,7 @@ export async function fetchMyProjects(): Promise<SharedProjectListing[] | null> 
         members: typeof item.members === 'number' ? item.members : 1,
         type: typeof item.type === 'string' && item.type !== '' ? item.type : null,
       }))
+    return { projects, storage }
   } catch {
     return null
   }
