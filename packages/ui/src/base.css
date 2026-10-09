@@ -115,6 +115,15 @@
   --w-tp-light-ink: #131313;
   --w-tp-light-ink-quiet: rgb(19 19 19 / 0.6);
   --w-tp-light-line: #d8d8d4;
+  /*
+   * The accent on each stage, for a phone's controls over it (the phone design's §6.17: the
+   * whole screen in the prompter's own theme): the studio's terracotta as each app theme
+   * draws it on its own ground, Ink's on the dark stage and Paper's on the light one, fixed
+   * here so the stage's controls never follow the app theme either. 7.5:1 and 6.2:1 against
+   * their stages; `colorContrast.test.ts` guards both, and the stage's ground on each.
+   */
+  --w-tp-dark-accent: #e08a72;
+  --w-tp-light-accent: #a23b24;
 
   /*
    * SELECTION INSIDE THE READING THEME (G23/E1, owner register row 44). The default

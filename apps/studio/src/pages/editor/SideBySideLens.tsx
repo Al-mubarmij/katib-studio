@@ -57,7 +57,21 @@ interface Column {
   title: string
 }
 
-export function SideBySideLens() {
+/** One part's row: a slot of the Format's own template, or the sections it does not name. */
+export interface SideBySideRow {
+  key: string
+  label: string
+  /** The role the row gathers; null for "Other sections". */
+  role: string | null
+}
+
+/**
+ * THE ALTERNATIVES, READ TOGETHER — which documents stand side by side, their words, the
+ * parts they are read by, and the choice with its line of why. The desk's grid (below) and
+ * a phone's screens (`pages/phone/fullScreens.tsx`, the phone design's §6.19) both read
+ * this one model.
+ */
+export function useSideBySide() {
   const {
     activeDocument,
     activeProject,
@@ -168,10 +182,18 @@ export function SideBySideLens() {
       .map((doc) => doc.title.trim() || 'Untitled')
   }, [documents, activeProject, liveDocument.setAsideIds])
 
-  if (liveDocument.formatId === null || columns.length === 0) return null
-
-  const format = formatFor(liveDocument.formatId)
-  const templateRoles = new Set(format.structureTemplate.map((slot) => slot.role))
+  const format = liveDocument.formatId === null ? null : formatFor(liveDocument.formatId)
+  const templateRoles = useMemo(
+    () => new Set((format?.structureTemplate ?? []).map((slot) => slot.role)),
+    [format],
+  )
+  /** A column's sections in one part, in its own order. */
+  const sectionsIn = (columnId: string, row: SideBySideRow) =>
+    (bodies.get(columnId)?.sections ?? []).filter((section) =>
+      row.role === null
+        ? section.role === undefined || !templateRoles.has(section.role)
+        : section.role === row.role,
+    )
   // "Other sections" earns its banner only when a writer has actually written one: a
   // section the template does not name, in any column that is on screen.
   const anyOther = columns.some((column) =>
@@ -179,10 +201,27 @@ export function SideBySideLens() {
       (section) => section.role === undefined || !templateRoles.has(section.role),
     ),
   )
-  const rows = [
-    ...format.structureTemplate.map((slot) => ({ key: slot.role, label: slot.label, role: slot.role })),
+  const rows: SideBySideRow[] = [
+    ...(format?.structureTemplate ?? []).map((slot) => ({ key: slot.role, label: slot.label, role: slot.role })),
     ...(anyOther ? [{ key: '__other', label: OTHER_SECTIONS, role: null }] : []),
   ]
+  return {
+    ready: liveDocument.formatId !== null && columns.length > 0,
+    liveId: liveDocument.id,
+    reasons: liveDocument.reasons,
+    columns,
+    rows,
+    sectionsIn,
+    asideTitles,
+    putInHandoff,
+    setDocumentReason,
+  }
+}
+
+export function SideBySideLens() {
+  const { ready, liveId, reasons, columns, rows, sectionsIn, asideTitles, putInHandoff, setDocumentReason } =
+    useSideBySide()
+  if (!ready) return null
 
   return (
     <div className="ed-sbs">
@@ -206,7 +245,7 @@ export function SideBySideLens() {
                 className="ed-sbs-head__radio"
                 name="side-by-side-handoff"
                 value={column.id}
-                checked={column.id === liveDocument.id}
+                checked={column.id === liveId}
                 onChange={() => putInHandoff(column.id)}
               />
               <span className="w-label ed-sbs-head__title" {...autoDir(column.title.trim() || 'Untitled')}>
@@ -229,9 +268,9 @@ export function SideBySideLens() {
                 <input
                   type="text"
                   className="ed-input ed-input--well ed-sbs-why__field"
-                  {...autoDir(reasonFor(liveDocument.reasons, column.id))}
+                  {...autoDir(reasonFor(reasons, column.id))}
                   aria-label={`Why this one, ${title}`}
-                  value={reasonFor(liveDocument.reasons, column.id)}
+                  value={reasonFor(reasons, column.id)}
                   onChange={(event) => setDocumentReason(column.id, event.target.value)}
                 />
               </label>
@@ -248,11 +287,7 @@ export function SideBySideLens() {
           <Fragment key={row.key}>
             <h2 className="w-label ed-sbs-role">{row.label}</h2>
             {columns.map((column) => {
-              const sections = (bodies.get(column.id)?.sections ?? []).filter((section) =>
-                row.role === null
-                  ? section.role === undefined || !templateRoles.has(section.role)
-                  : section.role === row.role,
-              )
+              const sections = sectionsIn(column.id, row)
               return (
                 <div className="ed-sbs-cell" key={column.id}>
                   {/* A column with nothing in this role gets an empty cell and no coined
@@ -304,6 +339,6 @@ export function SideBySideLens() {
 }
 
 /** The line the writer wrote about this document, or '' — read straight off the record. */
-function reasonFor(reasons: Readonly<Record<string, string>> | undefined, id: string): string {
+export function reasonFor(reasons: Readonly<Record<string, string>> | undefined, id: string): string {
   return reasons?.[id] ?? ''
 }

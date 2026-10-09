@@ -6077,37 +6077,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     else openComments()
   }
   /**
-   * THE INSERT SHEET'S FIRST ROWS, WHERE THE CARET IS (the phone design's §6.6): with the caret
-   * in a comment's words, "View comment"; in words linked to a material, "Open "[its name]"",
-   * which shows them in the sheet beside the writing. A mark's own place, as a tap on it gives
-   * in Reading View; drawn only while the caret is in such a mark.
+   * THE INSERT SHEET'S FIRST ROWS, WHERE THE CARET IS (the phone design's §6.6): "View comment"
+   * in a comment's words, "Open "[its name]"" in words linked to a material. The page hands
+   * where the caret is; the sheet makes the rows (`pages/phone/keyboardSheets.tsx`), so none of
+   * it is in the desk's download.
    */
   const insertRows = contextMenu?.buildInsertMenu
   const insertMenuWithCaret = insertRows
-    ? (): BuiltContextMenu => {
-        const built = insertRows()
-        const caret = rangeActions.current?.read() ? null : (rangeActions.current?.readCaret() ?? null)
-        if (!caret) return built
-        const rows: MenuBarItem[] = []
-        const picked = pickedNow.current?.id
-        if (picked) rows.push({ kind: 'action', id: 'insert.caret.comment', label: 'View comment', run: () => viewCommentAtCaret(picked) })
-        for (const link of activeDocument.passageLinks ?? []) {
-          const words = link.manuscript
-          if (words.sectionId !== caret.sectionId || words.state !== 'attached' || caret.position <= words.start || caret.position >= words.end) continue
-          const material = materialById(link.material.materialId)
-          if (!material || link.material.state !== 'attached') continue
-          rows.push({
-            kind: 'action',
-            id: `insert.caret.source.${link.id}`,
-            label: `Open "${materialName(material)}"`,
-            run: () => {
-              if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-              showLinkedWords(link)
-            },
-          })
-        }
-        return rows.length > 0 ? { ...built, items: [...rows, { kind: 'separator', id: 'insert.caret.end' }, ...built.items] } : built
-      }
+    ? (): BuiltContextMenu => ({
+        ...insertRows(),
+        atCaret: {
+          caret: rangeActions.current?.read() ? null : (rangeActions.current?.readCaret() ?? null),
+          comment: pickedNow.current?.id,
+          links: activeDocument.passageLinks,
+          material: materialById,
+          name: materialName,
+          viewComment: viewCommentAtCaret,
+          openLinked: showLinkedWords,
+        },
+      })
     : undefined
   // A row of a phone's project screen that goes to a page (ADR 0247 point 1): the row's own
   // act, then the document's screen, where the page shows; a version row with the
@@ -6215,6 +6203,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           findOpen={findOpen}
           keyboardSheetOpen={keyboardSheetOpen}
           onEndTyping={() => endKeyboardSheet.current?.()}
+          // Teleprompter, Preview and Side by side (§6.17 to §6.19); Done lands on the section
+          // handed back with no caret, as the Outline's rows do.
+          fullScreen={
+            prompterLens || previewLens || sideBySideLens
+              ? {
+                  lens: prompterLens ? 'prompter' : previewLens ? 'preview' : 'sideBySide',
+                  from: visibleSectionId,
+                  profile: deliverablesProfile,
+                  frame: previewFrame,
+                  tempo: spokenTempo,
+                  onDone: (id) => {
+                    transitionReadLens('manuscript')
+                    if (id) scrollToSection(id)
+                  },
+                }
+              : undefined
+          }
         />
       ) : (
         <EditorTopBar
@@ -6618,10 +6623,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           outlineSettings={outlineSettings}
           reels={reelsLens}
           onReelsChange={showReels}
-          prompter={prompterLens}
+          // On a phone these three are full screens over the page (the document's bar opens
+          // them, `pages/phone/fullScreens.tsx`), so the page stays under them.
+          prompter={prompterLens && !isCompact}
           onPrompterChange={showPrompter}
-          preview={previewLens}
-          sideBySide={sideBySideLens}
+          preview={previewLens && !isCompact}
+          sideBySide={sideBySideLens && !isCompact}
           onPreviewChange={showPreview}
           previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}

@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import type { MaterialItem, MaterialPassageLink } from '@katib/core'
 import { cn } from '@katib/ui'
 import { FLOAT_MARGIN as VIEWPORT_MARGIN, floatingMenuStyle } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
@@ -124,6 +125,23 @@ export type ContextMenuKind =
 export interface BuiltContextMenu {
   label: string
   items: MenuBarItem[]
+  /** A phone's Insert sheet only: where the caret is, whose marks lead its rows. */
+  atCaret?: CaretPlace
+}
+
+/**
+ * Where a phone's caret is, as the editor page holds it, for the Insert sheet's first rows
+ * (the phone design's §6.6), which `pages/phone/keyboardSheets.tsx` makes: the comment the
+ * caret picked, and the passages linked to a material at it.
+ */
+export interface CaretPlace {
+  caret: { sectionId: string; position: number } | null
+  comment: string | null | undefined
+  links: readonly MaterialPassageLink[] | undefined
+  material: (id: string) => MaterialItem | null
+  name: (material: MaterialItem) => string
+  viewComment: (id: string) => void
+  openLinked: (link: MaterialPassageLink) => void
 }
 
 /**

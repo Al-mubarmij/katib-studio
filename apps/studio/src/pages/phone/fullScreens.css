@@ -1,0 +1,328 @@
+/*
+ * A DOCUMENT'S FULL SCREENS ON A PHONE (`fullScreens.tsx`; the phone design's §6.17 to §6.19,
+ * mocks 31, 32, 33, 72 and 72b). The bars, rows, sheets and fields are the phone's parts
+ * (`shared/phone/phone.css`); the stage is the desk's (`teleprompter.css`, `preview.css`). What
+ * is here: the screen over the page, the prompter's bars in its own theme, the player's
+ * scrubber and controls, and an alternative's page.
+ */
+
+/* ---- The full screen ------------------------------------------------------------------- */
+
+.phone-full-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w-z-modal);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+}
+/* The screen takes the focus as it opens so a screen reader starts on it; it draws no ring
+   of its own, its controls do. */
+.phone-full-screen:focus:not(:focus-visible) {
+  outline: none;
+}
+/* A list that opens a record (Part 7's L; mocks 33 and 72): plain rows on the screen's colour,
+   as inside a sheet over the page. */
+.phone-full-screen--plain .phone-items--grouped {
+  margin-inline: 0;
+  border-radius: 0;
+  background: none;
+}
+.phone-full-screen--plain .phone-group__heading {
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-full-screen--plain .phone-group__footer {
+  margin-inline: var(--w-gutter-phone);
+}
+/* A note of the footer's, a line each (the prompter's readout and the Arabic pace link). */
+.phone-full__note {
+  display: block;
+}
+.phone-full__note + .phone-full__note {
+  margin-block-start: var(--w-space-2);
+}
+
+/* ---- The Teleprompter (mocks 31 and 32) ---------------------------------------------------
+   The whole screen in the prompter's own theme (§6.17): the stage fills it, and its bars stand
+   over the stage's top and foot in the stage's colours, so hiding them moves no line. */
+
+.phone-prompter {
+  overflow: hidden;
+}
+.phone-prompter[data-tp-theme='dark'] {
+  --w-surface-page: var(--w-tp-dark-surface);
+  --w-surface-card: var(--w-tp-dark-surface);
+  --w-ink-primary: var(--w-tp-dark-ink);
+  --w-ink-secondary: var(--w-tp-dark-ink-quiet);
+  --w-line-hairline: var(--w-tp-dark-line);
+  --w-accent-nile: var(--w-tp-dark-accent);
+  --w-focus-ring: var(--w-tp-dark-accent);
+
+  color-scheme: dark;
+}
+.phone-prompter[data-tp-theme='light'] {
+  --w-surface-page: var(--w-tp-light-surface);
+  --w-surface-card: var(--w-tp-light-surface);
+  --w-ink-primary: var(--w-tp-light-ink);
+  --w-ink-secondary: var(--w-tp-light-ink-quiet);
+  --w-line-hairline: var(--w-tp-light-line);
+  --w-accent-nile: var(--w-tp-light-accent);
+  --w-focus-ring: var(--w-tp-light-accent);
+
+  color-scheme: light;
+}
+/* The stage is the screen: the column at its width with 16px margins (§6.17), no card. */
+.phone-prompter .tp-stage {
+  flex: 1;
+  min-block-size: 0;
+  inline-size: 100%;
+  margin: 0;
+}
+.phone-prompter .tp-scroll {
+  --tp-box: 100dvh;
+
+  block-size: 100%;
+  padding-inline: var(--w-gutter-phone);
+  border: none;
+  border-radius: 0;
+  overscroll-behavior: contain;
+}
+.phone-prompter__top,
+.phone-prompter__foot {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  background: var(--w-surface-page);
+}
+.phone-prompter__top {
+  inset-block-start: 0;
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.phone-prompter__foot {
+  inset-block-end: 0;
+  padding-block-end: env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+/* "~01:20 elapsed · ~02:50 left" (13) over a 56px row (§6.17). */
+.phone-prompter__clock {
+  margin: 0;
+  padding-block-start: var(--w-space-2);
+  font-size: var(--w-text-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+  text-align: center;
+}
+/* Restart at the leading end; Previous section, Play and Next section in the middle. */
+.phone-prompter__acts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-block-size: calc(56px + var(--w-space-3));
+  padding-inline: var(--w-space-1);
+}
+.phone-prompter__restart {
+  justify-self: start;
+}
+.phone-prompter__transport {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--w-space-4) + var(--w-space-1));
+}
+.phone-prompter__act {
+  display: grid;
+  place-items: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-full);
+  background: none;
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.phone-prompter__act:disabled {
+  color: var(--w-line-hairline);
+  cursor: default;
+}
+/* Play: a 56px circle in the accent, its glyph in the stage's own colour. */
+.phone-prompter__play {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-full);
+  background: var(--w-accent-nile);
+  color: var(--w-surface-page);
+  cursor: pointer;
+}
+.phone-prompter__play[aria-disabled='true'] {
+  background: var(--w-line-hairline);
+  cursor: default;
+}
+.phone-prompter__act:focus-visible,
+.phone-prompter__play:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Preview (mock 33) --------------------------------------------------------------------
+   The player at the phone's width, edge to edge; under it the scrubber, the controls and the
+   sections. */
+
+.phone-preview .pv-stage--phone {
+  max-inline-size: none;
+  border: none;
+  border-radius: 0;
+}
+.phone-preview__player {
+  padding-inline: var(--w-gutter-phone);
+}
+/* The scrubber: a segment a section with a gap at each start, the played part in the accent;
+   the desk's own slider lies over it with its track clear and its thumb a 16px disc. */
+.phone-preview__scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: var(--w-space-8);
+}
+.phone-preview__track {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  gap: 3px;
+  block-size: 4px;
+}
+.phone-preview__segment {
+  flex: 1 1 0;
+  min-inline-size: 2px;
+  overflow: clip;
+  border-radius: 2px;
+  background: var(--w-line-control);
+}
+.phone-preview__played {
+  display: block;
+  block-size: 100%;
+  background: var(--w-accent-nile);
+}
+.phone-preview__seek {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--w-space-8);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+.phone-preview__seek::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.phone-preview__seek::-moz-range-track {
+  background: transparent;
+}
+.phone-preview__seek::-webkit-slider-thumb {
+  inline-size: 16px;
+  block-size: 16px;
+  border: none;
+  border-radius: var(--w-radius-full);
+  background: var(--w-accent-nile);
+  appearance: none;
+}
+.phone-preview__seek::-moz-range-thumb {
+  inline-size: 16px;
+  block-size: 16px;
+  border: none;
+  border-radius: var(--w-radius-full);
+  background: var(--w-accent-nile);
+}
+.phone-preview__seek:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* Play, the clock, then Captions and the gear at the trailing end. */
+.phone-preview__controls {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--w-space-12);
+  margin-inline: calc(var(--w-space-3) * -1);
+}
+.phone-preview__time {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+}
+.phone-preview__act {
+  display: grid;
+  place-items: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.phone-preview__act[aria-pressed='true'] {
+  color: var(--w-accent-nile);
+}
+.phone-preview__act:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+/* An ad's card at the phone's width, the desk's notes under it. */
+.phone-preview__card {
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-preview__note {
+  margin-block: var(--w-space-3) 0;
+}
+
+/* ---- Side by side (mocks 72 and 72b) --------------------------------------------------- */
+
+/* An alternative: its text at 17 in the reading face, part by part, each part named as the
+   page names it (the small line's role word); then "Why this one". */
+.phone-sbs__alternative {
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-sbs__part + .phone-sbs__part {
+  margin-block-start: var(--w-space-6);
+}
+.phone-sbs__part-name {
+  margin: 0 0 var(--w-space-1);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-medium);
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--w-accent-nile);
+}
+.phone-sbs__part-name:lang(ar) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.phone-sbs__section-title {
+  margin: var(--w-space-2) 0 var(--w-space-1);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  line-height: 1.4;
+}
+.phone-sbs__para {
+  margin: 0 0 var(--w-space-2);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: 1.6;
+  color: var(--w-ink-primary);
+}
+/* The field brings its own gutter, so it is let out to the text's edges. */
+.phone-sbs__why {
+  margin-block-start: var(--w-space-6);
+  margin-inline: calc(var(--w-gutter-phone) * -1);
+}

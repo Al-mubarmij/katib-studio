@@ -97,7 +97,9 @@
       "!dist/assets/reviewSheet-*.js",
       "!dist/assets/ActsRow-*.js",
       "!dist/assets/timelineCards-*.js",
-      "!dist/assets/PhoneMaterials-*.js"
+      "!dist/assets/PhoneMaterials-*.js",
+      "!dist/assets/fullScreens-*.js",
+      "!dist/assets/FactsDot-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -429,7 +431,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "3.15 kB",
+    "limit": "3.55 kB",
     "gzip": true
   },
   {
@@ -483,7 +485,7 @@
   {
     "name": "Phone rows chunk (gzip, on demand)",
     "path": "dist/assets/rows-*.js",
-    "limit": "1.1 kB",
+    "limit": "1.25 kB",
     "gzip": true
   },
   {
@@ -495,7 +497,7 @@
   {
     "name": "New project window on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneNewProjectWindow-*.js",
-    "limit": "0.7 kB",
+    "limit": "770 B",
     "gzip": true
   },
   {
@@ -603,7 +605,7 @@
   {
     "name": "The bar on the keyboard, and its sheets, chunk (gzip, on demand)",
     "path": "dist/assets/keyboardSheets-*.js",
-    "limit": "3.2 kB",
+    "limit": "3.6 kB",
     "gzip": true
   },
   {
@@ -691,6 +693,18 @@
     "gzip": true
   },
   {
+    "name": "Full screens on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/fullScreens-*.js",
+    "limit": "6.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "The dot between facts chunk (gzip, on demand)",
+    "path": "dist/assets/FactsDot-*.js",
+    "limit": "300 B",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -738,6 +752,7 @@
       "dist/assets/reviewSheet-*.js",
       "dist/assets/ActsRow-*.js",
       "dist/assets/PhoneMaterials-*.js",
+      "dist/assets/fullScreens-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -752,9 +767,10 @@
       "dist/assets/phoneInstrument-*.css",
       "dist/assets/propertiesSheet-*.css",
       "dist/assets/reviewSheet-*.css",
-      "dist/assets/PhoneMaterials-*.css"
+      "dist/assets/PhoneMaterials-*.css",
+      "dist/assets/fullScreens-*.css"
     ],
-    "limit": "110.5 kB",
+    "limit": "128 kB",
     "gzip": true
   },
   {
@@ -784,7 +800,8 @@
       "!dist/assets/phoneInstrument-*.css",
       "!dist/assets/propertiesSheet-*.css",
       "!dist/assets/reviewSheet-*.css",
-      "!dist/assets/PhoneMaterials-*.css"
+      "!dist/assets/PhoneMaterials-*.css",
+      "!dist/assets/fullScreens-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

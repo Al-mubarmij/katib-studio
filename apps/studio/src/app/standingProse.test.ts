@@ -362,21 +362,21 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 627,
+    line: 732,
     classes: 'w-note pv-estimate',
     reason:
       'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 273,
+    line: 279,
     classes: 'w-note ad-lens__note',
     reason:
       'The mock frame’s own line — rule 3 of the packaging preview (ADR 0024): every frame says it is a mock, and this one says what the card is drawn from and who really chooses what shows. It qualifies the drawing directly above it and is meaningless anywhere else, which is the class-(a) test; the general explanation of the lens is Help’s Preview row (ADR 0233).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 274,
+    line: 280,
     classes: 'w-note ad-lens__note',
     reason:
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',

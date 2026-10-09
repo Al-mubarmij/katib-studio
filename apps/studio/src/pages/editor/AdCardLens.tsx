@@ -257,15 +257,21 @@ function FeedCard({
   )
 }
 
+/** The card the frame declares, drawn from the writer's own lines: the lens's, and a phone's
+ *  full screen's under a bar that already names the frame (§6.18). */
+export function AdCard({ document, frame, onPick }: Omit<AdCardLensProps, 'format'>) {
+  return frame.kind === 'search-result-card' ? (
+    <SearchResultCard document={document} frame={frame} onPick={onPick} />
+  ) : (
+    <FeedCard document={document} onPick={onPick} />
+  )
+}
+
 export function AdCardLens({ document, frame, onPick }: AdCardLensProps) {
   return (
     <div className="ad-lens">
       <p className="w-meta ad-lens__label">{frame.label}</p>
-      {frame.kind === 'search-result-card' ? (
-        <SearchResultCard document={document} frame={frame} onPick={onPick} />
-      ) : (
-        <FeedCard document={document} onPick={onPick} />
-      )}
+      <AdCard document={document} frame={frame} onPick={onPick} />
       {/* What the card is drawn from, who chooses what really shows, and what the bars
           stand for — then where those facts come from and when they were read. Both
           sentences are the frame record's own, so the card and the pack cannot say two

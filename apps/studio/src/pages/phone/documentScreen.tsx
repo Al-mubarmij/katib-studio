@@ -34,7 +34,7 @@
  * bar over the page, Notes' Done after its More, Pages' Reading View with Edit, Docs for
  * Android's second line for "View only".
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { LOCAL_ACTS } from '@/pages/phone/localActs'
 import { CommentIcon, OutlineIcon } from '@/shared/icons'
@@ -43,7 +43,16 @@ import { BarIconButton, TopBar, type TopBarBack } from '@/shared/phone/TopBar'
 import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
 import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
 import { MoreButton } from './MoreButton'
+import type { LensScreenProps } from './fullScreens'
 import './documentScreen.css'
+
+/** The document's full screens (§6.17 to §6.19), fetched the first time one opens, with the
+ *  desk's lenses they draw over, which stay in their own chunk. */
+const LensScreen = lazy(() =>
+  Promise.all([import('./fullScreens'), import('@/pages/editor/readLenses')]).then(([screens, lenses]) => ({
+    default: screens.lensScreenOver(lenses),
+  })),
+)
 
 export type DocumentState = 'reading' | 'writing' | 'reading-view'
 
@@ -84,6 +93,8 @@ export interface DocumentTopBarProps {
   /** Done, while a sheet is open: ends it without raising the keyboard back up
    *  (`FormattingToolbar.tsx`'s `registerEndKeyboardSheet`). */
   onEndTyping?: () => void
+  /** A full screen More opened over the page: the Teleprompter, Preview or Side by side. */
+  fullScreen?: Omit<LensScreenProps, 'documentTitle'>
 }
 
 /** Writing's Done, or Find's: the keyboard goes, the page stays where it was. */
@@ -176,6 +187,7 @@ export function DocumentTopBar({
   findOpen = false,
   keyboardSheetOpen = false,
   onEndTyping,
+  fullScreen,
 }: DocumentTopBarProps) {
   const away = useBarAway(hidesOnTyping)
   const [counter, setCounter] = useWordCounterChoice()
@@ -233,55 +245,62 @@ export function DocumentTopBar({
     return () => bar.removeEventListener('mousedown', keepFocus)
   }, [writing])
   return (
-    <div ref={barRef} className="phone-document-bar" data-away={hidden || undefined} inert={hidden || undefined}>
-      <TopBar
-        className="phone-bar--editor"
-        surface="card"
-        title={title}
-        subtitle={subtitle}
-        titleField={titleField}
-        back={back}
-        actions={
-          <>
-            {acts}
-            {!writing && comments.count > 0 ? (
-              <BarIconButton
-                label="Comments"
-                icon={<CommentIcon size={24} />}
-                count={comments.count}
-                expanded={comments.open}
-                haspopup="dialog"
-                onPress={comments.onOpen}
-              />
-            ) : null}
-            {!writing && outline ? (
-              <BarIconButton
-                label="Outline"
-                icon={<OutlineIcon size={24} />}
-                pressed={outline.filtered}
-                expanded={outline.open}
-                haspopup="dialog"
-                onPress={outline.onOpen}
-              />
-            ) : null}
-            {buildMore ? <MoreButton items={() => buildMore(locals)} menuLabel={title} /> : null}
-          </>
-        }
-        primary={
-          writing
-            ? {
-                label: 'Done',
-                onPress: () => {
-                  endTyping()
-                  onEndTyping?.()
-                },
-              }
-            : readingView && role === null
-              ? { label: 'Edit', onPress: () => setReadingView(false) }
-              : undefined
-        }
-      />
-    </div>
+    <>
+      {fullScreen ? (
+        <Suspense fallback={null}>
+          <LensScreen {...fullScreen} documentTitle={title} />
+        </Suspense>
+      ) : null}
+      <div ref={barRef} className="phone-document-bar" data-away={hidden || undefined} inert={hidden || undefined}>
+        <TopBar
+          className="phone-bar--editor"
+          surface="card"
+          title={title}
+          subtitle={subtitle}
+          titleField={titleField}
+          back={back}
+          actions={
+            <>
+              {acts}
+              {!writing && comments.count > 0 ? (
+                <BarIconButton
+                  label="Comments"
+                  icon={<CommentIcon size={24} />}
+                  count={comments.count}
+                  expanded={comments.open}
+                  haspopup="dialog"
+                  onPress={comments.onOpen}
+                />
+              ) : null}
+              {!writing && outline ? (
+                <BarIconButton
+                  label="Outline"
+                  icon={<OutlineIcon size={24} />}
+                  pressed={outline.filtered}
+                  expanded={outline.open}
+                  haspopup="dialog"
+                  onPress={outline.onOpen}
+                />
+              ) : null}
+              {buildMore ? <MoreButton items={() => buildMore(locals)} menuLabel={title} /> : null}
+            </>
+          }
+          primary={
+            writing
+              ? {
+                  label: 'Done',
+                  onPress: () => {
+                    endTyping()
+                    onEndTyping?.()
+                  },
+                }
+              : readingView && role === null
+                ? { label: 'Edit', onPress: () => setReadingView(false) }
+                : undefined
+          }
+        />
+      </div>
+    </>
   )
 }
 

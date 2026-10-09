@@ -338,6 +338,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Materials on a phone (P2G): the list, a material's page and the sheet beside the writing,
   // behind one door the editor page draws them through, in the desk page's and pane's places.
   { row: 'Materials on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneMaterials-*.js', module: 'apps/studio/src/pages/editor/materials/PhoneMaterials.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./materials/PhoneMaterials')", phone: true },
+  // A document's full screens on a phone (P2E), fetched the first time More opens one, with
+  // the read lenses chunk they draw over (so they import none of its modules, and no chunk of
+  // them forms beside it). And the dot between a line's facts (P2G), out of the entry: the
+  // phone's rows and bars and the desk's reader draw it, so a chunk of its own, the desk's.
+  { row: 'Full screens on a phone chunk (gzip, on demand)', glob: 'dist/assets/fullScreens-*.js', module: 'apps/studio/src/pages/phone/fullScreens.tsx', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "import('./fullScreens')", phone: true },
+  { row: 'The dot between facts chunk (gzip, on demand)', glob: 'dist/assets/FactsDot-*.js', module: 'apps/studio/src/shared/FactsDot.tsx', importer: 'apps/studio/src/shared/phone/rows.tsx', reach: "from '@/shared/FactsDot'", phone: false },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -360,6 +366,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/propertiesSheet-*.css', source: 'apps/studio/src/pages/phone/propertiesSheet.css' },
   { glob: 'dist/assets/reviewSheet-*.css', source: 'apps/studio/src/pages/phone/reviewSheet.css' },
   { glob: 'dist/assets/PhoneMaterials-*.css', source: 'apps/studio/src/pages/editor/materials/phoneMaterials.css' },
+  { glob: 'dist/assets/fullScreens-*.css', source: 'apps/studio/src/pages/phone/fullScreens.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

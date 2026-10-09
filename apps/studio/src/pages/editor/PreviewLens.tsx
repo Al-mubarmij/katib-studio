@@ -206,10 +206,36 @@ function FrameSlot({
   )
 }
 
-export function PreviewLens({ document: doc, format, profile, tempo, onPick, playDriver }: PreviewLensProps) {
+/** The empty preview, in the words it always has. */
+export const NOTHING_TO_PREVIEW =
+  'Nothing to preview yet. The preview plays the script through as a video mockup — write something and it will read through here, timed at your pace.'
+
+interface PreviewInput {
+  document: StudioDocument
+  format: Format | null
+  profile: DeliverablesProfile | null
+  tempo: number
+  playDriver?: PreviewPlayDriver
+}
+
+/** The layers' names, in the desk's words: the gear's rows and a phone's switches. */
+export const LAYER_LABEL: Record<PreviewLayer, string> = {
+  captions: 'Captions',
+  'lower-third': 'On-screen text',
+  'quote-card': 'Quote cards',
+  camera: 'Camera angle',
+}
+
+/**
+ * THE PREVIEW ITSELF — the one clock, Play, the layers, the Frame and Language picks and
+ * everything on the stage at this instant. The desk's lens (below) and a phone's full screen
+ * (`pages/phone/fullScreens.tsx`, the phone design's §6.18) each draw their own controls over
+ * this one implementation, and both draw the stage through `PreviewStage`. Size and Full
+ * screen are the desk's own.
+ */
+export function usePreview({ document: doc, format, profile, tempo, playDriver }: PreviewInput) {
   const [currentSeconds, setCurrentSeconds] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [visible, setVisible] = useState<Record<PreviewLayer, boolean>>({
     captions: true,
     'lower-third': true,
@@ -224,14 +250,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
   const [frameKind, setFrameKind] = useState<string>('auto')
   // The gear's subtitle-language pick: null is the script's own words, else a translation id.
   const [languageId, setLanguageId] = useState<string | null>(null)
-  // The four named sizes (ADR 0076). Small/Medium/Theater are a CSS stage-size swap; 'full'
-  // is the browser's own fullscreen, synced from the `fullscreenchange` event below so
-  // pressing Escape restores the last in-page size.
-  const [size, setSize] = useState<StageSize>('medium')
-  const lastInPageSizeRef = useRef<InPageSize>('medium')
   const scrollRef = useRef<HTMLDivElement>(null)
-  const lensRef = useRef<HTMLDivElement>(null)
-
   const blocks = useMemo(() => autocueBlocks(doc), [doc])
   const chapters = useMemo(() => previewChapters(doc, format, tempo), [doc, format, tempo])
   const totalSeconds = useMemo(() => chaptersTotalSeconds(chapters), [chapters])
@@ -323,6 +342,206 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     setVisible((current) => ({ ...current, [layer]: !current[layer] }))
   }, [])
 
+  // The overlay layers (everything but captions) this document actually carries — the gear's
+  // toggle rows. Availability is DATA (ADR 0002).
+  const gearLayers = (['lower-third', 'quote-card', 'camera'] as const).filter((layer) => available[layer])
+  // The aspect ratio is Format DATA (ADR 0076), read into a custom property because
+  // `preview.css` cannot see the prop itself.
+  const aspectRatioCss = (format?.aspectRatio ?? '16:9').replace(':', ' / ')
+  // The gear can offer the Frame row only where the pack declares a footage vocabulary — the
+  // per-Format-data rule (ADR 0002), not a control wired to appear for every project.
+  const canPickFrame = (profile?.footageTypes ?? []).length > 0
+
+  return {
+    doc,
+    profile,
+    currentSeconds,
+    playing,
+    setPlaying,
+    visible,
+    toggleLayer,
+    showScriptText,
+    setShowScriptText,
+    frameKind,
+    setFrameKind,
+    languageId,
+    setLanguageId,
+    scrollRef,
+    blocks,
+    chapters,
+    totalSeconds,
+    available,
+    gearLayers,
+    canPickFrame,
+    aspectRatioCss,
+    translations,
+    shownTranslation,
+    captionCues,
+    activeCamera,
+    activeFrameKind,
+    activeFrameLabel,
+    activeLowerThirds,
+    activeQuotes,
+    materialSource,
+    onScrub,
+  }
+}
+
+/** The preview as `usePreview` hands it to whatever draws its controls. */
+export type Preview = ReturnType<typeof usePreview>
+
+/**
+ * THE STAGE — the frame (or the script's words) with the overlays the clock puts over it,
+ * at the Format's aspect ratio: the desk's in one of its three sizes, a phone's at its
+ * width.
+ */
+export function PreviewStage({
+  preview,
+  onPick,
+  sizeClass,
+}: {
+  preview: Preview
+  onPick: (id: string) => void
+  sizeClass: string
+}) {
+  const {
+    doc,
+    aspectRatioCss,
+    showScriptText,
+    scrollRef,
+    blocks,
+    activeFrameKind,
+    activeFrameLabel,
+    visible,
+    activeQuotes,
+    activeCamera,
+    activeLowerThirds,
+    materialSource,
+    captionCues,
+    shownTranslation,
+  } = preview
+  return (
+    <div
+      className={`pv-stage pv-stage--${sizeClass}`}
+      style={{ '--pv-aspect': aspectRatioCss } as CSSProperties}
+    >
+      {showScriptText ? (
+        // The reading surface — the script's own words, the same text the Teleprompter lens
+        // and the .txt export read (`autocueBlocks`), scrolling with the clock. OFF by
+        // default (ADR 0076): the frame below shows instead.
+        <div className="pv-scroll" ref={scrollRef} aria-label="Script preview" tabIndex={-1}>
+          {blocks.map((block) => (
+            <section className="pv-block" key={block.sectionId}>
+              {block.header ? (
+                <h2 className="pv-cue" {...autoDir(block.header)}>
+                  {/* The section label IS the jump-to-script affordance (ADR 0076) — the
+                      studio's own `tp-cue-open` pattern (TeleprompterLens), not a bar button. */}
+                  <button
+                    type="button"
+                    className="pv-cue-open"
+                    onClick={() => onPick(block.sectionId)}
+                  >
+                    [{block.header}]
+                  </button>
+                </h2>
+              ) : null}
+              {/* The writer's own paragraph direction where they set one (ADR 0175),
+                  `dir="auto"` where they did not. */}
+              {block.lines.map((line, index) => (
+                <p className="pv-line" key={index} dir={line.dir ?? 'auto'} lang={passageLang(line.text)}>
+                  <Runs runs={line.runs} />
+                </p>
+              ))}
+            </section>
+          ))}
+        </div>
+      ) : (
+        // The default frame: the shot mockup for the footage type live now (ADR 0076).
+        // It recedes ONLY while a quote card is shown and active (ADR 0090) — never for
+        // a lower third.
+        <FrameSlot
+          footageTypeId={activeFrameKind}
+          label={activeFrameLabel}
+          receded={visible['quote-card'] && activeQuotes.length > 0}
+        />
+      )}
+
+      {/* The composited overlay layers — each drawn only inside its own clock window, and
+          only while its layer is shown. Absolutely positioned over the frame, the way a real
+          overlay layer sits over it. */}
+      <div className="pv-overlays" aria-hidden="true">
+        {visible.camera && activeCamera ? (
+          <div className="pv-camera" data-testid="pv-camera">
+            <span className="pv-camera__label">{activeCamera.label}</span>
+          </div>
+        ) : null}
+        {visible['lower-third']
+          ? activeLowerThirds.map((item) => (
+              <div className="pv-overlay pv-overlay--lower" key={item.id} data-testid="pv-lower-third">
+                <LowerThirdContent note={item.note} />
+              </div>
+            ))
+          : null}
+        {visible['quote-card']
+          ? activeQuotes.map((item) => (
+              <div className="pv-overlay pv-overlay--quote" key={item.id} data-testid="pv-quote-card">
+                <QuoteCardContent note={item.note} doc={doc} materialSource={materialSource} />
+              </div>
+            ))
+          : null}
+        {visible.captions && captionCues.length > 0 ? (
+          <div className="pv-caption" data-testid="pv-caption">
+            {captionCues.map((cue) => (
+              <span
+                className="pv-caption__box"
+                key={cue.index}
+                {...(shownTranslation
+                  ? translationDir(shownTranslation, cue.lines.join(' '))
+                  : autoDir(cue.lines.join(' ')))}
+              >
+                {cue.lines.map((line, index) => (
+                  <span className="pv-caption__line" key={index}>
+                    {line}
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function PreviewLens({ document: doc, format, profile, tempo, onPick, playDriver }: PreviewLensProps) {
+  const preview = usePreview({ document: doc, format, profile, tempo, playDriver })
+  const {
+    currentSeconds,
+    playing,
+    setPlaying,
+    visible,
+    toggleLayer,
+    showScriptText,
+    setShowScriptText,
+    frameKind,
+    setFrameKind,
+    languageId,
+    setLanguageId,
+    totalSeconds,
+    available,
+    gearLayers,
+    canPickFrame,
+    translations,
+    onScrub,
+  } = preview
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  // The four named sizes (ADR 0076). Small/Medium/Theater are a CSS stage-size swap; 'full'
+  // is the browser's own fullscreen, synced from the `fullscreenchange` event below so
+  // pressing Escape restores the last in-page size.
+  const [size, setSize] = useState<StageSize>('medium')
+  const lastInPageSizeRef = useRef<InPageSize>('medium')
+  const lensRef = useRef<HTMLDivElement>(null)
+
   // Full screen is the real Fullscreen API (ADR 0076), not a CSS class swap. The browser owns
   // the state, so `size === 'full'` is synced FROM `fullscreenchange`: pressing Escape (or any
   // exit the button did not start) restores the last in-page size instead of leaving a stale
@@ -352,128 +571,15 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     }
   }, [])
 
-  if (!doc) return null
-
-  if (!(totalSeconds > 0)) {
-    return (
-      <p className="pv-none">
-        Nothing to preview yet. The preview plays the script through as a video mockup — write
-        something and it will read through here, timed at your pace.
-      </p>
-    )
-  }
-
-  // The overlay layers (everything but captions) this document actually carries — the gear's
-  // toggle rows. Availability is DATA (ADR 0002).
-  const gearLayers = (['lower-third', 'quote-card', 'camera'] as const).filter((layer) => available[layer])
-
-  const layerLabel: Record<PreviewLayer, string> = {
-    captions: 'Captions',
-    'lower-third': 'On-screen text',
-    'quote-card': 'Quote cards',
-    camera: 'Camera angle',
-  }
+  if (!(totalSeconds > 0)) return <p className="pv-none">{NOTHING_TO_PREVIEW}</p>
 
   // The in-page stage size (a CSS class); under real fullscreen the browser owns the box, so
-  // the class stays the last in-page one. The aspect ratio is Format DATA (ADR 0076), read
-  // into a custom property because `preview.css` cannot see the prop itself.
+  // the class stays the last in-page one.
   const stageSizeClass = size === 'full' ? lastInPageSizeRef.current : size
-  const aspectRatioCss = (format?.aspectRatio ?? '16:9').replace(':', ' / ')
-  // The gear can offer the Frame row only where the pack declares a footage vocabulary — the
-  // per-Format-data rule (ADR 0002), not a control wired to appear for every project.
-  const canPickFrame = (profile?.footageTypes ?? []).length > 0
 
   return (
     <div className="pv-lens" ref={lensRef}>
-      <div
-        className={`pv-stage pv-stage--${stageSizeClass}`}
-        style={{ '--pv-aspect': aspectRatioCss } as CSSProperties}
-      >
-        {showScriptText ? (
-          // The reading surface — the script's own words, the same text the Teleprompter lens
-          // and the .txt export read (`autocueBlocks`), scrolling with the clock. OFF by
-          // default (ADR 0076): the frame below shows instead.
-          <div className="pv-scroll" ref={scrollRef} aria-label="Script preview" tabIndex={-1}>
-            {blocks.map((block) => (
-              <section className="pv-block" key={block.sectionId}>
-                {block.header ? (
-                  <h2 className="pv-cue" {...autoDir(block.header)}>
-                    {/* The section label IS the jump-to-script affordance (ADR 0076) — the
-                        studio's own `tp-cue-open` pattern (TeleprompterLens), not a bar button. */}
-                    <button
-                      type="button"
-                      className="pv-cue-open"
-                      onClick={() => onPick(block.sectionId)}
-                    >
-                      [{block.header}]
-                    </button>
-                  </h2>
-                ) : null}
-                {/* The writer's own paragraph direction where they set one (ADR 0175),
-                    `dir="auto"` where they did not. */}
-                {block.lines.map((line, index) => (
-                  <p className="pv-line" key={index} dir={line.dir ?? 'auto'} lang={passageLang(line.text)}>
-                    <Runs runs={line.runs} />
-                  </p>
-                ))}
-              </section>
-            ))}
-          </div>
-        ) : (
-          // The default frame: the shot mockup for the footage type live now (ADR 0076).
-          // It recedes ONLY while a quote card is shown and active (ADR 0090) — never for
-          // a lower third.
-          <FrameSlot
-            footageTypeId={activeFrameKind}
-            label={activeFrameLabel}
-            receded={visible['quote-card'] && activeQuotes.length > 0}
-          />
-        )}
-
-        {/* The composited overlay layers — each drawn only inside its own clock window, and
-            only while its layer is shown. Absolutely positioned over the frame, the way a real
-            overlay layer sits over it. */}
-        <div className="pv-overlays" aria-hidden="true">
-          {visible.camera && activeCamera ? (
-            <div className="pv-camera" data-testid="pv-camera">
-              <span className="pv-camera__label">{activeCamera.label}</span>
-            </div>
-          ) : null}
-          {visible['lower-third']
-            ? activeLowerThirds.map((item) => (
-                <div className="pv-overlay pv-overlay--lower" key={item.id} data-testid="pv-lower-third">
-                  <LowerThirdContent note={item.note} />
-                </div>
-              ))
-            : null}
-          {visible['quote-card']
-            ? activeQuotes.map((item) => (
-                <div className="pv-overlay pv-overlay--quote" key={item.id} data-testid="pv-quote-card">
-                  <QuoteCardContent note={item.note} doc={doc} materialSource={materialSource} />
-                </div>
-              ))
-            : null}
-          {visible.captions && captionCues.length > 0 ? (
-            <div className="pv-caption" data-testid="pv-caption">
-              {captionCues.map((cue) => (
-                <span
-                  className="pv-caption__box"
-                  key={cue.index}
-                  {...(shownTranslation
-                    ? translationDir(shownTranslation, cue.lines.join(' '))
-                    : autoDir(cue.lines.join(' ')))}
-                >
-                  {cue.lines.map((line, index) => (
-                    <span className="pv-caption__line" key={index}>
-                      {line}
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <PreviewStage preview={preview} onPick={onPick} sizeClass={stageSizeClass} />
 
       {/* THE UNIVERSAL PLAYER CONTROL BAR — the one new surface (§1). */}
       <div className="pv-bar">
@@ -545,7 +651,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                   aria-pressed={visible[layer]}
                   onClick={() => toggleLayer(layer)}
                 >
-                  {layerLabel[layer]}
+                  {LAYER_LABEL[layer]}
                 </button>
               ))}
               <button

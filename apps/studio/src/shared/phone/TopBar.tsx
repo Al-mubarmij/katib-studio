@@ -34,7 +34,7 @@ import { Bidi, cn } from '@katib/ui'
 import { BackControl } from '@/shared/BackControl'
 import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon } from '@/shared/icons'
-import { factsLine } from '@/shared/PathSeparator'
+import { factsLine } from '@/shared/FactsDot'
 import { Tooltip } from '@/shared/Tooltip'
 import './phone.css'
 

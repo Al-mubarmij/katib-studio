@@ -127,8 +127,15 @@ for (const size of PHONE_SIZES) {
 
         for (const lens of LENSES) {
           if (!(await pressLens(page, lens))) continue
+          // The Teleprompter, Preview and Side by side are full screens with their own way
+          // back (the phone design's §6.17 to §6.19); the Focus lens is pressed off in More.
+          const full = page.locator('.phone-full-screen')
+          if (lens !== 'Focus lens') await expect(full).toBeVisible()
           expect(await nameLines(page, name), `${lens}: the name stands as a line`).toEqual([])
-          await expect(pressLens(page, lens)).resolves.toBe(true)
+          if (lens !== 'Focus lens') {
+            await full.getByRole('button', { name: /^(Done|Back to )/ }).first().tap()
+            await expect(full).toHaveCount(0)
+          } else await expect(pressLens(page, lens)).resolves.toBe(true)
         }
         await expectPageStartsWithTheWriting(page, name)
 

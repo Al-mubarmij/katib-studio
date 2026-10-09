@@ -289,7 +289,19 @@ function GuideMark({ guide }: { guide: AutocueGuide }) {
   )
 }
 
-export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
+/**
+ * THE PROMPTER ITSELF — everything the lens does but the controls it draws around the stage:
+ * the size, Play and its countdown, the view options, the measured estimate, the reading
+ * walk and the keys. The desk's head (`TeleprompterLens`, below) and a phone's full screen
+ * (`pages/phone/fullScreens.tsx`, the phone design's §6.17) each draw their own controls over
+ * this one implementation, and both read through `PrompterStage`.
+ *
+ * On a phone (`phone`) it opens at the smallest size, 24pt, which the phone design measured
+ * at three to four words a line; a section jump puts the section on the reading line, where
+ * the bars over a phone's stage leave it in view; Escape is the full screen's; and the desk's
+ * pointer reveal and outside click stay the desk's.
+ */
+export function usePrompter(phone = false) {
   const { activeDocument, activeFormat } = useStudio()
   const { pace, requestPaceFocus } = usePreferences()
   // 48pt is the default because it is the floor of R10's band AND the figure its
@@ -299,7 +311,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // says so rather than leaving the writer to wonder. The value is now a plain pt
   // NUMBER, stepped by SIZE_STEP_PT and clamped to SIZE_MIN_PT/SIZE_MAX_PT (ADR 0084),
   // not one of three named ids.
-  const [size, setSize] = useState<number>(SIZE_DEFAULT_PT)
+  const [size, setSize] = useState<number>(phone ? SIZE_MIN_PT : SIZE_DEFAULT_PT)
   const [playing, setPlaying] = useState(false)
   // The pre-roll count before the scroll starts (null = not counting), ADR 0083 §4.
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -642,21 +654,43 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     setReadFraction(0)
   }, [])
 
-  // A manual jump to the adjacent section; it pauses the scroll, matching the file's rule
-  // that any manual interaction wins over the automated read (the onWheel handler below).
-  const jumpSection = useCallback((direction: 1 | -1) => {
-    const total = blocksCountRef.current
-    if (total <= 0) return
-    const target = Math.min(total - 1, Math.max(0, sectionRef.current + direction))
-    const scroller = scrollRef.current
-    if (!scroller) return
+  // A manual interaction wins over the automated read: the wheel, a jump, a finger's drag.
+  const pause = useCallback(() => {
     setPlaying(false)
     setCountdown(null)
-    const el = scroller.querySelector<HTMLElement>(`[data-section-index="${target}"]`)
-    el?.scrollIntoView({ block: 'start', behavior: 'auto' })
-    sectionRef.current = target
-    setCurrentSection(target)
   }, [])
+
+  // A manual jump to a section; it pauses the scroll. On the desk the section's top comes to
+  // the top of the stage; on a phone to the reading line, below the bar over the stage.
+  const goToSection = useCallback(
+    (target: number) => {
+      const scroller = scrollRef.current
+      if (!scroller) return
+      pause()
+      const el = scroller.querySelector<HTMLElement>(`[data-section-index="${target}"]`)
+      if (!el) return
+      if (phone) {
+        const box = scroller.getBoundingClientRect()
+        // A whole pixel past the line: a scroll position is rounded, and the section whose
+        // top stands a fraction under the line is not yet the one being read.
+        scroller.scrollTop = Math.ceil(scroller.scrollTop + el.getBoundingClientRect().top - (box.top + box.height * READING_POSITION)) + 1
+      } else {
+        el.scrollIntoView({ block: 'start', behavior: 'auto' })
+      }
+      sectionRef.current = target
+      setCurrentSection(target)
+    },
+    [phone, pause],
+  )
+  // The adjacent section, clamped to the script.
+  const jumpSection = useCallback(
+    (direction: 1 | -1) => {
+      const total = blocksCountRef.current
+      if (total <= 0) return
+      goToSection(Math.min(total - 1, Math.max(0, sectionRef.current + direction)))
+    },
+    [goToSection],
+  )
 
   // Bring the auto-hidden control bar back (§7) and arm the timer that takes it away
   // again after CONTROLS_REVEAL_IDLE_MS of no further activity — restarted on every
@@ -675,7 +709,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   // a corner of the reading surface and the whole point is that ANY pointer motion over
   // the read brings it back, not only motion that happens to land on the bar.
   useEffect(() => {
-    if (!playing) {
+    if (!playing || phone) {
       setControlsRevealed(false)
       if (revealTimerRef.current !== null) {
         clearTimeout(revealTimerRef.current)
@@ -692,7 +726,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         revealTimerRef.current = null
       }
     }
-  }, [playing, revealControls])
+  }, [playing, phone, revealControls])
 
   /**
    * KEYBOARD CONTROL (§6) — a scoped document listener while the lens is mounted, the
@@ -719,9 +753,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           togglePlay()
           break
         case 'Escape':
-          // The innermost thing closes first: an open gear before the read position.
+          // The innermost thing closes first: an open gear before the read position. On a
+          // phone Escape then leaves, and the full screen answers it.
           if (settingsOpenRef.current) setSettingsOpen(false)
-          else backToTop()
+          else if (!phone) backToTop()
           break
         case 'Home':
           event.preventDefault()
@@ -754,20 +789,19 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [togglePlay, backToTop, jumpSection, revealControls])
+  }, [togglePlay, backToTop, jumpSection, revealControls, phone])
 
-  // Dismiss the gear on an outside click, the standard menu behaviour.
+  // Dismiss the gear on an outside click, the standard menu behaviour. A phone's settings are
+  // a sheet, which closes itself.
   useEffect(() => {
-    if (!settingsOpen) return
+    if (!settingsOpen || phone) return
     const onDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null
       if (target && !target.closest('.tp-settings')) setSettingsOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
-  }, [settingsOpen])
-
-  if (!activeDocument) return null
+  }, [settingsOpen, phone])
 
   const px = sizePxOf(size)
   const measureCh = measureChOf(measureId)
@@ -792,6 +826,244 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
       ? ` Scrolling at ${speedLabel}, about ${equivalentWpm(tempo, factor)} wpm equivalent.`
       : ''
   }`
+
+  return {
+    hasDocument: activeDocument !== null,
+    blocks,
+    nothingToRead,
+    hasDiacritics,
+    playAvailability,
+    playing,
+    countdown,
+    controlsRevealed,
+    togglePlay,
+    backToTop,
+    jumpSection,
+    goToSection,
+    pause,
+    currentSection,
+    elapsed,
+    remaining,
+    size,
+    setSize,
+    speedId,
+    setSpeedId,
+    showCue,
+    setShowCue,
+    focusMode,
+    setFocusMode,
+    countdownEnabled,
+    setCountdownEnabled,
+    mirrored,
+    setMirrored,
+    lineSpacingId,
+    setLineSpacingId,
+    measureId,
+    setMeasureId,
+    readingTheme,
+    setReadingTheme,
+    align,
+    setAlign,
+    diacritics,
+    setDiacritics,
+    settingsOpen,
+    setSettingsOpen,
+    scrollRef,
+    px,
+    measureCh,
+    lineHeightValue,
+    basis,
+    readoutText,
+    readoutDetail,
+    requestPaceFocus,
+  }
+}
+
+/** The prompter as `usePrompter` hands it to whatever draws its controls. */
+export type Prompter = ReturnType<typeof usePrompter>
+
+interface PrompterStageProps {
+  prompter: Prompter
+  /** Leave the lens and put the caret in this section: the desk's cue headers call it. */
+  onPick?: (id: string) => void
+  /** A phone's full screen (§6.17): the column is the screen's width. Its finger is heard
+   *  by the phone's own screen (`pages/phone/fullScreens.tsx`). */
+  phone?: boolean
+}
+
+/**
+ * THE STAGE, the reading surface the desk's lens and a phone's full screen both draw: the
+ * script one sentence to a line, with the cue line and the countdown over it.
+ */
+export function PrompterStage({ prompter, onPick, phone = false }: PrompterStageProps) {
+  const {
+    nothingToRead,
+    readingTheme,
+    px,
+    measureCh,
+    showCue,
+    countdown,
+    mirrored,
+    focusMode,
+    scrollRef,
+    lineHeightValue,
+    align,
+    blocks,
+    diacritics,
+    pause,
+  } = prompter
+
+  // The reading area: the empty prompter says so in the words it always has, while the
+  // transport stays put with Play greyed for the same reason, the studio's
+  // disabled-never-hidden law (ADR 0047; ADR 0132 addendum 4).
+  if (nothingToRead) {
+    return (
+      <p className="tp-none">
+        Nothing to read yet. The prompter shows the script’s own words, one sentence to
+        a line — write something and it will read through here.
+      </p>
+    )
+  }
+  return (
+    <div
+      className="tp-stage"
+      data-tp-theme={readingTheme}
+      // A phone's column is its screen's width: Column width is left out there (§6.17).
+      style={phone ? { fontSize: `${px}px` } : { fontSize: `${px}px`, maxInlineSize: `${measureCh}ch` }}
+    >
+      {/* The cue line and countdown are siblings of the scroll on the non-scrolling
+          stage, so they hold their place over the moving text (§2, §4). */}
+      {showCue ? (
+        <div
+          className="tp-cue-line-marker"
+          aria-hidden="true"
+          style={{ top: `${READING_POSITION * 100}%` }}
+        />
+      ) : null}
+      {countdown !== null && countdown > 0 ? (
+        <div className="tp-countdown" role="status" aria-live="polite">
+          {countdown}
+        </div>
+      ) : null}
+
+      <div
+        className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', focusMode && 'tp-focus-on')}
+        ref={scrollRef}
+        style={
+          {
+            fontSize: `${px}px`,
+            '--tp-line-height': lineHeightValue,
+            '--tp-align': align,
+            // The reading-line fraction, handed to the CSS lead-in/lead-out padding
+            // (below in teleprompter.css) so the cue-line position has ONE home.
+            '--tp-lead': READING_POSITION,
+          } as CSSProperties
+        }
+        onWheel={pause}
+      >
+        {blocks.map((block, blockIndex) => (
+          <section className="tp-block" key={block.sectionId} data-section-index={blockIndex}>
+            {block.header ? (
+              <h2 className="tp-cue" {...autoDir(block.header)}>
+                {!onPick ? (
+                  `[${shown(block.header, diacritics)}]`
+                ) : (
+                  <button
+                    type="button"
+                    className="tp-cue-open"
+                    onClick={() => onPick(block.sectionId)}
+                  >
+                    [{shown(block.header, diacritics)}]
+                  </button>
+                )}
+              </h2>
+            ) : null}
+            {block.lines.map((line, index) => (
+              // `data-tp-words` is the line's OWN spoken word count, off the record's
+              // text — the one figure measure() adds up, so no piece of furniture
+              // rendered inside the line (a pronouncer, a breath mark) can ever reach
+              // the presenter's count (ADR 0161). It reads the stored text, so hiding
+              // diacritics cannot move it either (ADR 0163). And the line carries the
+              // writer's own paragraph direction where they set one (ADR 0175), because
+              // a prompter line is a sentence out of that paragraph.
+              <p
+                className="tp-line"
+                dir={line.dir ?? 'auto'}
+                lang={passageLang(line.text)}
+                key={index}
+                data-tp-words={countWords(line.text)}
+              >
+                <Runs
+                  runs={line.runs}
+                  breaths={line.breaths}
+                  guides={line.guides}
+                  diacritics={diacritics}
+                />
+              </p>
+            ))}
+            {block.cues.map((cue, index) => (
+              <p
+                className="tp-line tp-cue-line"
+                key={`cue-${index}`}
+                {...autoDir(shown(cue, diacritics))}
+                data-tp-words={countWords(cue)}
+              >
+                {shown(cue, diacritics)}
+              </p>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
+  const prompter = usePrompter()
+  if (!prompter.hasDocument) return null
+  const {
+    playAvailability,
+    playing,
+    countdown,
+    controlsRevealed,
+    togglePlay,
+    backToTop,
+    jumpSection,
+    currentSection,
+    blocks,
+    nothingToRead,
+    elapsed,
+    remaining,
+    size,
+    setSize,
+    speedId,
+    setSpeedId,
+    showCue,
+    setShowCue,
+    focusMode,
+    setFocusMode,
+    countdownEnabled,
+    setCountdownEnabled,
+    mirrored,
+    setMirrored,
+    lineSpacingId,
+    setLineSpacingId,
+    measureId,
+    setMeasureId,
+    readingTheme,
+    setReadingTheme,
+    align,
+    setAlign,
+    diacritics,
+    setDiacritics,
+    hasDiacritics,
+    settingsOpen,
+    setSettingsOpen,
+    basis,
+    readoutText,
+    readoutDetail,
+    requestPaceFocus,
+  } = prompter
 
   return (
     <div className="tp-lens">
@@ -1074,100 +1346,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
         ) : null}
       </div>
 
-      {/* The reading area: the empty prompter says so in the words it always has —
-          while the transport above stays put with Play greyed for the same reason,
-          the studio's disabled-never-hidden law (ADR 0047; ADR 0132 addendum 4). */}
-      {nothingToRead ? (
-        <p className="tp-none">
-          Nothing to read yet. The prompter shows the script’s own words, one sentence to
-          a line — write something and it will read through here.
-        </p>
-      ) : (
-      <div className="tp-stage" data-tp-theme={readingTheme} style={{ fontSize: `${px}px`, maxInlineSize: `${measureCh}ch` }}>
-        {/* The cue line and countdown are siblings of the scroll on the non-scrolling
-            stage, so they hold their place over the moving text (§2, §4). */}
-        {showCue ? (
-          <div
-            className="tp-cue-line-marker"
-            aria-hidden="true"
-            style={{ top: `${READING_POSITION * 100}%` }}
-          />
-        ) : null}
-        {countdown !== null && countdown > 0 ? (
-          <div className="tp-countdown" role="status" aria-live="polite">
-            {countdown}
-          </div>
-        ) : null}
-
-        <div
-          className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', focusMode && 'tp-focus-on')}
-          ref={scrollRef}
-          style={
-            {
-              fontSize: `${px}px`,
-              '--tp-line-height': lineHeightValue,
-              '--tp-align': align,
-              // The reading-line fraction, handed to the CSS lead-in/lead-out padding
-              // (below in teleprompter.css) so the cue-line position has ONE home.
-              '--tp-lead': READING_POSITION,
-            } as CSSProperties
-          }
-          onWheel={() => {
-            setPlaying(false)
-            setCountdown(null)
-          }}
-        >
-          {blocks.map((block, blockIndex) => (
-            <section className="tp-block" key={block.sectionId} data-section-index={blockIndex}>
-              {block.header ? (
-                <h2 className="tp-cue" {...autoDir(block.header)}>
-                  <button
-                    type="button"
-                    className="tp-cue-open"
-                    onClick={() => onPick(block.sectionId)}
-                  >
-                    [{shown(block.header, diacritics)}]
-                  </button>
-                </h2>
-              ) : null}
-              {block.lines.map((line, index) => (
-                // `data-tp-words` is the line's OWN spoken word count, off the record's
-                // text — the one figure measure() adds up, so no piece of furniture
-                // rendered inside the line (a pronouncer, a breath mark) can ever reach
-                // the presenter's count (ADR 0161). It reads the stored text, so hiding
-                // diacritics cannot move it either (ADR 0163). And the line carries the
-                // writer's own paragraph direction where they set one (ADR 0175), because
-                // a prompter line is a sentence out of that paragraph.
-                <p
-                  className="tp-line"
-                  dir={line.dir ?? 'auto'}
-                  lang={passageLang(line.text)}
-                  key={index}
-                  data-tp-words={countWords(line.text)}
-                >
-                  <Runs
-                    runs={line.runs}
-                    breaths={line.breaths}
-                    guides={line.guides}
-                    diacritics={diacritics}
-                  />
-                </p>
-              ))}
-              {block.cues.map((cue, index) => (
-                <p
-                  className="tp-line tp-cue-line"
-                  key={`cue-${index}`}
-                  {...autoDir(shown(cue, diacritics))}
-                  data-tp-words={countWords(cue)}
-                >
-                  {shown(cue, diacritics)}
-                </p>
-              ))}
-            </section>
-          ))}
-        </div>
-      </div>
-      )}
+      <PrompterStage prompter={prompter} onPick={onPick} />
     </div>
   )
 }

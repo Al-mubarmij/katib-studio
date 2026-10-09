@@ -32,7 +32,7 @@
  */
 import { type ReactNode } from 'react'
 import { Bidi, autoDir, cn } from '@katib/ui'
-import { FactsDot, factsLine } from '@/shared/PathSeparator'
+import { FactsDot, factsLine } from '@/shared/FactsDot'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import './phone.css'
 
@@ -43,7 +43,7 @@ import './phone.css'
  */
 export const ownDirection = (text: ReactNode) => (typeof text === 'string' ? autoDir(text) : {})
 
-/** The dot between a row's facts, drawn and not read (`shared/PathSeparator.tsx`). */
+/** The dot between a row's facts, drawn and not read (`shared/FactsDot.tsx`). */
 export { FactsDot }
 
 /** A row's facts on its line 2, parted by the dot, each in its own direction. */

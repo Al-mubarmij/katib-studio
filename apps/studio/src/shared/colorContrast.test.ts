@@ -488,6 +488,12 @@ const TEXT_PAIRS: Pair[] = [
   // written `rgb(… / a)` and composited over its own stage.
   { fg: '--w-tp-dark-ink-quiet', bg: '--w-tp-dark-surface' },
   { fg: '--w-tp-light-ink-quiet', bg: '--w-tp-light-surface' },
+  // A phone's controls over the prompter (§6.17): Done and the gear in each stage's accent,
+  // and the stage's own ground as the glyph on the Play circle's accent.
+  ...STAGES.flatMap((ground) => [
+    { fg: `--w-tp-${ground}-accent`, bg: `--w-tp-${ground}-surface` },
+    { fg: `--w-tp-${ground}-surface`, bg: `--w-tp-${ground}-accent` },
+  ]),
   // The writer's marks on each prompter stage: a Text colour on the stage, and the words
   // on a highlight.
   ...STAGES.flatMap((ground) => [
@@ -532,6 +538,8 @@ const NON_TEXT_PAIRS: Pair[] = [
   // dock and the card.
   ...SURFACES.map((bg) => ({ fg: '--w-accent-nile', bg })),
   ...[CARD, '--w-surface-panel'].map((bg) => ({ fg: '--w-ink-faint', bg })),
+  // The Play circle and the focus ring of a phone's prompter controls, on each stage.
+  ...STAGES.map((ground) => ({ fg: `--w-tp-${ground}-accent`, bg: `--w-tp-${ground}-surface` })),
   // The prompter's selection against its own stage, and a highlight's fill against it.
   { fg: '--w-tp-dark-selection-bg', bg: '--w-tp-dark-surface' },
   { fg: '--w-tp-light-selection-bg', bg: '--w-tp-light-surface' },

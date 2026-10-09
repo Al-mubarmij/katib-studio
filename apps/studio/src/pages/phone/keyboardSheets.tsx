@@ -47,6 +47,7 @@ import {
   MenuRow,
   useMenuWiring,
   type BuiltContextMenu,
+  type CaretPlace,
   type MenuWiring,
 } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
@@ -645,12 +646,47 @@ export interface InsertSheetProps {
   onClose: () => void
 }
 
+/** The keyboard goes down, so a sheet that opens next stands at its own height. */
+const lowerKeyboard = () => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
+/**
+ * THE SHEET'S FIRST ROWS, WHERE THE CARET IS (the phone design's §6.6): with the caret in a
+ * comment's words, "View comment"; in words linked to a material, "Open "[its name]"", which
+ * shows them in the sheet beside the writing. A mark's own place, as a tap on it gives in
+ * Reading View; drawn only while the caret is in such a mark, then a separator.
+ */
+function caretRows({ caret, comment, links, material, name, viewComment, openLinked }: CaretPlace): MenuBarItem[] {
+  if (!caret) return []
+  const rows: MenuBarItem[] = []
+  if (comment) rows.push({ kind: 'action', id: 'insert.caret.comment', label: 'View comment', run: () => viewComment(comment) })
+  for (const link of links ?? []) {
+    const words = link.manuscript
+    if (words.sectionId !== caret.sectionId || words.state !== 'attached' || caret.position <= words.start || caret.position >= words.end) continue
+    const source = material(link.material.materialId)
+    if (!source || link.material.state !== 'attached') continue
+    rows.push({
+      kind: 'action',
+      id: `insert.caret.source.${link.id}`,
+      label: `Open "${name(source)}"`,
+      run: () => {
+        lowerKeyboard()
+        openLinked(link)
+      },
+    })
+  }
+  if (rows.length > 0) rows.push({ kind: 'separator', id: 'insert.caret.end' })
+  return rows
+}
+
 /** Insert ("+"): the desk's Insert and Edit acts, one list, the registry's own rows. */
 export function InsertSheet({ menu, onClose }: InsertSheetProps) {
   const built = menu()
+  const items = built.atCaret ? [...caretRows(built.atCaret), ...built.items] : built.items
   return (
     <KeyboardPlace title="Insert" onShowKeyboard={onClose}>
-      <EmbeddedMenu label={built.label} items={built.items} onClose={onClose} view="insert" />
+      <EmbeddedMenu label={built.label} items={items} onClose={onClose} view="insert" />
     </KeyboardPlace>
   )
 }
