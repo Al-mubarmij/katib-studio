@@ -65,6 +65,7 @@ import { PagesCore } from './pagesCore'
 import { D1PageStore, R2ObjectStore } from './pagesStore'
 import { CryptoRandomSource } from './pagesRandom'
 import { handlePagesRequest } from './pagesRoutes'
+import { STRICT_TRANSPORT_SECURITY } from './pageSecurityHeaders'
 import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest, INVITATION_OPEN_PATH } from './accountRoutes'
 import { buildAuth, invitationLinks, sessionReader, type Auth } from './auth'
@@ -100,6 +101,7 @@ const PLAIN_TEXT_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'X-Robots-Tag': 'noindex',
   'Cache-Control': 'no-store',
+  'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   // Deny-all: this Worker serves plain text or upgrades a WebSocket, nothing else,
   // so nothing here should ever load a script, a style, or a subresource.
   'Content-Security-Policy': "default-src 'none'",

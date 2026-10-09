@@ -56,6 +56,7 @@
 import { logFailure } from './failureLog'
 import { INVITATION_TOKEN_SHAPE, invitationLanding } from './invitationLanding'
 import { readNoticeSetting } from './noticeSettings'
+import { API_SECURITY_HEADERS } from './pageSecurityHeaders'
 import type { ProjectRoomNamespace } from './projectRoutes'
 import type { AccountExportMembership, AccountExportReader, NoticeChoiceStore } from './projectsStore'
 import { switchPayload, type SignInSwitch } from './signInSwitch'
@@ -143,12 +144,8 @@ async function openInvitation(request: Request, url: URL, auth: AuthHandler, cor
   return response
 }
 
-export const API_SECURITY_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Robots-Tag': 'noindex',
-  'Cache-Control': 'no-store',
-} as const
+/** The set lives in `pageSecurityHeaders.ts` (ADR 0254); the routes that took it from here still may. */
+export { API_SECURITY_HEADERS }
 
 export function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {

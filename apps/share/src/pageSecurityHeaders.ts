@@ -1,10 +1,29 @@
 /**
- * The reader's link (L-1) — the headers every response under `/p/*` carries, and
- * the per-response CSP nonce. Pure functions, no `HTMLRewriter`, so this file (like
- * `pageBanner.ts`) is fully covered by plain `vitest` under Node.
+ * The server's header sets (ADR 0254): the headers every response under `/p/*` carries and
+ * the per-response CSP nonce (the reader's link, L-1), the set every `/api/*` answer carries,
+ * and the one value of `Strict-Transport-Security` on every host of katibstudio.com. One home,
+ * so a route added later takes the set and never a copy. Pure functions, no `HTMLRewriter`, so
+ * this file (like `pageBanner.ts`) is fully covered by plain `vitest` under Node.
  */
 
 import { randomUrlSafeToken } from './randomToken'
+
+/**
+ * The site's own value (`apps/web/deploy/headers.mjs`, from OWASP's HTTP Headers Cheat Sheet,
+ * read 2026-08-30): two years, subdomains included, no `preload`, which is a browser-vendor list
+ * a person submits to on purpose. The same value on the app and here, so a browser that met any
+ * one host of katibstudio.com holds every one of them to HTTPS.
+ */
+export const STRICT_TRANSPORT_SECURITY = 'max-age=63072000; includeSubDomains'
+
+/** Every `/api/*` answer: never a guessed type, never a referrer, never indexed, never cached. */
+export const API_SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex',
+  'Cache-Control': 'no-store',
+  'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
+} as const
 
 /** A fresh per-response nonce — 128 random bits, base64url. */
 export function newCspNonce(): string {
@@ -24,7 +43,7 @@ export function buildHandoffCsp(nonce: string): string {
   ].join('; ')
 }
 
-/** Every header a `/p/*` response carries, whether the page is served or refused. */
+/** Every header a served `/p/*` page carries. */
 export function handoffPageHeaders(nonce: string): Record<string, string> {
   return {
     'Content-Type': 'text/html; charset=utf-8',
@@ -33,5 +52,20 @@ export function handoffPageHeaders(nonce: string): Record<string, string> {
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex',
     'Cache-Control': 'no-store',
+    'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
+  }
+}
+
+/** Every header a refused `/p/*` page carries (`buildGoneHtml`): the same set, with a policy
+ *  that loads and runs nothing, since the page is one sentence with no script or style. */
+export function gonePageHeaders(): Record<string, string> {
+  return {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex',
+    'Cache-Control': 'no-store',
+    'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   }
 }

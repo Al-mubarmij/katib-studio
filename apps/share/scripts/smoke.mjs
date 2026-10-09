@@ -145,6 +145,12 @@ async function main() {
   // 0. The server answers at all.
   const health = await fetch(`${baseUrl}/health`)
   check('the server answers /health', health.status === 200, `status ${health.status}`)
+  // ADR 0254: every answer of this server says HTTPS only and takes no guess at a type.
+  check(
+    'the server answers with Strict-Transport-Security and nosniff',
+    /max-age=\d+/.test(health.headers.get('Strict-Transport-Security') ?? '') && health.headers.get('X-Content-Type-Options') === 'nosniff',
+    `Strict-Transport-Security: ${health.headers.get('Strict-Transport-Security')}; X-Content-Type-Options: ${health.headers.get('X-Content-Type-Options')}`,
+  )
 
   // 1. The switch answers the studio's origin with credentials, as the studio calls it
   //    (`credentials: "include"`, S-4), and says whether sign-in is open and Google offered.

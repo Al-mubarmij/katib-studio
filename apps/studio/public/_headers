@@ -1,7 +1,26 @@
+# Every response the app's host serves (ADR 0254): the site's own header set
+# (apps/web/deploy/headers.mjs, each value sourced there), with the policy sized to
+# what this app loads: its own bundles and the one inline script in index.html (by
+# its hash; app/deployConfig.test.ts keeps the two equal), its fonts here and at
+# Google's two hosts until Fraunces is self-hosted, the project server over HTTPS
+# and WebSocket, the files it shows from its own blob: addresses, and its service
+# worker. Cloudflare Workers Static Assets reads this file for every asset it
+# serves (developers.cloudflare.com/workers/static-assets/headers/, read
+# 2026-10-09); no Worker script answers on this host, so every response is an
+# asset's. A header name stands in one matching rule only: two matching rules
+# join their values with a comma, so this rule never names Cache-Control or
+# Content-Type, which the path rules below set.
+#
 # The app surface is never search-indexed (ADR 0150) — the public site is the
 # indexable surface. Paired with the meta robots tag in index.html, because a host
 # that ignores this file still serves the meta.
 /*
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-URw0l6UVPyJHI0NXnW3K9qHj4A8z/g6+EWlmaLpsDpc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://share.katibstudio.com wss://share.katibstudio.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
   X-Robots-Tag: noindex
 
 /manifest.webmanifest

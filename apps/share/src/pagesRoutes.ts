@@ -18,6 +18,7 @@ import {
 import type { PagesCore } from './pagesCore'
 import { buildGoneHtml } from './pageBanner'
 import type { RewritePageInput } from './pageRewrite'
+import { API_SECURITY_HEADERS, gonePageHeaders } from './pageSecurityHeaders'
 
 export interface PagesRouteDeps {
   core: PagesCore
@@ -46,13 +47,6 @@ const API_PAGE_COMMENTS = /^\/api\/pages\/([^/]+)\/comments$/
 const API_PAGE_TAKE_BACK = /^\/api\/pages\/([^/]+)\/take-back$/
 const PUBLIC_PAGE = /^\/p\/([^/]+)$/
 const PUBLIC_PAGE_COMMENTS = /^\/p\/([^/]+)\/comments$/
-
-const API_SECURITY_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
-  'X-Robots-Tag': 'noindex',
-  'Cache-Control': 'no-store',
-} as const
 
 function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -224,10 +218,7 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
     const token = pageMatch[1]!
     const outcome = await deps.core.servePage(token)
     if (!outcome.ok) {
-      return new Response(buildGoneHtml(outcome.reason), {
-        status: statusFor(outcome.reason),
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
-      })
+      return new Response(buildGoneHtml(outcome.reason), { status: statusFor(outcome.reason), headers: gonePageHeaders() })
     }
     return deps.renderPage({
       html: outcome.html,
