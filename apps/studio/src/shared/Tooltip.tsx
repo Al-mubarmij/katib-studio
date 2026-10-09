@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { autoDir } from '@katib/ui'
 import { floatingMenuStyle, useTooltipPosition } from './floatingMenu'
 import { overflowsItsBox } from './overflowCollapse'
+import { hovers } from './pen/hovers'
 import './tooltip.css'
 
 /**
@@ -265,9 +266,10 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
 
   const onPointerEnter = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
-      // Touch and pen have no hover to hang this on, and a long-press tooltip is a
-      // different pattern with a different dismissal story. Nothing shows.
-      if (event.pointerType !== 'mouse') return
+      // A finger, and a pen on the glass, have no hover to hang this on, and a long-press
+      // tooltip is a different pattern with a different dismissal story. Nothing shows. A
+      // Pencil held over the glass hovers as a mouse does (ADR 0252 point 4).
+      if (!hovers(event)) return
       if (suppressed.current) return
       const el = event.currentTarget
       if (whenCut && !overflowsItsBox(el)) return
@@ -281,7 +283,7 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
 
   const onPointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
-      if (event.pointerType !== 'mouse') return
+      if (!hovers(event)) return
       suppressed.current = false
       clearTimer()
       if (openRef.current) timer.current = setTimeout(hide, CLOSE_DELAY)
@@ -321,7 +323,7 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
   // close timer the trigger uses, so drifting off either one behaves identically.
   const onBubblePointerEnter = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.pointerType !== 'mouse') return
+      if (!hovers(event)) return
       clearTimer()
     },
     [clearTimer],
@@ -329,7 +331,7 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
 
   const onBubblePointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.pointerType !== 'mouse') return
+      if (!hovers(event)) return
       if (openRef.current) timer.current = setTimeout(hide, CLOSE_DELAY)
     },
     [hide],

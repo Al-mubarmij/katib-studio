@@ -161,6 +161,32 @@ describe('the one clock (record step 3)', () => {
     }
   })
 
+  it('is held on an iPad by a Pencil held over it, and not by a pen that touched it (ADR 0252)', () => {
+    vi.useFakeTimers()
+    // An iPad with no mouse: its first pointer is a finger, so `(hover: hover)` is no.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query !== '(hover: hover)', media: query }))
+    const pen = (type: 'pointerover' | 'pointerout', buttons: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, relatedTarget: document.body, buttons })
+      Object.defineProperty(event, 'pointerType', { value: 'pen' })
+      act(() => {
+        toast()!.dispatchEvent(event)
+      })
+    }
+    try {
+      act(() => root!.render(<Slot first={passing} />))
+      pen('pointerover', 0)
+      act(() => { vi.advanceTimersByTime(60_000) })
+      expect(toast()).not.toBeNull()
+      pen('pointerout', 0)
+      // A pen put down on it has a button down: a touch, which holds nothing.
+      pen('pointerover', 1)
+      act(() => { vi.advanceTimersByTime(NOTICE_WINDOW_MS) })
+      expect(toast()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('stops while focus is in it, and runs again once focus leaves', () => {
     vi.useFakeTimers()
     act(() => root!.render(<Slot first={passing} />))

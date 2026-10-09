@@ -34,8 +34,8 @@ afterEach(() => {
 })
 
 /** React synthesises pointerenter/leave from pointerover/pointerout at the root. */
-function pointer(el: Element, type: 'pointerover' | 'pointerout' | 'pointerdown', pointerType = 'mouse') {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, relatedTarget: document.body })
+function pointer(el: Element, type: 'pointerover' | 'pointerout' | 'pointerdown', pointerType = 'mouse', buttons = 0) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, relatedTarget: document.body, buttons })
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   act(() => {
     el.dispatchEvent(event)
@@ -204,6 +204,33 @@ describe('Tooltip', () => {
     vi.useFakeTimers()
     renderTooltip('Add material')
     pointer(trigger(), 'pointerover', 'touch')
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(bubble()).toBeNull()
+  })
+
+  it('a pen held over the control is a hover: the name shows, and goes when the pen leaves (ADR 0252)', () => {
+    vi.useFakeTimers()
+    renderTooltip('Add material')
+    pointer(trigger(), 'pointerover', 'pen')
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(bubble()?.textContent).toBe('Add material')
+    pointer(trigger(), 'pointerout', 'pen')
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(bubble()).toBeNull()
+  })
+
+  it('a pen touching the control is a touch: nothing shows (ADR 0252)', () => {
+    vi.useFakeTimers()
+    renderTooltip('Add material')
+    // WebKit gives a pen on the glass a button down from its first event.
+    pointer(trigger(), 'pointerover', 'pen', 1)
+    pointer(trigger(), 'pointerdown', 'pen', 1)
     act(() => {
       vi.advanceTimersByTime(2000)
     })

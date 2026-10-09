@@ -50,7 +50,7 @@ Everything above is the same in both. The reach of point 2 runs down the page, s
 |---|---|---|
 | PEN-0 | The research and this ADR | landed 2026-10-09 |
 | PEN-1 | The page takes writing anywhere on it | landed 2026-10-09: `canvas/penReach.ts`, `shared/pen/onPen.ts`; proved in WebKit and Chromium at both tablet windows, English and Arabic (`e2e/tablet-pen.spec.ts`) |
-| PEN-2 | A Pencil held over a control is a hover | planned |
+| PEN-2 | A Pencil held over a control is a hover | landed 2026-10-09: `shared/pen/hovers.ts`, read by `Tooltip.tsx` and `NoticeToast.tsx`; proved in WebKit and Chromium at 1024×1366, English and Arabic (`e2e/tablet-pen.spec.ts`) |
 
 ## The owner's walk on a real iPad
 

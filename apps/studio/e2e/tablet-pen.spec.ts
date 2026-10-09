@@ -8,9 +8,10 @@
  * an editable element (`Page::editableElementsInRect`). What only a real Pencil shows is the
  * owner's walk in ADR 0252.
  *
- * Both tablet windows ADR 0247 names, English and Arabic, in WebKit and Chromium.
+ * Both tablet windows ADR 0247 names, English and Arabic, in WebKit and Chromium. The hover
+ * is checked at the wide window, where the formatting toolbar's icons are.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { CONTENT, LANGUAGES, TABLET_SIZES, boxOf, openStudio, type ContentLanguage } from './phoneHelpers'
 
 /** A new video project in `language`, by touch, from the library's own window. */
@@ -169,4 +170,59 @@ for (const size of TABLET_SIZES) {
       })
     })
   }
+}
+
+/** A pointer event of type `pen` on `target`: held over it (no button), or on the glass (one down). */
+async function pen(target: Locator, type: 'pointerover' | 'pointerout' | 'pointerdown', buttons: 0 | 1): Promise<void> {
+  await target.evaluate(
+    (element, sent) => {
+      const box = element.getBoundingClientRect()
+      element.dispatchEvent(
+        new PointerEvent(sent.type, {
+          pointerType: 'pen',
+          bubbles: true,
+          cancelable: true,
+          buttons: sent.buttons,
+          clientX: box.left + box.width / 2,
+          clientY: box.top + box.height / 2,
+          relatedTarget: document.body,
+        }),
+      )
+    },
+    { type, buttons },
+  )
+}
+
+for (const language of LANGUAGES) {
+  test.describe(`a control under a pen at ${TABLET_SIZES[1].width}×${TABLET_SIZES[1].height}, ${language}`, () => {
+    test.use({ viewport: TABLET_SIZES[1] })
+
+    test('a pen held over an icon shows its name; a pen that touches it shows nothing', async ({ page }) => {
+      await openStudio(page)
+      await newProjectIn(page, language)
+      const bold = page.getByRole('button', { name: 'Bold', exact: true }).first()
+      await expect(bold).toBeVisible()
+      const bubble = page.locator('.w-tooltip')
+
+      // On the glass: the pen's events carry a button from the first one. Nothing shows.
+      await pen(bold, 'pointerover', 1)
+      await pen(bold, 'pointerdown', 1)
+      await page.waitForTimeout(900)
+      await expect(bubble).toHaveCount(0)
+      await pen(bold, 'pointerout', 0)
+
+      // Held over it: the name shows after the tooltip's own delay, clear of the icon.
+      await pen(bold, 'pointerover', 0)
+      await expect(bubble).toContainText('Bold', { timeout: 3_000 })
+      const icon = await boxOf(bold)
+      const name = await boxOf(bubble)
+      expect(name.y >= icon.y + icon.height || name.y + name.height <= icon.y, 'the name does not cover the icon').toBe(true)
+      expect(name.x).toBeGreaterThanOrEqual(0)
+      expect(name.x + name.width).toBeLessThanOrEqual(TABLET_SIZES[1].width)
+
+      // The pen moves away: the name goes.
+      await pen(bold, 'pointerout', 0)
+      await expect(bubble).toHaveCount(0)
+    })
+  })
 }

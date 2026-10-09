@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
 import { CloseIcon } from './icons'
+import { hovers } from './pen/hovers'
 import { withPathSeparators } from './PathSeparator'
 import { Tooltip } from './Tooltip'
 import './noticeToast.css'
@@ -121,8 +122,12 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
   }, [notice, restoreFocus])
 
   const held = pointerOver || focusInside || !windowFocused
+  // A Pencil held over the glass rests on it too, on an iPad whose first pointer is a finger
+  // (ADR 0252 point 4).
   const restsOn = (event: ReactPointerEvent) =>
-    event.pointerType !== 'touch' && (typeof window.matchMedia !== 'function' || window.matchMedia('(hover: hover)').matches)
+    event.pointerType === 'pen'
+      ? hovers(event)
+      : event.pointerType !== 'touch' && (typeof window.matchMedia !== 'function' || window.matchMedia('(hover: hover)').matches)
   const onClock = notice !== null && passes(notice)
   useEffect(() => {
     if (!onClock || held) return

@@ -276,3 +276,7 @@ The desk's load was the constraint: `main` stood 6 B under its 345 kB when P3F b
 ## Addendum, 2026-10-09 (ADR 0252, PEN-1) — a pen's reach, and the test for a pen
 
 The code that carries the page's editable box down the page for a pen is a chunk of its own, `penReach-*.js`, fetched where a pen exists and never on a desk: its row is 0.7 kB (measured 626 B) by this ADR's ten-per-cent method, pinned in `startupChunks.test.ts` and left out of `every JS chunk`. What the editor's chunk keeps is the test for a pen (`shared/pen/onPen.ts`, two media queries and one listener) and the effect that fetches the reach: 0.20 kB, measured build against build (344.98 kB before, 345.18 after; the same base measured 344.92 at P2G's landing, so a build varies by about 0.06). That test cannot leave the desk's download, since it is what decides the rest stays out. The `all JS a writer loads (gzip)` row moves from **345 kB** to **346 kB**, tighter than ten per cent on purpose, as the addendum of 2026-09-28 set it, so the next unit that grows the row is looked at. Entry JS 194.64 of 195; every JS chunk 614.54 of 640; CSS a writer loads 29.51 of 30, unchanged: the reach has no stylesheet.
+
+## Addendum, 2026-10-09 (ADR 0252, PEN-2) — the hover rule
+
+The rule that a pen with no button down hovers (`shared/pen/hovers.ts`, one line, read by the tooltip and the notice) is shared code: 0.05 kB, build against build. Entry JS 194.64 to 194.69 of 195; `all JS a writer loads (gzip)` 345.18 to 345.23 of 346. No row moves.
