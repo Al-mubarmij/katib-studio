@@ -4,7 +4,7 @@ import {
   buildNewCommentRequest,
   checkComposeLimits,
   readTokenFromPathname,
-  renderCommentListHtml,
+  commentRows,
   resolveCommentTarget,
 } from './commentsLogic'
 
@@ -70,7 +70,7 @@ describe('checkComposeLimits', () => {
   })
 })
 
-describe('renderCommentListHtml', () => {
+describe('commentRows', () => {
   const comment: PageComment = {
     id: 'c1',
     sectionId: 's1',
@@ -85,22 +85,19 @@ describe('renderCommentListHtml', () => {
     createdAt: '2026-09-17T00:00:00.000Z',
   }
 
-  it('renders nothing for an empty list: a line under every section saying so is noise', () => {
-    expect(renderCommentListHtml([])).toBe('')
+  it('gives no row for an empty list: a line under every section saying so is noise', () => {
+    expect(commentRows([])).toEqual([])
   })
 
-  it('renders the quote, the body, and the author, each own direction', () => {
-    const html = renderCommentListHtml([comment, { ...comment, id: 'c2', authorName: 'مها', authorDir: 'rtl' }])
-    expect(html).toContain('Make this punchier.')
-    expect(html).toContain('>Sam<')
-    expect(html).toContain('dir="rtl"')
-    expect(html).toContain('مها')
+  it('gives the quote, the body, and the author, each in their own direction', () => {
+    expect(commentRows([comment, { ...comment, id: 'c2', authorName: 'مها', authorDir: 'rtl' }])).toEqual([
+      { sectionId: 's1', quote: 'quick', body: 'Make this punchier.', authorName: 'Sam', dir: 'ltr' },
+      { sectionId: 's1', quote: 'quick', body: 'Make this punchier.', authorName: 'مها', dir: 'rtl' },
+    ])
   })
 
-  it('escapes a comment body so it cannot break out of the markup', () => {
-    const html = renderCommentListHtml([{ ...comment, body: '<script>alert(1)</script>' }])
-    expect(html).not.toContain('<script>alert(1)</script>')
-    expect(html).toContain('&lt;script&gt;')
+  it('carries a body that looks like markup as the very characters typed: it is shown as text, never as HTML (ADR 0254)', () => {
+    expect(commentRows([{ ...comment, body: '<script>alert(1)</script>' }])[0]!.body).toBe('<script>alert(1)</script>')
   })
 })
 

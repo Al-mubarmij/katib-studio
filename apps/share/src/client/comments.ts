@@ -21,7 +21,7 @@
  */
 
 import { captureCommentAnchor } from '@katib/core/handoffPage'
-import { buildNewCommentRequest, checkComposeLimits, readTokenFromPathname, renderCommentListHtml, resolveCommentTarget } from './commentsLogic'
+import { buildNewCommentRequest, checkComposeLimits, commentRows, readTokenFromPathname, resolveCommentTarget, type CommentRow } from './commentsLogic'
 
 const READ_TOKEN = readTokenFromPathname(location.pathname)
 
@@ -177,29 +177,47 @@ document.addEventListener('selectionchange', () => {
 // The compose form — name once, then the comment.
 // ---------------------------------------------------------------------------
 
+// Every element on this page is built as a node and every word set as text (ADR 0254): no
+// string is ever read as markup here, the form's own words included.
 const form = document.createElement('form')
 form.className = 'katib-comment-form'
 form.hidden = true
 form.setAttribute('aria-label', STRINGS.comment)
-form.innerHTML = `
-  <label class="katib-comment-form-label">
-    ${STRINGS.yourName}
-    <input type="text" name="name" dir="auto" required autocomplete="off">
-  </label>
-  <label class="katib-comment-form-label">
-    ${STRINGS.comment}
-    <textarea name="body" dir="auto" required></textarea>
-  </label>
-  <div class="katib-comment-form-actions">
-    <button type="submit">${STRINGS.send}</button>
-    <button type="button" class="katib-comment-cancel">${STRINGS.cancel}</button>
-  </div>
-`
-document.body.appendChild(form)
 
-const nameInput = form.querySelector<HTMLInputElement>('input[name="name"]')!
-const bodyInput = form.querySelector<HTMLTextAreaElement>('textarea[name="body"]')!
-const cancelButton = form.querySelector<HTMLButtonElement>('.katib-comment-cancel')!
+function labelled(text: string, control: HTMLElement): HTMLLabelElement {
+  const label = document.createElement('label')
+  label.className = 'katib-comment-form-label'
+  label.append(text, control)
+  return label
+}
+
+const nameInput = document.createElement('input')
+nameInput.type = 'text'
+nameInput.name = 'name'
+nameInput.dir = 'auto'
+nameInput.required = true
+nameInput.autocomplete = 'off'
+
+const bodyInput = document.createElement('textarea')
+bodyInput.name = 'body'
+bodyInput.dir = 'auto'
+bodyInput.required = true
+
+const sendButton = document.createElement('button')
+sendButton.type = 'submit'
+sendButton.textContent = STRINGS.send
+
+const cancelButton = document.createElement('button')
+cancelButton.type = 'button'
+cancelButton.className = 'katib-comment-cancel'
+cancelButton.textContent = STRINGS.cancel
+
+const actions = document.createElement('div')
+actions.className = 'katib-comment-form-actions'
+actions.append(sendButton, cancelButton)
+
+form.append(labelled(STRINGS.yourName, nameInput), labelled(STRINGS.comment, bodyInput), actions)
+document.body.appendChild(form)
 
 function openForm(): void {
   if (!pending) return
@@ -234,8 +252,28 @@ async function loadComments(sectionId: string, container: HTMLElement): Promise<
   if (!READ_TOKEN) return
   const response = await fetch(`/p/${READ_TOKEN}/comments`)
   if (!response.ok) return
-  const { comments } = (await response.json()) as { comments: Array<Parameters<typeof renderCommentListHtml>[0][number]> }
-  container.innerHTML = renderCommentListHtml(comments.filter((comment) => comment.sectionId === sectionId))
+  const { comments } = (await response.json()) as { comments: Array<Parameters<typeof commentRows>[0][number]> }
+  container.replaceChildren(...commentRows(comments.filter((comment) => comment.sectionId === sectionId)).map(commentArticle))
+}
+
+/** One comment as elements, each word as text: a body typed as `<script>` reads as those characters. */
+function commentArticle(row: CommentRow): HTMLElement {
+  const article = document.createElement('article')
+  article.className = 'katib-comment'
+  article.dataset.sectionId = row.sectionId
+  const quote = document.createElement('blockquote')
+  quote.className = 'katib-comment-quote'
+  quote.textContent = row.quote
+  const body = document.createElement('p')
+  body.className = 'katib-comment-body'
+  body.dir = row.dir
+  body.textContent = row.body
+  const author = document.createElement('p')
+  author.className = 'katib-comment-author'
+  author.dir = row.dir
+  author.textContent = row.authorName
+  article.append(quote, body, author)
+  return article
 }
 
 function commentsContainerFor(section: HTMLElement): HTMLElement {

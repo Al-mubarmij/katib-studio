@@ -80,35 +80,28 @@ export function checkComposeLimits(body: string, authorName: string): ComposeLim
 }
 
 // ---------------------------------------------------------------------------
-// Rendering the existing comments beside the text they quote — pure string
-// building, escaped, no DOM. `comments.ts` sets the result as one container's
-// `innerHTML` once per fetch.
+// The existing comments beside the text they quote: what each row shows, no DOM.
+// `comments.ts` builds each row as elements and sets every word as text (ADR
+// 0254), never as markup, so nothing a reader typed is ever read as HTML.
 // ---------------------------------------------------------------------------
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
+export interface CommentRow {
+  sectionId: string
+  quote: string
+  body: string
+  authorName: string
+  dir: 'ltr' | 'rtl'
 }
 
-export function renderCommentListHtml(comments: readonly PageComment[]): string {
+export function commentRows(comments: readonly PageComment[]): CommentRow[] {
   // An empty list says nothing: a line under every section announcing no comments is noise.
-  if (comments.length === 0) return ''
-  return comments
-    .map((comment) => {
-      const dir = comment.authorDir === 'rtl' ? 'rtl' : 'ltr'
-      return (
-        `<article class="katib-comment" data-section-id="${escapeHtml(comment.sectionId)}">` +
-        `<blockquote class="katib-comment-quote">${escapeHtml(comment.quote)}</blockquote>` +
-        `<p class="katib-comment-body" dir="${dir}">${escapeHtml(comment.body)}</p>` +
-        `<p class="katib-comment-author" dir="${dir}">${escapeHtml(comment.authorName)}</p>` +
-        `</article>`
-      )
-    })
-    .join('')
+  return comments.map((comment) => ({
+    sectionId: comment.sectionId,
+    quote: comment.quote,
+    body: comment.body,
+    authorName: comment.authorName,
+    dir: comment.authorDir === 'rtl' ? 'rtl' : 'ltr',
+  }))
 }
 
 // ---------------------------------------------------------------------------

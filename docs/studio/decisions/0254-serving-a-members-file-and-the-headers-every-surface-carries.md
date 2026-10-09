@@ -30,7 +30,7 @@
 | H-1 | The file route's headers and the kept type; proved by `materialFileRoutes.test.ts` and, in three desk engines, `e2e/materialFileAddress.spec.ts` (an HTML file saved, nothing in it runs; an image shown under the sandbox) | landed 2026-10-09 |
 | H-2 | The purge deletes the files; `projectRoom.test.ts` | landed 2026-10-09 |
 | H-3 | The origin list; `deployConfig.test.ts`, and `smoke.mjs` against a local `wrangler dev` with the `dev` script's origins (every check ok; 4173 allowed, an unlisted port refused) | landed 2026-10-09 |
-| H-4 | The reader's page as nodes and text; `commentsLogic.test.ts` | built; lands in its own commit after H-1 |
+| H-4 | The reader's page as nodes and text; `commentsLogic.test.ts` | landed 2026-10-09 |
 | H-5 | The app's `_headers` and the server's HSTS; `app/deployConfig.test.ts` (the hash, the server's two addresses, the lockdown, no header twice), `pageSecurityHeaders.test.ts`, and in three desk engines `e2e/appHeaders.spec.ts` (the set on the response; the studio starts, its service worker takes control, both fonts load, the server's socket and fetch pass the policy, a shared project opens and a kept image opens in a new tab, no violation reported) | built; lands in its own commit after H-1 |
 
 ## Stated limits
