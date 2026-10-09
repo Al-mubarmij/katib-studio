@@ -8,7 +8,6 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 
 ## Corpus entries
 
-- [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — 23 attributable documents downloaded (5 briefs, 18 hand-off guides; 3 Arabic), each with its field list verbatim; Part C compares the fields, Part D lists ten things the plan does not hold. Checked 2026-09-06
 - [The copywriter's day, from first contact to last approval](copywriting-discovery-the-copywriters-day.md) — a DISCOVERY pass: the client questionnaire, the client-approved messaging blueprint, the outline step, the writer's private drafts before "draft 1", three feedback conventions, the swipe file no tool owns. Checked 2026-09-06
 - [The tools of the copywriting trade, feature by feature](copywriting-discovery-tools-of-the-trade.md) — a DISCOVERY pass on 41 tool features the corpus lacked: Persado's predictive scores, AI detection as a hand-off gate, Crowdin's in-context overlay, Airtable's status field, Contentful's save-time caps. Checked 2026-09-06
 - [What reviewers check, and what adjacent trades hold that copy does not](copywriting-discovery-reviewers-eye-and-adjacent-trades.md) — a DISCOVERY pass: proofreading marks, MLR review and annotated claims, Vale and ASD-STE100, the compliance matrix, the contract playbook, two legal exceptions to "no score". Checked 2026-09-06
@@ -205,3 +204,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
 - [Phone comments and materials](../reference/phone-comments-and-materials-grounding-2026-09-27.md) — 15 products, job by job; adds `@` mentions and the link to a thread; 2026-09-27
 - [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — grounds A2/row 56: Scrivener's Outliner (Mac/Windows/iOS), Final Draft's Navigator 2.0 and Highland 2's Navigator, against the phone's already-shipped Outline (§6.10); 2026-09-27
+- [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).

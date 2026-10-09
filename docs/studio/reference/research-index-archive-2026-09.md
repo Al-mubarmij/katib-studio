@@ -53,3 +53,7 @@ Moved 2026-10-09 (the tablet design pass, ADR 0247), to make room for three new 
 Moved 2026-10-09 (ADR 0253), to make room for one new corpus entry:
 
 - [Editorial time models — instants vs. intervals (markers vs. regions)](editorial-time-models-and-markers.md) — grounds the owner's "anything to do with time marks the BEGINNING but not the END": the universal editorial distinction between a marker (a point) and a region (a span with an in and an out), from the known implementations
+
+Moved 2026-10-09, to keep the index inside its budget after two passes landed together:
+
+- [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — 23 attributable documents downloaded (5 briefs, 18 hand-off guides; 3 Arabic), each with its field list verbatim; Part C compares the fields, Part D lists ten things the plan does not hold. Checked 2026-09-06
