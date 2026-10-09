@@ -7,10 +7,21 @@
   preference before first paint (register F6, ADR 0034 addendum), so no writer sees
   the other theme flash while React mounts. It mirrors preferences.ts (parse +
   resolveTheme); firstPaintTheme.test.ts pins the key and the theme names to that file.
+
+  translate="no", the notranslate class and the google meta below keep a browser's
+  page translation off the studio. Translation swaps each text node for <font>
+  elements; React then acts on nodes that have left the page (facebook/react#11538),
+  and ProseMirror reads a rewritten page as typing. The three marks are the ones
+  browsers read: the HTML standard's attribute, and Google's class and meta
+  (developers.google.com/search/docs/crawling-indexing/special-tags). Figma's and
+  Slack's pages carry the meta, Slack's the attribute too, Notion's the class (read
+  2026-10-09). ProseMirror marks its own page translate="no" by default
+  (prosemirror-view 1.19.0). e2e/browserTranslation.spec.ts holds all of it.
 -->
-<html lang="en" dir="ltr" data-theme="ink">
+<html lang="en" dir="ltr" translate="no" class="notranslate" data-theme="ink">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
     <script>
       try {
         var p = JSON.parse(localStorage.getItem('katib.preferences') || '{}')
