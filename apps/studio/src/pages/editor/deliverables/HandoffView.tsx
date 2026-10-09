@@ -12,6 +12,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import {
+  captionRulesOf,
   deliveryMarkLabel,
   footageTypeLabel,
   screenNoteSpecFor,
@@ -93,12 +94,9 @@ export function HandoffView(props: HandoffViewProps) {
   const cues = useMemo(
     () =>
       spoken
-        ? derivedCaptions(doc, {
-            charactersPerLine: norms.charactersPerLine.value,
-            linesPerCaption: norms.linesPerCaption.value,
-          })
+        ? derivedCaptions(doc, captionRulesOf(norms))
         : [],
-    [doc, spoken, norms.charactersPerLine.value, norms.linesPerCaption.value],
+    [doc, spoken, norms],
   )
   const shorts = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const terms = deliverables.terms ?? []

@@ -57,3 +57,10 @@ Moved 2026-10-09 (ADR 0253), to make room for one new corpus entry:
 Moved 2026-10-09, to keep the index inside its budget after two passes landed together:
 
 - [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — 23 attributable documents downloaded (5 briefs, 18 hand-off guides; 3 Arabic), each with its field list verbatim; Part C compares the fields, Part D lists ten things the plan does not hold. Checked 2026-09-06
+
+Moved 2026-10-09 (AR3, ADR 0251), to keep the index inside its budget; each keeps a short row with its link in the index:
+
+- [The copywriter's day, from first contact to last approval](copywriting-discovery-the-copywriters-day.md) — a DISCOVERY pass: the client questionnaire, the client-approved messaging blueprint, the outline step, the writer's private drafts before "draft 1", three feedback conventions, the swipe file no tool owns. Checked 2026-09-06
+- [What reviewers check, and what adjacent trades hold that copy does not](copywriting-discovery-reviewers-eye-and-adjacent-trades.md) — a DISCOVERY pass: proofreading marks, MLR review and annotated claims, Vale and ASD-STE100, the compliance matrix, the contract playbook, two legal exceptions to "no score". Checked 2026-09-06
+- [The tools of the copywriting trade, feature by feature](copywriting-discovery-tools-of-the-trade.md) — a DISCOVERY pass on 41 tool features the corpus lacked: Persado's predictive scores, AI detection as a hand-off gate, Crowdin's in-context overlay, Airtable's status field, Contentful's save-time caps. Checked 2026-09-06
+- [The fold, and how a panel says "there is more below"](the-fold-and-scroll-cues.md) — the problem's real name (**illusion of completeness**, Tognazzini 1998, NN/g) and the uncomfortable finding that a full-width horizontal rule is one of its named causes, which this project's own seam convention (ADR 0045) can produce

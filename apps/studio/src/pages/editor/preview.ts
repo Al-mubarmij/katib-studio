@@ -11,6 +11,7 @@ import {
   spanEndSeconds,
   spanWithinSection,
   type CaptionCue,
+  type CaptionRules,
   type DerivedChapter,
   type Format,
   type ScreenNote,
@@ -272,7 +273,7 @@ interface TimedCaptionCue extends CaptionCue {
 function captionCuesWithTiming(
   sectionBody: string,
   sectionId: string,
-  rules: { charactersPerLine: number; linesPerCaption: number },
+  rules: CaptionRules,
   wpm: number,
   sectionDurationSeconds: number,
 ): TimedCaptionCue[] {
@@ -314,7 +315,7 @@ export function activeCaptionCues(
   doc: StudioDocument,
   chapters: readonly DerivedChapter[],
   seconds: number,
-  rules: { charactersPerLine: number; linesPerCaption: number },
+  rules: CaptionRules,
   wpm: number,
   translationBodies?: readonly { id: string; body: string }[] | null,
 ): CaptionCue[] {

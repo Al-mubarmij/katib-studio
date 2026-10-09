@@ -45,6 +45,7 @@
  */
 import { type StudioDocument } from './document'
 import { splitSentences } from './sentences'
+import { splitSentencesKeeping, type SentenceAbbreviation } from './sentenceAbbreviations'
 import { countGraphemes } from './textRange'
 
 /** The limits a caption line is split to. Passed in, so core never imports a pack. */
@@ -53,6 +54,11 @@ export interface CaptionRules {
   charactersPerLine: number
   /** How many lines one caption may use. */
   linesPerCaption: number
+  /**
+   * The abbreviations a sentence does not end at (ADR 0251), so «قال د. أحمد» stays one
+   * caption. With none handed over, a sentence ends wherever `splitSentences` ends it.
+   */
+  sentenceAbbreviations?: readonly SentenceAbbreviation[]
 }
 
 /** One caption — the unit that would later get one pair of timecodes. */
@@ -73,7 +79,8 @@ const BREAK_PUNCTUATION = /[,;:،؛—–]/
  * `sentences.ts` — this file's version was the only correct one of the three the studio
  * had grown, so it became the shared one rather than being copied a fourth time. The
  * rule it kept ("break only on terminator + whitespace", which is what protects
- * "youtube.com/watch") is unchanged and is documented there.
+ * "youtube.com/watch") is unchanged and is documented there. The abbreviations a sentence
+ * does not end at are handed in with the rules and read by `sentenceAbbreviations.ts`.
  */
 
 /** The words of a piece of text, with runs of whitespace collapsed. */
@@ -157,7 +164,10 @@ export function captionsFromSections(
   const perCue = Math.max(1, Math.floor(rules.linesPerCaption))
   const cues: CaptionCue[] = []
   for (const section of sections) {
-    for (const sentence of splitSentences(section.body)) {
+    const sentences = rules.sentenceAbbreviations
+      ? splitSentencesKeeping(section.body, rules.sentenceAbbreviations)
+      : splitSentences(section.body)
+    for (const sentence of sentences) {
       const lines = wrapWords(words(sentence), max)
       for (let index = 0; index < lines.length; index += perCue) {
         const group = balancePair(lines.slice(index, index + perCue), max)

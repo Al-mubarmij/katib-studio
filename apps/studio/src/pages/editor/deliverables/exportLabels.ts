@@ -1,5 +1,6 @@
 import { type DeliverableExportLabels, type PublishLanguage } from '@katib/core'
 import {
+  captionRulesOf,
   deliverablesVocabOverlayFor,
   deliveryMarkLabel,
   footageTypeLabel,
@@ -58,8 +59,7 @@ export function exportLabelsFor(
       }
     },
     captions: {
-      charactersPerLine: captions.charactersPerLine.value,
-      linesPerCaption: captions.linesPerCaption.value,
+      ...captionRulesOf(captions),
       untimedNote: overlay?.captions.untimedNote ?? captions.untimedNote,
       handoffNote: overlay?.captions.handoffNote ?? captions.handoffNote,
     },

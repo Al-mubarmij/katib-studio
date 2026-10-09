@@ -24,12 +24,13 @@
  * set: Arabic prose using them would otherwise arrive as one unbroken block.
  *
  * What this deliberately is NOT is a sentence tokeniser. An abbreviation whose final
- * stop IS followed by a space still breaks ("Dr. Ali", "J. R. R.", "3. Then"), and the
- * only fix is a per-language abbreviation list — the same line the caption chunker
- * refuses to cross for its part-of-speech rules, and for the same reason: half the
- * writing here is Arabic and no published source gives that list. It handles the cases
- * that occur in every script instead of pretending to handle all of them, and the limit
- * is recorded in a test rather than left to be rediscovered.
+ * stop IS followed by a space still breaks here ("Dr. Ali", "J. R. R.", "3. Then"), and
+ * the only fix is a per-language abbreviation list. That fix is `sentenceAbbreviations.ts`
+ * (ADR 0251): `splitSentencesKeeping` is this function with a list passed in, and the
+ * Arabic list is there, each form from a published Arabic editing guide. English has no
+ * list declared yet, so its limit stays recorded in a test. This function is the one the
+ * studio's start carries, so it stays as small as it is (ADR 0129), and that one calls it
+ * rather than repeating its rule.
  */
 
 /** Sentence-ending punctuation, Latin and Arabic. */

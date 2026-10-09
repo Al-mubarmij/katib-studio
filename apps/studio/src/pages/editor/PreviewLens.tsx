@@ -20,7 +20,7 @@ import {
   type TextRun,
 } from '@katib/core'
 import { autoDir, passageLang, translationDir } from '@katib/ui'
-import { footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
+import { SENTENCE_ABBREVIATIONS, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
   FootageAnimationIcon,
@@ -241,6 +241,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     () => ({
       charactersPerLine: profile?.captions?.charactersPerLine.value ?? 42,
       linesPerCaption: profile?.captions?.linesPerCaption.value ?? 2,
+      sentenceAbbreviations: SENTENCE_ABBREVIATIONS,
     }),
     [profile],
   )

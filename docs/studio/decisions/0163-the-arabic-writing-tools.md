@@ -4,7 +4,8 @@
   ADR's claim that no publishable Arabic lexicon exists, found it false, and built the
   word-level layer for the two spelling questions a licensed word list can answer. The
   determinism line stands for the two it cannot. The refusal is separately narrowed by
-  ADR 0174 (2026-09-04); see the addendum at the foot of this file.
+  ADR 0174 (2026-09-04); see the addendum at the foot of this file. **ADR 0251** (2026-10-09)
+  narrows §1's refusal of an Arabic abbreviation list: two editing guides prescribe six forms.
   _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-09-03
 - **Authority:** owner statement, 2026-09-03: "there's no special Arabic tools and it wasn't
@@ -53,9 +54,10 @@ normalisation implementations and the published style authorities agree on all o
 needs a dictionary. Word-level judgements are lexical: which hamza seat a word takes, whether a
 final ى should be ي, whether a هـ should be ة, where a caption line may break between a function
 word and what it governs. Those need a lexicon, and the studio already refuses to cross that line
-twice on purpose — `captions.ts:33-40` for part-of-speech line breaking and `sentences.ts:26-32`
-for abbreviations, both because no published source gives the list for Arabic. This ADR adopts
-that refusal as the general rule. **The studio builds what the script decides. It does not guess
+on purpose in `captions.ts`, for part-of-speech line breaking, because no published source gives
+the word list for Arabic. (Sentence abbreviations were refused here on the same ground until
+ADR 0251 found six forms that two Arabic editing guides prescribe, and built the list from them.)
+This ADR adopts that refusal as the general rule. **The studio builds what the script decides. It does not guess
 at what a word decides.** A pattern-matched orthography corrector would be wrong on real text,
 and being confidently wrong about a writer's own language is worse than being absent.
 

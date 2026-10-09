@@ -129,6 +129,7 @@ import {
 import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
+  captionRulesOf,
   deliverableListNodes,
   deliverablesVocabOverlayFor,
   type DeliverableNodeSpec,
@@ -664,13 +665,7 @@ function ShotList({
 function Captions({ document: doc, format, profile, node, documentWord }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
-  const rules = useMemo(
-    () => ({
-      charactersPerLine: norms.charactersPerLine.value,
-      linesPerCaption: norms.linesPerCaption.value,
-    }),
-    [norms.charactersPerLine.value, norms.linesPerCaption.value],
-  )
+  const rules = useMemo(() => captionRulesOf(norms), [norms])
   // Captions fall out per language (de-personalization #6). `null` is the script's own —
   // the original — and each translation is one language's per-section text run through the
   // SAME chunker, so only the words differ. Authored over on the Translations page.

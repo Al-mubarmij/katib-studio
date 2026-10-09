@@ -41,7 +41,7 @@ import {
   type Deliverables,
   type StudioDocument,
 } from '@katib/core'
-import { NO_CAPTION_NORMS, SHORTS_DELIVERABLE_ID, deliverableListNodes, type DeliverableNodeSpec } from '@katib/packs'
+import { NO_CAPTION_NORMS, SHORTS_DELIVERABLE_ID, captionRulesOf, deliverableListNodes, type DeliverableNodeSpec } from '@katib/packs'
 import { passageLang, translationDir } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
@@ -141,10 +141,7 @@ function secondLineOf(node: DeliverableNodeSpec, doc: StudioDocument, deliverabl
 
 function DeliverablesList({ nodes, document: doc, deliverables, profile, phone, onOpen }: PhoneDeliverablesProps) {
   const norms = profile.captions ?? NO_CAPTION_NORMS
-  const rules = useMemo(
-    () => ({ charactersPerLine: norms.charactersPerLine.value, linesPerCaption: norms.linesPerCaption.value }),
-    [norms.charactersPerLine.value, norms.linesPerCaption.value],
-  )
+  const rules = useMemo(() => captionRulesOf(norms), [norms])
   const list = deliverableListNodes(nodes)
   return (
     <InstrumentScreen title={LIST_TITLE} back={phone.back} helpTopic="deliverables">
@@ -162,10 +159,7 @@ function DeliverablesList({ nodes, document: doc, deliverables, profile, phone, 
 function PhoneCaptions({ document: doc, format, profile, node, documentWord, back }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
-  const rules = useMemo(
-    () => ({ charactersPerLine: norms.charactersPerLine.value, linesPerCaption: norms.linesPerCaption.value }),
-    [norms.charactersPerLine.value, norms.linesPerCaption.value],
-  )
+  const rules = useMemo(() => captionRulesOf(norms), [norms])
   const translations = useMemo(() => translationsOf(doc), [doc])
   const [languageId, setLanguageId] = useState<string | null>(null)
   const [choosing, setChoosing] = useState(false)

@@ -8,9 +8,9 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 
 ## Corpus entries
 
-- [The copywriter's day, from first contact to last approval](copywriting-discovery-the-copywriters-day.md) — a DISCOVERY pass: the client questionnaire, the client-approved messaging blueprint, the outline step, the writer's private drafts before "draft 1", three feedback conventions, the swipe file no tool owns. Checked 2026-09-06
-- [The tools of the copywriting trade, feature by feature](copywriting-discovery-tools-of-the-trade.md) — a DISCOVERY pass on 41 tool features the corpus lacked: Persado's predictive scores, AI detection as a hand-off gate, Crowdin's in-context overlay, Airtable's status field, Contentful's save-time caps. Checked 2026-09-06
-- [What reviewers check, and what adjacent trades hold that copy does not](copywriting-discovery-reviewers-eye-and-adjacent-trades.md) — a DISCOVERY pass: proofreading marks, MLR review and annotated claims, Vale and ASD-STE100, the compliance matrix, the contract playbook, two legal exceptions to "no score". Checked 2026-09-06
+- [The copywriter's day, from first contact to last approval](copywriting-discovery-the-copywriters-day.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
+- [The tools of the copywriting trade, feature by feature](copywriting-discovery-tools-of-the-trade.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
+- [What reviewers check, and what adjacent trades hold that copy does not](copywriting-discovery-reviewers-eye-and-adjacent-trades.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Copywriting in Arabic and the MENA market, in practice and in tooling](copywriting-discovery-arabic-and-mena-market.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [What clients ask for, what sits past the line, and what nobody has built](copywriting-discovery-client-side-edges-and-unbuilt.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Applying a fix from a findings list](fix-from-a-findings-list.md) — what a real tool does when a findings list offers to fix something, and what it refuses to fix (grounds ADR 0176)
@@ -51,7 +51,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Export destinations and the one primary action](export-destinations-and-primary-actions.md) — F6's two stated conventions, checked and both held
 - [Sub-surfaces, and the way back](sub-surfaces-and-the-way-back.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Menu ordering, dangerous rows, and near-identical command names](menu-ordering-and-command-names.md) — the published *rules* the 2026-08-17 menu survey lacked
-- [The fold, and how a panel says "there is more below"](the-fold-and-scroll-cues.md) — the problem's real name (**illusion of completeness**, Tognazzini 1998, NN/g) and the uncomfortable finding that a full-width horizontal rule is one of its named causes, which this project's own seam convention (ADR 0045) can produce
+- [The fold, and how a panel says "there is more below"](the-fold-and-scroll-cues.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Focus and distraction-free modes](focus-and-distraction-free-modes.md) — the C-048 survey, moved out of a review file into the corpus so a decision can cite it
 - [On-screen text (lower thirds) vs quote graphics (quote cards)](on-screen-text-and-quote-graphics.md) — whether the studio's two on-screen-words kinds are a real distinction or an invention
 - [Timing: user-set pace, per-part duration, and position along a script](timing-runtime-and-position.md) — a settable words-a-minute is the norm (CONFIRMED) and a per-element time position is a real convention (broadcast rundown front-time columns). Checked 2026-08-20, extended 2026-08-22
@@ -205,3 +205,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Phone comments and materials](../reference/phone-comments-and-materials-grounding-2026-09-27.md) — 15 products, job by job; adds `@` mentions and the link to a thread; 2026-09-27
 - [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — grounds A2/row 56: Scrivener's Outliner (Mac/Windows/iOS), Final Draft's Navigator 2.0 and Highland 2's Navigator, against the phone's already-shipped Outline (§6.10); 2026-09-27
 - [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
+- [Arabic abbreviations with a full stop](arabic-sentence-abbreviations.md) — AR3, ADR 0251; 2026-10-09

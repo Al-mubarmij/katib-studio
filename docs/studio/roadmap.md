@@ -77,7 +77,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 67 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
 | 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | planned | — | 0163 | — |
 | 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
-| 70 | AR3 | arabic | The Arabic sentence abbreviation list | planned | — | 0163 | — |
+| 70 | AR3 | arabic | The Arabic sentence abbreviation list | deviated | The caption draft reads the list; the teleprompter, Rhythm, the sentence constraints and the opening line wait on room in the start's 345 kB | 0163 0251 | 2026-10-09 |
 | 71 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |
 | 72 | AR5 | arabic | A prompter reading face and size per language | planned | — | 0163 | — |
 | 73 | AR6 AR8 AR9 | arabic | Lexical orthography help, the Arabic tools a writer runs, paragraph direction | landed | — | 0173 0174 0175 | 2026-09-04 |
