@@ -232,6 +232,9 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
  * parts drawn under 840, with the window pages Preferences and Help take their shell from.
  */
 const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer: string; reach: string; phone: boolean }[] = [
+  // A pen's reach on the page (ADR 0252, PEN-1): fetched where a pen exists, on a tablet's desk
+  // layout as on its narrow ones, so it is not the phone family's.
+  { row: "A pen's reach on the page chunk (gzip, on demand)", glob: 'dist/assets/penReach-*.js', module: 'apps/studio/src/pages/editor/canvas/penReach.ts', importer: 'apps/studio/src/pages/editor/canvas/ProseCanvas.tsx', reach: "import('./penReach')", phone: false },
   { row: 'Library search results chunk (gzip, on demand)', glob: 'dist/assets/SearchResults-*.js', module: 'apps/studio/src/pages/library/SearchResults.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./SearchResults')", phone: false },
   { row: 'Trash page chunk (gzip, on demand)', glob: 'dist/assets/TrashPage-*.js', module: 'apps/studio/src/pages/library/TrashPage.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./TrashPage')", phone: false },
   { row: 'Trash card chunk (gzip, on demand)', glob: 'dist/assets/TrashCard-*.js', module: 'apps/studio/src/pages/library/TrashCard.tsx', importer: 'apps/studio/src/pages/library/TrashPage.tsx', reach: "from './TrashCard'", phone: false },

@@ -19,7 +19,7 @@
 ## Decision
 
 1. **Handwriting to text is the iPad's Scribble, in English and in Arabic, with Scribble's own gestures.** The studio adds no recogniser, no writing tool, no toolbar and no setting of its own, as Pages, Word and Ulysses add none. The studio's part is to keep the page clear for it.
-2. **The page takes writing anywhere on it (PEN-1).** Where a pen exists, the editable box of the page reaches the bottom of the visible page and of the column, so a stroke that starts in the blank space under the last line is written at the end of the writing. Nothing on screen moves: the box grows by padding that a negative margin of the same size takes back, and what follows the writing ("Add section") stays where it is and stays on top. Rule: HIG, "Make Scribble available everywhere people might want to enter text", and Reminders' blank space below the last item.
+2. **The page takes writing anywhere on it (PEN-1).** Where a pen exists, the editable box of the page reaches the bottom of the visible page and of the column, so a stroke that starts in the blank space under the last line is written at the end of the writing. Nothing on screen moves: the box grows by padding that a negative margin takes back, and what follows the writing ("Add section") stays where it is and stays on top. Rule: HIG, "Make Scribble available everywhere people might want to enter text", and Reminders' blank space below the last item.
 3. **A pen exists** when the window has a coarse first pointer and a fine one beside it (`(pointer: coarse) and (any-pointer: fine)`, which WebKit answers yes to once a stylus is connected), or at the first pointer event of type `pen`. The code for point 2 is a chunk of its own, fetched then and never on a desk.
 4. **A Pencil held over a control is a hover (PEN-2).** The tooltip shows an icon's name under a hovering pen as under a mouse, and a notice stays up while the pen is held over it. A pen touching the glass is a touch, as before. Rule: WebKit's "users see hover states" for a hovering Pencil; HIG, "Use hover to help people predict what will happen when Apple Pencil touches the screen", and a name is not an action.
 5. **A pen does what a finger does everywhere else.** A held press opens a row's menu, a swipe slides a row, a tap presses a control. This is how the phone and tablet studio already reads a pen (`useLongPress`, `SwipeRow`). Rule: HIG, "ensure that your app's controls respond to Apple Pencil".
@@ -49,7 +49,7 @@ Everything above is the same in both. The reach of point 2 runs down the page, s
 | Unit | What | State |
 |---|---|---|
 | PEN-0 | The research and this ADR | landed 2026-10-09 |
-| PEN-1 | The page takes writing anywhere on it | planned |
+| PEN-1 | The page takes writing anywhere on it | landed 2026-10-09: `canvas/penReach.ts`, `shared/pen/onPen.ts`; proved in WebKit and Chromium at both tablet windows, English and Arabic (`e2e/tablet-pen.spec.ts`) |
 | PEN-2 | A Pencil held over a control is a hover | planned |
 
 ## The owner's walk on a real iPad

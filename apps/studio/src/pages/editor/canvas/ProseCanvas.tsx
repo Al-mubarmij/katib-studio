@@ -117,6 +117,7 @@ import { AtMenu } from './AtMenu'
 import { type AtMenuBox } from './atTrigger'
 import { FormattingToolbar, type KeyboardBar, type KeyboardFormatSheet } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
+import { onPen } from '@/shared/pen/onPen'
 import {
   ALL_MARKS_SHOWN,
   type AnchoredRecordRef,
@@ -996,6 +997,22 @@ export function ProseCanvas({
     const el = mountRef.current?.querySelector<HTMLElement>('.ProseMirror') ?? null
     setEditorEl((previous) => (previous === el ? previous : el))
   }, [atMenuOpen, mountRef])
+
+  // A pen writes anywhere on the page (ADR 0252, PEN-1): the page's reach is fetched where a
+  // pen exists, never on a desk.
+  useEffect(() => {
+    let stop: (() => void) | null | undefined
+    const off = onPen(() => {
+      void import('./penReach').then((pen) => {
+        if (stop !== null && scrollRef.current) stop = pen.keepPageInReach(scrollRef.current)
+      })
+    })
+    return () => {
+      off()
+      stop?.()
+      stop = null
+    }
+  }, [scrollRef])
 
   /**
    * A row was chosen. The typed `@` and its filter come OUT of the writing first — they

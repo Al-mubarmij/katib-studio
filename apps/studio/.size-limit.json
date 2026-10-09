@@ -48,6 +48,7 @@
       "!dist/assets/projectViews-*.js",
       "!dist/assets/BackCatalogueImport-*.js",
       "!dist/assets/SearchResults-*.js",
+      "!dist/assets/penReach-*.js",
       "!dist/assets/TrashPage-*.js",
       "!dist/assets/TrashCard-*.js",
       "!dist/assets/PhoneLibrary-*.js",
@@ -411,6 +412,12 @@
     "name": "Trash card chunk (gzip, on demand)",
     "path": "dist/assets/TrashCard-*.js",
     "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "A pen's reach on the page chunk (gzip, on demand)",
+    "path": "dist/assets/penReach-*.js",
+    "limit": "0.7 kB",
     "gzip": true
   },
   {
