@@ -130,6 +130,19 @@
 /* ---- The head of a tablet's sidebar (the tablet design's Part 4.3; mocks 01, 03) ----------
    The project's name and its More, 48 tall as the top bar is, the name at the phone's
    Headline (17 semibold). Logical properties throughout, so it mirrors with the frame. */
+/* A held finger on a tablet's tree row opens the row's menu (`EditorPage.tsx`, `treeHold`):
+   the browser's own callout and its selection of the row's words are kept off the row
+   (`a-long-press-menu-on-a-row.md`). */
+.ed-root--touch .pt-row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* A name being typed in a row is still selected as text. */
+.ed-root--touch .pt-row input {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .tablet-sidebar-head {
   flex: none;
   box-sizing: border-box;

@@ -73,6 +73,8 @@ interface NavigatorDockProps {
   head?: ReactNode
   /** Whether the divider is drawn: on the desk and on a tablet, never on a phone's screen. */
   resizes?: boolean
+  /** A tablet's tree takes a held finger through this ref (the tablet design's Part 4.3). */
+  treeHold?: (element: HTMLElement | null) => void | (() => void)
   onCollapse: () => void
   /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
@@ -213,6 +215,7 @@ export function NavigatorDock({
   touch = false,
   head,
   resizes = !touch,
+  treeHold,
   onCollapse,
   onResizeStart,
   resizerValue,
@@ -278,7 +281,9 @@ export function NavigatorDock({
       <div className="ed-nav-sections">
         {touch ? (
           <section className="ed-nav-section ed-nav-section--tree">
-            <div className="ed-nav-section__body">{tree}</div>
+            <div className="ed-nav-section__body" ref={treeHold}>
+              {tree}
+            </div>
           </section>
         ) : (
           <DockSection

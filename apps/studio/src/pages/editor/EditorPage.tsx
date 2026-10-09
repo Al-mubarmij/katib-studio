@@ -5345,6 +5345,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   } | null>(null)
   openContextMenuKind.current = contextMenuAt?.kind ?? null
   const closeContextMenu = useCallback(() => setContextMenuAt(null), [])
+  /**
+   * TOUCH AND HOLD ON A TABLET'S TREE (ADR 0247 points 8 and 9, unit T4; the tablet design's
+   * Part 4.3). A finger held on a row asks for the row's own menu, the one a secondary click
+   * opens, where the finger is: Safari on an iPad sends no `contextmenu` for a finger, so the
+   * hold sends it, and the one handler below answers both. The hold's code is fetched only on
+   * a device with a touch screen (`ProjectRow.tsx`'s own way), so a desk never loads it.
+   * Precedent: `reference/patterns/a-long-press-menu-on-a-row.md`.
+   */
+  const treeHold = useCallback((element: HTMLElement | null) => {
+    if (!element || !window.matchMedia?.('(any-pointer: coarse)').matches) return
+    const attached = import('@/shared/phone/useLongPress').then((module) =>
+      module.attachLongPress(element, ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y })),
+      ),
+    )
+    return () => void attached.then((detach) => detach())
+  }, [])
 
   /**
    * A phone heading's ⋯ (the phone design's §6.3 and §6.7): the section's menu, titled with the
@@ -6464,6 +6483,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         data-text-size={textSize}
         data-file-over={fileOver ?? undefined}
         onContextMenu={onEditorContextMenu}
+        // A row lifted for a drag lets its menu go, as a held item does on an iPad.
+        onDragStart={closeContextMenu}
         onDragOver={onFileDragOver}
         onDragLeave={onFileDragLeave}
         onDrop={onFileDrop}
@@ -6581,6 +6602,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <NavigatorDock
             touch={touchShell}
             resizes={!isCompact}
+            treeHold={tablet ? treeHold : undefined}
             head={
               touchShell && !isCompact ? (
                 <Suspense fallback={null}>
