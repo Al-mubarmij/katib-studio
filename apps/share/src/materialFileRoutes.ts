@@ -5,15 +5,19 @@
  * `projectRoom.ts`'s `MaterialFileBucket`), under the key the document already names
  * (`MaterialFile.key`), minted once on the device that added it and never naming other bytes
  * (`materialFilesStore.ts`), so the same key on the server and on every device is the same file
- * everywhere, and nothing here ever deletes.
+ * everywhere. Nothing here deletes a file: they go with the project, when it is deleted forever
+ * (`ProjectRoomCore.purge`).
  *
  *  - `PUT /api/projects/:id/materials/files/:key`: the file's bytes, raw, with their type in
- *    `Content-Type`. Refused over the studio's own 25 MB (`file-too-large`) or at the owner's
- *    1 GB (`storage-full`, G-2, the same refusal a new document meets); an editor's act, never
- *    a commenter's or a viewer's (`may`, `'edit'`). The same bytes sent again under a key
- *    already held (a retry) is kept once and counted once.
+ *    `Content-Type`, kept as a bare media type (`storedContentType`). Refused over the studio's
+ *    own 25 MB (`file-too-large`) or at the owner's 1 GB (`storage-full`, G-2, the same refusal
+ *    a new document meets); an editor's act, never a commenter's or a viewer's (`may`,
+ *    `'edit'`). The same bytes sent again under a key already held (a retry) is kept once and
+ *    counted once.
  *  - `GET /api/projects/:id/materials/files/:key`: the bytes back, with their type; anyone with
- *    a role reads them, as every other project content (`'read'`).
+ *    a role reads them, as every other project content (`'read'`). The answer carries
+ *    `fileResponseHeaders`: the file comes from the origin that holds the session cookie, so a
+ *    browser that opens the address itself must never run it as the member (ADR 0254).
  *
  * The Worker checks the size before asking the object anything, exactly as `projectRoutes.ts`
  * checks a project's own size before writing its row: a file too large never reaches storage or
@@ -43,6 +47,54 @@ export interface MaterialFileRouteDeps {
 }
 
 const FILE = /^\/api\/projects\/([^/]+)\/materials\/files\/([^/]+)$/
+
+/** A media type as RFC 9110 §8.3.1 spells it: `type/subtype`, each a token; no parameters. */
+const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/
+
+/**
+ * The type a file is kept under: what the studio sent, lowercased, without its parameters, or
+ * `application/octet-stream` when it is not a media type at all. The type is the studio's own
+ * word for the file's kind (`fileFacts.ts`), and it goes back out in a response header, so only
+ * a well-formed one is kept.
+ */
+export function storedContentType(header: string | null): string {
+  const base = (header ?? '').split(';')[0]!.trim().toLowerCase()
+  return MEDIA_TYPE.test(base) ? base : 'application/octet-stream'
+}
+
+/**
+ * The kinds a browser may show in place when it opens the file's own address: those it cannot
+ * run, the same list the studio's own viewer shows (`materialFileActs.ts`, `viewableType`).
+ * Everything else, HTML and SVG first, comes as a download.
+ */
+const SHOWN_INLINE = /^(image\/(png|jpeg|gif|webp|avif|bmp)|application\/pdf|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|text\/plain)$/
+
+/**
+ * The headers a member's file is served with, from the origin that holds the session (ADR
+ * 0254). The set is Google's for user data served from the application's own origin ("Securely
+ * hosting user data in modern web applications", web.dev, 2023) and what GitHub's raw files
+ * carry (`raw.githubusercontent.com`, read 2026-10-09: `default-src 'none'; sandbox`, `nosniff`):
+ *  - `X-Content-Type-Options: nosniff`: the browser takes the type as given, never guesses HTML
+ *    from the bytes;
+ *  - `Content-Security-Policy: default-src 'none'; sandbox`: a page made of the file runs no
+ *    script, loads nothing, and is of no origin at all (`sandbox`), so even a browser that shows
+ *    it cannot act as the member;
+ *  - `Content-Disposition`: `inline` only for a kind a browser cannot run, `attachment` for
+ *    every other, so an HTML or SVG file opened by its address is saved, never shown;
+ *  - `Cross-Origin-Resource-Policy: same-site`: no other site may embed it.
+ * The studio itself never opens this address in a tab: it fetches the bytes and shows them from
+ * its own origin (`materialFileActs.ts`), so these headers change nothing it does.
+ */
+export function fileResponseHeaders(contentType: string): Record<string, string> {
+  const inline = SHOWN_INLINE.test(contentType)
+  return {
+    'Content-Type': contentType === 'text/plain' ? 'text/plain; charset=utf-8' : contentType,
+    'Content-Disposition': inline ? 'inline' : 'attachment',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Cross-Origin-Resource-Policy': 'same-site',
+    ...API_SECURITY_HEADERS,
+  }
+}
 
 export async function handleMaterialFileRequest(request: Request, url: URL, deps: MaterialFileRouteDeps): Promise<Response | null> {
   const found = FILE.exec(url.pathname)
@@ -81,8 +133,7 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
     const answer = await room.fetch(new Request(path))
     if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
     if (answer.status !== 200) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
-    const headers = new Headers(corsHeaders)
-    headers.set('Content-Type', answer.headers.get('Content-Type') ?? 'application/octet-stream')
+    const headers = new Headers({ ...corsHeaders, ...fileResponseHeaders(storedContentType(answer.headers.get('Content-Type'))) })
     return new Response(answer.body, { status: 200, headers })
   }
 
@@ -95,7 +146,7 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
     return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
   }
   if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return limitAnswer('file-too-large', corsHeaders)
-  const contentType = request.headers.get('Content-Type') ?? 'application/octet-stream'
+  const contentType = storedContentType(request.headers.get('Content-Type'))
   const answer = await room.fetch(new Request(path, { method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes }))
   if (answer.status === 413) {
     const body = await answer.json().catch(() => null)

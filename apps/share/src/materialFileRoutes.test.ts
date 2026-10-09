@@ -268,6 +268,72 @@ describe.skipIf(!DatabaseSync)("a material's kept file, over the routes (MB-3)",
     expect(room.fileBucket.objects.has('f-4')).toBe(false)
   })
 
+  /**
+   * How a file comes back (ADR 0254): the standard set for a member's file served from the
+   * origin that holds the session (Google's "Securely hosting user data", GitHub's raw files):
+   * `nosniff`, a sandboxing CSP, same-site only, and inline only for the kinds a browser cannot
+   * run; everything else, HTML and SVG first, is a download. Before this, an HTML file came back
+   * as `text/html` with none of these, and ran as the member who opened it.
+   */
+  it('serves an HTML file as a download under a sandbox, never as a page that runs as the member', async () => {
+    const { putBytes, getBytes, shared } = await build()
+    const { ed, view, files } = await shared()
+    const html = new TextEncoder().encode('<script>fetch("/api/account/export")</script>')
+    expect((await putBytes(`${files}/f-html`, ed, html, 'text/html; charset=utf-8')).status).toBe(200)
+    const back = await getBytes(`${files}/f-html`, view)
+    expect(back.status).toBe(200)
+    expect(back.bytes).toEqual(html)
+    expect(back.headers.get('Content-Type')).toBe('text/html')
+    expect(back.headers.get('Content-Disposition')).toBe('attachment')
+    expect(back.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(back.headers.get('Content-Security-Policy')).toBe("default-src 'none'; sandbox")
+    expect(back.headers.get('Cross-Origin-Resource-Policy')).toBe('same-site')
+    expect(back.headers.get('Cache-Control')).toBe('no-store')
+  })
+
+  it('serves an SVG as a download too, and an image, a PDF, a sound, a video and plain text inline, each under the same sandbox', async () => {
+    const { putBytes, getBytes, shared } = await build()
+    const { ed, files } = await shared()
+    const cases: [key: string, type: string, disposition: string, served: string][] = [
+      ['f-svg', 'image/svg+xml', 'attachment', 'image/svg+xml'],
+      ['f-md', 'text/markdown', 'attachment', 'text/markdown'],
+      ['f-docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'attachment', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      ['f-png', 'image/png', 'inline', 'image/png'],
+      ['f-pdf', 'application/pdf', 'inline', 'application/pdf'],
+      ['f-mp3', 'audio/mpeg', 'inline', 'audio/mpeg'],
+      ['f-mp4', 'video/mp4', 'inline', 'video/mp4'],
+      ['f-txt', 'text/plain; charset=utf-8', 'inline', 'text/plain; charset=utf-8'],
+    ]
+    for (const [key, type, disposition, served] of cases) {
+      expect((await putBytes(`${files}/${key}`, ed, new Uint8Array([1, 2, 3]), type)).status).toBe(200)
+      const back = await getBytes(`${files}/${key}`, ed)
+      expect(back.status, key).toBe(200)
+      expect(back.headers.get('Content-Type'), key).toBe(served)
+      expect(back.headers.get('Content-Disposition'), key).toBe(disposition)
+      expect(back.headers.get('X-Content-Type-Options'), key).toBe('nosniff')
+      expect(back.headers.get('Content-Security-Policy'), key).toBe("default-src 'none'; sandbox")
+      expect(back.headers.get('Cross-Origin-Resource-Policy'), key).toBe('same-site')
+    }
+  })
+
+  it('keeps only a well-formed media type, without its parameters; anything else is kept as bytes of no named kind', async () => {
+    const { putBytes, getBytes, shared } = await build()
+    const { ed, files, room, projectId } = await shared()
+    const cases: [key: string, sent: string, kept: string][] = [
+      ['f-t1', 'IMAGE/PNG; name=x', 'image/png'],
+      ['f-t2', 'not a type', 'application/octet-stream'],
+      ['f-t3', 'text/html/extra', 'application/octet-stream'],
+      ['f-t4', '', 'application/octet-stream'],
+    ]
+    for (const [key, sent, kept] of cases) {
+      expect((await putBytes(`${files}/${key}`, ed, new Uint8Array([1]), sent)).status).toBe(200)
+      expect(room.fileBucket.objects.get(`${projectId}/${key}`)!.contentType, key).toBe(kept)
+      const back = await getBytes(`${files}/${key}`, ed)
+      expect(back.headers.get('Content-Type'), key).toBe(kept === 'text/plain' ? 'text/plain; charset=utf-8' : kept)
+      expect(back.headers.get('Content-Disposition'), key).toBe(kept === 'image/png' ? 'inline' : 'attachment')
+    }
+  })
+
   it('keeps the same bytes sent again under a key already held once, and counts them once', async () => {
     const { putBytes, shared } = await build()
     const { ed, files, room } = await shared()

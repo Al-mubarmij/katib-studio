@@ -27,6 +27,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 8. The working tree is clean; a parallel agent gets its own worktree.
 8a. Every agent is launched as the project's `studio` type (`.claude/agents/studio.md`), or `studio-muscle` for mechanical work, never a generic type: the type carries the owner's principles, so no agent starts without them (the owner, 2026-09-26: "this is for every agent"). A change to the principles is made in both files in the same commit.
 9. The ADR number is claimed if the unit will write one (ADR 0185).
+10. A route, page or asset added to a host takes that host's header set from its one home (`pageSecurityHeaders.ts`, `apps/web/deploy/headers.mjs`, `apps/studio/public/_headers`), never a copy; a response that serves a member's bytes carries the file set (ADR 0254).
 
 ## Before touching a recovered feature
 
