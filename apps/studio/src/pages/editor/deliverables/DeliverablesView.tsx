@@ -795,7 +795,7 @@ function Captions({ document: doc, format, profile, node, documentWord }: NodePr
                 lang={shown ? translationDir(shown, cue.lines.join(' ')).lang : passageLang(cue.lines.join(' '))}
               >
                 {cue.lines.map((line, index) => (
-                  <span className="dl-cue__line" key={index}>
+                  <span className="dl-cue__line" dir="auto" key={index}>
                     {numeralSystem ? toNumerals(line, numeralSystem) : line}
                   </span>
                 ))}

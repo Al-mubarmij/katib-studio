@@ -887,3 +887,36 @@ Recording, live production, hardware rigs, AI dubbing and text-to-speech voice g
 deliverable, Arabic OCR, and Arabic machine translation quality were all excluded from this strand.
 Arabic readability metrics (OSMAN) and the Arabic checker Qalam belong to a sibling strand and are
 already recorded in [`copywriting-studio-features.md`](copywriting-studio-features.md).
+
+## Addendum, 2026-10-09 — Netflix's Arabic guide re-read for roadmap row AR1 (ADR 0255)
+
+**Provenance:** Claude Opus 5.5 · subagent · 2026-10-09
+
+Netflix's Arabic Timed Text Style Guide was fetched again on 2026-10-09 from the same
+address, for the numbers row AR1 turns into data. Its change log's newest entry is
+2025-12-19. Section numbers, which the 2026-09-03 transcription above did not carry:
+
+- **§4 Character Limitation:** "42 characters per line".
+- **§13 Line Treatment and Line Breaks:** "Maximum two lines." "Text should ideally be kept
+  to one line, unless it exceeds the character limitation." "Avoid having one word in the
+  second line. Try to shorten the subtitle, or apply an early line break to avoid it."
+  "Bottom-heavy pyramid subtitles are recommended." "If two separate subjects are being
+  discussed by the same speaker, you can split it into two separate lines for clarity and
+  readability." Then the eight pairs that may not be separated, as transcribed above.
+- **§15 Reading Speed Limits:** adult programs up to 20 characters per second, children's
+  up to 17.
+- **§24 SDH Guidelines:** adult programs up to 23 characters per second, children's up
+  to 20.
+
+Every number matches the 2026-09-03 transcription. Two findings the first pass did not
+state:
+
+- **The eight pairs are named as grammatical categories only.** The guide gives no word
+  list and no example for any of them. A line breaker that honoured them would need to
+  know a word's part of speech, which is the lexical side of ADR 0163 §1's line.
+- **The guide states no minimum or maximum duration.** Those are in Netflix's general
+  requirements, and the studio writes no timings.
+
+Not found in the guide, and so in no data: how a character is counted (whether a
+diacritic counts), and which wins when a break at punctuation and a bottom-heavy pair
+disagree.

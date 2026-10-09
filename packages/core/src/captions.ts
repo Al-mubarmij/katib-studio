@@ -30,12 +30,17 @@
  *   · never strand a single word alone on the second line (Netflix), and prefer the
  *     longer line at the bottom.
  *
+ *  for Arabic, from Netflix's Arabic Timed Text Style Guide (ADR 0255): its own line
+ *   length and line count, and the longer line at the bottom of a two-line caption. The
+ *   numbers are data (`captionNormsArabic.ts`) and reach this file in the rules.
+ *
  *  NOT implemented, on purpose: the part-of-speech rules — do not split an article
  *   from its noun, a preposition from its phrase, a conjunction from what follows.
  *   They are real and they are published (BBC §3.4, Netflix, DCMP all agree), and
  *   applying them needs a closed function-word list per language. Half the writing
- *   here is Arabic, and no published source gives that list for Arabic. Inventing one
- *   would be inventing linguistics. So the draft breaks where it can be certain, and
+ *   here is Arabic, and no published source gives that list for Arabic: Netflix's Arabic
+ *   guide names eight pairs a break may not separate, as grammar, and lists no words.
+ *   Inventing one would be inventing linguistics. So the draft breaks where it can be certain, and
  *   the writer-facing text carries the BBC's own warning that "implementers should
  *   avoid automatic line breaking" — this is a starting draft, to be read over.
  *
@@ -43,17 +48,37 @@
  * caption standard says how to count an Arabic character, so this is our choice and
  * it is the same one the packaging counters make: count what a reader sees.
  */
-import { type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { arabicScriptShare } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { splitSentencesKeeping, type SentenceAbbreviation } from './sentenceAbbreviations'
 import { countGraphemes } from './textRange'
 
-/** The limits a caption line is split to. Passed in, so core never imports a pack. */
-export interface CaptionRules {
+/** Which of a caption's two lines is the longer, where a specification says. */
+export type CaptionLineTreatment = 'bottom-heavy'
+
+/** The limits one language's captions are split to. */
+export interface CaptionLineRules {
   /** Characters a line, in grapheme clusters. */
   charactersPerLine: number
   /** How many lines one caption may use. */
   linesPerCaption: number
+  /**
+   * Set where the language's specification asks for it. Netflix's Arabic guide does:
+   * "Bottom-heavy pyramid subtitles are recommended" (ADR 0255).
+   */
+  lineTreatment?: CaptionLineTreatment
+}
+
+/** The limits a caption line is split to. Passed in, so core never imports a pack. */
+export interface CaptionRules extends CaptionLineRules {
+  /**
+   * Arabic's own rules (ADR 0255), read for a caption whose words are mostly Arabic, the
+   * same test the Arabic check gates itself on (`PREDOMINANTLY_ARABIC_SHARE`). A caption
+   * that mixes the two languages goes by whichever is most of it. With none handed over,
+   * every caption is split by the rules above.
+   */
+  arabic?: CaptionLineRules
   /**
    * The abbreviations a sentence does not end at (ADR 0251), so «قال د. أحمد» stays one
    * caption. With none handed over, a sentence ends wherever `splitSentences` ends it.
@@ -147,6 +172,44 @@ function balancePair(lines: string[], max: number): string[] {
 }
 
 /**
+ * A two-line caption with the longer line at the bottom, for a language whose
+ * specification asks for that (Netflix's Arabic guide §13, ADR 0255).
+ *
+ * Every place the two lines' words could be divided is tried, and the one kept is the
+ * one where both lines fit, the bottom line is at least as long as the top, and the two
+ * are closest in length: a pyramid, not a stub over a full line. It also answers the
+ * guide's "Avoid having one word in the second line".
+ *
+ * Two cases are left as they were. A first line that ends at punctuation already breaks
+ * where the BBC's "ideal line-break" is, and the Arabic guide does not say which of the
+ * two wins, so the break the writer's own punctuation made is kept. And where no division
+ * puts the longer line at the bottom, the pair goes to `balancePair` as before.
+ *
+ * It does not know the eight pairs the guide says a break may not separate. Those are
+ * grammar, and this reads characters (`captionNormsArabic.ts` says why).
+ */
+function bottomHeavyPair(lines: string[], max: number): string[] {
+  if (lines.length !== 2) return lines
+  const [first, second] = lines
+  if (!first || !second) return lines
+  if (BREAK_PUNCTUATION.test(first.charAt(first.length - 1))) return lines
+  const all = [...words(first), ...words(second)]
+  let best: string[] | null = null
+  let bestGap = Infinity
+  for (let cut = 1; cut < all.length; cut += 1) {
+    const top = all.slice(0, cut).join(' ')
+    const bottom = all.slice(cut).join(' ')
+    const gap = countGraphemes(bottom) - countGraphemes(top)
+    if (gap < 0 || countGraphemes(bottom) > max || countGraphemes(top) > max) continue
+    if (gap < bestGap) {
+      best = [top, bottom]
+      bestGap = gap
+    }
+  }
+  return best ?? balancePair(lines, max)
+}
+
+/**
  * The caption cues for a set of section bodies, IN THE ORDER GIVEN — the one deriver, so
  * the script's captions and a translation's captions (de-personalization #6) are split
  * by identical rules and can never diverge.
@@ -160,17 +223,22 @@ export function captionsFromSections(
   sections: readonly { id: string; body: string }[],
   rules: CaptionRules,
 ): CaptionCue[] {
-  const max = Math.max(1, Math.floor(rules.charactersPerLine))
-  const perCue = Math.max(1, Math.floor(rules.linesPerCaption))
   const cues: CaptionCue[] = []
   for (const section of sections) {
     const sentences = rules.sentenceAbbreviations
       ? splitSentencesKeeping(section.body, rules.sentenceAbbreviations)
       : splitSentences(section.body)
     for (const sentence of sentences) {
+      // A caption is one sentence, so the language is asked of the sentence: a script
+      // that is English with an Arabic passage gets each by its own rules.
+      const own: CaptionLineRules =
+        rules.arabic && arabicScriptShare(sentence) > PREDOMINANTLY_ARABIC_SHARE ? rules.arabic : rules
+      const max = Math.max(1, Math.floor(own.charactersPerLine))
+      const perCue = Math.max(1, Math.floor(own.linesPerCaption))
       const lines = wrapWords(words(sentence), max)
       for (let index = 0; index < lines.length; index += perCue) {
-        const group = balancePair(lines.slice(index, index + perCue), max)
+        const pair = lines.slice(index, index + perCue)
+        const group = own.lineTreatment === 'bottom-heavy' ? bottomHeavyPair(pair, max) : balancePair(pair, max)
         if (group.length === 0) continue
         cues.push({ index: cues.length + 1, sectionId: section.id, lines: group })
       }

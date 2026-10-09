@@ -20,7 +20,7 @@ import {
   type TextRun,
 } from '@katib/core'
 import { autoDir, passageLang, translationDir } from '@katib/ui'
-import { SENTENCE_ABBREVIATIONS, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
+import { captionRulesOf, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
   FootageAnimationIcon,
@@ -238,11 +238,11 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
   const available = useMemo(() => availableLayers(doc, chapters, profile, tempo), [doc, chapters, profile, tempo])
 
   const captionRules = useMemo(
-    () => ({
-      charactersPerLine: profile?.captions?.charactersPerLine.value ?? 42,
-      linesPerCaption: profile?.captions?.linesPerCaption.value ?? 2,
-      sentenceAbbreviations: SENTENCE_ABBREVIATIONS,
-    }),
+    () =>
+      // The pack's rules where this production declares caption norms, as the file reads them.
+      profile?.captions
+        ? captionRulesOf(profile.captions)
+        : { charactersPerLine: 42, linesPerCaption: 2 },
     [profile],
   )
   const lowerThirds = useMemo(() => graphicOverlays(doc, chapters, 'lower-third', profile, tempo), [doc, chapters, profile, tempo])

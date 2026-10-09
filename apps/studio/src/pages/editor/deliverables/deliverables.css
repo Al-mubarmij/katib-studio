@@ -301,6 +301,8 @@
    Arabic opening flipped every Latin line in the block. */
 .dl-cue__line {
   unicode-bidi: plaintext;
+  /* With the line's own `dir="auto"`, so the start edge is the line's in WebKit too (ADR 0255). */
+  text-align: start;
   overflow-wrap: anywhere;
 }
 

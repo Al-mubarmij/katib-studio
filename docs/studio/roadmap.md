@@ -75,7 +75,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | planned | — | 0126 | — |
 | 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |
 | 67 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
-| 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | planned | — | 0163 | — |
+| 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | landed | — | 0163 0255 | 2026-10-09 |
 | 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
 | 70 | AR3 | arabic | The Arabic sentence abbreviation list | deviated | The caption draft reads the list; the teleprompter, Rhythm, the sentence constraints and the opening line wait on room in the start's 345 kB | 0163 0251 | 2026-10-09 |
 | 71 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |

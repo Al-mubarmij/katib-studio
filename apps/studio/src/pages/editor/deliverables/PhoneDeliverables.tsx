@@ -220,7 +220,7 @@ function PhoneCaptions({ document: doc, format, profile, node, documentWord, bac
               <span className="phone-cue__num">{cue.index}</span>
               <p className="phone-cue__lines" lang={shown ? translationDir(shown, cue.lines.join(' ')).lang : passageLang(cue.lines.join(' '))}>
                 {cue.lines.map((line, index) => (
-                  <span className="phone-cue__line" key={index}>
+                  <span className="phone-cue__line" dir="auto" key={index}>
                     {numeralSystem ? toNumerals(line, numeralSystem) : line}
                   </span>
                 ))}

@@ -136,10 +136,14 @@
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
-/* Each line resolves its own base direction, as the desk's `.dl-cue__line` does (WebVTT's rule). */
+/* Each line resolves its own base direction, as the desk's `.dl-cue__line` does (WebVTT's rule).
+   The line also carries `dir="auto"` and starts at its own start edge: a list item hands its
+   lines a fixed left edge in WebKit, so an Arabic caption read right to left and still sat at
+   the left on an iPhone (ADR 0255). */
 .phone-cue__line {
   display: block;
   unicode-bidi: plaintext;
+  text-align: start;
 }
 
 /* ---- A translation's page (§7.6): each source paragraph at 15 in the secondary ink, whole;
