@@ -19,7 +19,7 @@
  * an ArrayBuffer reads back as itself everywhere, the in-memory IndexedDB the tests run
  * on included, which hands a stored Blob back as a plain object.
  */
-import { getDb, MATERIAL_FILES_STORE, type StoredMaterialFile } from './db'
+import { MATERIAL_FILES_STORE, withDb, type StoredMaterialFile } from './db'
 
 export type { StoredMaterialFile } from './db'
 
@@ -35,22 +35,20 @@ export interface MaterialFileStore {
 export function createBrowserMaterialFiles(): MaterialFileStore {
   return {
     async put(key, file) {
-      const db = await getDb()
-      await db.put(MATERIAL_FILES_STORE, file, key)
+      await withDb((db) => db.put(MATERIAL_FILES_STORE, file, key))
     },
     async putIfAbsent(key, file) {
-      const db = await getDb()
-      const tx = db.transaction(MATERIAL_FILES_STORE, 'readwrite')
-      if ((await tx.store.getKey(key)) === undefined) await tx.store.put(file, key)
-      await tx.done
+      await withDb(async (db) => {
+        const tx = db.transaction(MATERIAL_FILES_STORE, 'readwrite')
+        if ((await tx.store.getKey(key)) === undefined) await tx.store.put(file, key)
+        await tx.done
+      })
     },
     async get(key) {
-      const db = await getDb()
-      return (await db.get(MATERIAL_FILES_STORE, key)) ?? null
+      return (await withDb((db) => db.get(MATERIAL_FILES_STORE, key))) ?? null
     },
     async has(key) {
-      const db = await getDb()
-      return (await db.getKey(MATERIAL_FILES_STORE, key)) !== undefined
+      return (await withDb((db) => db.getKey(MATERIAL_FILES_STORE, key))) !== undefined
     },
   }
 }

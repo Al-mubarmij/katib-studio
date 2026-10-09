@@ -65,7 +65,6 @@ import type { Node as PMNode } from 'prosemirror-model'
 import { TextSelection, type EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
-  documentWordCount,
   isDefaultProject,
   makeVersion,
   projectIdOf,
@@ -120,6 +119,7 @@ import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type Rem
 import type { FilesSent } from './projectFiles'
 import type { InTrash } from './moveProjectToServer'
 import type { ProjectTrashRecord } from '@/shared/persistence/projectTrashStore'
+import { newestFirst, readableSummary } from '@/shared/persistence/librarySummaries'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import type {
   AccountMove,
@@ -381,20 +381,6 @@ class Binding implements LiveManuscript {
   }
 }
 
-function summarise(document: StudioDocument): DocumentSummary {
-  return {
-    id: document.id,
-    title: document.title,
-    formatId: document.formatId,
-    status: document.status,
-    updatedAt: document.updatedAt,
-    wordCount: documentWordCount(document),
-    projectId: document.projectId,
-    ...(document.ancestry === undefined ? {} : { ancestry: document.ancestry }),
-    ...(document.sequenceStep === undefined ? {} : { sequenceStep: document.sequenceStep }),
-  }
-}
-
 /** The document a record in one of a document's collections belongs to: its id's first part. */
 function documentOfRecord(recordId: string): string {
   const colon = recordId.indexOf(':')
@@ -561,10 +547,17 @@ export function createSharedProjectsDoor(
     const ids = [...projectDocumentIds(held.client), ...[...held.pendingAdds.keys()]]
     const out: DocumentSummary[] = []
     for (const id of new Set(ids)) {
-      const document = read(held, id)
-      if (!document) continue
-      held.titles.set(id, document.title)
-      out.push(summarise(document))
+      // One document that cannot be read is left out of the list, never the reason the whole
+      // library goes unread (`librarySummaries.ts`; L13).
+      let row: DocumentSummary | null = null
+      try {
+        row = readableSummary(read(held, id))
+      } catch (error) {
+        console.error('A shared document could not be read for the list', id, error)
+      }
+      if (!row) continue
+      held.titles.set(id, row.title)
+      out.push(row)
     }
     return out
   }
@@ -1917,7 +1910,7 @@ export function createSharedProjectsDoor(
         const ids = heldDocumentIds()
         const projects = new Set(shared.map((held) => held.projectId))
         const kept = mine.filter((summary) => !ids.has(summary.id) && !(summary.projectId !== undefined && projects.has(summary.projectId)))
-        return [...kept, ...shared.flatMap(summaries)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
+        return [...kept, ...shared.flatMap(summaries)].sort(newestFirst)
       },
       async get(id) {
         const held = holderOfId(id)

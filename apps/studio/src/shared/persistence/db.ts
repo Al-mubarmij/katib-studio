@@ -23,8 +23,9 @@
  *       NOTHING ELSE CHANGES: a material written before it has no `file` and names no
  *       key, and `materialFilesStore.ts` reads a key it does not hold as no bytes.
  */
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { type DBSchema, type IDBPDatabase } from 'idb'
 import { type Project, type StudioDocument } from '@katib/core'
+import { keepConnection } from './keptConnection'
 
 export const DB_NAME = 'katib-studio'
 /** Bumped 3 → 4 to add the `materialFiles` store. See the schema history above. */
@@ -74,37 +75,45 @@ export interface KatibStudioDB extends DBSchema {
 }
 
 /**
- * Opened once and memoised, so every repository call reuses the same connection
- * instead of re-opening the database. Lazy — nothing touches IndexedDB until the
- * first real operation.
+ * Opened once and reused, so every repository call shares one connection instead of
+ * re-opening the database. Lazy: nothing touches IndexedDB until the first real operation.
+ * What happens when the open fails, or the browser takes the connection away, is
+ * `keptConnection.ts`'s (roadmap row L13).
  */
-let dbPromise: Promise<IDBPDatabase<KatibStudioDB>> | undefined
+const connection = keepConnection<KatibStudioDB>(DB_NAME, DB_VERSION, (db) => {
+  // Every branch is guarded by `contains`, so the upgrade runs correctly whether the
+  // browser is arriving from nothing (fresh install) or from v1 (an existing library).
+  if (!db.objectStoreNames.contains(DOCUMENTS_STORE)) {
+    const store = db.createObjectStore(DOCUMENTS_STORE, { keyPath: 'id' })
+    // Cheap ordering aid for list(); we still sort in memory to stay adapter-agnostic.
+    store.createIndex(UPDATED_AT_INDEX, 'updatedAt')
+  }
+  if (!db.objectStoreNames.contains(PROJECTS_STORE)) {
+    db.createObjectStore(PROJECTS_STORE, { keyPath: 'id' })
+  }
+  if (!db.objectStoreNames.contains(BACKUP_HANDLE_STORE)) {
+    // No keyPath: the one row is written and read by the fixed `BACKUP_HANDLE_KEY`
+    // (out-of-line keys), the same shape `documents`/`projects` would need if they
+    // ever held a single record rather than many.
+    db.createObjectStore(BACKUP_HANDLE_STORE)
+  }
+  if (!db.objectStoreNames.contains(MATERIAL_FILES_STORE)) {
+    // Keyed by the key a material's `file` names, out of line like `backupHandle`:
+    // the bytes carry no id of their own.
+    db.createObjectStore(MATERIAL_FILES_STORE)
+  }
+})
 
+/** The connection itself, for a caller that only reads the database's shape. */
 export function getDb(): Promise<IDBPDatabase<KatibStudioDB>> {
-  dbPromise ??= openDB<KatibStudioDB>(DB_NAME, DB_VERSION, {
-    // Every branch is guarded by `contains`, so the upgrade runs correctly whether the
-    // browser is arriving from nothing (fresh install) or from v1 (an existing library).
-    upgrade(db) {
-      if (!db.objectStoreNames.contains(DOCUMENTS_STORE)) {
-        const store = db.createObjectStore(DOCUMENTS_STORE, { keyPath: 'id' })
-        // Cheap ordering aid for list(); we still sort in memory to stay adapter-agnostic.
-        store.createIndex(UPDATED_AT_INDEX, 'updatedAt')
-      }
-      if (!db.objectStoreNames.contains(PROJECTS_STORE)) {
-        db.createObjectStore(PROJECTS_STORE, { keyPath: 'id' })
-      }
-      if (!db.objectStoreNames.contains(BACKUP_HANDLE_STORE)) {
-        // No keyPath: the one row is written and read by the fixed `BACKUP_HANDLE_KEY`
-        // (out-of-line keys), the same shape `documents`/`projects` would need if they
-        // ever held a single record rather than many.
-        db.createObjectStore(BACKUP_HANDLE_STORE)
-      }
-      if (!db.objectStoreNames.contains(MATERIAL_FILES_STORE)) {
-        // Keyed by the key a material's `file` names, out of line like `backupHandle`:
-        // the bytes carry no id of their own.
-        db.createObjectStore(MATERIAL_FILES_STORE)
-      }
-    },
-  })
-  return dbPromise
+  return connection.open()
+}
+
+/**
+ * Runs one piece of work on the database: the way every store reads and writes it. When the
+ * connection turns out to be gone, the work runs once more on a new one, so `work` is one
+ * transaction that can run twice.
+ */
+export function withDb<Result>(work: (db: IDBPDatabase<KatibStudioDB>) => Promise<Result>): Promise<Result> {
+  return connection.run(work)
 }

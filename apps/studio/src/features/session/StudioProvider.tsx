@@ -285,6 +285,7 @@ import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
+import { loadFailureNotice, newVersionNotice } from './loadFailure'
 import { hearDimmedReasons } from '@/shared/dimmedReason'
 import type { MaterialFileSeam } from './materialFileActs'
 import type { MaterialRemovalSeam } from './materialRemoval'
@@ -1987,7 +1988,8 @@ export function StudioProvider({
   const openDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
   const recoverLifecycle = useCallback((): Promise<void> => {
-    lifecycleRecoveryRef.current ??= (async () => {
+    if (lifecycleRecoveryRef.current) return lifecycleRecoveryRef.current
+    const recovery = (async () => {
       // An interrupted Add-a-Copy is rare, and the code that rolls one back is the
       // whole `.ktb` archive. So the journal answers first (one localStorage key) and
       // the archive is fetched only when there is genuinely something to undo.
@@ -2000,8 +2002,34 @@ export function StudioProvider({
       // project delete forward, and does nothing at all when there is none.
       await recoverProjectTrash(projectsRepo)
     })()
-    return lifecycleRecoveryRef.current
+    lifecycleRecoveryRef.current = recovery
+    // A recovery that failed is not kept: the next read of the library runs it again (L13).
+    recovery.catch(() => {
+      if (lifecycleRecoveryRef.current === recovery) lifecycleRecoveryRef.current = null
+    })
+    return recovery
   }, [repository, projectsRepo, hasPendingKtbImport, recoverProjectTrash, recoverTrash, storage])
+  /**
+   * The recovery, before a read of the library or the projects. One that fails does not stop
+   * the read (L13): what it reads first is the browser's `localStorage`, which a browser may
+   * refuse, and a database that cannot be reached fails the read itself, which says so.
+   */
+  const recoverBeforeReading = useCallback(async (): Promise<void> => {
+    try {
+      await recoverLifecycle()
+    } catch (error) {
+      console.error('An interrupted change could not be finished', error)
+    }
+  }, [recoverLifecycle])
+  // The reload a new version's notice offers, once the service worker has one waiting (ADR 0113).
+  const updateStudioRef = useRef<(() => void) | null>(null)
+  /** Tells a failed read of the library or the projects, when the writer can act on it. */
+  const tellLoadFailure = useCallback((error: unknown, failed: Notice, retry: () => void) => {
+    const notice = loadFailureNotice(error, failed, retry, () => (updateStudioRef.current ?? (() => window.location.reload()))())
+    if (notice) setNotice(notice)
+  }, [])
+  const refreshLibraryRef = useRef<() => Promise<void>>(() => Promise.resolve())
+  const refreshProjectsRef = useRef<() => Promise<void>>(() => Promise.resolve())
 
   // Mirror `dirty` into a ref so close/unload handlers can read it without being
   // re-created, and a monotonic edit counter so save() can tell whether the user
@@ -2554,19 +2582,29 @@ export function StudioProvider({
   const refreshLibrary = useCallback(async () => {
     setLoadingLibrary(true)
     try {
-      await recoverLifecycle()
+      await recoverBeforeReading()
       const list = await repository.list()
       setDocuments(list)
-      setTrashedDocuments(trashSummaries())
-      setTrashedProjects(projectTrashSummaries())
     } catch (error) {
-      // Not shown to the writer (the owner, 2026-09-28): an invitee saw it on a shared project
-      // with nothing to act on. Its cause is roadmap row L13; the console keeps it until then.
+      // Told only when the writer can act on it (the owner, 2026-09-28: an invitee saw the bare
+      // sentence on a shared project with nothing to act on; `loadFailure.ts`, L13).
       console.error('The library could not be read', error)
+      tellLoadFailure(error, errorNotice('Sorry, your documents could not be loaded.'), () => void refreshLibraryRef.current())
     } finally {
       setLoadingLibrary(false)
     }
-  }, [repository, recoverLifecycle, projectTrashSummaries, trashSummaries])
+    // The Trash's two lists are the browser's `localStorage`, which a browser may refuse: a
+    // Trash that cannot be read never fails the library's own read (L13).
+    try {
+      setTrashedDocuments(trashSummaries())
+      setTrashedProjects(projectTrashSummaries())
+    } catch (error) {
+      console.error('The Trash could not be read', error)
+    }
+  }, [repository, recoverBeforeReading, tellLoadFailure, projectTrashSummaries, trashSummaries])
+  useEffect(() => {
+    refreshLibraryRef.current = refreshLibrary
+  }, [refreshLibrary])
 
   useEffect(() => {
     void refreshLibrary()
@@ -2624,12 +2662,8 @@ export function StudioProvider({
   useEffect(() => {
     registerStudioSw({
       onNeedRefresh: (update) => {
-        setNotice({
-          kind: 'info',
-          text: 'A new version of Katib Studio is ready.',
-          action: { label: 'Reload to update', run: update },
-          sticky: true,
-        })
+        updateStudioRef.current = update
+        setNotice(newVersionNotice(update))
       },
       onRegisterError: (error) => {
         // Console-only: the studio works with no service worker at all, so a
@@ -2732,11 +2766,12 @@ export function StudioProvider({
    * documents carry no project and are read as belonging to the default one.
    *
    * A store that cannot be read is not a reason to lose the library: we fall back to
-   * the default-only list (every document still shows, ungrouped) and say so once.
+   * the default-only list (every document still shows, ungrouped), and say so when the
+   * writer can act on it (`loadFailure.ts`).
    */
   const refreshProjects = useCallback(async () => {
     try {
-      await recoverLifecycle()
+      await recoverBeforeReading()
       const stored = await projectsRepo.list()
       const summaries = await repository.list()
       const supplied = withDefaultProject(stored, nowIso())
@@ -2745,11 +2780,15 @@ export function StudioProvider({
         if (reconciled[index] !== supplied[index]) await projectsRepo.save(reconciled[index]!)
       }
       setProjects(reconciled)
-    } catch {
+    } catch (error) {
       setProjects(withDefaultProject([], nowIso()))
-      setNotice(errorNotice('Sorry, your projects could not be loaded.'))
+      console.error('The projects could not be read', error)
+      tellLoadFailure(error, errorNotice('Sorry, your projects could not be loaded.'), () => void refreshProjectsRef.current())
     }
-  }, [projectsRepo, repository, recoverLifecycle])
+  }, [projectsRepo, repository, recoverBeforeReading, tellLoadFailure])
+  useEffect(() => {
+    refreshProjectsRef.current = refreshProjects
+  }, [refreshProjects])
 
   useEffect(() => {
     void refreshProjects()

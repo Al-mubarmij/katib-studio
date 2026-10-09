@@ -161,6 +161,17 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
     { name: 'holdsUnsentWork', reason: "reads an already-read copy's outbox and steps, no I/O" },
     { name: 'copyName', reason: "reads an already-read copy's listing or record, no I/O" },
   ],
+  // L13: what a failed read is, by the name of its error, and the library's row for a record
+  // already read. None opens, reads or writes anything.
+  [join(DOOR_DIR, 'keptConnection.ts')]: [
+    { name: 'isNewerDatabase', reason: "reads an error's name, no I/O" },
+    { name: 'isBlockedByAnotherTab', reason: "reads an error's name, no I/O" },
+    { name: 'isStorageRefused', reason: "reads an error's name, no I/O" },
+  ],
+  [join(DOOR_DIR, 'librarySummaries.ts')]: [
+    { name: 'readableSummary', reason: 'builds the library row of a document already read, or null; no I/O' },
+    { name: 'newestFirst', reason: 'compares two rows already read, no I/O' },
+  ],
   [KTB_ARCHIVE_MODULE]: [
     { name: 'suggestedKtbFileName', reason: 're-exported from ktbFileName.ts, no I/O' },
     { name: 'remapImportedDocument', reason: 'a pure, injectable-id re-key of a document tree, no I/O' },

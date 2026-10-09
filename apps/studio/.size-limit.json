@@ -2,7 +2,7 @@
   {
     "name": "entry JS (gzip)",
     "path": "dist/assets/index-*.js",
-    "limit": "195 kB",
+    "limit": "196 kB",
     "gzip": true
   },
   {
@@ -13,7 +13,7 @@
       "dist/assets/workbox-window*.js",
       "dist/assets/prosemirror-*.js"
     ],
-    "limit": "345 kB",
+    "limit": "347 kB",
     "gzip": true
   },
   {

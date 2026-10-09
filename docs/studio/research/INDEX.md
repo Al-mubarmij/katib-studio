@@ -128,6 +128,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [A project's instruments on a phone](phone-instrument-screens.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md); 2026-09-26
 
 - [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
+- [A failed or dropped IndexedDB connection](a-failed-or-dropped-indexeddb-connection.md) — how idb, idb-keyval, Dexie, tldraw, Excalidraw and Firestore treat a failed open, a lost connection, `versionchange` and retry; grounds L13. Checked 2026-10-09
 - [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
 - [Font license compliance — SIL OFL self-hosting](font-license-compliance.md) — the OFL 1.1's redistribution rules for self-hosted webfonts, and the four per-family OFL.txt files the studio ships
 - [Static hosting a Vite + vite-plugin-pwa app](static-hosting-vite-pwa.md) — vite-plugin-pwa's own Deployment docs transcribed per static host: the Cache-Control split, the SPA fallback, and the `_headers`/`_redirects` convention. Checked 2026-08-26

@@ -21,7 +21,8 @@
  *     document can never end up filed in two places or in none.
  */
 import { type Project, type ProjectRepository } from '@katib/core'
-import { getDb, PROJECTS_STORE } from './db'
+import { PROJECTS_STORE, withDb } from './db'
+import { readableProjects } from './librarySummaries'
 
 /** The fallback's single localStorage key — mirrors `katib.documents.v1`'s shape. */
 const KEY = 'katib.projects.v1'
@@ -29,16 +30,14 @@ const KEY = 'katib.projects.v1'
 export function createIndexedDbProjectRepository(): ProjectRepository {
   return {
     async list() {
-      const db = await getDb()
-      return db.getAll(PROJECTS_STORE)
+      // Without a record the list cannot read (`librarySummaries.ts`; L13).
+      return readableProjects(await withDb((db) => db.getAll(PROJECTS_STORE)))
     },
     async save(project) {
-      const db = await getDb()
-      await db.put(PROJECTS_STORE, project)
+      await withDb((db) => db.put(PROJECTS_STORE, project))
     },
     async delete(id) {
-      const db = await getDb()
-      await db.delete(PROJECTS_STORE, id)
+      await withDb((db) => db.delete(PROJECTS_STORE, id))
     },
   }
 }
@@ -59,7 +58,7 @@ function writeAll(map: Record<string, Project>): void {
 export function createLocalStorageProjectRepository(): ProjectRepository {
   return {
     list() {
-      return Promise.resolve(Object.values(readAll()))
+      return Promise.resolve(readableProjects(Object.values(readAll())))
     },
     save(project) {
       const all = readAll()

@@ -2,7 +2,7 @@ import { KTB_EXTENSION } from '@katib/core'
 import {
   BACKUP_HANDLE_KEY,
   BACKUP_HANDLE_STORE,
-  getDb,
+  withDb,
   type StoredBackupHandle,
 } from './db'
 import { suggestedKtbFileName } from './ktbFileName'
@@ -108,19 +108,16 @@ export async function requestBackupPermission(
 /* ---- the remembered handle (IndexedDB, db.ts v3) ------------------------------ */
 
 export async function storeBackupHandle(handle: BackupDirectoryHandle, grantedAt: string): Promise<void> {
-  const db = await getDb()
-  await db.put(BACKUP_HANDLE_STORE, { handle, grantedAt }, BACKUP_HANDLE_KEY)
+  await withDb((db) => db.put(BACKUP_HANDLE_STORE, { handle, grantedAt }, BACKUP_HANDLE_KEY))
 }
 
 export async function loadBackupHandle(): Promise<StoredBackupHandle | null> {
-  const db = await getDb()
-  const record = await db.get(BACKUP_HANDLE_STORE, BACKUP_HANDLE_KEY)
+  const record = await withDb((db) => db.get(BACKUP_HANDLE_STORE, BACKUP_HANDLE_KEY))
   return record ?? null
 }
 
 export async function clearBackupHandle(): Promise<void> {
-  const db = await getDb()
-  await db.delete(BACKUP_HANDLE_STORE, BACKUP_HANDLE_KEY)
+  await withDb((db) => db.delete(BACKUP_HANDLE_STORE, BACKUP_HANDLE_KEY))
 }
 
 /* ---- the folder-connection status a writer sees ------------------------------- */

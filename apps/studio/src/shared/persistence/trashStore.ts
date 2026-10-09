@@ -1,5 +1,4 @@
 import {
-  documentWordCount,
   emptyTakes,
   type DocumentRepository,
   type DocumentSummary,
@@ -8,6 +7,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { clearBackup } from './crashBackup'
+import { readableSummary } from './librarySummaries'
 import { type Cut, readCutsState, writeCutsStateVerified } from './cutsStore'
 import { readTakesState, writeTakesStateVerified } from './takesStore'
 import { readVersionsState, writeVersionsStateVerified } from './versionsStore'
@@ -33,8 +33,13 @@ function writeAll(records: Record<string, TrashRecord>): void {
   writeJsonVerified(TRASH_KEY, records)
 }
 
+/** When a record went to Trash; empty for one that never said (READ-FORWARD, below). */
+function deletedAtOf(record: TrashRecord): string {
+  return typeof record.deletedAt === 'string' ? record.deletedAt : ''
+}
+
 export function listTrash(): TrashRecord[] {
-  return Object.values(readAll()).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+  return Object.values(readAll()).sort((a, b) => deletedAtOf(b).localeCompare(deletedAtOf(a)))
 }
 
 /**
@@ -55,17 +60,24 @@ export function listTrash(): TrashRecord[] {
 export type TrashSummary = DocumentSummary & { deletedAt: string }
 
 export function trashSummaries(): TrashSummary[] {
-  return listTrash().map(({ document, deletedAt }) => ({
-    id: document.id,
-    title: document.title,
-    formatId: document.formatId,
-    status: document.status,
-    projectId: document.projectId,
-    updatedAt: document.updatedAt,
-    deletedAt: typeof deletedAt === 'string' ? deletedAt : '',
-    // The Library's own count (`indexeddbRepo.ts`), so one document reads the same in both.
-    wordCount: documentWordCount(document),
-  }))
+  const rows: TrashSummary[] = []
+  for (const record of listTrash()) {
+    // The Library's own row (`librarySummaries.ts`), so one document reads the same in both.
+    // A record whose document cannot be read is left out, and left in the Trash (L13).
+    const row = readableSummary(record.document)
+    if (!row) continue
+    rows.push({
+      id: row.id,
+      title: row.title,
+      formatId: row.formatId,
+      status: row.status,
+      projectId: row.projectId,
+      updatedAt: row.updatedAt,
+      deletedAt: deletedAtOf(record),
+      wordCount: row.wordCount,
+    })
+  }
+  return rows
 }
 
 function removeDocumentSideState(id: string): void {

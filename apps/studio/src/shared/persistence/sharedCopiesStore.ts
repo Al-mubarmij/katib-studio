@@ -42,7 +42,8 @@
  * Reached only through the storage door (`studioStorage.ts`, member `sharedCopies`); the memory
  * door keeps the same rows in a `Map`.
  */
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { type DBSchema } from 'idb'
+import { keepConnection } from './keptConnection'
 import type { ClientSnapshot, ProjectContents } from '@katib/core/sharedProject'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { storeChanges, type StoreChanges } from './storeChanges'
@@ -229,76 +230,83 @@ function merged(existing: SharedCopy | undefined, userId: string, sharedId: stri
   }
 }
 
-/** The device's copies in IndexedDB, telling through the door's feed (`changes`). */
+/** The device's copies in IndexedDB, on a kept connection (`keptConnection.ts`; L13), telling through the door's feed (`changes`). */
 export function createBrowserSharedCopies(changes: StoreChanges = storeChanges(true)): SharedCopies {
   const { tell, watch } = copiesFeed(changes)
-  let opened: Promise<IDBPDatabase<SharedCopiesSchema>> | undefined
-  const database = () =>
-    (opened ??= openDB<SharedCopiesSchema>(SHARED_COPIES_DB, SHARED_COPIES_VERSION, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains(COPIES)) {
-          const store = db.createObjectStore(COPIES, { keyPath: ['userId', 'sharedId'] })
-          store.createIndex(BY_USER, 'userId')
-        }
-        if (!db.objectStoreNames.contains(PERSON)) db.createObjectStore(PERSON, { keyPath: 'id' })
-      },
-    }))
+  const { run } = keepConnection<SharedCopiesSchema>(SHARED_COPIES_DB, SHARED_COPIES_VERSION, (db) => {
+    if (!db.objectStoreNames.contains(COPIES)) {
+      const store = db.createObjectStore(COPIES, { keyPath: ['userId', 'sharedId'] })
+      store.createIndex(BY_USER, 'userId')
+    }
+    if (!db.objectStoreNames.contains(PERSON)) db.createObjectStore(PERSON, { keyPath: 'id' })
+  })
   return {
     async list(userId) {
-      return (await (await database()).getAllFromIndex(COPIES, BY_USER, userId)).filter((copy) => copy.endedAt === undefined)
+      return (await run((db) => db.getAllFromIndex(COPIES, BY_USER, userId))).filter((copy) => copy.endedAt === undefined)
     },
     async get(userId, sharedId) {
-      const copy = await (await database()).get(COPIES, [userId, sharedId])
+      const copy = await run((db) => db.get(COPIES, [userId, sharedId]))
       return copy?.endedAt === undefined ? copy : undefined
     },
     async update(userId, sharedId, change, create) {
-      const tx = (await database()).transaction(COPIES, 'readwrite')
-      const existing = await tx.store.get([userId, sharedId])
-      const written = existing?.endedAt === undefined && (existing !== undefined || create)
-      if (written) await tx.store.put(merged(existing, userId, sharedId, change, new Date().toISOString()))
-      await tx.done
+      const written = await run(async (db) => {
+        const tx = db.transaction(COPIES, 'readwrite')
+        const existing = await tx.store.get([userId, sharedId])
+        const writes = existing?.endedAt === undefined && (existing !== undefined || create)
+        if (writes) await tx.store.put(merged(existing, userId, sharedId, change, new Date().toISOString()))
+        await tx.done
+        return writes
+      })
       if (written) tell({ userId, sharedId })
       return written
     },
     async end(userId, sharedId, at) {
-      await (await database()).put(COPIES, fence(userId, sharedId, at))
+      await run((db) => db.put(COPIES, fence(userId, sharedId, at)))
       tell({ userId, sharedId })
     },
     async endedAt(userId, sharedId) {
-      return (await (await database()).get(COPIES, [userId, sharedId]))?.endedAt ?? null
+      return (await run((db) => db.get(COPIES, [userId, sharedId])))?.endedAt ?? null
     },
     async reopen(userId, sharedId) {
-      const tx = (await database()).transaction(COPIES, 'readwrite')
-      if ((await tx.store.get([userId, sharedId]))?.endedAt !== undefined) await tx.store.delete([userId, sharedId])
-      await tx.done
+      await run(async (db) => {
+        const tx = db.transaction(COPIES, 'readwrite')
+        if ((await tx.store.get([userId, sharedId]))?.endedAt !== undefined) await tx.store.delete([userId, sharedId])
+        await tx.done
+      })
     },
     async remove(userId, sharedId) {
-      await (await database()).delete(COPIES, [userId, sharedId])
+      await run((db) => db.delete(COPIES, [userId, sharedId]))
       tell({ userId, sharedId })
     },
     async removeAll(userId) {
-      const tx = (await database()).transaction(COPIES, 'readwrite')
-      for (const key of await tx.store.index(BY_USER).getAllKeys(userId)) await tx.store.delete(key)
-      await tx.done
+      await run(async (db) => {
+        const tx = db.transaction(COPIES, 'readwrite')
+        for (const key of await tx.store.index(BY_USER).getAllKeys(userId)) await tx.store.delete(key)
+        await tx.done
+      })
       tell({ userId, sharedId: null })
     },
     async removeSettled(userId) {
-      const tx = (await database()).transaction(COPIES, 'readwrite')
-      for (const copy of await tx.store.index(BY_USER).getAll(userId)) if (settled(copy)) await tx.store.delete([copy.userId, copy.sharedId])
-      await tx.done
+      await run(async (db) => {
+        const tx = db.transaction(COPIES, 'readwrite')
+        for (const copy of await tx.store.index(BY_USER).getAll(userId)) if (settled(copy)) await tx.store.delete([copy.userId, copy.sharedId])
+        await tx.done
+      })
       tell({ userId, sharedId: null })
     },
     async rememberPerson(person) {
-      const tx = (await database()).transaction(PERSON, 'readwrite')
-      const kept = await tx.store.getAll()
-      await tx.store.put({ ...person, seenAt: laterThan(kept) })
-      await tx.done
+      await run(async (db) => {
+        const tx = db.transaction(PERSON, 'readwrite')
+        const kept = await tx.store.getAll()
+        await tx.store.put({ ...person, seenAt: laterThan(kept) })
+        await tx.done
+      })
     },
     async lastPerson() {
-      return newest(await (await database()).getAll(PERSON))
+      return newest(await run((db) => db.getAll(PERSON)))
     },
     async forgetPerson(userId) {
-      await (await database()).delete(PERSON, userId)
+      await run((db) => db.delete(PERSON, userId))
     },
     watch,
   }
