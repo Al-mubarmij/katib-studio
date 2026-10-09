@@ -79,9 +79,11 @@ test.describe(`a project at ${MEDIUM.width}×${MEDIUM.height}`, () => {
     await expect(tree).toBeHidden()
     const wide = await boxOf(surface)
     expect(wide.width).toBeGreaterThan(text.width)
-    // The Inspector opens as a sheet over the page.
+    // The Inspector opens as a column beside the page: at 744 the page keeps its line beside
+    // it (`tablet-docks.spec.ts` holds the widths where it is a sheet).
     await page.getByRole('button', { name: 'Show properties' }).tap()
-    await expect(page.locator('.phone-sheet').filter({ has: page.getByRole('button', { name: 'Hide properties' }) })).toBeVisible()
+    await expect(page.locator('aside.ed-dock--right')).toBeVisible()
+    await expect(page.locator('.phone-sheet')).toHaveCount(0)
     await expectInsideWindow(page)
   })
 })

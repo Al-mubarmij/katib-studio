@@ -209,8 +209,11 @@ import {
   NO_DOCK_GIVES_WAY,
   besideMaxOnStage,
   docksGivingWay,
+  inspectorDocksOnTablet,
   readingFloorPx,
+  tabletPanelsGivingWay,
   type DocksGivingWay,
+  type TabletPanel,
 } from './materials/besideWidth'
 import { roleLabel } from './InspectorTab'
 
@@ -1696,12 +1699,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [showProperties, setShowPropertiesChoice] = useState(true)
   const [showShelf, setShowShelfChoice] = useState(false)
   /**
-   * UNDER 840 (ADR 0247 points 1, 3 and 8). The window's class decides the shape: the desk from
-   * 840; from 600 to 839 the tablet's sidebar and page; under 600 the phone's stack, the
-   * project's screen (its list) and the document's (its page), one at a time. Under 840 the
-   * Inspector and the Shelf are sheets over the page, one at a time (`touchSheet`), not docks,
-   * so the desk's own choices (`showProperties`, `showShelf`, which a saved layout carries)
-   * wait as the writer left them for the desk.
+   * THE ARRANGEMENT (ADR 0247 points 1, 3 and 8). The desk from 840 with a mouse; a tablet's
+   * one bar, sidebar and docks from 600; under 600 the phone's stack, the project's screen
+   * (its list) and the document's (its page), one at a time. On a phone the Inspector and the
+   * Shelf are sheets over the page, one at a time (`touchSheet`), and on a tablet the
+   * Inspector is one where the page cannot keep its line beside it; there the desk's own
+   * choices (`showProperties`, `showShelf`, which a saved layout carries) wait as the writer
+   * left them.
    */
   const arrangement = useArrangement()
   const isCompact = arrangement === 'phone'
@@ -1789,6 +1793,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * reveal hidden panes"), until the pane closes or the room returns.
    */
   const [navigatorKept, setNavigatorKept] = useState(false)
+  // On a tablet, the side panel the writer opened last (`tabletPanelsGivingWay`): the sidebar
+  // until they open the Inspector ("Avoid hiding the sidebar by default", HIG).
+  const [tabletLast, setTabletLast] = useState<TabletPanel>('navigator')
+  /** Whether the Inspector is a sheet in this window: a phone's, or a tablet's under the floor. */
+  const inspectorIsSheetRef = useRef(false)
   const [propertiesKept, setPropertiesKept] = useState(false)
   const givingWayRef = useRef<DocksGivingWay>(NO_DOCK_GIVES_WAY)
   const setShowNavigator = useCallback((show: boolean) => {
@@ -1798,21 +1807,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setPhoneScreen(show ? 'project' : 'document')
       return
     }
+    if (show) setTabletLast('navigator')
     setShowNavigatorChoice(show)
     setNavigatorKept((kept) => show && (kept || givingWayRef.current.navigator))
   }, [])
   const setShowProperties = useCallback((show: boolean) => {
-    // Under 840 the Inspector is a sheet: showing it raises the sheet.
-    if (touchShellRef.current) {
+    // Where the Inspector is a sheet (a phone, a tablet under the floor), showing it raises
+    // the sheet. Where it docks, a tablet remembers it was opened last, so the sidebar gives
+    // way to it.
+    if (inspectorIsSheetRef.current) {
       setTouchSheet((open) => (show ? 'properties' : open === 'properties' ? null : open))
       return
     }
+    if (show) setTabletLast('properties')
     setShowPropertiesChoice(show)
     setPropertiesKept((kept) => show && (kept || givingWayRef.current.properties))
   }, [])
-  /** The Shelf's show and hide, the same way: its sheet under 840, the desk's choice from 840. */
+  /** The Shelf's show and hide: its sheet on a phone; from 600 it docks under the page. */
   const setShowShelf = useCallback((next: SetStateAction<boolean>) => {
-    if (touchShellRef.current) {
+    if (isCompactRef.current) {
       setTouchSheet((open) => {
         const show = typeof next === 'function' ? next(open === 'shelf') : next
         return show ? 'shelf' : open === 'shelf' ? null : open
@@ -2296,9 +2309,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         )
       : NO_DOCK_GIVES_WAY
   givingWayRef.current = docksGive
-  /** What the desk draws: the writer's choice, less a dock that has given way to the pane. */
-  const navigatorShown = showNavigator && !docksGive.navigator
-  const propertiesShown = touchShell ? touchSheet === 'properties' : showProperties && !docksGive.properties
+  // A TABLET'S PANELS (the tablet design's Part 3.2): the Inspector docks while the page keeps
+  // its 45-character line beside it, and is a sheet under that; where the page cannot keep
+  // the line beside both side panels, the one opened last stays.
+  const tablet = touchShell && !isCompact
+  const pageFloor = readingFloorPx(bodyRoom.readingPx)
+  const inspectorDocks = tablet && inspectorDocksOnTablet(bodyRoom.width, rightWidth, pageFloor)
+  const inspectorIsSheet = touchShell && !inspectorDocks
+  inspectorIsSheetRef.current = inspectorIsSheet
+  const tabletGive = inspectorDocks
+    ? tabletPanelsGivingWay(
+        bodyRoom.width,
+        { width: leftWidth, shown: showNavigator },
+        { width: rightWidth, shown: showProperties },
+        pageFloor,
+        tabletLast,
+        besideShowing ? paneFloor : 0,
+      )
+    : NO_DOCK_GIVES_WAY
+  /** What is drawn: the writer's choice, less a dock that has given way. */
+  const navigatorShown = showNavigator && !docksGive.navigator && !tabletGive.navigator
+  const propertiesShown = inspectorIsSheet
+    ? touchSheet === 'properties'
+    : showProperties && !docksGive.properties && !tabletGive.properties
   // The pane closed or the room came back: a dock the writer kept gives way again next time.
   const roomForEveryDock =
     !besideShowing ||
@@ -2328,8 +2361,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ? bodyRoom.width -
         (docksAreColumns
           ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0)
-          : !isCompact && navigatorShown
-            ? leftWidth
+          : !isCompact
+            ? (navigatorShown ? leftWidth : 0) + (inspectorDocks && propertiesShown ? rightWidth : 0)
             : 0)
       : 0
   const besideMax = besideMaxOnStage(stageWidth, bodyRoom.remPx)
@@ -5107,7 +5140,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * with no shelf rendered). One value, so they cannot drift apart again.
    */
   /** Whether the Shelf is up: its sheet under 840, the desk's choice from 840. */
-  const shelfShown = touchShell ? touchSheet === 'shelf' : showShelf
+  const shelfShown = isCompact ? touchSheet === 'shelf' : showShelf
   const shelfOnScreen = shelfShown && projectView === null
   // A round of findings ends, its sheet not coming back, when the writer goes elsewhere:
   // another sheet, Find, the project's screen, a project view, another document.
@@ -6244,7 +6277,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
             ) : undefined
           }
-          propertiesOpen={touchSheet === 'properties'}
+          propertiesOpen={propertiesShown}
           more={buildMore && isCompact ? () => buildMore('document') : undefined}
           // A tablet's bar (the tablet design's Part 4.1): Hand off as its one primary act, Redo
           // beside Undo where the bar has the room, and a More that holds the project's group
@@ -6471,8 +6504,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         className={cn(
           'ed-body',
           !navigatorShown && 'no-navigator',
-          (touchShell || !propertiesShown) && 'no-properties',
-          (touchShell || !shelfOnScreen) && 'no-shelf',
+          (inspectorIsSheet || !propertiesShown) && 'no-properties',
+          (isCompact || !shelfOnScreen) && 'no-shelf',
         )}
         style={bodyStyle}
         // On a phone, which of the stack's two screens is showing: the project's list or the
@@ -6528,6 +6561,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {!isCompact && navigatorShown && (
           <NavigatorDock
             touch={touchShell}
+            resizes={!isCompact}
             head={
               touchShell && !isCompact ? (
                 <Suspense fallback={null}>
@@ -7126,7 +7160,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           </Suspense>
         ) : null}
         {propertiesShown && !isCompact && (
-          <PanelFrame sheet={touchShell ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
+          <PanelFrame sheet={inspectorIsSheet ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
           <PropertiesPanel
             withComments={!isCompact}
             activeTab={propertiesTab}
@@ -7190,7 +7224,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
         {shelfOnScreen && !isCompact && shelfProps && (
-          <PanelFrame sheet={touchShell ? { title: 'Shelf', closeLabel: 'Hide shelf', onClose: closeTouchSheet } : null}>
           <Suspense fallback={null}>
           <Shelf
             activeTab={shelfTab}
@@ -7205,7 +7238,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             {...shelfProps}
           />
           </Suspense>
-          </PanelFrame>
         )}
         {isCompact && (shelfOnScreen || phoneRound !== null) && shelfProps ? (
           <Suspense fallback={null}>

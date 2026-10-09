@@ -117,3 +117,66 @@ export function docksGivingWay(
   if (bodyWidth - (navigatorGives ? 0 : nav) - props >= needed) return { navigator: navigatorGives, properties: false }
   return { navigator: navigatorGives, properties: properties !== null && !properties.kept }
 }
+
+/**
+ * A TABLET'S PANELS (ADR 0247 point 8; the tablet design's Part 3.2). A panel docks beside the
+ * page while the page keeps a 45-character line, the floor above (`readingFloorPx`): no fixed
+ * breakpoint past 600, since an iPad's window is any width (iPadOS 26) and the writer sizes
+ * the panels and the text.
+ *
+ * The Inspector docks as a trailing column when it and the floor fit the body; under that it
+ * is a sheet. SwiftUI's inspector: a "trailing column in a horizontally regular size class",
+ * a sheet in a compact one (`research/ipad-platform-rules-and-window-widths.md`).
+ */
+export function inspectorDocksOnTablet(bodyWidth: number, propertiesWidth: number, floor: number): boolean {
+  return bodyWidth > 0 && bodyWidth - propertiesWidth >= floor
+}
+
+/** The side panel the writer opened last: it stays when the page cannot keep both. */
+export type TabletPanel = 'navigator' | 'properties'
+
+/** A tablet's side panel: its width, and whether the writer shows it. */
+export interface TabletPanelRoom {
+  width: number
+  shown: boolean
+}
+
+/**
+ * Which of a tablet's two side panels gives way, where the Inspector docks. `pane` is the
+ * width a material read beside the writing needs (0: none).
+ *
+ *  · The page keeps its line beside both: nothing gives way.
+ *  · It cannot: one side panel at a time, the one opened last. The other gives way, and
+ *    returns when the first is closed or the window grows. Logic Pro for iPad: "If the
+ *    Browser is open and you tap the Inspector button, the Browser closes, and the inspector
+ *    opens in the space"; Scrivener for iPad swaps Binder and Inspector through one sidebar
+ *    (`research/ipad-studio-apps-real-screens.md`). The room is counted with both panels'
+ *    widths whether or not each is shown, so hiding the sidebar gives the page the width and
+ *    never opens an Inspector the writer did not ask for.
+ *  · Beside a material the order is the desk's (`docksGivingWay`): the Navigator first,
+ *    then the Inspector.
+ */
+export function tabletPanelsGivingWay(
+  bodyWidth: number,
+  navigator: TabletPanelRoom,
+  properties: TabletPanelRoom,
+  floor: number,
+  last: TabletPanel,
+  pane = 0,
+): DocksGivingWay {
+  if (!(bodyWidth > 0)) return NO_DOCK_GIVES_WAY
+  const room = bodyWidth - pane
+  if (room - navigator.width - properties.width >= floor) return NO_DOCK_GIVES_WAY
+  if (pane > 0) {
+    const nav = navigator.shown ? navigator.width : 0
+    const props = properties.shown ? properties.width : 0
+    if (room - nav - props >= floor) return NO_DOCK_GIVES_WAY
+    if (navigator.shown && room - props >= floor) return { navigator: true, properties: false }
+    return { navigator: navigator.shown, properties: properties.shown }
+  }
+  const inspectorLast = last === 'properties'
+  return {
+    navigator: navigator.shown && properties.shown && inspectorLast,
+    properties: properties.shown && !inspectorLast,
+  }
+}

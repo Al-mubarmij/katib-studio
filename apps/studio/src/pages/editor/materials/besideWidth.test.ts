@@ -7,6 +7,8 @@ import {
   besideWidthOnStage,
   docksGivingWay,
   readingFloorPx,
+  inspectorDocksOnTablet,
+  tabletPanelsGivingWay,
 } from './besideWidth'
 
 /**
@@ -95,5 +97,55 @@ describe('the side docks give way so the source is read beside the writing', () 
     // At a 20px root the writing's floor is 680: 1440 − 322 = 1118 still holds 680 + 385.
     expect(docksGivingWay(1440, navigator, properties, floor, 20)).toEqual({ navigator: true, properties: false })
     expect(docksGivingWay(0, navigator, properties, floor, 16)).toEqual(NO_DOCK_GIVES_WAY)
+  })
+})
+
+describe("a tablet's panels (ADR 0247 point 8; the tablet design, Part 3.2)", () => {
+  const FLOOR = readingFloorPx(18)
+  const NAV = 232
+  const PROPS = 322
+
+  it('the Inspector docks while the page keeps its 45-character line beside it: from 707 at the defaults', () => {
+    expect(FLOOR).toBe(385)
+    expect(inspectorDocksOnTablet(706, PROPS, FLOOR)).toBe(false)
+    expect(inspectorDocksOnTablet(707, PROPS, FLOOR)).toBe(true)
+    // Half of a 13-inch screen is a sheet; an upright mini and an upright 11-inch dock.
+    expect(inspectorDocksOnTablet(678, PROPS, FLOOR)).toBe(false)
+    expect(inspectorDocksOnTablet(744, PROPS, FLOOR)).toBe(true)
+    expect(inspectorDocksOnTablet(834, PROPS, FLOOR)).toBe(true)
+    // A body not yet measured docks nothing.
+    expect(inspectorDocksOnTablet(0, PROPS, FLOOR)).toBe(false)
+  })
+
+  const nav = (shown = true, width = NAV) => ({ width, shown })
+  const props = (shown = true, width = PROPS) => ({ width, shown })
+
+  it('both side panels stand from 939 at the defaults', () => {
+    expect(tabletPanelsGivingWay(939, nav(), props(), FLOOR, 'navigator')).toEqual({ navigator: false, properties: false })
+    expect(tabletPanelsGivingWay(1194, nav(), props(), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+  })
+
+  it('under that the panel opened last stays and the other gives way', () => {
+    expect(tabletPanelsGivingWay(938, nav(), props(), FLOOR, 'navigator')).toEqual({ navigator: false, properties: true })
+    expect(tabletPanelsGivingWay(834, nav(), props(), FLOOR, 'properties')).toEqual({ navigator: true, properties: false })
+  })
+
+  it('hiding the sidebar never opens an Inspector the writer did not ask for', () => {
+    expect(tabletPanelsGivingWay(834, nav(false), props(), FLOOR, 'navigator')).toEqual({ navigator: false, properties: true })
+    // Opened by hand it stands, with the sidebar hidden or not.
+    expect(tabletPanelsGivingWay(834, nav(false), props(), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+    // The Inspector closed: the sidebar is back.
+    expect(tabletPanelsGivingWay(834, nav(), props(false), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+  })
+
+  it("the widths move with the writer's own", () => {
+    // Narrower panels fit sooner: 200 + 240 + 385 = 825.
+    expect(tabletPanelsGivingWay(834, nav(true, 200), props(true, 240), FLOOR, 'navigator')).toEqual({ navigator: false, properties: false })
+  })
+
+  it('beside a material the Navigator gives way first, then the Inspector, as on the desk', () => {
+    expect(tabletPanelsGivingWay(1194, nav(), props(), FLOOR, 'navigator', 385)).toEqual({ navigator: true, properties: false })
+    expect(tabletPanelsGivingWay(981, nav(), props(), FLOOR, 'navigator', 385)).toEqual({ navigator: true, properties: true })
+    expect(tabletPanelsGivingWay(1366, nav(), props(), FLOOR, 'navigator', 385)).toEqual({ navigator: false, properties: false })
   })
 })

@@ -430,25 +430,23 @@
 }
 
 /* ---- Under 840: the phone's stack and the tablet's sidebar (ADR 0247 points 1, 3, 8) ----
-   EditorPage marks the root with the window's class (`useWindowClass`). Under 840 the
+   EditorPage marks the root with the arrangement (`useArrangement`). On a phone the
    Inspector and the Shelf rise as sheets over the page (`Sheet.tsx`), so the body holds only
-   the Navigator and the stage: on a tablet the sidebar beside the page, which the writer
-   hides from the top bar; on a phone one of the stack's two screens at a time, the project's
+   the Navigator and the stage, one of the stack's two screens at a time, the project's
    list or the document's page (`data-phone-screen`). The stage stays MOUNTED behind the list,
    only hidden, so the caret, the lens and the undo history survive the trip (ADR 0003).
    Precedent: `reference/patterns/the-navigation-stack.md`,
    `reference/patterns/the-tablet-sidebar-and-split-layouts.md`. */
-.ed-root--touch .ed-body {
+/* A tablet keeps the desk's grid above (the tablet design's Part 3.2): the sidebar, the page,
+   the Inspector where the page keeps its line beside it, the Shelf under the page. Only a
+   phone's body is the stack. */
+.ed-root--compact .ed-body {
   display: flex;
   grid-template: none;
 }
-.ed-root--touch .ed-centre,
-.ed-root--touch .ed-project-stage {
+.ed-root--compact .ed-centre,
+.ed-root--compact .ed-project-stage {
   flex: 1 1 auto;
-}
-.ed-root--touch .ed-dock--left {
-  flex: none;
-  inline-size: var(--ed-left-w, 232px);
 }
 .ed-root--compact .ed-dock--left {
   flex: 1 1 auto;

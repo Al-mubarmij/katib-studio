@@ -104,8 +104,9 @@ default widths (tree 232, Inspector 322):
 - The numbers move with the writer's own panel widths and with View ▸ Text size. The rule is
   the floor; the table is the floor at the defaults.
 - **One panel gives way to the other.** Between 707 and 938 the page cannot keep its line with
-  both. The panel just opened stays, the other closes, and it comes back when the first closes
-  or the window grows. Logic Pro for iPad: "If the Browser is open and you tap the Inspector
+  both, so one side panel shows at a time: the sidebar until the writer opens the Inspector,
+  then the Inspector, and the sidebar again when the Inspector closes or the window grows.
+  Hiding the sidebar gives the page the width; it never opens the Inspector (built so in T2). Logic Pro for iPad: "If the Browser is open and you tap the Inspector
   button, the Browser closes, and the inspector opens in the space" (R3). Scrivener for iPad
   swaps Binder, Inspector and Quick Reference through one sidebar slot (R3). Ulysses shows "as
   many panes as will comfortably fit" (R3).

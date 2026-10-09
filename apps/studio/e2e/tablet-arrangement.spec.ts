@@ -43,7 +43,7 @@ for (const name of TABLET_NAMES) {
         // No desk menu bar, project bar or status bar on a touch window at any width.
         await expect(page.getByRole('menubar', { name: 'Main menu' })).toHaveCount(0)
         await expect(page.locator('.ed-topbar')).toHaveCount(0)
-        await expect(page.locator('.ed-status')).toHaveCount(0)
+        await expect(page.locator('.ed-statusbar')).toHaveCount(0)
         const bar = await boxOf(topBar(page))
         near(bar.y, 0, 'the bar at the top')
         near(bar.height, 48, 'the top bar')

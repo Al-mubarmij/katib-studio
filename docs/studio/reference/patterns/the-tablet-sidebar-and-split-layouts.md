@@ -26,7 +26,7 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 | 1 | other control | — (the sidebar: the project's list, the tree, with the open document highlighted) | the Navigator, at every width from 600 |
 | 2 | button | — (the sidebar button at the top bar's leading end; accessible names "Hide navigator" and "Show navigator") | hides or shows the sidebar |
 | 3 | other control | — (the page, between the sidebar and any panel) | the manuscript |
-| 4 | button | — (the Inspector button at the top bar's trailing end, in the tablet arrangement; accessible names "Show properties" and "Hide properties") | shows or hides the Inspector: a column beside the page when the page keeps its line, a sheet when it does not |
+| 4 | button | — (the Inspector button at the top bar's trailing end, in the tablet arrangement; accessible name "Show properties", marked expanded while the Inspector is open) | shows or hides the Inspector: a column beside the page when the page keeps its line, a sheet when it does not |
 | 5 | other control | — (the divider between panes, where the desk has a resizer) | drag to resize, from 600 up, as on the desk |
 | 6 | other control | — (the sidebar's head: the project's name, and a More button, accessible name "More") | the project's own menu, where the desk has the project bar |
 | 7 | button | Hand off | the top bar's one primary act, after More |

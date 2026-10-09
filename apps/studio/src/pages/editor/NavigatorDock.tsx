@@ -71,6 +71,8 @@ interface NavigatorDockProps {
   touch?: boolean
   /** A tablet's sidebar head: the project's name and its More (the tablet design's Part 4.3). */
   head?: ReactNode
+  /** Whether the divider is drawn: on the desk and on a tablet, never on a phone's screen. */
+  resizes?: boolean
   onCollapse: () => void
   /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
@@ -210,6 +212,7 @@ const NAVIGATOR_ID = 'ed-navigator'
 export function NavigatorDock({
   touch = false,
   head,
+  resizes = !touch,
   onCollapse,
   onResizeStart,
   resizerValue,
@@ -302,7 +305,7 @@ export function NavigatorDock({
         ))}
       </div>
 
-      {touch ? null : (
+      {!resizes ? null : (
         <Resizer
           edge="end"
           label="Resize navigator"
