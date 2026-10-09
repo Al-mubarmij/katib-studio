@@ -114,7 +114,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [A project server on Durable Objects](a-project-server-on-durable-objects.md) — the collab server caps steps at 10,000; a tested move silently overwrote a concurrent edit. 2026-09-23
 - [A writer's projects kept on their account](projects-kept-on-the-account.md) — ten products at sign-in, sign-out, offline, delete, the limit and account deletion; tldraw and Excalidraw+ move signed-out work in unasked; Word saves by hand only off the account. 2026-09-26
 - [Sizing costly numbers to the studio's own budget](sizing-to-the-studios-own-budget.md) — Obsidian and Craft give 1 GB, all counted; files 5 to 25 MB; a month of history; Obsidian's 20 on a vault; Cloudflare bills every row written, 7 a keystroke here. 2026-09-26
-- [Sync mechanisms behind projects on the account](../reference/sync-mechanisms-grounding-2026-09-28.md) — Replicache, Zero, Firestore and PowerSync read live off the local store; Stripe's idempotency key; our own project-create has none. 2026-09-28
+- [Sync mechanisms behind projects on the account](../reference/sync-mechanisms-grounding-2026-09-28.md) — Replicache, Zero, Firestore and PowerSync read live off the local store; Stripe's idempotency key; our own project-create has none. 2026-09-28. Part 5 (2026-10-09): how ACCT-5, 7 and 8 work underneath
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)
 

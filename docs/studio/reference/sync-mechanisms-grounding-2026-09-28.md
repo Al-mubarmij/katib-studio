@@ -98,3 +98,108 @@ Class-level fix common to 1 and 3: our reads should be reactive queries over the
 **D1 reads its own writes here.** Cloudflare: "To use read replication, you must use the D1 Sessions API, otherwise all queries will continue to be executed only by the primary database." **URL:** https://developers.cloudflare.com/d1/best-practices/read-replication/. **Date checked:** 2026-09-28. **Verdict:** confirmed first-hand. `apps/share/src` never calls `withSession` (grep), so the connect check (`projectRoutes.ts` `openLive` → `roleOn` → `D1ProjectStore.accessFor`, a fresh `prepare().first()` on `env.DB`) and the removal (`project_member` delete) both run on the primary: a person removed is refused at their next connection, with no stale replica between. Nothing to change on the server for this.
 
 **A window the check did not close, left open.** The Worker reads the person's role, then hands the socket to the project's object, which trusts the role in the headers (`ProjectRoomCore.accept`). A removal whose `updateAccess` reaches the object between those two steps closes the sockets it finds, but not the one still on its way in, which then joins with the old role. The window is the time between one D1 read and the object accepting the socket. Closing it needs the object to check each new socket against the access it last heard, which in turn needs an access version in the database, carried in the headers and in `updateAccess` (a migration), so that a re-invitation's socket is never refused on an older access. Until then the device's own fence (`sharedCopies.end`) is what keeps a copy from coming back through such a connection: `sharedProjectKeptHere.test.ts` lets one in on purpose.
+
+---
+
+## Part 5 — The mechanisms behind ACCT-5, ACCT-7 and ACCT-8 (2026-10-09)
+
+**Provenance:** Opus 5.5 · builder (the ACCT branch) · 2026-10-09
+
+**Method note:** read first, and not redone: `research/INDEX.md`, `research/projects-kept-on-the-account.md`, `research/local-first-data-safety.md`, `research/sizing-to-the-studios-own-budget.md`, `reference/projects-on-the-account-grounding-2026-09-26.md` (§1.3, §2.7 to §2.9, §4.1, §5.2, §5.3), `reference/patterns/a-limit-on-use.md`, the phone design's Part 9, ADR 0248 and ADR 0249. Those hold what the products show. This part holds how the thing works underneath: each claim fetched from the platform's or the vendor's own page on 2026-10-09, then checked against `apps/studio/src` and `apps/share/src` at `main` `30398824`. Two pages could not be fetched this pass and are cited from the corpus instead; each says so.
+
+### 5.1 ACCT-5: saving as it changes
+
+**A. The save runs after a pause, with a ceiling.** A save on every keystroke costs too much; a save only after the typing stops can wait for ever while the person keeps typing. So there are two numbers: the pause, and the longest a change may wait.
+
+- Hocuspocus: `debounce` "Debounces the call of the onStoreDocument hook for the given amount of time in ms. Otherwise every single update would be persisted." Default `2000`. `maxDebounce` "Makes sure to call onStoreDocument at least in the given amount of time (ms)." Default `10000`. **URL:** https://tiptap.dev/docs/hocuspocus/server/configuration. **Verdict:** confirmed first-hand.
+- VS Code: `files.autoSave` `afterDelay` "to save files after a configured delay (default 1000 ms)". **URL:** https://code.visualstudio.com/docs/editing/codebasics. **Verdict:** confirmed first-hand.
+- Word: AutoSave "saves your file automatically, every few seconds, as you work", and is "enabled by default in Microsoft 365 when a file is stored on OneDrive, OneDrive for Business, or SharePoint Online"; there "the Save a Copy command appears on the File menu instead" of Save As. **URL:** https://support.microsoft.com/en-us/office/what-is-autosave-6d6bd723-ebfd-4e40-b5f6-ae6e8088f7a5. **Verdict:** confirmed first-hand.
+- Replicache names the same number for the server's half: `pushDelay`, "The delay between when a change is made to Replicache and when Replicache attempts to push that change." **URL:** https://doc.replicache.dev/api/classes/Replicache. **Verdict:** confirmed first-hand (the page gives no default).
+
+**B. The page going out of sight is the last moment a browser promises.** Whatever waits is written and sent then, without waiting for its timer.
+
+- Chrome, the Page Lifecycle API: "The transition to hidden is also often the last state change that's reliably observable by developers." In the hidden state: "Persist any unsaved application state and send any unsent analytics data." And: "Never use the unload event on modern browsers". **URL:** https://developer.chrome.com/docs/web-platform/page-lifecycle-api. **Verdict:** confirmed first-hand.
+- MDN, `visibilitychange`: "Transitioning to hidden is the last event that's reliably observable by the page, so developers should treat it as the likely end of the user's session". **URL:** https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event. **Verdict:** confirmed first-hand.
+- MDN, `pagehide`: "this event is not reliably fired by browsers, especially on mobile. For example, the pagehide event is not fired at all in the following scenario: A mobile user visits your page. The user then switches to a different app. Later, the user closes the browser from the app manager." And: "The best event to use to signal the end of a user's session is the visibilitychange event. In browsers that don't support visibilitychange the pagehide event is the next-best alternative." **URL:** https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event. **Verdict:** confirmed first-hand.
+- Ilya Grigorik: "You cannot rely on pagehide, beforeunload, and unload events to fire on mobile platforms." "The application must use Page Visibility API and execute its session save and restore logic whenever visibilityChange state changes. This is the only event your application can count on." **URL:** https://www.igvita.com/2015/11/20/dont-lose-user-and-app-state-use-page-visibility/. **Verdict:** confirmed first-hand.
+- VS Code saves on the same moment by choice: `onWindowChange` "to save files when the focus moves out of the VS Code window". Same URL as A.
+
+**C. A write started as the page hides can finish; its callback may not.** So the flush is a write the code does not wait on, and nothing is built on hearing that it ended.
+
+- Chrome, same page: `IDBTransaction.commit()` "provides a way to initiate the commit process on an active transaction without waiting for events from outstanding requests to be dispatched", and "the transaction's onsuccess callback may not run—even if the transaction has committed successfully."
+- MDN, `IDBTransaction.durability`: `relaxed`, "The user agent may consider that the transaction has successfully committed as soon as all outstanding changes have been written to the operating system, without subsequent verification."; `strict`, "only after verifying that all outstanding changes have been successfully written to a persistent storage medium"; `default`, "The user agent should use its default durability behavior for the storage bucket." **URL:** https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability. **Verdict:** confirmed first-hand. A committed write survives the tab; `strict` matters only for a power cut, and costs a disk flush on each write.
+
+**D. The save state is one fact per item: does anything of it still wait.** The open item says it in words; a list marks only the items that hold something unsent; a close is asked about only then.
+
+- Firestore's `metadata.hasPendingWrites` (Part 1 A of this file) is the per-item flag; Replicache's `experimentalPendingMutations()` is the per-store list, "List of pending mutations. The order of this is from oldest to newest.", and `onSync` goes true as a push or pull starts and false when both end. **URL:** https://doc.replicache.dev/api/classes/Replicache. **Verdict:** confirmed first-hand.
+- Figma: "You'll also see an unsynced changes icon on any files with offline changes." and "If you try to close a tab or browser window with offline changes, you may get an alert from your browser." It lists a full browser quota among the ways those changes are lost. **URL:** https://help.figma.com/hc/en-us/articles/360040328553-Can-I-work-offline-with-Figma. **Verdict:** confirmed first-hand.
+- Google's page on working offline (https://support.google.com/docs/answer/6388102) names only "See document status" beside the title; the status words themselves are in the corpus, `reference/patterns/working-offline-on-a-shared-item.md`. Not re-fetched.
+
+**Our code against A to D** (`features/sharing/sharedProjectsEngine.ts`, `features/session/phoneSaving.tsx`, `StudioProvider.tsx`, `pages/editor/SaveStatus.tsx`):
+
+| | What the code does | Verdict |
+|---|---|---|
+| A | A project on the account: this device's copy one second after a change (`COPY_AFTER_MS`, a fixed wait, not restarted by more typing, so it is its own ceiling); the server every 10 seconds alone and every second with someone else (`SEND_TYPING_EVERY`, ADR 0249 point 2). A signed-out phone: two seconds after the typing stops (`SAVE_AFTER_A_PAUSE_MS`) | matches; the signed-out phone's pause has no ceiling, so a writer who never stops for two seconds is saved only when the page hides |
+| B | The device's copy is written on `pagehide` only (`writeEveryCopy`). Nothing sends the waiting batch as the page hides. The signed-out phone does save on `visibilitychange` to hidden (`phoneSaving.tsx`) | **deviation.** A phone locked or switched away from within a second of the last keystroke, then closed from the app switcher, loses that second: `pagehide` never fires there (MDN). And up to ten seconds of typing stay off the server until the page is seen again |
+| C | `writeCopy` is not awaited by its `pagehide` caller, and the store opens a plain `readwrite` transaction, the browser's default durability | matches |
+| D | The footer per open project (`saveState`, `saveDetail`: Saved, Syncing with the count, Offline, Saved to this device); the library names the projects whose copy is `unsent` (`OfflineChangesBanner`, live since the sweep of 2026-10-09); `beforeunload` asks only while `live.hasUnsent()` or the signed-out desk is dirty | matches |
+
+**What ACCT-5 builds from this.** One flush, on `visibilitychange` to hidden with `pagehide` kept beside it for the browsers MDN names: every open project's copy is written now and what waits is sent now (`sendNow`), neither awaited. The signed-out phone's pause gains the ten-second ceiling of A. The safety surfaces then follow §4.1 of the 2026-09-26 grounding by where the project lives, since nothing in A to D needs a backup folder, a recovery strip or a standing caution for a project whose changes are on the device within a second and flushed as the page hides.
+
+### 5.2 ACCT-7: counting room on the account
+
+**A. The count is a ledger kept as things are written, not a sum worked out when asked.** The file store cannot answer "how much does this person hold".
+
+- Cloudflare R2's Workers API has no call for the bytes under a prefix or in a bucket; `list()` "Returns up to 1000 entries, but may return less in order to minimize memory pressure within the Worker." **URL:** https://developers.cloudflare.com/r2/api/workers/workers-api-reference/. **Verdict:** confirmed first-hand. Summing a writer's history by listing it would cost a list call per thousand objects on every read of the Account window.
+- Google Drive hands the client the finished numbers, never the parts: `storageQuota.limit`, "The usage limit, if applicable."; `usage`, "The total usage across all services."; `usageInDriveTrash`, "The usage by trashed files in Google Drive." **URL:** https://developers.google.com/workspace/drive/api/reference/rest/v3/about. **Verdict:** confirmed first-hand.
+
+**B. What counts is stated, and the Trash and the versions count.**
+
+- Drive counts the Trash (the field above; "Files in your Trash still count towards your storage", corpus, grounding §J7).
+- Obsidian Sync: "The storage limit depends on your Obsidian Sync plan. … This storage limit includes version history." and "There is no per-vault limit. The storage limit is tied to your used account and can be applied across all your vaults." Usage is read in Settings → Sync. **URL:** https://obsidian.md/help/sync/faq. **Verdict:** confirmed first-hand.
+- Dropbox: "shared folders count towards your quota"; over it, "you may not be able to sync, upload, share, move, or preview files and folders." **URL:** https://help.dropbox.com/storage-space/over-quota. **Verdict:** confirmed first-hand. The page gives no percentage at which its warnings begin.
+
+**C. The limit is enforced where the write lands, and the client only shows it.** A client that refuses from its own cached number can be wrong both ways. The two alerts are Google Workspace's "Storage low" and "Storage full" with "Free up space" (`reference/patterns/a-limit-on-use.md` rows 5 to 7; the page, support.google.com/a/answer/12002975, now redirects and did not answer this pass). No source fetched gives the percentage for "low"; tldraw's 75% and 90% of a file's size are the only figures in the corpus (grounding §2.7).
+
+**Our code against A to C** (`apps/share/src/projectRoom.ts`, `projectsStore.ts`, `projectRoutes.ts`, `index.ts`):
+
+| | What the code does | Verdict |
+|---|---|---|
+| A | Each project's object keeps its own total (`bytesHeld`: its history in R2 and its materials' files) and writes it to its row as it changes (`touch`, `setBytes`); a person's use is one `SUM(bytes)` over the rows they own (`bytesOwnedBy`) | matches |
+| B | Only what the writer made counts, versions and files together, across every project they own, the ones in the Trash too (the sum has no `trashed_at` filter); the server's logs never count (ADR 0249 point 1) | matches |
+| C | The server refuses a new project, a new document and a new file at the limit (`storage-full`), and never typing. No route gives the person their own number: the client learns of the limit only by being refused | **gap, and it is the unit.** |
+
+**What ACCT-7 builds from this.** The person's use and limit travel as two finished numbers on an answer the studio already asks for at sign-in and on return, in Drive's shape (`usage`, `limit`), read from `bytesOwnedBy` and `LIMITS_ON_USE.storageBytes`. The Account window shows them as one line. The two alerts fire once each as the line is crossed, from those numbers. The studio never refuses from them: New project and Add file still ask the server, whose answer is the refusal. "Low" is 90%, tldraw's nearer figure, held in `limits.ts` beside the limit, because 100 MB is still room to finish a piece of writing and one 25 MB file is not turned away by surprise.
+
+### 5.3 ACCT-8: deleting an account, with its export
+
+**A. Deleting is confirmed by a typed phrase and by a session that is fresh, and what goes is named before it goes.**
+
+- Better Auth: delete user is off until `deleteUser: { enabled: true }`; it asks for the password, or a fresh session ("By default `session.freshAge` is set to `60 * 60 * 24` (1 day)."), or an emailed confirmation (`sendDeleteAccountVerification`); `beforeDelete` runs first to "perform any cleanup or additional checks" and can stop the deletion by throwing; `afterDelete` runs after. **URL:** https://www.better-auth.com/docs/concepts/users-accounts. **Verdict:** confirmed first-hand.
+- Notion: the person types their account email, a window shows which workspaces will be deleted, and the button reads "Permanently delete account and {#} workspaces". "You might want to export any data that you want to keep after you delete the account" (corpus wording, grounding §2.9). **URL:** https://www.notion.com/help/delete-your-account. **Verdict:** confirmed first-hand for the steps and the button.
+- GitHub: "make a copy of all repositories, private forks, wikis, issues, and pull requests owned by your account"; then "type your username or email" and "type the phrase from the prompt"; "GitHub cannot restore your content". **URL:** https://docs.github.com/en/account-and-profile/how-tos/account-management/deleting-your-personal-account. **Verdict:** confirmed first-hand.
+
+**B. What the person owns is deleted before the account row, so a failure leaves an account that can try again, never work with no owner.** This is `beforeDelete`'s place in Better Auth's order (A): it can abort, and the user row goes only after it returns. R2 deletes by key, "Up to 1000 keys may be deleted per call" (the R2 page above), so each project's own object, which knows its keys, deletes its own history and files.
+
+**C. The export is the person's whole work in a form that opens again without the service, made before deleting and never as a condition of it.**
+
+- Google Takeout: the archive is ".zip" ("can be opened on almost any computer") or ".tgz"; "Archives that are larger than the size limit you selected are split into multiple files."; the link is emailed, and "Your archive expires in about 7 days". **URL:** https://support.google.com/accounts/answer/3024190. **Verdict:** confirmed first-hand. That is a giant's shape (principle 6): a job that builds an archive on the server, keeps it a week and emails a link. The form to copy is "every item, in the format the product itself reads back"; the size to copy is the studio's, where a person holds at most 1 GB and the browser can build each file.
+
+**Our code against A to C** (`apps/share/src/auth.ts`, `accountRoutes.ts`, `pages/account/AccountWindow.tsx`, `features/account/accountClient.ts`):
+
+| | What the code does | Verdict |
+|---|---|---|
+| A | `deleteUser.enabled`, with Better Auth's own check of the session (no `freshAge` is set, so its default of a day holds); the window asks for the typed phrase "Delete account" and lists the projects others are in; the button is disabled until the owned list is read | matches. Its sentence still speaks of shared projects only (S-12), and now every project the writer owns goes |
+| B | `beforeDelete` calls `releaseProjectsBeforeAccountDeletion`: each owned project's object is purged (sockets closed, its storage and its R2 history deleted), then its rows; then Better Auth removes the user. After it, the window removes this device's copies (`sharedCopies.removeAll`, `forgetPerson`) | matches on the server. On the device it removes the copies but not what ACCT-4's sign-out removes (the takes, cuts and view state of the account's documents, the open project): two ways out of an account, one of them partial |
+| C | `GET /api/account/export` streams the account's rows and every owned project whole, one at a time (ACCT-1). The studio saves that stream as one `katib-account-data.json`, which nothing opens | **gap, and it is the unit.** The projects are in the file, but not as files a person can open: the studio reads `.ktb` |
+
+**What ACCT-8 builds from this.** Export account data writes each owned project as a `.ktb` the studio's own Add a Project Copy reads, built in the browser from the stream (the manuscript reader lives in the studio, ACCT-1), with the account's own rows as the JSON beside them. The confirmation says in Notion's whole sentence that every project the writer owns goes for everyone in it, and still names the ones others are in. After the server answers, the device leaves the account through the one way out ACCT-4 built for signing out. Nothing on the server changes: the order of B is already right.
+
+### 5.4 Deviations found here, ranked by harm to a writer
+
+1. **The last second on a phone (5.1 B).** Real loss, small and silent: the words typed in the second before a phone is locked and its browser closed. Fixed in ACCT-5.
+2. **Typing that waits ten seconds stays off the server while the page is hidden (5.1 B).** No loss on this device; another device does not have it until the first is looked at again. Fixed in ACCT-5 with the same flush.
+3. **The export nothing opens (5.3 C).** The person who exports before deleting holds a file they cannot read back. Fixed in ACCT-8.
+4. **A deleted account leaves more on the device than a signed-out one (5.3 B).** Fixed in ACCT-8.
+5. **No number for the room until a refusal (5.2 C).** ACCT-7 itself.
+6. **Left as it is, stated:** the footer reads Saved in the second before this device's copy is written and while a batch waits its turn (ADR 0249 point 2 decided this; Docs says "Saving…" there). A tab that crashes inside that second loses it. The flush of 1 closes the case a person can cause; a crash is not one of them.
