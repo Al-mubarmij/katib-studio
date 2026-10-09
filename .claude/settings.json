@@ -23,6 +23,17 @@
             "statusMessage": "Checking the accessibility guards"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PROJECT_DIR:-.}/tools/studio-jev-hook.mjs\"; [ -f \"$f\" ] || exit 0; node \"$f\" || exit 0",
+            "timeout": 10,
+            "statusMessage": "Running the measured checks"
+          }
+        ]
       }
     ],
     "Stop": [
