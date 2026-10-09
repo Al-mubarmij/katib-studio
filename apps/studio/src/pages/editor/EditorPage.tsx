@@ -6041,18 +6041,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const buildMore = contextMenu?.buildMore
   const buildProjectMenu = contextMenu?.buildProjectMenu
   const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
-  // A deliverable's screen on a phone wears its own bar, Back chain and More, and the
-  // status readout is not over it (ADR 0247 P3A; the phone design's Part 7). Packaging, Hand
-  // off, the Brief and a material's page draw their own bar throughout on a phone (ADR 0247
-  // P3C, P3D, P3E, P2G; the phone design's §7.11 to §7.14) — one node each, never a list, so
-  // none needs a per-screen check the way a deliverable's does.
+  // The seam the phone screens of Names and terms, Keywords, the Sequence, the Brief,
+  // Packaging and Hand off read (ADR 0247 P3C to P3F): Back to the project's own screen.
+  // Each view's own wrapper draws its phone screen only under 600 (`useCompactShell`).
+  const phoneBackToProject = { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
+  // Every project view draws its own bar on a phone: Names and terms, Keywords, the Sequence,
+  // the Brief, Packaging, Hand off and a material's page are one screen each, built (ADR 0247
+  // P3C to P3F, P2G; the phone design's §7.11 to §7.18), and the status readout is not over
+  // them. Deliverables is the one list with a screen unbuilt, where a deliverable still falls
+  // back to the desk (P3A), so it alone asks which (`phoneDeliverableDrawsBar`).
   const phoneInstrumentBar =
     isCompact &&
-    ((projectView === 'deliverables' && phoneDeliverableDrawsBar(activeDeliverableId)) ||
-      projectView === 'packaging' ||
-      projectView === 'publish' ||
-      projectView === 'brief' ||
-      projectView === 'material')
+    projectView !== null &&
+    (projectView !== 'deliverables' || phoneDeliverableDrawsBar(activeDeliverableId))
   /**
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
@@ -6818,6 +6819,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               if (id !== activeDocument.id) void openDocument(id)
             }}
             openDocumentId={activeDocument.id}
+            phone={phoneBackToProject}
           />
         ) : projectView === 'keywords' ? (
           <KeywordBoardView
@@ -6842,6 +6844,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             /* The open document's keywords as they stand, so an undo of a rename, or a
                keyword put on or taken off while the board shows, re-reads the job. */
             openDocumentKeywords={keywordSuggestions}
+            phone={phoneBackToProject}
           />
         ) : projectView === 'brief' && briefProfile ? (
           <BriefView
@@ -6860,11 +6863,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onConfirmReadBack={() => confirmReadBack(readBack)}
             // The phone's own screen (ADR 0247 P3E): Back to the project's own screen, the
             // same seam Packaging's and Hand off's phone screens already use.
-            phone={
-              isCompact
-                ? { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
-                : undefined
-            }
+            phone={phoneBackToProject}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
@@ -6884,11 +6883,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // for `videoPromise` above: which field that is belongs to the pack.
             angle={briefProfile?.storySpineFieldId ? briefField(brief, briefProfile.storySpineFieldId) : ''}
             // The phone's own screen (ADR 0247 P3C), Deliverables' own `phone` seam.
-            phone={
-              isCompact
-                ? { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
-                : undefined
-            }
+            phone={phoneBackToProject}
           />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView
@@ -6964,9 +6959,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             rows={sequenceRows}
             onOpen={(id) => {
               if (id !== activeDocId) void openDocument(id)
+              else setProjectView(null)
             }}
             onSetGap={(id, days) => void setSequenceStep(id, { gapDays: days })}
             onSetReason={(id, reason) => void setSequenceStep(id, { reason })}
+            phone={phoneBackToProject}
           />
         ) : projectView === 'material' && activeMaterial ? (
           <MaterialPageView
@@ -7057,11 +7054,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             projectLanguage={projectLanguage.language}
             // The phone's own screen (ADR 0247 P3D): Back to the project's own screen, the
             // same seam Packaging's and Deliverables' phone screens already use.
-            phone={
-              isCompact
-                ? { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
-                : undefined
-            }
+            phone={phoneBackToProject}
           />
         ) : (
           <ProjectNodeView view={projectView} />

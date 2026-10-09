@@ -99,7 +99,10 @@
       "!dist/assets/timelineCards-*.js",
       "!dist/assets/PhoneMaterials-*.js",
       "!dist/assets/fullScreens-*.js",
-      "!dist/assets/FactsDot-*.js"
+      "!dist/assets/FactsDot-*.js",
+      "!dist/assets/PhoneTerms-*.js",
+      "!dist/assets/PhoneKeywords-*.js",
+      "!dist/assets/PhoneSequence-*.js"
     ],
     "limit": "640 kB",
     "gzip": true
@@ -705,6 +708,24 @@
     "gzip": true
   },
   {
+    "name": "Names and terms on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneTerms-*.js",
+    "limit": "1.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Keywords on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneKeywords-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Sequence on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneSequence-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
     "name": "Phone studio, all on-demand chunks (gzip)",
     "path": [
       "dist/assets/PhoneLibrary-*.js",
@@ -753,6 +774,9 @@
       "dist/assets/ActsRow-*.js",
       "dist/assets/PhoneMaterials-*.js",
       "dist/assets/fullScreens-*.js",
+      "dist/assets/PhoneTerms-*.js",
+      "dist/assets/PhoneKeywords-*.js",
+      "dist/assets/PhoneSequence-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",

@@ -1,6 +1,11 @@
+import { Suspense, lazy } from 'react'
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
+import { useCompactShell } from '@/shared/useCompactShell'
+import type { PhoneSequenceSeam } from './PhoneSequence'
+
+const PhoneSequence = lazy(() => import('./PhoneSequence').then((m) => ({ default: m.PhoneSequence })))
 
 /**
  * The SEQUENCE node's view (ADR 0205) — the order a job's emails are meant to be read
@@ -43,7 +48,7 @@ import { Bidi, autoDir } from '@katib/ui'
  * zero this transcribes; the derived "Day N" label is that entry's planning convention,
  * named there as a different thing from the field.
  */
-interface SequenceViewProps {
+export interface SequenceViewProps {
   profile: SequenceProfile
   /** The job's steps, in the project's own document order, already derived. */
   rows: readonly SequenceRow[]
@@ -51,9 +56,23 @@ interface SequenceViewProps {
   /** Days after the step before it. `null` clears it back to unsaid. */
   onSetGap: (documentId: string, days: number | null) => void
   onSetReason: (documentId: string, reason: string) => void
+  /** The phone's own screen (ADR 0247 P3F), the Brief's own seam. */
+  phone?: PhoneSequenceSeam
 }
 
-export function SequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: SequenceViewProps) {
+export function SequenceView(props: SequenceViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneSequence {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskSequenceView {...props} />
+}
+
+function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: SequenceViewProps) {
   return (
     <div className="sq-view">
       <header className="sq-head">

@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
+import { useCompactShell } from '@/shared/useCompactShell'
 import { materialName } from '../materials/materialName'
+import type { PhoneKeywordsSeam } from './PhoneKeywords'
+
+const PhoneKeywords = lazy(() => import('./PhoneKeywords').then((m) => ({ default: m.PhoneKeywords })))
 
 /**
  * THE KEYWORDS BOARD (ADR 0229) — every keyword in the job, and under each one every
@@ -43,7 +47,7 @@ import { materialName } from '../materials/materialName'
  * (`FindingsPanel.tsx`, research/bottom-panels-across-studios.md), the same one Names
  * and terms uses to report where a rename landed.
  */
-interface KeywordBoardViewProps {
+export interface KeywordBoardViewProps {
   /**
    * Read the job's keywords and their places. It is asked on open and again after each
    * rename, because the whole job is what this page is about and the studio holds
@@ -71,6 +75,8 @@ interface KeywordBoardViewProps {
    * list changes the board re-reads; the other documents cannot change while it shows.
    */
   openDocumentKeywords?: readonly string[]
+  /** The phone's own screen (ADR 0247 P3F), the Brief's own seam. */
+  phone?: PhoneKeywordsSeam
 }
 
 /** What one press changed, held only until the writer leaves this page. */
@@ -80,7 +86,19 @@ interface RenameOutcome {
   changed: readonly TermRenamePlace[]
 }
 
-export function KeywordBoardView({
+export function KeywordBoardView(props: KeywordBoardViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneKeywords {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskKeywordBoardView {...props} />
+}
+
+function DeskKeywordBoardView({
   onRead,
   onRenameEverywhere,
   onOpenSection,

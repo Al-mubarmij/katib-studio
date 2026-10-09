@@ -344,6 +344,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // phone's rows and bars and the desk's reader draw it, so a chunk of its own, the desk's.
   { row: 'Full screens on a phone chunk (gzip, on demand)', glob: 'dist/assets/fullScreens-*.js', module: 'apps/studio/src/pages/phone/fullScreens.tsx', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "import('./fullScreens')", phone: true },
   { row: 'The dot between facts chunk (gzip, on demand)', glob: 'dist/assets/FactsDot-*.js', module: 'apps/studio/src/shared/FactsDot.tsx', importer: 'apps/studio/src/shared/phone/rows.tsx', reach: "from '@/shared/FactsDot'", phone: false },
+  // Names and terms, Keywords and the Sequence on a phone (P3F): each desk view fetches its
+  // phone screen the first time a phone opens it, the seam the Brief's own screen uses.
+  { row: 'Names and terms on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneTerms-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTerms.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTerms')", phone: true },
+  { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
+  { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */

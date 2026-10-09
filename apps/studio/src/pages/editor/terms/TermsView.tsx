@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import {
   addLexiconEntry,
   removeLexiconEntry,
@@ -9,6 +9,10 @@ import {
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
+import { useCompactShell } from '@/shared/useCompactShell'
+import type { PhoneTermsSeam } from './PhoneTerms'
+
+const PhoneTerms = lazy(() => import('./PhoneTerms').then((m) => ({ default: m.PhoneTerms })))
 
 /**
  * NAMES AND TERMS (ADR 0186) — the words this project spells its own way.
@@ -68,7 +72,7 @@ import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
  * places, the jumpable Findings row (`FindingsPanel.tsx`,
  * research/bottom-panels-across-studios.md).
  */
-interface TermsViewProps {
+export interface TermsViewProps {
   entries: readonly LexiconEntry[]
   onEdit: (
     updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
@@ -86,6 +90,8 @@ interface TermsViewProps {
   onOpenDocument?: (id: string) => void
   /** The document the writer has open, which is the one Undo can still reach. */
   openDocumentId?: string
+  /** The phone's own screen (ADR 0247 P3F), the Brief's own seam. */
+  phone?: PhoneTermsSeam
 }
 
 /** What one press changed, held only until the writer leaves this page. */
@@ -97,7 +103,19 @@ interface RenameOutcome {
   changed: readonly TermRenamePlace[]
 }
 
-export function TermsView({
+export function TermsView(props: TermsViewProps) {
+  const compact = useCompactShell()
+  if (compact && props.phone) {
+    return (
+      <Suspense fallback={null}>
+        <PhoneTerms {...props} phone={props.phone} />
+      </Suspense>
+    )
+  }
+  return <DeskTermsView {...props} />
+}
+
+function DeskTermsView({
   entries,
   onEdit,
   mintId,
