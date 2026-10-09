@@ -911,7 +911,10 @@
 .ed-root--compact .pc-section {
   margin-block-start: 37px;
 }
-.ed-root--compact .pc-section:first-child {
+/* The first section follows the document's name, which the page holds and does not draw
+   (`titleOffPage.ts`), so it is not the page's first child. */
+.ed-root--compact .pc-section:first-child,
+.ed-root--compact [hidden] + .pc-section {
   margin-block-start: 0;
 }
 .ed-root--compact .pc-heading-line {

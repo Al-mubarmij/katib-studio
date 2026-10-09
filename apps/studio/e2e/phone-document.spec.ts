@@ -232,6 +232,8 @@ test.describe('the Safari window of an iPhone 13 (390×664), the mocks’ own me
     // the writing (the desk's formatting bar and the Keywords row go with P1D and P2A).
     const firstLine = await boxOf(writing(page).locator('.pc-section').first().locator('.ed-section-line__words'))
     expect(firstLine.y).toBeGreaterThanOrEqual(bar.y + bar.height + 16 - 1)
+    // And no further: the first section has no 37 above it (mock 11).
+    expect(firstLine.y).toBeLessThanOrEqual(bar.y + bar.height + 16 + 1)
     const reading = await linesInRoom(page)
     await plainParagraph(page).tap()
     await expect.poll(() => keyboardTop(page)).toBe(664 - KEYBOARD)
