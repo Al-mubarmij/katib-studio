@@ -36,7 +36,7 @@
 ## Stated limits
 
 - A PDF opened by its own address: Firefox and WebKit under Playwright save it; Chromium's viewer is not observable there (the control without a policy shows the same empty document and no refusal is logged). Whether Chrome's viewer shows a sandboxed PDF, and a `blob:` PDF under the app's `object-src 'none'`, is checked on the owner's screen; the studio's own Open path is unchanged by the file headers.
-- Fraunces still loads from Google's two hosts (the pass's finding 5); the policy names them until the face is self-hosted, when both names leave `_headers`.
+- Fraunces ships with the app since 2026-10-09 (ADR 0117), so the policy names no Google host.
 
 ## Consequences
 

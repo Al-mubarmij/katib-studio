@@ -61,7 +61,7 @@ describe("the app's header set, on every response (ADR 0254)", () => {
   it("names the project server, over HTTPS and WebSocket, from the studio's own constant", () => {
     const https = new URL(SERVER_URL).origin
     const wss = https.replace(/^https:/, 'wss:')
-    expect(directive('connect-src')).toBe(`connect-src 'self' ${https} ${wss} https://fonts.googleapis.com https://fonts.gstatic.com`)
+    expect(directive('connect-src')).toBe(`connect-src 'self' ${https} ${wss}`)
   })
 
   it('locks the rest down the way the site does, and keeps the app out of frames and out of search', () => {
