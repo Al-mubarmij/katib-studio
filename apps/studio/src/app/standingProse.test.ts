@@ -470,14 +470,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/share/OfflineChangesWindow.tsx',
-    line: 45,
+    line: 47,
     classes: 'w-note acct-value',
     reason:
       'The question\'s one sentence, what Discard & Sign out does (`working-offline-on-a-shared-item.md` row 25, S-12b) — a confirmation\'s own words, in a window opened only when Sign out finds work not yet sent.',
   },
   {
     file: 'apps/studio/src/pages/share/OfflineChangesWindow.tsx',
-    line: 75,
+    line: 77,
     classes: 'w-note acct-value',
     reason:
       'The list\'s one sentence, what its rows are for (`working-offline-on-a-shared-item.md` row 33, S-12b) — in a window opened only from Show changes or the banner\'s Tap to review.',

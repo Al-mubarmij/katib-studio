@@ -26,7 +26,13 @@ import {
 } from './publish'
 import { type StudioDocument } from './document'
 import { type DocTakes, type Take } from './takes'
-import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
+import { packagingOf } from './packaging'
+import {
+  appendToDescription,
+  chapterLines,
+  derivedChapters,
+  premiereTimeText,
+} from './packagingInstrument'
 import { paceBasis } from './targets'
 import { formatSeconds } from './runtime'
 import { ARABIC_SPEAKING_BAND } from './pace'

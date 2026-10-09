@@ -215,14 +215,27 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // signed in; `searchedShared` maps each such document to its project on the server.
   const searchPerson = useRef<string | null>(null)
   const searchedShared = useRef(new Map<string, string>())
+  // The results are a live query too (`storeChanges.ts`): while they show, a document written
+  // here or in another tab, or a copy of a project on the account, searches again, quietly.
+  const [writingChanged, setWritingChanged] = useState(0)
+  useEffect(() => {
+    if (!isSearchActive) return
+    return storage.changes.watch((change) => {
+      if (change.store === 'documents' || change.store === 'sharedCopies') setWritingChanged((count) => count + 1)
+    })
+  }, [isSearchActive, storage])
+  const searchedFor = useRef('')
   useEffect(() => {
     if (trimmedQuery.length < SEARCH_MIN_CHARS) {
+      searchedFor.current = ''
       setIsSearching(false)
       setSearchResults(null)
       return
     }
 
-    setIsSearching(true)
+    // A new query says it is searching; the same one searched again keeps its results meanwhile.
+    if (searchedFor.current !== trimmedQuery) setIsSearching(true)
+    searchedFor.current = trimmedQuery
     const timerId = window.setTimeout(() => {
       const searchId = ++latestSearchId.current
       const personId = searchPerson.current
@@ -240,7 +253,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     }, SEARCH_DEBOUNCE_MS)
 
     return () => window.clearTimeout(timerId)
-  }, [trimmedQuery, searchLibrary, storage])
+  }, [trimmedQuery, searchLibrary, storage, writingChanged])
 
   // The results of this screen's acts (create, import, download, delete, and whatever the
   // ⌘K palette reaches) show in the studio's one toast, which the provider mounts above

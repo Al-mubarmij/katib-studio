@@ -101,6 +101,9 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     // The bytes of a material's kept file stay on this device, the writer's own; in a shared
     // project the same bytes also go to the server, under the same key (ADR 0244, MB-3).
     materialFiles: own.materialFiles,
+    // The writer's stores tell their own changes; a shared project's changes are the door's
+    // `live.subscribe`, since nothing of it is in those stores.
+    changes: own.changes,
     live: {
       saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
       sharedIdOf: (documentId) => shared?.live.sharedIdOf(documentId) ?? null,

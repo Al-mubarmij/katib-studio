@@ -4,15 +4,17 @@
  *
  * It is a MODULE OF ITS OWN for a measured reason, not a tidiness one. Rollup assigns a
  * whole module to the entry chunk the moment anything in the entry reaches it, and the
- * text half of this route (`prepareBackCatalogueFile`) is entry code — so while the Word
+ * text half of this route (`prepareBackCatalogueFile`) was entry code — so while the Word
  * conversion sat beside it, every writer downloaded it whether or not they ever opened a
  * `.docx`. Here, the only thing that reaches this file is the lazily-imported reader
  * above core (`apps/studio/src/shared/importDocx.ts`), so it rides in that chunk. It is
  * the same reason `arabicStems.data.ts` is its own module (ADR 0173), and the entry
- * budget (ADR 0129) is why it matters at all.
+ * budget (ADR 0129) is why it matters at all. The text half now rides in the same chunk
+ * (`apps/studio/src/shared/fileImports.ts`), with only the failure words in the entry
+ * (`./backCatalogueFailure`).
  *
- * Everything both halves share — the failure words, the result shape, the `importRecord`
- * — stays in `./backCatalogueImport`, which this file imports.
+ * Everything both halves share — the result shape, the `importRecord` — stays in
+ * `./backCatalogueImport`, which this file imports.
  */
 import {
   backCatalogueTitleFromFilename,

@@ -23,7 +23,8 @@ import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
-import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { createMemoryStorage, type DeletedDocument, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { useDeletedDocuments } from '@/pages/share/useDeletedDocuments'
 import { EditorPage } from '@/pages/editor/EditorPage'
 import { createDoor, manuscriptCodec } from '@/pages/share/sharedManuscript'
 
@@ -76,6 +77,8 @@ interface Studio {
   readonly root: Root
   readonly door: StudioStorage
   latest: StudioValue | null
+  /** The project's deleted documents as File ▸ Show deleted documents lists them. */
+  deleted: readonly DeletedDocument[]
 }
 
 const mounted: Studio[] = []
@@ -125,10 +128,11 @@ async function openStudio(server: FakeProjectServer, name: string, userId: strin
   )
   const host = document.createElement('div')
   document.body.append(host)
-  const studio: Studio = { host, root: createRoot(host), door, latest: null }
+  const studio: Studio = { host, root: createRoot(host), door, latest: null, deleted: [] }
   mounted.push(studio)
   function Probe() {
     studio.latest = useStudio()
+    studio.deleted = useDeletedDocuments('p1', studio.latest.deletedDocumentsOf)
     return null
   }
   act(() => {
@@ -201,6 +205,23 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     expect(ben.latest!.deletedDocumentsOf('p1')).toEqual([])
     // Back in the project, it is no longer marked deleted (S-12b).
     await until(() => server.store.liveRecords().document?.d2?.deletedAt === null, 'the mark cleared on the server')
+  }, 60_000)
+
+  it('arrives in the list of deleted documents on another device as it is deleted, and leaves it as it is restored', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner')
+    const ben = await openStudio(server, 'Ben', 'ben', 'editor')
+    expect(ben.deleted).toEqual([])
+    await act(async () => {
+      await ana.latest!.deleteDocument('d2')
+    })
+    // Ben's list is read again as the delete arrives from the server, with nothing done at Ben's.
+    await until(() => ben.deleted.some((deleted) => deleted.id === 'd2'), "the deleted document in Ben's list")
+    await until(() => ben.deleted[0]!.deletedAt !== '', "the time it went, in Ben's list")
+    await act(async () => {
+      await ana.latest!.restoreDeletedDocument('d2')
+    })
+    await until(() => ben.deleted.length === 0, "Ben's list empty again")
   }, 60_000)
 
   it("comes back with the delete notice's Undo", async () => {

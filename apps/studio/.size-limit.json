@@ -151,6 +151,12 @@
     "gzip": true
   },
   {
+    "name": "Packaging instrument chunk (gzip, on demand)",
+    "path": "dist/assets/packagingInstrument-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
     "limit": "15.6 kB",

@@ -1,25 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   addPackagingOption,
-  appendToDescription,
   blankPackagingOption,
-  chapterFindings,
-  chapterLines,
-  chaptersTotalSeconds,
-  derivedChapters,
-  descriptionFoldIndex,
   emptyPackaging,
   formatChapterStamp,
   formatFrontTime,
   isPackagingEmpty,
   packagingOf,
-  premiereTimeText,
   primaryOptionText,
   remapPackaging,
-  setChapterLabel,
   setPackagingText,
-  setPremiereAt,
   setPrimaryPackagingOption,
+  updatePackagingOption,
+  videoPromise,
+  type Packaging,
+} from './packaging'
+import {
+  appendToDescription,
+  chapterFindings,
+  chapterLines,
+  chaptersTotalSeconds,
+  derivedChapters,
+  descriptionFoldIndex,
+  premiereTimeText,
+  setChapterLabel,
+  setPremiereAt,
   setSponsorField,
   sourceLines,
   sponsorField,
@@ -27,11 +32,8 @@ import {
   storySpineTrace,
   thumbnailWordCount,
   sectionAtFrontTime,
-  updatePackagingOption,
-  videoPromise,
   type DerivedChapter,
-  type Packaging,
-} from './packaging'
+} from './packagingInstrument'
 import { duplicateDocument, sectionFrontTimeSeconds, type StudioDocument } from './document'
 import { type Deliverables } from './documentDeliverables'
 

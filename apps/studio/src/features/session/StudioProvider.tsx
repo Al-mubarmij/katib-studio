@@ -189,7 +189,6 @@ import {
   labelTake as labelTakePure,
   restoreTake as restoreTakePure,
   searchDocuments,
-  prepareBackCatalogueFile,
   type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
@@ -275,7 +274,7 @@ import { type StoragePersistedStatus } from '@/shared/persistence/storagePersist
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
-import { StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { rebaseChange } from './ownChange'
@@ -3244,6 +3243,80 @@ export function StudioProvider({
     closeActiveRef.current = closeActive
   }, [closeActive])
 
+  // ---- What another tab wrote, read again (`storeChanges.ts`) -------------------------------
+  // Every store the studio shows tells its changes, from this tab or another of this browser.
+  // This tab's own acts already show where they are made, and a shared project's changes come
+  // through the door (`live.subscribe`, above), so what is read again here is what another tab
+  // wrote: the library's lists and the Trash, the projects, the versions, cuts and saved lines,
+  // and the open page of the writer's own document when nothing on it waits for Save. Each is read
+  // one at a time, so an older read never lands after a newer one, and quietly: no loading state,
+  // and nothing recovered or written back, since an act cut short is recovered by the tab whose
+  // act it was (`recoverLifecycle`), never under another tab's work while it runs.
+  const onStoreChange = useRef<(change: StoreChange) => void>(() => {})
+  const listsAgain = useMemo(
+    () =>
+      oneAtATime(async () => {
+        const list = await repository.list()
+        setDocuments(list)
+        setTrashedDocuments(trashSummaries())
+        setTrashedProjects(projectTrashSummaries())
+      }),
+    [repository, trashSummaries, projectTrashSummaries],
+  )
+  const projectsAgain = useMemo(
+    () =>
+      oneAtATime(async () => {
+        const [stored, summaries] = await Promise.all([projectsRepo.list(), repository.list()])
+        const next = reconcileProjectDocumentOrder(withDefaultProject(stored, nowIso()), summaries)
+        projectsRef.current = next
+        setProjects(next)
+      }),
+    [projectsRepo, repository],
+  )
+  // The writer's own document open here, as another tab left it. Read again only while nothing
+  // on the page waits for Save, the rule a desktop editor keeps for a file changed on disk; moved
+  // to the Trash there, the project's next document opens, as after this tab's own Delete.
+  const pageAgain = useMemo(
+    () =>
+      oneAtATime(async () => {
+        const open = activeDocRef.current
+        if (!open || dirtyRef.current || live.saveState(open.id) !== null) return
+        const stored = await repository.get(open.id)
+        if (activeDocRef.current !== open || dirtyRef.current) return
+        if (stored) {
+          if (stored.updatedAt !== open.updatedAt) showDocument(stored)
+          else {
+            takesRef.current = settleTakes(open, readTakes(open.id))
+            setTakes(takesRef.current)
+          }
+          return
+        }
+        const next = documentsInProjectOrder(projectIdOf(open), open.id)[0]
+        if (next) await openDocumentRef.current(next.id)
+        else closeActive()
+      }),
+    [repository, live, showDocument, readTakes, settleTakes, documentsInProjectOrder, closeActive],
+  )
+  // The preferences (`PreferencesProvider`) and this device's copies (`useCopiesHere`) read
+  // their own again.
+  onStoreChange.current = (change) => {
+    const { store } = change
+    const onThePage = !('id' in change) || change.id === undefined || change.id === activeDocRef.current?.id
+    if (store === 'documents' || store === 'trash' || store === 'projectTrash') listsAgain()
+    if ((store === 'documents' || store === 'takes') && onThePage) pageAgain()
+    if (store === 'projects') projectsAgain()
+    if (store === 'cuts') bumpCuts()
+    if (store === 'versions') bumpVersions()
+    if (store === 'savedLines') setSavedLines(readSavedLines())
+  }
+  useEffect(
+    () =>
+      storage.changes.watch((change, elsewhere) => {
+        if (elsewhere) onStoreChange.current(change)
+      }),
+    [storage.changes],
+  )
+
   const closeDocument = useCallback(() => {
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
     // restored on reopen — the explicit-save model must still never lose work (S2).
@@ -3345,18 +3418,20 @@ export function StudioProvider({
   }, [repository, refreshLibrary, refreshProjects, restoreFromTrash])
   useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
+  // Read from where they are kept each time it is asked, never from a list read before: the
+  // window reads it again whenever that changes (`useDeletedDocuments`).
   const deletedDocumentsOf = useCallback(
     (projectId: string): DeletedDocument[] => {
       const shared = live.deletedDocuments(projectId)
       if (shared) return shared
       // The writer's own: their Trash's records, each with its contents (S-12b).
       const records = new Map(listTrash().map((record) => [record.document.id, record]))
-      return trashedDocuments.flatMap((summary) => {
+      return trashSummaries().flatMap((summary) => {
         const record = records.get(summary.id)
         return summary.projectId === projectId && record ? [{ id: summary.id, title: summary.title, deletedAt: summary.deletedAt, document: record.document }] : []
       })
     },
-    [live, trashedDocuments, listTrash],
+    [live, listTrash, trashSummaries],
   )
   // A refusal (the person's role) is said by the live door's own refusal notice.
   const restoreSharedDocument = useCallback(
@@ -3809,14 +3884,15 @@ export function StudioProvider({
           continue
         }
       } else {
-        let text: string
-        try {
-          text = await file.text()
-        } catch {
+        // A text file is prepared by the same on-demand module, so no reader of the import sits
+        // in the entry (ADR 0129).
+        const read = await Promise.all([import('@/shared/fileImports'), file.text()]).catch(() => null)
+        if (read === null) {
           results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
           continue
         }
-        prepared = prepareBackCatalogueFile({ filename: file.name, text }, options)
+        const [reader, text] = read
+        prepared = reader.prepareBackCatalogueFile({ filename: file.name, text }, options)
       }
       if (prepared.kind === 'rejected') {
         results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })

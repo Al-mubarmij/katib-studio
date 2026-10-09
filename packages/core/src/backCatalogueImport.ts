@@ -9,18 +9,17 @@
  * (`apps/studio/src/shared/importDocx.ts`). What both branches share is this module:
  * one set of failure words, one shape of result, one `importRecord` — so a writer sees
  * the same panel and the same sentences whichever kind of file they picked. The Word
- * branch's own conversion sits in `./backCatalogueWordImport`, a separate module so
- * that it rides in the reader's chunk instead of the entry every writer loads.
+ * branch's own conversion sits in `./backCatalogueWordImport`, and the failure words in
+ * `./backCatalogueFailure`, separate modules so that this one and the Word half ride in the
+ * reader's chunk (`apps/studio/src/shared/fileImports.ts`) instead of the entry every writer
+ * loads.
  */
+import { type BackCatalogueImportFailure } from './backCatalogueFailure'
 import { isDefaultProject } from './project'
 import { type Section, type StudioDocument } from './document'
 
 export type BackCatalogueSourceFormat = 'txt' | 'markdown' | 'docx'
 
-export type BackCatalogueImportFailure =
-  | 'unsupported-file'
-  | 'unreadable-file'
-  | 'empty-file'
 
 export interface BackCatalogueTextFile {
   filename: string
@@ -50,17 +49,6 @@ export interface RejectedBackCatalogueFile {
 }
 
 export type BackCataloguePreparation = PreparedBackCatalogueDocument | RejectedBackCatalogueFile
-
-export function backCatalogueFailureMessage(reason: BackCatalogueImportFailure): string {
-  switch (reason) {
-    case 'unsupported-file':
-      return 'Not a .txt, Markdown or Word (.docx) file.'
-    case 'unreadable-file':
-      return 'Could not read this file.'
-    case 'empty-file':
-      return 'The file is empty.'
-  }
-}
 
 export function sourceFormatFor(filename: string): BackCatalogueSourceFormat | null {
   const lower = filename.toLowerCase()

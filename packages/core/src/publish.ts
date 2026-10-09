@@ -25,15 +25,15 @@
  * business (pack DATA), and it is joined on here, after the engine has approved every
  * leaf name it will be joined to.
  */
+import { packagingOf } from './packaging'
 import {
   type ChapterClock,
   appendToDescription,
   chapterLines,
   derivedChapters,
-  packagingOf,
   premiereTimeText,
   sourceLines,
-} from './packaging'
+} from './packagingInstrument'
 import { briefOf, type Brief } from './brief'
 import { type LexiconEntry } from './lexicon'
 import { type LengthCap } from './types'

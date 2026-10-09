@@ -276,7 +276,16 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
   // The one storage door (T1-8, ADR 0235 §4) — the storage estimate and the
   // automatic-backup "last result" record, both reached through it instead of
   // `@/shared/persistence/storagePersistence`/`backupFolderStore` directly.
-  const { persistence, backupFolder } = useStudioStorage()
+  const { persistence, backupFolder, changes } = useStudioStorage()
+  // The last backup is read as it is drawn, and drawn again when a backup is recorded, here or in
+  // another tab (`storeChanges.ts`).
+  const [, setBackupRecorded] = useState(0)
+  useEffect(() => {
+    if (!open) return
+    return changes.watch((change) => {
+      if (change.store === 'backupFolder') setBackupRecorded((count) => count + 1)
+    })
+  }, [open, changes])
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)

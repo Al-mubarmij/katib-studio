@@ -31,6 +31,9 @@ import { readWordFile } from './importDocx'
 
 /* ---- an old draft becomes a document (ADR 0179) --------------------------- */
 
+/** A text or Markdown file, prepared by core; reached here, so it is not in the entry. */
+export { prepareBackCatalogueFile } from '@katib/core'
+
 export interface WordDocumentImport {
   prepared: BackCataloguePreparation
   left: readonly string[]

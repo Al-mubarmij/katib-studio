@@ -22,7 +22,9 @@
  */
 import { useId } from 'react'
 import { Bidi } from '@katib/ui'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { StudioWindow } from '@/shared/StudioWindow'
+import { useUnsentProjects } from './useUnsentProjects'
 
 /** A project whose copy on this device holds work not yet on the server. */
 export interface UnsyncedProject {
@@ -96,4 +98,10 @@ export function OfflineChangesWindow({ open, onClose, projects, onOpen }: Offlin
       </div>
     </StudioWindow>
   )
+}
+
+/** The list as this device's copies hold it now, read again while it shows (`useUnsentProjects`). */
+export function LiveOfflineChangesWindow({ userId, ...props }: Omit<OfflineChangesWindowProps, 'projects'> & { userId: string | null }) {
+  const projects = useUnsentProjects(useStudioStorage().sharedCopies, userId, props.open)
+  return <OfflineChangesWindow {...props} projects={projects} />
 }

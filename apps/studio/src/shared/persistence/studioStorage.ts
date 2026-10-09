@@ -62,6 +62,9 @@ import {
 } from '@katib/core'
 import { createRepository } from './index'
 import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies, type SharedCopyListing } from './sharedCopiesStore'
+import { storeChanges, type LocalStore, type StoreChanges } from './storeChanges'
+export type { StoreChange, StoreChangeListener } from './storeChanges'
+export { oneAtATime } from './storeChanges'
 import type { MaterialFileStore } from './materialFilesStore'
 import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
@@ -407,6 +410,9 @@ export interface StudioStorage {
   /** The bytes of the files materials keep, by key, on this device (ADR 0244 §1,
    *  `materialFilesStore.ts`). */
   materialFiles: MaterialFileStore
+  /** Each change to a store the studio shows, once it is written, from this tab or another
+   *  (`storeChanges.ts`): what shows a store reads it again when it hears (`telling`). */
+  changes: Pick<StoreChanges, 'watch'>
   /** Projects on the studio's server (S-6a): see this file's own header. */
   live: {
     /** `null` for a document that waits for Save (ADR 0011); for one in a shared project, what
@@ -586,6 +592,66 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
 }
 
 /* ---------------------------------------------------------------------------------- */
+/* Every store the studio shows tells its changes                                     */
+/* ---------------------------------------------------------------------------------- */
+
+/**
+ * The door with every write to a store the studio shows told once it is done (`storeChanges.ts`),
+ * whoever makes it: the documents and projects, the Trash of each, the versions, cuts, takes and
+ * saved lines, the preferences, each project's last automatic backup, and this device's copies
+ * (which tell through the same feed themselves). A write that fails tells nothing. The other
+ * members are read where they are used and never shown as the store's contents: the view state,
+ * the crash backup, the import's journal, the backup folder's own handle, the storage estimate,
+ * and the files' bytes.
+ */
+function telling(changes: StoreChanges, door: Omit<StudioStorage, 'changes'>): StudioStorage {
+  /** `write`, then its change told once it is done; `named`: the change names the item, the
+   *  write's first argument or that argument's own `id`. */
+  const after =
+    <A extends unknown[], R>(write: (...args: A) => R, store: LocalStore, named?: boolean) =>
+    (...args: A): R => {
+      const tell = () => changes.tell(named ? { store, id: typeof args[0] === 'string' ? args[0] : (args[0] as { id?: string }).id } : { store })
+      const done = write(...args)
+      if (done instanceof Promise) return done.then((value: unknown) => (tell(), value)) as R
+      tell()
+      return done
+    }
+  /** The member, each of its `writes` told. */
+  const told = <M extends object>(member: M, store: LocalStore, writes: readonly (keyof M)[], named?: boolean): M => {
+    const out = { ...member }
+    for (const name of writes) out[name] = after(member[name] as (...args: unknown[]) => unknown, store, named) as M[keyof M]
+    return out
+  }
+  const { documents, projects, preferences } = door
+  return {
+    ...door,
+    changes: { watch: changes.watch },
+    documents: {
+      list: () => documents.list(),
+      get: (id) => documents.get(id),
+      save: after((doc: StudioDocument) => documents.save(doc), 'documents', true),
+      delete: after((id: string) => documents.delete(id), 'documents', true),
+    },
+    projects: {
+      list: () => projects.list(),
+      save: after((project: Project) => projects.save(project), 'projects', true),
+      delete: after((id: string) => projects.delete(id), 'projects', true),
+    },
+    preferences: {
+      read: () => preferences.read(),
+      write: after((next: StudioPreferences) => preferences.write(next), 'preferences'),
+    },
+    takes: told(door.takes, 'takes', ['writeTakes', 'clearTakes', 'writeTakesStateVerified', 'writeTakesVerified'], true),
+    cuts: told(door.cuts, 'cuts', ['appendCut', 'appendCutVerified', 'removeCut', 'removeCutVerified', 'clearCuts', 'writeCutsStateVerified', 'replaceCutsVerified', 'replaceCutsVerifiedAtomic']),
+    versions: told(door.versions, 'versions', ['appendVersion', 'updateVersionNote', 'updateVersionLabel', 'clearVersions', 'writeVersionsStateVerified', 'replaceVersionsVerified']),
+    savedLines: told(door.savedLines, 'savedLines', ['writeSavedLines', 'writeSavedLinesVerified']),
+    trash: told(door.trash, 'trash', ['moveToTrash', 'recoverTrash', 'restoreFromTrash', 'eraseTrashPermanently']),
+    projectTrash: told(door.projectTrash, 'projectTrash', ['moveProjectToTrash', 'recoverProjectTrash', 'restoreProjectFromTrash', 'eraseProjectPermanently']),
+    backupFolder: told(door.backupFolder, 'backupFolder', ['recordBackupSuccess', 'recordBackupFailure']),
+  }
+}
+
+/* ---------------------------------------------------------------------------------- */
 /* The writer's door                                                                  */
 /* ---------------------------------------------------------------------------------- */
 
@@ -651,8 +717,9 @@ export function createBrowserStorage(overrides?: {
 }): StudioStorage {
   const projects = overrides?.projects ?? createProjectRepository()
   const hasIndexedDb = typeof indexedDB !== 'undefined' && indexedDB !== null
-  const here = personAtHand(hasIndexedDb ? createBrowserSharedCopies() : createMemorySharedCopies())
-  return {
+  const changes = storeChanges(true)
+  const here = personAtHand(hasIndexedDb ? createBrowserSharedCopies(changes) : createMemorySharedCopies(changes))
+  return telling(changes, {
     documents: overrides?.documents ?? createRepository(),
     projects,
     takes: { readTakes, writeTakes, clearTakes, readTakesState, writeTakesStateVerified, writeTakesVerified },
@@ -733,7 +800,7 @@ export function createBrowserStorage(overrides?: {
     sharedCopies: here.copies,
     materialFiles: overrides?.materialFiles ?? materialFilesOnDemand(hasIndexedDb),
     live: noSharedProjects(here.me),
-  }
+  })
 }
 
 /* ---------------------------------------------------------------------------------- */
@@ -813,7 +880,8 @@ function memoryKeyValueStore(): KeyValueStore {
  * keeps nothing). Not used in production yet: T1-10 boots the guest's studio on it.
  */
 export function createMemoryStorage(): StudioStorage {
-  const here = personAtHand(createMemorySharedCopies())
+  const changes = storeChanges(false)
+  const here = personAtHand(createMemorySharedCopies(changes))
   const takesById = new Map<string, DocTakes>()
   const cutsById = new Map<string, Cut[]>()
   const versionsById = new Map<string, DocumentVersion[]>()
@@ -851,7 +919,7 @@ export function createMemoryStorage(): StudioStorage {
     backupsById.delete(document.id)
   }
 
-  return {
+  return telling(changes, {
     documents,
     projects,
     takes: {
@@ -1185,7 +1253,7 @@ export function createMemoryStorage(): StudioStorage {
     materialFiles: materialFilesOnDemand(false),
     sharedCopies: here.copies,
     live: noSharedProjects(here.me),
-  }
+  })
 }
 
 /* ---------------------------------------------------------------------------------- */

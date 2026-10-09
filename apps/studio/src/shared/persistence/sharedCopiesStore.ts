@@ -26,9 +26,10 @@
  *
  * WHAT SHOWS A COPY READS IT LIVE (ACCT-3; `reference/sync-mechanisms-grounding-2026-09-28.md`
  * Part 1 A): every write to a copy, whoever makes it, tells whoever watches (`watch`), in this tab
- * and in this browser's others, once it is written, so a view of the copies re-reads what changed
- * as Replicache's subscriptions, Firestore's `onSnapshot` and PowerSync's watch queries re-run
- * against their local store. Nothing that writes a copy says why, and no view is told by name.
+ * and in this browser's others, once it is written, through the one feed every store tells
+ * through (`storeChanges.ts`), so a view of the copies re-reads what changed as Replicache's
+ * subscriptions, Firestore's `onSnapshot` and PowerSync's watch queries re-run against their
+ * local store. Nothing that writes a copy says why, and no view is told by name.
  *
  * ACCESS ENDED, FENCED (S-8, S-12; the grounding's Part 2 B): when a person's access to a project
  * ends here, its copy goes and a fence takes its row in the same write (`end`): a row holding
@@ -44,6 +45,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { ClientSnapshot, ProjectContents } from '@katib/core/sharedProject'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
+import { storeChanges, type StoreChanges } from './storeChanges'
 
 /** A shared project as the person's list on the server names it (`GET /api/projects`). */
 export interface SharedCopyListing {
@@ -166,53 +168,14 @@ interface SharedCopiesSchema extends DBSchema {
   }
 }
 
-/** The channel this browser's tabs tell each other of a change to the copies on. */
-const CHANGES_CHANNEL = 'katib-shared-copies'
-
-/** Who hears of the copies' changes: this tab's watchers, and with `acrossTabs` the other tabs'
- *  on a channel of their own (`BroadcastChannel`, as the sign-out is told, `useAccountState.ts`),
- *  open only while someone here watches. A tab passes over what it said itself. */
-function watchers(acrossTabs: boolean): { tell: (change: SharedCopiesChange) => void; watch: SharedCopies['watch'] } {
-  const listeners = new Set<(change: SharedCopiesChange) => void>()
-  const tab = `${Date.now()}:${Math.random()}`
-  let channel: BroadcastChannel | null = null
-  const hear = (change: SharedCopiesChange) => {
-    for (const listener of [...listeners]) listener(change)
-  }
+/** The copies' side of the one feed every store tells through (`storeChanges.ts`). */
+function copiesFeed(changes: StoreChanges): { tell: (change: SharedCopiesChange) => void; watch: SharedCopies['watch'] } {
   return {
-    tell(change) {
-      hear(change)
-      if (!acrossTabs) return
-      try {
-        const out = new BroadcastChannel(CHANGES_CHANNEL)
-        out.postMessage({ ...change, tab })
-        out.close()
-      } catch {
-        // A browser with no channel: the other tabs read the copies again when they next show them.
-      }
-    },
-    watch(listener) {
-      listeners.add(listener)
-      if (acrossTabs && channel === null) {
-        try {
-          channel = new BroadcastChannel(CHANGES_CHANNEL)
-          channel.onmessage = (event: MessageEvent<unknown>) => {
-            const change = event.data as (Partial<SharedCopiesChange> & { tab?: unknown }) | null
-            if (change?.tab === tab || typeof change?.userId !== 'string') return
-            if (typeof change.sharedId === 'string' || change.sharedId === null) hear({ userId: change.userId, sharedId: change.sharedId })
-          }
-        } catch {
-          channel = null
-        }
-      }
-      return () => {
-        listeners.delete(listener)
-        if (listeners.size === 0 && channel !== null) {
-          channel.close()
-          channel = null
-        }
-      }
-    },
+    tell: ({ userId, sharedId }) => changes.tell({ store: 'sharedCopies', userId, sharedId }),
+    watch: (listener) =>
+      changes.watch((change) => {
+        if (change.store === 'sharedCopies') listener({ userId: change.userId, sharedId: change.sharedId })
+      }),
   }
 }
 
@@ -266,9 +229,9 @@ function merged(existing: SharedCopy | undefined, userId: string, sharedId: stri
   }
 }
 
-/** The device's copies in IndexedDB. */
-export function createBrowserSharedCopies(): SharedCopies {
-  const { tell, watch } = watchers(true)
+/** The device's copies in IndexedDB, telling through the door's feed (`changes`). */
+export function createBrowserSharedCopies(changes: StoreChanges = storeChanges(true)): SharedCopies {
+  const { tell, watch } = copiesFeed(changes)
   let opened: Promise<IDBPDatabase<SharedCopiesSchema>> | undefined
   const database = () =>
     (opened ??= openDB<SharedCopiesSchema>(SHARED_COPIES_DB, SHARED_COPIES_VERSION, {
@@ -342,8 +305,8 @@ export function createBrowserSharedCopies(): SharedCopies {
 }
 
 /** The same rows in the tab's own memory (the memory door, and every test). */
-export function createMemorySharedCopies(): SharedCopies {
-  const { tell, watch } = watchers(false)
+export function createMemorySharedCopies(changes: StoreChanges = storeChanges(false)): SharedCopies {
+  const { tell, watch } = copiesFeed(changes)
   const rows = new Map<string, SharedCopy>()
   const people = new Map<string, KeptPerson>()
   const key = (userId: string, sharedId: string) => JSON.stringify([userId, sharedId])

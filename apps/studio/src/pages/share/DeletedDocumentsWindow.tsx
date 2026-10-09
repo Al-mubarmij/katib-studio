@@ -35,6 +35,7 @@ import { autoDir } from '@katib/ui'
 import { TrashCard } from '@/pages/library/TrashCard'
 import type { DeletedDocument } from '@/shared/persistence/studioStorage'
 import { StudioWindow } from '@/shared/StudioWindow'
+import { useDeletedDocuments } from './useDeletedDocuments'
 
 export interface DeletedDocumentsWindowProps {
   open: boolean
@@ -133,4 +134,14 @@ export function DeletedDocumentsWindow({ open, onClose, documents, limit, onRest
       </div>
     </StudioWindow>
   )
+}
+
+/** The window over the project's deleted documents as they are now, read again as where they are
+ *  kept changes (`useDeletedDocuments`); `projectId: null` while it is closed. */
+export function LiveDeletedDocumentsWindow({
+  projectId,
+  read,
+  ...props
+}: Omit<DeletedDocumentsWindowProps, 'documents'> & { projectId: string | null; read: (projectId: string) => DeletedDocument[] }) {
+  return <DeletedDocumentsWindow {...props} documents={useDeletedDocuments(projectId, read)} />
 }

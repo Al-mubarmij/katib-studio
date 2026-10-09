@@ -27,7 +27,7 @@ import {
   type StudioDocument,
 } from './document'
 import { deliverablesOf, screenNotesOfKind, type ShotRow } from './documentDeliverables'
-import { derivedChapters, type DerivedChapter } from './packaging'
+import { derivedChapters, type DerivedChapter } from './packagingInstrument'
 import { frontTimes, runtimeMinutesForText, type TimeSpanSeconds } from './runtime'
 import { spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'

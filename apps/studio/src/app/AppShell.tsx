@@ -42,8 +42,7 @@ import { useAccountMover } from '@/features/sharing/react/useAccountMover'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
-import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
-import { copyName, holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
+import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -98,7 +97,7 @@ const AccountWindow = lazy(() =>
  */
 const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
 const DeletedDocumentsWindow = lazy(() =>
-  import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.DeletedDocumentsWindow })),
+  import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.LiveDeletedDocumentsWindow })),
 )
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
@@ -116,7 +115,7 @@ const SignOutWithChangesWindow = lazy(() =>
   import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.SignOutWithChangesWindow })),
 )
 const OfflineChangesWindow = lazy(() =>
-  import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.OfflineChangesWindow })),
+  import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.LiveOfflineChangesWindow })),
 )
 import { CommandPalette } from './CommandPalette'
 import {
@@ -545,25 +544,9 @@ function AppShellInner() {
   }, [account.signOutAsked])
   const [offlineListOpen, setOfflineListOpen] = useState(false)
   const [offlineListEverOpened, setOfflineListEverOpened] = useState(false)
-  const [offlineRows, setOfflineRows] = useState<readonly UnsyncedProject[]>([])
   useEffect(() => {
-    if (!offlineListOpen) return
-    setOfflineListEverOpened(true)
-    if (signedInAs === null) {
-      setOfflineRows([])
-      return
-    }
-    let cancelled = false
-    void sharedCopies
-      .list(signedInAs)
-      .catch(() => [])
-      .then((copies) => {
-        if (!cancelled) setOfflineRows(copies.filter(holdsUnsentWork).map((copy) => ({ id: copy.sharedId, name: copyName(copy) })))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [offlineListOpen, signedInAs, sharedCopies])
+    if (offlineListOpen) setOfflineListEverOpened(true)
+  }, [offlineListOpen])
   useEffect(() => {
     if (signedInAs === null) setOfflineListOpen(false)
   }, [signedInAs])
@@ -1081,7 +1064,7 @@ function AppShellInner() {
         )}
         {offlineListEverOpened && (
           <Suspense fallback={null}>
-            <OfflineChangesWindow open={offlineListOpen} onClose={() => setOfflineListOpen(false)} projects={offlineRows} onOpen={openToSync} />
+            <OfflineChangesWindow open={offlineListOpen} onClose={() => setOfflineListOpen(false)} userId={signedInAs} onOpen={openToSync} />
           </Suspense>
         )}
         {/* A project's deleted documents (S-12) — the same latch. Delete forever for the writer's
@@ -1091,7 +1074,8 @@ function AppShellInner() {
             <DeletedDocumentsWindow
               open={deletedShown}
               onClose={() => setDeletedOpen(false)}
-              documents={deletedProject ? studio.deletedDocumentsOf(deletedProject.id) : []}
+              projectId={deletedShown ? deletedProject.id : null}
+              read={studio.deletedDocumentsOf}
               limit={roleLimit(studio.liveRole, 'edit')}
               onRestore={studio.restoreDeletedDocument}
               onDeleteForever={deletedProject?.sharedId === undefined ? studio.eraseDocumentPermanently : undefined}

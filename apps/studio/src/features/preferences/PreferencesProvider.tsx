@@ -68,6 +68,17 @@ export function PreferencesProvider({
   const [preferences, setState] = useState<StudioPreferences>(() => storage.preferences.read())
   const [prefersDark, setPrefersDark] = useState(prefersDarkNow)
 
+  // A preference set in another tab of this browser is this tab's too, at once, as a theme
+  // chosen in one window of a desktop app is every window's (`storeChanges.ts`). This tab's own
+  // choices are already here.
+  useEffect(
+    () =>
+      storage.changes.watch((change, elsewhere) => {
+        if (elsewhere && change.store === 'preferences') setState(storage.preferences.read())
+      }),
+    [storage],
+  )
+
   // "Follow the system" has to keep following it. Without this the choice would be
   // sampled once at start-up and then be wrong for the rest of the session, which is
   // the difference between following a preference and copying it.

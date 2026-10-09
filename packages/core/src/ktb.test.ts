@@ -33,13 +33,11 @@ import {
   emptyPackaging,
   packagingOf,
   primaryOptionText,
-  setChapterLabel,
   setPackagingText,
-  setSponsorField,
-  setPremiereAt,
   setPrimaryPackagingOption,
   updatePackagingOption,
 } from './packaging'
+import { setChapterLabel, setSponsorField, setPremiereAt } from './packagingInstrument'
 import { briefOf } from './brief'
 import { marksOf } from './textMarks'
 import { translationsOf } from './translations'
