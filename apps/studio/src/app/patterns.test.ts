@@ -280,8 +280,8 @@ const PATTERNS: SharedPattern[] = [
         why: "the command palette is a search field over a list, with no title bar and no close button, dismissed by Escape or a click outside (the form VS Code and Spotlight share). StudioWindow draws a titled window with a close button. It holds the focus through the same useFocusTrap.",
       },
       {
-        path: /^apps\/studio\/src\/pages\/phone\/fullScreens\.tsx$/,
-        why: "a document's full screens on a phone (Teleprompter, Preview, Side by side): each takes the whole screen with its own bar, as the desk's lenses take the whole window. Sheet is a layer drawn over part of the screen, with a grabber, dragged away; this holds the focus with its own Tab wrap and leaves by its bar's Back and Escape.",
+        path: /^apps\/studio\/src\/pages\/phone\/FullScreen\.tsx$/,
+        why: "the frame of a full screen on a phone (Teleprompter, Preview, Side by side, Version history, Cuts): each takes the whole screen with its own bar, as the desk's lenses take the whole window. Sheet is a layer drawn over part of the screen, with a grabber, dragged away; this holds the focus with its own Tab wrap and leaves by its bar's Back and Escape.",
       },
       {
         path: /^apps\/studio\/src\/pages\/phone\/keyboardSheets\.tsx$/,
