@@ -346,6 +346,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // them forms beside it). And the dot between a line's facts (P2G), out of the entry: the
   // phone's rows and bars and the desk's reader draw it, so a chunk of its own, the desk's.
   { row: 'Full screens on a phone chunk (gzip, on demand)', glob: 'dist/assets/fullScreens-*.js', module: 'apps/studio/src/pages/phone/fullScreens.tsx', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "import('./fullScreens')", phone: true },
+  // P2F: Version history and Cuts, fetched by the document's bar and by the project's screen
+  // the first time either opens; and the frame a screen over the page stands in, which the
+  // full screens and Version history share.
+  { row: 'Version history and Cuts on a phone chunk (gzip, on demand)', glob: 'dist/assets/historyAndCuts-*.js', module: 'apps/studio/src/pages/phone/historyAndCuts.tsx', importer: 'apps/studio/src/pages/phone/documentScreen.tsx', reach: "import('./historyAndCuts')", phone: true },
+  { row: 'A screen over the page on a phone chunk (gzip, on demand)', glob: 'dist/assets/FullScreen-*.js', module: 'apps/studio/src/pages/phone/FullScreen.tsx', importer: 'apps/studio/src/pages/phone/fullScreens.tsx', reach: "from './FullScreen'", phone: true },
   { row: 'The dot between facts chunk (gzip, on demand)', glob: 'dist/assets/FactsDot-*.js', module: 'apps/studio/src/shared/FactsDot.tsx', importer: 'apps/studio/src/shared/phone/rows.tsx', reach: "from '@/shared/FactsDot'", phone: false },
   // Names and terms, Keywords and the Sequence on a phone (P3F): each desk view fetches its
   // phone screen the first time a phone opens it, the seam the Brief's own screen uses.
@@ -375,6 +380,8 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/reviewSheet-*.css', source: 'apps/studio/src/pages/phone/reviewSheet.css' },
   { glob: 'dist/assets/PhoneMaterials-*.css', source: 'apps/studio/src/pages/editor/materials/phoneMaterials.css' },
   { glob: 'dist/assets/fullScreens-*.css', source: 'apps/studio/src/pages/phone/fullScreens.css' },
+  { glob: 'dist/assets/FullScreen-*.css', source: 'apps/studio/src/pages/phone/fullScreen.css' },
+  { glob: 'dist/assets/historyAndCuts-*.css', source: 'apps/studio/src/pages/phone/historyAndCuts.css' },
 ]
 
 const PHONE_FAMILY_ROW = 'Phone studio, all on-demand chunks (gzip)'

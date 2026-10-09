@@ -62,7 +62,7 @@ export interface VersionHistoryPanelProps {
 // The fallback when the field is submitted blank — the studio's own "Untitled project"/
 // "Untitled material" family (ADR 0134 retired the word Lock from the wording; the class
 // names are code, not labels, and stay).
-const DEFAULT_DRAFT_NAME = 'Untitled draft'
+export const DEFAULT_DRAFT_NAME = 'Untitled draft'
 
 /** A shared document's history, as far as it has been read from the server. */
 type ServerHistory =
@@ -283,13 +283,40 @@ function EntryRow({ entry, picked, limit, underDay, onPick, onName, onRestore, o
   )
 }
 
-export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraft, onLockDraftRevealed }: VersionHistoryPanelProps) {
+/**
+ * What Version history holds and does, for whichever draws it: this panel on the desk, and a
+ * phone's own screens (`pages/phone/historyAndCuts.tsx`).
+ */
+export interface VersionHistory {
+  /** Every version the list holds: the ones kept in the project, then the server's. */
+  entries: HistoryEntry[]
+  /** Why this person may not name or restore, or null. */
+  limit: string | null
+  /** What the last act could not do, in the server's words, or null. */
+  problem: string | null
+  /** The server's history is on its way. */
+  loading: boolean
+  /** The server's history could not be read. */
+  failed: boolean
+  /** Read it again. */
+  retry: () => void
+  /** Read the next page of older versions, where there is one. */
+  older: (() => void) | null
+  nameEntry: (entry: HistoryEntry, name: string) => void
+  /** Restore a version; `onRestored` runs once the page holds it. */
+  restoreEntry: (entry: HistoryEntry, onRestored: () => void) => void
+  /** The writer's note of what changed in a saved version. */
+  describe: (versionId: string, note: string) => void
+  /** Name the draft as it stands. */
+  lockDraft: (label: string) => void
+}
+
+export function useVersionHistory(): VersionHistory {
   const { activeDocument, activeProject, liveRole, lastSavedAt, versions, restoreVersion, renameVersion, describeVersion, lockDraft } = useStudio()
   const documentId = activeDocument?.id ?? null
   // A document in a shared project reads the server's history as well (S-7).
   const sharedId = liveRole !== null ? (activeProject?.sharedId ?? null) : null
   const limit = roleLimit(liveRole, 'edit')
-  const [namedOnly, setNamedOnly] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
   const saved = useMemo(
@@ -334,19 +361,6 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
     if (sharedId === null || server.state !== 'ready') return saved
     return [...saved, ...server.versions.map((version) => serverEntry(version, server.people))]
   }, [saved, sharedId, server])
-  const groups = groupHistory(entries, new Date(), namedOnly)
-
-  // File ▸ Name this draft…: the field takes the caret once the panel is here to hold it.
-  const draftRef = useRef<HTMLInputElement | null>(null)
-  const revealToken = revealLockDraft?.token ?? null
-  useEffect(() => {
-    if (revealToken === null) return
-    const field = draftRef.current
-    if (!field) return
-    field.focus()
-    field.select()
-    onLockDraftRevealed?.()
-  }, [revealToken, onLockDraftRevealed])
 
   const act = async (run: (client: typeof SharingClient) => Promise<SharingClient.Outcome>): Promise<boolean> => {
     setProblem(null)
@@ -369,7 +383,7 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
     void act((client) => client.nameVersion(sharedId, documentId, entry.id, name))
   }
 
-  const restoreEntry = (entry: HistoryEntry) => {
+  const restoreEntry = (entry: HistoryEntry, onRestored: () => void) => {
     if (entry.kind === 'saved') {
       restoreVersion(entry.version.id)
       onRestored()
@@ -381,6 +395,38 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
     })
   }
 
+  return {
+    entries,
+    limit,
+    problem,
+    loading: sharedId !== null && server.state === 'loading',
+    failed: sharedId !== null && server.state === 'failed',
+    retry: () => void load(null),
+    older: server.state === 'ready' && server.next !== null ? () => void load(server.next) : null,
+    nameEntry,
+    restoreEntry,
+    describe: describeVersion,
+    lockDraft,
+  }
+}
+
+export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraft, onLockDraftRevealed }: VersionHistoryPanelProps) {
+  const { entries, limit, problem, loading, failed, retry, older, nameEntry, restoreEntry, describe, lockDraft } = useVersionHistory()
+  const [namedOnly, setNamedOnly] = useState(false)
+  const groups = groupHistory(entries, new Date(), namedOnly)
+
+  // File ▸ Name this draft…: the field takes the caret once the panel is here to hold it.
+  const draftRef = useRef<HTMLInputElement | null>(null)
+  const revealToken = revealLockDraft?.token ?? null
+  useEffect(() => {
+    if (revealToken === null) return
+    const field = draftRef.current
+    if (!field) return
+    field.focus()
+    field.select()
+    onLockDraftRevealed?.()
+  }, [revealToken, onLockDraftRevealed])
+
   const row = (entry: HistoryEntry, underDay: boolean) => (
     <EntryRow
       key={entry.key}
@@ -390,14 +436,13 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
       underDay={underDay}
       onPick={() => onPick(entry, entries)}
       onName={(name) => nameEntry(entry, name)}
-      onRestore={() => restoreEntry(entry)}
+      onRestore={() => restoreEntry(entry, onRestored)}
       onDescribe={(note) => {
-        if (entry.kind === 'saved') describeVersion(entry.version.id, note)
+        if (entry.kind === 'saved') describe(entry.version.id, note)
       }}
     />
   )
 
-  const loading = sharedId !== null && server.state === 'loading'
   const empty = groups.named.length === 0 && groups.days.length === 0
   return (
     <div className="ed-versions">
@@ -407,10 +452,10 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
         Only show named versions
       </label>
       {problem !== null && <p className="w-note vh-problem">{problem}</p>}
-      {sharedId !== null && server.state === 'failed' && (
+      {failed && (
         <p className="w-note vh-problem">
           The version history could not be loaded.{' '}
-          <button type="button" className="ed-control" onClick={() => void load(null)}>
+          <button type="button" className="ed-control" onClick={retry}>
             Try again
           </button>
         </p>
@@ -437,8 +482,8 @@ export function VersionHistoryPanel({ picked, onPick, onRestored, revealLockDraf
           {namedOnly ? 'No named versions yet.' : 'No saved versions yet. Each time you save, a version is kept here — or name this draft above.'}
         </p>
       )}
-      {server.state === 'ready' && server.next !== null && !namedOnly && (
-        <button type="button" className="ed-control vh-more" onClick={() => void load(server.next)}>
+      {older && !namedOnly && (
+        <button type="button" className="ed-control vh-more" onClick={older}>
           Show older versions
         </button>
       )}

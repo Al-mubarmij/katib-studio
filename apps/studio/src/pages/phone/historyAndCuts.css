@@ -1,0 +1,116 @@
+/*
+ * VERSION HISTORY AND CUTS ON A PHONE (`historyAndCuts.tsx`; the phone design's §6.20 and
+ * §7.17, mocks 34, 35, 67 and 67b). The bars, rows, fields and the docked toolbar are the
+ * phone's parts (`shared/phone/phone.css`); a version's page and its changes are the desk's
+ * (`pages/editor/versionHistory.css`). What is here: the list's field and notes, a version's
+ * facts line and page, and a cut's text.
+ */
+
+/* ---- Version history (mock 34) -------------------------------------------------------- */
+
+.phone-history__name {
+  padding-block: var(--w-space-3) var(--w-space-1);
+}
+.phone-history__note,
+.phone-history__empty {
+  margin: 0;
+  padding-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  color: var(--w-ink-secondary);
+}
+.phone-history__note {
+  padding-block: var(--w-space-3);
+}
+.phone-history__empty {
+  padding-block: var(--w-space-12) var(--w-space-4);
+  text-align: center;
+}
+/* An editor of a shared version: a dot in their colour, then their name. */
+.phone-history__editor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin-inline-start: var(--w-space-2);
+}
+
+/* ---- A version (mock 35) -------------------------------------------------------------- */
+
+.phone-version {
+  flex: 1;
+  padding: var(--w-space-3) var(--w-gutter-phone) var(--w-space-6);
+  background: var(--w-surface-card);
+  /* The page's own size on a phone, and the writer's Text size steps (`editor.css`). */
+  --w-reading-size: 17px;
+}
+.phone-version[data-text-size='large'] {
+  --w-reading-size: 19px;
+}
+.phone-version[data-text-size='largest'] {
+  --w-reading-size: 21px;
+}
+.phone-version__facts {
+  margin: 0 0 var(--w-space-2);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+/* The first editor stands at the line's start. */
+.phone-version__facts > .phone-history__editor:first-child {
+  margin-inline-start: 0;
+}
+.phone-version .phone-history__note {
+  padding-inline: 0;
+}
+.phone-version__page {
+  margin-block-start: var(--w-space-4);
+}
+/* A section's title as on the phone's page: Title 2 over Body, 37 above each section but the
+   first (`canvas.css`, the heading on a phone). */
+.phone-version .pc-section {
+  --pc-heading-size: calc(var(--w-reading-size) * 22 / 17);
+  margin-block-start: 37px;
+}
+/* The first section follows the document's name, which the page does not draw
+   (`titleOffPage.ts`). */
+.phone-version .pc-section:first-child,
+.phone-version [hidden] + .pc-section {
+  margin-block-start: 0;
+}
+.phone-version .pc-heading-text {
+  font-size: var(--w-text-title);
+  line-height: 28px;
+}
+.phone-version .pc-heading-line[dir='rtl'] .pc-heading-text {
+  line-height: 33px;
+}
+.phone-version__note {
+  padding-block: var(--w-space-3);
+}
+
+/* ---- Cuts (mocks 67 and 67b) ---------------------------------------------------------- */
+
+.phone-cuts {
+  min-block-size: 100%;
+  background: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+}
+/* A cut read whole stands on the page's own surface, as a version's page does (mock 67b). */
+.phone-cuts--cut {
+  display: flex;
+  flex-direction: column;
+  background: var(--w-surface-card);
+}
+.phone-cut {
+  flex: 1;
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-cut__para {
+  margin: 0 0 var(--w-space-3);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: 1.6;
+  color: var(--w-ink-primary);
+}

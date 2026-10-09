@@ -29,8 +29,7 @@
  * Preview), laid out by the phone design's §6.17 to §6.19; Side by side is Part 7's L, a list
  * that opens a record (Numbers' form).
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatFrontTime, type StudioDocument } from '@katib/core'
 import type { DeliverablesProfile, PreviewFrame } from '@katib/packs'
 import { Bidi, autoDir, cn } from '@katib/ui'
@@ -42,13 +41,13 @@ import type { Prompter } from '@/pages/editor/readLenses'
 import { useHelpLink } from '@/shared/helpLink'
 import { CaptionsIcon, ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { ChoiceRow, OptionList, PhoneField, Stepper, SwitchRow } from '@/shared/phone/controls'
-import { HistoryLayer, useHistoryLayer } from '@/shared/phone/historyStack'
+import { HistoryLayer } from '@/shared/phone/historyStack'
 import { backTo, CLOSE_LABEL } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import { BarIconButton, TopBar } from '@/shared/phone/TopBar'
 import { Tooltip } from '@/shared/Tooltip'
-import { useFocusTrap } from '@/shared/useFocusTrap'
+import { FullScreen } from './FullScreen'
 import { MoreButton } from './MoreButton'
 import './fullScreens.css'
 
@@ -100,79 +99,6 @@ export function lensScreenOver(lenses: Lenses) {
       </LensesContext.Provider>
     )
   }
-}
-
-/* ---- The full screen ------------------------------------------------------------------ */
-
-/**
- * The whole screen over the page (HIG Going full screen): the page behind is inert, the system
- * Back and Escape leave, and a finger on it moves nothing behind.
- */
-function FullScreen({
-  label,
-  onLeave,
-  onEscape,
-  theme,
-  className,
-  children,
-}: {
-  label: string
-  onLeave: () => void
-  /** Escape's act, where it is not leaving: a record pushed inside goes back to its list. */
-  onEscape?: () => void
-  /** The prompter's reading theme, which its bars take (§6.17). */
-  theme?: string
-  className?: string
-  children: ReactNode
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const trap = useFocusTrap(ref)
-  useHistoryLayer(true, onLeave)
-  const escape = useRef(onEscape ?? onLeave)
-  escape.current = onEscape ?? onLeave
-  useLayoutEffect(() => {
-    const layer = ref.current
-    if (!layer) return
-    const behind = [...document.body.children].filter(
-      (element): element is HTMLElement => element instanceof HTMLElement && element !== layer && !element.inert,
-    )
-    for (const element of behind) element.inert = true
-    layer.focus({ preventScroll: true })
-    // Only the topmost layer answers: a sheet over this one makes it inert while it is up.
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || layer.inert) return
-      event.preventDefault()
-      escape.current()
-    }
-    // The page's own drag (its bar sliding away) never hears a finger on this screen.
-    const keep = (event: TouchEvent) => event.stopPropagation()
-    document.addEventListener('keydown', onKey)
-    layer.addEventListener('touchstart', keep, { passive: true })
-    layer.addEventListener('touchmove', keep, { passive: true })
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      layer.removeEventListener('touchstart', keep)
-      layer.removeEventListener('touchmove', keep)
-      for (const element of behind) element.inert = false
-    }
-  }, [])
-  return createPortal(
-    // The screen's own keys: the Tab wrap a modal dialog must have (Escape is heard above).
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div
-      ref={ref}
-      className={cn('phone-full-screen', className)}
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-      tabIndex={-1}
-      data-tp-theme={theme}
-      onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => trap(event)}
-    >
-      {children}
-    </div>,
-    document.body,
-  )
 }
 
 /* ---- The Teleprompter (mocks 31 and 32) ------------------------------------------------ */

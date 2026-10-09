@@ -22,6 +22,8 @@ import './versionHistory.css'
  * neutral highlight where they are not (a saved version, or a shared one whose steps the
  * server no longer keeps, which one line says). "Return to manuscript" is the way back.
  * It receives versions and never a write callback: restoring and naming live in the panel.
+ * A phone draws the same page in its own screen (`pages/phone/historyAndCuts.tsx`), from
+ * `useVersionPage` and `PageView`.
  *
  * Precedent: Google Docs' version history, which shows the picked version in place of the
  * document with each editor's changes in their colour, and Figma's, which previews a version
@@ -68,7 +70,7 @@ function manuscriptOf(document: StudioDocument): PMNode {
   return docToProse(document)
 }
 
-function labelOf(entry: HistoryEntry): string {
+export function labelOf(entry: HistoryEntry): string {
   return entry.name ?? whenLabel(entry.at)
 }
 
@@ -84,7 +86,7 @@ function savedPage(entry: SavedEntry, base: VersionBase, page: StudioDocument | 
   }
 }
 
-function useVersionPage(view: VersionView, documentId: string, sharedId: string | null, page: StudioDocument | null): Loading {
+export function useVersionPage(view: VersionView, documentId: string, sharedId: string | null, page: StudioDocument | null): Loading {
   const { entry, base } = view
   const [loading, setLoading] = useState<Loading>({ state: 'loading' })
   // The page as it is now is read once, when the lens opens on it: typing elsewhere does not
@@ -130,7 +132,7 @@ function useVersionPage(view: VersionView, documentId: string, sharedId: string 
 }
 
 /** The version's page: the canvas's own schema and look, read-only, with the changes drawn on. */
-function PageView({ doc, changes, people }: Loaded) {
+export function PageView({ doc, changes, people }: Loaded) {
   const mountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const mount = mountRef.current

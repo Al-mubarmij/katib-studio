@@ -27,7 +27,7 @@
  * `reference/patterns/a-long-press-menu-on-a-row.md` for a document row's menu and
  * `reference/patterns/a-create-button-and-its-menu.md` for Add.
  */
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import {
   chromeCount,
   clockTempos,
@@ -65,6 +65,9 @@ import { CreateButton } from './CreateButton'
 import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LocalActs } from './localActs'
 import { MoreButton, type MenuRows } from './MoreButton'
 import './editorScreens.css'
+
+/** The Cuts tray (§7.17), fetched the first time its row is tapped. */
+const Cuts = lazy(() => import('./historyAndCuts').then((m) => ({ default: m.PhoneCuts })))
 
 export interface EditorTopBarProps {
   /** The screen's name: the project's on its own screen, else what the page shows. */
@@ -389,8 +392,8 @@ export interface ProjectScreenProps {
   /** After an Add row that makes a document runs: the new document's screen is shown. A
    *  material shows itself once it is made, after its file is chosen. */
   onAdded?: () => void
-  /** The Cuts tray, the list the Cuts row pushes. */
-  cuts: ReactNode
+  /** Restore a section from Cuts, the list the Cuts row pushes, and show it in the page. */
+  onRestoreCut: (cutId: string) => void
   /** The list pushed over this screen, by its row's id, or null. The page holds it, so a
    *  page opened from the list comes back to the list (Back names it). */
   pushed: string | null
@@ -424,7 +427,7 @@ export function ProjectScreen({
   renaming,
   addMenu,
   onAdded,
-  cuts,
+  onRestoreCut,
   pushed,
   onPush,
   drawn,
@@ -481,12 +484,15 @@ export function ProjectScreen({
       ) : null}
       {list && pushed !== null ? (
         <div className="phone-project-list">
-          {drawn?.[pushed] ?? (
+          {drawn?.[pushed] ??
+            (list.tray ? (
+              <Suspense fallback={null}>
+                <Cuts back={{ accessibleName: backToProject(projectTitle), onBack: () => onPush(null) }} onRestore={onRestoreCut} />
+              </Suspense>
+            ) : (
             <>
               <TopBar title={list.title} back={{ accessibleName: backToProject(projectTitle), onBack: () => onPush(null) }} />
-              {list.tray ? (
-                <div className="phone-project-list__tray">{cuts}</div>
-              ) : list.rows.length === 0 ? (
+              {list.rows.length === 0 ? (
                 <p className="phone-project-list__nothing">{list.empty}</p>
               ) : (
                 <PlainList>
@@ -496,7 +502,7 @@ export function ProjectScreen({
                 </PlainList>
               )}
             </>
-          )}
+            ))}
         </div>
       ) : null}
     </div>

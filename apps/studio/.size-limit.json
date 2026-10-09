@@ -100,6 +100,8 @@
       "!dist/assets/timelineCards-*.js",
       "!dist/assets/PhoneMaterials-*.js",
       "!dist/assets/fullScreens-*.js",
+      "!dist/assets/FullScreen-*.js",
+      "!dist/assets/historyAndCuts-*.js",
       "!dist/assets/FactsDot-*.js",
       "!dist/assets/PhoneTerms-*.js",
       "!dist/assets/PhoneKeywords-*.js",
@@ -435,13 +437,13 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "4.1 kB",
+    "limit": "4.65 kB",
     "gzip": true
   },
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "3.55 kB",
+    "limit": "3.8 kB",
     "gzip": true
   },
   {
@@ -709,6 +711,18 @@
     "gzip": true
   },
   {
+    "name": "A screen over the page on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/FullScreen-*.js",
+    "limit": "700 B",
+    "gzip": true
+  },
+  {
+    "name": "Version history and Cuts on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/historyAndCuts-*.js",
+    "limit": "4.15 kB",
+    "gzip": true
+  },
+  {
     "name": "The dot between facts chunk (gzip, on demand)",
     "path": "dist/assets/FactsDot-*.js",
     "limit": "300 B",
@@ -784,6 +798,8 @@
       "dist/assets/PhoneTerms-*.js",
       "dist/assets/PhoneKeywords-*.js",
       "dist/assets/PhoneSequence-*.js",
+      "dist/assets/FullScreen-*.js",
+      "dist/assets/historyAndCuts-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -799,7 +815,9 @@
       "dist/assets/propertiesSheet-*.css",
       "dist/assets/reviewSheet-*.css",
       "dist/assets/PhoneMaterials-*.css",
-      "dist/assets/fullScreens-*.css"
+      "dist/assets/fullScreens-*.css",
+      "dist/assets/FullScreen-*.css",
+      "dist/assets/historyAndCuts-*.css"
     ],
     "limit": "128 kB",
     "gzip": true
@@ -832,7 +850,9 @@
       "!dist/assets/propertiesSheet-*.css",
       "!dist/assets/reviewSheet-*.css",
       "!dist/assets/PhoneMaterials-*.css",
-      "!dist/assets/fullScreens-*.css"
+      "!dist/assets/fullScreens-*.css",
+      "!dist/assets/FullScreen-*.css",
+      "!dist/assets/historyAndCuts-*.css"
     ],
     "limit": "40 kB",
     "gzip": true

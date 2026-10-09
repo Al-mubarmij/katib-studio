@@ -16,6 +16,12 @@ import { ProjectScreen, ProjectTopBar, type ProjectTopBarProps } from './editorS
  * heading, and "Add". A row that holds a list pushes it as a screen with its own Back; every
  * other row opens its page. The bar's primary act is "Hand off".
  */
+// The Cuts tray is its own chunk (`historyAndCuts.tsx`, proved in `e2e/phone-history-cuts.spec.ts`);
+// this stands in for it and says the Back it was handed.
+vi.mock('./historyAndCuts', () => ({
+  PhoneCuts: ({ back }: { back: { accessibleName: string } }) => <p className="the-cuts-tray">{back.accessibleName}</p>,
+}))
+
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
 }
@@ -96,7 +102,7 @@ function mount(options: { documentMenu?: () => MenuBarItem[]; addMenu?: () => Me
         onOpen={onOpen}
         documentMenu={options.documentMenu}
         addMenu={options.addMenu}
-        cuts={<p className="the-cuts-tray">The Cuts tray</p>}
+        onRestoreCut={() => undefined}
         pushed={pushed}
         onPush={setPushed}
         onLand={onLand}
@@ -158,14 +164,17 @@ describe("a project's own screen on a phone (Part 5, mock 08)", () => {
     expect(listScreen()).toBeNull()
   })
 
-  it('says a list holds nothing in the tree\'s own line, and pushes the Cuts tray as its list', () => {
+  it('says a list holds nothing in the tree\'s own line, and pushes the Cuts tray as its list', async () => {
     mount()
     act(() => rowNamed('Shorts to cut')?.click())
     expect(listScreen()?.querySelector('.phone-project-list__nothing')?.textContent).toMatch(/^Nothing marked as a Short yet/)
     act(() => listScreen()?.querySelector<HTMLButtonElement>('.phone-bar__back')?.click())
-    act(() => rowNamed('Cuts')?.click())
-    expect(listScreen()?.querySelector('.phone-bar__title')?.textContent).toBe('Cuts')
-    expect(listScreen()?.querySelector('.the-cuts-tray')).not.toBeNull()
+    await act(async () => {
+      rowNamed('Cuts')?.click()
+      await vi.dynamicImportSettled()
+    })
+    // The tray draws its own bar, with this screen's Back.
+    expect(listScreen()?.querySelector('.the-cuts-tray')?.textContent).toBe('Back to “Coffee”')
   })
 
   it('lifts the open document\'s row with its menu on a held press, and no other row', () => {

@@ -44,6 +44,7 @@ import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
 import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
 import { MoreButton } from './MoreButton'
 import type { LensScreenProps } from './fullScreens'
+import type { PhoneHistoryProps } from './historyAndCuts'
 import './documentScreen.css'
 
 /** The document's full screens (§6.17 to §6.19), fetched the first time one opens, with the
@@ -53,6 +54,9 @@ const LensScreen = lazy(() =>
     default: screens.lensScreenOver(lenses),
   })),
 )
+
+/** Version history and a version's page (§6.20), fetched the first time More opens it. */
+const History = lazy(() => import('./historyAndCuts').then((m) => ({ default: m.PhoneHistory })))
 
 export type DocumentState = 'reading' | 'writing' | 'reading-view'
 
@@ -95,6 +99,8 @@ export interface DocumentTopBarProps {
   onEndTyping?: () => void
   /** A full screen More opened over the page: the Teleprompter, Preview or Side by side. */
   fullScreen?: Omit<LensScreenProps, 'documentTitle'>
+  /** Version history, More's row, over the page; with a version picked, its page. */
+  history?: Omit<PhoneHistoryProps, 'documentTitle'>
 }
 
 /** Writing's Done, or Find's: the keyboard goes, the page stays where it was. */
@@ -188,6 +194,7 @@ export function DocumentTopBar({
   keyboardSheetOpen = false,
   onEndTyping,
   fullScreen,
+  history,
 }: DocumentTopBarProps) {
   const away = useBarAway(hidesOnTyping)
   const [counter, setCounter] = useWordCounterChoice()
@@ -249,6 +256,11 @@ export function DocumentTopBar({
       {fullScreen ? (
         <Suspense fallback={null}>
           <LensScreen {...fullScreen} documentTitle={title} />
+        </Suspense>
+      ) : null}
+      {history ? (
+        <Suspense fallback={null}>
+          <History {...history} documentTitle={title} />
         </Suspense>
       ) : null}
       <div ref={barRef} className="phone-document-bar" data-away={hidden || undefined} inert={hidden || undefined}>

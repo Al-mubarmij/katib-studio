@@ -33,7 +33,7 @@ interface CutsTabProps {
 }
 
 /** "3 minutes ago" — a plain relative time, computed at render (no live ticking). */
-function relativeTime(iso: string): string {
+export function relativeTime(iso: string): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ''
   const seconds = Math.round((Date.now() - then) / 1000)
@@ -54,7 +54,7 @@ function relativeTime(iso: string): string {
  * `anchor.sectionId` against the live section list — the same identity the takes model
  * (`packages/core/src/takes.ts`) uses everywhere else.
  */
-function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[]): string {
+export function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[]): string {
   const anchor = takes.anchors.find((a) => a.id === take.anchorId)
   const section = anchor?.sectionId ? sections.find((s) => s.id === anchor.sectionId) : undefined
   return section ? `from “${section.title.trim() || 'Untitled section'}”` : 'from a removed section'

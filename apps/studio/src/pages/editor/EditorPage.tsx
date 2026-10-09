@@ -183,7 +183,6 @@ import {
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { DocumentNameField } from './DocumentNameField'
 import { NavigatorDock } from './NavigatorDock'
-import { CutsTab } from './CutsTab'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import {
   buildPhoneProjectScreen,
@@ -6265,6 +6264,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 }
               : undefined
           }
+          // Version history (§6.20): More's row opens the list; a version picked shows its page.
+          history={
+            propertiesShown && propertiesTab === 'history'
+              ? {
+                  view: versionView,
+                  show: transitionReadLens,
+                  onClose: () => {
+                    closeTouchSheet()
+                    setPropertiesTab('inspector')
+                  },
+                }
+              : undefined
+          }
         />
       ) : (
         <EditorTopBar
@@ -6528,7 +6540,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               addMenu={buildProjectMenu ? () => buildProjectMenu('add', addMaterialRows) : undefined}
               onAdded={() => setPhoneScreen('document')}
               onLand={() => setPhoneScreen('document')}
-              cuts={<CutsTab cuts={documentCuts} onRestore={restoreCutAndShow} />}
+              // Restore from Cuts (§7.17): the section back in its place, on the page.
+              onRestoreCut={(id) => {
+                restoreCutAndShow(id)
+                setPhoneList(null)
+                setPhoneScreen('document')
+              }}
               pushed={phoneList}
               onPush={setPhoneList}
               drawn={{
@@ -6703,7 +6720,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}
-          comparisonLens={versionView && activeDocument && (
+          comparisonLens={versionView && !isCompact && activeDocument && (
             <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
               <VersionLens
                 view={versionView}
@@ -7132,7 +7149,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         </div>
         )}
 
-        {propertiesShown && isCompact ? (
+        {propertiesShown && isCompact && propertiesTab !== 'history' ? (
           <Suspense fallback={null}>
             <PhoneProperties
               onClose={closeTouchSheet}
