@@ -3,7 +3,7 @@
  * reference/owner-feedback-2026-08-27.md). jsdom has no layout engine (HANDOFF
  * constraint 7, blindness 6), so where a menu LANDS can only be proven here.
  *
- * The failure this pins: `useFloatStyle`'s viewport clamp slid a taller-than-the-
+ * The failure this pins: the menu bar's old viewport clamp slid a taller-than-the-
  * remaining-space drop UP over its own bar (top = 8px), covering every trigger. A
  * top-level drop now keeps its top below the anchor and takes the bound on its
  * HEIGHT, scrolling internally — the way every OS menu handles the same overflow

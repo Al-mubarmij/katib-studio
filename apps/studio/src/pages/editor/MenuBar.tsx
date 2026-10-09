@@ -1,19 +1,16 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
-import { floatingMenuStyle, isPlacedForFocus } from '@/shared/floatingMenu'
+import { floatingMenuStyle, isPlacedForFocus, useFloating, type Placement } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
 import './menubar.css'
 
@@ -164,8 +161,8 @@ interface MenuBarProps {
  * own trigger's `getBoundingClientRect()` the way `ContextMenu` measures from a pointer.
  *
  * The measured position still goes through `inset-inline-start` / `inset-block-start`
- * — never raw `left`/`top` — via two custom properties JS sets, `ContextMenu`'s own
- * technique for staying logical while the position itself has to be physical.
+ * — never raw `left`/`top` — via the custom properties the one positioner sets
+ * (`shared/floatingMenu.ts`), which stays logical while the position is physical.
  */
 /**
  * The class both portalled drops carry. Named ONCE because three separate places ask
@@ -174,81 +171,15 @@ interface MenuBarProps {
  */
 const FLOAT_DROP_CLASS = 'ed-menu-drop--float'
 
-const FLOAT_MARGIN = 8
-/** Matches the drop's own former `calc(100% + 4px)` (menubar.css). */
-const DROP_GAP = 4
-/** Matches the flyout's own former `margin-inline-start: var(--w-space-1)`. */
-const FLYOUT_GAP = 4
-/** Matches the flyout's own former `inset-block-start: calc(-1 * var(--w-space-1))`. */
-const FLYOUT_BLOCK_OFFSET = 4
+/** A menu's drop: under its title, their inline-start edges in line. It never rises over
+ *  the bar that opened it (no OS menu covers its own trigger), so its height takes the
+ *  window's bound and the drop scrolls inside itself (ADR 0096). */
+const DROP_BELOW: Placement = { side: 'below', align: 'start', gap: 4, fit: true }
+/** A flyout: beside its row and 4px above it. Near the foot of the window it slides up,
+ *  as a submenu does on every platform, rather than shrink to a scrolling sliver. */
+const FLYOUT_BESIDE: Placement = { side: 'beside', align: 'start', gap: 4, inset: -4, slide: true }
 
 type FloatMode = 'below' | 'beside'
-
-function useFloatStyle(
-  anchorEl: HTMLElement | null,
-  mode: FloatMode,
-  dropRef: RefObject<HTMLDivElement | null>,
-): CSSProperties | null {
-  const [placed, setPlaced] = useState<CSSProperties | null>(null)
-
-  // Placed AFTER mount, because placing correctly needs the RENDERED size — a menu
-  // near the trailing or bottom edge has to come back inside the viewport, and no
-  // arithmetic on the trigger's rect alone can know how tall the rows came out.
-  // The caller remounts this on every open (conditionally rendered), so `[]`-shaped
-  // behaviour is exactly what a fresh `[anchorEl, mode]` dependency list gives.
-  useLayoutEffect(() => {
-    const el = dropRef.current
-    if (!anchorEl || !el) return
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-    const anchor = anchorEl.getBoundingClientRect()
-    const { width, height } = el.getBoundingClientRect()
-
-    // The PHYSICAL left edge the box would take read left-to-right: `below` mirrors
-    // the old `inset-inline-start: 0` (start edges aligned to the trigger); `beside`
-    // mirrors the old `inset-inline-start: 100%` plus the flyout's own gap (opens
-    // after the row).
-    const physicalLeft =
-      mode === 'below'
-        ? rtl
-          ? anchor.right - width
-          : anchor.left
-        : rtl
-          ? anchor.left - FLYOUT_GAP - width
-          : anchor.right + FLYOUT_GAP
-
-    // Converted to "distance from the viewport's OWN inline-start edge" — the value
-    // `inset-inline-start` expects — so RTL still opens from the right edge inward.
-    const rawInlineStart = rtl ? window.innerWidth - (physicalLeft + width) : physicalLeft
-
-    const clamp = (value: number, max: number) => Math.max(FLOAT_MARGIN, Math.min(value, max))
-
-    // The two modes bound the vertical axis differently. A top-level drop ('below')
-    // NEVER rises over the bar that opened it — no OS menu covers its own trigger —
-    // so its top stays put at the anchor's bottom and the HEIGHT takes the viewport
-    // bound instead, handing the excess to the drop's own internal scroll (ADR 0096's
-    // convention; before this, the position-clamp slid a viewport-tall File menu up
-    // to 8px and painted it over the whole bar). A flyout ('beside') keeps the
-    // slide-up clamp: a submenu near the bottom edge opens upward on every platform
-    // rather than shrinking to a scrolling sliver.
-    if (mode === 'below') {
-      const blockStart = anchor.bottom + DROP_GAP
-      setPlaced({
-        '--mb-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
-        '--mb-block-start': `${blockStart}px`,
-        '--mb-max-block': `${Math.max(0, window.innerHeight - blockStart - FLOAT_MARGIN)}px`,
-      } as CSSProperties)
-      return
-    }
-
-    const rawBlockStart = anchor.top - FLYOUT_BLOCK_OFFSET
-    setPlaced({
-      '--mb-inline-start': `${clamp(rawInlineStart, window.innerWidth - width - FLOAT_MARGIN)}px`,
-      '--mb-block-start': `${clamp(rawBlockStart, window.innerHeight - height - FLOAT_MARGIN)}px`,
-    } as CSSProperties)
-  }, [anchorEl, mode, dropRef])
-
-  return placed
-}
 
 interface MenuDropPortalProps {
   anchorEl: HTMLElement | null
@@ -260,7 +191,7 @@ interface MenuDropPortalProps {
    *
    * This exists because the hiding below has a cost nobody noticed when the portal
    * landed: a `visibility: hidden` subtree cannot take focus, and the bar asks for
-   * focus in a passive effect that runs BEFORE `useFloatStyle`'s layout-effect
+   * focus in a passive effect that runs BEFORE `useFloating`'s layout-effect
    * placement has been committed. So every keyboard entry into a freshly opened menu
    * silently focused nothing. The drop now says when it is ready, and the bar's
    * standing focus request is made again at that moment (F4).
@@ -269,11 +200,11 @@ interface MenuDropPortalProps {
   children: ReactNode
 }
 
-/** The portal itself — hidden for one frame until `useFloatStyle` has measured it,
+/** The portal itself — hidden for one frame until `useFloating` has measured it,
  *  exactly like `ContextMenu`'s own `style={floatingMenuStyle(placed)}`. */
 function MenuDropPortal({ anchorEl, mode, className, label, onPlaced, children }: MenuDropPortalProps) {
   const dropRef = useRef<HTMLDivElement>(null)
-  const placed = useFloatStyle(anchorEl, mode, dropRef)
+  const placed = useFloating(anchorEl, dropRef, mode === 'below' ? DROP_BELOW : FLYOUT_BESIDE)
   // A ref, so a new inline callback each render cannot re-fire this.
   const onPlacedRef = useRef(onPlaced)
   onPlacedRef.current = onPlaced
@@ -348,7 +279,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
   //
   // The request STANDS until it is actually honoured. Rendering an item is not the
   // same as that item being able to take focus: a drop that has just mounted is still
-  // `visibility: hidden` while `useFloatStyle` measures it, and a hidden element
+  // `visibility: hidden` while `useFloating` measures it, and a hidden element
   // ignores `focus()` in silence. That is why ArrowDown on a closed menu title opened
   // the menu and left the keyboard behind on the title, and why ArrowRight opened a
   // submenu the arrow keys could then never reach (F4). `document.activeElement` is

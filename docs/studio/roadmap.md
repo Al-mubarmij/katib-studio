@@ -68,7 +68,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 58 | W-A8 | owner | Teleprompter view options, three follow-ups still live | waiting | A8: three follow-ups after the build | 0083 0084 | — |
 | 59 | W-A15 | owner | The license posture and the copyright name | waiting | A15: the owner may override the research | 0117 | — |
 | 60 | D-rhythm | debt | RhythmTab placement follow-up, grounded on ProWritingAid | planned | — | — | — |
-| 61 | D-B5 | debt | The two floating-menu positioners | planned | — | — | — |
+| 61 | D-B5 | debt | The two floating-menu positioners | landed | One positioner places every floating surface; another fails the pattern guard | 0046 0047 | 2026-10-09 |
 | 62 | D-B7h | debt | The two where-am-I disagreements | planned | — | — | — |
 | 63 | D-B6 | debt | The accessibility-guarding gaps | planned | — | — | — |
 | 64 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |

@@ -328,8 +328,7 @@ exists nowhere in the codebase, and the panel that carried it no longer exists.
 
 No pending-state feature (see §7). No change to how letters are matched to shortcuts —
 `event.code` is the correct, layout-independent choice and `AppShell.tsx` already
-documents the one place it deliberately differs. No wider refactor of the two floating-menu
-positioners (`MenuBar`'s own `useFloatStyle` and `shared/floatingMenu.ts`'s
-`useFloatingMenuStyle` remain separate implementations of "measure and place"): they align
-differently, unifying them risks the ADR 0044 addendum's carefully-measured work, and it
-is a refactor an ADR should call for rather than a fix pass taking on.
+documents the one place it deliberately differs. No wider refactor of the floating-menu
+positioners was made here. Roadmap row D-B5 made it on 2026-10-09: every floating surface
+is now placed by the one positioner in `shared/floatingMenu.ts` (`useFloating`), and
+`patterns.test.ts` fails on another (ADR 0046).

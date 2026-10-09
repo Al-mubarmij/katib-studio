@@ -234,6 +234,18 @@ const PATTERNS: SharedPattern[] = [
     homes: [/^apps\/studio\/src\/shared\/floatingMenu\.ts$/],
   },
   {
+    pattern: 'a floating surface measured and placed by its anchor',
+    // Not a class: the two custom properties a placed surface takes its place through,
+    // caught by the same string sweep. Five files each measured a menu and wrote a place
+    // of their own (the menu bar, the button menus, the tooltip, the caret menu, the menu
+    // at the pointer and a phone's pull-down), and they disagreed at the window's edges.
+    // A file that spells either name is writing a place itself (roadmap D-B5).
+    roles: [],
+    classes: ['--fm-inline-start', '--fm-block-start'],
+    from: 'useFloating / measureFloating / placeFloating (shared/floatingMenu.ts) — one anchor box, one side and alignment, and the flip, slide and fit steps a surface asks for',
+    homes: [/^apps\/studio\/src\/shared\/floatingMenu\.ts$/],
+  },
+  {
     pattern: 'a dock splitter',
     // The class is the reliable half. `role="separator"` is NOT guarded: it is also
     // the menu-divider role, a different and correct use of the same word, and

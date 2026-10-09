@@ -4,7 +4,7 @@
    the smallest size in the type scale, so a hint reads as a quieter member of the
    family it belongs to rather than as a second visual language for floating things.
 
-   Positioned by `useTooltipPosition` (shared/floatingMenu.ts) through the same
+   Positioned by `useFloating` (shared/floatingMenu.ts) through the same
    `--fm-inline-start` / `--fm-block-start` custom properties every other floating
    surface here uses, so the measured numbers stay out of this sheet and the logical
    inset properties keep RTL correct without a mirrored rule. */

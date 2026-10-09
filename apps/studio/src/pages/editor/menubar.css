@@ -88,7 +88,7 @@
    * <select>), and the same shape the command palette's own list already uses
    * (`.cmdk-list`, `app/styles.css`: `max-block-size` + `overflow-y: auto` on a
    * floating list). `16px` mirrors `MenuBar.tsx`'s own `FLOAT_MARGIN` (8px) doubled for
-   * both edges, so the box `useFloatStyle` measures already reserves the same margin
+   * both edges, so the box `useFloating` measures already reserves the same margin
    * its own position-clamp keeps. Before this, the File menu (13 top-level commands
    * plus separators) measured 791px tall — taller than a 720p viewport — with no
    * `overflow` rule at all, so it rendered straight past the bottom edge: not clipped
@@ -117,8 +117,8 @@
    direction — which is why this rule can still be written logically. */
 .ed-context-menu {
   position: fixed;
-  inset-block-start: var(--ctx-block-start, 0);
-  inset-inline-start: var(--ctx-inline-start, 0);
+  inset-block-start: var(--fm-block-start, 0);
+  inset-inline-start: var(--fm-inline-start, 0);
   z-index: var(--w-z-popover);
 }
 
@@ -242,13 +242,13 @@
  */
 .ed-menu-drop--float {
   position: fixed;
-  inset-block-start: var(--mb-block-start, 0);
-  inset-inline-start: var(--mb-inline-start, 0);
+  inset-block-start: var(--fm-block-start, 0);
+  inset-inline-start: var(--fm-inline-start, 0);
   /* A top-level drop is bounded to the space BELOW its anchor (set by
-     `useFloatStyle`), so it can never rise over the bar; the internal scroll above
-     absorbs the excess. A flyout sets no `--mb-max-block` and keeps the viewport
+     `useFloating`), so it can never rise over the bar; the internal scroll above
+     absorbs the excess. A flyout sets no `--fm-max-block` and keeps the viewport
      fallback. */
-  max-block-size: var(--mb-max-block, calc(100vh - 16px));
+  max-block-size: var(--fm-max-block, calc(100vh - 16px));
 }
 /* Floated: the physical offset MenuBar.tsx measures already carries the flyout's own
    gap (see `.ed-menu-flyout` above), so the margin that used to provide it would

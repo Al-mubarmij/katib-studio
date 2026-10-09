@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { autoDir } from '@katib/ui'
-import { floatingMenuStyle, useTooltipPosition } from './floatingMenu'
+import { floatingMenuStyle, TOOLTIP, useFloating } from './floatingMenu'
 import { overflowsItsBox } from './overflowCollapse'
 import { hovers } from './pen/hovers'
 import './tooltip.css'
@@ -210,7 +210,7 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
   // Escape does not merely hide: it keeps the tooltip down while the pointer sits
   // where it is, or the reader would dismiss it and watch it come straight back.
   const suppressed = useRef(false)
-  const placed = useTooltipPosition(anchor, bubbleRef, open)
+  const placed = useFloating(open ? anchor : null, bubbleRef, TOOLTIP)
 
   const clearTimer = useCallback(() => {
     if (timer.current !== null) {

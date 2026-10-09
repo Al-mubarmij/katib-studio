@@ -21,7 +21,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
-import { ContextMenu, placeAlong } from './ContextMenu'
+import { AT_POINT, AT_POINTER, placeFloating } from '@/shared/floatingMenu'
+import { ContextMenu } from './ContextMenu'
 import type { MenuBarItem } from './MenuBar'
 
 declare global {
@@ -233,8 +234,8 @@ describe('ContextMenu', () => {
       })
       const menu = host!.querySelector<HTMLElement>('[role="menu"]')!
       return {
-        inline: menu.style.getPropertyValue('--ctx-inline-start'),
-        block: menu.style.getPropertyValue('--ctx-block-start'),
+        inline: menu.style.getPropertyValue('--fm-inline-start'),
+        block: menu.style.getPropertyValue('--fm-block-start'),
       }
     }
 
@@ -274,8 +275,11 @@ describe('ContextMenu', () => {
     })
 
     it('never starts outside the margin, even when the window is shorter than the menu', () => {
-      expect(placeAlong(200, 300, 250, true)).toBe(8)
-      expect(placeAlong(40, 300, 250, false)).toBe(8)
+      const point = (y: number) => ({ left: 20, right: 20, top: y, bottom: y })
+      const size = { width: 100, height: 300 }
+      const room = { width: 400, height: 250 }
+      expect(placeFloating(point(200), size, room, false, AT_POINTER).blockStart).toBe(8)
+      expect(placeFloating(point(40), size, room, false, AT_POINT).blockStart).toBe(8)
     })
   })
 })

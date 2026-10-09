@@ -4,7 +4,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { expectAxeClean } from '@/testA11y'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
 import type { MenuBarItem, MenuBarSubmenu } from './MenuBar'
-import { chosenIn, placePullDown, PULL_DOWN_MOST_ROWS, rowCountOf } from '@/pages/phone/menuOnAPhone'
+import { chosenIn, PULL_DOWN_MOST_ROWS, rowCountOf, UNDER_BUTTON } from '@/pages/phone/menuOnAPhone'
+import { placeFloating } from '@/shared/floatingMenu'
 import { ContextMenu, preloadPhoneMenu } from './ContextMenu'
 import { lazyViewReady } from '@/testLazyReady'
 
@@ -201,7 +202,7 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
     mount(<ContextMenu label="Project" items={ROWS} x={120} y={300} opensAtPointer onClose={() => {}} />)
     const drop = menu()
     expect(drop?.classList.contains('ed-context-menu')).toBe(true)
-    expect(drop?.style.getPropertyValue('--ctx-block-start')).toBe('300px')
+    expect(drop?.style.getPropertyValue('--fm-block-start')).toBe('300px')
     // Portalled onto the body, so no transformed row carries it.
     expect(drop?.parentElement).toBe(document.body)
   })
@@ -246,14 +247,14 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
     const drop = menu()
     expect(drop?.classList.contains('phone-menu--pull-down')).toBe(true)
     // 4px under the button's foot (52), its trailing edge at the button's (364) less its width.
-    expect(drop?.style.getPropertyValue('--ctx-block-start')).toBe('56px')
-    expect(placePullDown({ left: 337, right: 385, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, false, 0, 8)).toEqual({
+    expect(drop?.style.getPropertyValue('--fm-block-start')).toBe('56px')
+    expect(placeFloating({ left: 337, right: 385, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, false, UNDER_BUTTON)).toEqual({
       // 8px in from the window's edge: the mock's menu ends at 382 under a More ending at 385.
       inlineStart: 132,
       blockStart: 99,
     })
     // Right to left, the trailing edge is the left.
-    expect(placePullDown({ left: 5, right: 53, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, true, 0, 8)).toEqual({
+    expect(placeFloating({ left: 5, right: 53, top: 47, bottom: 95 }, { width: 250, height: 200 }, { width: 390, height: 844 }, true, UNDER_BUTTON)).toEqual({
       inlineStart: 132,
       blockStart: 99,
     })
@@ -341,6 +342,6 @@ describe('the one menu on a phone (ADR 0247 point 2)', () => {
     expect(picture?.textContent).toBe('The word for coffee')
     expect(picture?.querySelector('[id]')).toBeNull()
     expect(picture?.style.getPropertyValue('--lift-inline-size')).toBe('374px')
-    expect(menu()?.style.getPropertyValue('--ctx-block-start')).toBe('272px')
+    expect(menu()?.style.getPropertyValue('--fm-block-start')).toBe('272px')
   })
 })

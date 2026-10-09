@@ -160,7 +160,7 @@ describe('an open menu stays reachable, not just present (the bug e4f883d shippe
  * THE SECOND WAY A MENU CAN BE PRESENT AND STILL UNREACHABLE — found live on
  * 2026-08-20 (F4), and caused by the portal fix above rather than closed by it.
  *
- * `MenuDropPortal` hides itself for one frame while `useFloatStyle` measures it
+ * `MenuDropPortal` hides itself for one frame while `useFloating` measures it
  * (`style={placed ?? { visibility: 'hidden' }}`, `ContextMenu`'s own technique). A
  * `visibility: hidden` subtree cannot take focus, and the bar asked for focus in a
  * passive effect that runs BEFORE that placement is committed — so `focus()` was

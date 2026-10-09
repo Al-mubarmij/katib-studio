@@ -48,7 +48,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn, autoDir } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
-import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
+import { BELOW_END, floatingMenuStyle, isWithinFloatingMenu, useFloating } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
 import { initialOf } from '../initialOf'
 import { shownName } from '@/shared/shownName'
@@ -66,7 +66,7 @@ function AccountMenuDrop({
   children: ReactNode
 }) {
   const dropRef = useRef<HTMLDivElement>(null)
-  const placed = useFloatingMenuStyle(anchorEl, dropRef)
+  const placed = useFloating(anchorEl, dropRef, BELOW_END)
   return createPortal(
     <div ref={dropRef} className={`acct-menu ${FLOAT_CLASS}`} role="menu" aria-labelledby={labelledBy} style={floatingMenuStyle(placed)}>
       {children}

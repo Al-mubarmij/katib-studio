@@ -415,17 +415,6 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
-### B5. The two floating-menu positioners are still separate — ADR 0047
-
-`MenuBar`'s own `useFloatStyle` and `shared/floatingMenu.ts`'s `useFloatingMenuStyle` are
-two implementations of "measure and place a floating menu". They align differently
-(below/beside versus below/end-aligned), and unifying them risks the carefully-measured
-work in the ADR 0044 addendum.
-
-**To close it:** a refactor an ADR should call for, not a fix pass taking it on. Note that
-the *hazard* they share — the hidden-until-measured frame — IS already unified and guarded
-by `patterns.test.ts`.
-
 ### B4. No download can honestly say "Saved" — ADR 0047 §3
 
 A page cannot know what a browser did with a file: `<a download>` fires no completion

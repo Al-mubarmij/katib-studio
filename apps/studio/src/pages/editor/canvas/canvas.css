@@ -691,7 +691,7 @@
  * The same box every floating list in this studio wears — `.ed-menu-drop`'s surface,
  * hairline, radius and shadow, and `.cmdk-list`'s internal scroll — hung from the caret
  * instead of from a button or a pointer. The two custom properties are measured in JS
- * (`shared/floatingMenu.ts`, `useCaretMenuStyle`) already converted for the interface's
+ * (`shared/floatingMenu.ts`, `useFloating`) already converted for the interface's
  * own direction, which is why this rule stays logical.
  */
 .at-menu {

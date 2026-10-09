@@ -58,18 +58,16 @@ describe('a menu drop taller than the viewport scrolls internally, rather than r
   // Owner report 2026-08-27 (register issue 7): the viewport bound alone was measured
   // from the WRONG edge — the position clamp slid a viewport-tall drop up to 8px and
   // painted it over the whole bar. The float rule must take its bound from the space
-  // BELOW the anchor (`--mb-max-block`, set by `useFloatStyle` for 'below' mode),
+  // BELOW the anchor (`--fm-max-block`, set by `useFloating` for a drop),
   // keeping the plain viewport bound only as the flyout fallback. The geometry itself
   // is pinned in a real browser by e2e/menus.spec.ts — jsdom cannot measure it.
   it('lets the float rule bound the drop to the space below its anchor', () => {
     const rule = /\.ed-menu-drop--float\s*\{[^}]*\}/.exec(menubar)?.[0] ?? ''
-    expect(rule).toMatch(/max-block-size:\s*var\(--mb-max-block,\s*calc\(100vh[^;]*\)\);/)
+    expect(rule).toMatch(/max-block-size:\s*var\(--fm-max-block,\s*calc\(100vh[^;]*\)\);/)
   })
 
-  // The SAME wrong-edge clamp lived in the second positioner (`useFloatingMenuStyle`,
-  // shared/floatingMenu.ts — the Keywords lane picker), fixed the same day at the
-  // same seam. B5 keeps the two positioners separate on purpose; this pins that the
-  // shared HAZARD is closed in both.
+  // The Keywords lane picker carried the same wrong-edge clamp while it had a
+  // positioner of its own. Both now go through the one (`shared/floatingMenu.ts`).
   it('bounds the Keywords lane picker below its trigger the same way', () => {
     const editor = read('src/pages/editor/editor.css')
     const rule = /\.ed-lanes-menu--float\s*\{[^}]*\}/.exec(editor)?.[0] ?? ''
@@ -95,7 +93,7 @@ describe('a menu drop taller than the viewport scrolls internally, rather than r
  * after `.ed-menu-drop`, above `.ed-menu-flyout` — so on a submenu the stale in-flow
  * `inset-inline-start: 100%` won, and because the element is `position: fixed`, that
  * `100%` resolved against the VIEWPORT rather than the trigger row. Verified live in
- * Chrome: `--mb-inline-start` measured correctly (238.95px) but the USED value was
+ * Chrome: the inline-start variable measured correctly (238.95px) but the USED value was
  * 1154px, the viewport width. The top-level dropdown never showed the bug because
  * `.ed-menu-drop--float` was still declared after `.ed-menu-drop` itself — the
  * collision only exists between the float rule and the FLYOUT's own in-flow rule.
@@ -133,8 +131,8 @@ describe('the floated menu owns its position outright (source-order regression)'
     // width and quietly stop checking anything past the colon.
     const blockStart = /inset-block-start:\s*([^;]+);/.exec(float!.body)?.[1]?.trim()
     const inlineStart = /inset-inline-start:\s*([^;]+);/.exec(float!.body)?.[1]?.trim()
-    expect(blockStart).toBe('var(--mb-block-start, 0)')
-    expect(inlineStart).toBe('var(--mb-inline-start, 0)')
+    expect(blockStart).toBe('var(--fm-block-start, 0)')
+    expect(inlineStart).toBe('var(--fm-inline-start, 0)')
   })
 
   it('the float rule is declared after every in-flow rule that sets the same two properties', () => {

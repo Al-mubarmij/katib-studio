@@ -10,7 +10,7 @@ import { Tooltip, resetTooltipWarmth } from './Tooltip'
  * between neighbouring triggers, show-on-focus, hide on blur and on Escape, and the
  * `aria-describedby` wiring including the case where the tooltip merely repeats the
  * control's own name. What CANNOT: the measured POSITION — jsdom gives every element a
- * zero-sized rect, so `useTooltipPosition`'s flip-above arithmetic is real-browser work
+ * zero-sized rect, so `useFloating`'s flip-above arithmetic is real-browser work
  * and lives in `e2e/tooltip.spec.ts`, named here rather than faked with a stub rect.
  */
 

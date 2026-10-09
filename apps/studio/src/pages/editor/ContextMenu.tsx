@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { MaterialItem, MaterialPassageLink } from '@katib/core'
 import { cn } from '@katib/ui'
-import { FLOAT_MARGIN as VIEWPORT_MARGIN, floatingMenuStyle } from '@/shared/floatingMenu'
+import { AT_POINT, AT_POINTER, floatingMenuStyle, useFloating } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
 import { useArrangement } from '@/shared/useCompactShell'
 import type * as PhoneMenuModule from '@/pages/phone/menuOnAPhone'
@@ -275,34 +275,6 @@ let phoneMenuParts: PhoneMenuParts | null = null
 let phoneMenuLoad: Promise<PhoneMenuParts> | null = null
 export const preloadPhoneMenu = (): Promise<PhoneMenuParts> =>
   (phoneMenuLoad ??= import('@/pages/phone/menuOnAPhone').then((module) => (phoneMenuParts = module)))
-
-/**
- * Where a menu `size` long starts along one axis of a window `room` long, opened from
- * `at`. At the pointer when it fits after it; flipped to end at the pointer when it does
- * not and `flip` is set; and in either case kept at least `VIEWPORT_MARGIN` inside the
- * window, so a menu longer than the room on both sides starts at the margin and its own
- * scroll takes the rest (`.ed-menu-drop`'s `max-block-size`).
- */
-export function placeAlong(at: number, size: number, room: number, flip: boolean): number {
-  const fitsAfter = at + size <= room - VIEWPORT_MARGIN
-  const start = fitsAfter || !flip ? at : at - size
-  return Math.max(VIEWPORT_MARGIN, Math.min(start, room - size - VIEWPORT_MARGIN))
-}
-
-/**
- * The menu's place as its two custom properties, in pixels from the inline-start edge and the
- * top, for `setPlaced`: the same object while the menu has not moved, so a re-run of a
- * placement effect cannot start a render loop (the desk's placement effect says why).
- */
-export const placeAt =
-  (inlineStart: number, blockStart: number) =>
-  (previous: CSSProperties | null): CSSProperties | null => {
-    const current = previous as Record<string, string> | null
-    const inline = `${inlineStart}px`
-    const block = `${blockStart}px`
-    if (current?.['--ctx-inline-start'] === inline && current['--ctx-block-start'] === block) return previous
-    return { '--ctx-inline-start': inline, '--ctx-block-start': block } as CSSProperties
-  }
 
 /**
  * Focus `el`, then reveal it — the same `scrollIntoView({ block: 'nearest' })` reveal
@@ -625,7 +597,16 @@ function DeskMenu({
   destructive = NO_ROWS,
 }: ContextMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const [placed, setPlaced] = useState<CSSProperties | null>(null)
+  /**
+   * Placed by the one positioner (`shared/floatingMenu.ts`), from the point it was opened
+   * at: a box of no size. A menu is anchored to where it was opened, so a new point (or a
+   * fresh mount; the caller keys it) is the only thing that moves it.
+   *
+   * A MENU OPENED AT THE POINTER FLIPS (the record's Steps 2). Near the bottom of the
+   * window it opens above the pointer, and near the inline-end edge it opens before it,
+   * rather than sliding along the edge to wherever it fits.
+   */
+  const placed = useFloating({ left: x, right: x, top: y, bottom: y }, rootRef, opensAtPointer ? AT_POINTER : AT_POINT)
   const wiring = useMenuWiring(rootRef, {
     keys: items.filter((it) => it.kind === 'action').map((it) => it.id),
     onClose,
@@ -635,41 +616,6 @@ function DeskMenu({
     closesOutside: true,
     closesOnMove: true,
   })
-
-  /**
-   * Place AFTER mount, because placing correctly needs the RENDERED size: a menu opened
-   * near the bottom or the trailing edge has to come back inside the viewport, and no
-   * arithmetic on the click point alone can know how tall the rows came out.
-   *
-   * The dependency list is the POINT (and whether it flips) and nothing else, deliberately. `items` is rebuilt
-   * from the command registry on every render, so it is a new array identity every
-   * time; depending on it here meant this effect re-ran, called `setPlaced` with a
-   * fresh object, re-rendered, and ran again — "Maximum update depth exceeded", found
-   * in the browser the first time this menu was opened. A menu is anchored to where it
-   * was opened, so a new point (or a fresh mount — the caller keys it) is the only
-   * thing that can move it. `placeAt` still compares before writing, so even an
-   * unexpected re-run cannot start the loop again.
-   *
-   * A MENU OPENED AT THE POINTER FLIPS (the record's Steps 2). Near the bottom of the
-   * window it opens above the pointer, and near the inline-end edge it opens before it,
-   * rather than sliding along the edge to wherever it fits. Sliding is what made the
-   * old 22-row menu jump: taller than the window, it was pinned to the top of it.
-   */
-  useLayoutEffect(() => {
-    const el = rootRef.current
-    if (!el) return
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-    const { width, height } = el.getBoundingClientRect()
-    // The pointer's distance from the INLINE-START edge, which is the right-hand edge
-    // when the document runs right-to-left.
-    const rawInline = rtl ? window.innerWidth - x : x
-    setPlaced(
-      placeAt(
-        placeAlong(rawInline, width, window.innerWidth, opensAtPointer),
-        placeAlong(y, height, window.innerHeight, opensAtPointer),
-      ),
-    )
-  }, [x, y, opensAtPointer])
 
   return (
     <MenuList

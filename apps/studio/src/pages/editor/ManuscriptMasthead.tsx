@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn, autoDir } from '@katib/ui'
 import { CheckIcon, LanesIcon } from '@/shared/icons'
-import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
+import { BELOW_END, floatingMenuStyle, isWithinFloatingMenu, useFloating } from '@/shared/floatingMenu'
 
 /**
  * The top of the manuscript: the Keywords picker, when the document has any, and
@@ -53,7 +53,7 @@ interface ManuscriptMastheadProps {
  * The Keywords menu itself, through a portal onto `document.body`: `.ed-ms-scroll`
  * (the manuscript's own scroller) clips a plain absolutely-positioned child exactly
  * the way `.ed-menubar` did for `MenuBar`'s dropdown, and for the identical reason —
- * see `useFloatingMenuStyle` (`shared/floatingMenu.ts`) for the shared fix. Hidden
+ * see `useFloating` (`shared/floatingMenu.ts`) for the shared fix. Hidden
  * for one frame until placed, so it is never seen at the wrong point (`ContextMenu`'s
  * own pattern).
  */
@@ -65,7 +65,7 @@ function LanesMenuDrop({
   children: ReactNode
 }) {
   const dropRef = useRef<HTMLDivElement>(null)
-  const placed = useFloatingMenuStyle(anchorEl, dropRef)
+  const placed = useFloating(anchorEl, dropRef, BELOW_END)
   return createPortal(
     <div
       ref={dropRef}

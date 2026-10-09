@@ -918,3 +918,17 @@ chase upstream (prosemirror-view's Firefox bidi issues) or adopt a fix a real ed
 ships — never a guess.
 
 _Closed 2026-10-09 (roadmap row D-B12). Reproduced, and the cause was the studio's: the page took one of its own writes, coming back late, for an outside change, and put the caret at the start of the paragraph. Firefox types Arabic keys intact, and ProseMirror has no fault here. The page now keeps every write it is still owed (`canvas/useProseCanvas.ts`); `e2e/arabicTyping.spec.ts` reads three samples back in three engines; the grounding is `research/arabic-typing-firefox-late-echo.md`. A person at a real Arabic keyboard in Firefox was not part of it: the suite sends the same key events that keyboard sends._
+## Closed §B rows, moved 2026-10-09
+
+### B5. The two floating-menu positioners are still separate — ADR 0047
+
+`MenuBar`'s own `useFloatStyle` and `shared/floatingMenu.ts`'s `useFloatingMenuStyle` are
+two implementations of "measure and place a floating menu". They align differently
+(below/beside versus below/end-aligned), and unifying them risks the carefully-measured
+work in the ADR 0044 addendum.
+
+**To close it:** a refactor an ADR should call for, not a fix pass taking it on. Note that
+the *hazard* they share — the hidden-until-measured frame — IS already unified and guarded
+by `patterns.test.ts`.
+
+_Closed 2026-10-09 by roadmap row D-B5: one positioner, `useFloating` in `apps/studio/src/shared/floatingMenu.ts`, places every floating surface, and `patterns.test.ts` fails on another._

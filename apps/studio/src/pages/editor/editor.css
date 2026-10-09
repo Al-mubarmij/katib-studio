@@ -1935,13 +1935,13 @@ button.ed-chip--outline:hover:not(:disabled) {
    that overflows its box. `ManuscriptMasthead` renders it through a portal onto
    `document.body` and adds this class when it does; it overrides the `position` /
    `inset-*` above with a `fixed` box placed from the two custom properties
-   `useFloatingMenuStyle` (`shared/floatingMenu.ts`) measures off the real trigger. */
+   `useFloating` (`shared/floatingMenu.ts`) measures off the real trigger. */
 .ed-lanes-menu--float {
   position: fixed;
   inset-block-start: var(--fm-block-start, 0);
   inset-inline-start: var(--fm-inline-start, 0);
   inset-inline-end: auto;
-  /* Bounded to the space BELOW the trigger (set by `useFloatingMenuStyle`), scrolling
+  /* Bounded to the space BELOW the trigger (set by `useFloating`), scrolling
      internally past that — the same below-the-anchor rule `.ed-menu-drop--float`
      takes, so this menu can never rise over the control that opened it. */
   max-block-size: var(--fm-max-block, calc(100vh - 16px));

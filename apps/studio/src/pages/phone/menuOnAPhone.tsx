@@ -25,13 +25,18 @@ import { cn } from '@katib/ui'
 import {
   MenuList,
   MenuRow,
-  placeAlong,
-  placeAt,
   useMenuWiring,
   type ContextMenuProps,
 } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem, MenuBarSubmenu } from '@/pages/editor/MenuBar'
-import { FLOAT_MARGIN, floatingMenuStyle } from '@/shared/floatingMenu'
+import {
+  AT_POINT,
+  AT_POINTER,
+  FLOAT_MARGIN,
+  floatingMenuStyle,
+  measureFloating,
+  type Placement,
+} from '@/shared/floatingMenu'
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { backTo, CLOSE_MENU_LABEL } from '@/shared/phone/phoneWords'
@@ -56,32 +61,12 @@ const BACK_ROW = 'context-menu-back'
 const NO_ROWS: readonly string[] = []
 
 /**
- * Where a phone's pull-down goes: under its button with its trailing edge under the button's,
- * or beside a lifted row, under it where it fits and over it where it does not; always
- * `margin` inside the window (the menu's own, `floatingMenu.ts`). Physical pixels from the
- * inline-start edge and the top.
+ * Where a phone's pull-down goes, for the one positioner (`shared/floatingMenu.ts`): under
+ * its button with its trailing edge under the button's, or by a lifted row, 8px in from the
+ * row's edge, under it where it fits and over it where it does not.
  */
-export function placePullDown(
-  from: { left: number; right: number; top: number; bottom: number },
-  size: { width: number; height: number },
-  room: { width: number; height: number },
-  rtl: boolean,
-  inset: number,
-  margin: number,
-): { inlineStart: number; blockStart: number } {
-  // The menu's trailing edge under the button's (the right in left-to-right).
-  const trailing = rtl ? from.left + inset : from.right - inset
-  const physicalLeft = rtl ? trailing : trailing - size.width
-  const left = Math.max(margin, Math.min(physicalLeft, room.width - size.width - margin))
-  const below = from.bottom + (inset > 0 ? PHONE_GAP : 4)
-  const above = from.top - PHONE_GAP - size.height
-  const fitsBelow = below + size.height <= room.height - margin
-  const top = fitsBelow || above < margin ? Math.min(below, room.height - size.height - margin) : above
-  return {
-    inlineStart: rtl ? room.width - (left + size.width) : left,
-    blockStart: Math.max(margin, top),
-  }
-}
+export const UNDER_BUTTON: Placement = { side: 'below', align: 'end', gap: 4, flip: true, slide: true }
+export const BY_LIFTED_ROW: Placement = { ...UNDER_BUTTON, gap: PHONE_GAP, inset: PHONE_GAP }
 
 /**
  * The row a row's menu belongs to, lifted over the dim where it stood: a picture of the row
@@ -353,27 +338,19 @@ export function PhoneMenu({
   useLayoutEffect(() => {
     const el = rootRef.current
     if (!el || asSheet) return
-    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-    const { width, height } = el.getBoundingClientRect()
-    const room = { width: window.innerWidth, height: window.innerHeight }
-    if (phone && !opensAtPointer && !lift && anchor && height > room.height - anchor.getBoundingClientRect().bottom - FLOAT_MARGIN) {
+    const hangsFrom = lift ?? anchor
+    const from = hangsFrom?.getBoundingClientRect()
+    const roomBelow = from ? window.innerHeight - from.bottom - FLOAT_MARGIN : 0
+    if (phone && !opensAtPointer && !lift && from && el.getBoundingClientRect().height > roomBelow) {
       setTooLong(true)
       return
     }
-    const hangsFrom = lift ?? anchor
-    if (hangsFrom) {
-      const from = hangsFrom.getBoundingClientRect()
-      const at = placePullDown(from, { width, height }, room, rtl, lift ? PHONE_GAP : 0, FLOAT_MARGIN)
-      if (lift) setLiftedAt(from)
-      setPlaced(placeAt(at.inlineStart, at.blockStart))
-      return
-    }
-    // At the finger, as the desk's is at the pointer.
+    if (lift && from) setLiftedAt(from)
+    // By what it hangs from, or at the finger, as the desk's is at the pointer.
     setPlaced(
-      placeAt(
-        placeAlong(rtl ? room.width - x : x, width, room.width, opensAtPointer),
-        placeAlong(y, height, room.height, opensAtPointer),
-      ),
+      from
+        ? measureFloating(el, from, lift ? BY_LIFTED_ROW : UNDER_BUTTON)
+        : measureFloating(el, { left: x, right: x, top: y, bottom: y }, opensAtPointer ? AT_POINTER : AT_POINT),
     )
   }, [x, y, opensAtPointer, asSheet, anchor, lift, phone])
 

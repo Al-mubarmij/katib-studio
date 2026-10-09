@@ -50,7 +50,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
-import { floatingMenuStyle, useCaretMenuStyle } from '@/shared/floatingMenu'
+import { ABOVE_CARET, AT_CARET, floatingMenuStyle, useFloating } from '@/shared/floatingMenu'
 import { type MenuBarAction, type MenuBarItem } from '../MenuBar'
 import { type AtMenuBox } from './atTrigger'
 import { type AtMenuOpen } from './useProseCanvas'
@@ -235,7 +235,7 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
     else editorEl.removeAttribute('aria-activedescendant')
   }, [editorEl, open, active])
 
-  const placed = useCaretMenuStyle(open ? open.caret : null, dropRef, form !== undefined)
+  const placed = useFloating(open ? { ...open.caret, right: open.caret.left } : null, dropRef, form ? ABOVE_CARET : AT_CARET)
 
   /**
    * KEEP THE WRITING'S OWN CARET. A mousedown anywhere in this box would blur the
