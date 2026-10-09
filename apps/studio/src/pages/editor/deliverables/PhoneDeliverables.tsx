@@ -42,7 +42,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { NO_CAPTION_NORMS, SHORTS_DELIVERABLE_ID, captionRulesOf, deliverableListNodes, type DeliverableNodeSpec } from '@katib/packs'
-import { passageLang, translationDir } from '@katib/ui'
+import { autoDir, passageLang, translationDir } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -220,7 +220,7 @@ function PhoneCaptions({ document: doc, format, profile, node, documentWord, bac
               <span className="phone-cue__num">{cue.index}</span>
               <p className="phone-cue__lines" lang={shown ? translationDir(shown, cue.lines.join(' ')).lang : passageLang(cue.lines.join(' '))}>
                 {cue.lines.map((line, index) => (
-                  <span className="phone-cue__line" dir="auto" key={index}>
+                  <span className="phone-cue__line" {...autoDir(line)} key={index}>
                     {numeralSystem ? toNumerals(line, numeralSystem) : line}
                   </span>
                 ))}

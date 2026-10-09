@@ -308,7 +308,7 @@ export function HandoffView(props: HandoffViewProps) {
                 <span className="w-meta dl-cue__num">{cue.index}</span>
                 <p className="w-prose dl-cue__lines">
                   {cue.lines.map((line, index) => (
-                    <span className="dl-cue__line" dir="auto" key={index}>
+                    <span className="dl-cue__line" {...autoDir(line)} key={index}>
                       {line}
                     </span>
                   ))}
