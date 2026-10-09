@@ -932,3 +932,18 @@ the *hazard* they share — the hidden-until-measured frame — IS already unifi
 by `patterns.test.ts`.
 
 _Closed 2026-10-09 by roadmap row D-B5: one positioner, `useFloating` in `apps/studio/src/shared/floatingMenu.ts`, places every floating surface, and `patterns.test.ts` fails on another._
+
+### B6. Accessibility guarding stops short in three named places — ADR 0046
+
+**► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
+what stays open is one deliberately-kept design decision, restated below.**
+
+- **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
+  live regions, because the census found several independent implementations of each and
+  deciding which is canonical is a design decision rather than a guard one. **► PARTLY
+  CLOSED 2026-08-26: the focus-trap row shipped (ADR 0124 — `useFocusTrap` is the one
+  home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
+  live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
+  canonicalizing several correct implementations is a design call, not a guard call.
+
+_Closed 2026-10-09 by roadmap row D-B6: `patterns.test.ts` has a row for the tree (`ProjectTree`), for a window or sheet that takes the focus (`StudioWindow`, a phone's `Sheet` and `Alert`) and for a live region (`NoticeToast`), and every other file that holds one is named there with its reason. The menu row was added earlier, with ADR 0247._

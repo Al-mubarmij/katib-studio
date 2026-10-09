@@ -70,7 +70,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 60 | D-rhythm | debt | RhythmTab placement follow-up, grounded on ProWritingAid | planned | — | — | — |
 | 61 | D-B5 | debt | The two floating-menu positioners | landed | One positioner places every floating surface; another fails the pattern guard | 0046 0047 | 2026-10-09 |
 | 62 | D-B7h | debt | The two where-am-I disagreements | planned | — | — | — |
-| 63 | D-B6 | debt | The accessibility-guarding gaps | planned | — | — | — |
+| 63 | D-B6 | debt | The accessibility-guarding gaps | landed | The tree, the dialog and the live region each have a row in the pattern guard | 0046 0124 | 2026-10-09 |
 | 64 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |
 | 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | landed | — | 0126 | 2026-10-09 |
 | 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |

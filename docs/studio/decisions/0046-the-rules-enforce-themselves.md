@@ -192,10 +192,11 @@ Each was deliberately violated and the violation reverted:
   and cannot see a computed contrast, a focus order or a live region firing. That is a
   real gap and it is named here rather than implied to be covered.
 - **No CSS accessibility linting.** The pattern table reads markup, not stylesheets.
-- **No widening to `role="tree"`, `role="menu"`, `role="dialog"` or the live regions.**
-  The census found several independent implementations of each, and deciding which is
-  canonical is a design decision, not a guard decision. The table is data precisely so
-  those rows can be added the day somebody makes that call.
+- **No widening to `role="tree"`, `role="menu"`, `role="dialog"` or the live regions
+  in this pass.** The census found several implementations of each, and which is the
+  home was a design decision. Each row has since been added: the menu with ADR 0247,
+  and the tree, the dialog and the live region by roadmap row D-B6 on 2026-10-09, each
+  with its home and every other file named with its reason.
 
 ## Addendum — 2026-08-21: the third table — one surface, one named precedent
 

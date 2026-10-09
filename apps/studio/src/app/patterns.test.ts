@@ -99,6 +99,12 @@ interface SharedPattern {
    */
   ariaLabels?: string[]
   /**
+   * JSX attribute names whose PRESENCE means this pattern, whatever the value: added
+   * by roadmap D-B6 for the live region, which half the studio's surfaces write with
+   * no role at all, as `aria-live="polite"` on an ordinary element.
+   */
+  attributes?: string[]
+  /**
    * A pair of property names a relational comparison is made between, spelled
    * `left:right` (either side order matches) — added by the ADR 0137 addendum for the
    * one pattern that is a MEASUREMENT CONTRACT: a responsive overflow-collapse must
@@ -244,6 +250,143 @@ const PATTERNS: SharedPattern[] = [
     classes: ['--fm-inline-start', '--fm-block-start'],
     from: 'useFloating / measureFloating / placeFloating (shared/floatingMenu.ts) — one anchor box, one side and alignment, and the flip, slide and fit steps a surface asks for',
     homes: [/^apps\/studio\/src\/shared\/floatingMenu\.ts$/],
+  },
+  {
+    pattern: 'a tree',
+    // One tree, the project's (APG Tree View): its rows, their levels, its arrow keys and
+    // its type-ahead live in one file. B6 left this row out while the census still found
+    // more than one; there is one now (roadmap D-B6).
+    roles: ['tree', 'treeitem'],
+    classes: [],
+    from: 'ProjectTree (pages/editor/ProjectTree.tsx) — the one tree, with its keys (ADR 0046)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/ProjectTree\.tsx$/],
+  },
+  {
+    pattern: 'a window or sheet that takes the focus',
+    // Three homes, one for each form the platform has: the desk's window, a phone's sheet
+    // and a phone's alert. Each holds the focus with `useFocusTrap` and gives it back on
+    // closing; a fourth that forgot either is the defect ADR 0124 closed (roadmap D-B6).
+    roles: ['dialog', 'alertdialog'],
+    classes: [],
+    from: "StudioWindow (shared/StudioWindow.tsx) on the desk; Sheet (shared/phone/Sheet.tsx) and Alert (shared/phone/Alert.tsx) on a phone (ADR 0046, ADR 0124, ADR 0247)",
+    homes: [
+      /^apps\/studio\/src\/shared\/StudioWindow\.tsx$/,
+      /^apps\/studio\/src\/shared\/phone\/Sheet\.tsx$/,
+      /^apps\/studio\/src\/shared\/phone\/Alert\.tsx$/,
+    ],
+    exceptions: [
+      {
+        path: /^apps\/studio\/src\/app\/CommandPalette\.tsx$/,
+        why: "the command palette is a search field over a list, with no title bar and no close button, dismissed by Escape or a click outside (the form VS Code and Spotlight share). StudioWindow draws a titled window with a close button. It holds the focus through the same useFocusTrap.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/phone\/keyboardSheets\.tsx$/,
+        why: "the panel that stands in the keyboard's place on a phone: it is the keyboard's height, has no grabber and no close glyph, and its bar's Back and Show keyboard are how it leaves. Sheet is a layer drawn over the screen and dragged between heights.",
+      },
+    ],
+  },
+  {
+    pattern: 'a live region',
+    // One home for what the app says about an act: the notice. Every other live region
+    // here is one of two older, narrower things, and each file that holds one says which:
+    // a field's own error, or a readout that changes where it stands. They were written
+    // file by file before this row; a new one now has to say why it is not a notice
+    // (roadmap D-B6).
+    roles: ['status', 'alert', 'log'],
+    classes: [],
+    attributes: ['aria-live'],
+    from: 'NoticeToast (shared/NoticeToast.tsx) — the notice, for anything the app says about an act (ADR 0046)',
+    homes: [/^apps\/studio\/src\/shared\/NoticeToast\.tsx$/],
+    exceptions: [
+      {
+        path: /^apps\/studio\/src\/pages\/account\/AccountWindow\.tsx$/,
+        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/account\/EmailCodeStep\.tsx$/,
+        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/account\/SignInWindow\.tsx$/,
+        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/share\/NoAccessWindow\.tsx$/,
+        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/share\/ShareWindow\.tsx$/,
+        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/InspectorTab\.tsx$/,
+        why: "a Held Beat's own error under its duration field, and the line that says its data cannot be edited (role=\"alert\"). Each belongs to the thing it stands under; a notice is the app's, and leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/phone\/propertiesSheet\.tsx$/,
+        why: "a Held Beat's error under its duration field (role=\"alert\"), and the spoken result of a row moved by its handle, in a line nobody sees (aria-live). The first belongs to its field; the second is drag and drop's own announcement, which has no place in a notice.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/OutlineSheet\.tsx$/,
+        why: "the spoken result of a section moved by its handle, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/library\/PhoneLibrary\.tsx$/,
+        why: "a search's results and its nothing-found line, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/library\/SearchResults\.tsx$/,
+        why: "a search's results, its count and its nothing-found line, on the desk. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/library\/BackCatalogueImport\.tsx$/,
+        why: "an import's result, file by file, under the button that ran it. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/brief\/BriefView\.tsx$/,
+        why: 'what a file filled in the Brief, under the button that chose it. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/publish\/PublishView\.tsx$/,
+        why: "a hand-off's outcome under its button, with the file's name and its next act. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/publish\/PhonePublish\.tsx$/,
+        why: "a hand-off's outcome under its button on a phone, with the file's name and its next act. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/terms\/TermsView\.tsx$/,
+        why: 'what a replaced name changed, document by document, under the row it was run from. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/keywords\/KeywordBoardView\.tsx$/,
+        why: 'what a renamed keyword changed, under the row it was run from. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/materials\/actsOnWords\.tsx$/,
+        why: 'the words a link is being made from, held on screen until the link is made or cancelled, with its Cancel. It stays as long as the act does; a notice leaves on its own.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/EditorPage\.tsx$/,
+        why: "the banner over the page that offers a previous session's unsaved changes, with its two buttons. It stays until one is chosen; a notice leaves on its own.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/FindReplaceBar\.tsx$/,
+        why: 'the count of matches inside the Find field, "3 of 9". It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/packaging\/CharacterCount\.tsx$/,
+        why: "a field's character count, spoken from a hidden twin only once the writer pauses (GOV.UK's character count). It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/TeleprompterLens\.tsx$/,
+        why: "the teleprompter's countdown, its text size and its section count, each read where it stands as it changes while the script runs. A notice over the reading would cover the words being read.",
+      },
+      {
+        path: /^apps\/studio\/src\/shared\/phone\/controls\.tsx$/,
+        why: "a stepper's value between its two buttons, read as it changes. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+      },
+    ],
   },
   {
     pattern: 'a dock splitter',
@@ -464,7 +607,7 @@ const isTestFile = (relativePath: string): boolean => /\.(test|spec)\.tsx?$/.tes
 
 interface Use {
   /** What kind of thing was found. */
-  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison' | 'propertyComparison' | 'ariaLabel'
+  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison' | 'propertyComparison' | 'ariaLabel' | 'attribute'
   /** The role or class name, a `prop:value` style pair, a JSX tag name, the literal
    *  string an `event.key` comparison was made against, the guarded `left:right`
    *  pair of a relational property comparison, or a guarded `aria-label` literal. */
@@ -538,6 +681,7 @@ function parseFile(file: string, relativePath: string): ParsedFile {
     }
     if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
       const name = node.name.text
+      if (GUARDED_ATTRIBUTES.includes(name)) uses.push({ kind: 'attribute', value: name, line: lineOf(node) })
       const value = literalValue(node)
       if (value !== null) {
         if (name === 'role') uses.push({ kind: 'role', value: value.trim(), line: lineOf(node) })
@@ -651,6 +795,9 @@ const GUARDED_PROPERTY_COMPARISONS = PATTERNS.flatMap((p) => p.propertyCompariso
 /** Every `aria-label` literal any row guards, for the accessible-name sweep. */
 const GUARDED_ARIA_LABELS = PATTERNS.flatMap((p) => p.ariaLabels ?? [])
 
+/** Every attribute name any row guards by its presence. */
+const GUARDED_ATTRIBUTES = PATTERNS.flatMap((p) => p.attributes ?? [])
+
 /**
  * A class token belongs to a guarded pattern when it IS the base class or one of its
  * BEM modifiers. The modifier half matters more than the base: a second splitter would
@@ -673,6 +820,7 @@ function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'propertyComparison')
     return (pattern.propertyComparisons ?? []).includes(use.value)
   if (use.kind === 'ariaLabel') return (pattern.ariaLabels ?? []).includes(use.value)
+  if (use.kind === 'attribute') return (pattern.attributes ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -709,7 +857,9 @@ function offencesIn(file: ParsedFile): Offence[] {
                     ? `.${use.value.split(':')[0]} measured against .${use.value.split(':')[1]}`
                     : use.kind === 'ariaLabel'
                       ? `aria-label="${use.value}"`
-                      : `.${use.value}`,
+                      : use.kind === 'attribute'
+                        ? `${use.value}=`
+                        : `.${use.value}`,
         pattern,
       })
     }
@@ -770,6 +920,9 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     // And for `ariaLabels` (ADR 0147), for the same coin-toss reason again.
     const ariaLabels = PATTERNS.flatMap((p) => p.ariaLabels ?? [])
     expect(ariaLabels).toEqual([...new Set(ariaLabels)])
+    // And for `attributes` (roadmap D-B6).
+    const attributes = PATTERNS.flatMap((p) => p.attributes ?? [])
+    expect(attributes).toEqual([...new Set(attributes)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
@@ -780,7 +933,8 @@ describe('one pattern, one implementation (ADR 0044)', () => {
           (pattern.elements ?? []).length +
           (pattern.keyComparisons ?? []).length +
           (pattern.propertyComparisons ?? []).length +
-          (pattern.ariaLabels ?? []).length,
+          (pattern.ariaLabels ?? []).length +
+          (pattern.attributes ?? []).length,
       ).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.

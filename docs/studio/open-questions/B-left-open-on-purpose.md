@@ -402,19 +402,6 @@ reuse it) and CraftTab's hand-written panel div (already half-reusing `TabStrip`
 are checked to STILL carry the pattern, so neither excuse can outlive the code it
 excuses.
 
-### B6. Accessibility guarding stops short in three named places — ADR 0046
-
-**► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
-what stays open is one deliberately-kept design decision, restated below.**
-
-- **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
-  live regions, because the census found several independent implementations of each and
-  deciding which is canonical is a design decision rather than a guard one. **► PARTLY
-  CLOSED 2026-08-26: the focus-trap row shipped (ADR 0124 — `useFocusTrap` is the one
-  home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
-  live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
-  canonicalizing several correct implementations is a design call, not a guard call.
-
 ### B4. No download can honestly say "Saved" — ADR 0047 §3
 
 A page cannot know what a browser did with a file: `<a download>` fires no completion
