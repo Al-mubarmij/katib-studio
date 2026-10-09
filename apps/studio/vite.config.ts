@@ -38,33 +38,12 @@ export default defineConfig({
         // self-hosted fonts in public/fonts/ (Newsreader, Noto Naskh Arabic, Plex)
         // hitting the dead network and failing, so an offline writer lost the
         // reading faces — and the Arabic face is not cosmetic. Fonts and the
-        // manifest's own icons precache too (516 KB of fonts total, well under
-        // Workbox's 2 MB per-file default).
+        // manifest's own icons precache too (516 KB of fonts then, 643 KB since
+        // Fraunces joined them on 2026-10-09; each file is well under Workbox's
+        // 2 MB per-file default). Every font is the studio's own file, so nothing
+        // is cached from another origin: the two Google Fonts runtime caches went
+        // with the Google Fonts link.
         globPatterns: ['**/*.{js,css,html,png,woff2}'],
-        runtimeCaching: [
-          {
-            // The Google Fonts STYLESHEET (index.html:26-31) — text that can
-            // change, so re-check the network but serve the cached copy first.
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts-stylesheets' },
-          },
-          {
-            // The actual font FILES — immutable once fetched, so cache-first is
-            // safe. Restricted to status 200 ONLY (not the recipe's documented
-            // default of 0-or-200) per a real, dated Workbox bug the corpus entry
-            // cites (GoogleChrome/workbox#2461, #3303): caching an opaque
-            // status-0 response here can wedge a stale or missing font until the
-            // cache is cleared by hand.
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-        ],
       },
     }),
   ],

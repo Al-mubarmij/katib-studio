@@ -7,6 +7,8 @@
 
 /* Self-hosted literary serif (Newsreader) for the reading/display face. */
 @import './fonts-serif.css';
+/* Self-hosted display serif (Fraunces) for the document title and scene-markers. */
+@import './fonts-display.css';
 @import './fonts-arabic-upright.css';
 
 /* The TYPE ROLES — one class per kind of text, so a size and an ink are chosen once
@@ -389,11 +391,10 @@
   /*
    * DISPLAY face — a third type role, DISTINCT from the reading body, for the
    * document title + section scene-markers (the endorsed mockup's Fraunces).
-   * Loaded via a Google Fonts <link> in apps/studio/index.html. Fraunces is
-   * Latin-only, so it leads a serif fallback that keeps every language covered:
-   * Newsreader (self-hosted) for Latin if the CDN is blocked, then Noto Naskh for
-   * Arabic titles, then a system serif. A new --w-* token, not an edit of the
-   * generated file.
+   * Self-hosted (fonts-display.css). Fraunces is Latin-only, so it leads a serif
+   * fallback that keeps every language covered: Newsreader for Latin while it
+   * loads, then Noto Naskh for Arabic titles, then a system serif. A new --w-*
+   * token, not an edit of the generated file.
    */
   --w-font-display: 'Fraunces', 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
 

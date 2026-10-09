@@ -1,0 +1,41 @@
+/*
+ * Fraunces — self-hosted DISPLAY face (the document title and the section
+ * scene-markers; see --w-font-display in base.css).
+ *
+ * It loaded from Google Fonts until 2026-10-09. That sent every writer's address
+ * to Google on every start, while the privacy page said Google takes no part
+ * (blindspots 2026-10-09, finding 5), so it is vendored the way Newsreader is.
+ *
+ * Licence: SIL Open Font Licence 1.1; its text ships at
+ * apps/studio/public/fonts/LICENSES/OFL-fraunces.txt (ADR 0117).
+ * Source: Google Fonts css2
+ * (family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600), Fraunces v38,
+ * fetched 2026-10-09.
+ *
+ * Google serves Fraunces as a VARIABLE font: one woff2 per subset carries the
+ * optical-size axis (9..144) and the weight axis (the css2 endpoint returned the
+ * same URL for 400, 500 and 600). So there are two files, and each @font-face
+ * declares the weight RANGE the studio asked Google for. The browser sets the
+ * optical size from the text's size by itself. Only latin + latin-ext are
+ * vendored, as for Newsreader (67 kB + 60 kB); the unicode ranges are Google's.
+ */
+
+/* latin */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(/fonts/fraunces-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* latin-ext */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(/fonts/fraunces-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}

@@ -59,21 +59,10 @@
          fallback the site's Base.astro also pairs with it. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
-    <!--
-      Display face — Fraunces (the endorsed mockup's display serif), for the
-      document title + section scene-markers only. Loaded from Google Fonts, the
-      same mechanism the mockup uses; this is a LATIN display face, so the Arabic
-      reading face (self-hosted Noto Naskh) never depends on it, and if the CDN is
-      ever blocked the title simply falls back to the self-hosted Newsreader serif
-      (see --w-font-display in @katib/ui/base.css). The reading serif Newsreader is
-      self-hosted (@katib/ui/fonts-serif.css), not loaded here.
-    -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- No font is loaded here. Every face is the studio's own file, declared in
+         @katib/ui (fonts.css, fonts-serif.css, fonts-display.css) and served from
+         /fonts. This page asks no other origin for anything, and
+         tools/check-outside-origins.mjs fails the build if it ever does. -->
   </head>
   <body>
     <div id="root"></div>

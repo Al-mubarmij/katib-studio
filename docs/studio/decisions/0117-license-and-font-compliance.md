@@ -46,21 +46,24 @@ is the one shipped:
    opposite of `UNLICENSE`, the public-domain license — the corpus entry flags the
    trap.) The legacy `app/package.json` is left untouched on purpose: a different
    product's manifest, the owner's separate call (ADR 0116 consequences).
-3. **`apps/studio/public/fonts/LICENSES/`** — the four families' verbatim upstream
+3. **`apps/studio/public/fonts/LICENSES/`** — the five families' verbatim upstream
    OFL.txt texts (each with its own copyright line: Newsreader Project Authors, Noto
-   Project Authors, IBM Corp. ×2), copied byte-identical (md5-verified) from the texts
-   the grounding pass fetched from the canonical `google/fonts` per-family sources.
-   Living under `public/` means Vite copies them into `dist/` verbatim, so the DEPLOYED
-   bundle carries the texts beside the woff2 files — compliance in the artifact, not
-   just the repo. Fraunces needs nothing: it loads from Google's CDN and is never
-   redistributed by this repo (corpus entry §4).
+   Project Authors, IBM Corp. ×2, Fraunces Project Authors), copied byte-identical from
+   the canonical `google/fonts` per-family sources. Living under `public/` means Vite
+   copies them into `dist/` verbatim, so the DEPLOYED bundle carries the texts beside
+   the woff2 files — compliance in the artifact, not just the repo. Fraunces is the
+   fifth since 2026-10-09: it loaded from Google's CDN until then, which sent every
+   writer's address to Google while the privacy page said Google takes no part, so it
+   is self-hosted like the others (`packages/ui/src/fonts-display.css`). No page of the
+   app or the site asks a font CDN for anything.
 
-**Guard:** `apps/studio/src/app/licensing.test.ts` (11 tests, records-guard idiom) — the
+**Guard:** `apps/studio/src/app/licensing.test.ts` (records-guard idiom) — the
 LICENSE exists and states both positions; the five manifests carry `UNLICENSED` +
-`private`; each of the four license files exists and contains its family's copyright
-line and the OFL header; and **no woff2 ships outside a licensed family** — a fifth
+`private`; each of the five license files exists and contains its family's copyright
+line and the OFL header; and **no woff2 ships outside a licensed family** — a new
 family added to `public/fonts/` fails the build until its license text and table row
-ship with it.
+ship with it. `tools/check-outside-origins.mjs` fails the app's build and the site's
+gate on a host the privacy page does not name.
 
 ## Consequences
 

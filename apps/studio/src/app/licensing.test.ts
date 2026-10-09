@@ -41,6 +41,11 @@ interface FontFamily {
 
 const FAMILIES: readonly FontFamily[] = [
   {
+    prefix: 'fraunces-',
+    licenseFile: 'OFL-fraunces.txt',
+    mustContain: 'The Fraunces Project Authors',
+  },
+  {
     prefix: 'newsreader-',
     licenseFile: 'OFL-newsreader.txt',
     mustContain: 'The Newsreader Project Authors',
