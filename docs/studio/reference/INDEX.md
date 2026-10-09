@@ -322,3 +322,4 @@ _Catalogs and working notes that belong to no run._
 |---|---|---|
 | [ai-writing-signs.md](ai-writing-signs.md) | 0027 0034 0150-0151 0172 0222 | 2026-08-29 |
 | [browser-harness-blindness.md](browser-harness-blindness.md) | HANDOFF | 2026-09-03 |
+| [blindspots-2026-10-09.md](blindspots-2026-10-09.md) | LOG | 2026-10-09 |
