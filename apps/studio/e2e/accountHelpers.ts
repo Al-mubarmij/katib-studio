@@ -83,6 +83,32 @@ export function ownProjects(page: Page): Promise<string[]> {
   })
 }
 
+/** The page goes out of sight, as a tab left or a phone locked does it. */
+export async function hideThePage(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
+/** Whether this browser's copy of a project on the account holds `words`. */
+export function copyHolds(page: Page, words: string): Promise<boolean> {
+  return page.evaluate(async (line) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open('katib-shared-copies')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error ?? new Error('katib-shared-copies did not open'))
+    })
+    const all = await new Promise<unknown[]>((resolve, reject) => {
+      const read = db.transaction('copies').objectStore('copies').getAll()
+      read.onsuccess = () => resolve(read.result as unknown[])
+      read.onerror = () => reject(read.error ?? new Error('katib-shared-copies could not be read'))
+    })
+    db.close()
+    return JSON.stringify(all).includes(line)
+  }, words)
+}
+
 /** The account menu's Sign out (`account-menu.md` row 7). */
 export async function signOutFromMenu(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Open user menu' }).click()

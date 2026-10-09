@@ -402,6 +402,14 @@ describe("the document's More (§6.9)", () => {
     for (const id of ['file.backupNow', 'file.preferences', 'file.lockDraft', 'view.toggleShelf']) expect(ids).not.toContain(id)
   })
 
+  it('Back up now is not in the menu while signed in: no folder is kept for work the account keeps (ACCT-5)', () => {
+    const ids = (ctx: CommandContext) => resolveCommands(ctx).map((command) => command.id)
+    expect(ids(context())).toContain('file.backupNow')
+    expect(ids(context({ signedIn: true }))).not.toContain('file.backupNow')
+    // Download a copy stays either way, as Word keeps Save a Copy.
+    expect(ids(context({ signedIn: true }))).toContain('file.exportProject')
+  })
+
   it('pins the registry\'s sentences for a view a type does not declare', () => {
     const ctx = context()
     const commands = resolveCommands(ctx)

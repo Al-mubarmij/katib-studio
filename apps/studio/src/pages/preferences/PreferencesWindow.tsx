@@ -272,7 +272,11 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
     disconnectBackupFolder,
     reconnectBackupFolder,
     activeProject,
+    signedIn,
   } = useStudio()
+  // Signed in, the account keeps the work, and none of Backups' rows applies (ACCT-5; ADR 0248
+  // point 7): the category is not listed.
+  const categories = signedIn ? CATEGORIES.filter((entry) => entry.id !== 'backups') : CATEGORIES
   // The one storage door (T1-8, ADR 0235 §4) — the storage estimate and the
   // automatic-backup "last result" record, both reached through it instead of
   // `@/shared/persistence/storagePersistence`/`backupFolderStore` directly.
@@ -286,7 +290,8 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
       if (change.store === 'backupFolder') setBackupRecorded((count) => count + 1)
     })
   }, [open, changes])
-  const [category, setCategory] = useState<PreferenceCategoryId>('general')
+  const [chosenCategory, setCategory] = useState<PreferenceCategoryId>('general')
+  const category = signedIn && chosenCategory === 'backups' ? 'general' : chosenCategory
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
 
@@ -357,7 +362,7 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
           aria-orientation="vertical"
           aria-label="Preference categories"
         >
-          {CATEGORIES.map((entry) => {
+          {categories.map((entry) => {
             const selected = entry.id === category
             return (
               <button
@@ -374,10 +379,10 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
                 className={selected ? 'ed-menuitem pw-tab is-current' : 'ed-menuitem pw-tab'}
                 onClick={() => setCategory(entry.id)}
                 onKeyDown={(event) => {
-                  const index = CATEGORIES.findIndex((c) => c.id === category)
+                  const index = categories.findIndex((c) => c.id === category)
                   if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
                     event.preventDefault()
-                    const next = CATEGORIES[(index + 1) % CATEGORIES.length]
+                    const next = categories[(index + 1) % categories.length]
                     if (next) {
                       setCategory(next.id)
                       document.getElementById(tabId(next.id))?.focus()
@@ -385,7 +390,7 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
                   } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
                     event.preventDefault()
                     const previous =
-                      CATEGORIES[(index - 1 + CATEGORIES.length) % CATEGORIES.length]
+                      categories[(index - 1 + categories.length) % categories.length]
                     if (previous) {
                       setCategory(previous.id)
                       document.getElementById(tabId(previous.id))?.focus()

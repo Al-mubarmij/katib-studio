@@ -330,7 +330,7 @@ describe("the library's shared projects (S-12)", () => {
     act(() => container.querySelector<HTMLButtonElement>('.trash-card')!.click())
     await until(() => container.querySelector('.library__title')?.textContent === 'Trash', 'the Trash')
     expect([...container.querySelectorAll('.doc-row .doc-title')].map((title) => title.textContent)).toEqual(['Episode 12'])
-    expect(container.querySelector('.trash-retention')?.textContent).toBe('Shared projects remain in Trash for 30 days, then they’re deleted forever.')
+    expect(container.querySelector('.trash-retention')?.textContent).toBe('Projects on your account remain in Trash for 30 days, then they’re deleted forever.')
   })
 
   it('duplicates a shared project into a project of the writer’s own, named “[name] (Copy)”, as an own one is (the journey’s row 5)', async () => {

@@ -148,6 +148,7 @@ import {
 import { type StoredBackupHandle } from './db'
 import {
   checkPersisted,
+  persistWithoutPrompting,
   requestPersist,
   requestPersistOnce,
   readStorageEstimate,
@@ -397,6 +398,8 @@ export interface StudioStorage {
   }
   persistence: {
     checkPersisted: () => Promise<StoragePersisted>
+    /** The request where the browser decides it without a prompt, else the state as it is. */
+    persistWithoutPrompting: () => Promise<StoragePersisted>
     requestPersist: () => Promise<StoragePersisted>
     requestPersistOnce: () => Promise<StoragePersisted>
     readStorageEstimate: () => Promise<StorageEstimateResult>
@@ -776,7 +779,7 @@ export function createBrowserStorage(overrides?: {
       recordBackupSuccess,
       recordBackupFailure,
     },
-    persistence: { checkPersisted, requestPersist, requestPersistOnce, readStorageEstimate },
+    persistence: { checkPersisted, persistWithoutPrompting, requestPersist, requestPersistOnce, readStorageEstimate },
     preferences: {
       read(): StudioPreferences {
         try {
@@ -1231,6 +1234,9 @@ export function createMemoryStorage(): StudioStorage {
     // prompts (ADR 0235 §5).
     persistence: {
       checkPersisted() {
+        return Promise.resolve(false)
+      },
+      persistWithoutPrompting() {
         return Promise.resolve(false)
       },
       requestPersist() {

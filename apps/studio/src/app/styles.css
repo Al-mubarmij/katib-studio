@@ -280,6 +280,18 @@ code {
   cursor: pointer;
 }
 
+/* On a phone the one action is full width and 48px tall (the phone design's Part 9). */
+@media (width < 37.5rem), (height < 30rem) {
+  .studio-crash__panel {
+    inline-size: 100%;
+  }
+
+  .studio-crash__reload {
+    inline-size: 100%;
+    min-block-size: 48px;
+  }
+}
+
 .studio-crash__reload:hover {
   background-color: var(--w-accent-nile-hover);
   border-color: var(--w-accent-nile-hover);

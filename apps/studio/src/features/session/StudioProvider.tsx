@@ -274,6 +274,7 @@ import { type StoragePersistedStatus } from '@/shared/persistence/storagePersist
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
+import type { PhoneAlertWords } from './phoneSaving'
 import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
@@ -1247,6 +1248,9 @@ export interface StudioValue {
    * project's always (ADR 0236 §1 point 5), and a writer's own on a phone (ADR 0247 point 7).
    */
   savesAsItChanges: boolean
+  /** Someone is signed in: their projects are kept on their account (ADR 0248), so what guards
+   *  work kept in this browser alone, the backup folder and its pane, is not offered (ACCT-5). */
+  signedIn: boolean
   /**
    * For a document in a shared project, which saves as it changes (ADR 0236 §1 point 5):
    * whether its changes have reached the server. `null` for the writer's own, which waits
@@ -1590,7 +1594,7 @@ export function StudioProvider({
     storeBackupHandle,
     writeAndRotateBackup,
   } = storage.backupFolder
-  const { checkPersisted, requestPersistOnce } = storage.persistence
+  const { persistWithoutPrompting, requestPersistOnce } = storage.persistence
   // Projects on the studio's server (S-6a, ADR 0236 §4): what a shared project needs beyond
   // the stores. The door answers every question for the writer's own documents with "not
   // one of those", so nothing below changes for them.
@@ -1620,6 +1624,11 @@ export function StudioProvider({
   // it down then. Each is keyed by its problem, so each clears on its own fix; the newest
   // shows (GOV.UK: one banner); and it lives apart from `notice`, so a toast never covers or
   // replaces it.
+  const [signedIn, setSignedIn] = useState(false)
+  // What a phone's alert says, once, when a save fails or a guard refuses (`phoneSaving.tsx`).
+  const [phoneAlert, setPhoneAlert] = useState<PhoneAlertWords | null>(null)
+  const phoneSaveFailedRef = useRef(false)
+  const dismissPhoneAlert = useCallback(() => setPhoneAlert(null), [])
   const [banners, setBanners] = useState<readonly { key: BannerKey; banner: Notice }[]>([])
   const raiseBanner = useCallback((key: BannerKey, raised: Notice) => {
     setBanners((cur) => [...cur.filter((one) => one.key !== key), { key, banner: raised }])
@@ -1627,7 +1636,8 @@ export function StudioProvider({
   const clearBanner = useCallback((key: BannerKey) => {
     setBanners((cur) => (cur.some((one) => one.key === key) ? cur.filter((one) => one.key !== key) : cur))
   }, [])
-  const banner = banners.length > 0 ? banners[banners.length - 1]!.banner : null
+  // Signed in, no backup folder is kept (ADR 0248 point 7), so its paused notice is not shown.
+  const banner = banners.findLast((raised) => !signedIn || raised.key !== 'backup-folder')?.banner ?? null
   // ADR 0115 — 'none' until the boot-time load resolves (no folder remembered yet is
   // the correct default, unlike storagePersisted's 'not yet checked' null: there is
   // nothing dishonest about "none" before the check, since "none" IS the fresh-install
@@ -2069,6 +2079,15 @@ export function StudioProvider({
     if (!document || !dirtyRef.current || writeBackup(document, document.updatedAt)) {
       clearBanner('protect')
       return true
+    }
+    // On a phone the same refusal is an alert, in the desk's words (the phone design's Part 9).
+    if (savesOnItsOwnRef.current) {
+      setPhoneAlert({
+        title: `Could not ${action}`,
+        message: 'Your visible changes could not be protected. Your work is still here.',
+        buttons: [{ label: 'OK' }],
+      })
+      return false
     }
     raiseBanner(
       'protect',
@@ -2610,31 +2629,20 @@ export function StudioProvider({
     void refreshLibrary()
   }, [refreshLibrary])
 
-  // ADR 0112 — a SILENT boot-time read (never prompts) of whether this origin already
-  // holds persistent storage, so the status is available the moment anything wants to
-  // render it. The one call that can actually PROMPT (Firefox) waits for the writer's
-  // first successful explicit Save, in save() below — never here.
+  // Whether this browser keeps the studio's storage (ADR 0112, ADR 0114), asked for at each
+  // start where the browser decides it without a prompt (ACCT-5; ADR 0248; the phone design's
+  // Part 9: `persistWithoutPrompting`, Dexie's pattern). The one request that can prompt
+  // (Firefox) waits for the writer's first Save, in `save()` below, never here.
   //
-  // ADR 0114 addendum (owner report, 2026-09-03: "there's this annoying label which is
-  // storage at risk! why is there and when will it disappear"). It read ONCE at boot and
-  // once more after the first successful Save, and nowhere else — so a writer refused at
-  // boot kept reading "Storage at risk" for the rest of the session even after the grant
-  // actually arrived, and the honest answer to "when will it disappear" was "not until
-  // you reload". That is the label being WRONG, not merely persistent.
-  //
-  // It can change under us because Chrome grants persistence silently, on its own
-  // criteria — the Site Engagement Score, whether the site was INSTALLED or bookmarked,
-  // and the notifications permission (`research/local-first-data-safety.md` §1, web.dev's
-  // own named list). Two of those move while the tab is open or away, and installing is
-  // a thing this studio itself ships (ADR 0113). So the silent check re-runs on the two
-  // moments that can carry a new answer: the app becoming visible again, and the
-  // `appinstalled` event, which is the exact moment one of Chrome's named criteria flips.
-  // `checkPersisted()` NEVER prompts, so re-reading is free of the one hazard the
-  // boot/first-Save split exists to manage — this addendum does not touch that split.
+  // The answer can change while the tab is open: Chrome grants on its own criteria (site
+  // engagement, the site installed or bookmarked, the notifications permission;
+  // `research/local-first-data-safety.md` §1), and a refusal read once at start left "Storage
+  // at risk" on screen after the grant had come (the owner, 2026-09-03). So it is asked again
+  // when the page is seen again and at `appinstalled`, the moment one of those criteria flips.
   useEffect(() => {
     let cancelled = false
     const read = () => {
-      void checkPersisted().then((result) => {
+      void persistWithoutPrompting().then((result) => {
         if (!cancelled) setStoragePersisted(result)
       })
     }
@@ -2649,7 +2657,7 @@ export function StudioProvider({
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('appinstalled', read)
     }
-  }, [checkPersisted])
+  }, [persistWithoutPrompting])
 
   // ADR 0113 — register the service worker (vite-plugin-pwa, `registerType:
   // 'prompt'`) once, on mount. This lives HERE rather than in `main.tsx` for the
@@ -2662,6 +2670,8 @@ export function StudioProvider({
   useEffect(() => {
     registerStudioSw({
       onNeedRefresh: (update) => {
+        // No notice on a phone: the new version takes over at the next open (Part 9).
+        if (savesOnItsOwnRef.current) return
         updateStudioRef.current = update
         setNotice(newVersionNotice(update))
       },
@@ -2850,6 +2860,8 @@ export function StudioProvider({
           // else's, with Review, which opens Version history on the version it was kept as.
           case 'synced': {
             const { review } = change
+            // On a phone "Offline" leaving the bar says it; only conflicts are told (Part 9).
+            if (savesOnItsOwnRef.current && !change.conflicts) return
             setNotice(offlineChangesSynced(change.conflicts, review ? () => void compareWithPageRef.current(review.documentId, review.versionId) : null))
             return
           }
@@ -3741,7 +3753,8 @@ export function StudioProvider({
       // nothing is wrong is the caution the owner ruled out (2026-09-27, ADR 0162 point 6).
       if (status.kind === 'unsupported') return
 
-      if (status.kind !== 'active') return
+      // Signed in, the account keeps the work and no folder is written (ADR 0248 point 7).
+      if (status.kind !== 'active' || accountMoverRef.current) return
       const handle = backupHandleRef.current
       if (!handle) return
       const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
@@ -4155,6 +4168,7 @@ export function StudioProvider({
 
   const setAccountMover = useCallback((mover: AccountMoverHandle | null) => {
     accountMoverRef.current = mover
+    setSignedIn(mover !== null)
   }, [])
   const moveToAccount = useCallback((projectId: string) => accountMoverRef.current?.move(projectId) ?? Promise.resolve(NOT_MOVED), [])
   const keepOnAccount = useCallback((projectId: string) => accountMoverRef.current?.made(projectId), [])
@@ -6291,6 +6305,7 @@ export function StudioProvider({
       // The save worked, so the "could not be saved" banner from an earlier attempt is now
       // a lie: its problem is solved, and it comes down (record step 6).
       clearBanner('save')
+      phoneSaveFailedRef.current = false
     } catch (err) {
       // A failed save is the one failure that must never be quiet or self-clearing:
       // the work stays dirty (and crash-backed-up), the banner stays until a save works,
@@ -6305,15 +6320,29 @@ export function StudioProvider({
       // `isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` (module scope, above) are the
       // SAME check and text `writeProject` uses for the project-save path (ADR 0128) —
       // one quota answer, not two that could drift apart.
-      raiseBanner('save', {
-        ...errorNotice(isQuotaExceededError(err) ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.'),
-        action: { label: 'Try again', run: () => void saveRef.current() },
-      })
+      //
+      // A phone says it in an alert, once: the bar reads "Unsaved changes" until a save works,
+      // and later failures raise nothing more (the phone design's Part 9, mock 85).
+      const full = isQuotaExceededError(err)
+      const tryAgain = { label: 'Try again', run: () => void saveRef.current() }
+      if (!savesOnItsOwnRef.current) {
+        raiseBanner('save', {
+          ...errorNotice(full ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.'),
+          action: tryAgain,
+        })
+      } else if (!phoneSaveFailedRef.current) {
+        phoneSaveFailedRef.current = true
+        setPhoneAlert({
+          title: 'This change did not save',
+          message: full ? 'This browser’s storage for Katib Studio is full. Your work is still on screen.' : 'Your changes could not be saved.',
+          buttons: full ? [{ label: 'Download a copy', run: () => void exportProject() }, tryAgain] : [tryAgain],
+        })
+      }
     } finally {
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, keepVersionOf, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, keepVersionOf, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner, exportProject])
   /** Save, as the writer presses it: File ▸ Save, ⌘S, a notice's Try again. */
   const save = useCallback(() => saveFor('pressed'), [saveFor])
   useEffect(() => {
@@ -6421,6 +6450,18 @@ export function StudioProvider({
     if (id) clearBackup(id)
     setBackup(null)
   }, [clearBackup])
+
+  // A PHONE SHOWS NO RECOVERY STRIP (ACCT-5, the phone's P1F; the phone design's Part 9): it
+  // saves as it changes, so a backup newer than the document is work its last save missed, and
+  // it is taken in as the document opens, as Notes, Pages and Docs never ask. The state it
+  // replaces is kept as a version first, unless the newest version already is that state; the
+  // phone's own save then writes what came in.
+  useEffect(() => {
+    if (!savesOnItsOwn || !backup) return
+    const cur = activeDocRef.current
+    if (cur && listVersions(cur.id)[0]?.createdAt !== cur.updatedAt) keepPhoneVersion(cur)
+    onRestore()
+  }, [savesOnItsOwn, backup, listVersions, keepPhoneVersion, onRestore])
 
   // `versionsRev` is a deliberate memo key, not used inside the reader: Name this draft and
   // rename write to the store WITHOUT changing document state, so they bump it to rebind
@@ -6905,6 +6946,7 @@ export function StudioProvider({
       save,
       lastSavedAt,
       savesAsItChanges,
+      signedIn,
       liveSaveState,
       liveSaveDetail,
       liveRole,
@@ -6942,7 +6984,8 @@ export function StudioProvider({
       saveLine,
       forgetSavedLine,
       crashRestore: {
-        available: backup !== null,
+        // A phone takes the backup in itself (`takeTheBackupIn`, below): no strip.
+        available: backup !== null && !savesOnItsOwn,
         backedUpAt: backup?.backedUpAt ?? null,
         onRestore,
         onDismiss,
@@ -7130,6 +7173,8 @@ export function StudioProvider({
       save,
       lastSavedAt,
       savesAsItChanges,
+      savesOnItsOwn,
+      signedIn,
       liveSaveState,
       liveSaveDetail,
       liveRole,
@@ -7211,6 +7256,8 @@ export function StudioProvider({
               onHidden={saveOnTheWayOut}
               keep={keepPhoneVersion}
               register={registerPhoneVersions}
+              alert={phoneAlert}
+              onAnswered={dismissPhoneAlert}
             />
           </Suspense>
         ) : null}

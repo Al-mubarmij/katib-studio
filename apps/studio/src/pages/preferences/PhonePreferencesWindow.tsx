@@ -98,7 +98,9 @@ function PaceRow({
 
 export default function PhonePreferencesWindow({ onClose }: { onClose: () => void }) {
   const { preferences, setPreferences, resetPreferences, paceFocusRequested, clearPaceFocusRequest } = usePreferences()
-  const { storagePersisted } = useStudio()
+  const { storagePersisted, signedIn } = useStudio()
+  // Signed in, the account keeps the work: Backups has nothing to say (ACCT-5; ADR 0248 point 7).
+  const pages = signedIn ? PAGES.filter((entry) => entry.id !== 'backups') : PAGES
   const { persistence } = useStudioStorage()
   const { page, push, pop } = usePushedPage<PageId>()
   const [asking, setAsking] = useState(false)
@@ -145,7 +147,7 @@ export default function PhonePreferencesWindow({ onClose }: { onClose: () => voi
       {/* The list stays under a pushed page, so Back gives the keyboard to its row again. */}
       <div className="phone-window__list" hidden={page !== null}>
           <ListGroup>
-            {PAGES.map((entry) => (
+            {pages.map((entry) => (
               <ListRow
                 key={entry.id}
                 title={entry.label}

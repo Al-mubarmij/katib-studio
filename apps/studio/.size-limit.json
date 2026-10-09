@@ -387,7 +387,7 @@
       "dist/assets/moveToAccount-*.js",
       "dist/assets/projectFiles-*.js"
     ],
-    "limit": "45 kB",
+    "limit": "49.6 kB",
     "gzip": true
   },
   {
@@ -597,7 +597,7 @@
   {
     "name": "Phone saving chunk (gzip, on demand)",
     "path": "dist/assets/phoneSaving-*.js",
-    "limit": "0.6 kB",
+    "limit": "0.9 kB",
     "gzip": true
   },
   {

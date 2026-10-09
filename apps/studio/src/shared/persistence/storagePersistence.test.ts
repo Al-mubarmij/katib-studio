@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   checkPersisted,
   formatStorageEstimate,
+  persistWithoutPrompting,
   readStorageEstimate,
   requestPersist,
   requestPersistOnce,
@@ -205,5 +206,60 @@ describe('formatStorageEstimate — plain labeled values, never a bar or a perce
   it('never renders a percentage or any bar-shaped figure — plain labeled values only (ADR 0004)', () => {
     const text = formatStorageEstimate({ usedBytes: 12_582_912, quotaBytes: 62_277_025_792 })
     expect(text).not.toMatch(/%/)
+  })
+})
+
+describe('persistWithoutPrompting — asked at each start, never where it would prompt (ACCT-5)', () => {
+  /** What `navigator.permissions.query` answers for this test, or a browser that throws. */
+  function stubPermission(state: PermissionState | 'throws'): void {
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: () => (state === 'throws' ? Promise.reject(new TypeError('Type error')) : Promise.resolve({ state })) },
+    })
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'permissions')
+  })
+
+  it('asks nothing when the storage is already kept', async () => {
+    const persist = vi.fn(() => Promise.resolve(true))
+    stubStorageManager({ persisted: () => Promise.resolve(true), persist })
+    stubPermission('granted')
+    await expect(persistWithoutPrompting()).resolves.toBe(true)
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  it('makes the request where the permission reads granted: the browser decides it silently', async () => {
+    const persist = vi.fn(() => Promise.resolve(true))
+    stubStorageManager({ persisted: () => Promise.resolve(false), persist })
+    stubPermission('granted')
+    await expect(persistWithoutPrompting()).resolves.toBe(true)
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing where the permission reads prompt (Firefox would ask the writer) or denied', async () => {
+    const persist = vi.fn(() => Promise.resolve(true))
+    stubStorageManager({ persisted: () => Promise.resolve(false), persist })
+    stubPermission('prompt')
+    await expect(persistWithoutPrompting()).resolves.toBe(false)
+    stubPermission('denied')
+    await expect(persistWithoutPrompting()).resolves.toBe(false)
+    expect(persist).not.toHaveBeenCalled()
+  })
+
+  it('makes the request where the permission cannot be read by this name: Safari, which never prompts', async () => {
+    const persist = vi.fn(() => Promise.resolve(false))
+    stubStorageManager({ persisted: () => Promise.resolve(false), persist })
+    stubPermission('throws')
+    await expect(persistWithoutPrompting()).resolves.toBe(false)
+    expect(persist).toHaveBeenCalledTimes(1)
+    // And it is not the once-in-a-lifetime request: the next start asks again.
+    await persistWithoutPrompting()
+    expect(persist).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers unsupported with no storage manager', async () => {
+    removeStorageManager()
+    await expect(persistWithoutPrompting()).resolves.toBe('unsupported')
   })
 })

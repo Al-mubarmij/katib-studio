@@ -113,9 +113,9 @@ const GETTING_STARTED: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this computer unless you share a project. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+      text: 'Katib Studio is a writing studio for English and Arabic. Signed in, your projects are kept on your account and open wherever you sign in; without an account they stay in this browser, on this computer. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
       phone:
-        'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this phone unless you share a project. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+        'Katib Studio is a writing studio for English and Arabic. Signed in, your projects are kept on your account and open wherever you sign in; without an account they stay in this browser, on this phone. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
     },
     {
       kind: 'para',
@@ -133,8 +133,8 @@ const GETTING_STARTED: HelpPage = {
       kind: 'facts',
       items: [
         {
-          term: 'You save; the studio does not',
-          note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”. A shared project is the exception: it saves each change as you make it.',
+          term: 'Saving',
+          note: 'Signed in, a project saves each change as you make it, and Save stays greyed. Without an account you save: ⌘S, or File > Save. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
           phone: {
             term: 'A phone saves as it changes',
             note: 'It saves two seconds after you stop typing, and at once when you lock the phone or switch to another app.',
@@ -142,7 +142,7 @@ const GETTING_STARTED: HelpPage = {
         },
         {
           term: 'Signing in',
-          note: 'You need an account only to share a project or open one shared with you. Your own projects need no account.',
+          note: 'An account keeps your projects and lets you share them. Without one the studio works the same, in this browser alone.',
         },
         {
           term: 'Nothing is a form',
@@ -1111,7 +1111,7 @@ function handoffPage(): HelpPage {
 const SAVING: HelpPage = {
   id: 'saving',
   title: 'Saving, history and backups',
-  summary: 'You save; the studio keeps a net under you in between.',
+  summary: 'Signed in, the studio saves as you write. Without an account, you save.',
   section: 'Keeping your work',
   keywords: [
     'autosave',
@@ -1132,9 +1132,9 @@ const SAVING: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'There is no autosave, and that is a decision rather than a gap. ⌘S (or File > Save) writes durably AND records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is ever restored silently. A shared project is the one exception: it saves each change as you make it, so Save stays greyed there (see “Sharing a project”).',
+      text: 'Signed in, a project is kept on your account and saves each change as you make it: there is no Save to press, and File > Save stays greyed. Without an account, you save. ⌘S (or File > Save) writes durably and records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is restored silently.',
       phone:
-        'A phone saves as it changes: two seconds after you stop typing, and at once when you lock the phone or switch to another app. A shared project saves each change as you make it (see “Sharing a project”).',
+        'A phone saves as it changes: two seconds after you stop typing, and at once when you lock the phone or switch to another app. Signed in, each change is kept on your account as you make it.',
     },
     {
       kind: 'facts',
@@ -1145,11 +1145,11 @@ const SAVING: HelpPage = {
         },
         {
           term: 'The recovery banner',
-          note: 'If the studio reopens with a crash backup waiting, a bar reads “Unsaved changes from a previous session were found”, with the time it was backed up and two buttons, Restore and Dismiss. It shows wherever you are — the script, the Brief, Packaging or Deliverables — and it sits in its own row, so the toolbar and the rest of the chrome around it stay exactly where they are.',
+          note: 'Without an account, if the studio reopens with a crash backup waiting, a bar reads “Unsaved changes from a previous session were found”, with the time it was backed up and two buttons, Restore and Dismiss. It shows wherever you are — the script, the Brief, Packaging or Deliverables — and it sits in its own row, so the toolbar and the rest of the chrome around it stay exactly where they are.',
         },
         {
           term: 'Nothing is destroyed by removing it',
-          note: 'A removed section goes to the Cuts tray. A deleted document goes to the Trash (in a shared project, it stays with the project: see Sharing a project), and so does a deleted project — with the work inside it — reached from the Trash card on your projects screen. Either can be restored from there; permanent erase is a separate, explicit act inside Trash, and erasing a project erases the documents that went there with it. Nothing in Trash expires.',
+          note: 'A removed section goes to the Cuts tray. A deleted document goes to the Trash (in a project on your account, it stays with the project: see Sharing a project), and so does a deleted project — with the work inside it — reached from the Trash card on your projects screen. Either can be restored from there; permanent erase is a separate, explicit act inside Trash, and erasing a project erases the documents that went there with it. A project on your account stays in Trash for 30 days, then it is deleted forever. Anything else stays in Trash until you erase it.',
         },
         {
           term: 'A copy of the whole project',
@@ -1157,7 +1157,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'An automatic backup folder',
-          note: 'Preferences > Backups can remember a folder on this computer (Chrome and Edge only — Safari and Firefox cannot offer one). Once chosen, the same .ktb copy is written there again after every save you make, keeping the most recent 5. It is a safety copy, never a replacement for Save: the document’s own saved state is exactly the same either way. File > Back up now runs it on demand.',
+          note: 'Without an account, Preferences > Backups can remember a folder on this computer (Chrome and Edge only — Safari and Firefox cannot offer one). Once chosen, the same .ktb copy is written there again after every save you make, keeping the most recent 5. It is a safety copy, never a replacement for Save: the document’s own saved state is exactly the same either way. File > Back up now runs it on demand. Signed in, there is no backup folder: your account keeps the work.',
         },
       ],
     },
@@ -1167,7 +1167,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'After your first save, the studio asks this browser to keep its storage for good. Most browsers agree without asking, and Firefox may ask you once. Preferences > Backups shows the answer.',
+      text: 'Each time it opens, the studio asks this browser to keep its storage for good, where the browser decides that without asking you. Firefox asks you instead, once, after your first save. Without an account, Preferences > Backups shows the answer.',
     },
     {
       kind: 'para',
@@ -1175,7 +1175,7 @@ const SAVING: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'File > Download a copy (.ktb) saves a copy outside the browser whenever you choose. An automatic backup folder, where this browser offers one, does the same after each save.',
+      text: 'File > Download a copy (.ktb) saves a copy outside the browser whenever you choose. Without an account, an automatic backup folder, where this browser offers one, does the same after each save.',
     },
   ],
 }
@@ -1575,11 +1575,11 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Saving as it changes',
-          note: 'Every change is saved as you make it, so Save stays greyed, and the footer says Saved. When changes are slow to reach the server, it says Syncing, with how many are waiting.',
+          note: 'In a project on your account, shared or not, every change is saved as you make it, so Save stays greyed, and the footer says Saved. When changes are slow to reach the server, it says Syncing, with how many are waiting.',
         },
         {
           term: 'Offline',
-          note: 'Every shared project you are in is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
+          note: 'Every project on your account, yours or shared with you, is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
         },
         {
           term: 'Version history',
@@ -1591,7 +1591,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Deleted documents',
-          note: 'A document deleted in a shared project leaves it for everyone and is kept with the project, not in your own Trash. File > Show deleted documents lists them, and anyone who can edit can restore one.',
+          note: 'A document deleted in a project on your account leaves it for everyone in it and is kept with the project, not in your own Trash. File > Show deleted documents lists them, and anyone who can edit can restore one.',
         },
         {
           term: 'Deleting your account',

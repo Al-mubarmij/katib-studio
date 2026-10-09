@@ -213,6 +213,8 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
     <StudioWindow open={open} title="Sign in to Katib Studio" onClose={onClose} variant="sign-in" phone={{ cancel: onClose, close: null }}>
       {step.kind === 'email' && (
         <div className="acct-form">
+          {/* What an account is for (the record's row 8, tldraw's line; ADR 0248 point 2). */}
+          <p className="w-note">Create a free account to save your projects and share them.</p>
           {account.google && (
             <>
               <button

@@ -22,6 +22,7 @@ import {
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
+import { writeBackup } from '@/shared/persistence/crashBackup'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -49,7 +50,11 @@ class MemoryDocuments implements DocumentRepository {
     return Promise.resolve(this.docs.get(id))
   }
 
+  /** While set, a save is refused with this. */
+  refuses: Error | null = null
+
   save(doc: StudioDocument): Promise<void> {
+    if (this.refuses) return Promise.reject(this.refuses)
     this.writes += 1
     this.docs.set(doc.id, doc)
     return Promise.resolve()
@@ -252,5 +257,123 @@ describe("a phone's versions keep the shared project's rule (ADR 0247 point 7)",
     expect(versions).toHaveLength(before + 2)
     expect(versions[0]?.snapshot.sections[0]?.body).toBe('Pressed twice.')
     expect(versions[0]?.parentId).toBe(versions[1]?.id)
+  })
+})
+
+describe('a phone saves, fails and recovers by its own rules (ACCT-5, the phone design\'s Part 9)', () => {
+  it('writing that never rests two seconds is still saved ten seconds after its first change', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    const writes = repository.writes
+    // A word a second for nine seconds: the pause never comes, and nothing is written.
+    for (let second = 1; second <= 9; second += 1) {
+      act(() => studio().editSection(sectionId, { body: `Word ${second}.` }))
+      await wait(1_000)
+    }
+    expect(repository.writes).toBe(writes)
+    // The tenth second is the ceiling.
+    act(() => studio().editSection(sectionId, { body: 'Word 10.' }))
+    await wait(1_000)
+    expect(repository.writes).toBe(writes + 1)
+    expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Word 10.')
+  })
+
+  it('a save that fails is said once, in an alert, and never as a banner', async () => {
+    windowIs('phone')
+    await mount()
+    const { sectionId } = await openADocument()
+    repository.refuses = new Error('the store refused')
+    act(() => studio().editSection(sectionId, { body: 'Not written.' }))
+    await wait(2_500)
+
+    const alert = document.querySelector('[role="alertdialog"]')
+    expect(alert?.textContent).toContain('This change did not save')
+    expect(alert?.textContent).toContain('Your changes could not be saved.')
+    expect([...(alert?.querySelectorAll('button') ?? [])].map((button) => button.textContent)).toEqual(['Try again'])
+    expect(studio().banner).toBeNull()
+    expect(studio().dirty).toBe(true)
+
+    // Try again fails too: the alert is down and stays down, and the work is still unsaved.
+    await act(async () => {
+      alert?.querySelector('button')?.click()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await wait(2_500)
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(studio().dirty).toBe(true)
+
+    // Once a save works, a later failure is said again.
+    repository.refuses = null
+    act(() => studio().editSection(sectionId, { body: 'Written at last.' }))
+    await wait(2_500)
+    expect(studio().dirty).toBe(false)
+    repository.refuses = new Error('the store refused')
+    act(() => studio().editSection(sectionId, { body: 'Not written either.' }))
+    await wait(2_500)
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('This change did not save')
+  })
+
+  it('a full store says so and offers a copy', async () => {
+    windowIs('phone')
+    await mount()
+    const { sectionId } = await openADocument()
+    repository.refuses = new DOMException('full', 'QuotaExceededError')
+    act(() => studio().editSection(sectionId, { body: 'Not written.' }))
+    await wait(2_500)
+    const alert = document.querySelector('[role="alertdialog"]')
+    expect(alert?.textContent).toContain('This browser’s storage for Katib Studio is full. Your work is still on screen.')
+    expect([...(alert?.querySelectorAll('button') ?? [])].map((button) => button.textContent)).toEqual(['Download a copy', 'Try again'])
+  })
+
+  it('a backup newer than the document is taken in as it opens, with no strip, and what it replaced is a version', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    await writeAndRest(sectionId, 'Saved.')
+    act(() => studio().closeDocument())
+    await wait(0)
+    const saved = repository.docs.get(docId)
+    if (!saved) throw new Error('the document was never saved')
+    const before = studio().versions(docId).length
+
+    // What the last save missed, as the crash backup holds it.
+    const first = saved.sections[0]
+    if (!first) throw new Error('the document has no section')
+    const later = new Date(Date.parse(saved.updatedAt) + 5_000).toISOString()
+    writeBackup({ ...saved, sections: [{ ...first, body: 'Saved, and the last words.' }, ...saved.sections.slice(1)] }, later)
+
+    await act(async () => {
+      await studio().openDocument(docId)
+    })
+    await wait(0)
+    expect(studio().crashRestore.available).toBe(false)
+    expect(studio().activeDocument?.sections[0]?.body).toBe('Saved, and the last words.')
+    // The phone's own save then writes it.
+    await wait(2_500)
+    expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Saved, and the last words.')
+    // The state it replaced is in the history.
+    const versions = studio().versions(docId)
+    expect(versions.length).toBeGreaterThanOrEqual(before)
+    expect(versions.some((version) => version.snapshot.sections[0]?.body === 'Saved.')).toBe(true)
+  })
+
+  it('the desk still offers the backup back in its strip', async () => {
+    windowIs('desk')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    act(() => studio().editSection(sectionId, { body: 'Saved.' }))
+    await act(async () => {
+      await studio().save()
+    })
+    act(() => studio().closeDocument())
+    const saved = repository.docs.get(docId)
+    if (!saved) throw new Error('the document was never saved')
+    writeBackup({ ...saved, title: 'Typed since' }, new Date(Date.parse(saved.updatedAt) + 5_000).toISOString())
+    await act(async () => {
+      await studio().openDocument(docId)
+    })
+    expect(studio().crashRestore.available).toBe(true)
+    expect(studio().activeDocument?.title).toBe(saved.title)
   })
 })

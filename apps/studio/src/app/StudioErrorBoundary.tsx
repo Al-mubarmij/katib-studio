@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { currentWindowClass } from '@/shared/useCompactShell'
 
 /**
  * THE STUDIO'S ONE TOP-LEVEL ERROR BOUNDARY (ADR 0128).
@@ -67,6 +68,31 @@ export function markPreloadError(): void {
 }
 const crashFollowsPreloadError = (): boolean => Date.now() - preloadErrorAt < 10_000
 
+/**
+ * Where the work is kept (ACCT-5; ADR 0248 point 6), told by the shell as someone signs in or
+ * out (`AppShell.tsx`) and kept here as `markPreloadError`'s timestamp is, since this screen
+ * reads no provider. It decides the one sentence below.
+ */
+let workIsOnTheAccount = false
+export function markWorkOnTheAccount(on: boolean): void {
+  workIsOnTheAccount = on
+}
+
+/**
+ * The one sentence, true of where the work is kept:
+ *  - signed in, a project saves as it changes and no backup waits to be offered (ADR 0248
+ *    point 7), so "your last save" and the offer to bring typing back would both be untrue;
+ *  - on a signed-out phone the studio takes the backup in itself as the document opens (the
+ *    phone design's Part 9), so nothing is offered there either;
+ *  - on a signed-out desk an explicit Save writes through to the durable store, and typing
+ *    since then has the crash backup, which the editor offers back on the next load.
+ */
+function whatIsSafe(): string {
+  if (workIsOnTheAccount) return 'The projects on your account are saved as they change. Reload the page.'
+  if (currentWindowClass() === 'compact') return 'Your last save is safe on this device. Reload the page.'
+  return 'Your last save is safe on this device. Reload the page — if you had typed anything since, the studio will offer to bring it back.'
+}
+
 export class StudioErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false }
 
@@ -94,16 +120,10 @@ export class StudioErrorBoundary extends Component<Props, State> {
 /**
  * The fallback screen. One heading, one honest sentence, one action — nothing else.
  *
- * The sentence is true under ADR 0011's durable-save contract, verified against the
- * real save path before it was written, not assumed: an explicit Save writes straight
- * through to the durable store (`indexeddbRepo.ts`/`localStorageRepo.ts`), which
- * reloading reads back unchanged; and any typing since the last Save has its own,
- * separate safety net (`crashBackup.ts`'s per-edit write), which the editor already
- * offers to restore on the next load rather than losing silently (`EditorPage.tsx`'s
- * "Unsaved changes from a previous session were found… Restore" banner) — so promising
- * ONLY "your last save is safe" would undersell what is actually true, and promising a
- * silent, automatic recovery of unsaved text would oversell it. This sentence says
- * exactly what happens next.
+ * The sentence is `whatIsSafe`'s, true of where the work is kept. On a signed-out desk it rests
+ * on ADR 0011's durable save, checked against the real save path: Save writes through to the
+ * durable store (`indexeddbRepo.ts`), and typing since then has `crashBackup.ts`'s copy, which
+ * the editor offers back on the next load (`EditorPage.tsx`).
  */
 function StudioCrashFallback({
   preloadFailure,
@@ -124,10 +144,7 @@ function StudioCrashFallback({
             The studio may have been updated since this page opened.
           </p>
         )}
-        <p className="w-note w-note--loud">
-          Your last save is safe on this device. Reload the page — if you had typed
-          anything since, the studio will offer to bring it back.
-        </p>
+        <p className="w-note w-note--loud">{whatIsSafe()}</p>
         <button
           type="button"
           className="studio-crash__reload"

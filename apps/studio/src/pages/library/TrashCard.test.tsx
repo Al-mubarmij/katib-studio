@@ -206,7 +206,7 @@ describe('how long a shared project stays (S-12b)', () => {
     act(() => {
       root!.render(<SharedTrashRetention />)
     })
-    expect(host.textContent).toBe('Shared projects remain in Trash for 30 days, then they’re deleted forever.')
+    expect(host.textContent).toBe('Projects on your account remain in Trash for 30 days, then they’re deleted forever.')
   })
 })
 

@@ -220,11 +220,15 @@ describe('what the views stopped printing is still said here', () => {
     expect(textOf('shorts')).toMatch(/not a new number/i)
   })
 
-  it('says there is no autosave, and what protects the work instead', () => {
+  it('says who saves by where the project is kept, and what protects unsaved work (ADR 0248 point 6)', () => {
     const saving = textOf('saving')
-    expect(saving).toMatch(/no autosave/i)
+    expect(saving).toMatch(/signed in, a project is kept on your account and saves each change as you make it/i)
+    expect(saving).toMatch(/without an account, you save/i)
     expect(saving).toMatch(/crash backup/i)
-    expect(saving).toMatch(/nothing is ever restored silently/i)
+    expect(saving).toMatch(/nothing is restored silently/i)
+    // Untrue since ADR 0248, for a signed-in writer.
+    expect(saving).not.toMatch(/there is no autosave/i)
+    expect(saving).not.toMatch(/nothing in trash expires\./i)
   })
 
   /**
@@ -275,9 +279,10 @@ describe('what the views stopped printing is still said here', () => {
     expect(pageText(sharing)).not.toMatch(/keeps a copy|copy on this computer/i)
   })
 
-  it('says a shared project saves as it changes, wherever Help says you save', () => {
-    expect(textOf('getting-started')).toMatch(/a shared project is the exception: it saves each change as you make it/i)
-    expect(textOf('saving')).toMatch(/a shared project is the one exception: it saves each change as you make it/i)
+  it('says a project on the account saves as it changes, wherever Help says you save', () => {
+    expect(textOf('getting-started')).toMatch(/signed in, a project saves each change as you make it/i)
+    expect(textOf('getting-started')).not.toMatch(/stays on this computer unless you share|need an account only to share/i)
+    expect(textOf('sharing')).toMatch(/in a project on your account, shared or not, every change is saved as you make it/i)
     expect(textOf('getting-started')).not.toMatch(/no account, no upload and no network/i)
     expect(textOf('saving')).not.toMatch(/there is no server and no account/i)
   })

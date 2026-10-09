@@ -15,7 +15,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import { StudioProvider } from '@/features/session/StudioProvider'
+import { StudioProvider, useStudio } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { PreferencesWindow } from './PreferencesWindow'
@@ -267,5 +267,42 @@ describe('Preferences ▸ Appearance — its choices are a radio group (ADR 0247
       expect(group.querySelectorAll(':scope > label > input[type="radio"]').length).toBeGreaterThan(1)
     }
     await expectAxeClean(host!)
+  })
+})
+
+describe('Preferences while signed in (ACCT-5; ADR 0248 point 7)', () => {
+  it('lists no Backups: the account keeps the work, and the pane has nothing to act on', async () => {
+    await openBackupsPane()
+    expect(all('.pw-section-title').map((el) => el.textContent)).toContain('Saving and backups')
+
+    // Someone signs in while the window stands on Backups.
+    function SignIn() {
+      const { setAccountMover } = useStudio()
+      return (
+        <button type="button" className="sign-in-now" onClick={() => setAccountMover({ made: () => {}, move: () => Promise.reject(new Error('unused')) })}>
+          sign in
+        </button>
+      )
+    }
+    const testStorage = createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })
+    act(() =>
+      root?.render(
+        <PreferencesProvider storage={testStorage}>
+          <StudioProvider storage={testStorage}>
+            <SignIn />
+            <PreferencesWindow open={true} onClose={() => {}} shortcuts={[]} />
+          </StudioProvider>
+        </PreferencesProvider>,
+      ),
+    )
+    const backups = () => all<HTMLButtonElement>('[role="tab"]').find((el) => el.textContent?.trim() === 'Backups')
+    act(() => backups()?.click())
+    expect(all('.pw-section-title').map((el) => el.textContent)).toContain('Saving and backups')
+
+    act(() => window.document.querySelector<HTMLButtonElement>('.sign-in-now')?.click())
+    expect(backups()).toBeUndefined()
+    expect(all('.pw-section-title').map((el) => el.textContent)).not.toContain('Saving and backups')
+    // The window shows General instead of an empty pane.
+    expect(all<HTMLButtonElement>('[role="tab"][aria-selected="true"]').map((el) => el.textContent?.trim())).toEqual(['General'])
   })
 })

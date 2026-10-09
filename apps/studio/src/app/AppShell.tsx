@@ -27,6 +27,7 @@ import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
 import { useArrangement } from '@/shared/useCompactShell'
+import { markWorkOnTheAccount } from './StudioErrorBoundary'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { NoticeBanner } from '@/shared/NoticeToast'
@@ -467,6 +468,10 @@ function AppShellInner() {
   }, [openDocumentId])
   const signedInAs = account.status.kind === 'signed-in' ? account.status.person.id : null
   const wasSignedInAs = useRef(signedInAs)
+  // The crash page reads no provider, so it is told where the work is kept (ACCT-5).
+  useEffect(() => {
+    markWorkOnTheAccount(signedInAs !== null)
+  }, [signedInAs])
   const leftBy = account.leftBy
   useEffect(() => {
     const leaving = wasSignedInAs.current
@@ -637,6 +642,7 @@ function AppShellInner() {
       dirty: studio.dirty,
       saving: studio.saving,
       savesAsItChanges: studio.savesAsItChanges,
+      signedIn: studio.signedIn,
       projectRole: studio.liveRole,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,

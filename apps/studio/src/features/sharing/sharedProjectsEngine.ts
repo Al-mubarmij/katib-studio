@@ -52,7 +52,8 @@
  * THE DEVICE'S COPY (S-12; ADR 0236 §1 point 2, §4 "Each device's copy"): while a shared
  * project is open, everything its client holds is written to this device's copy of it
  * (`own.sharedCopies`, the client's `snapshot`) a moment after each change, when the project
- * closes, and as the page goes (`pagehide`). A project opens from that copy (`restore`) at once,
+ * closes, and as the page goes out of sight (`visibilitychange` to hidden, and `pagehide`), when
+ * what waits to go is sent too. A project opens from that copy (`restore`) at once,
  * with or without a connection, and joins the server when it can; what was made while the
  * connection was down goes out then. A project of the writer's own that S-5 left linked to the
  * server (its frozen copy, from the moment it was shared) becomes that shared project's copy
@@ -1175,11 +1176,24 @@ export function createSharedProjectsDoor(
     }
   }
 
-  /** Every open project's copy, now: the page is going (`pagehide`). */
-  function writeEveryCopy(): void {
-    for (const held of helds.values()) void writeCopy(held)
+  /**
+   * The page went out of sight, the last moment a browser promises (ACCT-5; the grounding's
+   * Part 5, 5.1 B: Chrome's Page Lifecycle and MDN): what waits to go is sent now and every open
+   * project's copy is written now, neither waited on. `pagehide` stays for a browser that tells
+   * only that; a phone closed from the app switcher never fires it.
+   */
+  function flushAsThePageHides(): void {
+    for (const held of helds.values()) {
+      sendNow(held)
+      void writeCopy(held)
+    }
   }
-  if (typeof window !== 'undefined') window.addEventListener('pagehide', writeEveryCopy)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushAsThePageHides)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushAsThePageHides()
+    })
+  }
 
   function onEvent(held: Held, event: SharedProjectEvent): void {
     // A project fetched only for this device's copy (ACCT-6) tells the studio nothing, and its

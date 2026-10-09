@@ -344,7 +344,7 @@ function PhoneTrash({
             ))}
           </PlainList>
           {holdsShared ? (
-            <p className="phone-group__footer">Shared projects remain in Trash for 30 days, then they’re deleted forever.</p>
+            <p className="phone-group__footer">Projects on your account remain in Trash for 30 days, then they’re deleted forever.</p>
           ) : null}
         </>
       )}

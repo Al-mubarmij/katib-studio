@@ -231,7 +231,7 @@ function GroupsScreen() {
         <ListRow title="Deliverables" count="8" chevron onPress={() => undefined} />
         <ListRow title="Shorts to cut" count="1" chevron onPress={() => undefined} />
       </ListGroup>
-      <ListGroup footer="Shared projects remain in Trash for 30 days, then they're deleted forever.">
+      <ListGroup footer="Projects on your account remain in Trash for 30 days, then they're deleted forever.">
         <ListRow title="Brief" chevron onPress={() => undefined} />
         <ListRow title="Materials" count="1" chevron onPress={() => undefined} />
         <ListRow title="Hand off" disabled reason="This kind of project has no hand-off yet." onPress={() => undefined} />

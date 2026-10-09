@@ -300,4 +300,46 @@ describe.skipIf(!hasSqlite)('a shared project offline (S-12)', () => {
     // Online work says nothing when it arrives: the notice is for work made offline.
     expect(notice(ana)).toBe('')
   }, 60_000)
+
+  it("sends what waits and writes this device's copy as the page goes out of sight, waiting for neither timer (ACCT-5)", async () => {
+    const server = await projectServer()
+    const own = createMemoryStorage()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', own)
+    await until(() => footer(ana) === 'Saved', 'saved')
+    const copied = vi.spyOn(own.sharedCopies, 'update')
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    try {
+      type(ana, 'd1-s1', ' Last words.')
+      expect(serverText(server)).not.toContain('Last words.')
+      expect(copied).not.toHaveBeenCalled()
+      const at = Date.now()
+      // The phone is locked a moment after the last keystroke: the copy's second and the
+      // batch's ten have not passed.
+      document.dispatchEvent(new Event('visibilitychange'))
+      // The copy is written in the same turn, holding the words.
+      expect(copied).toHaveBeenCalledTimes(1)
+      expect(JSON.stringify(copied.mock.calls[0]?.[2])).toContain('Last words.')
+      // And the batch went with it, not at its turn.
+      await until(() => serverText(server).includes('Last words.'), 'the words on the server')
+      expect(Date.now() - at).toBeLessThan(SEND_TYPING_EVERY.alone / 2)
+    } finally {
+      hidden.mockRestore()
+      copied.mockRestore()
+    }
+  }, 60_000)
+
+  it('does nothing of the kind when the page comes back into sight', async () => {
+    const server = await projectServer()
+    const own = createMemoryStorage()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', own)
+    await until(() => footer(ana) === 'Saved', 'saved')
+    const copied = vi.spyOn(own.sharedCopies, 'update')
+    try {
+      type(ana, 'd1-s1', ' Still here.')
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(copied).not.toHaveBeenCalled()
+    } finally {
+      copied.mockRestore()
+    }
+  }, 60_000)
 })

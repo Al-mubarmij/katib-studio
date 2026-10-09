@@ -165,7 +165,7 @@ export function EmptyTrash({ onEmpty }: { onEmpty: () => void }) {
 
 /** How long a shared project stays in the Trash (S-12b): said while the Trash holds one. */
 export function SharedTrashRetention() {
-  return <p className="w-note trash-retention">Shared projects remain in Trash for 30 days, then they’re deleted forever.</p>
+  return <p className="w-note trash-retention">Projects on your account remain in Trash for 30 days, then they’re deleted forever.</p>
 }
 
 /**

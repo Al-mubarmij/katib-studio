@@ -61,6 +61,31 @@ export async function requestPersist(): Promise<StoragePersisted> {
   }
 }
 
+/**
+ * Asked at each start, and each time the page is seen again (ACCT-5; ADR 0248's amendment of
+ * ADR 0112 and ADR 0114; the phone design's Part 9): the request where the browser decides it
+ * without a prompt, Dexie's `tryPersistWithoutPromtingUser` (dexie.org/docs/StorageManager).
+ * Already kept, or no such API: that answer. The permission reads `granted`: the request is
+ * made, and is silent. It reads `prompt` (Firefox would ask the writer; Chromium has not
+ * decided yet) or `denied`: nothing is asked, and the first Save's own request stands
+ * (`requestPersistOnce`). The permission cannot be read by this name (Safari, checked in
+ * WebKit 2026-10-09: the query throws): Safari never prompts for it, so the request is made.
+ */
+export async function persistWithoutPrompting(): Promise<StoragePersisted> {
+  const current = await checkPersisted()
+  if (current !== false) return current
+  let state: PermissionState | null = null
+  try {
+    state = (await navigator.permissions.query({ name: 'persistent-storage' })).state
+  } catch {
+    // Not a name this browser's permissions know.
+  }
+  if (state !== null && state !== 'granted') return false
+  // A browser that reads the state but cannot be asked still says what it read.
+  const answer = await requestPersist()
+  return answer === 'unsupported' ? false : answer
+}
+
 function hasRequestedPersist(): boolean {
   try {
     return localStorage.getItem(PERSIST_REQUESTED_KEY) === 'true'

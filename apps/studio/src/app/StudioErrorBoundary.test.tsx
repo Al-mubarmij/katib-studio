@@ -13,7 +13,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
-import { StudioErrorBoundary, markPreloadError } from './StudioErrorBoundary'
+import { StudioErrorBoundary, markPreloadError, markWorkOnTheAccount } from './StudioErrorBoundary'
 
 let host: HTMLDivElement
 let root: Root | null = null
@@ -163,5 +163,46 @@ describe('the studio error boundary', () => {
       'Reload',
     )
     consoleError.mockRestore()
+  })
+
+  it('says what is true of where the work is kept: signed in, nothing is offered back (ACCT-5)', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    markWorkOnTheAccount(true)
+    try {
+      act(() => {
+        root?.render(
+          <StudioErrorBoundary>
+            <Bomb throwNow />
+          </StudioErrorBoundary>,
+        )
+      })
+      const text = host.querySelector('.studio-crash')?.textContent ?? ''
+      expect(text).toContain('The projects on your account are saved as they change. Reload the page.')
+      expect(text).not.toContain('Your last save')
+      expect(text).not.toContain('offer to bring it back')
+    } finally {
+      markWorkOnTheAccount(false)
+      consoleError.mockRestore()
+    }
+  })
+
+  it('on a signed-out phone, where the studio takes the backup in itself, it offers nothing back either', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('37.5rem') }))
+    try {
+      act(() => {
+        root?.render(
+          <StudioErrorBoundary>
+            <Bomb throwNow />
+          </StudioErrorBoundary>,
+        )
+      })
+      const text = host.querySelector('.studio-crash')?.textContent ?? ''
+      expect(text).toContain('Your last save is safe on this device. Reload the page.')
+      expect(text).not.toContain('offer to bring it back')
+    } finally {
+      vi.unstubAllGlobals()
+      consoleError.mockRestore()
+    }
   })
 })

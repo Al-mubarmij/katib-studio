@@ -123,6 +123,9 @@ export interface CommandContext {
   /** The open document is in a shared project, which saves as it changes (ADR 0236 §1 point 5).
    *  Absent is false: the writer's own document, which waits for Save (ADR 0011). */
   savesAsItChanges?: boolean
+  /** Someone is signed in, so their projects are kept on their account (ADR 0248). Absent is
+   *  false. */
+  signedIn?: boolean
   /** This person's role in the shared project the open document is in (ADR 0236 §1.8);
    *  absent or `null` for the writer's own, where every command is theirs. */
   projectRole?: ProjectRole | null
@@ -1178,6 +1181,10 @@ const REGISTRY: CommandEntry[] = [
     menu: ['File'],
     group: 'backup',
     ...NEEDS_PROJECT,
+    // Not in the menu while signed in (ACCT-5; ADR 0248 point 7): no backup folder is kept for
+    // work the account keeps. Word takes Save As out of the File menu for a file on the
+    // account the same way, and shows Save a Copy, here Download a copy (.ktb)….
+    visible: (c) => c.signedIn !== true,
     run: (c) => c.backupNow(),
   },
   {
