@@ -144,8 +144,10 @@
   flex: 1 1 auto;
   min-inline-size: 0;
   margin: 0;
-  font: 600 17px/22px var(--w-font-ui);
-  color: var(--w-ink);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+  line-height: 22px;
+  color: var(--w-ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

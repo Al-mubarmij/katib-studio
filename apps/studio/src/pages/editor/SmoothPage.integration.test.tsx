@@ -427,12 +427,11 @@ describe('typing does not read the Cuts store (ADR 0153)', () => {
 /**
  * The echo guard's whole-document fingerprint (`canvasSignature`) is built only when the
  * patch effect's slow path reads it. It used to be built on every keystroke, and on
- * ordinary typing the identity fast path answers first, so it went unread. The outside
- * edit at the end is the positive control: that one takes the slow path, the fingerprint
- * is built, and the words land on the page.
+ * ordinary typing the identity fast path answers first, so it went unread. Since D-B12 the
+ * guard reads none at all; the outside edit at the end proves the words still land.
  */
 describe('typing builds no whole-document fingerprint (ADR 0153)', () => {
-  it('builds none while the fast path answers, and builds it for an outside edit', async () => {
+  it('builds none while the fast path answers, nor for an outside edit', async () => {
     await openAScript()
     const section = studio().activeDocument!.sections[0]!
     signatures.built = 0
@@ -445,7 +444,9 @@ describe('typing builds no whole-document fingerprint (ADR 0153)', () => {
       studio().editSection(section.id, { body: 'Replaced from outside the canvas.' }, { record: true }),
     )
     expect(document.querySelector('.pc-editor')?.textContent).toContain('Replaced from outside the canvas.')
-    expect(signatures.built).toBeGreaterThan(0)
+    // The page's guard keeps its own writes in order since D-B12 and reads no fingerprint,
+    // so the outside edit lands without one being built either.
+    expect(signatures.built).toBe(0)
   })
 })
 
