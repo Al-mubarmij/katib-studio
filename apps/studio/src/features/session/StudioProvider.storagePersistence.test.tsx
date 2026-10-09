@@ -158,6 +158,12 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.clear()
   projectRecords.clear()
+  // A browser that would ask the writer (Firefox, an undecided Chromium): the start's own
+  // request stays silent (ACCT-5, `persistWithoutPrompting`), so these tests see Save's alone.
+  Object.defineProperty(navigator, 'permissions', {
+    configurable: true,
+    value: { query: () => Promise.resolve({ state: 'prompt' }) },
+  })
 })
 
 afterEach(() => {
@@ -168,6 +174,7 @@ afterEach(() => {
     live.container.remove()
   }
   removeStorageManager()
+  Reflect.deleteProperty(navigator, 'permissions')
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
