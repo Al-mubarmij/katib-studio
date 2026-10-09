@@ -1,0 +1,14 @@
+{
+  "about": "The entry that turns tools/studio-jev-hook.mjs on (ADR 0253). It goes into .claude/settings.json, in the PostToolUse list beside the accessibility entry. It prints a note and never blocks: the script always exits 0 and stops by itself after six seconds.",
+  "PostToolUse": {
+    "matcher": "Write|Edit|MultiEdit|Bash",
+    "hooks": [
+      {
+        "type": "command",
+        "command": "f=\"${CLAUDE_PROJECT_DIR:-.}/tools/studio-jev-hook.mjs\"; [ -f \"$f\" ] || exit 0; node \"$f\" || exit 0",
+        "timeout": 10,
+        "statusMessage": "Running the measured checks"
+      }
+    ]
+  }
+}

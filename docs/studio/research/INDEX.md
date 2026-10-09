@@ -74,6 +74,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [What lives in the bottom panel, across studios, IDEs, and writing tools](bottom-panels-across-studios.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Editorial time models — instants vs. intervals (markers vs. regions)](editorial-time-models-and-markers.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
+- [Jev for the harness](jev-for-the-harness.md) — TypeSafe's classifier: its API, the uses others show, six checks measured on this repo (ADR 0253). Checked 2026-10-09
 - [Teleprompter apps and view controls](teleprompter-apps-and-view-controls.md) — grounds the owner-restated **teleprompter view options, "Elgato-style"** ask (OPEN-QUESTIONS §A8, 2026-08-23)
 - [Shot-type depiction, and teleprompter font-size controls](shot-type-depiction-and-prompter-font-size.md) — a DISCOVERY pass on two open questions.
 

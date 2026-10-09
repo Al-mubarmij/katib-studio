@@ -50,4 +50,6 @@ Moved 2026-10-09 (the tablet design pass, ADR 0247), to make room for three new 
 
 - [Register and language variety (Arabic), and the add-a-language control](register-and-language-variety.md) — grounded LANG-011: a language is added from a PICKER over a curated list and carried as a BCP 47 code; Arabic's varieties are subtags; the languages already added are a LIST, not a switcher. Checked 2026-08-21, extended 2026-08-22
 - [What lives in the bottom panel, across studios, IDEs, and writing tools](bottom-panels-across-studios.md) — on the owner's question of what a bottom panel should hold and whether the studio's "bottom shelf" (ADR 0013) should hold what it does, checked against the three families ADR 0013 names
+Moved 2026-10-09 (ADR 0253), to make room for one new corpus entry:
+
 - [Editorial time models — instants vs. intervals (markers vs. regions)](editorial-time-models-and-markers.md) — grounds the owner's "anything to do with time marks the BEGINNING but not the END": the universal editorial distinction between a marker (a point) and a region (a span with an in and an out), from the known implementations
