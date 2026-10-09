@@ -69,11 +69,11 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [View headers and standing explainers](view-headers-and-standing-explainers.md) — every deliverables page prints title + "For {document}" + a "How this works" link + a permanent blurb paragraph, flagged as noise by the owner's test pass ("For Start here", "this bullshit")
 - [Pronunciation guides](pronunciation-guides.md) — the owner's unspecific "not a genius design either" on the Pronunciation deliverable, audited against the trade's own form
 - [Transliteration and romanization](transliteration-and-romanization.md) — checked for LEX-016 whether a "transliteration" field on a pronunciation entry is a real, standard, distinct thing
-- [Register and language variety (Arabic), and the add-a-language control](register-and-language-variety.md) — grounded LANG-011: a language is added from a PICKER over a curated list and carried as a BCP 47 code; Arabic's varieties are subtags; the languages already added are a LIST, not a switcher. Checked 2026-08-21, extended 2026-08-22
+- [Register and language variety (Arabic), and the add-a-language control](register-and-language-variety.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Translator's notes and do-not-translate marks](translator-notes-and-non-translatables.md) — grounded LEX-036, and recorded standards for LEX-037 (queued next) so the shared entry is not re-bought
-- [What lives in the bottom panel, across studios, IDEs, and writing tools](bottom-panels-across-studios.md) — on the owner's question of what a bottom panel should hold and whether the studio's "bottom shelf" (ADR 0013) should hold what it does, checked against the three families ADR 0013 names
+- [What lives in the bottom panel, across studios, IDEs, and writing tools](bottom-panels-across-studios.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [Editorial time models — instants vs. intervals (markers vs. regions)](editorial-time-models-and-markers.md) — grounds the owner's "anything to do with time marks the BEGINNING but not the END": the universal editorial distinction between a marker (a point) and a region (a span with an in and an out), from the known implementations
+- [Editorial time models — instants vs. intervals (markers vs. regions)](editorial-time-models-and-markers.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Teleprompter apps and view controls](teleprompter-apps-and-view-controls.md) — grounds the owner-restated **teleprompter view options, "Elgato-style"** ask (OPEN-QUESTIONS §A8, 2026-08-23)
 - [Shot-type depiction, and teleprompter font-size controls](shot-type-depiction-and-prompter-font-size.md) — a DISCOVERY pass on two open questions.
 
@@ -172,6 +172,9 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the inventory and heuristic method, and published spacing, chrome, line length and target size; no manuscript tool marks a heading with a dash; 2026-09-26
 - [How Arabic video creators divide a script, and what they call each part](arabic-video-script-structure.md) — Thmanyah's 28 feeds, 13,736 chapters: «البداية» opens, the middle is titled by content; the owner's structure for ADR 0243; 2026-09-26
 - [Arabic words for the studio's on-page strings, a first pass](arabic-on-page-words-first-pass.md) — translated role words, turned down by the owner for Arabic's own structure (ADR 0243); 2026-09-26
+- [iPad: platform rules and window widths](ipad-platform-rules-and-window-widths.md) — every window width, the HIG, pointer and keyboard in Safari; 2026-10-09
+- [iPad: document apps, screen by screen](ipad-document-apps-real-screens.md) — Pages, Notes, Docs, Word; 2026-10-09
+- [iPad: studio apps, screen by screen](ipad-studio-apps-real-screens.md) — Ulysses, Scrivener, Final Cut, Logic, Obsidian; 2026-10-09
 
 ## Research kept outside the corpus (listed so it is not re-bought)
 

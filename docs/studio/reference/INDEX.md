@@ -79,6 +79,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 | [phone-design-2026-09-26/phone-design.md](phone-design-2026-09-26/phone-design.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/for-the-owner.md](phone-design-2026-09-26/for-the-owner.md) | 0247 | 2026-09-26 |
+| [tablet-design-2026-10-09/tablet-design.md](tablet-design-2026-10-09/tablet-design.md) | 0247 | 2026-10-09 |
 | [phone-comments-and-materials-grounding-2026-09-27.md](phone-comments-and-materials-grounding-2026-09-27.md) | 0247 | 2026-09-27 |
 | [skim-and-coverage-merge-grounding-2026-09-27.md](skim-and-coverage-merge-grounding-2026-09-27.md) | row 56 | 2026-09-27 |
 | [projects-on-the-account-grounding-2026-09-26.md](projects-on-the-account-grounding-2026-09-26.md) | 0248 | 2026-09-26 |

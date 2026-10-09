@@ -1,6 +1,6 @@
 # A tablet in each posture
 
-_A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26. The layouts are `../the-tablet-sidebar-and-split-layouts.md`._
+_A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-26. The layouts are `../the-tablet-sidebar-and-split-layouts.md`. Rewritten 2026-10-09 to the tablet design (`../../tablet-design-2026-10-09/tablet-design.md`)._
 
 - **Journey:** a writer works on a tablet: full screen in landscape and portrait, beside another app, in Slide Over, in a resized window, and with a keyboard and a trackpad attached.
 - **Who walks it:** writers with an iPad or an Android tablet; roadmap row 44.
@@ -17,21 +17,21 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile
 
 | # | Where | The person does | Meets | Record | Words |
 |---|---|---|---|---|---|
-| 1 | tablet | opens a project full screen in landscape | the desk, exactly as today, with touch sizes and no hover-only controls | `../the-tablet-sidebar-and-split-layouts.md` | HIG: "Determine layout based on size classes, not device type or orientation." |
-| 2 | tablet | turns to portrait, or tiles the studio beside another app, to a window between 600 and 839 | the project's list as a sidebar beside the page; the Inspector and Shelf as sheets | same record | HIG: "Account for narrow, compact, and intermediate window widths." |
+| 1 | tablet | opens a project full screen in landscape | the tablet's workspace: one top bar and the toolbar, the sidebar, the page, and the Inspector beside it when opened | `../the-tablet-sidebar-and-split-layouts.md` | HIG: "Determine layout based on size classes, not device type or orientation." |
+| 2 | tablet | turns to portrait, or tiles the studio beside another app | the same workspace; where the page cannot keep its line beside both, the panel just opened stays and the other gives way; under 707 the Inspector is a sheet | same record | HIG: "Account for narrow, compact, and intermediate window widths." |
 | 3 | tablet | taps "Hide navigator" | the page takes the width | same record | HIG: "in Keynote, people can hide the navigator" |
 | 4 | tablet | narrows the window below 600, or puts it in Slide Over | the phone's stack, with what was open still open | `../the-navigation-stack.md` | HIG: "reducing the size of a Mail viewer window can automatically collapse its sidebar" |
-| 5 | tablet | widens it again | the sidebar, then the desk, as the width passes 600 and 840 | same record | iPad: "Drag the resize handle" |
-| 6 | tablet | attaches a keyboard and a trackpad | the desk's shortcuts where Safari passes them; hover where the pointer reports it | same record | — |
+| 5 | tablet | widens it again | the sidebar from 600, then each panel beside the page as the room returns | same record | iPad: "Drag the resize handle" |
+| 6 | tablet | attaches a keyboard and a trackpad | the same arrangement (an iPad's first pointer stays coarse); the desk's shortcuts where Safari passes them | same record | — |
 
 **Counts:** no extra step at any width: the layout follows the window. Another document at 600-839: 1 tap in the sidebar; under 600: 2.
 
-**Before (the built shell):** under 600, the phone shell; 600 and up, the full desk at every width, three docks and the menu bar, with touch sizes on a coarse pointer.
+**Before (measured 2026-10-09):** 600 to 839, the sidebar with both panels as sheets; from 840 on an iPad the full desk, 182 points of bars, not following the keyboard.
 
 ## Variants
 
-- **iPad menu bar:** where it shows (Windowed Apps or Stage Manager), it is Safari's; the studio's own menu bar stays in the page from 840.
-- **A trackpad on an iPad:** how the page is told of its pointer was not found; the touch sizes key on the primary pointer (ADR 0110 AC-1.3), which may still be coarse.
+- **iPad menu bar:** where it shows (Windowed Apps or Stage Manager), it is Safari's; the studio draws no menu bar of its own on a tablet.
+- **A trackpad on an iPad:** the first pointer stays coarse and hover stays none (`research/ipad-platform-rules-and-window-widths.md`); the touch sizes and the arrangement key on it.
 - **Shortcuts Safari keeps for itself:** not found.
 - **Android multi-window:** the same, by the window's width (Material).
 - **In Arabic:** the sidebar would move to the right in an Arabic interface (HIG Right to left); with English chrome it stays at the left.
@@ -41,5 +41,5 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
 | 2 | a sidebar at 600-839, where Material recommends one pane | Apple keeps a sidebar until the window is too narrow; the page keeps its line length beside it (a check for the look pass) | `../the-tablet-sidebar-and-split-layouts.md` |
-| 1 | the desk unchanged from 840 | the standing ruling: the desk stays exactly as it is (ADR 0110 AC-0.1) | ADR 0110 AC-0.1 |
+| 1 | the desk unchanged from 840 with a mouse; a finger gets the tablet's bars at every width | the standing ruling keeps the desk as it is (ADR 0110 AC-0.1); an iPad on its side is 1024 to 1376 wide and is not a desk | ADR 0247 point 8 |
 | 3 | no edge swipe for the sidebar | in a browser the leading-edge swipe belongs to the browser (ADR 0110 AC-5.4) | ADR 0110 AC-5.4 |
