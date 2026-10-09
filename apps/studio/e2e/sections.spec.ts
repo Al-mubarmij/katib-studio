@@ -101,8 +101,8 @@ function readSections(page: Page) {
   )
 }
 
-/** Type the way the language is typed: English key by key, Arabic as one input, as an IME
- *  commits it (Firefox scatters per-key Arabic at word ends, OPEN-QUESTIONS B12). */
+/** English key by key, Arabic as one input, as an IME commits it (typing Arabic key by
+ *  key is `arabicTyping.spec.ts`'s subject). */
 async function write(page: Page, text: string, lang: Lang): Promise<void> {
   if (lang === 'ar') await page.keyboard.insertText(text)
   else await page.keyboard.type(text)

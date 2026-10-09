@@ -72,7 +72,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 62 | D-B7h | debt | The two where-am-I disagreements | planned | — | — | — |
 | 63 | D-B6 | debt | The accessibility-guarding gaps | planned | — | — | — |
 | 64 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |
-| 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | planned | — | 0126 | — |
+| 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | landed | — | 0126 | 2026-10-09 |
 | 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |
 | 67 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
 | 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | landed | — | 0163 0255 | 2026-10-09 |

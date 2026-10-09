@@ -208,3 +208,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — grounds A2/row 56: Scrivener's Outliner (Mac/Windows/iOS), Final Draft's Navigator 2.0 and Highland 2's Navigator, against the phone's already-shipped Outline (§6.10); 2026-09-27
 - [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Arabic abbreviations with a full stop](arabic-sentence-abbreviations.md) — AR3, ADR 0251; 2026-10-09
+- [Arabic typing in Firefox](arabic-typing-firefox-late-echo.md) — D-B12: our late echo, not Firefox; 2026-10-09

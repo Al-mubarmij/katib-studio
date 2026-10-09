@@ -24,8 +24,8 @@
  *  · the language menu in the menu font, not the status bar's;
  *  · nothing overlapping on a heading's line, and nothing leaving the window.
  *
- * Arabic is put in with `insertText`, not per key: Firefox scatters per-key Arabic at word
- * boundaries (`rtl.spec.ts`, OPEN-QUESTIONS B12), which is not what this file is about.
+ * Arabic is put in whole, with `insertText`: typing it key by key is
+ * `arabicTyping.spec.ts`'s subject, not this file's.
  */
 import { expect, test, type Page } from '@playwright/test'
 import { roleWordIn, seedStructure, wordInLanguage } from '@katib/core'

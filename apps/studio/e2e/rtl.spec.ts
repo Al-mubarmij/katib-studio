@@ -45,20 +45,9 @@ test('a long Arabic title flows through the chrome isolated, on the correct visu
 
 test('Arabic typed into the canvas lands intact and renders right-to-left', async ({
   page,
-  browserName,
 }) => {
-  // FIREFOX, KNOWN DEFECT (found by this suite, 2026-08-26; OPEN-QUESTIONS B12):
-  // per-key Arabic typing scatters at WORD boundaries — after a space in an RTL run the
-  // caret jumps past the next section heading, so the words land in different sections
-  // with characters dropped. Isolated precisely: a plain <input> types intact, no-space
-  // Arabic types intact, English-with-spaces types intact, `insertText` lands intact,
-  // and Chromium/WebKit are clean — only ProseMirror + Firefox + Arabic-with-spaces
-  // fails, the known ProseMirror/Firefox bidi-caret family. fixme, not skip: the day an
-  // upstream fix lands, this starts passing and flags itself.
-  test.fixme(
-    browserName === 'firefox',
-    'ProseMirror+Firefox scatters per-key Arabic at word boundaries — OPEN-QUESTIONS B12',
-  )
+  // Firefox once scattered this (D-B12, closed): `arabicTyping.spec.ts` holds the cause
+  // and reads the words back letter for letter; this one is about the direction.
   await newProject(page)
   await focusCanvas(page)
   await page.keyboard.type('هذه فقرة عربية كاملة تكتب من اليمين إلى اليسار.')

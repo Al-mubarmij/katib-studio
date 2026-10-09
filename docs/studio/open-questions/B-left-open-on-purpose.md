@@ -313,30 +313,6 @@ stated reason rather than by omission.
    gap is a decision rather than an oversight. **To close it:** a `translation` block kind
    on both sides of the round trip, with its own test.
 
-### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
-
-**► 2026-08-31 — the class gained a second member.** The identity phase's full e2e
-re-run: `teleprompter.spec.ts` "Play really scrolls the prompter at reading pace" times
-out on Firefox at its SETUP `page.keyboard.type` call (60s), twice, while 187/190 pass
-and the co-failing test flips between runs — the same synthetic-typing-into-ProseMirror
-signature this row records, unrelated to the night's changes (icons/strings). Same
-verdict: upstream-suspected, real-device/manual check when B12 itself is taken up.
-
-In Firefox only, typing Arabic WITH SPACES into the ProseMirror canvas scatters the
-words: after a space in an RTL run the caret jumps past the next section heading, so
-words land in different sections and characters drop. Isolated with positive controls
-(ADR 0126): a plain `<input>` types Arabic intact; no-space Arabic intact; English-with-
-spaces intact; one-shot `insertText` intact; Chromium and WebKit clean. Only
-ProseMirror + Firefox + Arabic-with-spaces fails — the known ProseMirror/Firefox
-bidi-caret family (the mobile corpus entry documents the sibling Android/IME family).
-`apps/studio/e2e/rtl.spec.ts` carries a `test.fixme(firefox)` so an upstream fix flags
-itself. **Honest limits:** whether a physical Arabic keyboard layout reproduces it is
-UNVERIFIED (the harness has no real Arabic layout), and no precedented in-app fix
-exists — an invented selection-correction is what the no-inventing rule refuses. **To
-close it:** reproduce (or fail to) on real Firefox with a real Arabic layout; if real,
-chase upstream (prosemirror-view's Firefox bidi issues) or adopt a fix a real editor
-ships — never a guess.
-
 ### B10. Three things the brief import left open ON PURPOSE — ADR 0182
 
 **(1) An inline label the fields do not know stays where the sender wrote it.** A line

@@ -21,9 +21,14 @@
  *
  *  · THE GUARD. Pushing OUT makes the provider hand the document straight back, which
  *    would trigger IN, which would rebuild the page under the writer's cursor on every
- *    keystroke. So the canvas remembers a fingerprint of what it last wrote out; when
- *    the document comes back matching that fingerprint it is our own echo and nothing
- *    happens. Anything else is a real outside change and is rebuilt.
+ *    keystroke. So the canvas remembers what it wrote out and has not yet seen come back;
+ *    when the document comes back matching one of those it is our own echo and nothing
+ *    happens. Anything else is a real outside change and is rebuilt. Every write is
+ *    remembered, not only the last (D-B12): the page can take a second change before React
+ *    has shown it the first, and the first one coming back then is an echo that is late,
+ *    never an outside change. Taken for one, it put the page back a change and the caret at
+ *    the start of the paragraph. `prosemirror-collab` keeps its unconfirmed steps the same
+ *    way, and drops them from the head as they come back.
  *
  *  · THE THIRD THING, added in stage 2: what the studio wants DRAWN over the page (find
  *    highlights, the Focus lens, each section's tool row) changes far more often than
@@ -68,7 +73,6 @@ import { headingMarkersPlugin } from './headingMarkers'
 import { NO_COLOUR } from './swatches'
 import {
   canvasDocFromSnapshot,
-  canvasSignature,
   canvasSnapshotsMatch,
   docToProse,
   snapshotProse,
@@ -737,26 +741,18 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // object for the life of the canvas, updated in place — see chrome.ts.
   const chromeBox = useRef<CanvasChrome>(wiring.chrome)
 
-  // The fingerprint of what the canvas last wrote out — the feedback-loop guard. `null`
-  // means "not built yet": it is built from `lastSnapshotRef` only when the patch
-  // effect's slow path asks for it (`echoSignature`), because on ordinary typing the fast
-  // path below answers first and a whole-document fingerprint per keystroke went unread.
-  const echoRef = useRef<string | null>('')
-  // The full snapshot behind that fingerprint (ADR 0153, Unit 3): the patch effect's
-  // identity fast path compares the returning document against it field by field
-  // (`canvasSnapshotsMatch`), so the ordinary-typing echo is recognised WITHOUT
-  // re-serializing the whole document — the guard's third full pass per keystroke.
-  const lastSnapshotRef = useRef<CanvasSnapshot | null>(null)
-  // What the page now holds, remembered for the guard: the snapshot now, its fingerprint
-  // only if the slow path ever needs it.
-  const rememberEcho = useCallback((snapshot: CanvasSnapshot) => {
-    lastSnapshotRef.current = snapshot
-    echoRef.current = null
-  }, [])
-  const echoSignature = useCallback((): string => {
-    if (echoRef.current === null) echoRef.current = canvasSignature(lastSnapshotRef.current!)
-    return echoRef.current
-  }, [])
+  // The feedback-loop guard's memory (ADR 0153, Unit 3): the patch effect compares the
+  // returning document against these snapshots field by field (`canvasSnapshotsMatch`),
+  // so the ordinary-typing echo is recognised WITHOUT serializing the whole document.
+  // In the order written: what the canvas wrote out and has not yet seen come back, the
+  // last one being what the page holds now (D-B12). It starts as the page a document
+  // opens on, so one test answers from the first render on. The whole-document
+  // fingerprint that used to answer for the open alone is gone: the snapshot comparison
+  // is its exact equal (`sync.ts`), and the patch effect has always ended on a snapshot of
+  // the page, the same thing an open now starts from.
+  const writtenRef = useRef<CanvasSnapshot[]>([])
+  // Set to one snapshot alone wherever the page is set from outside (an open, a patch, the
+  // shared state): what it holds now, with nothing written before it owed an echo.
   // ProseMirror has no public command that clears redo without making a document edit.
   // When a studio-side action starts a new branch, remember how much of the editor's
   // actual redo pile was abandoned and stop reporting or navigating into that prefix.
@@ -954,15 +950,17 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             // Undo/redo only navigates, so its invalidated-redo floor stays in place.
             if (!meta.historyNavigation) invalidRedoRef.current = 0
             // ONE walk of the document (ADR 0153, Unit 3): the outgoing sections and
-            // the echo fingerprint both derive from the same snapshot — this used to
+            // what the guard remembers both derive from the same snapshot — this used to
             // be two independent `snapshotProse` passes over the identical document.
-            // The fingerprint comes from the SNAPSHOT, not from `out`: the snapshot
+            // The guard keeps the SNAPSHOT, not `out`: the snapshot
             // carries each section's role, and the guard has to compare like with like
             // or every keystroke would look like a role change to the patch effect.
-            // It is built only if the patch effect's slow path asks (`echoSignature`).
             const snapshot = snapshotProse(next.doc)
             const out = canvasDocFromSnapshot(snapshot)
-            rememberEcho(snapshot)
+            // The canvas wrote this out, with the writes before it still on their way
+            // back. A shared document's page is never patched from `doc`, so its writes
+            // are owed no echo.
+            if (!shared) writtenRef.current.push(snapshot)
             wiringRef.current.onChange(out, meta)
           }
           publishSectionElements()
@@ -988,18 +986,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     })
 
     viewRef.current = view
-    echoRef.current = canvasSignature(source)
-    // Not a snapshot of `source` (wrong shape, and nothing has been pushed out yet):
-    // null makes the patch effect's very next run fall through to the signature
-    // check, exactly as it does today, for that one document-open event only.
-    lastSnapshotRef.current = null
+    // What the page holds as it opens, so the patch effect's first run finds the
+    // document it was built from and leaves it alone.
+    writtenRef.current = [snapshotProse(view.state.doc)]
     // A shared document's page follows the shared state: someone else's change, or one the
     // studio made outside the page. The provider reads the same change through the door,
-    // so nothing goes back out; the fingerprint says what the page now holds.
+    // so nothing goes back out; the guard is told what the page now holds.
     const stopFollowing = shared?.subscribe((state) => {
       if (viewRef.current !== view) return
       view.updateState(state)
-      rememberEcho(snapshotProse(state.doc))
+      writtenRef.current = [snapshotProse(state.doc)]
       publishSectionElements()
       publishHistory()
       publishBodySelection()
@@ -1058,7 +1054,6 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     }
   }, [
     mountKey,
-    rememberEcho,
     publishSectionElements,
     publishHistory,
     publishBodySelection,
@@ -1091,26 +1086,36 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (!view || !source || sharedRef.current) return
     const markerMoved = drawnMarkerRef.current !== marker
     drawnMarkerRef.current = marker
-    // The identity fast path (ADR 0153, Unit 3), strictly in FRONT of the signature
-    // check: on an ordinary keystroke the returning document matches the snapshot the
-    // dispatch just pushed out, field by field, and the whole-document serialization
-    // below never runs. Anything it is not SURE about — a replace, a take swap, a
-    // restore, a role change, the first run after a mount — mismatches and falls
-    // through to the exact code that always ran here.
-    const last = lastSnapshotRef.current
-    if (!markerMoved && last && canvasSnapshotsMatch(last, source)) return
-    if (!markerMoved && canvasSignature(source) === echoSignature()) return
+    // The guard (ADR 0153, Unit 3): on an ordinary keystroke the returning document
+    // matches the snapshot the dispatch just pushed out, field by field, and nothing
+    // below runs. Anything else — a replace, a take swap, a restore, a role change —
+    // mismatches and is patched in.
+    //
+    // The document that comes back is looked for among every write still on its way, the
+    // newest first (D-B12). The writes before the one it matches have been passed, and go.
+    // One limit, known and left: an outside change that puts back, letter for letter, a
+    // write the page has since moved past, in the same React update as that later write,
+    // reads as that write's late echo.
+    if (!markerMoved) {
+      const written = writtenRef.current
+      for (let at = written.length; at--; ) {
+        if (canvasSnapshotsMatch(written[at]!, source)) {
+          written.splice(0, at)
+          return
+        }
+      }
+    }
     const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
     const tr = buildCanvasPatch(view.state, plan, { marker })
     if (tr) view.dispatch(tr)
     // A new rule for the role's word redraws the markers even when nothing else moved.
     else if (markerMoved) view.dispatch(view.state.tr)
-    // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
+    // The snapshot is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.
-    rememberEcho(snapshotProse(view.state.doc))
+    writtenRef.current = [snapshotProse(view.state.doc)]
     publishSectionElements()
-  }, [source, marker, echoSignature, rememberEcho, publishSectionElements])
+  }, [source, marker, publishSectionElements])
 
   // The caret's margin from the window's edges follows the phone's bars as they come and go.
   const marginTop = wiring.scrollMargin?.top

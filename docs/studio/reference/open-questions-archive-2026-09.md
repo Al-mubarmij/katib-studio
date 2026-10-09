@@ -890,3 +890,31 @@ orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it,
 ADR 0248 makes its autosave rule untrue. Paste: **"No autosave in a signed-out writer's own project on the desk; a project on the account, and any project on a phone, saves as it changes (ADR 0011, ADR 0236, ADR 0247, ADR 0248)."**
 
 _Answered in part 2026-09-27: the owner pasted the agent line into CLAUDE.md (Opus 5.5 and Sonnet; an agent commits on its own branch; the browser rule of ADR 0246 folded in). ADR 0222 §9 rewritten to match. The four other lines stay in A26._
+
+## B12 as it stood on 2026-10-09, moved the same day
+
+### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
+
+**► 2026-08-31 — the class gained a second member.** The identity phase's full e2e
+re-run: `teleprompter.spec.ts` "Play really scrolls the prompter at reading pace" times
+out on Firefox at its SETUP `page.keyboard.type` call (60s), twice, while 187/190 pass
+and the co-failing test flips between runs — the same synthetic-typing-into-ProseMirror
+signature this row records, unrelated to the night's changes (icons/strings). Same
+verdict: upstream-suspected, real-device/manual check when B12 itself is taken up.
+
+In Firefox only, typing Arabic WITH SPACES into the ProseMirror canvas scatters the
+words: after a space in an RTL run the caret jumps past the next section heading, so
+words land in different sections and characters drop. Isolated with positive controls
+(ADR 0126): a plain `<input>` types Arabic intact; no-space Arabic intact; English-with-
+spaces intact; one-shot `insertText` intact; Chromium and WebKit clean. Only
+ProseMirror + Firefox + Arabic-with-spaces fails — the known ProseMirror/Firefox
+bidi-caret family (the mobile corpus entry documents the sibling Android/IME family).
+`apps/studio/e2e/rtl.spec.ts` carries a `test.fixme(firefox)` so an upstream fix flags
+itself. **Honest limits:** whether a physical Arabic keyboard layout reproduces it is
+UNVERIFIED (the harness has no real Arabic layout), and no precedented in-app fix
+exists — an invented selection-correction is what the no-inventing rule refuses. **To
+close it:** reproduce (or fail to) on real Firefox with a real Arabic layout; if real,
+chase upstream (prosemirror-view's Firefox bidi issues) or adopt a fix a real editor
+ships — never a guess.
+
+_Closed 2026-10-09 (roadmap row D-B12). Reproduced, and the cause was the studio's: the page took one of its own writes, coming back late, for an outside change, and put the caret at the start of the paragraph. Firefox types Arabic keys intact, and ProseMirror has no fault here. The page now keeps every write it is still owed (`canvas/useProseCanvas.ts`); `e2e/arabicTyping.spec.ts` reads three samples back in three engines; the grounding is `research/arabic-typing-firefox-late-echo.md`. A person at a real Arabic keyboard in Firefox was not part of it: the suite sends the same key events that keyboard sends._

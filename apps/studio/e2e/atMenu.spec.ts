@@ -18,9 +18,8 @@
  * `@` and its filter live inside a real `<bdi>` element, which HTML's own "first strong
  * character" walk SKIPS. See `canvas/atTrigger.ts`.
  *
- * Real-driver facts this file works around, on purpose: Arabic goes in through
- * `insertText`, never per-key, because Firefox + ProseMirror scatters per-key Arabic at
- * word boundaries (OPEN-QUESTIONS B12, isolated by this suite in 2026-08-26); and macOS
+ * Real-driver facts this file works around, on purpose: Arabic goes in whole, through
+ * `insertText` (typing it key by key is `arabicTyping.spec.ts`'s own subject); and macOS
  * has no caret-moving Home key, so the caret is put at the paragraph's logical start
  * through the DOM selection rather than by a keystroke.
  *
@@ -333,20 +332,9 @@ test('an "@" typed at the start of an Arabic paragraph does NOT flip its directi
 
 test('the trigger fires MID-paragraph in Arabic too, and the menu still reads', async ({
   page,
-  browserName,
 }) => {
-  // FIREFOX, THE ALREADY-KNOWN DEFECT (OPEN-QUESTIONS B12, isolated by this suite on
-  // 2026-08-26): ProseMirror + Firefox scatters PER-KEY typing that follows a space in
-  // an RTL run — the caret jumps past the next section heading and the characters land
-  // in the wrong block. This run reproduced it exactly ("breath…@" landed in the section
-  // heading), and it is NOT an "@"-menu defect: the RTL gate above types the same
-  // "@breath" into the same Arabic paragraph with the caret placed directly, and passes
-  // on Firefox. fixme, not skip: the day the upstream fix lands, this starts passing and
-  // flags itself.
-  test.fixme(
-    browserName === 'firefox',
-    'ProseMirror+Firefox scatters per-key typing after a space in an RTL run — OPEN-QUESTIONS B12',
-  )
+  // Firefox once put "@breath" in the section heading here: keys typed straight after
+  // inserted Arabic met the page's late echo (D-B12, closed; `arabicTyping.spec.ts`).
   await newProject(page)
   await focusFirstParagraph(page)
   await page.keyboard.insertText(`${ARABIC} `)

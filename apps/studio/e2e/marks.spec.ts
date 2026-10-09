@@ -270,9 +270,8 @@ test('typing at a comment\'s edge stays outside the mark; plain click only place
 test('typing at a comment\'s edge stays outside the mark in an RTL Arabic paragraph', async ({ page }) => {
   await newProject(page)
   await focusFirstParagraph(page)
-  // insertText, not per-key typing: Firefox+ProseMirror scatters per-key Arabic at
-  // WORD boundaries (OPEN-QUESTIONS B12); the append below is space-free per-key,
-  // which that isolation showed lands intact in every engine.
+  // The Arabic goes in whole, with `insertText` (typing it key by key is
+  // `arabicTyping.spec.ts`'s subject); the append below is typed.
   await page.keyboard.insertText('الصقر ينقض')
   await selectBack(page, 4)
   await commentSelection(page)

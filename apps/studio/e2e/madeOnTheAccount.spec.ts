@@ -53,7 +53,7 @@ async function desk(browser: Browser, server: ShareStandIn, person: StandInPerso
 }
 
 /** Types `text` at the end of the page's first paragraph: per key in English, whole in Arabic
- *  (`arabic-project.spec.ts`: Firefox scatters per-key Arabic). */
+ *  (typing Arabic key by key is `arabicTyping.spec.ts`'s subject). */
 async function typeLine(page: Page, text: string, language: Language): Promise<void> {
   await page.locator('.ProseMirror .pc-para').first().click()
   await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))

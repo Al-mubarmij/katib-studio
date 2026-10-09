@@ -50,7 +50,7 @@ async function openProject(browser: Browser, server: ShareStandIn, person: Stand
 }
 
 /** Types at the end of the section's words: per key in English, whole in Arabic
- *  (`arabic-project.spec.ts`: Firefox scatters per-key Arabic). */
+ *  (typing Arabic key by key is `arabicTyping.spec.ts`'s subject). */
 async function typeAtEnd(page: Page, text: string, language: Language): Promise<void> {
   await page.locator('.ProseMirror .pc-para').first().click()
   await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))

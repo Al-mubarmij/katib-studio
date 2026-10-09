@@ -93,9 +93,8 @@ test('Arabic: the pronouncer stands to the LEFT of its word — after it, in the
   page,
 }) => {
   await newProject(page)
-  // Arabic is put in with `insertText`, not per key: Firefox scatters per-key Arabic at
-  // word boundaries (`rtl.spec.ts`, OPEN-QUESTIONS B12), so the word to select was never
-  // whole. That is not what this file is about.
+  // Arabic is put in whole, with `insertText`: typing it key by key is
+  // `arabicTyping.spec.ts`'s subject, not this file's.
   await focusCanvas(page)
   await page.keyboard.insertText('كان موقع تشيرنوبل هو المكان اليوم.')
   await selectWord(page, 'تشيرنوبل', 9, 17)

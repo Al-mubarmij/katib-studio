@@ -436,8 +436,9 @@ export function canvasSignature(doc: {
  * any section carrying real formatting.
  *
  * It only ever answers "definitely unchanged" when it is SURE; any mismatch — a
- * section count, an id, a role — returns false and the caller falls through to the
- * existing `canvasSignature` comparison, so a needed patch can never be skipped.
+ * section count, an id, a role — returns false and the caller patches the document in,
+ * so a needed patch can never be skipped. It is the page's whole echo guard
+ * (`useProseCanvas.ts`); `canvasSignature` stays as the definition it is tested against.
  */
 export function canvasSnapshotsMatch(
   a: CanvasSnapshot,
