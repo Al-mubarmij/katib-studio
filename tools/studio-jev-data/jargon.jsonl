@@ -1,0 +1,44 @@
+{"id":"j01","label":true,"source":"docs/studio/LOG.md","text":"A new lazy chunk, `PhonePackaging-*.js`, gets its own row, 5.3 of 5.04 kB;"}
+{"id":"j02","label":true,"source":"docs/studio/LOG.md","text":"the label itself is drawn PHYSICALLY, never with `inset-inline-*`, so it neither clips above a full-height crop zone nor drifts under `dir=\"rtl\"`, and never wraps."}
+{"id":"j03","label":true,"source":"docs/studio/LOG.md","text":"One question now says whether a project is open here (`openHere`), and the keeper lets go only a project it still keeps (`keptOnly`)."}
+{"id":"j04","label":true,"source":"docs/studio/LOG.md","text":"the Library's \"Sign in…\" missing under WebKit alone was Playwright's own service-worker route interception, never a real gap"}
+{"id":"j05","label":true,"source":"docs/studio/LOG.md","text":"the desk's `projectViews-*.js` chunk (the lazy split that reaches it) moves from 4.5 to 5.1 kB, measured 4.61;"}
+{"id":"j06","label":true,"source":"docs/studio/NOW.md","text":"The technology is Cloudflare (Workers, a Durable Object per project, D1, R2), Better Auth, `prosemirror-collab` with the server as the authority, and records by id for the rest (ADR 0236 §4)."}
+{"id":"j07","label":true,"source":"docs/studio/NOW.md","text":"S-1, the grounding, landed and settled the technology, moves as intents and offline work kept as a version (ADR 0236 §4)."}
+{"id":"j08","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"It is a SEVENTH anchored-record family (mirroring do-not-translate), with Fork A — bake the caveat into copied text at N9 derive-time, or warn-but-don't-carry."}
+{"id":"j09","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"the §A/§B split (`2e6c74a`, ADR 0168) carried the pre-`ecee457` body into this file instead, so the archived text stood in both places."}
+{"id":"j10","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"Toggling a 15-beat tick runs an `applyEdit`, so it dirties the document."}
+{"id":"j11","label":true,"source":"docs/studio/LOG.md","text":"P1E landed its own `PhoneCommandPalette.tsx`, a plain search field (`role=searchbox`) over buttons, not the desk's combobox and `option` rows the test helper had assumed;"}
+{"id":"j12","label":true,"source":"docs/studio/LOG.md","text":"a persistent \"Documents\" group the project's own screen keeps mounted, hidden, under a pushed instrument screen (a separately-landed phone unit's own shape) reached an unscoped `.phone-group`/`.phone-item` before the screen's own content did;"}
+{"id":"j13","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"`.ed-tabpanel` paints canvas tone over roughly 85% of the Properties dock while the Navigator beside it wears panel tone, so two docks made of the same thing read as two different materials."}
+{"id":"j14","label":true,"source":"docs/studio/LOG.md","text":"the stack turns the browser's scroll restoration off, which in Chrome undid the Outline's jump as its sheet closed"}
+{"id":"j15","label":true,"source":"docs/studio/NOW.md","text":"T1-6's grounding and T1-8's storage door carry into ADR 0236, and the stopped engine's work is on the branch `salvage/t1-9-engine-2026-09-23`."}
+{"id":"j16","label":true,"source":"docs/studio/NOW.md","text":"the row is `deviated` until the responsive page frame lands, the instrument part 5 I3 names."}
+{"id":"j17","label":true,"source":"docs/studio/NOW.md","text":"One ADR and one commit, grounded first (ADR 0222 §5), declared through the frame seam ADR 0233 built, walked in a fresh tab."}
+{"id":"j18","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"Corrections are label-only data edits — ids never move (ADR 0039)."}
+{"id":"j19","label":true,"source":"docs/studio/NOW.md","text":"what its walks left open is in ADR 0230's limits (the exact link's re-anchor after an edit beside or over a linked phrase) and in the live-Message walkthrough (steps 19 to 21)."}
+{"id":"j20","label":true,"source":"docs/studio/LOG.md","text":"when a person's access to a project ends here, its copy's row becomes a fence in the same write, and no write makes the copy again, whatever began it, until a list asked for after it names the project or the server lets them in;"}
+{"id":"j21","label":true,"source":"docs/studio/NOW.md","text":"the search result card and the feed card as pack-declared frames the Preview lens draws, Google's caps read first-hand;"}
+{"id":"j22","label":true,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"the bare-word \"Promise\" split for the strip's and the marks feature's NAMES, with its `vocabulary.test.ts` `word: 'promise'` row naming which sense keeps the bare word and what the other is renamed to."}
+{"id":"p01","label":false,"source":"docs/studio/NOW.md","text":"Katib Studio is a bilingual, multi-format writing studio."}
+{"id":"p02","label":false,"source":"docs/studio/NOW.md","text":"The YouTube video is the first project type and the proof, never the product."}
+{"id":"p03","label":false,"source":"docs/studio/NOW.md","text":"The owner lifted the wall the same day, so the live app runs on a phone."}
+{"id":"p04","label":false,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"The accounts server is built and deployed, and sign-in is open to everyone."}
+{"id":"p05","label":false,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"Everything else went live on 2026-09-25. Left: Incident Alerts to hello@ in the Cloudflare dashboard, a setting on your account."}
+{"id":"p06","label":false,"source":"docs/studio/LOG.md","text":"The library's \"Sorry, your documents could not be loaded.\" is no longer shown: an invitee saw it on a shared project with nothing to act on"}
+{"id":"p07","label":false,"source":"docs/studio/LOG.md","text":"A commenter on a phone gets the bar with Comment: their page takes no keyboard, so the bar never showed; it now stands at the page's foot while words are selected"}
+{"id":"p08","label":false,"source":"docs/studio/LOG.md","text":"Duplicate of a shared project could put an empty copy on the account."}
+{"id":"p09","label":false,"source":"docs/studio/LOG.md","text":"a file's row says its kind and size (\"PNG image · 240 KB\");"}
+{"id":"p10","label":false,"source":"docs/studio/LOG.md","text":"a dimmed act tapped on a phone says why; a notice goes after 10 s on a phone."}
+{"id":"p11","label":false,"source":"docs/studio/LOG.md","text":"signed in, every project of this browser's own moves to the account by itself, least recently worked on first, its Trash to the account's Trash;"}
+{"id":"p12","label":false,"source":"docs/studio/NOW.md","text":"A writer who works in Arabic, English, or both starts from a brief and raw material, writes on one continuous page"}
+{"id":"p13","label":false,"source":"docs/studio/NOW.md","text":"The owner decided its open points on 2026-09-26 (it saves by itself on a phone, the prompter stays on one device, comments show as highlights)."}
+{"id":"p14","label":false,"source":"docs/studio/NOW.md","text":"two accounts in two browsers, one shares a project, the other accepts and works in it"}
+{"id":"p15","label":false,"source":"docs/studio/NOW.md","text":"The owner then approved a whole phone design, every screen drawn"}
+{"id":"p16","label":false,"source":"docs/studio/NOW.md","text":"On 2026-09-24 the owner found \"Stop sharing\" invented and it was removed;"}
+{"id":"p17","label":false,"source":"docs/studio/LOG.md","text":"Linked words are underlined at both ends, in the source as in the script, on phone and desk, and a tap on the source's words selects the script's"}
+{"id":"p18","label":false,"source":"docs/studio/LOG.md","text":"a filter (All sections, Marked as a Short, Linked to a source, No source linked, each keyword) that dims the page and fills the icon;"}
+{"id":"p19","label":false,"source":"docs/studio/open-questions/A-waiting-on-the-owner.md","text":"For the sign-in code to reach an inbox and for \"Continue with Google\" to appear, two things need your Cloudflare and Google accounts"}
+{"id":"p20","label":false,"source":"docs/studio/LOG.md","text":"Ignored lists what was set aside, Restore on each row's swipe and ⋯."}
+{"id":"p21","label":false,"source":"docs/studio/LOG.md","text":"an insert from a view that hides the writing goes after the selection, never over it"}
+{"id":"p22","label":false,"source":"docs/studio/NOW.md","text":"The studio is the studio when a writer can start any of those as its own project, in either language, on a desk or a phone, and hand it off with that type's own deliverables."}

@@ -1,0 +1,118 @@
+{
+  "about": "Jev (TypeSafe jev-1.13.0) for the harness, ADR 0253. A set's `use` is its grade, from tools/studio-jev-bench.mjs over tools/studio-jev-data/: `use` Jev may make the call (a probability from the band's low end up to the threshold is unsure, and the session decides); `pre-screen` Jev flags what to re-read and never clears anything; `second-opinion` the session decides and Jev adds a signal; `code` a rule in tools/studio-jev.mjs answers and Jev is not asked. `measured` says where each number came from. Jev moves a row or two between runs on the same set, so read no second decimal.",
+  "client": {
+    "enabled": true,
+    "model": "jev-1.13.0",
+    "base_url": "https://api.typesafe.ai",
+    "timeout_ms": 2000,
+    "concurrency": 8,
+    "max_questions_per_call": 20,
+    "unsure_band": [0.3, 0.7]
+  },
+  "sets": {
+    "aiwriting": {
+      "use": "pre-screen",
+      "about": "does this string carry the signs in docs/studio/reference/ai-writing-signs.md",
+      "measured": "64 strings, 2026-10-09: 32 the owner's sweeps removed or rewrote (commits d9efd37f, 83d7d8fb, 4667c0c9, ea40331d, b837a619), 32 that replaced them or ship today; 5 are Arabic. Jev at 0.5, two runs: precision 90%, recall 81 and 84%, 3 false alarms of 32. The rule alone: precision 100%, recall 75%. The rule or Jev: recall 88 and 91%, 3 false alarms. 41 of 64 scores sit inside the band, so the threshold flags and nothing here clears a string. For interface strings only: over the 51 lines of ADR 0253 it flagged 24, a heading among them.",
+      "data": "aiwriting.jsonl",
+      "rule": "aiwriting",
+      "max_chars": 1500,
+      "questions": {
+        "overall": {
+          "says": "reads as AI-written",
+          "threshold": 0.5,
+          "instructions": "The text reads as if a language model wrote it: clauses joined by a long dash, a contrast built on 'not' or 'never', reassurance or explanation nobody asked for, or the same thing said twice. A short plain statement of one fact does not read that way."
+        }
+      }
+    },
+    "jargon": {
+      "use": "use",
+      "about": "would the owner not understand this line of a report or a question put to him",
+      "measured": "44 lines from LOG.md, NOW.md and the owner's queue, 2026-10-09, 22 labelled jargon by Opus 5.5 and unchecked by a person. Jev at 0.7, two runs: precision 100 and 95%, recall 95% (78 to 99), 0 and 1 false alarms of 22; on the test half precision 100%, recall 92%. The rule alone: precision 100%, recall 77%. The rule or Jev: recall 100%, 0 and 1 false alarms. At 0.5 Jev gives 9 false alarms, so the threshold is 0.7.",
+      "data": "jargon.jsonl",
+      "rule": "jargon",
+      "max_chars": 1200,
+      "questions": {
+        "jargon": {
+          "says": "jargon",
+          "threshold": 0.7,
+          "instructions": "A reader who is not a programmer would not understand this line: it leans on code names, file names, record numbers, internal labels or technical terms, and does not say what a person would see or do on the screen."
+        }
+      }
+    },
+    "claims": {
+      "use": "second-opinion",
+      "about": "does a report's claim say more than its proof shows; give it {\"claim\": \"...\", \"proof\": \"...\"}",
+      "measured": "34 pairs written by Opus 5.5 on 2026-10-09 in the form of this repo's reports, 17 where the proof falls short; no pair is from history, which holds none. Jev at 0.8, two runs: precision 94 and 88%, recall 88% (66 to 97), 1 and 2 false alarms of 17. At 0.5 it gives 8 false alarms. The pairs were written to the question, so this says Jev follows the question, not that it catches a real overclaim. It is asked by hand and is in no hook.",
+      "data": "claims.jsonl",
+      "max_chars": 3000,
+      "questions": {
+        "unsupported": {
+          "says": "says more than the proof shows",
+          "threshold": 0.8,
+          "instructions": "The claim says more than the proof shows: the proof covers fewer browsers, languages, steps, runs or checks than the claim names, or it is a different kind of check from the one the claim names, or it does not show the claimed thing at all."
+        }
+      }
+    },
+    "screen": {
+      "use": "use",
+      "about": "is this true of a screen, read as its accessibility tree; asked through pnpm run studio:jev-screen",
+      "measured": "40 expectations over six of the studio's screens (the Library, the New project window, the page in English and in Arabic, Preferences, the phone's Library), 2026-10-09, 21 true, written by Opus 5.5 from the saved trees. Jev at 0.5, two runs: 40 of 40, none inside the band. It reads what a tree holds (controls, names, text, which window is open) and nothing a picture holds (place, overlap, colour, size, a cut line).",
+      "data": "screen.jsonl",
+      "threshold": 0.5,
+      "max_chars": 24000
+    },
+    "flake": {
+      "use": "code",
+      "about": "is this failed test a timeout, to re-run alone before it is read as real",
+      "measured": "33 failure blocks of a real vitest 3.2.7 run made on purpose, 2026-10-09, 15 of them timeouts (a test, a hook, a wait). The rule: 33 of 33. Jev: 33 of 33. The rule is free and works offline, so Jev is not asked. Neither can say whether a timeout is load or a real hang: the re-run alone says that.",
+      "data": "flake.jsonl",
+      "rule": "flake",
+      "max_chars": 3000,
+      "keep": "tail",
+      "questions": {
+        "timeout": {
+          "says": "a timeout",
+          "threshold": 0.5,
+          "instructions": "The test failed because it ran out of time: the test, a hook or a wait timed out. A failed assertion about a value, or a thrown error, is not that, even when its text mentions a timeout."
+        }
+      }
+    },
+    "form": {
+      "use": "code",
+      "about": "does this commit subject match the house form, type(scope): description",
+      "measured": "48 subjects from this repo's history, 2026-10-09, 22 in the form; the label is the rule itself, so the rule is 48 of 48 by definition. Jev: 46 of 48 on both runs (it passed two subjects with no scope). An exact form is a job for code.",
+      "data": "form.jsonl",
+      "rule": "form",
+      "max_chars": 400,
+      "questions": {
+        "house": {
+          "says": "house form",
+          "threshold": 0.5,
+          "instructions": "The line starts with a type, then a scope in brackets, then a colon and a description, like 'feat(studio): the outline on a phone'. The type is one of feat, fix, docs, records, research, chore, test, revert, refactor. The scope is one of studio, web, share, core, records, repo."
+        }
+      }
+    },
+    "share": {
+      "use": "code",
+      "about": "does this list of changed files touch the share Worker's own code, so the Worker deploys first",
+      "measured": "47 commits' file lists from this repo's history, 2026-10-09, 22 that touch the Worker's code; 15 of the others touch only its tests or files named share or sync elsewhere. The label is the path rule itself. Jev: 47 of 47 on both runs, the same as the rule, at 0.3 s and a network call each. A path is a lookup, a job for code.",
+      "data": "share.jsonl",
+      "rule": "share",
+      "max_chars": 4000,
+      "questions": {
+        "server": {
+          "says": "touches the share Worker",
+          "threshold": 0.5,
+          "instructions": "The list of changed files includes a file under apps/share/src, apps/share/migrations or apps/share/wrangler.jsonc that is not a test file. A file whose name ends in .test.ts, or sits under apps/share/src/testSupport, is a test file. A file elsewhere whose name merely contains the word share does not count."
+        }
+      }
+    },
+    "logline": {
+      "use": "code",
+      "about": "is this a LOG.md row in the form the file's header sets: six cells, a date, a kind",
+      "measured": "Not a Jev question. Of the 36 dated rows in LOG.md and the September archive on 2026-10-09, 23 meet the header's form; 9 have four cells and 4 say fix or ruling where the header says fixed and ruled.",
+      "rule": "logline"
+    }
+  }
+}

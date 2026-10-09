@@ -1,0 +1,175 @@
+- menubar "Main menu":
+  - menuitem "File"
+  - menuitem "Edit"
+  - menuitem "Insert"
+  - menuitem "Markers"
+  - menuitem "View"
+  - menuitem "Help"
+- banner:
+  - button "Back to the Library": Library
+  - text: YouTube video
+  - button "Script"
+  - text: Promise Write the one idea in the Brief, set the title in Packaging, and write the hook, to pin them here while you work.
+  - button "Hand off"
+- complementary "Navigator":
+  - text: Navigator
+  - button "Hide navigator"
+  - heading "Project" [level=3]:
+    - button "Project" [expanded]
+  - region "Project":
+    - tree "Project":
+      - treeitem "Brief" [level=1]
+      - treeitem "Documents" [expanded] [level=1]: Documents 1
+      - treeitem "Script" [expanded] [level=2]
+      - treeitem "Sections" [expanded] [level=3]: Sections 4
+      - treeitem "Hook" [level=4]:
+        - text: Hook
+        - button "Move Hook up" [disabled]
+        - button "Move Hook down"
+      - treeitem "Context" [level=4]:
+        - text: Context
+        - button "Move Context up"
+        - button "Move Context down"
+      - treeitem "Payoff beat" [level=4]:
+        - text: Payoff beat
+        - button "Move Payoff beat up"
+        - button "Move Payoff beat down"
+      - treeitem "CTA" [level=4]:
+        - text: CTA
+        - button "Move CTA up"
+        - button "Move CTA down" [disabled]
+      - treeitem "Shorts to cut" [level=3]
+      - treeitem "Packaging" [level=3]
+      - treeitem "Deliverables" [expanded] [level=3]
+      - treeitem "Shot list" [level=4]
+      - treeitem "On-screen text" [level=4]
+      - treeitem "Quote cards" [level=4]
+      - treeitem "Captions" [level=4]
+      - treeitem "Translations" [level=4]
+      - treeitem "Pronunciation" [level=4]
+      - treeitem "Teaser post" [level=4]
+      - treeitem "Editor handoff" [level=4]
+      - treeitem "Cuts" [level=3]
+      - treeitem "Versions" [level=3]
+      - treeitem "Materials" [level=1]:
+        - text: Materials
+        - button "Add material"
+      - treeitem "Names and terms" [level=1]
+      - treeitem "Keywords" [level=1]
+  - separator "Resize navigator"
+- main "Manuscript":
+  - toolbar "Formatting":
+    - group "Text style":
+      - button "Bold": B
+      - button "Italic": I
+      - button "Underline": U
+      - button "Strikethrough": S
+      - button "Emphasis mark": E
+      - button "Highlight"
+      - button "Choose a highlight colour"
+      - button "Text colour"
+      - button "Choose a text colour"
+    - button "Right-to-left text direction"
+    - button "Left-to-right text direction"
+    - button "Link source passage" [disabled]
+    - button "Add comment" [disabled]
+    - button "Add on-screen text" [disabled]
+    - button "Add quote card" [disabled]
+    - button "Add to shot list" [disabled]
+    - button "Keep as-is (do not translate)" [disabled]
+    - button "Add pronunciation guide" [disabled]
+  - heading "Script" [level=1]
+  - heading "Hook" [level=2]
+  - button "Add section after Hook"
+  - button "Remove Hook"
+  - paragraph
+  - heading "Context" [level=2]
+  - button "Add section after Context"
+  - button "Remove Context"
+  - paragraph: هذه أول جملة في النص.
+  - heading "Payoff beat" [level=2]
+  - button "Add section after Payoff beat"
+  - button "Remove Payoff beat"
+  - paragraph
+  - heading "CTA" [level=2]
+  - button "Add section after CTA"
+  - button "Remove CTA"
+  - paragraph
+  - button "Add section"
+  - complementary "Comments"
+- complementary "Properties":
+  - text: Properties
+  - button "Hide properties"
+  - tablist "Properties":
+    - tab "Inspector" [selected]
+    - tab "Comments"
+    - tab "Craft"
+  - tabpanel "Inspector":
+    - region "Selected section":
+      - heading "Section" [level=3]
+      - text: Context Role
+      - combobox "Role":
+        - option "No role"
+        - option "Hook"
+        - option "Context" [selected]
+        - option "Payoff beat"
+        - option "Section"
+        - option "Sponsor read"
+        - option "CTA"
+      - text: Words 5 Runtime ≈ 0 min Short
+      - button "Mark Context as a Short": Mark as a Short
+    - region "Keywords":
+      - heading "Keywords" [level=3]
+      - button "Add a keyword to Context": + keyword
+    - region "Sources":
+      - heading "Sources" [level=3]
+      - paragraph: No source passages in this Section.
+    - region "Takes":
+      - heading "Takes" [level=3]
+      - button "Add take"
+    - region "Promises":
+      - heading "Promises" [level=3]
+      - button "Mark Context as a setup": Mark as setup
+      - paragraph: Nothing marked yet. Mark a section as a setup, then mark the section that pays it off.
+    - group:
+      - text: Held beats
+      - paragraph: No Held Beats in this Section.
+      - button "Add Held Beat"
+    - region "Document":
+      - heading "Document" [level=3]
+      - text: Format Video script Status
+      - radiogroup "Status":
+        - radio "Draft" [checked]
+        - text: Draft
+        - radio "Revised"
+        - text: Revised
+        - radio "Final"
+        - text: Final
+      - text: Length 0 min run · 5 words Time Reading ≈ 0 min · Speaking ≈ 0 min
+      - paragraph:
+        - text: "Counted from your words: reading at 240 words a minute. Speaking at 150 words a minute — an English pace. Measured Arabic reads at between about 104 and 141 words a minute; set your own pace to make these times yours. No held silence is counted."
+        - button "Set your own pace"
+      - text: Runtime target
+      - spinbutton "Runtime target"
+      - text: minutes
+      - paragraph: No runtime target yet. Enter the runtime you are aiming at and this says how many words that is — a guide.
+      - text: Created Oct 9, 6:36 AM Updated Oct 9, 6:36 AM
+  - separator "Resize properties"
+- contentinfo:
+  - button "Navigator" [pressed]
+  - text: Video script
+  - button "English"
+  - text: Unsaved changes 0 min run · 5 words Reading ≈ 0 min
+  - button "Focus"
+  - button "Outline"
+  - button "Shorts"
+  - button "Teleprompter"
+  - button "Preview"
+  - button "Side by side" [disabled]
+  - button "Brief"
+  - button "Packaging"
+  - button "Deliverables"
+  - button "Materials"
+  - button "Shelf"
+  - button "Properties" [pressed]
+- status

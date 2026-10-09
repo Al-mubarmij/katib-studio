@@ -1,0 +1,64 @@
+{"id":"a01","label":true,"lang":"en","source":"removed by d9efd37f, the wall","text":"Katib Studio needs a larger screen — for now."}
+{"id":"a02","label":true,"lang":"en","source":"removed by d9efd37f, the wall","text":"Writing, timing, and packaging are built for desktop and tablet. The phone version isn’t ready to our standard yet, and we’d rather not hand you half a studio."}
+{"id":"a03","label":true,"lang":"ar","source":"removed by d9efd37f, the wall","text":"كاتب ستوديو يحتاج شاشة أوسع — حتى الآن."}
+{"id":"a04","label":true,"lang":"ar","source":"removed by d9efd37f, the wall","text":"الكتابة والتوقيت والتجهيز مبنيّة للحاسوب والجهاز اللوحي. نسخة الهاتف لم تبلغ بعد المستوى الذي نرضاه، ولن نقدّم لك نصفَ استوديو. افتح هذا العنوان نفسه على شاشة أوسع."}
+{"id":"a05","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"many words that is — a guide, never a limit."}
+{"id":"a06","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"Every time here is an estimate (~) — your words at your pace, plus any held silence, not a measured runtime."}
+{"id":"a07","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"How close each part reads to your opening — a rough proxy, not a judgment."}
+{"id":"a08","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"the opening’s (the title plus the first section). It measures words, not quality."}
+{"id":"a09","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"This short’s own title — not the video’s, and not the description."}
+{"id":"a10","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"Which moment is the cover, in words. The studio holds the decision, never the picture."}
+{"id":"a11","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"The line it is posted with. Hashtags go in here, as they do on every platform."}
+{"id":"a12","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"That is what you recorded about where the passage came from — it is not a check that anything is true."}
+{"id":"a13","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"Paste the research document here — it can be as long as it needs to be."}
+{"id":"a14","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft."}
+{"id":"a15","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"A licence expiry you typed on the Rights fields below. Read-only reference — nothing here is enforced, exported or checked."}
+{"id":"a16","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"You write it. The few words that go ON the image — the studio holds the words, not the picture."}
+{"id":"a17","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"You write it. One block of plain text — it is not formatted, so nothing you type is styled."}
+{"id":"a18","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"Before “Show more” — an estimate, not a limit."}
+{"id":"a19","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"Counted from your words. Plus any held silence — an estimate, not a recording."}
+{"id":"a20","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"The angle from your Brief, traced through every place it should show up — a plain list to read against each other. Nothing here compares them for you."}
+{"id":"a21","label":true,"lang":"en","source":"removed by 83d7d8fb","text":"3 seconds — a convention, not a measurement."}
+{"id":"a22","label":true,"lang":"en","source":"removed by 4667c0c9","text":"A drawing of where the words sit — not the graphic, and never a file."}
+{"id":"a23","label":true,"lang":"en","source":"removed by 4667c0c9","text":"A drawing of the words on a card — not the card, and never a file."}
+{"id":"a24","label":true,"lang":"en","source":"removed by 4667c0c9","text":"Two questions for the section you are in. Optional, and only ever your own words."}
+{"id":"a25","label":true,"lang":"en","source":"removed by ea40331d","text":"The script and everything derived from it. Read-only — nothing here can be edited, and nothing here has been fact checked."}
+{"id":"a26","label":true,"lang":"en","source":"removed by ea40331d","text":"The same script with its sources credited underneath — what each one is and where it came from. Your notes ON those sources are not in it. Attribution, never a claim that anything was checked."}
+{"id":"a27","label":true,"lang":"en","source":"removed by ea40331d","text":"Removed sections and takes are the document’s working history. They are kept so you can bring them back, not so they can be handed on."}
+{"id":"a28","label":true,"lang":"en","source":"removed by ea40331d","text":"Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video, and it treats a blank line as the start of a new caption — which is exactly how this file is written, so the way it is split here survives into the timed result."}
+{"id":"a29","label":true,"lang":"en","source":"removed by b837a619","text":"How the writer wants each name said. The respelling is for the read; the IPA is for reference."}
+{"id":"a30","label":true,"lang":"en","source":"removed by b837a619","text":"The caption text with no timecodes, because there is no recorded audio to time it against. The file says so in its own first lines."}
+{"id":"a31","label":true,"lang":"en","source":"removed by b837a619","text":"Your margin notes on the script, open and resolved. Written to yourself, not to a reader."}
+{"id":"a32","label":true,"lang":"en","source":"removed by b837a619","text":"One page holding the script and everything derived from it, section by section. The page to send if you send only one."}
+{"id":"n01","label":false,"lang":"en","source":"added by d9efd37f","text":"Katib Studio needs a bigger screen."}
+{"id":"n02","label":false,"lang":"ar","source":"added by d9efd37f","text":"استديو الكاتب يحتاج شاشة أكبر."}
+{"id":"n03","label":false,"lang":"ar","source":"shipped, packs","text":"مصادرك والملاحظات التي دوّنتها عنها أثناء العمل."}
+{"id":"n04","label":false,"lang":"en","source":"added by 83d7d8fb","text":"Every time here is an estimate (~), counted from your words at your pace, plus any held silence."}
+{"id":"n05","label":false,"lang":"en","source":"added by 83d7d8fb","text":"This short’s own title."}
+{"id":"n06","label":false,"lang":"en","source":"added by 83d7d8fb","text":"Which moment is the cover, in words. The picture is made elsewhere."}
+{"id":"n07","label":false,"lang":"en","source":"added by 83d7d8fb","text":"The line it is posted with. Hashtags go in here."}
+{"id":"n08","label":false,"lang":"en","source":"added by 83d7d8fb","text":"Paste the research document here."}
+{"id":"n09","label":false,"lang":"en","source":"added by 83d7d8fb","text":"The Materials panel filters to what you have drawn on and what you have not, with a count."}
+{"id":"n10","label":false,"lang":"en","source":"added by 83d7d8fb","text":"A licence expiry you typed on the Rights fields below. Nothing here is enforced, exported or checked."}
+{"id":"n11","label":false,"lang":"en","source":"added by 83d7d8fb","text":"The words that go on the image. The picture is made elsewhere."}
+{"id":"n12","label":false,"lang":"en","source":"added by 83d7d8fb","text":"Plain text: nothing you type here is styled."}
+{"id":"n13","label":false,"lang":"en","source":"added by 83d7d8fb","text":"One chapter per section, derived from your script. Rename any of them; the order follows the script."}
+{"id":"n14","label":false,"lang":"en","source":"added by 83d7d8fb","text":"Separated by commas."}
+{"id":"n15","label":false,"lang":"en","source":"added by 83d7d8fb","text":"You post it yourself after publishing."}
+{"id":"n16","label":false,"lang":"en","source":"added by 83d7d8fb","text":"The angle from your Brief, in every place it should show up. Read them against each other."}
+{"id":"n17","label":false,"lang":"en","source":"added by 83d7d8fb","text":"How long it should run is set with the script, in Properties > Inspector under Document."}
+{"id":"n18","label":false,"lang":"en","source":"added by ea40331d","text":"The line this was pinned to is no longer in the script. Check it before use."}
+{"id":"n19","label":false,"lang":"en","source":"added by ea40331d","text":"The script and everything derived from it, read-only. Nothing in it has been fact checked."}
+{"id":"n20","label":false,"lang":"en","source":"added by ea40331d","text":"Removed sections and takes are the document’s working history. They are kept so you can bring them back."}
+{"id":"n21","label":false,"lang":"en","source":"added by b837a619","text":"How the writer wants each name said."}
+{"id":"n22","label":false,"lang":"en","source":"added by b837a619","text":"The script, as teleprompter text and as a document."}
+{"id":"n23","label":false,"lang":"en","source":"added by b837a619","text":"One page holding the script and everything derived from it, section by section."}
+{"id":"n24","label":false,"lang":"en","source":"added by b837a619","text":"The caption text with no timecodes, because there is no recorded audio to time it against."}
+{"id":"n25","label":false,"lang":"en","source":"added by b837a619","text":"Your margin notes on the script, open and resolved."}
+{"id":"n26","label":false,"lang":"en","source":"added by b837a619","text":"This is an untimed draft. Every caption line below is the script’s own words, split at caption length. There are no timecodes; there is no recorded audio yet."}
+{"id":"n27","label":false,"lang":"en","source":"shipped, Help","text":"Read only the sections you marked to become a short, in order, each with its own estimated length."}
+{"id":"n28","label":false,"lang":"en","source":"shipped, Help","text":"Share a project, and work in it with other people at the same time."}
+{"id":"n29","label":false,"lang":"en","source":"shipped, Help","text":"Remove each person from People with access, then set General access to Restricted."}
+{"id":"n30","label":false,"lang":"en","source":"shipped, packs","text":"A few plain words for how it should sound: chatty, authoritative, formal."}
+{"id":"n31","label":false,"lang":"en","source":"shipped, packs","text":"The quoted words, who said them, and where the script says they came from."}
+{"id":"n32","label":false,"lang":"en","source":"shipped, Help","text":"The five stages a YouTube video project goes through here, and what each one is for."}

@@ -1,0 +1,8 @@
+- main:
+  - heading "Library" [level=1]
+  - button "More"
+  - region "Projects":
+    - paragraph: No projects yet.
+    - button "Open the tutorial project"
+  - button "New project"
+- status

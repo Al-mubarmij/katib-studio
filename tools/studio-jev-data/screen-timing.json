@@ -1,0 +1,73 @@
+{
+  "base": "vite preview of the built bundle",
+  "summary": {
+    "launchMs": 238,
+    "assertionMs": 15,
+    "treeMs": 17,
+    "jevMs": 371,
+    "pictureMs": 53,
+    "pictureKB": 100
+  },
+  "rows": [
+    {
+      "screen": "library",
+      "assertionMs": 33,
+      "treeMs": 16,
+      "treeChars": 251,
+      "jevMs": 371,
+      "jevP": 0.98,
+      "pictureMs": 38,
+      "pictureKB": 24
+    },
+    {
+      "screen": "new-project",
+      "assertionMs": 4,
+      "treeMs": 8,
+      "treeChars": 789,
+      "jevMs": 355,
+      "jevP": 0.96,
+      "pictureMs": 53,
+      "pictureKB": 31
+    },
+    {
+      "screen": "editor",
+      "assertionMs": 10,
+      "treeMs": 22,
+      "treeChars": 6266,
+      "jevMs": 372,
+      "jevP": 0.98,
+      "pictureMs": 43,
+      "pictureKB": 100
+    },
+    {
+      "screen": "editor-arabic",
+      "assertionMs": 15,
+      "treeMs": 17,
+      "treeChars": 6135,
+      "jevMs": 318,
+      "jevP": 0.98,
+      "pictureMs": 36,
+      "pictureKB": 100
+    },
+    {
+      "screen": "preferences",
+      "assertionMs": 8,
+      "treeMs": 33,
+      "treeChars": 8714,
+      "jevMs": 513,
+      "jevP": 0.95,
+      "pictureMs": 84,
+      "pictureKB": 156
+    },
+    {
+      "screen": "phone-library",
+      "assertionMs": 23,
+      "treeMs": 8,
+      "treeChars": 189,
+      "jevMs": 321,
+      "jevP": 0.98,
+      "pictureMs": 78,
+      "pictureKB": 41
+    }
+  ]
+}

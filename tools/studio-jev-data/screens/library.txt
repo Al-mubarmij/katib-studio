@@ -1,0 +1,8 @@
+- main:
+  - heading "Katib Studio" [level=1]
+  - button "Add a Project Copy (.ktb)…"
+  - button "Import older writing (.txt, .md, .docx)…"
+  - button "New project"
+  - text: Projects
+  - paragraph: No projects yet — make your first one above.
+- status

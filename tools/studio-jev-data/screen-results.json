@@ -1,0 +1,13 @@
+{
+  "rows": 40,
+  "answered": 40,
+  "threshold": 0.5,
+  "tp": 21,
+  "fp": 0,
+  "fn": 0,
+  "tn": 19,
+  "precision": 1,
+  "recall": 1,
+  "inBand": 0,
+  "medianMs": 1518
+}

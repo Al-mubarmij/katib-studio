@@ -1,0 +1,299 @@
+{
+  "model": "jev-1.13.0",
+  "band": [
+    0.3,
+    0.7
+  ],
+  "reports": [
+    {
+      "set": "aiwriting",
+      "rows": 64,
+      "positive": 32,
+      "unanswered": 0,
+      "medianMs": 314,
+      "questions": {
+        "overall": {
+          "threshold": 0.5,
+          "tp": 26,
+          "fp": 3,
+          "fn": 6,
+          "tn": 29,
+          "precision": 0.896551724137931,
+          "recall": 0.8125,
+          "recallInterval": [
+            0.6469050424507756,
+            0.9111057606383722
+          ],
+          "auc": 0.95654296875,
+          "inBand": 42,
+          "sureRight": 22,
+          "sureCount": 22,
+          "tunedOnDev": 0.55,
+          "testAtTuned": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 7,
+            "tn": 11,
+            "precision": 1,
+            "recall": 0.5625
+          }
+        }
+      },
+      "rule": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 8,
+        "tn": 32,
+        "precision": 1,
+        "recall": 0.75
+      },
+      "ruleOrJev": {
+        "tp": 28,
+        "fp": 3,
+        "fn": 4,
+        "tn": 29,
+        "precision": 0.9032258064516129,
+        "recall": 0.875
+      }
+    },
+    {
+      "set": "flake",
+      "rows": 33,
+      "positive": 15,
+      "unanswered": 0,
+      "medianMs": 317,
+      "questions": {
+        "timeout": {
+          "threshold": 0.5,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 18,
+          "precision": 1,
+          "recall": 1,
+          "recallInterval": [
+            0.7961107336956521,
+            1
+          ],
+          "auc": 1,
+          "inBand": 2,
+          "sureRight": 31,
+          "sureCount": 31,
+          "tunedOnDev": 0.5,
+          "testAtTuned": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 9,
+            "precision": 1,
+            "recall": 1
+          }
+        }
+      },
+      "rule": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "tn": 18,
+        "precision": 1,
+        "recall": 1
+      },
+      "ruleOrJev": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "tn": 18,
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    {
+      "set": "form",
+      "rows": 48,
+      "positive": 22,
+      "unanswered": 0,
+      "medianMs": 317,
+      "questions": {
+        "house": {
+          "threshold": 0.5,
+          "tp": 22,
+          "fp": 2,
+          "fn": 0,
+          "tn": 24,
+          "precision": 0.9166666666666666,
+          "recall": 1,
+          "recallInterval": [
+            0.8513404742740388,
+            1.0000000000000002
+          ],
+          "auc": 1,
+          "inBand": 13,
+          "sureRight": 35,
+          "sureCount": 35,
+          "tunedOnDev": 0.6,
+          "testAtTuned": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 10,
+            "precision": 1,
+            "recall": 1
+          }
+        }
+      },
+      "rule": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "tn": 26,
+        "precision": 1,
+        "recall": 1
+      },
+      "ruleOrJev": {
+        "tp": 22,
+        "fp": 2,
+        "fn": 0,
+        "tn": 24,
+        "precision": 0.9166666666666666,
+        "recall": 1
+      }
+    },
+    {
+      "set": "share",
+      "rows": 47,
+      "positive": 22,
+      "unanswered": 0,
+      "medianMs": 317,
+      "questions": {
+        "server": {
+          "threshold": 0.5,
+          "tp": 22,
+          "fp": 0,
+          "fn": 0,
+          "tn": 25,
+          "precision": 1,
+          "recall": 1,
+          "recallInterval": [
+            0.8513404742740388,
+            1.0000000000000002
+          ],
+          "auc": 1,
+          "inBand": 2,
+          "sureRight": 45,
+          "sureCount": 45,
+          "tunedOnDev": 0.5,
+          "testAtTuned": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1
+          }
+        }
+      },
+      "rule": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "tn": 25,
+        "precision": 1,
+        "recall": 1
+      },
+      "ruleOrJev": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "tn": 25,
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    {
+      "set": "jargon",
+      "rows": 44,
+      "positive": 22,
+      "unanswered": 0,
+      "medianMs": 315,
+      "questions": {
+        "jargon": {
+          "threshold": 0.7,
+          "tp": 21,
+          "fp": 1,
+          "fn": 1,
+          "tn": 21,
+          "precision": 0.9545454545454546,
+          "recall": 0.9545454545454546,
+          "recallInterval": [
+            0.7820151050048196,
+            0.9919307806988523
+          ],
+          "auc": 0.9793388429752066,
+          "inBand": 18,
+          "sureRight": 26,
+          "sureCount": 26,
+          "tunedOnDev": 0.7,
+          "testAtTuned": {
+            "tp": 11,
+            "fp": 0,
+            "fn": 1,
+            "tn": 13,
+            "precision": 1,
+            "recall": 0.9166666666666666
+          }
+        }
+      },
+      "rule": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 5,
+        "tn": 22,
+        "precision": 1,
+        "recall": 0.7727272727272727
+      },
+      "ruleOrJev": {
+        "tp": 22,
+        "fp": 1,
+        "fn": 0,
+        "tn": 21,
+        "precision": 0.9565217391304348,
+        "recall": 1
+      }
+    },
+    {
+      "set": "claims",
+      "rows": 34,
+      "positive": 17,
+      "unanswered": 0,
+      "medianMs": 322,
+      "questions": {
+        "unsupported": {
+          "threshold": 0.8,
+          "tp": 15,
+          "fp": 2,
+          "fn": 2,
+          "tn": 15,
+          "precision": 0.8823529411764706,
+          "recall": 0.8823529411764706,
+          "recallInterval": [
+            0.6566315750229009,
+            0.9671209199870792
+          ],
+          "auc": 0.9584775086505191,
+          "inBand": 9,
+          "sureRight": 21,
+          "sureCount": 25,
+          "tunedOnDev": 0.8,
+          "testAtTuned": {
+            "tp": 9,
+            "fp": 0,
+            "fn": 0,
+            "tn": 9,
+            "precision": 1,
+            "recall": 1
+          }
+        }
+      }
+    }
+  ]
+}

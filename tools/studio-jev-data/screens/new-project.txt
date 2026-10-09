@@ -1,0 +1,27 @@
+- main:
+  - heading "Katib Studio" [level=1]
+  - button "Add a Project Copy (.ktb)…"
+  - button "Import older writing (.txt, .md, .docx)…"
+  - button "New project"
+  - text: Projects
+  - paragraph: No projects yet — make your first one above.
+- dialog "New project":
+  - heading "New project" [level=2]
+  - radiogroup "Project type":
+    - radio "YouTube video" [checked]
+    - text: YouTube video
+    - radio "Campaign"
+    - text: Campaign
+  - text: Language
+  - combobox "Language":
+    - option "Automatic"
+    - option "Arabic"
+    - option "Arabic (Egyptian)"
+    - option "Arabic (Levantine)"
+    - option "Arabic (Gulf)"
+    - option "Arabic (Moroccan / Maghrebi)"
+    - option "English" [selected]
+    - option "Arabic and English"
+  - button "Cancel"
+  - button "Create"
+- status

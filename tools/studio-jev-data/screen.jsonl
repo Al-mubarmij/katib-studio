@@ -1,0 +1,40 @@
+{"id":"s01","screen":"library","label":true,"text":"There is a button to start a new project."}
+{"id":"s02","screen":"library","label":true,"text":"The library is empty: no project is listed."}
+{"id":"s03","screen":"library","label":true,"text":"The screen offers to import older writing from a Word or text file."}
+{"id":"s04","screen":"library","label":false,"text":"A project named \"Episode 12\" is listed."}
+{"id":"s05","screen":"library","label":false,"text":"A dialog is open."}
+{"id":"s06","screen":"library","label":false,"text":"There is a Sign in button."}
+{"id":"s07","screen":"new-project","label":true,"text":"A window for making a new project is open."}
+{"id":"s08","screen":"new-project","label":true,"text":"YouTube video is the chosen project type."}
+{"id":"s09","screen":"new-project","label":true,"text":"The language chosen is English."}
+{"id":"s10","screen":"new-project","label":true,"text":"The window can be cancelled."}
+{"id":"s11","screen":"new-project","label":false,"text":"Campaign is the chosen project type."}
+{"id":"s12","screen":"new-project","label":false,"text":"The language chosen is Arabic."}
+{"id":"s13","screen":"new-project","label":false,"text":"The window offers a Podcast project type."}
+{"id":"s14","screen":"editor","label":true,"text":"The page holds the words \"The first line of the script.\""}
+{"id":"s15","screen":"editor","label":true,"text":"The script has four sections: Hook, Context, Payoff beat and CTA."}
+{"id":"s16","screen":"editor","label":true,"text":"The Hook section cannot be moved up."}
+{"id":"s17","screen":"editor","label":true,"text":"There is a formatting toolbar with Bold and Italic."}
+{"id":"s18","screen":"editor","label":true,"text":"The Navigator panel is showing."}
+{"id":"s19","screen":"editor","label":false,"text":"The paragraph under the Hook heading holds the words \"The first line of the script.\""}
+{"id":"s20","screen":"editor","label":false,"text":"The Preferences window is open."}
+{"id":"s21","screen":"editor","label":false,"text":"The script has a section called \"Sponsor read\"."}
+{"id":"s22","screen":"editor","label":false,"text":"The Bold button is disabled."}
+{"id":"s23","screen":"editor","label":false,"text":"The page is empty: nothing has been typed."}
+{"id":"s24","screen":"editor-arabic","label":true,"text":"The page holds a sentence in Arabic."}
+{"id":"s25","screen":"editor-arabic","label":true,"text":"The section headings are in English."}
+{"id":"s26","screen":"editor-arabic","label":false,"text":"Every section heading is in Arabic."}
+{"id":"s27","screen":"editor-arabic","label":false,"text":"The page holds the words \"The first line of the script.\""}
+{"id":"s28","screen":"preferences","label":true,"text":"The Preferences window is open."}
+{"id":"s29","screen":"preferences","label":true,"text":"The General tab is selected."}
+{"id":"s30","screen":"preferences","label":true,"text":"There is a field for speaking words a minute."}
+{"id":"s31","screen":"preferences","label":true,"text":"The window has a tab for Shortcuts."}
+{"id":"s32","screen":"preferences","label":false,"text":"The Appearance tab is selected."}
+{"id":"s33","screen":"preferences","label":false,"text":"The window has a tab called Account."}
+{"id":"s34","screen":"preferences","label":false,"text":"No dialog is open."}
+{"id":"s35","screen":"phone-library","label":true,"text":"The screen's heading is Library."}
+{"id":"s36","screen":"phone-library","label":true,"text":"The screen offers to open the tutorial project."}
+{"id":"s37","screen":"phone-library","label":true,"text":"There is a More button."}
+{"id":"s38","screen":"phone-library","label":false,"text":"A project is listed."}
+{"id":"s39","screen":"phone-library","label":false,"text":"The heading is \"Katib Studio\"."}
+{"id":"s40","screen":"phone-library","label":false,"text":"There is a button to import older writing."}
