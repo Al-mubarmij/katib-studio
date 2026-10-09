@@ -95,6 +95,13 @@
   overflow-y: auto;
 }
 
+/* A tablet's menu (the tablet design's Part 4.6, mock 08): a popover 280 wide that keeps to
+   the window and scrolls inside itself, never a sheet. */
+.phone-menu--popover.ed-menu-drop {
+  inline-size: 280px;
+  max-block-size: calc(100dvh - 2 * var(--w-space-12));
+}
+
 /* Every row 48, the label at 17, 16px from each side; a hairline parts the rows, from the
    label's edge to the menu's (mock 04). */
 .phone-menu .ed-menu-item {

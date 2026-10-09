@@ -26,7 +26,7 @@ import { selectedText, useHasSelectedText, watchSelection } from '@/shared/selec
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
 import { MenuBar } from '@/pages/editor/MenuBar'
-import { useWindowClass } from '@/shared/useCompactShell'
+import { useArrangement } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { NoticeBanner } from '@/shared/NoticeToast'
@@ -196,10 +196,11 @@ function AppShellInner() {
   // Signed in, every project made here goes to the account (ACCT-2, the one mover).
   useAccountMover(account)
 
-  // The desk's menu bar is the desk's, from 840 (ADR 0247 point 8). Under it each screen has
-  // its own top bar and More, built from the same registry (`phoneMenus.ts`): the library's
-  // handed to it below, the editor's screens through the context-menu seam.
-  const windowClass = useWindowClass()
+  // The desk's menu bar is the desk's: from 840 with a fine first pointer (ADR 0247 point 8).
+  // A phone and a tablet give each screen its own top bar and More, built from the same
+  // registry (`phoneMenus.ts`): the library's handed to it below, the editor's screens through
+  // the context-menu seam.
+  const arrangement = useArrangement()
 
   // What the editor screen contributes while it is mounted. Null in the library, which
   // is exactly what greys out the editor-only rows there.
@@ -737,7 +738,7 @@ function AppShellInner() {
 
   // The menu model, rebuilt from the registry on every render so a row can never show
   // stale text or a stale greyed-out state. Only the desk draws the bar.
-  const deskMenus = windowClass === 'expanded'
+  const deskMenus = arrangement === 'desk'
   const menus = useMemo(() => (deskMenus ? buildMenus(ctx) : []), [ctx, deskMenus])
 
   // The phone's and the tablet's menus (`phoneMenus.ts`), fetched the first time the window

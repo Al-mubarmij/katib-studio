@@ -67,6 +67,9 @@ import './library.css'
 // The phone's library (ADR 0247 point 4), its own chunk: fetched only under 600px, so the
 // desk never downloads the phone's parts (the entry's budget, `.size-limit.json`).
 const PhoneLibrary = lazy(() => import('./PhoneLibrary'))
+// A tablet's More in the library's head (the tablet design's Part 6): the phone's part, fetched
+// with the phone's menus, so the desk never downloads it.
+const LibraryMore = lazy(() => import('@/pages/phone/MoreButton').then((m) => ({ default: m.MoreButton })))
 
 /** The work area for importing older writing, fetched the first time a writer opens it
  *  (ADR 0129's budget, the shape AppShell's windows use). */
@@ -749,6 +752,15 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
               and Google Docs' top bars, the avatar at the far corner drawn at the
               bar's own size, past every other control. */}
           <AccountCorner size="library" />
+          {/* A TABLET'S MORE. The desk reaches Preferences, the tutorial, About and help by the
+              keyboard and the palette; a tablet has neither by default, so its library has the
+              phone library's More (`phoneMenus.ts`, the same table). The shell hands the menus
+              in only on a phone or a tablet, so the desk draws nothing here. */}
+          {menus ? (
+            <Suspense fallback={null}>
+              <LibraryMore className="library__more" items={() => menus('library')} />
+            </Suspense>
+          ) : null}
         </div>
       </header>
 

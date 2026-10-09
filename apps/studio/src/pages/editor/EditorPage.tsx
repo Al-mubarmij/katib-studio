@@ -145,6 +145,7 @@ import {
   arabicOperationFoundNothing,
   FINDING_MOVED_ON,
   DEFAULT_PROJECT_KEPT_WHY,
+  HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -274,6 +275,7 @@ const materialFileActsOnDemand = () => import('@/features/session/materialFileAc
 const touchScreens = () => import('@/pages/phone/editorScreens')
 const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorTopBar })))
 const ProjectTopBar = lazy(() => touchScreens().then((m) => ({ default: m.ProjectTopBar })))
+const SidebarHead = lazy(() => touchScreens().then((m) => ({ default: m.SidebarHead })))
 const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
 const ProjectScreen = lazy(() => touchScreens().then((m) => ({ default: m.ProjectScreen })))
 const DocumentWordCount = lazy(() => touchScreens().then((m) => ({ default: m.DocumentWordCount })))
@@ -340,7 +342,7 @@ import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryMode
 import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
-import { useMediaMatch, useWindowClass } from '@/shared/useCompactShell'
+import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import './editor.css'
@@ -428,6 +430,10 @@ const LEFT_DEFAULT = 232
 const LEFT_MIN = 180
 const LEFT_MAX = 360
 const RIGHT_DEFAULT = 322
+/** The narrowest tablet window whose bar holds Redo as its own button: the width the Inspector
+ *  docks from at the defaults (the tablet design's Parts 3.2 and 4.1). Under it Redo is More's
+ *  first row (HIG: "Account for narrow, compact, and intermediate window widths"). */
+const TABLET_REDO_FROM = 707
 const RIGHT_MIN = 260
 const RIGHT_MAX = 460
 const SHELF_DEFAULT = 200
@@ -1697,9 +1703,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * so the desk's own choices (`showProperties`, `showShelf`, which a saved layout carries)
    * wait as the writer left them for the desk.
    */
-  const windowClass = useWindowClass()
-  const isCompact = windowClass === 'compact'
-  const touchShell = windowClass !== 'expanded'
+  const arrangement = useArrangement()
+  const isCompact = arrangement === 'phone'
+  // The phone's and the tablet's bars: every window but the desk's (`useArrangement`), so an
+  // iPad on its side, 1024 to 1376 wide, is a tablet.
+  const touchShell = arrangement !== 'desk'
   const touchShellRef = useRef(touchShell)
   touchShellRef.current = touchShell
   const isCompactRef = useRef(isCompact)
@@ -1708,7 +1716,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // comment names a place in a document and lands there, the project's screen under it, and
   // so does a search result (`ProjectScreen`'s `onLand`).
   const [phoneScreen, setPhoneScreen] = useState<'project' | 'document'>(() =>
-    windowClass !== 'compact' || pendingComment ? 'document' : 'project',
+    !isCompact || pendingComment ? 'document' : 'project',
   )
   const phoneScreenRef = useRef(phoneScreen)
   phoneScreenRef.current = phoneScreen
@@ -2320,7 +2328,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ? bodyRoom.width -
         (docksAreColumns
           ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0)
-          : windowClass === 'medium' && navigatorShown
+          : !isCompact && navigatorShown
             ? leftWidth
             : 0)
       : 0
@@ -6133,26 +6141,31 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         },
       }
     : { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }
+  // The project's own facts for its bar on a phone and for the head of a tablet's sidebar: its
+  // name, the name as a field while Rename… is under way, Rename…'s limit, and its More.
+  const projectHead = {
+    title: activeProjectTitle,
+    titleField: renamingProject ? (
+      <DocumentNameField
+        className="phone-bar__title phone-bar__name-input"
+        label="Project name"
+        name={activeProjectTitle}
+        onDone={(name) => {
+          setRenamingProject(false)
+          if (name !== null) chooseProjectName(name)
+        }}
+      />
+    ) : undefined,
+    rename: { reason: roleLimit(liveRole, 'edit'), start: () => setRenamingProject(true) },
+    more: buildMore ? (locals: readonly MenuBarAction[]) => buildMore('project', locals) : undefined,
+  }
   const touchBar = touchShell ? (
     <Suspense fallback={null}>
       {onProjectScreen ? (
         <ProjectTopBar
-          title={activeProjectTitle}
+          {...projectHead}
           subtitle={projectState}
           back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
-          titleField={
-            renamingProject ? (
-              <DocumentNameField
-                className="phone-bar__title phone-bar__name-input"
-                label="Project name"
-                name={activeProjectTitle}
-                onDone={(name) => {
-                  setRenamingProject(false)
-                  if (name !== null) chooseProjectName(name)
-                }}
-              />
-            ) : undefined
-          }
           // Hand off: the desk bar's act (`handoff`, the File menu row's own source).
           handOff={{
             reason: handoff.available.enabled ? null : handoff.available.whyDisabled,
@@ -6161,7 +6174,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               setPhoneScreen('document')
             },
           }}
-          rename={{ reason: roleLimit(liveRole, 'edit'), start: () => setRenamingProject(true) }}
           trash={
             liveRole === null && activeProject
               ? {
@@ -6174,7 +6186,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 }
               : undefined
           }
-          more={buildMore ? (locals) => buildMore('project', locals) : undefined}
         />
       ) : phoneInstrumentBar ? null : isCompact && projectView === null ? (
         <DocumentTopBar
@@ -6234,7 +6245,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             ) : undefined
           }
           propertiesOpen={touchSheet === 'properties'}
-          more={buildMore ? () => buildMore(isCompact ? 'document' : 'sidebar-and-page') : undefined}
+          more={buildMore && isCompact ? () => buildMore('document') : undefined}
+          // A tablet's bar (the tablet design's Part 4.1): Hand off as its one primary act, Redo
+          // beside Undo where the bar has the room, and a More that holds the project's group
+          // only while the sidebar, whose head has the project's More, is hidden.
+          {...(isCompact
+            ? {}
+            : {
+                primary: {
+                  label: HANDOFF_LABEL,
+                  onPress: handoff.onOpen,
+                  disabled: !handoff.available.enabled,
+                  reason: handoff.available.enabled ? undefined : handoff.available.whyDisabled,
+                },
+                redoButton: bodyRoom.width >= TABLET_REDO_FROM,
+                onWordCount: openWordCount,
+                moreWith: buildMore
+                  ? (locals) => buildMore(navigatorShown ? 'page-beside-sidebar' : 'sidebar-and-page', locals)
+                  : undefined,
+              })}
         />
       )}
       <ScreenLayer onBack={closeDocument} />
@@ -6244,8 +6273,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /**
    * WORD COUNT AND ITS COUNTER UNDER 840 (the phone design's §6.14): the phone's own code reads
    * the status bar's facts and lays them out (`editorScreens.tsx`); the page hands in what only
-   * it holds, the selection and the save time. The counter shows on a phone once the writer
-   * turns it on; a tablet keeps it at the foot of its page, where its status stood before.
+   * it holds, the selection and the save time. The counter shows once the writer turns it on,
+   * on a phone and on a tablet (Pages on iPad; the tablet design's Part 4.6).
    */
   const touchStatus =
     touchShell && !onProjectScreen && !phoneInstrumentBar ? (
@@ -6257,7 +6286,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           selection={liveBodySelection?.quote ?? ''}
           savedAt={savedAt}
           onOpen={openWordCount}
-          counterAlways={!isCompact}
         />
       </Suspense>
     ) : null
@@ -6500,6 +6528,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {!isCompact && navigatorShown && (
           <NavigatorDock
             touch={touchShell}
+            head={
+              touchShell && !isCompact ? (
+                <Suspense fallback={null}>
+                  <SidebarHead {...projectHead} />
+                </Suspense>
+              ) : undefined
+            }
             onCollapse={() => setShowNavigator(false)}
             onResizeStart={startResize('left')}
             resizerValue={leftWidth}

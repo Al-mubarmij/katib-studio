@@ -151,7 +151,7 @@ action, and stays visible at every size).
 | Leading | ‹ Library | back to the Library | phone bar (landed) |
 | Leading | sidebar button | shows or hides the tree | phone bar on a tablet (landed); Keynote's navigator button, top left (R2) |
 | Leading | the document's title; a second line only for "Unsaved changes" or "Offline" | names the page | phone bar (landed) |
-| Trailing | Undo, Redo | the desk's | phone bar acts (landed) |
+| Trailing | Undo, Redo | the desk's. Redo has its own button from 707 wide, as Docs and Word on iPad show both; under it Redo is More's first row and the held press on Undo (Pages) | phone bar acts (landed) |
 | Trailing | Save | shown only while there are unsaved changes (mock `15`); a tablet keeps explicit Save (ADR 0247 point 7) | phone bar acts (landed) |
 | Trailing | inspector button | shows or hides the Inspector; drawn in the accent while it is open | phone bar acts (landed); Pages' Format button, Final Cut's inspector button (R2, R3) |
 | Trailing | More | the workspace's menu (Part 4.6) | phone bar (landed) |
@@ -230,7 +230,8 @@ Wide and Full stay from 600 (ADR 0247 point 2).
 | Thing | On a tablet | From | Mock |
 |---|---|---|---|
 | A menu | popover under its button | phone `Menu`, desk position | `08`, `10b` |
-| A studio window (Preferences, Share, Word count, Version history, New project, About) | the desk's centred card, at the desk's widths; under 600 it is the phone's sheet. HIG: a sheet on iPad is a centred card (R1) | desk `Dialog` | `12` |
+| A studio window (Preferences, Share, Version history, New project, About) | the desk's centred card, at the desk's widths; under 600 it is the phone's sheet. HIG: a sheet on iPad is a centred card (R1) | desk `Dialog` | `12` |
+| Word count | the phone's sheet, from More ▸ Word count. Docs on iPad shows it as a dialog (R2); a centred card for it would be a new part, so the sheet stays (built so in T1) | phone | — |
 | Find and Replace | the desk's bar above the page; it rides above the keyboard with the frame (Part 7) | desk | — |
 | A material beside the writing | the desk's pane at the trailing edge, with the desk's giving way: the tree first, then the Inspector | desk `ReadBesidePane` | `11` |
 | A project view (Brief, Materials, Packaging, Deliverables, Cuts, Versions, Names and terms, Keywords, Hand off) | on the stage, in the page's place, the tree still beside it | desk stage | `09` |

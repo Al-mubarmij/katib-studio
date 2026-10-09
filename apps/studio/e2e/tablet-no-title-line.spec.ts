@@ -2,15 +2,14 @@
  * THE DOCUMENT'S NAME ON A TABLET (the owner's ruling, 2026-09-26). The desk's half, and the
  * reasons, are `no-title-line.spec.ts`; the phone's `phone-no-title-line.spec.ts`.
  *
- * The page draws no line for the document's name. From 600 to 839 the top bar's title is the
- * name, and the More's Rename… turns that title into the field, as on a phone
- * (`a-document-menu-in-the-title.md`, row 2). From 840 the desk's bar names it after the
- * project, a 44px target under a coarse pointer, and a tap on it opens the same field.
+ * The page draws no line for the document's name. On a tablet, at every width from 600, the
+ * top bar's title is the name, and the More's Rename… turns that title into the field, as on
+ * a phone (`a-document-menu-in-the-title.md`, row 2). A touch window from 840 is a tablet too
+ * (ADR 0247 point 8, the tablet design's Part 3.1).
  */
 import { expect, test, type Page } from '@playwright/test'
 import { TABLET_SIZES, boxOf, newProjectByTouch, openStudio, topBarOf } from './phoneHelpers'
 
-const [MEDIUM, EXPANDED] = TABLET_SIZES
 const RENAMED = 'The Andalus script'
 
 async function newVideo(page: Page): Promise<void> {
@@ -22,8 +21,9 @@ async function newVideo(page: Page): Promise<void> {
 
 const currentRow = (page: Page) => page.getByRole('tree', { name: 'Project' }).locator('[aria-current="page"]')
 
-test.describe(`a project at ${MEDIUM.width}×${MEDIUM.height}`, () => {
-  test.use({ viewport: MEDIUM })
+for (const size of TABLET_SIZES) {
+  test.describe(`a project at ${size.width}×${size.height}`, () => {
+  test.use({ viewport: size })
 
   test('the top bar names the document, and its More\'s Rename… turns the title into the field', async ({ page }) => {
     await newVideo(page)
@@ -45,22 +45,4 @@ test.describe(`a project at ${MEDIUM.width}×${MEDIUM.height}`, () => {
     await expect(currentRow(page)).toHaveText(RENAMED)
   })
 })
-
-test.describe(`a project at ${EXPANDED.width}×${EXPANDED.height}`, () => {
-  test.use({ viewport: EXPANDED })
-
-  test('the desk\'s bar names the document after the project, and a tap renames it there', async ({ page }) => {
-    await newVideo(page)
-    const name = page.locator('.ed-topbar .ed-document-name')
-    await expect(name).toHaveText((await currentRow(page).textContent()) ?? '')
-    expect((await boxOf(name)).height).toBeGreaterThanOrEqual(43.5)
-
-    await name.tap()
-    const field = page.locator('.ed-topbar').getByRole('textbox', { name: 'Document name' })
-    await expect(field).toBeFocused()
-    await field.fill(RENAMED)
-    await field.press('Enter')
-    await expect(name).toHaveText(RENAMED)
-    await expect(currentRow(page)).toHaveText(RENAMED)
-  })
-})
+}

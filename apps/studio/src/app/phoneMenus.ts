@@ -124,6 +124,7 @@ export const PHONE_HELP_TOPIC: Record<PhoneScreen, string> = {
   project: 'project-tree',
   document: 'writing',
   'sidebar-and-page': 'writing',
+  'page-beside-sidebar': 'writing',
 }
 
 /** A row of a screen's table. */
@@ -243,6 +244,9 @@ const TABLET_VIEW: readonly Entry[] = [
   'break',
   { prefix: 'view.lens.' },
   'break',
+  // Pages on iPad: the counter is off until View Options turns it on (the tablet design's
+  // Part 4.6), as on a phone.
+  { local: LOCAL_ACTS.showWordCount },
   { group: 'Marks', entries: [{ prefix: 'view.marks.' }] },
   { group: 'Text size', entries: [{ prefix: 'view.textSize.' }] },
   { group: 'Editor width', entries: [{ prefix: 'view.width.' }] },
@@ -251,28 +255,41 @@ const TABLET_VIEW: readonly Entry[] = [
   { group: 'Read beside', entries: [{ prefix: 'view.readBeside.' }] },
 ]
 
-/** The tablet's one screen, sidebar and page: the document's commands, its View and Export
- *  groups, the project's title menu as a group of its own, and Delete last. */
-const SIDEBAR_AND_PAGE: readonly Entry[] = [
+/** The tablet's page, its More's rows before and after the project's group: the document's
+ *  commands, its View and Export groups, and Delete last. Redo is a row here while the bar is
+ *  too narrow for its button (the tablet design's Part 4.1). */
+const TABLET_PAGE_HEAD: readonly Entry[] = [
+  { local: LOCAL_ACTS.redo },
   { ids: ['file.rename', 'document.useInHandoff', 'document.setAside', 'document.bringBack'] },
   'break',
-  { ids: ['edit.findReplace', 'tools.review', 'file.versionHistory', 'file.lockDraft', 'file.backupNow'] },
+  { ids: ['edit.findReplace', 'tools.review'] },
+  { local: LOCAL_ACTS.wordCount },
+  { ids: ['file.versionHistory', 'file.lockDraft', 'file.backupNow'] },
   'break',
   { group: 'View', entries: TABLET_VIEW },
   { group: 'Export', entries: [{ prefix: 'file.export.' }] },
   'break',
   { ids: ['file.preferences', 'view.commandPalette'] },
   'help',
+]
+const TABLET_PAGE_FOOT: readonly Entry[] = ['break', { ids: ['file.delete'] }]
+
+/** The page beside the tablet's sidebar, whose head holds the project's own More. */
+const PAGE_BESIDE_SIDEBAR: readonly Entry[] = [...TABLET_PAGE_HEAD, ...TABLET_PAGE_FOOT]
+
+/** The tablet's page with its sidebar hidden: the project's menu is a group here, so nothing
+ *  of the project's is out of reach. Hand off is the bar's primary act, not a row. */
+const SIDEBAR_AND_PAGE: readonly Entry[] = [
+  ...TABLET_PAGE_HEAD,
   {
     group: 'Project',
     entries: [
-      { ids: ['file.share', 'file.exportProject', 'file.publish', 'file.showDeletedDocuments'] },
+      { ids: ['file.share', 'file.exportProject', 'file.showDeletedDocuments'] },
       'break',
       { ids: ['file.trashProject'] },
     ],
   },
-  'break',
-  { ids: ['file.delete'] },
+  ...TABLET_PAGE_FOOT,
 ]
 
 const TABLES: Record<PhoneScreen, readonly Entry[]> = {
@@ -281,6 +298,7 @@ const TABLES: Record<PhoneScreen, readonly Entry[]> = {
   project: PROJECT,
   document: DOCUMENT,
   'sidebar-and-page': SIDEBAR_AND_PAGE,
+  'page-beside-sidebar': PAGE_BESIDE_SIDEBAR,
 }
 
 const matches = (families: readonly string[], id: string) =>
@@ -288,7 +306,7 @@ const matches = (families: readonly string[], id: string) =>
 
 /** Is this command kept off this screen, as the desk's own? */
 const deskOnly = (id: string, screen: PhoneScreen) =>
-  matches(DESK_ONLY, id) && !(screen === 'sidebar-and-page' && matches(SHOWN_FROM_600, id))
+  matches(DESK_ONLY, id) && !((screen === 'sidebar-and-page' || screen === 'page-beside-sidebar') && matches(SHOWN_FROM_600, id))
 
 /** The one row a command makes on a phone: the desk's, less its shortcut. */
 function rowFor(command: Command, ctx: CommandContext): MenuBarAction {

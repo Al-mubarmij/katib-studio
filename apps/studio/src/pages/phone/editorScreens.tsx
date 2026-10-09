@@ -89,6 +89,13 @@ export interface EditorTopBarProps {
   primary?: TopBarPrimary
   /** The bar's second line, the screen's state words, only while there are any. */
   subtitle?: string
+  /** A tablet's bar with room: Redo as its own button after Undo (Docs and Word on iPad show
+   *  both). Without the room Redo is More's first row and the held press on Undo. */
+  redoButton?: boolean
+  /** A tablet's Word count: More's row, and View's Show Word Count (Pages' own toggle). */
+  onWordCount?: () => void
+  /** A tablet's More, built with the bar's own rows. */
+  moreWith?: (locals: LocalActs) => MenuBarItem[]
 }
 
 export interface ProjectTopBarProps {
@@ -117,30 +124,58 @@ export interface ProjectTopBarProps {
  * and that reason is the More's first row. The More's own rows: Rename…, which turns the title
  * into a field, and a writer's own project's Move to trash.
  */
-export function ProjectTopBar({ title, subtitle, back, titleField, handOff, rename, trash, more }: ProjectTopBarProps) {
-  const locals = (): MenuBarAction[] => {
-    const rows: MenuBarAction[] = []
-    if (handOff.reason !== null)
-      rows.push({ kind: 'action', id: LOCAL_ACTS.handOff, label: HANDOFF_LABEL, disabled: true, disabledReason: handOff.reason, run: () => undefined })
+/** The project's own rows in its More: Hand off's reason while it cannot run, Rename…, and a
+ *  writer's own project's Move to trash. */
+function projectLocals({
+  handOff,
+  rename,
+  trash,
+}: Pick<ProjectTopBarProps, 'rename' | 'trash'> & { handOff?: ProjectTopBarProps['handOff'] }): MenuBarAction[] {
+  const rows: MenuBarAction[] = []
+  if (handOff && handOff.reason !== null)
+    rows.push({ kind: 'action', id: LOCAL_ACTS.handOff, label: HANDOFF_LABEL, disabled: true, disabledReason: handOff.reason, run: () => undefined })
+  rows.push({
+    kind: 'action',
+    id: LOCAL_ACTS.rename,
+    label: 'Rename…',
+    disabled: rename.reason !== null || undefined,
+    disabledReason: rename.reason ?? undefined,
+    run: rename.start,
+  })
+  if (trash)
     rows.push({
       kind: 'action',
-      id: LOCAL_ACTS.rename,
-      label: 'Rename…',
-      disabled: rename.reason !== null || undefined,
-      disabledReason: rename.reason ?? undefined,
-      run: rename.start,
+      id: LOCAL_ACTS.trash,
+      label: 'Move to trash',
+      disabled: trash.reason !== null || undefined,
+      disabledReason: trash.reason ?? undefined,
+      run: trash.run,
     })
-    if (trash)
-      rows.push({
-        kind: 'action',
-        id: LOCAL_ACTS.trash,
-        label: 'Move to trash',
-        disabled: trash.reason !== null || undefined,
-        disabledReason: trash.reason ?? undefined,
-        run: trash.run,
-      })
-    return rows
-  }
+  return rows
+}
+
+export type SidebarHeadProps = Pick<ProjectTopBarProps, 'title' | 'titleField' | 'rename' | 'trash' | 'more'>
+
+/**
+ * THE HEAD OF A TABLET'S SIDEBAR (the tablet design's Part 4.3): the project's name and the
+ * project's More, since a tablet has no project bar. Files on iPad: "the More button at the
+ * top of the sidebar". The rows are the phone's project table; Hand off is the top bar's act.
+ */
+export function SidebarHead({ title, titleField, rename, trash, more }: SidebarHeadProps) {
+  return (
+    <header className="tablet-sidebar-head">
+      {titleField ?? (
+        <h2 className="tablet-sidebar-head__title">
+          <bdi>{title}</bdi>
+        </h2>
+      )}
+      {more ? <MoreButton items={() => more(projectLocals({ rename, trash }))} menuLabel="Project" /> : null}
+    </header>
+  )
+}
+
+export function ProjectTopBar({ title, subtitle, back, titleField, handOff, rename, trash, more }: ProjectTopBarProps) {
+  const locals = () => projectLocals({ handOff, rename, trash })
   return (
     <EditorTopBar
       title={title}
@@ -193,6 +228,39 @@ export function UndoButton({ undo, redo }: { undo: MenuBarAction; redo: MenuBarA
   )
 }
 
+/**
+ * A tablet's More, with the bar's own rows: Redo while the bar has no room for its button,
+ * Word count, and Show Word Count, ticked while the counter shows (the phone's rows, its
+ * words; the tablet design's Part 4.6).
+ */
+function TabletMore({
+  redo,
+  onWordCount,
+  more,
+}: {
+  redo: MenuBarAction | null
+  onWordCount?: () => void
+  more: (locals: LocalActs) => MenuBarItem[]
+}) {
+  const [counter, setCounter] = useWordCounterChoice()
+  const rows = (): MenuBarAction[] => [
+    ...(redo ? [{ ...redo, id: LOCAL_ACTS.redo }] : []),
+    ...(onWordCount
+      ? ([
+          { kind: 'action', id: LOCAL_ACTS.wordCount, label: 'Word count', run: onWordCount },
+          {
+            kind: 'action',
+            id: LOCAL_ACTS.showWordCount,
+            label: 'Show Word Count',
+            checked: counter.shown,
+            run: () => setCounter({ ...counter, shown: !counter.shown }),
+          },
+        ] satisfies MenuBarAction[])
+      : []),
+  ]
+  return <MoreButton items={() => more(rows())} />
+}
+
 export function EditorTopBar({
   title,
   back,
@@ -203,6 +271,9 @@ export function EditorTopBar({
   titleField,
   primary,
   subtitle,
+  redoButton = false,
+  onWordCount,
+  moreWith,
 }: EditorTopBarProps) {
   const sidebar = navigator ? (navigator.shown ? 'Hide navigator' : 'Show navigator') : null
   return (
@@ -225,6 +296,19 @@ export function EditorTopBar({
       actions={
         <>
           {acts ? <UndoButton undo={acts.undo} redo={acts.redo} /> : null}
+          {acts && redoButton ? (
+            <Tooltip label={acts.redo.label}>
+              <button
+                type="button"
+                className="phone-bar__act"
+                aria-label={acts.redo.label}
+                aria-disabled={acts.redo.disabled || undefined}
+                onClick={press(acts.redo)}
+              >
+                <RedoIcon />
+              </button>
+            </Tooltip>
+          ) : null}
           {/* Save while a writer's own project has something to save by hand (ADR 0011; on a
               phone it saves as it changes, ADR 0247 point 7, and the row is never live). */}
           {acts && !acts.save.disabled ? (
@@ -245,7 +329,11 @@ export function EditorTopBar({
               </button>
             </Tooltip>
           ) : null}
-          {more ? <MoreButton items={more} /> : null}
+          {moreWith ? (
+            <TabletMore redo={acts && !redoButton ? acts.redo : null} onWordCount={onWordCount} more={moreWith} />
+          ) : more ? (
+            <MoreButton items={more} />
+          ) : null}
         </>
       }
     />
@@ -533,12 +621,10 @@ export interface DocumentWordCountProps {
   savedAt: string
   /** Open Word count: the counter's tap. */
   onOpen: () => void
-  /** Whether the counter always shows, as the tablet's status did; on a phone, once turned on. */
-  counterAlways: boolean
 }
 
 /** Word count and its counter (§6.14), from the open document's facts. */
-export function DocumentWordCount({ open, onClose, figure, selection, savedAt, onOpen, counterAlways }: DocumentWordCountProps) {
+export function DocumentWordCount({ open, onClose, figure, selection, savedAt, onOpen }: DocumentWordCountProps) {
   const [counter, setCounter] = useWordCounterChoice()
   // The counter, when it opened the sheet, for the keyboard to go back to; More's row and the
   // Outline's head line close as the sheet rises, so nothing else is kept.
@@ -572,7 +658,7 @@ export function DocumentWordCount({ open, onClose, figure, selection, savedAt, o
         rows={open ? wordCountRows(facts) : []}
         opener={opener}
       />
-      {counterAlways || counter.shown ? (
+      {counter.shown ? (
         <WordCounter
           figure={leadOf(figure)}
           place={counter.place}

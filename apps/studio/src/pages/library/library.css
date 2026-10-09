@@ -972,3 +972,14 @@
 .project-card:has(.project-open:active) {
   transform: translateY(var(--w-press-shift));
 }
+
+/* A tablet's More in the head (the tablet design's Part 6, mock 10b): the account button's
+   size and frame beside it, a 44px target. */
+.library__controls .library__more {
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-secondary);
+}

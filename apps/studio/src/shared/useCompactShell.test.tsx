@@ -1,7 +1,17 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { COMPACT_QUERY, MEDIUM_QUERY, useCompactShell, useWindowClass, windowClassOf, type WindowClass } from './useCompactShell'
+import {
+  COARSE_QUERY,
+  COMPACT_QUERY,
+  MEDIUM_QUERY,
+  useArrangement,
+  useCompactShell,
+  useWindowClass,
+  windowClassOf,
+  type Arrangement,
+  type WindowClass,
+} from './useCompactShell'
 
 /**
  * The window's size class (ADR 0247 point 8): Material's compact, medium and expanded, read
@@ -140,5 +150,55 @@ describe('the window size class (ADR 0247 point 8)', () => {
     root = createRoot(container)
     act(() => root?.render(<Probe onClass={(value) => seen.push(value)} />))
     expect(seen.at(-1)).toBe('expanded')
+  })
+})
+
+describe('the arrangement (ADR 0247 point 8; the tablet design, Part 3.1)', () => {
+  /** A window of this width whose first pointer is, or is not, a finger. */
+  function arrangementAt(width: number, coarse: boolean): Arrangement {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches:
+        query === COMPACT_QUERY
+          ? width < 600
+          : query === MEDIUM_QUERY
+            ? width >= 600 && width < 840
+            : query === COARSE_QUERY
+              ? coarse
+              : false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    const seen: Arrangement[] = []
+    function Probe() {
+      seen.push(useArrangement())
+      return null
+    }
+    const host = document.createElement('div')
+    document.body.append(host)
+    const probe = createRoot(host)
+    act(() => probe.render(<Probe />))
+    act(() => probe.unmount())
+    host.remove()
+    return seen.at(-1) as Arrangement
+  }
+
+  it('a touch window from 840 is a tablet: an iPad on its side is not a desk', () => {
+    expect(arrangementAt(1194, true)).toBe('tablet')
+    expect(arrangementAt(1366, true)).toBe('tablet')
+    expect(arrangementAt(840, true)).toBe('tablet')
+  })
+
+  it('a window from 600 to 839 is a tablet with either pointer', () => {
+    expect(arrangementAt(744, true)).toBe('tablet')
+    expect(arrangementAt(744, false)).toBe('tablet')
+  })
+
+  it('the desk is 840 and wider with a fine first pointer, and a compact window is a phone', () => {
+    expect(arrangementAt(840, false)).toBe('desk')
+    expect(arrangementAt(1440, false)).toBe('desk')
+    expect(arrangementAt(375, true)).toBe('phone')
+    expect(arrangementAt(599, false)).toBe('phone')
   })
 })

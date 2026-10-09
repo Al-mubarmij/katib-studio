@@ -442,11 +442,13 @@ describe("the document's More (§6.9)", () => {
   })
 })
 
-describe("the tablet's sidebar and page (600-839)", () => {
+describe("the tablet's page and its sidebar (from 600)", () => {
   it('holds the document\'s More, the project\'s rows as a group, and the editor width, with Delete last', () => {
     const more = buildPhoneMore('sidebar-and-page', context())
     const project = groupOf(more, 'Project')
-    expect(labels(project?.items ?? [])).toEqual(expect.arrayContaining(['Hand off…', 'Download a copy (.ktb)…']))
+    expect(labels(project?.items ?? [])).toEqual(expect.arrayContaining(['Download a copy (.ktb)…']))
+    // Hand off is the bar's primary act on a tablet, never a row (the tablet design's Part 4.6).
+    expect(actions(more).map(({ row }) => row.id)).not.toContain('file.publish')
     const view = groupOf(more, 'View')
     const width = groupOf(view?.items ?? [], 'Editor width')
     expect(labels(width?.items ?? [])).toEqual(['Standard', 'Wide', 'Full'])
@@ -457,6 +459,27 @@ describe("the tablet's sidebar and page (600-839)", () => {
       expect(ids).not.toContain(id)
     }
     for (const { row } of actions(more)) expect(row.shortcut).toBeUndefined()
+  })
+
+  it('beside its sidebar the page\'s More has no project group: the sidebar\'s head holds the project\'s More', () => {
+    const beside = buildPhoneMore('page-beside-sidebar', context())
+    expect(groupOf(beside, 'Project')).toBeUndefined()
+    const hidden = buildPhoneMore('sidebar-and-page', context())
+    const rest = (items: typeof beside) => actions(items).map(({ row }) => row.id).filter((id) => !id.startsWith('file.share') && id !== 'file.exportProject' && id !== 'file.showDeletedDocuments' && id !== 'file.trashProject')
+    expect(rest(beside)).toEqual(rest(hidden))
+    expect(beside.filter((item) => item.kind !== 'separator').at(-1)?.id).toBe('file.delete')
+  })
+
+  it('the bar\'s own rows land in their places: Redo first, Word count after Review, Show Word Count in View', () => {
+    const run = () => undefined
+    const more = buildPhoneMore('page-beside-sidebar', context(), [
+      { kind: 'action', id: LOCAL_ACTS.redo, label: 'Redo', run },
+      { kind: 'action', id: LOCAL_ACTS.wordCount, label: 'Word count', run },
+      { kind: 'action', id: LOCAL_ACTS.showWordCount, label: 'Show Word Count', checked: false, run },
+    ])
+    expect(more[0]?.id).toBe(LOCAL_ACTS.redo)
+    expect(actions(more).map(({ row }) => row.label)).toContain('Word count')
+    expect(labels(groupOf(more, 'View')?.items ?? [])).toContain('Show Word Count')
   })
 
   it('a phone keeps the editor width on the desk', () => {

@@ -27,6 +27,7 @@ export const LOCAL_ACTS = {
   comments: 'phone.comments',
   /** The document's "Word count" (§6.9, group 2). */
   wordCount: 'phone.wordCount',
+  redo: 'phone.redo',
   /** The document's "Reading View", or "Edit" while in it (§6.9, group 3). */
   readingView: 'phone.readingView',
   /** View options' "Show Word Count" (§6.9). */

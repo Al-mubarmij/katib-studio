@@ -36,6 +36,7 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { backTo, CLOSE_MENU_LABEL } from '@/shared/phone/phoneWords'
 import { Sheet } from '@/shared/phone/Sheet'
+import { useCompactShell } from '@/shared/useCompactShell'
 import type { SheetHeight } from '@/shared/phone/sheetDrag'
 import './phoneMenu.css'
 
@@ -318,8 +319,11 @@ export function PhoneMenu({
   const group = groups.at(-1) ?? null
   // What Back returns to: the group one out, or the menu itself.
   const backLabel = groups.at(-2)?.label ?? label
-  // A drop past eight rows, or one the room below its button cannot hold, is a sheet.
-  const [tooLong, setTooLong] = useState(() => rowCountOf(items) > PULL_DOWN_MOST_ROWS)
+  // A drop past eight rows, or one the room below its button cannot hold, is a sheet on a
+  // phone. On a tablet a menu is a popover whatever its length, and scrolls inside itself
+  // (HIG, Popovers: for the wide windows; the tablet design's Part 4.6).
+  const phone = useCompactShell()
+  const [tooLong, setTooLong] = useState(() => phone && rowCountOf(items) > PULL_DOWN_MOST_ROWS)
   const asSheet = sheet || tooLong
   // A row's menu: the row lifted over a dimmed screen, where it stood.
   const lifted = !asSheet && lift !== null
@@ -352,7 +356,7 @@ export function PhoneMenu({
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
     const { width, height } = el.getBoundingClientRect()
     const room = { width: window.innerWidth, height: window.innerHeight }
-    if (!opensAtPointer && !lift && anchor && height > room.height - anchor.getBoundingClientRect().bottom - FLOAT_MARGIN) {
+    if (phone && !opensAtPointer && !lift && anchor && height > room.height - anchor.getBoundingClientRect().bottom - FLOAT_MARGIN) {
       setTooLong(true)
       return
     }
@@ -371,7 +375,7 @@ export function PhoneMenu({
         placeAlong(y, height, room.height, opensAtPointer),
       ),
     )
-  }, [x, y, opensAtPointer, asSheet, anchor, lift])
+  }, [x, y, opensAtPointer, asSheet, anchor, lift, phone])
 
   const closeGroup = () => setGroups((opened) => opened.slice(0, -1))
 
@@ -383,6 +387,7 @@ export function PhoneMenu({
         asSheet ? 'ed-context-menu--sheet' : 'ed-menu-drop ed-context-menu',
         'ed-context-menu--touch phone-menu',
         !asSheet && 'phone-menu--pull-down',
+        !asSheet && !phone && 'phone-menu--popover',
       )}
       // Hidden until placed, so it is never seen at the wrong point for one frame.
       style={asSheet ? undefined : floatingMenuStyle(placed)}

@@ -69,6 +69,8 @@ import {
 interface NavigatorDockProps {
   /** Under 840: the phone's project screen or the tablet's sidebar (the head comment). */
   touch?: boolean
+  /** A tablet's sidebar head: the project's name and its More (the tablet design's Part 4.3). */
+  head?: ReactNode
   onCollapse: () => void
   /** Pointer-drag to resize the dock's width. */
   onResizeStart: (e: ReactPointerEvent) => void
@@ -207,6 +209,7 @@ const NAVIGATOR_ID = 'ed-navigator'
 
 export function NavigatorDock({
   touch = false,
+  head,
   onCollapse,
   onResizeStart,
   resizerValue,
@@ -252,7 +255,7 @@ export function NavigatorDock({
   )
   return (
     <aside id={NAVIGATOR_ID} className="ed-dock ed-dock--left" aria-label="Navigator">
-      {touch ? null : (
+      {touch ? head : (
         <header className="ed-dock-head">
           <span className="w-card-title ed-dock-title">Navigator</span>
           <button

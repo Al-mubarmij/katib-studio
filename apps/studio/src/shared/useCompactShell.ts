@@ -93,6 +93,24 @@ export function useWindowClass(): WindowClass {
   return medium ? 'medium' : 'expanded'
 }
 
+/**
+ * THE ARRANGEMENT (ADR 0247 point 8; the tablet design's Part 3.1): a phone is the compact
+ * class; a tablet is any other window under 840 wide, or one whose first pointer is a finger;
+ * the desk is 840 and wider with a fine first pointer. Width cannot tell an iPad on its side
+ * (1024 to 1376 wide) from a laptop, and on an iPad `pointer` stays `coarse` with a trackpad
+ * attached (`research/ipad-platform-rules-and-window-widths.md`), so the bars follow the
+ * first pointer while the docks follow the width.
+ */
+export type Arrangement = 'phone' | 'tablet' | 'desk'
+export const COARSE_QUERY = '(pointer: coarse)'
+
+export function useArrangement(): Arrangement {
+  const windowClass = useWindowClass()
+  const coarse = useMediaMatch(COARSE_QUERY)
+  if (windowClass === 'compact') return 'phone'
+  return windowClass === 'medium' || coarse ? 'tablet' : 'desk'
+}
+
 /** Whether the window is compact: the phone's stack, either way up. */
 export function useCompactShell(): boolean {
   return useMediaMatch(COMPACT_QUERY)

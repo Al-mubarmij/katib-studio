@@ -126,3 +126,32 @@
   font-size: var(--w-text-body);
   color: var(--w-ink-secondary);
 }
+
+/* ---- The head of a tablet's sidebar (the tablet design's Part 4.3; mocks 01, 03) ----------
+   The project's name and its More, 48 tall as the top bar is, the name at the phone's
+   Headline (17 semibold). Logical properties throughout, so it mirrors with the frame. */
+.tablet-sidebar-head {
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-inline: var(--w-space-4) var(--w-space-1);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.tablet-sidebar-head__title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  font: 600 17px/22px var(--w-font-ui);
+  color: var(--w-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+.tablet-sidebar-head > .phone-bar__name-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}

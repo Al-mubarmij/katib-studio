@@ -13,7 +13,7 @@ import type { MaterialItem, MaterialPassageLink } from '@katib/core'
 import { cn } from '@katib/ui'
 import { FLOAT_MARGIN as VIEWPORT_MARGIN, floatingMenuStyle } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
-import { useCompactShell } from '@/shared/useCompactShell'
+import { useArrangement } from '@/shared/useCompactShell'
 import type * as PhoneMenuModule from '@/pages/phone/menuOnAPhone'
 import { MenuCheck, type MenuBarAction, type MenuBarItem } from './MenuBar'
 // A phone's menu is drawn by `pages/phone/menuOnAPhone.tsx` and styled by
@@ -151,7 +151,7 @@ export interface CaretPlace {
  */
 /** A screen under 840 (ADR 0247): the phone's project and document screens, or the
  *  tablet's one screen of sidebar and page. */
-export type EditorScreen = 'project' | 'document' | 'sidebar-and-page'
+export type EditorScreen = 'project' | 'document' | 'sidebar-and-page' | 'page-beside-sidebar'
 
 /** The project screen's two menus besides its More (the phone design's Part 5): the create
  *  button's Add menu, and a document row's menu. */
@@ -712,7 +712,9 @@ function DeskMenu({
 
 /** The menu: the desk's drawing, or a phone's (the head comment), by the window's class. */
 export function ContextMenu(props: ContextMenuProps) {
-  const touch = useCompactShell()
+  // A tablet's menus are the phone's part too (the tablet design's Part 4.6): under their
+  // button, 48px rows, where the desk's drawing opens at a pointer a finger does not have.
+  const touch = useArrangement() !== 'desk'
   const [phone, setPhone] = useState(() => phoneMenuParts)
   useEffect(() => {
     if (touch && !phone) void preloadPhoneMenu().then(setPhone)

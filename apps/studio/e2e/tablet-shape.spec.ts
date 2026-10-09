@@ -5,10 +5,11 @@
  *
  * Journey: `reference/patterns/journeys/a-tablet-in-each-posture.md`. Record:
  * `the-tablet-sidebar-and-split-layouts.md`. 744×1133 is an iPad mini in portrait (Material's
- * medium class, 600 to 839); 1024×1366 an iPad Pro in portrait (expanded, the desk).
+ * medium class, 600 to 839); 1024×1366 an iPad Pro in portrait.
  *
- * The library is the desk's, with touch sizes and a held press. A project is the sidebar and
- * the page from 600 to 839, and the desk, with touch sizes, from 840.
+ * The library is the desk's, with touch sizes and a held press. A project is the tablet's
+ * arrangement at every width from 600 under a coarse first pointer, never the desk's bars
+ * (the tablet design, `tablet-arrangement.spec.ts`).
  */
 import { test, expect } from '@playwright/test'
 import {
@@ -88,16 +89,14 @@ test.describe(`a project at ${MEDIUM.width}×${MEDIUM.height}`, () => {
 test.describe(`a project at ${EXPANDED.width}×${EXPANDED.height}`, () => {
   test.use({ viewport: EXPANDED })
 
-  test('from 840 the desk, as it stands, with touch sizes', async ({ page }) => {
+  test('from 840 a touch window is still a tablet: its own top bar, no desk menu bar', async ({ page }) => {
     await openStudio(page)
     await newProjectByTouch(page)
-    const menubar = page.getByRole('menubar', { name: 'Main menu' })
-    await expect(menubar).toBeVisible()
-    await expect(page.locator('.phone-bar')).toHaveCount(0)
+    await expect(page.getByRole('menubar', { name: 'Main menu' })).toHaveCount(0)
+    const bar = page.locator('.phone-bar--editor')
+    await expect(bar).toBeVisible()
     await expect(page.getByRole('tree', { name: 'Project' })).toBeVisible()
-    // ADR 0247 point 8 sizes every target to 44px on every width, the desk's menu bar under
-    // a coarse pointer too (`menubar.css`).
-    await expectTargets(menubar)
+    await expectTargets(bar)
     await expectInsideWindow(page)
     // Arabic content on the desk reads right to left there too.
     await page.locator('.ProseMirror').first().tap()
