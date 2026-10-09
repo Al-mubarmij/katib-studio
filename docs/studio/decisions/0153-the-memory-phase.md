@@ -184,11 +184,11 @@ nothing is written here before it is measured):
   profile (no access); the fix targets the three measured mechanisms, and the probes
   above are the acceptance instrument. If the owner's tab still swells after this
   phase, the next measurement starts from the report's Safari Web Inspector check.
-- `buildMenus`/`buildShortcutRows` still allocate ~100+ closures per keystroke
-  (bounded churn, NOT retained — verified against the measured retained-object
-  counts); and `ProseCanvas.onChange` still runs `sameTextMarks` per section
-  unconditionally (cheapened by Unit 1's cache, not removed). Both are deliberate
-  leftovers → OPEN-QUESTIONS B19.
+- The phase left two bounded churn sites: `buildMenus` made ~100+ `run` closures per
+  keystroke, and `ProseCanvas.onChange` ran `sameTextMarks` for every section. Both
+  were closed on 2026-10-09 by roadmap row D-B19: a row's `run` is made once and kept
+  on `ctxRef`, and an untouched section's marks are compared as written. The probe,
+  run again, still shows nothing retained (B19, in the open-questions archive).
 - `StudioProvider`'s context value is reborn every keystroke by design (the
   persistent-immutable document model, ADR 0014); this phase stabilises what hangs
   off it, not the value itself.

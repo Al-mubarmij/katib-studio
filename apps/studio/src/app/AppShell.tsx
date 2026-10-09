@@ -745,7 +745,15 @@ function AppShellInner() {
   // The menu model, rebuilt from the registry on every render so a row can never show
   // stale text or a stale greyed-out state. Only the desk draws the bar.
   const deskMenus = arrangement === 'desk'
-  const menus = useMemo(() => (deskMenus ? buildMenus(ctx) : []), [ctx, deskMenus])
+  // The committed context, for whatever runs at the time of an event: the keyboard
+  // listener below, and each menu row's `run`, which is made once and kept on this ref
+  // (`buildMenus`). The rows are rebuilt on every keystroke; their hundred `run`s no
+  // longer are (ADR 0153's first leftover).
+  const ctxRef = useRef(ctx)
+  useEffect(() => {
+    ctxRef.current = ctx
+  }, [ctx])
+  const menus = useMemo(() => (deskMenus ? buildMenus(ctx, ctxRef) : []), [ctx, deskMenus])
 
   // The phone's and the tablet's menus (`phoneMenus.ts`), fetched the first time the window
   // is under 840, so the desk's start never carries them (ADR 0129). Until they land a More
@@ -795,14 +803,11 @@ function AppShellInner() {
   //    this unit caught it as a toolbar button that never armed on a real selection.
   //    If a concurrent render is discarded, whatever read the ref is discarded with
   //    it, so the two can never disagree.
-  //  · `ctxRef` is written in an EFFECT (committed values only) and read by the one
-  //    genuinely event-time reader, the keydown listener below, unchanged.
+  //  · `ctxRef` (declared above, by the menus) is written in an EFFECT (committed
+  //    values only) and read by the event-time readers: the keydown listener below
+  //    and a menu row's `run`.
   const renderCtxRef = useRef(ctx)
   renderCtxRef.current = ctx
-  const ctxRef = useRef(ctx)
-  useEffect(() => {
-    ctxRef.current = ctx
-  }, [ctx])
 
   // Under 840, the screens' menus (a More, the bar's buttons, the project screen's, the
   // Library's): made by the phone's menus once fetched, each reading the context as it opens.

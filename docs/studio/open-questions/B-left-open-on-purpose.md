@@ -133,30 +133,6 @@ into the records. Four things were left where they were, each for a stated reaso
   brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
   them as one posture, §A15 is where that is settled.
 
-### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
-
-The memory phase (ADR 0153) fixed the three MEASURED roots and deliberately left two
-smaller churn sites the grounding pass found and classified as bounded (garbage every
-keystroke, but never RETAINED — nothing round-trips them through state, so they cannot
-chain):
-
-- **`buildMenus`/`buildShortcutRows` re-allocate one `run` closure per registry
-  command (~100+) on every keystroke** (`AppShell.tsx:350,355` → `commands.ts:2162`),
-  because `ctx`'s identity churns with `activeDocument` by design. The fix shape is
-  already specced — mirror Unit 2's Edge B exactly: keep each row's labels/disabled
-  state recomputed per render, stabilise the `run` closures via the same
-  `ctxRef` read-at-call-time pattern (`reference/memory-fix-grounding-2026-08-31.md`
-  §2.4). Left because it is churn, not retention, and the phase's acceptance probes
-  did not need it.
-- **`ProseCanvas.onChange` runs `sameTextMarks` for every section unconditionally**,
-  not gated on `old.body !== section.body` first (`ProseCanvas.tsx:376`) — a
-  comparison pass already cheapened by Unit 1's cache, not removed
-  (grounding spec §3.2 point 3).
-
-Closing either is a small, independent unit; both should re-run the constant-content
-probe as their acceptance so the "bounded, not retained" classification is re-proven
-rather than trusted.
-
 ### B18. Motion polish: two pieces deliberately not built at row 60's close (NEW, 2026-08-29)
 
 Register row 60 closed as substantially shipped (its ► stamp carries the full

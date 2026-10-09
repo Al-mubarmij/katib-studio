@@ -230,16 +230,9 @@ export function normaliseTextMarks(marks: readonly TextMark[], body: string): Te
   return merged
 }
 
-/** Do two mark lists say the same thing? Both are normalised first. */
-export function sameTextMarks(
-  left: readonly TextMark[],
-  right: readonly TextMark[],
-  body: string,
-): boolean {
-  const a = normaliseTextMarks(left, body)
-  const b = normaliseTextMarks(right, body)
-  if (a.length !== b.length) return false
-  return a.every((mark, i) => {
+const sameAsWritten = (a: readonly TextMark[], b: readonly TextMark[]): boolean =>
+  a.length === b.length &&
+  a.every((mark, i) => {
     const other = b[i]
     return (
       other !== undefined &&
@@ -249,6 +242,20 @@ export function sameTextMarks(
       other.value === mark.value
     )
   })
+
+/**
+ * Do two mark lists say the same thing? Two lists that read the same as written do, with
+ * no more work: normalising is a function of the list and the body, so it would give the
+ * same list twice. That is every section a keystroke did not touch, and the canvas asks
+ * this of each of them on every keystroke (ADR 0153's second leftover). Lists that differ
+ * as written are normalised and compared again.
+ */
+export function sameTextMarks(
+  left: readonly TextMark[],
+  right: readonly TextMark[],
+  body: string,
+): boolean {
+  return sameAsWritten(left, right) || sameAsWritten(normaliseTextMarks(left, body), normaliseTextMarks(right, body))
 }
 
 /**

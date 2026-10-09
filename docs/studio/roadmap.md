@@ -73,7 +73,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 63 | D-B6 | debt | The accessibility-guarding gaps | landed | The tree, the dialog and the live region each have a row in the pattern guard | 0046 0124 | 2026-10-09 |
 | 64 | D-B1 | debt | Open-document lag, a human-only check that needs a real clock | planned | — | — | — |
 | 65 | D-B12 | debt | Firefox scatters per-key Arabic typing in the canvas | landed | — | 0126 | 2026-10-09 |
-| 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | planned | — | 0153 | — |
+| 66 | D-B19 | debt | The two bounded churn sites the memory phase named and left | landed | A menu row's `run` is made once; an untouched section's marks are not normalised on a keystroke | 0153 | 2026-10-09 |
 | 67 | D-B3 | debt | Enter on Lock draft, pressed by the real-browser suite | landed | — | 0126 | — |
 | 68 | AR1 | arabic | Arabic caption norms as pack data, from a published timed-text specification | landed | — | 0163 0255 | 2026-10-09 |
 | 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |

@@ -214,4 +214,18 @@ describe('comparing two mark lists', () => {
     expect(sameTextMarks(a, b, BODY)).toBe(true)
     expect(sameTextMarks(a, [{ kind: 'italic', start: 0, end: 4 }], BODY)).toBe(false)
   })
+
+  it('agrees on two lists that read the same as written, normalised or not', () => {
+    // Split runs nobody merged: the same list twice is the same formatting.
+    const split: TextMark[] = [
+      { kind: 'bold', start: 0, end: 2 },
+      { kind: 'bold', start: 2, end: 4 },
+    ]
+    expect(sameTextMarks(split, split.map((mark) => ({ ...mark })), BODY)).toBe(true)
+    expect(sameTextMarks([], [], BODY)).toBe(true)
+    expect(sameTextMarks(split, [], BODY)).toBe(false)
+    // A highlight's colour is part of what it says.
+    const yellow: TextMark[] = [{ kind: 'highlight', start: 0, end: 4, value: 'yellow' }]
+    expect(sameTextMarks(yellow, [{ kind: 'highlight', start: 0, end: 4, value: 'green' }], BODY)).toBe(false)
+  })
 })

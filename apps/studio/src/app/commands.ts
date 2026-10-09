@@ -3116,6 +3116,19 @@ export function commandForEvent(event: KeyboardEvent, ctx: CommandContext): Comm
 
 // ---- the menu model -------------------------------------------------------
 
+/**
+ * What lets a menu row's `run` be made once and kept (ADR 0153's first leftover). The
+ * menus are rebuilt on every keystroke, since a row's label and greyed state must be
+ * live; without this each rebuild also made one new `run` for every command. A kept
+ * `run` finds its command by id in the context that is `current` when it is run, the
+ * way the keyboard listener reads its own. The shell hands in the ref that listener
+ * reads, and the kept runs ride on it.
+ */
+export interface LiveContext {
+  current: CommandContext
+  runs?: Record<string, () => void>
+}
+
 /** 'File' → 'file'. Menu ids are stable handles for the bar's keyboard navigation. */
 const menuId = (label: string): string => label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -3130,7 +3143,12 @@ const menuId = (label: string): string => label.toLowerCase().replace(/[^a-z0-9]
  * segments a command actually declares, creating each named submenu on first sight and
  * reusing it for every later command that names the same path.
  */
-export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
+export function buildMenus(
+  ctx: CommandContext,
+  // With none handed in, each row runs in the context it was built from.
+  live: LiveContext = { current: ctx },
+): MenuBarMenu[] {
+  const runs = (live.runs ??= {})
   const menus: MenuBarMenu[] = []
   // Keyed by the joined LABEL path to one submenu ('File/Add document/Add document
   // from Script') → the submenu node itself, so a second command naming the same path
@@ -3161,9 +3179,11 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
       disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
       help: command.help,
       checked: command.checked ? command.checked(ctx) : undefined,
-      run: () => {
-        if (commandEnabled(command, ctx)) command.run(ctx)
-      },
+      run: (runs[command.id] ??= () => {
+        const now = live.current
+        const found = resolveCommands(now).find((candidate) => candidate.id === command.id)
+        if (found && commandEnabled(found, now)) found.run(now)
+      }),
     }
 
     const group = command.group ?? ''

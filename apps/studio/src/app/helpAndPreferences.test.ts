@@ -10,7 +10,7 @@
  * It also pins the tutorial project's ONE deliberate asymmetry: it is a registered,
  * resolvable project type that the New project window must not offer.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   TUTORIAL_PROJECT_TYPE,
   formatFor,
@@ -26,7 +26,9 @@ import {
   commandLabel,
   resolveCommands,
   type CommandContext,
+  type LiveContext,
 } from './commands'
+import type { MenuBarAction } from '@/pages/editor/MenuBar'
 
 function context(overrides: Partial<CommandContext> = {}): CommandContext {
   const noop = () => {}
@@ -259,5 +261,43 @@ describe('the tutorial project', () => {
     expect(doc.packaging).toBeUndefined()
     expect(doc.deliverables).toBeUndefined()
     expect(doc.passageLinks ?? []).toHaveLength(0)
+  })
+})
+
+describe("a menu row's run is made once (ADR 0153's first leftover)", () => {
+  const row = (ctx: CommandContext, live: LiveContext): MenuBarAction => {
+    const file = buildMenus(ctx, live).find((menu) => menu.label === 'File')
+    const found = file?.items.find((item) => item.kind === 'action' && item.id === 'file.preferences')
+    if (found?.kind !== 'action') throw new Error('File has no Preferences row')
+    return found
+  }
+
+  it('is the same function from one build to the next, and runs in the context of the moment', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const live: LiveContext = { current: context({ openPreferences: first }) }
+
+    const before = row(live.current, live)
+    live.current = context({ openPreferences: second, dirty: true })
+    const after = row(live.current, live)
+    expect(after.run).toBe(before.run)
+
+    // The row drawn before the context changed still acts on what is true now.
+    before.run()
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing once its command is no longer available', () => {
+    const save = vi.fn()
+    const live: LiveContext = { current: context({ dirty: true, save }) }
+    const drawn = buildMenus(live.current, live)
+      .flatMap((menu) => menu.items)
+      .find((item) => item.kind === 'action' && item.id === 'file.save')
+    if (drawn?.kind !== 'action') throw new Error('File has no Save row')
+    expect(drawn.disabled).toBe(false)
+    live.current = context({ dirty: false, save })
+    drawn.run()
+    expect(save).not.toHaveBeenCalled()
   })
 })

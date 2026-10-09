@@ -588,12 +588,15 @@ export function ProseCanvas({
           paragraphDirections?: readonly ParagraphDirectionSpan[]
         } = {}
         if (old.title !== section.title) patch.title = section.title
-        const marksChanged = !sameTextMarks(marksOf(old), section.marks, section.body)
-        // The same test one line up, for the directions (ADR 0175): pressing a direction
-        // button changes no words, so a body-only comparison would drop it on the floor.
-        const directionsChanged =
+        // Changed words are written with their marks and directions whatever those are,
+        // so the two are compared only for a section whose words stand (ADR 0153's second
+        // leftover): the marks, then the directions (ADR 0175), since a format or a
+        // direction button changes no words.
+        if (
+          old.body !== section.body ||
+          !sameTextMarks(marksOf(old), section.marks, section.body) ||
           JSON.stringify(paragraphDirectionsOf(old)) !== JSON.stringify(section.paragraphDirections)
-        if (old.body !== section.body || marksChanged || directionsChanged) {
+        ) {
           patch.body = section.body
           // The canvas ALWAYS supplies its marks with its body (ADR 0035 §5): it is the
           // one place that knows where every span landed after the keystroke, so the
