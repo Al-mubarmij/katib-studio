@@ -375,7 +375,7 @@
   {
     "name": "The account's export chunk (gzip, on demand)",
     "path": "dist/assets/accountExport-*.js",
-    "limit": "1.07 kB",
+    "limit": "1.25 kB",
     "gzip": true
   },
   {

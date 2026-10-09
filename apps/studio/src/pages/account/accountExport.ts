@@ -20,7 +20,6 @@ import { canvasSchema } from '@katib/core/canvasSchema'
 import { collectionsView, readProjectContent, readVersions, type RecordProperties } from '@katib/core/sharedProject'
 import { manuscriptCodec } from '@/pages/share/sharedManuscript'
 import { filesFromServer } from '@/features/sharing/projectFiles'
-import { KATIB_APP_VERSION, ktbFromProjectContent } from '@/shared/persistence/ktbArchive'
 import type { MaterialFileStore } from '@/shared/persistence/materialFilesStore'
 
 export const ACCOUNT_EXPORT_FILENAME = 'katib-account-data.zip'
@@ -62,6 +61,8 @@ export async function ktbOfExportedProject(exported: unknown, materialFiles: Mat
   if (!content || content.documents.length !== content.project.documentIds.length) throw new Error(`project ${id} could not be read whole`)
   const versions: Record<string, DocumentVersion[]> = {}
   for (const document of content.documents) versions[document.id] = readVersions<DocumentVersion>(view, document.id)
+  // Reached as every other caller reaches it (ADR 0190): by import(), so it has no static importer.
+  const { KATIB_APP_VERSION, ktbFromProjectContent } = await import('@/shared/persistence/ktbArchive')
   const bundle = await ktbFromProjectContent({ ...content, versions }, { appVersion: KATIB_APP_VERSION, materialFiles: filesFromServer(materialFiles, id) })
   return { id, name, text: serializeKtb(bundle) }
 }
