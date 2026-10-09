@@ -1,62 +1,298 @@
-[
-  {
-    "label": "Capture: the section roles and both clocks, with an estimate showing its ~ marker.",
-    "file": "product-roles-clocks.png",
-    "page": "apps/web/src/pages/en/product.astro"
+{
+  "capturedOn": "2026-10-09",
+  "commit": "30398824",
+  "inputs": "sha256:8ac1eae3d843cecc29b80c0189d2e9f9642942ea6c94e31a2fdc310ce2e25565",
+  "theme": "ink",
+  "clock": "2026-10-05T09:30:00.000Z",
+  "desk": {
+    "width": 1512,
+    "height": 982,
+    "scale": 2
   },
-  {
-    "label": "Capture: the version list beside a comment anchored to its sentence.",
-    "file": "product-versions-comment.png",
-    "page": "apps/web/src/pages/en/product.astro"
+  "phone": {
+    "device": "Pixel 7",
+    "width": 412,
+    "height": 839,
+    "scale": 2
   },
-  {
-    "label": "Capture: the full workspace mid-edit — project tree, bilingual script, Properties panel — English chrome.",
-    "file": "home-hero-script.png",
-    "page": "apps/web/src/pages/en/index.astro"
-  },
-  {
-    "label": "Capture: the Script page showing an Arabic passage and an English passage in the same document.",
-    "file": "product-script-bilingual.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.",
-    "file": "product-production-marks.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: the brief, filled in, on a real project.",
-    "file": "product-brief.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: the Packaging panel with a real platform limit being counted against.",
-    "file": "product-packaging-limit.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: the storage surface, showing where the work lives and the backup control.",
-    "file": "product-storage-backup.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: the derived Newsletter document open in the same studio.",
-    "file": "product-derived-newsletter.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: the Hand off screen with its pre-flight, before the folder is written.",
-    "file": "product-handoff-preflight.png",
-    "page": "apps/web/src/pages/en/product.astro"
-  },
-  {
-    "label": "Capture: 00-START-HERE.html open in a phone browser, showing the file index.",
-    "file": "handoff-index-phone.png",
-    "page": "apps/web/src/pages/en/index.astro"
-  },
-  {
-    "label": "Capture: 00-START-HERE.html open in a phone browser, index and manifest visible.",
-    "file": "handoff-index-phone.png",
-    "page": "apps/web/src/pages/en/handoff.astro"
-  }
-]
+  "pictures": [
+    {
+      "file": "desk/ar/home-hero-script.png",
+      "form": "desk",
+      "language": "ar",
+      "subject": "the full workspace on an Arabic project: right to left, a Latin word inside the line",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "0a9577d2d8fd463f1e0b12501773f4cde3ce2b4a26dcc272b370e9e413ba83f2"
+    },
+    {
+      "file": "desk/ar/product-handoff-preflight.png",
+      "form": "desk",
+      "language": "ar",
+      "subject": "the Hand off screen with its pre-flight, before the folder is written",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "464c25f5f4c403fa0ce174ff12cb3d9ff516239c4c9155322393af1c7ee7e111"
+    },
+    {
+      "file": "desk/en/focus/product-brief.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-brief.png",
+      "width": 1915,
+      "height": 1300,
+      "sha256": "38379a9cc24c62ca269708c101fcee9ec65dfdeafb97bae3b34637643d7c3728"
+    },
+    {
+      "file": "desk/en/focus/product-derived-newsletter.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-derived-newsletter.png",
+      "width": 2381,
+      "height": 1250,
+      "sha256": "7da95eca60379e34aa482ffae2b3be6ac5a17bce09bac16a3d879e90c840b47d"
+    },
+    {
+      "file": "desk/en/focus/product-handoff-preflight.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-handoff-preflight.png",
+      "width": 1915,
+      "height": 1700,
+      "sha256": "31de224c0ec925b071b57eeb7ba038821f48d4fb659744e4d5956e766fb50315"
+    },
+    {
+      "file": "desk/en/focus/product-packaging-limit.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-packaging-limit.png",
+      "width": 1915,
+      "height": 1640,
+      "sha256": "c99a2791bfba14a4914d77e83c509ad17481b9975d73cdecb9076416f8f19e65"
+    },
+    {
+      "file": "desk/en/focus/product-production-marks.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-production-marks.png",
+      "width": 1915,
+      "height": 1600,
+      "sha256": "36f1c10294dc67f6e06c25e2f37b99f27d59a8e38d9d0f3174e7df5a4b68c1e2"
+    },
+    {
+      "file": "desk/en/focus/product-roles-clocks.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-roles-clocks.png",
+      "width": 2558,
+      "height": 1584,
+      "sha256": "9c185329ab6dffce5161f7c0635a90ebec209e1cae5e2a1b734bcc3b73b0aa69"
+    },
+    {
+      "file": "desk/en/focus/product-script-bilingual.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-script-bilingual.png",
+      "width": 1915,
+      "height": 1350,
+      "sha256": "221c4077006a9cfd5742a9cfc7e9c5ebab5ec612091bbfe1ab444ad6fd0f7c01"
+    },
+    {
+      "file": "desk/en/focus/product-versions-comment.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a focused crop of the full workspace picture",
+      "derivedFrom": "desk/en/product-versions-comment.png",
+      "width": 2558,
+      "height": 1250,
+      "sha256": "e02224cbfe6036bbc2d055224146fe9bd4dd0aacf89891e432d7a3c428f2c106"
+    },
+    {
+      "file": "desk/en/home-hero-script.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the full workspace mid-edit: project tree, bilingual script, Properties",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "2fd2f31ff7d7a4c805e048e64b631697c226e68acaddd274b2e33ac08d069633"
+    },
+    {
+      "file": "desk/en/product-brief.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the brief, filled in, on a real project",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "1afa8c827d52c9413647d0d6ef288cfda3fd8a5c8c8deee16a9b98f4f1021f27"
+    },
+    {
+      "file": "desk/en/product-derived-newsletter.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the derived Newsletter open in the same studio",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "e909ab49f65a3bfa35c6a6cc810cab2e602c7bbcd0b3f65befcac0add288c6fc"
+    },
+    {
+      "file": "desk/en/product-handoff-preflight.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the Hand off screen with its pre-flight, before the folder is written",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "74e8ce3746dbad485281b211a0bcfc5a3f11800361b638aca540141cafed270e"
+    },
+    {
+      "file": "desk/en/product-packaging-limit.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the Packaging panel counting against a real platform limit",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "c1056f60de13a21995cf46370b760db59134bd4b93a71d3406b2a93c829a9570"
+    },
+    {
+      "file": "desk/en/product-production-marks.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "a passage with a shot mark beside a delivery cue",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "55ee55c4e7a523b384edb70248136637405503981fb35cb8690e1d39290cdcd9"
+    },
+    {
+      "file": "desk/en/product-roles-clocks.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the section roles and both clocks, with an estimate showing its ≈ marker",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "e9a7f9eaa9dc3c4f604e4cb2a6c941326e53ccfdebbc41ea32c7d8603e321cd7"
+    },
+    {
+      "file": "desk/en/product-script-bilingual.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "an Arabic passage and an English passage in the same document",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "e549de6d05365dfe7c0cf06671ce848f3cd36dfdbcbb9f7cf6a1d9ce92b8e2f4"
+    },
+    {
+      "file": "desk/en/product-storage-backup.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "where the work lives, with the backup control",
+      "width": 1536,
+      "height": 1152,
+      "sha256": "15190014076bfb65c6449f88abd42a01bb0704561e4ff042042d38cffaf206ac"
+    },
+    {
+      "file": "desk/en/product-versions-comment.png",
+      "form": "desk",
+      "language": "en",
+      "subject": "the version list beside a comment anchored to its sentence",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "b3a01b871b8651a77476079431b7d8d2ece01b8a5c368f0c1702f37d4b04a4b7"
+    },
+    {
+      "file": "phone/ar/document.png",
+      "form": "phone",
+      "language": "ar",
+      "subject": "the document's page under its one top bar",
+      "width": 824,
+      "height": 1678,
+      "sha256": "777fd63b56c16bb3ec734f828649be641a910d268289852ed8eec9feb9379dfd"
+    },
+    {
+      "file": "phone/ar/library.png",
+      "form": "phone",
+      "language": "ar",
+      "subject": "the Library with the project in it",
+      "width": 824,
+      "height": 1678,
+      "sha256": "6fda95564a435d3cc1c8860c2e0875cb7ebc867eaf929e631a15ca93296f7725"
+    },
+    {
+      "file": "phone/ar/outline.png",
+      "form": "phone",
+      "language": "ar",
+      "subject": "the Outline sheet over the page",
+      "width": 824,
+      "height": 1678,
+      "sha256": "555ad6d0b3c825dfe4d15d6c188be1ac55b3d062a52a17e446e030a75540ec5a"
+    },
+    {
+      "file": "phone/ar/project.png",
+      "form": "phone",
+      "language": "ar",
+      "subject": "the project's own screen: what it holds",
+      "width": 824,
+      "height": 1678,
+      "sha256": "4865b5fc68ffdcc63d33fe69e74b1ab49561fff8e61f5cea44bc804a0dd96762"
+    },
+    {
+      "file": "phone/en/brief.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "the Brief, filled in, as a phone screen",
+      "width": 824,
+      "height": 1678,
+      "sha256": "a4f786c4665b1d4765cefbda340d34651936b15211367730400ff288cba1061b"
+    },
+    {
+      "file": "phone/en/document.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "the document's page under its one top bar",
+      "width": 824,
+      "height": 1678,
+      "sha256": "07fcf06600a6445f26a7c6dfd6272e75e88165da113748fd594410c985f146d4"
+    },
+    {
+      "file": "phone/en/handoff-index.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "00-START-HERE.html open in a phone browser, the file index",
+      "width": 824,
+      "height": 1678,
+      "sha256": "3a5ac95a0c9d93adb0631cff54e8d05d11e723d1e4d7c629287f8493d37a7f64"
+    },
+    {
+      "file": "phone/en/library.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "the Library with the project in it",
+      "width": 824,
+      "height": 1678,
+      "sha256": "b2c49d45f5a000b06ce1e3c8375de099657da50ddddc14578fb713394e67193e"
+    },
+    {
+      "file": "phone/en/outline.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "the Outline sheet over the page",
+      "width": 824,
+      "height": 1678,
+      "sha256": "9d06d5dfbec9842531d6c33973311c12244cbfa6e24a0bfb0ad64fd4f383a59f"
+    },
+    {
+      "file": "phone/en/project.png",
+      "form": "phone",
+      "language": "en",
+      "subject": "the project's own screen: what it holds",
+      "width": 824,
+      "height": 1678,
+      "sha256": "70113c65f555dae86f28b5ef2549827d6ebbc00bb0c47374ee11e1a41cc5e6fb"
+    }
+  ]
+}

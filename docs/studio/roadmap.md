@@ -55,7 +55,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 45 | ACCT | together | A writer's projects kept on their account: signed in, every project lives on the studio's server, opens on every device and saves as it changes; the backup and recovery warnings go | active | grounded and decided 2026-09-26 (ADR 0248); G-2, ACCT-0, ACCT-4, ACCT-1, ACCT-2, COST-1 (typing reaches the server in batches) COST-2 (the limits re-sized, ADR 0249), MB-3 (a material's files on the server), ACCT-6 (every project on every device), ACCT-9 (the site's texts) and ACCT-3 (the move at sign-in) landed; ACCT-5, ACCT-7 and ACCT-8 next, the phone's P1F inside ACCT-5; the walk with two devices closes it | 0248 0249 0236 0240 0244 0011 | 2026-09-26 |
 | 46 | pencil | pencil | Apple Pencil in English and Arabic, and hardware gestures in the browser | planned | — | — | 2026-08-30 |
 | 47 | web-shipped | website | The public website, rows 0, 1, 2, 3 and 5 | landed | — | 0151 | — |
-| 48 | web-4 | website | Assets: the screenshot pipeline and Satori OG with a bilingual RTL template | planned | — | 0151 | — |
+| 48 | web-4 | website | Assets: the screenshot pipeline and Satori OG with a bilingual RTL template | landed | — | 0151 | 2026-10-09 |
 | 49 | web-6 | website | The owner's copy pass and the real browsable sample | planned | — | 0151 | — |
 | 50 | web-7 | website | The Arabic release: the /ar/ tree, ARABIC_LIVE, the parity gate in parity mode | planned | — | 0151 | — |
 | 51 | W-P7 | owner | The P7 rundown view, a table whose placement is the owner's call | waiting | No §A row yet; a read lens or the Shelf | — | — |
