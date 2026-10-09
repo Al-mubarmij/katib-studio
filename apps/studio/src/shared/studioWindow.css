@@ -31,6 +31,9 @@
   display: flex;
   flex-direction: column;
   min-block-size: 0;
+  /* No window is taller than the screen: one whose content is (Account with its delete
+     confirmation open, on a short laptop) scrolls inside itself, under its title bar. */
+  max-block-size: 100%;
   background-color: var(--w-surface-overlay);
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
@@ -79,7 +82,6 @@
    capped at the viewport's height, the body scrolling inside it (`sharing.css`). */
 .sw-panel--share {
   inline-size: min(34rem, 100%);
-  max-block-size: 100%;
 }
 
 /* You need access (S-5) — one sentence, the account it applies to, one button: About's
@@ -97,14 +99,12 @@
    width, capped at the viewport's height like Share's, the list scrolling inside it. */
 .sw-panel--deleted-documents {
   inline-size: min(28rem, 100%);
-  max-block-size: 100%;
 }
 
 /* Offline changes (S-12b) — the question on signing out, and the list of projects with
    changes not yet synced: the deleted documents' width and height, the list scrolling. */
 .sw-panel--offline-changes {
   inline-size: min(28rem, 100%);
-  max-block-size: 100%;
 }
 
 .sw-header {
@@ -136,6 +136,7 @@
   flex: 1;
   min-block-size: 0;
   display: flex;
+  overflow-y: auto;
 }
 
 /* ---- the About inside (ADR 0152 part d) ------------------------------------ */

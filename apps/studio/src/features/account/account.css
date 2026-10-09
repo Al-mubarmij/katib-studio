@@ -250,6 +250,4 @@
   align-items: flex-start;
   gap: var(--w-space-4);
   inline-size: 100%;
-  padding-block-start: var(--w-space-4);
-  border-block-start: 1px solid var(--w-line-hairline);
 }

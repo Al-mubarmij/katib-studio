@@ -1381,10 +1381,6 @@ label.phone-item__main:active {
 .phone-window .acct-resend {
   text-align: start;
 }
-.phone-window .acct-delete-block {
-  padding-block-start: 0;
-  border-block-start: 0;
-}
 
 /* Sign in (mocks 77, 78): Google's button outlined, the "or" line, the field, then Continue. */
 .phone-window--sign-in .acct-google-btn {
