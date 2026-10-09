@@ -20,24 +20,47 @@
  * intercepting the moment a warm import touched the provider chain). Waiting at
  * the call site keeps every file's mocks intact and the lazy path really exercised.
  */
-import { act } from 'react'
+import { beforeAll } from 'vitest'
+import { waitUntil } from '@/testWaits'
+
+/**
+ * WARM THE LAZY SCREENS BEFORE THE FIRST TEST'S CLOCK STARTS.
+ *
+ * The first `import()` of the editor's module graph in a worker is a cold vite-node
+ * transform plus evaluation of ProseMirror, the pack data and every pane. Measured with
+ * the machine busy (load 36 on 8 cores) it takes longer than vitest's 5 s test timeout,
+ * so the FIRST test of every file that opens the editor timed out on a clock that was
+ * counting module loading, and the leaked mount then failed the tests after it with
+ * "Studio did not mount". The load is real and is paid once per file, so it is moved
+ * where it belongs: into a `beforeAll`, whose clock is `hookTimeout` and which is named
+ * here, not into a longer timeout on every test.
+ *
+ * This lives in the module a test file imports for `lazyViewReady`, so the warm-up is
+ * opt-in by that import and a file that never opens a lazy screen pays nothing. It
+ * is a hook, not a top-level import in `setupFiles`, for the reason above: a hook runs
+ * after the file's own `vi.mock` calls are registered, so every mock still intercepts.
+ *
+ * The list is the three screens `AppShell.tsx` loads through `React.lazy` whose graphs
+ * are heavy enough to matter (the editor, Help, Preferences); the small windows load in
+ * milliseconds. A screen that moves breaks this import, so every file that imports this
+ * module fails loudly in its hook rather than drifting back to a slow first test.
+ */
+const LAZY_SCREEN_WARMUP_TIMEOUT = 60_000
+
+beforeAll(async () => {
+  await Promise.all([
+    import('@/pages/editor/EditorPage'),
+    import('@/pages/help/HelpWindow'),
+    import('@/pages/preferences/PreferencesWindow'),
+  ])
+}, LAZY_SCREEN_WARMUP_TIMEOUT)
 
 export async function lazyViewReady(
   host: () => Element | null | undefined,
   selector = '.ed-root',
 ): Promise<void> {
-  // A wall-clock deadline, not a tick count: the FIRST load in a suite file pays the
-  // real vite-node transform of the whole editor module graph, which takes real
-  // milliseconds — hundreds of zero-delay ticks can elapse before it lands. Ten
-  // seconds is a backstop, never a wait actually spent (the loop exits the moment
-  // the screen is there; warm loads exit on the first pass).
-  const deadline = Date.now() + 10_000
-  while (!host()?.querySelector(selector) && Date.now() < deadline) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    })
-  }
-  if (!host()?.querySelector(selector)) {
-    throw new Error(`lazyViewReady: "${selector}" never appeared — the lazy screen did not mount`)
-  }
+  // The FIRST load in a suite file pays the real vite-node transform of the whole editor
+  // module graph (the hook above moves it out of the first test, but a screen this file
+  // opens that the hook does not name still pays it here).
+  await waitUntil(() => Boolean(host()?.querySelector(selector)), `"${selector}" appearing: the lazy screen did not mount`)
 }

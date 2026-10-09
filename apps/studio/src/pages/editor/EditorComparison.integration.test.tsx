@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import { listFormats } from '@katib/packs'
 import { DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
@@ -177,7 +178,7 @@ describe('Version history acceptance', () => {
     act(() => bridge?.lockDraft())
     // The panel is fetched on demand: it takes the caret itself once it is there.
     await lazyViewReady(() => host, '.ed-versions-lock-input')
-    const deadline = Date.now() + 5_000
+    const deadline = Date.now() + WAIT_MS
     while (document.activeElement !== host?.querySelector('.ed-versions-lock-input') && Date.now() < deadline) {
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)) })
     }

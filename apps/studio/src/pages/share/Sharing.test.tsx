@@ -16,6 +16,7 @@
 import { act, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type { Project, StudioDocument } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
@@ -71,7 +72,7 @@ async function flush() {
  * than any fixed number of turns; ten seconds is a backstop, never a wait actually spent.
  */
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5))
@@ -322,7 +323,7 @@ describe.skipIf(!hasSqlite)('the first share', () => {
 
     // One project, the account's: this browser's own copy is gone (the library lists the
     // account's projects from the server), and nothing was said.
-    for (const deadline = Date.now() + 10_000; Date.now() < deadline && (await own.projects.list()).length > 0; ) await flush()
+    for (const deadline = Date.now() + WAIT_MS; Date.now() < deadline && (await own.projects.list()).length > 0; ) await flush()
     expect(await own.projects.list()).toEqual([])
     expect(await own.documents.list()).toEqual([])
     expect(latest!.notice?.text ?? '').toBe('')

@@ -107,6 +107,17 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     // jsdom lacks the two measuring calls and the Web Animations API; this fills them
     // in so a real-browser behaviour cannot read as a test-only crash. See its header.
-    setupFiles: ['./src/testBrowserGaps.ts'],
+    setupFiles: ['./src/testBrowserGaps.ts', './src/testCleanup.ts', './src/testWaits.ts'],
+    // One named test timeout, 20 s, replacing vitest's 5 s. The suite's integration tests
+    // render the real app in jsdom (the shell, the editor, ProseMirror). Measured with the
+    // machine busy (load 19 to 36 on 8 cores, other agents building at the same time), a
+    // test of that kind takes 1.5 to 4.6 s once the lazy screens are loaded (see
+    // `testLazyReady.ts`, which loads them in a hook), against under 1 s on an idle
+    // machine. 5 s left no headroom: on 2026-10-09 a full run at that limit failed 86
+    // tests in 12 files, most of them the tests after a timed-out one ("Studio did not
+    // mount"). 20 s is 4x the slowest measured warm test and still fails a real hang
+    // within the half-minute. A test that does genuinely heavy work says so in its own
+    // file with `vi.setConfig({ testTimeout: 30_000 })`, and that stays.
+    testTimeout: 20_000,
   },
 })

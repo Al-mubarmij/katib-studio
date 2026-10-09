@@ -21,6 +21,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type * as ProseMirrorView from 'prosemirror-view'
 import type { EditorView } from 'prosemirror-view'
 import type { DocTakes, Project, SavedLine, StudioDocument } from '@katib/core'
@@ -127,7 +128,7 @@ async function flush() {
 }
 
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) await flush()
   if (!done()) throw new Error(`never happened: ${what}`)
 }
@@ -196,7 +197,18 @@ function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSha
 async function mountStudio(server: FakeProjectServer, userId: string, own: StudioStorage = createMemoryStorage()): Promise<Studio> {
   const { name, role } = PEOPLE[userId]!
   const door = withSharedProjects(own, (base, emit) =>
-    Promise.resolve(createDoor(base, emit, { serverUrl: 'https://share.test', WebSocketImpl: server.socketsFor({ userId, name, role }), backoffMs: () => 10 })),
+    Promise.resolve(
+      createDoor(base, emit, {
+        serverUrl: 'https://share.test',
+        WebSocketImpl: server.socketsFor({ userId, name, role }),
+        backoffMs: () => 10,
+        // Typing goes at once here, as in `sharedProjectPeople.test.tsx`. Left to the
+        // studio's own cadence (`SEND_TYPING_EVERY`), a writer alone in the project waits
+        // up to 10 seconds, which is also this file's wait (`until`), so "Ben's words on
+        // the server" passed or failed on which side of the line the timer landed.
+        sendEvery: { alone: 0, together: 0 },
+      }),
+    ),
   )
   const host = document.createElement('div')
   document.body.append(host)
@@ -277,7 +289,7 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
   /** Waits for this device's copies of the person's shared projects to be as `done` says. */
   async function copiesUntil(studio: Studio, done: (count: number) => boolean) {
     let copies = await studio.own.sharedCopies.list(studio.userId)
-    for (const deadline = Date.now() + 10_000; Date.now() < deadline && !done(copies.length); ) {
+    for (const deadline = Date.now() + WAIT_MS; Date.now() < deadline && !done(copies.length); ) {
       await flush()
       copies = await studio.own.sharedCopies.list(studio.userId)
     }

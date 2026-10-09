@@ -19,6 +19,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type * as ProseMirrorView from 'prosemirror-view'
 import type { EditorView } from 'prosemirror-view'
 import type { Project, StudioDocument } from '@katib/core'
@@ -121,7 +122,7 @@ async function flush() {
 }
 
 async function until(done: () => boolean | Promise<boolean>, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!(await done()) && Date.now() < deadline) await flush()
   if (!(await done())) throw new Error(`never happened: ${what}`)
 }

@@ -8,6 +8,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import {
   DEFAULT_PROJECT_ID,
   type DocumentRepository,
@@ -108,7 +109,7 @@ async function flush() {
  * than any fixed number of turns; ten seconds is a backstop, never a wait actually spent.
  */
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5))

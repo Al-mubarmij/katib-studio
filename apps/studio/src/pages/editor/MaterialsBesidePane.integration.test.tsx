@@ -16,6 +16,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import { listFormats } from '@katib/packs'
 import {
   DEFAULT_PROJECT_ID,
@@ -622,7 +623,7 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
   const notes = () => new File(['What the source said.'], 'notes.txt', { type: 'text/plain' })
   /** The file work (reading it, keeping its bytes) runs on the task queue: wait for the pane. */
   async function paneShows(title: string): Promise<void> {
-    const deadline = Date.now() + 5_000
+    const deadline = Date.now() + WAIT_MS
     while (paneTitle() !== title && Date.now() < deadline) {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 5))

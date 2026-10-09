@@ -38,13 +38,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { describe, expect, it, vi } from 'vitest'
-
-// A guard that reads the whole source tree takes seconds when other work shares the
-// machine, and the suite's 5-second limit is for tests of behaviour, not for a walk of
-// every file (the inefficiency audit of 2026-09-25, findings 4 and 5). This file alone
-// gets a longer limit; no other test's limit changes.
-vi.setConfig({ testTimeout: 30_000 })
+import { describe, expect, it } from 'vitest'
 
 const STUDIO_SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STUDIO_ROOT = resolve(STUDIO_SRC, '..')
@@ -136,6 +130,29 @@ function withImports(sheet: string, into: Set<string>): void {
   }
 }
 
+/** What one module statically pulls in, read once. `sheetsReachedFrom` is asked about
+ *  every checked file and each ask walks the whole import graph from it, so without this
+ *  every file in the graph was read, stripped and scanned once per ask: about 60 times
+ *  over, which is what took the walk past 30 seconds on a busy machine. */
+const linksOf = new Map<string, { modules: string[]; sheets: string[] }>()
+
+function staticLinks(file: string): { modules: string[]; sheets: string[] } {
+  const known = linksOf.get(file)
+  if (known) return known
+  const links = { modules: [] as string[], sheets: [] as string[] }
+  const source = stripComments(readFileSync(file, 'utf8'))
+  const follow = (specifier: string) => {
+    const target = resolveSpecifier(specifier, file)
+    if (!target) return
+    if (target.endsWith('.css')) links.sheets.push(target)
+    else links.modules.push(target)
+  }
+  for (const match of source.matchAll(STATIC_FROM)) if (clauseHasValueBinding(match[1]!)) follow(match[2]!)
+  for (const match of source.matchAll(SIDE_EFFECT)) follow(match[1]!)
+  linksOf.set(file, links)
+  return links
+}
+
 /** The stylesheets these modules pull in by plain static imports, stopping at every
  *  `import()`, as the bundler does. */
 function sheetsReachedFrom(roots: readonly string[]): Set<string> {
@@ -146,15 +163,9 @@ function sheetsReachedFrom(roots: readonly string[]): Set<string> {
     const file = queue.pop()
     if (!file || seen.has(file)) continue
     seen.add(file)
-    const source = stripComments(readFileSync(file, 'utf8'))
-    const follow = (specifier: string) => {
-      const target = resolveSpecifier(specifier, file)
-      if (!target) return
-      if (target.endsWith('.css')) withImports(target, sheets)
-      else queue.push(target)
-    }
-    for (const match of source.matchAll(STATIC_FROM)) if (clauseHasValueBinding(match[1]!)) follow(match[2]!)
-    for (const match of source.matchAll(SIDE_EFFECT)) follow(match[1]!)
+    const links = staticLinks(file)
+    for (const sheet of links.sheets) withImports(sheet, sheets)
+    queue.push(...links.modules)
   }
   return sheets
 }

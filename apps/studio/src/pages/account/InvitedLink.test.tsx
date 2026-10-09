@@ -15,6 +15,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { readShareReturn, shareReturnAddress } from '@/features/account/react/useAccountState'
 import { readInvitedAddress, useProjectLink } from '@/features/sharing/react/useProjectLink'
@@ -131,7 +132,7 @@ async function flush() {
 }
 
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) await flush()
   if (!done()) throw new Error(`never happened: ${what}`)
 }

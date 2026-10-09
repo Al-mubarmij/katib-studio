@@ -9,6 +9,7 @@ import { docToProse } from './canvas/sync'
 import { VersionLens, type VersionView } from './VersionLens'
 import { savedEntry, whenLabel, type ServerEntry } from './versionHistoryModel'
 import { expectAxeClean } from '@/testA11y'
+import { waitUntil } from '@/testWaits'
 
 /**
  * THE PAGE AS IT WAS (S-7) — Version history's read lens, which replaced the History
@@ -61,11 +62,7 @@ function render(view: VersionView, options: { page?: StudioDocument | null; shar
 }
 
 async function settle() {
-  for (let i = 0; i < 40 && !host.querySelector('.pc-editor'); i += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    })
-  }
+  await waitUntil(() => host.querySelector('.pc-editor') !== null, 'the version drawn')
 }
 
 const added = () => [...host.querySelectorAll<HTMLElement>('.vh-added')]
@@ -193,11 +190,7 @@ describe('a shared document\'s version, from the server', () => {
   it('says it plainly when the version cannot be had', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 500 }))))
     render({ entry, base: null }, { sharedId: 'srv-1' })
-    for (let i = 0; i < 40 && !host.textContent?.includes('could not'); i += 1) {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5))
-      })
-    }
+    await waitUntil(() => Boolean(host.textContent?.includes('could not')), 'the failure being said')
     expect(host.textContent).toContain('This version could not be opened. Try again.')
   })
 })

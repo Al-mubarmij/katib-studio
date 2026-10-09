@@ -6,6 +6,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { fakeSharingFetch, sharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import { useProjectLink } from './useProjectLink'
@@ -46,7 +47,7 @@ async function flush() {
 }
 
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5))

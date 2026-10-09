@@ -10,6 +10,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 import {
   createDocument,
@@ -168,7 +169,7 @@ function menuLabels(): (string | null)[] {
 /** Wait for a lazily fetched part to draw what `find` looks for: a wall-clock deadline, as
  *  `lazyViewReady` has it, since the first fetch in a file pays the module's transform. */
 async function waitFor<T>(find: () => T | null | undefined): Promise<T> {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (Date.now() < deadline) {
     const found = find()
     if (found) return found

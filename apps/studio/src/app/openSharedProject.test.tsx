@@ -18,6 +18,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type { Project, StudioDocument } from '@katib/core'
 import { buildProjectSeed, collectionsView, projectDocumentIds } from '@katib/core/sharedProject'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
@@ -90,7 +91,7 @@ async function flush() {
 }
 
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) await flush()
   if (!done()) throw new Error(`never happened: ${what}`)
 }
@@ -189,7 +190,7 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
 
     await until(() => openButton('Episode 12') !== null, 'the card')
     const adopted = async () => (await own.projects.list()).every((project) => project.id !== 'p1')
-    for (const deadline = Date.now() + 10_000; Date.now() < deadline && !(await adopted()); ) await flush()
+    for (const deadline = Date.now() + WAIT_MS; Date.now() < deadline && !(await adopted()); ) await flush()
     expect(await adopted()).toBe(true)
     // One project: no local copy left, one card.
     expect(await own.documents.get('d1')).toBeUndefined()
@@ -221,7 +222,7 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     const sharing = sharingServer({ person: ME, projects: [listing('owner', 'me', 'Mona')] })
     await mountShell(sharing, projects, '/?preview=shared', own)
     // Once the linked copy is this device's copy of the shared project, its writing is searched there.
-    for (const deadline = Date.now() + 10_000; Date.now() < deadline && (await own.sharedCopies.list(ME.id)).every((copy) => copy.snapshot === null); ) await flush()
+    for (const deadline = Date.now() + WAIT_MS; Date.now() < deadline && (await own.sharedCopies.list(ME.id)).every((copy) => copy.snapshot === null); ) await flush()
     const field = () => host?.querySelector<HTMLInputElement>('input[aria-label="Search all your writing"]') ?? null
     await until(() => field() !== null, 'the search field')
     act(() => {

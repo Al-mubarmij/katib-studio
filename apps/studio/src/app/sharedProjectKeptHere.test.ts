@@ -14,6 +14,7 @@
  * the person in, makes it theirs again.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type { Project, StudioDocument } from '@katib/core'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
@@ -78,7 +79,7 @@ async function wait(ms: number) {
 }
 
 async function until(done: () => boolean | Promise<boolean>, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!(await done()) && Date.now() < deadline) await wait(5)
   if (!(await done())) throw new Error(`never happened: ${what}`)
 }

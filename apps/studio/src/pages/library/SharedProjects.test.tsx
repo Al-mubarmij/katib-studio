@@ -10,6 +10,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { WAIT_MS } from '@/testWaits'
 import type { Project, StudioDocument } from '@katib/core'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
@@ -56,7 +57,7 @@ async function flush() {
  * than any fixed number of turns; ten seconds is a backstop, never a wait actually spent.
  */
 async function until(done: () => boolean, what: string) {
-  const deadline = Date.now() + 10_000
+  const deadline = Date.now() + WAIT_MS
   while (!done() && Date.now() < deadline) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5))
