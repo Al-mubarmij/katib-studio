@@ -158,7 +158,7 @@ function bytesFromBase64(base64: string): ArrayBuffer {
  * with no kept files is written exactly as before.
  */
 async function keptFilesOf(
-  store: KtbExportStore,
+  store: Pick<KtbExportStore, 'materialFiles'>,
   documents: readonly StudioDocument[],
   versions: Record<string, DocumentVersion[]>,
 ): Promise<Record<string, KtbMaterialFile> | undefined> {
@@ -269,6 +269,55 @@ export async function exportProjectToKtb(
     cuts,
     takes,
     savedLines: readLines().filter((line) => documentIds.has(line.docId)),
+    ...(materialFiles ? { materialFiles } : {}),
+  })
+}
+
+/** A whole project as it was read from somewhere other than this browser's stores. */
+export interface ProjectContentForKtb {
+  readonly project: Project
+  readonly documents: readonly StudioDocument[]
+  readonly takes: Readonly<Record<string, DocTakes>>
+  readonly cuts: Readonly<Record<string, readonly unknown[]>>
+  readonly savedLines: readonly SavedLine[]
+  readonly versions: Readonly<Record<string, readonly DocumentVersion[]>>
+}
+
+/**
+ * One Project copy from a project already read whole (ACCT-8: a project of the account's
+ * export, read from the server's answer). The same file `exportProjectToKtb` writes, so
+ * "Add a Project Copy (.ktb)…" reads it; `materialFiles` gives each kept file's bytes.
+ */
+export async function ktbFromProjectContent(
+  content: ProjectContentForKtb,
+  opts: { appVersion: string; materialFiles: KtbExportStore['materialFiles'] },
+): Promise<KtbBundle> {
+  const documents = structuredClone([...content.documents])
+  const documentIds = new Set(documents.map((document) => document.id))
+  const versions: Record<string, DocumentVersion[]> = {}
+  const cuts: Record<string, KtbCut[]> = {}
+  const takes: Record<string, DocTakes> = {}
+  for (const document of documents) {
+    const history = content.versions[document.id] ?? []
+    if (history.length > 0) versions[document.id] = structuredClone([...history])
+    const documentCuts = content.cuts[document.id] ?? []
+    if (documentCuts.length > 0) cuts[document.id] = structuredClone([...documentCuts]) as KtbCut[]
+    const documentTakes = content.takes[document.id]
+    if (documentTakes && (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0)) takes[document.id] = structuredClone(documentTakes)
+  }
+  const materialFiles = await keptFilesOf({ materialFiles: opts.materialFiles }, documents, versions)
+  const project = structuredClone(content.project)
+  return validateKtbAggregate({
+    ktbFormatVersion: 1,
+    app: 'katib-studio',
+    appVersion: opts.appVersion,
+    project,
+    documents,
+    materials: structuredClone(project.sharedMaterials),
+    versions,
+    cuts,
+    takes,
+    savedLines: content.savedLines.filter((line) => documentIds.has(line.docId)),
     ...(materialFiles ? { materialFiles } : {}),
   })
 }

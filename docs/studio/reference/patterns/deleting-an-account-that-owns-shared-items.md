@@ -43,8 +43,10 @@ Before deleting, Figma and Google point the person to transferring ownership, so
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 4 | This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will be deleted, and you will be removed from all shared projects. | The studio's shared unit is a project; the rest of the sentence is the record's | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
-| 8 | Permanently delete account and [number] projects | The same | ADR 0039, one word one thing; the studio's unit is a project and its parts are documents |
+| 4 | This action cannot be undone. This will permanently delete your entire account. All your projects will be deleted, and you will be removed from all shared projects. | The studio's unit is a project, and every project the person owns is kept on the account and goes with it, so Notion's "All private workspaces" is "All your projects"; the rest of the sentence is the record's | ADR 0039, one word one thing; ADR 0248 point 10 |
+| 5 | These will be deleted for everyone in them: | Above the names. Row 4 now says every project goes, so the list needs a line saying which projects it names; the words are Notion's own ("deleted for everyone in them") | ADR 0248 point 10, "after the confirmation names the ones other people are in" |
+| 8 | Permanently delete account and [number] projects | The number counts every project the person owns, as Notion's counts every workspace that goes | ADR 0039, one word one thing; ADR 0248 point 10 |
+| 8 | Permanently delete account and 1 project | The same button when the person owns one project: the singular | ADR 0039, one word one thing; ADR 0248 point 10 |
 | 6 | Type "Delete account" below to continue. | The Account window's deletion already copies `account-settings.md` (Clerk's typed phrase); one confirmation form in one window | ADR 0237 C-2 |
 | 1 | Delete account | The Account window's last section already holds the button, from `account-settings.md` (Clerk: "Delete account"), under its own heading; one Delete account in one window | ADR 0237 C-2 |
 | 2 | — | Not shown: that section says what goes in its confirmation, not under the button, as `account-settings.md` gives it | ADR 0237 C-2 |

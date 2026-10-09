@@ -83,6 +83,41 @@ export function ownProjects(page: Page): Promise<string[]> {
   })
 }
 
+/** The files of a ZIP that compresses nothing (core's `zip.ts`), by name, read off its local
+ *  headers: the account's export (ACCT-8). */
+export function storedZipFiles(archive: Uint8Array): Map<string, string> {
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
+  const decoder = new TextDecoder()
+  const files = new Map<string, string>()
+  let at = 0
+  while (at + 30 <= archive.length && view.getUint32(at, true) === 0x04034b50) {
+    const size = view.getUint32(at + 18, true)
+    const start = at + 30 + view.getUint16(at + 26, true) + view.getUint16(at + 28, true)
+    const name = decoder.decode(archive.subarray(at + 30, at + 30 + view.getUint16(at + 26, true)))
+    if (!name.endsWith('/')) files.set(name, decoder.decode(archive.subarray(start, start + size)))
+    at = start + size
+  }
+  return files
+}
+
+/** Whether this browser's own projects (`katib-studio`) hold `words` in a document. */
+export function ownDocumentsHold(page: Page, words: string): Promise<boolean> {
+  return page.evaluate(async (line) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open('katib-studio')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error ?? new Error('katib-studio did not open'))
+    })
+    const all = await new Promise<unknown[]>((resolve, reject) => {
+      const read = db.transaction('documents').objectStore('documents').getAll()
+      read.onsuccess = () => resolve(read.result as unknown[])
+      read.onerror = () => reject(read.error ?? new Error('katib-studio could not be read'))
+    })
+    db.close()
+    return JSON.stringify(all).includes(line)
+  }, words)
+}
+
 /** The page goes out of sight, as a tab left or a phone locked does it. */
 export async function hideThePage(page: Page): Promise<void> {
   await page.evaluate(() => {

@@ -940,6 +940,8 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
       const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
       await click(windowButton('Account', 'Start export'))
+      // The export's own code loads on the press (`accountExport.ts`), then the file is built.
+      await until(() => clicked.mock.calls.length === 1, 'the download')
       expect(callsTo(server, '/api/account/export')).toBe(1)
       expect(createObjectURL).toHaveBeenCalledTimes(1)
       expect(clicked).toHaveBeenCalledTimes(1)
@@ -949,6 +951,7 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       const server = await openAccount({ failExport: true })
       const button = windowButton('Account', 'Start export')
       await click(button)
+      await until(() => document.querySelector('[role="alert"]') !== null, 'the problem said')
       expect(callsTo(server, '/api/account/export')).toBe(1)
       expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
       expect(button.getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
@@ -1019,15 +1022,17 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       const block = win().querySelector('.acct-delete-block')!
       expect(block.querySelector('h3')?.textContent).toBe('Delete your entire account permanently?')
       expect([...block.querySelectorAll('p')].map((p) => p.textContent?.replace(/\s+/g, ' '))).toEqual([
-        'This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will be deleted, and you will be removed from all shared projects.',
+        'This action cannot be undone. This will permanently delete your entire account. All your projects will be deleted, and you will be removed from all shared projects.',
+        'These will be deleted for everyone in them:',
         'Type "Delete account" below to continue.',
       ])
       expect([...block.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Episode 12', 'Launch'])
       const confirmation = field('Confirmation')
       expect(confirmation.placeholder).toBe('Delete account')
       expect(document.activeElement).toBe(confirmation)
-      expect([...block.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Permanently delete account and 2 projects', 'Cancel'])
-      const confirm = button('Permanently delete account and 2 projects', block)
+      // Every project the person owns goes, so the number counts all three (ACCT-8).
+      expect([...block.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Permanently delete account and 3 projects', 'Cancel'])
+      const confirm = button('Permanently delete account and 3 projects', block)
       expect(confirm.disabled).toBe(true)
       typeInto(confirmation, 'Delete account')
       expect(confirm.disabled).toBe(false)
@@ -1040,6 +1045,7 @@ describe('Account — the settings (account-settings.md, notification-settings.m
     it('Cancel in Notion\'s confirmation keeps the account', async () => {
       const server = await openAccount({ projects: [{ id: 'p1', name: 'Episode 12', role: 'owner', members: 2 }] })
       await click(windowButton('Account', 'Delete account'))
+      expect(findButton('Permanently delete account and 1 project')).not.toBeUndefined()
       await click(windowButton('Account', 'Cancel'))
       expect(win().querySelector('.acct-delete-block')).toBeNull()
       expect(document.activeElement).toBe(windowButton('Account', 'Delete account'))
@@ -1057,7 +1063,7 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       expect(callsTo(server, '/api/auth/delete-user')).toBe(0)
     })
 
-    it("removes this device's copies of the person's shared projects with the account", async () => {
+    it('leaves the account on this device as Sign out does, so the shell takes its projects off it', async () => {
       const storage = createMemoryStorage()
       await storage.sharedCopies.update(AMINA.id, 'p1', { personName: 'Amina' }, true)
       await storage.sharedCopies.update('someone-else', 'p1', { personName: 'Ali' }, true)
@@ -1080,8 +1086,9 @@ describe('Account — the settings (account-settings.md, notification-settings.m
       typeInto(field('Confirmation'), 'Delete account')
       await click(button('Delete account', win().querySelector('.acct-delete-block')!))
       await until(() => findButton('Sign in') !== undefined, 'signed out')
-      expect(await storage.sharedCopies.list(AMINA.id)).toEqual([])
-      expect(await storage.sharedCopies.list('someone-else')).toHaveLength(1)
+      // `leftBy` is what the shell reads to take the person's projects off this device
+      // (`AppShell`, ACCT-4); `e2e/deletingTheAccount.spec.ts` sees them gone.
+      expect(latestAccount!.leftBy).toBe(AMINA.id)
       expect(await storage.sharedCopies.lastPerson()).toBeNull()
     })
 

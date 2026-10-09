@@ -23,7 +23,7 @@ import { buildProjectSeed, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedPro
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
-import { D1ProjectStore, D1SharingStore, shownName } from '../../share/src/projectsStore'
+import { D1ProjectStore, D1SharingStore, releaseProjectsBeforeAccountDeletion, shownName } from '../../share/src/projectsStore'
 import { roleOn } from '../../share/src/projectRoles'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../share/src/projectRoomStore'
@@ -333,6 +333,27 @@ export class ShareStandIn {
         return json({ success: true })
       }
       if (url.pathname === '/api/account/notifications') return json({ comments: 'all' })
+      // The account's export, as `accountRoutes.ts` answers it (ACCT-1): the account's rows,
+      // then every project the person owns, whole, as its object holds it.
+      if (url.pathname === '/api/account/export') {
+        if (!person) return json({ error: 'signed-out' }, 401)
+        const data = await new D1ProjectStore(this.db).exportFor(person.id)
+        const projects = data.memberships
+          .filter((membership) => membership.role === 'owner')
+          .map((membership) => ({ id: membership.projectId, name: membership.projectName, content: this.room(membership.projectId).core.exportContent() }))
+        return json({ account: person, ...data, projects })
+      }
+      // Deleting the account, as Better Auth's `deleteUser` runs it (`auth.ts`, S-12): every
+      // project the person owns goes with its data, then the person, signed out everywhere.
+      if (url.pathname === '/api/auth/delete-user') {
+        if (!person) return json({ error: 'signed-out' }, 401)
+        await releaseProjectsBeforeAccountDeletion(new D1ProjectStore(this.db), person.id, async (projectId) => {
+          return (await this.roomFetch(projectId, new Request(`${SERVER}/purge`, { method: 'POST' }))).ok
+        })
+        this.sqlite.prepare('DELETE FROM "user" WHERE id = ?').run(person.id)
+        for (const [signedContext, signed] of this.signedIn) if (signed.id === person.id) this.signedIn.delete(signedContext)
+        return json({ success: true })
+      }
       return json({ error: 'not-found' }, 404)
     }
 

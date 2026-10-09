@@ -302,3 +302,7 @@ Rows that moved, each by the same method: the editor's phone screens 4.1 to 4.65
 ## Addendum, 2026-10-09 (ADR 0247, T3) — typing on a tablet
 
 The `Phone parts' viewport chunk` row moves from **0.7 kB** to **0.92 kB** by this ADR's ten-per-cent method, measured **835 B** (about 700 B before). The chunk now also holds the part that keeps the line being written above the keyboard where the page scrolls inside the frame, which is a tablet's page (`useCaretAboveKeyboard`). It loads on a phone or a tablet only. No other row moves: entry JS 194.77 of 195, all JS a writer loads 345.5 of 346, the editor's phone screens chunk 4.01 of 4.1 kB, CSS a writer loads 29.56 of 30.
+
+## Addendum, 2026-10-09 (ADR 0248, ACCT-8) — the account's export as files
+
+One new on-demand row, by this ADR's ten-per-cent method: `The account's export chunk (gzip, on demand)`, **1.07 kB**, measured 971 B. It is fetched when "Start export" is pressed and holds only the export's own code; the `.ktb` writer, the ZIP writer and the manuscript reader are chunks that already existed. It is in the shared-projects family, which measures 46.47 of 49.6 kB, and left out of the every-chunk total as the family's others are. The entry grew by 0.05 kB, the account's way out after a deletion. The Account window's chunk measures 4.86 of 4.95 kB. Measured rebased on `main` at `365f10b4`: entry JS 195.41 of 196; all JS a writer loads 346.36 of 347; every JS chunk 622.27 of 640. No other limit moved.

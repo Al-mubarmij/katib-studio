@@ -98,6 +98,9 @@ export interface AccountState {
   refresh: () => void
   /** Ends the session and returns the corner to "Sign in". */
   signOut: () => Promise<void>
+  /** The account was deleted (ACCT-8): this browser leaves it as it leaves at Sign out, its
+   *  other tabs too, with no call to the server, which has no session left to end. */
+  deleted: () => Promise<void>
   /** The menu's Sign out (S-12b): asks first while this device holds work not yet on the
    *  server, otherwise signs out. */
   askSignOut: () => Promise<void>
@@ -276,6 +279,13 @@ export function useAccountState({
     if (leaving !== null) tellOtherTabs(leaving)
   }, [status])
 
+  const deleted = useCallback(async () => {
+    const leaving = status.kind === 'signed-in' ? status.person.id : null
+    if (leaving !== null) await deviceRef.current?.forgetPerson(leaving).catch(() => {})
+    signedOut(leaving)
+    if (leaving !== null) tellOtherTabs(leaving)
+  }, [status])
+
   // Another tab of this browser signed this person out: this tab is signed out too, and lets
   // their projects go as the tab that signed out does.
   const signedInId = status.kind === 'signed-in' ? status.person.id : null
@@ -328,6 +338,7 @@ export function useAccountState({
     closeAccount: () => setAccountOpen(false),
     refresh: () => void loadSession(),
     signOut,
+    deleted,
     askSignOut,
     signOutAsked,
     closeSignOutAsk: () => setSignOutAsked(false),

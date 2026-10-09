@@ -21,8 +21,9 @@
  *     ("12 MB of 1 GB"), read with their list each time the window opens (ACCT-7; ADR 0248
  *     point 9). The label and the shape are the ones Preferences ▸ Backups uses for the
  *     browser's own storage; nothing shows until the number has been read.
- *   · Export account data: "Start export" downloads the file at once, through the studio's
- *     one download helper (`shared/download.ts`).
+ *   · Export account data: "Start export" downloads one ZIP: every project the person owns
+ *     as a `.ktb` the studio reads back, and the account's rows as `account.json` (ACCT-8;
+ *     `accountExport.ts`), through the studio's one download helper (`shared/download.ts`).
  *   · Delete account: "Delete account" opens the confirmation in place; the phrase typed
  *     unlocks the last button. "This will permanently delete:" leads the list of the shared
  *     projects the person owns, only when there are any. When some of them have other people in
@@ -31,9 +32,11 @@
  *     entire account permanently?", its sentence, the name of each such project, the typed
  *     phrase, "Permanently delete account and [number] projects" and Cancel. Every project the
  *     person owns goes with the account, for everyone in it (the server, `apps/share`'s
- *     `releaseProjectsBeforeAccountDeletion`), so the button stays locked until the person's
- *     list has been read, and says the service's problem when it could not be. This device's
- *     copies of the person's shared projects go with the account.
+ *     `releaseProjectsBeforeAccountDeletion`), so the sentence says all of them go, the
+ *     number counts all of them (ACCT-8), and the button stays locked until the person's
+ *     list has been read, and says the service's problem when it could not be. Once the
+ *     account is gone this browser leaves it as it does at Sign out (`account.deleted`):
+ *     nothing of the person's projects stays here, in this tab or another.
  *
  * A failure that is the service's, not the person's (a name, a new address, a notification
  * choice or an export the server could not take, the list of the person's projects, and the
@@ -69,7 +72,7 @@ import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
-import { downloadFile } from '@/shared/download'
+import { downloadBytes } from '@/shared/download'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import type { ActionOutcome, CommentEmails } from '@/features/account/accountClient'
 import type { StorageOnTheAccount } from '@katib/core/sharedProject/limits'
@@ -114,7 +117,7 @@ export function storageUsedWords({ usage, limit }: StorageOnTheAccount): string 
 export function useAccountSettings({ open, onClose, section = null }: AccountWindowProps) {
   const account = useAccountContext()
   const { showNotice } = useStudio()
-  const { sharedCopies } = useStudioStorage()
+  const { materialFiles } = useStudioStorage()
   const person = account.status.kind === 'signed-in' ? account.status.person : null
 
   // Profile.
@@ -343,13 +346,13 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
   const startExport = async () => {
     setExportFailed(false)
     try {
-      const { exportAccountData } = await import('@/features/account/accountClient')
+      const [{ exportAccountData }, { ACCOUNT_EXPORT_FILENAME, buildAccountExport }] = await Promise.all([
+        import('@/features/account/accountClient'),
+        import('./accountExport'),
+      ])
       const data = await exportAccountData()
-      downloadFile({
-        filename: 'katib-account-data.json',
-        mime: 'application/json',
-        content: JSON.stringify(data, null, 2),
-      })
+      const bytes = await buildAccountExport(data, materialFiles, new Date().toISOString())
+      downloadBytes({ filename: ACCOUNT_EXPORT_FILENAME, mime: 'application/zip', bytes })
     } catch {
       setExportFailed(true)
     }
@@ -371,10 +374,9 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
     const outcome = await doDelete()
     setDeleting(false)
     if (outcome.ok) {
-      // This device's copies of the person's shared projects go with the account.
-      await sharedCopies.removeAll(person.id).catch(() => {})
-      await sharedCopies.forgetPerson(person.id).catch(() => {})
-      account.refresh()
+      // The one way out of an account on this device, Sign out's (ACCT-4): the shell takes
+      // everything of the person's projects off it, and this browser's other tabs follow.
+      await account.deleted()
       onClose()
     } else {
       setDeleteFailed(true)
@@ -611,9 +613,10 @@ export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCanc
       <div className="acct-delete-block">
         <h3 className="w-view-title acct-heading">Delete your entire account permanently?</h3>
         <p className="w-note">
-          This action cannot be undone. This will permanently delete your entire account. Every project you own that others are in will be
-          deleted, and you will be removed from all shared projects.
+          This action cannot be undone. This will permanently delete your entire account. All your projects will be deleted, and you will
+          be removed from all shared projects.
         </p>
+        <p className="w-note">These will be deleted for everyone in them:</p>
         <ul className="acct-list">
           {withOthers.map((project) => (
             <li key={project.id} className="w-value" {...autoDir(project.name)}>
@@ -625,7 +628,7 @@ export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCanc
         {field}
         <div className="acct-actions">
           <button type="button" className="ed-control acct-delete" disabled={deleting || !confirmed} onClick={() => void a.deleteAccount()}>
-            Permanently delete account and {withOthers.length} projects
+            Permanently delete account and {ownedList.length === 1 ? '1 project' : `${ownedList.length} projects`}
           </button>
           {cancel}
         </div>
