@@ -407,3 +407,47 @@ A writer who signs in and never writes costs nothing you would notice. A writer 
 - **The records snapshot's size** in a real project (taken as 20 KB). A project with long shared materials or versions kept as records is larger, which is why 4.6 matters.
 - **Anytype's current numbers.** Its pricing page did not render; the figures seen were a 2024 mirror and a third-party tracker.
 - **Email Service's daily quota** for this account, still unpublished (ADR 0240's stated limit).
+
+---
+
+## Addendum 2026-10-16 — S-14's history rule
+
+**Provenance:** Claude Sonnet 5.5 · subagent · 2026-10-16
+
+S-14 (`8aed43b1`) changed when the share server keeps a version. Before: 10 minutes after the first change since the last version, and once when the last person left (`onClose`). Now (`armHistory`, `packages/core/src/historyCadence.ts`): 2 minutes after the last change (`HISTORY_QUIET_MS`), and never later than 10 minutes after the first change since the last version (`HISTORY_EVERY_MS`), as Notion does it. Nothing is written when the last person leaves. This addendum prices that change on R2, with G-4's copy bucket counted. Sections 1 to 7 above are left as they were written.
+
+**Rates:** section 1.1's, unchanged: R2 stored $0.015 a GB-month past 10 GB; Class A $4.50 a million past 1 million; deletes free. Not searched again.
+
+**Method:** section 1.4's writer (30 days a month, one hour a day, one project, a 10,000-word document of 60 KB) and the code as ADR 0249 left it (COST-1 landed). The same assumptions for both rules:
+- A version writes the changed document (60 KB) to the first bucket and again to the copy bucket. Two Class A writes.
+- A records snapshot (20 KB) is written only when a record other than a change time changed (ADR 0249 point 6). Section 3's recommended-state figures ($0 / $0.30 / $27) come out only if that is 97.5 a month (about three a day). It is held at 97.5 under both rules: it follows when records change, not how many versions are kept.
+- Stored bytes are the 30-day steady state; older unnamed versions are merged away. Named versions and on-demand ones ("Name current version", a restore) are left out, as before. The merge's reads are Class B, far inside the 10 million included.
+- **Versions an hour is the new unknown.** The old rule is section 1.4's 6.5. Under the new rule the count follows the pauses: a pause over two minutes ends a version, a long run of typing still keeps one every ten minutes. The base case is an hour typed as ten bursts, each followed by a pause over two minutes (about 40 minutes of typing, as section 3's "2,500 batches in a real hour of bursts"): **10 an hour**. That is an assumption; no study of writers was read. The first table also shows 7 (no pause over two minutes) and 12 (a pause every five minutes).
+
+| Per writer, a month | Old rule (6.5 an hour) | New, 7 an hour | **New, 10 an hour (base)** | New, 12 an hour |
+|---|---|---|---|---|
+| Document snapshots | 195 | 210 | **300** | 360 |
+| R2 Class A, both buckets (documents and records, twice) | 585 | 615 | **795** | 915 |
+| R2 stored, both buckets | 27.3 MB | 29.1 MB | **39.9 MB** | 47.1 MB |
+
+| R2 a month | 100 writers | 1,000 writers | 10,000 writers |
+|---|---|---|---|
+| Old rule: Class A (585 each; 1 M included) | 0.06 M → $0 | 0.59 M → $0 | 5.85 M → 5 M billable → $22.50 |
+| Old rule: stored (27.3 MB each; 10 GB included) | 2.7 GB → $0 | 27.3 GB → $0.26 | 273 GB → $3.95 |
+| **Old rule, R2 in all** | **$0** | **$0.26** | **$26.45** |
+| New rule, base: Class A (795 each) | 0.08 M → $0 | 0.80 M → $0 | 7.95 M → 7 M billable → $31.50 |
+| New rule, base: stored (39.9 MB each) | 4.0 GB → $0 | 39.9 GB → $0.45 | 399 GB → $5.84 |
+| **New rule, base, R2 in all** | **$0** | **$0.45** | **$37.34** |
+| Change | $0 | +$0.19 | +$10.89 |
+| New rule at 7 an hour / at 12 an hour | $0 / $0 | $0.29 / $0.56 | $31.22 / $47.42 |
+
+Section 3's own figures for the old rule, $0 / $0.30 / $27, are these numbers rounded. At 100 writers both rules are inside every R2 allowance, and at 1,000 writers the new rule is still under 1 million Class A writes.
+
+**What S-14 changes beyond R2, read from the code, not measured.** `armHistory` now runs on every accepted change and stores the new due time with `setMeta(HISTORY_DUE)`. Before, it returned at once when a time was already set. With typing batched at most every 10 seconds alone, that is up to 360 more small writes an hour. Add the alarm waking more than once a version (each early wake sets the alarm again) and the extra versions' own history rows (8.6 rows a history write, section 1.3). Together that is about 12,100 more Durable Object rows written a writer a month, on a base of about 85,000 (section 3's $36 / $801 lines). At $1.00 a million rows: nothing at 100 writers (9.7 M against 50 M included), about +$12 at 1,000, about +$121 at 10,000. If the key's index counts as a second row for each write, double those. This is the larger part of S-14's cost, and the only part that rests on an unmeasured assumption (one row for `setMeta`); a probe like section 1.3's would settle it. The rows-written line passes its 50 million at about 515 daily writers, not 590.
+
+**Do ADR 0249's limits still hold? Yes.** Every limit in its point 1 (1 GB, 25 MB, 30 days then named, 20 people, 50 invitations a day, 20 shares an hour) is untouched: a month of history is about 20 MB a document in the first bucket, against 1 GB. What moves is point 9's cost: R2 about +$0.19 a month at 1,000 writers and +$10.89 at 10,000 (1.2% of $875). Counting the unmeasured Durable Object writes, $44 becomes about $56 at 1,000 and $875 about $1,000 at 10,000. The $5 at 100 writers holds. About 280 daily writers still fit inside the plan with no further charge (the objects' 5 GB runs out first).
+
+**Lines this leaves stale, not edited here:**
+- Section 1.2 and the 6.5-an-hour arithmetic in 1.4 and 4.6 state the old rule.
+- Section 3, "How often a history snapshot is written" ("10 minutes after a change, and when the last person leaves") and "Versions a document" ("about 195 in a month"; now about 300 at the base case).
+- ADR 0249 point 6 ("The 10-minute cadence stays"): the ten minutes is now the ceiling, with the two-minute rule below it.
