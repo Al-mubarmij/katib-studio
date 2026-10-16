@@ -212,6 +212,17 @@ describe('the page the writer sees', () => {
     expect(onPick).toHaveBeenCalledWith('a')
   })
 
+  it('keeps a commenter\'s marks and leaves out add and remove', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        sections: new Map([['a', { label: 'Hook', reel: true, takes: 0, sources: [], offLane: false, canChange: false }]]),
+      }),
+    )
+    const first = editor.dom.querySelector('[data-section-id="a"]')
+    expect(first?.querySelector('.ed-reel-chip')?.textContent).toBe('Short')
+    expect(first?.querySelectorAll('.ed-section-tool')).toHaveLength(0)
+  })
+
   it('paints find matches on the writing, with one of them current', () => {
     const { view: editor, box } = mount(chromeWith())
     expect(editor.dom.querySelectorAll(`.${FIND_HIT_CLASS}`)).toHaveLength(0)

@@ -621,6 +621,7 @@ export function ProseCanvas({
 
   // What each section's tool row is showing. Every fact comes from its existing owner:
   // takes from the provider and source lineage from the core document query.
+  const canChange = roleLimit(liveRole, 'edit') === null
   const sectionInfo = useMemo(() => {
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
@@ -642,10 +643,11 @@ export function ProseCanvas({
         offLane:
           (activeSolo !== null && !(section.threads ?? []).includes(activeSolo)) ||
           (outlineFilter !== null && phoneLine?.kept(outlineFilter, section, sources.length) === false),
+        ...(canChange ? {} : { canChange: false }),
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine])
+  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine, canChange])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.

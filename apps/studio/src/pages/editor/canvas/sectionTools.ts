@@ -50,6 +50,11 @@ export interface SectionToolsInfo {
   roleWord?: string
   /** A capped section's count, in the Inspector's words ("6 characters left of 30."). */
   capLine?: string
+  /**
+   * False on a commenter's or a viewer's page: the row keeps its marks and loses add and
+   * remove, as the menus' section rows do (`needs: 'edit'`, ADR 0236 §1.8).
+   */
+  canChange?: boolean
 }
 
 /** Which promise marks and Held Beats a section carries, for the phone's small line. */
@@ -123,7 +128,7 @@ export interface SectionToolsHandlers {
  * comes off — and stay perfectly still while the writer types.
  */
 export function sectionToolsKey(id: string, info: SectionToolsInfo): string {
-  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}:${JSON.stringify(info.sources)}`
+  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}:${JSON.stringify(info.sources)}:${info.canChange === false ? 0 : 1}`
 }
 
 /** The delivery marker's own widget key — it redraws when its row's mark changes and
@@ -475,6 +480,8 @@ export function buildSectionTools(
     chip.textContent = `${info.takes} takes`
     row.append(chip)
   }
+
+  if (info.canChange === false) return row
 
   const add = toolButton('ed-section-tool', `Add section after ${info.label}`, () =>
     handlers.onAddAfter(id),
