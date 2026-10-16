@@ -208,6 +208,10 @@ describe('serializeKtb → parseKtb round-trip', () => {
     const reread = validateKtbAggregate(parseKtb(serializeKtb(withReplies)))
     expect(reread.documents[0]?.comments?.[0]?.mentions).toEqual([{ id: 'ben', name: 'Ben' }])
     expect(reread.documents[0]?.comments?.[0]?.replies).toEqual(replied.comments![0]!.replies)
+    // The sent page a reader's comment came from (ADR 0235 L-3) comes back with it.
+    const fromPage = structuredClone(bundle)
+    fromPage.documents[0]!.comments![0]!.fromSentPage = { id: 'page-1', forWhom: 'Sam' }
+    expect(validateKtbAggregate(parseKtb(serializeKtb(fromPage))).documents[0]?.comments?.[0]?.fromSentPage).toEqual({ id: 'page-1', forWhom: 'Sam' })
     const badReply = structuredClone(withReplies)
     badReply.documents[0]!.comments![0]!.replies![0]!.body = ''
     expect(() => validateKtbAggregate(badReply)).toThrow(KtbFormatError)

@@ -475,6 +475,12 @@ export interface RangeComment {
   mentions?: CommentAuthor[]
   /** The replies under it, oldest first (S-9). Absent until the first one. */
   replies?: CommentReply[]
+  /**
+   * The page it was left on, when a reader left it on a page sent from Hand off (ADR 0235
+   * L-3): the page's id on the server and who it was sent to. Its author is then the name the
+   * reader typed (`pageCommentsOntoDocument`, `pageComments.ts`).
+   */
+  fromSentPage?: { id: string; forWhom: string }
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {

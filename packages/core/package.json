@@ -9,6 +9,7 @@
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./craftCatalogue": "./src/craftCatalogue.ts",
     "./handoffPage": "./src/handoffPage.ts",
+    "./pageComments": "./src/pageComments.ts",
     "./canvasSchema": "./src/canvasSchema.ts",
     "./passageLanguage": "./src/passageLanguage.ts",
     "./sharedProject": "./src/sharedProject/index.ts",

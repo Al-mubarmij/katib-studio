@@ -69,3 +69,5 @@ _A pattern record (ADR 0237), written for ADR 0235's unit L-2 on 2026-10-16 (Opu
 | 13 | The link could not be deleted. Try again. | the same, for a failed Delete link | ADR 0237 C-4 |
 | 6 | Link copied. | Copy link says it worked, in the Share window's notice (`notices-that-pass.md`) | ADR 0237 C-4 |
 | 6 | The link could not be copied. | the same, when the browser refuses the clipboard | ADR 0237 C-4 |
+| 10 | 1 new comment. | when the window opens, the comments readers left come onto the document, and a notice counts them, as Acrobat's shared review says when there are new comments (`journeys/sending-a-page-for-comments.md`) | ADR 0235 L-3 |
+| 10 | [n] new comments. | the same, plural | ADR 0235 L-3 |

@@ -203,6 +203,13 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: "Send a page's server calls chunk (gzip, on demand)",
   },
   {
+    // The comments readers left, brought onto the document (ADR 0235 L-3): fetched by the
+    // window only when a row has comments that have not come back yet.
+    surface: "Send a page's comments coming back (ADR 0235 L-3)",
+    module: 'apps/studio/src/pages/editor/publish/bringComments.ts',
+    row: "Send a page's comments coming back chunk (gzip, on demand)",
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

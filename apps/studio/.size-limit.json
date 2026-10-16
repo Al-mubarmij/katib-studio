@@ -162,7 +162,13 @@
   {
     "name": "Send a page window chunk (gzip, on demand)",
     "path": "dist/assets/SendPageWindow-*.js",
-    "limit": "3.6 kB",
+    "limit": "3.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Send a page's comments coming back chunk (gzip, on demand)",
+    "path": "dist/assets/bringComments-*.js",
+    "limit": "0.8 kB",
     "gzip": true
   },
   {

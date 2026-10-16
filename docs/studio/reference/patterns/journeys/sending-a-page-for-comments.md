@@ -18,7 +18,7 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-10-16 
 | 3 | app | presses Copy link and sends the link their own way | the notice "Link copied." | `../notices-that-pass.md` | "Copy link" |
 | 4 | browser | the reader opens the link | the page, with "Sent from Katib Studio, for [name]." and "This link ends on [date]." | L-1, `pageBanner.ts` | none given |
 | 5 | browser | selects words, presses Comment, types a name and the comment, presses Send | the comment under its section | L-1, `client/comments.ts` | "Commented" (Frame.io) |
-| 6 | app | the writer opens Send a page again | each row's views and comments; the new comments placed on the writer's page, in the margin and in the Comments tab, with the reader's name | `../sending-a-page-for-comments.md`; `../comments-in-a-document.md` | "see the number of Views and Downloads next to each transfer" |
+| 6 | app | the writer opens Send a page again | each row's views and comments; the new comments placed on the writer's page, in the margin and in the Comments tab, with the reader's name; the notice "[n] new comments." | `../sending-a-page-for-comments.md`; `../comments-in-a-document.md` | "see the number of Views and Downloads next to each transfer" |
 | 7 | app | presses Delete, then Delete link | the row goes; the link stops working | `../sending-a-page-for-comments.md` | "click (more options) next to a transfer, then click Delete" |
 
 **Counts:** 4 presses and 1 typed field for the writer to send (steps 1 to 3) · 1 press to bring the comments back (step 6) · 0 emails · the reader types 2 fields per comment.
@@ -30,7 +30,7 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-10-16 
 - **Another device:** the list is this device's; a link made elsewhere is not listed here.
 - **The server does not answer:** the rows keep what they last read; Create link and Delete say they failed, in a notice that stays.
 - **The section a comment was on is gone:** the comment is not placed.
-- **The words a comment was on have changed:** it lands as a detached comment, in the Comments tab with its quoted words, as C-4 shows every other.
+- **The words a comment was on have changed:** it lands where its words are found again; when they cannot be found in one clear place, it lands detached, in the Comments tab with its quoted words, as C-4 shows every other.
 
 ## Differences
 

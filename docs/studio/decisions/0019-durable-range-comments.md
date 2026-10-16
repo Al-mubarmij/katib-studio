@@ -1,6 +1,6 @@
 # 0019 — Durable range comments
 
-**Status:** Accepted (2026-08-13). Points 5 and 8 rewritten 2026-09-25 by ADR 0237's C-4: comments in the margin and their own tab, with their author.
+**Status:** Accepted (2026-08-13). Points 5 and 8 rewritten 2026-09-25 by ADR 0237's C-4: comments in the margin and their own tab, with their author. Point 8 rewritten 2026-10-16 by ADR 0235's L-3: comments left on a sent page come back with their reader's name.
 
 ## Context
 
@@ -17,7 +17,7 @@ An anchor that stores only an editor position can silently point at the wrong wo
 5. The command registry owns Add comment for the menu, the palette, the toolbar and the keyboard. A comment has two homes, as in Google Docs (`reference/patterns/comments-in-a-document.md`): its card in the margin beside its words, and the Comments tab of the Properties dock, one list of every comment with Docs' filter, each row going to its words. The box for a new comment opens beside the selected words. When the page is too narrow for the cards beside it, the margin shows one icon per comment (Docs' Minimize); a card opened from its icon, and the box for a new comment, stand over the page's end edge just below the line that holds their words, so the page never narrows. A comment shows one Reply field, in the home the writer last picked it in. A picked comment lets go on a press away from its words and its card, when the caret leaves its words, or on Escape, which gives the keyboard back to where it came from; words typed in its box or Reply field are kept until Comment, Reply or Cancel. A comment whose words were deleted is detached and is listed in the Comments tab only. The Inspector, Findings and the project tree hold no comments.
 6. Comment mutations use the provider undo seam. Save, History, crash restore, Cuts, Trash, and Move preserve the record. Duplicate and `.ktb` Add a Copy remint comment and anchor identities and remap Section ownership. `.ktb` validation and readback cover the complete record.
 7. Ordinary content export deliberately omits comments. Comments are editorial metadata, not manuscript content.
-8. Replies, a comment's author and mentions came with shared projects (ADR 0236). A comment written while the writer is signed in carries their account, and its card and replies show the face, the name and the time. When a project is first shared, its comments with no author take the sharer's name. Flags, exact Material-passage links, DOCX round-trip, AI and the Production Packet stay outside comments.
+8. Replies, a comment's author and mentions came with shared projects (ADR 0236). A comment written while the writer is signed in carries their account, and its card and replies show the face, the name and the time. When a project is first shared, its comments with no author take the sharer's name. A comment a reader leaves on a page sent from Hand off comes back as one of the document's own comments, with the name the reader typed as its author and the page it came from (ADR 0235 L-3). Flags, exact Material-passage links, DOCX round-trip, AI and the Production Packet stay outside comments.
 
 ## Consequences
 

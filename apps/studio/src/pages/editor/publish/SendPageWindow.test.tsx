@@ -4,13 +4,17 @@
  * with each link's expiry, views and comments, read from the server when the window opens, a
  * link the server no longer has leaving the list, an expired link without Copy link, Delete
  * confirmed in place, a failed call said in a notice that stays, and the owner key sent only in
- * the `Authorization` header. A real `StudioProvider` over the memory door; the server is a
- * fake `fetch` speaking L-1's routes (`apps/share/src/pagesRoutes.ts`).
+ * the `Authorization` header. And L-3: the comments readers left come onto the open document
+ * when the window opens, counted in a notice, never twice, and Delete brings any still waiting
+ * first. A real `StudioProvider` over the memory door; the server is a fake `fetch` speaking
+ * L-1's routes (`apps/share/src/pagesRoutes.ts`).
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { StudioProvider } from '@/features/session/StudioProvider'
+import type { StudioDocument } from '@katib/core'
+import { captureCommentAnchor, type PageComment } from '@katib/core/handoffPage'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { WAIT_MS } from '@/testWaits'
 import { expectAxeClean } from '@/testA11y'
@@ -35,6 +39,7 @@ interface Call {
 /** L-1's routes, held in memory: each page with its key and its counts. */
 function pagesServer() {
   const pages = new Map<string, { ownerKey: string; createdAt: string; expiresAt: string; openCount: number; commentCount: number }>()
+  const comments = new Map<string, PageComment[]>()
   const calls: Call[] = []
   let next = 1
   let failing = false
@@ -59,12 +64,14 @@ function pagesServer() {
       pages.set(id, { ownerKey, createdAt, expiresAt, openCount: 0, commentCount: 0 })
       return answer(201, { id, url: `${SERVER}/p/token${id}`, ownerKey, createdAt, expiresAt })
     }
-    const match = /^\/api\/pages\/([^/]+)$/.exec(path)
+    const match = /^\/api\/pages\/([^/]+)(\/comments)?$/.exec(path)
     const page = match ? pages.get(match[1]!) : undefined
     if (!match || !page) return answer(404)
     if (headers.authorization !== `Bearer ${page.ownerKey}`) return answer(404)
+    if (match[2]) return answer(200, { comments: comments.get(match[1]!) ?? [] })
     if (method === 'DELETE') {
       pages.delete(match[1]!)
+      comments.delete(match[1]!)
       return answer(200, {})
     }
     return answer(200, {
@@ -79,6 +86,7 @@ function pagesServer() {
   }
   return {
     pages,
+    comments,
     calls,
     fetch,
     fail: () => {
@@ -114,16 +122,58 @@ async function until(done: () => boolean, what: string) {
   if (!done()) throw new Error(`never happened: ${what}`)
 }
 
+let studio: StudioValue | null = null
+function Probe() {
+  studio = useStudio()
+  return null
+}
+
 function mount(storage: StudioStorage, server: ReturnType<typeof pagesServer>, open = true) {
   vi.stubGlobal('fetch', server.fetch)
   root ??= createRoot(container)
   act(() => {
     root!.render(
       <StudioProvider storage={storage}>
+        <Probe />
         <SendPageWindow open={open} onClose={() => {}} documentId="d1" page={() => PAGE} now={() => NOW} />
       </StudioProvider>,
     )
   })
+}
+
+const BODY = 'It was not the reactor that failed first.'
+
+/** The document the page was made from, open, as it is when Hand off shows its window. */
+async function openDocument(storage: StudioStorage, server: ReturnType<typeof pagesServer>) {
+  const doc: StudioDocument = {
+    id: 'd1',
+    title: 'Chernobyl',
+    formatId: 'long-video',
+    status: 'draft',
+    sections: [{ id: 's1', title: 'Hook', body: BODY }],
+    createdAt: '2026-10-01T09:00:00.000Z',
+    updatedAt: '2026-10-01T09:00:00.000Z',
+  }
+  await storage.documents.save(doc)
+  mount(storage, server, false)
+  await act(async () => {
+    await studio!.openDocument('d1')
+  })
+  await until(() => studio?.activeDocument?.id === 'd1', 'the document to open')
+}
+
+/** A comment a reader left on `quote`, as the page's script captures it. */
+function leftOn(id: string, quote: string, authorName: string): PageComment {
+  const start = BODY.indexOf(quote)
+  return {
+    id,
+    sectionId: 's1',
+    ...captureCommentAnchor(BODY, start, start + quote.length)!,
+    body: `About ${quote}.`,
+    authorName,
+    authorDir: 'ltr',
+    createdAt: '2026-10-17T10:00:00.000Z',
+  }
 }
 
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
@@ -281,6 +331,54 @@ describe('Send a page', () => {
     expect(rows()).toHaveLength(0)
   })
 
+  it('brings the comments readers left onto the open document, says how many, and never twice', async () => {
+    const storage = createMemoryStorage()
+    const server = pagesServer()
+    server.pages.set('a', { ownerKey: 'key-a', createdAt: '2026-10-01T09:00:00.000Z', expiresAt: '2026-10-30T09:00:00.000Z', openCount: 1, commentCount: 2 })
+    server.comments.set('a', [leftOn('c1', 'the reactor', 'Sam'), leftOn('c2', 'failed first', 'مها')])
+    writeSentPages(storage.viewState, 'd1', [sent('a')])
+    await openDocument(storage, server)
+    mount(storage, server, true)
+    await until(() => (studio!.activeDocument!.comments ?? []).length === 2, 'the comments to come back')
+    const [first, second] = studio!.activeDocument!.comments!
+    expect(first).toMatchObject({ body: 'About the reactor.', author: { name: 'Sam' }, fromSentPage: { id: 'a', forWhom: 'Editor a' } })
+    expect(first!.anchor).toMatchObject({ sectionId: 's1', quote: 'the reactor', state: 'attached' })
+    expect(second).toMatchObject({ author: { name: 'مها' } })
+    await until(() => document.body.textContent?.includes('2 new comments.') === true, 'the notice')
+    await until(() => readSentPages(storage.viewState, 'd1')[0]?.broughtCommentIds.length === 2, 'the row to keep them')
+
+    // Opened again with nothing new: nothing is fetched and nothing comes twice.
+    const asked = server.calls.length
+    mount(storage, server, false)
+    mount(storage, server, true)
+    await until(() => server.calls.length === asked + 1, 'the read')
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(server.calls.slice(asked).map((call) => call.url)).toEqual([`${SERVER}/api/pages/a`])
+    expect(studio!.activeDocument!.comments).toHaveLength(2)
+  })
+
+  it('Delete brings the comments still waiting before the page goes', async () => {
+    const storage = createMemoryStorage()
+    const server = pagesServer()
+    server.pages.set('a', { ownerKey: 'key-a', createdAt: '2026-10-01T09:00:00.000Z', expiresAt: '2026-10-30T09:00:00.000Z', openCount: 1, commentCount: 0 })
+    writeSentPages(storage.viewState, 'd1', [sent('a')])
+    await openDocument(storage, server)
+    mount(storage, server, true)
+    await until(() => rows().length === 1 && server.calls.length === 1, 'the row')
+    // A comment left after the window read the page.
+    server.comments.set('a', [leftOn('c1', 'the reactor', 'Sam')])
+    act(() => button('Delete', rows()[0]).click())
+    await act(() => {
+      button('Delete link', rows()[0]).click()
+      return Promise.resolve()
+    })
+    await until(() => rows().length === 0, 'the row to go')
+    expect(server.pages.has('a')).toBe(false)
+    expect(studio!.activeDocument!.comments).toHaveLength(1)
+  })
+
   it('sends the owner key in the Authorization header and nowhere else', async () => {
     const storage = createMemoryStorage()
     const server = pagesServer()
@@ -293,7 +391,7 @@ describe('Send a page', () => {
       button('Delete link', rows()[0]).click()
       return Promise.resolve()
     })
-    await until(() => server.calls.length === 2, 'the delete')
+    await until(() => server.calls.some((call) => call.method === 'DELETE'), 'the delete')
     for (const call of server.calls) {
       expect(call.headers.authorization).toBe('Bearer key-a')
       expect(call.url).not.toContain('key-a')

@@ -11,6 +11,13 @@
  * screen, as the folder is. Each row's state is read from the server when the window opens; a
  * link the server no longer has leaves the list.
  *
+ * The comments readers left come back then too (L-3), as Acrobat's shared review brings
+ * reviewers' comments into the sender's copy and says there are new ones: each lands on the
+ * document as one of its own comments, in the margin and the Comments tab, through the
+ * document's own door (`applyDocumentOperation`, one undo step), and a notice counts them.
+ * The row keeps which have come back, so none comes twice; Delete brings any still waiting
+ * before the server lets the page and its comments go.
+ *
  * The form and the list are the Share window's (`sharing.css`, the 'share' variant), so on a
  * phone the window is the same sheet with the same grouped list; the form's act is the bar's.
  * Every call to the server is a dynamic import of `pagesClient.ts` (ADR 0188).
@@ -40,6 +47,12 @@ const client = () => import('./pagesClient')
  * chunk's map of what the Share window needs. `navigator.clipboard` can be absent in an
  * insecure context, so its absence is a failure like any other.
  */
+/** The notice that comments came back. */
+const newComments = (count: number) => (count === 1 ? '1 new comment.' : `${count} new comments.`)
+
+/** Whether the server holds comments on this page that have not come back yet. */
+const waiting = (row: SentPage) => (row.state?.commentCount ?? 0) > row.broughtCommentIds.length
+
 function copyLink(url: string, showNotice: (notice: Notice) => void): void {
   try {
     void navigator.clipboard
@@ -86,8 +99,12 @@ export function sentFacts(page: SentPage, now: number): string {
 }
 
 export function SendPageWindow({ open, onClose, documentId, page, now = Date.now }: SendPageWindowProps) {
-  const { showNotice } = useStudio()
+  const { showNotice, activeDocument, applyDocumentOperation } = useStudio()
   const { viewState } = useStudioStorage()
+  const documentRef = useRef(activeDocument)
+  useEffect(() => {
+    documentRef.current = activeDocument
+  }, [activeDocument])
   const [sent, setSent] = useState<SentPage[]>(() => readSentPages(viewState, documentId))
   const [forWhom, setForWhom] = useState('')
   const [days, setDays] = useState<number>(HANDOFF_PAGE_LIMITS.defaultExpiryDays)
@@ -106,7 +123,25 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
     [viewState, documentId],
   )
 
-  // Each time the window opens: the list as this device has it, then what the server says.
+  /**
+   * Bring one row's comments onto the document, when it is the one open. The row with what has
+   * now come back and how many are new; `null` when the server did not answer.
+   */
+  const bring = useCallback(
+    async (row: SentPage): Promise<{ row: SentPage; added: number } | null> => {
+      const doc = documentRef.current
+      if (!doc || doc.id !== documentId) return { row, added: 0 }
+      const { commentsToBring } = await import('./bringComments')
+      const found = await commentsToBring(row, doc)
+      if (!found) return null
+      if (found.added > 0) applyDocumentOperation(found.onto)
+      return { row: { ...row, broughtCommentIds: [...new Set([...row.broughtCommentIds, ...found.landed])] }, added: found.added }
+    },
+    [documentId, applyDocumentOperation],
+  )
+
+  // Each time the window opens: the list as this device has it, then what the server says,
+  // then the comments that have not come back yet.
   useEffect(() => {
     if (!open) return
     setMade(null)
@@ -119,20 +154,33 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
       const answers = await Promise.all(stored.map((row) => readPageState(row.id, row.ownerKey)))
       if (cancelled) return
       const checkedAt = new Date(now()).toISOString()
-      const fresh = readSentPages(viewState, documentId)
-      const next = fresh.flatMap((row) => {
-        const at = stored.findIndex((old) => old.id === row.id)
-        const answer = at < 0 ? null : answers[at]
-        if (answer === 'gone') return []
-        if (!answer) return [row]
-        return [{ ...row, state: { openCount: answer.openCount, commentCount: answer.commentCount, checkedAt } }]
+      const read = new Map<string, SentPage | null>()
+      stored.forEach((row, at) => {
+        const answer = answers[at]
+        if (answer === 'gone') read.set(row.id, null)
+        else if (answer) read.set(row.id, { ...row, state: { openCount: answer.openCount, commentCount: answer.commentCount, checkedAt } })
       })
-      keep(next)
+      let added = 0
+      for (const row of read.values()) {
+        if (!row || !waiting(row)) continue
+        const brought = await bring(row)
+        if (cancelled) return
+        if (!brought) continue
+        read.set(row.id, brought.row)
+        added += brought.added
+      }
+      const fresh = readSentPages(viewState, documentId)
+      keep(fresh.flatMap((row) => {
+        const update = read.get(row.id)
+        if (update === null) return []
+        return [update === undefined ? row : { ...update, broughtCommentIds: [...new Set([...row.broughtCommentIds, ...update.broughtCommentIds])] }]
+      }))
+      if (added > 0) showNotice(infoNotice(newComments(added)))
     })()
     return () => {
       cancelled = true
     }
-  }, [open, viewState, documentId, keep, now])
+  }, [open, viewState, documentId, keep, now, bring, showNotice])
 
   const create = async (event: FormEvent) => {
     event.preventDefault()
@@ -163,8 +211,12 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   }
 
   const remove = async (row: SentPage) => {
+    // What readers left comes back before the server lets it go (L-3).
+    const brought = await bring(row)
+    if (brought && brought.added > 0) showNotice(infoNotice(newComments(brought.added)))
     const { deletePage } = await client()
-    if (!(await deletePage(row.id, row.ownerKey))) {
+    if (!brought || !(await deletePage(row.id, row.ownerKey))) {
+      if (brought) keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? { ...old, broughtCommentIds: brought.row.broughtCommentIds } : old)))
       showNotice(errorNotice('The link could not be deleted. Try again.'))
       return
     }

@@ -187,6 +187,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
 | Link copied. | toast | Copy link, in Share and in Send a page | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
 | The link could not be copied. | stays | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
+| 1 new comment. · [n] new comments. | toast | Send a page, when comments readers left come onto the document | `SendPageWindow.tsx`, `newComments` |
 | The project could not be shared. Try again. | stays | Share | `sharingClient.ts`, `createSharedProject` |
 | This project is too large to share. | stays | The same, for a project too large | `sharingClient.ts`, `createSharedProject` |
 | The people could not be added. Try again. | stays | Adding people, in Share or in a comment | `sharingClient.ts`, `addPeople` |

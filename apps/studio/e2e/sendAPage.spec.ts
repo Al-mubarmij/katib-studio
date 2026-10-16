@@ -8,9 +8,15 @@
  * again; Delete, confirmed in place, takes it off the server. The owner key goes only in the
  * `Authorization` header. The server is its own code (`pagesStandIn.ts`).
  *
+ * L-3: the reader comments on words in the page, anchored as the page's script anchors them
+ * (on the `pre` text the browser shows); when the window opens again the comment is one of
+ * the document's own, on the same words, in the Comments tab with the reader's name, said in
+ * a notice, and it never comes twice.
+ *
  * Record: `reference/patterns/sending-a-page-for-comments.md`.
  */
 import { expect, test, type Page } from '@playwright/test'
+import { captureCommentAnchor } from '@katib/core/handoffPage'
 import { newProject } from './helpers'
 import { PagesStandIn, SERVER } from './pagesStandIn'
 
@@ -21,8 +27,8 @@ const SIZES = [
 ] as const
 
 const LANGUAGES = [
-  { code: 'en', line: 'It was not the reactor that failed first.', reader: 'Sam' },
-  { code: 'ar', line: 'لم يكن المفاعل أول ما انهار.', reader: 'مها' },
+  { code: 'en', line: 'It was not the reactor that failed first.', reader: 'Sam', quote: 'the reactor', comment: 'Who decided this?' },
+  { code: 'ar', line: 'لم يكن المفاعل أول ما انهار.', reader: 'مها', quote: 'المفاعل', comment: 'من قرر هذا؟' },
 ] as const
 
 test.use({ serviceWorkers: 'block' })
@@ -113,14 +119,48 @@ for (const size of SIZES) {
       await expectInsideWindow(page, 'the link made')
       await page.screenshot({ path: test.info().outputPath(`send-a-page-${size.width}-${language.code}.png`) })
 
-      // A reader opens it; the window reads the count when it opens again.
+      // A reader opens it and comments on words in it, anchored on the text the browser shows.
       const reader = await context.newPage()
       await reader.goto(url)
+      const target = await reader.evaluate((quote) => {
+        const section = document.querySelector('[data-section-id]')!
+        const text = section.querySelector('pre')!.textContent
+        return { sectionId: section.getAttribute('data-section-id')!, text, start: text.indexOf(quote) }
+      }, language.quote)
       await reader.close()
+      expect(target.start).toBeGreaterThanOrEqual(0)
+      await server.comment(url, {
+        sectionId: target.sectionId,
+        ...captureCommentAnchor(target.text, target.start, target.start + language.quote.length)!,
+        body: language.comment,
+        authorName: language.reader,
+        authorDir: language.code === 'ar' ? 'rtl' : 'ltr',
+      })
+
+      // The window reads the counts when it opens again, and the comment comes back.
       await window.getByRole('button', { name: 'Close' }).click()
       await expect(window).toBeHidden()
       await runBar.getByRole('button', { name: 'Send a page…' }).click()
-      await expect(sent.first().locator('.w-meta')).toHaveText(/· 1 view · 0 comments$/)
+      await expect(sent.first().locator('.w-meta')).toHaveText(/· 1 view · 1 comment$/)
+      await expect(page.getByText('1 new comment.', { exact: true })).toBeVisible()
+      await window.getByRole('button', { name: 'Close' }).click()
+      await expect(window).toBeHidden()
+
+      // One of the document's own comments, on the same words, with the name the reader typed.
+      const properties = page.locator('.ed-statusbar').getByRole('button', { name: 'Properties', exact: true })
+      if ((await properties.getAttribute('aria-pressed')) !== 'true') await properties.click()
+      await page.getByRole('tab', { name: 'Comments' }).click()
+      const threads = page.locator('.ed-comments-rows .ed-comment-text').filter({ hasText: language.comment })
+      await expect(threads).toHaveCount(1)
+      await expect(page.locator('.ed-comments-rows .ed-comment-name')).toHaveText([language.reader])
+      // On its words, so not one the Comments tab shows with its quote.
+      await expect(page.locator('.ed-comments-rows .ed-comment-quote')).toHaveCount(0)
+      await page.screenshot({ path: test.info().outputPath(`comment-back-${size.width}-${language.code}.png`) })
+
+      // Opened again, nothing comes twice.
+      await runBar.getByRole('button', { name: 'Send a page…' }).click()
+      await expect(sent.first().locator('.w-meta')).toHaveText(/· 1 view · 1 comment$/)
+      await expect(threads).toHaveCount(1)
 
       // Delete, confirmed in place.
       await sent.first().getByRole('button', { name: 'Delete', exact: true }).click()

@@ -1101,7 +1101,7 @@ function handoffPage(): HelpPage {
       {
         // ADR 0235 L-2: the second way out of Hand off.
         kind: 'para',
-        text: 'Send a page… sends the editor’s page alone as a link. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working.',
+        text: 'Send a page… sends the editor’s page alone as a link. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working. Each time Send a page opens, new comments come onto your page with the name each reader typed, in the margin and in the Comments tab; a comment whose words are no longer on your page is in the Comments tab only.',
       },
       {
         kind: 'para',

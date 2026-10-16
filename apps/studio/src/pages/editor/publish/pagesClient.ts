@@ -55,10 +55,12 @@ export async function readPageState(id: string, ownerKey: string): Promise<PageS
   }
 }
 
-/** Every comment left on a page, oldest first; `null` when the server did not answer. */
+/** Every comment left on a page, oldest first, and none once the server no longer has it;
+ *  `null` when the server did not answer. */
 export async function readPageComments(id: string, ownerKey: string): Promise<PageComment[] | null> {
   try {
     const response = await fetch(`${SERVER_URL}/api/pages/${encodeURIComponent(id)}/comments`, { headers: owner(ownerKey) })
+    if (response.status === 404) return []
     if (!response.ok) return null
     const body = (await json(response)) as { comments?: unknown } | undefined
     if (!body || !Array.isArray(body.comments)) return null

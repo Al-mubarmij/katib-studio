@@ -585,10 +585,15 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
     // checked as the comment is, since a reply is the writing of the person who made it.
     const mentions = parseCommentPeople(record.mentions)
     const replies = record.replies === undefined ? undefined : parseCommentReplies(record.replies, `${commentPath}.replies`)
+    // The sent page it came from (ADR 0235 L-3): kept when the file carries it whole.
+    const fromSentPage = isPlainObject(record.fromSentPage) && typeof record.fromSentPage.id === 'string' && typeof record.fromSentPage.forWhom === 'string'
+      ? { fromSentPage: { id: record.fromSentPage.id, forWhom: record.fromSentPage.forWhom } }
+      : {}
     return {
       id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author,
       ...(mentions ? { mentions } : {}),
       ...(replies && replies.length > 0 ? { replies } : {}),
+      ...fromSentPage,
     }
   })
   const validationDoc: StudioDocument = {
