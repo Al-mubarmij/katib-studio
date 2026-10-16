@@ -99,6 +99,10 @@ export interface ShareWindowProps {
   onClose: () => void
   /** The open project; `null` only in the library, where no Share reaches. */
   project: Project | null
+  /** Addresses a comment just posted named after `@` that are not in the project (S-15,
+   *  `features/sharing/askToShare.ts`): the window opens in its invite view with them in the
+   *  field and Commenter as their role, the access Google Docs' ask gives. */
+  invite?: readonly string[] | null
 }
 
 function RoleOptions() {
@@ -113,7 +117,7 @@ function RoleOptions() {
   )
 }
 
-export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
+export function ShareWindow({ open, onClose, project, invite = null }: ShareWindowProps) {
   const studio = useStudio()
   const { showNotice } = studio
   const account = useAccountContext()
@@ -175,6 +179,12 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     }
     if (sharedId) void load(sharedId)
   }, [open, sharedId, load])
+  // The ask to share (S-15): the invite view, with the addresses the comment named.
+  useEffect(() => {
+    if (!open || invite === null || invite.length === 0) return
+    setEmails(invite.join(', '))
+    setRole('commenter')
+  }, [open, invite])
 
   // Before the first share there is nothing on the server to ask: the writer is its owner, alone.
   const view: ProjectPeople | null = sharedId

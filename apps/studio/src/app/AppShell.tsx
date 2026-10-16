@@ -391,10 +391,13 @@ function AppShellInner() {
   // opens once the person is in: the press is remembered until then, never stored anywhere.
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
   const [shareOpen, setShareOpen] = useState(false)
+  // A comment that names someone outside the project opens Share too, in its invite view with
+  // their address (S-15, `features/sharing/askToShare.ts`).
+  const shareShown = shareOpen || studio.shareAsk !== null
   const [shareEverOpened, setShareEverOpened] = useState(false)
   useEffect(() => {
-    if (shareOpen) setShareEverOpened(true)
-  }, [shareOpen])
+    if (shareShown) setShareEverOpened(true)
+  }, [shareShown])
   const accountRef = useRef(account)
   accountRef.current = account
   const shareAfterSignIn = useRef(false)
@@ -422,9 +425,12 @@ function AppShellInner() {
   // The dialog is about the open project; leaving the editor closes it. From the library it is
   // about the card's project (S-12: a shared project's menu holds Share).
   const [shareFromLibrary, setShareFromLibrary] = useState<Project | null>(null)
+  const clearShareAsk = studio.clearShareAsk
   useEffect(() => {
-    if (studio.view !== 'editor') setShareOpen(false)
-  }, [studio.view])
+    if (studio.view === 'editor') return
+    setShareOpen(false)
+    clearShareAsk()
+  }, [studio.view, clearShareAsk])
   const shareCard = useCallback((target: { sharedId: string; title: string }) => {
     setShareFromLibrary({ id: target.sharedId, title: target.title, sharedId: target.sharedId, createdAt: '', updatedAt: '', documentIds: [], sharedMaterials: [] })
     setShareOpen(true)
@@ -432,7 +438,8 @@ function AppShellInner() {
   const closeShare = useCallback(() => {
     setShareOpen(false)
     setShareFromLibrary(null)
-  }, [])
+    clearShareAsk()
+  }, [clearShareAsk])
   // A project's link in the address (S-5): opened through the server when the person has
   // access (S-6a), and "You need access" when the server says they have none.
   const openSharedProject = useOpenSharedProject(account)
@@ -593,7 +600,7 @@ function AppShellInner() {
       aboutOpen ||
       account.signInOpen ||
       account.accountOpen ||
-      shareOpen ||
+      shareShown ||
       noAccessOpen ||
       deletedShown ||
       trashConfirmShown ||
@@ -606,7 +613,7 @@ function AppShellInner() {
     aboutOpen,
     account.signInOpen,
     account.accountOpen,
-    shareOpen,
+    shareShown,
     noAccessOpen,
     deletedShown,
     trashConfirmShown,
@@ -925,7 +932,7 @@ function AppShellInner() {
     aboutOpen ||
     account.signInOpen ||
     account.accountOpen ||
-    shareOpen ||
+    shareShown ||
     noAccessOpen ||
     deletedShown ||
     trashConfirmShown ||
@@ -1043,7 +1050,7 @@ function AppShellInner() {
         {/* Share and "You need access" (S-5) — the same latch. */}
         {shareEverOpened && (
           <Suspense fallback={null}>
-            <ShareWindow open={shareOpen} onClose={closeShare} project={shareFromLibrary ?? studio.activeProject} />
+            <ShareWindow open={shareShown} onClose={closeShare} project={shareFromLibrary ?? studio.activeProject} invite={studio.shareAsk} />
           </Suspense>
         )}
         {noAccessEverOpened && (

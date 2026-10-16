@@ -1,9 +1,8 @@
 /**
- * Comment emails (S-9; ADR 0236 §1 point 10, the checkpoint's screen 14) — who is emailed when a
- * comment or a reply is added in a shared project, and the emails themselves. Google Docs is the
- * precedent: its comment notifications, its "All comments / Only yours / None" setting and its
- * `@`-mention of a person in a comment (`reference/shared-projects-grounding-2026-09-23.md`
- * part A §10).
+ * Comment emails (S-9, S-15; ADR 0236 §1 point 10) — who is emailed when a comment or a reply is
+ * added in a shared project, and how they are grouped. The records are
+ * `reference/patterns/comment-notification-emails.md` (who is emailed, the email, Figma's
+ * grouping) and `reference/patterns/notification-settings.md` (the three choices).
  *
  * THE PATH. The project's object (`projectRoom.ts`) sees each comment and reply as it accepts
  * the change that adds it (`commentNoticesFor`, below): a new comment in its author's own name,
@@ -11,15 +10,18 @@
  * `commentToRecord`). It keeps a `CommentNotice` for each in its own storage and, after
  * `NOTICE_WAIT_MS`, hands them to `CommentNoticeMailer` (`commentNoticeMailer.ts`), which reads
  * the project's people and their choices from D1, works out who gets what (`recipientsOf`), puts
- * one person's comments to one reader in one email (`emailsFor`), and sends each through S-2's
- * `EmailSender`.
+ * everything for one reader in one email (`emailsFor`), and sends each through S-2's
+ * `EmailSender`. The wait is Figma's: "Notifications from comments are grouped and sent every 30
+ * minutes." The project's first notice sets the time, and every notice kept before it comes goes
+ * with it, whoever wrote it (`projectRoom.ts`, `keepNotice`).
  *
  * WHO IS EMAILED, for each comment or reply, among the people who have access to the project now:
  *  - a person it mentions;
  *  - for a reply, whoever wrote the comment and everyone who replied to it before;
- *  - for a new comment, the owner and the editors who chose "All comments".
- * Never the person who wrote it. "None" gets nothing; "Replies and mentions", the default and
- * Docs' "Only yours", gets only the first two.
+ *  - for a new comment, everyone in the project who chose "All comments", whatever their role:
+ *    Docs' "You'll be notified about all new comments" (S-15; the invention audit's finding 15).
+ * Never the person who wrote it. "None" gets nothing; "Comments for you", the default, gets only
+ * the first two.
  *
  * Pure: the object imports this file, and nothing here reaches the database or the network
  * (the studio's tests run the object too).
@@ -38,8 +40,9 @@ import {
 import type { CommentEmailReason } from './sharingEmails'
 import type { NoticeSetting } from './noticeSettings'
 
-/** How long a comment's email waits: several comments by one person in this time are one email. */
-export const NOTICE_WAIT_MS = 5 * 60 * 1000
+/** How long a comment's email waits: everything in the project for one reader in this time is
+ *  one email, Figma's "grouped and sent every 30 minutes". */
+export const NOTICE_WAIT_MS = 30 * 60 * 1000
 
 /** One comment or reply added, as the project's object keeps it until it is sent. */
 export interface CommentNotice {
@@ -57,6 +60,9 @@ export interface CommentNotice {
   mentions: string[]
   /** For a reply: who wrote the comment and each reply before it, by account id. */
   participants: string[]
+  /** For a reply: the comment it answers, shown above the reply as Google's email shows the
+   *  thread; `null` for a new comment, and for a notice kept before S-15. */
+  thread: { authorName: string; text: string } | null
   at: number
 }
 
@@ -68,7 +74,13 @@ function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
-/** A notice read back from the object's storage, checked whole; `null` for anything else. */
+function readThread(value: unknown): CommentNotice['thread'] {
+  if (!isPlainObject(value) || typeof value.authorName !== 'string' || typeof value.text !== 'string') return null
+  return { authorName: value.authorName, text: value.text }
+}
+
+/** A notice read back from the object's storage, checked whole; `null` for anything else. A
+ *  notice kept before S-15 has no `thread`, and reads with none. */
 export function readCommentNotice(value: unknown): CommentNotice | null {
   if (!isPlainObject(value)) return null
   const { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, at } = value
@@ -76,7 +88,7 @@ export function readCommentNotice(value: unknown): CommentNotice | null {
   if (typeof commentId !== 'string' || (replyId !== null && typeof replyId !== 'string')) return null
   if (typeof authorId !== 'string' || typeof authorName !== 'string' || typeof quote !== 'string' || typeof text !== 'string') return null
   if (!isStringList(mentions) || !isStringList(participants) || typeof at !== 'number') return null
-  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, at }
+  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, thread: readThread(value.thread), at }
 }
 
 /** The account ids of the people a comment or a reply names in `mentions`. */
@@ -92,6 +104,12 @@ function mentionIds(value: unknown): string[] {
 function quoteOf(properties: RecordProperties): string {
   const anchor = properties.anchor
   return isPlainObject(anchor) && typeof anchor.quote === 'string' ? anchor.quote : ''
+}
+
+/** The name a comment carries, `''` for none. */
+function authorNameOf(properties: RecordProperties): string {
+  const author = properties.author
+  return isPlainObject(author) && typeof author.name === 'string' ? author.name : ''
 }
 
 /**
@@ -124,6 +142,7 @@ export function commentNoticesFor(
       text: body,
       mentions: mentionIds(op.properties.mentions),
       participants: [],
+      thread: null,
       at,
     })
     return notices
@@ -154,6 +173,7 @@ export function commentNoticesFor(
       text: value.body,
       mentions: mentionIds(value.mentions),
       participants,
+      thread: { authorName: authorNameOf(before), text: typeof before.body === 'string' ? before.body : '' },
       at,
     })
   }
@@ -184,29 +204,26 @@ export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): M
   }
   for (const userId of notice.mentions) consider(userId, 'mention')
   if (notice.kind === 'reply') for (const userId of notice.participants) consider(userId, 'reply')
-  if (notice.kind === 'comment') {
-    for (const [userId, role] of audience.members) if (role === 'owner' || role === 'editor') consider(userId, 'comment')
-  }
+  if (notice.kind === 'comment') for (const userId of audience.members.keys()) consider(userId, 'comment')
   return out
 }
 
-/** One email to send: to whom, in which language, and what it holds. */
+/** One email to send: to whom, and what it holds. */
 export interface PlannedEmail {
   to: string
-  authorId: string
   items: { reason: CommentEmailReason; notice: CommentNotice }[]
 }
 
-/** One reader's comments by one person, in one email, in the order they were written. */
+/** Everything one reader gets from these notices, in one email, in the order it was written:
+ *  one wait's notices in the project, grouped as Figma groups them, whoever wrote each. */
 export function emailsFor(notices: readonly CommentNotice[], audience: NoticeAudience): PlannedEmail[] {
   const planned = new Map<string, PlannedEmail>()
   const ordered = [...notices].sort((a, b) => a.at - b.at)
   for (const notice of ordered) {
     for (const [to, reason] of recipientsOf(notice, audience)) {
-      const key = JSON.stringify([to, notice.authorId])
-      const email = planned.get(key) ?? { to, authorId: notice.authorId, items: [] }
+      const email = planned.get(to) ?? { to, items: [] }
       email.items.push({ reason, notice })
-      planned.set(key, email)
+      planned.set(to, email)
     }
   }
   return [...planned.values()]

@@ -51,9 +51,10 @@
  *    their first change, JSON), and its name, if someone gave it one. Kept as long as the
  *    project is (ADR 0236 §1 point 7).
  *  - `notice` (S-9): each comment and reply waiting to be emailed (`commentNotices.ts`), with
- *    when it is due and who wrote it; each person's notices share the first one's time, so a
- *    few minutes of their comments go in one email. `key` names the comment or reply, so the
- *    same one is never waiting twice. A row goes once its email is sent.
+ *    when it is due and who wrote it; every notice kept while others wait shares the first one's
+ *    time (S-15), so half an hour of the project's comments go to each reader in one email.
+ *    `author_id` is still written, and nothing reads it now. `key` names the comment or reply,
+ *    so the same one is never waiting twice. A row goes once its email is sent.
  *
  * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
  * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
@@ -208,7 +209,6 @@ export const PROJECT_ROOM_SQL = {
   trimStaleClients: `DELETE FROM client WHERE at < ?`,
   // S-9: comment emails waiting.
   insertNotice: `INSERT INTO notice (key, due_at, author_id, body) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`,
-  noticeDueFor: `SELECT MIN(due_at) AS due_at FROM notice WHERE author_id = ?`,
   nextNoticeDue: `SELECT MIN(due_at) AS due_at FROM notice`,
   dueNotices: `SELECT seq, body FROM notice WHERE due_at <= ? ORDER BY seq`,
   deleteNoticesThrough: `DELETE FROM notice WHERE due_at <= ? AND seq <= ?`,
@@ -534,12 +534,6 @@ export class ProjectRoomStore {
   }
 
   // ---- comment emails (S-9) ---------------------------------------------------------------
-
-  /** When this person's waiting notices are due, or `null` when none waits. */
-  noticeDueFor(authorId: string): number | null {
-    const due = this.sql.exec<{ due_at: number | null }>(PROJECT_ROOM_SQL.noticeDueFor, authorId)[0]?.due_at
-    return typeof due === 'number' ? due : null
-  }
 
   /** Keeps a notice; one already waiting under the same key is left as it is. */
   putNotice(key: string, dueAt: number, authorId: string, body: string): void {

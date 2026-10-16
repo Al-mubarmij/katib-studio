@@ -299,7 +299,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [phone-design-2026-09-26/phone-plan-C-the-frame.md](phone-design-2026-09-26/phone-plan-C-the-frame.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/phone-keyboard-findings.md](phone-design-2026-09-26/phone-keyboard-findings.md) | 0247 | 2026-09-26 |
 
-## Archive (9)
+## Archive (10)
 
 _Text that left a live record verbatim when that record passed its byte budget (ADR 0221 rule 4)._
 
@@ -308,6 +308,7 @@ _Text that left a live record verbatim when that record passed its byte budget (
 | [feature-register-preface-2026-08.md](feature-register-preface-2026-08.md) | 0221 | 2026-08 |
 | [log-2026-08.md](log-2026-08.md) | 0221 | 2026-08 |
 | [log-2026-09.md](log-2026-09.md) | 0221 | 2026-09 |
+| [log-2026-10.md](log-2026-10.md) | 0221 | 2026-10 |
 | [now-archive-2026-08.md](now-archive-2026-08.md) | 0109 0154 | 2026-08 |
 | [now-archive-2026-09.md](now-archive-2026-09.md) | 0220-0221 | 2026-09 |
 | [open-questions-archive-2026-09.md](open-questions-archive-2026-09.md) | 0156 0168-0169 0181 0188-0189 0202 | 2026-09 |

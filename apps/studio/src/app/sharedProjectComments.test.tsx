@@ -321,15 +321,17 @@ describe.skipIf(!hasSqlite)('"@" in a comment of a shared project (S-9)', () => 
     expect(askedForPeople()).toBe(before + 1)
   }, 60_000)
 
-  it('lists nobody for an address that is not in the project, and leaves it in the text as typed', async () => {
-    // `mentioning-someone-without-access.md`, Steps 3: the ask to share comes when the comment
-    // is posted, and no source read gives its words — so the list offers nothing for the
-    // address, and nothing is shared from here.
+  it('offers an address that is not in the project as itself, and shares nothing from the field', async () => {
+    // `mentioning-someone-without-access.md`, row 2 and Steps 3 (S-15): the address is offered as
+    // itself and goes in the text; the ask to share comes once the reply is posted, in Share
+    // (`features/sharing/askToShare.ts`), so nothing is shared from the field.
     const server = await projectServer()
     const ana = await openOnComment(server, 'Ana', 'ana', 'owner')
     typeInto(replyField(ana), '@dana@example.com')
-    await flush()
-    expect(menuRows()).toEqual([])
+    await until(() => menuRows().length === 1, 'the address offered')
+    expect(menuRows().map((row) => row.label)).toEqual(['dana@example.com'])
+    press(replyField(ana), 'Enter')
+    await until(() => replyField(ana).value === '@dana@example.com ', 'the address in the text')
     submit(replyField(ana))
     await until(() => serverReplies(server).length === 1, "Ana's reply on the server")
     expect(serverReplies(server)[0]).toMatchObject({ body: '@dana@example.com' })

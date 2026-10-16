@@ -1,9 +1,9 @@
 /**
- * Sending comment emails (S-9; ADR 0236 §1 point 10): the notices the project's object kept
+ * Sending comment emails (S-9, S-15; ADR 0236 §1 point 10): the notices the project's object kept
  * (`commentNotices.ts`), turned into emails and sent. It reads the project, its people and each
  * one's choice from D1 through `NoticeDirectory` (`projectsStore.ts`'s `D1NoticeStore`), works out
- * who gets what and groups them (`recipientsOf`, `emailsFor`), writes each email in its reader's
- * language (`sharingEmails.ts`'s `buildCommentEmail`) with Reply and Open to the project's link
+ * who gets what and puts each reader's in one email (`recipientsOf`, `emailsFor`), writes each in
+ * its reader's language (`sharingEmails.ts`'s `buildCommentEmail`) with Reply and Open to the link
  * naming the comment, and sends each through S-2's `EmailSender`, one failing never stopping the
  * others, as sharing's are sent (`sharingRoutes.ts`, `sendAll`).
  */
@@ -71,17 +71,18 @@ export class CommentNoticeMailer implements CommentNoticeSender {
     for (const email of planned) {
       const address = addresses.get(email.to) ?? (await directory.person(email.to))?.email
       if (!address) continue
-      const first = email.items[0]!.notice
       emails.push(
         buildCommentEmail({
           to: address,
           lang: audience.settingOf(email.to).lang,
-          authorName: first.authorName,
           projectName: project.name,
+          projectLink: projectLink(this.deps.studioUrl, projectId),
           items: email.items.map(({ reason, notice }): CommentEmailItem => ({
             reason,
+            authorName: notice.authorName,
             quote: notice.quote,
             text: notice.text,
+            thread: notice.thread,
             openLink: commentLink(this.deps.studioUrl, projectId, notice.commentId),
             replyLink: commentLink(this.deps.studioUrl, projectId, notice.commentId, true),
           })),

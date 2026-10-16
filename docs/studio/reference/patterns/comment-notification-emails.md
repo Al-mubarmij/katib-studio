@@ -12,7 +12,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
   - Figma Learn, "Manage your notification preferences": https://help.figma.com/hc/en-us/articles/360039813234-Manage-your-notification-preferences ("Notifications from comments are grouped and sent every 30 minutes."), "Adjust comment notification settings": https://help.figma.com/hc/en-us/articles/360041547813 (who gets which by default), and "Comment on files": https://help.figma.com/hc/en-us/articles/360041068574 ("Figma will send an email to the collaborator with the details of your comment and a preview of the design.")
   - Notion Help, "Notification settings": https://www.notion.com/help/notification-settings ("Email notifications are sent if you don't have Notion open at the time of the notification, or if you have mobile notifications turned off and you haven't seen a notification within five minutes."; "Always send email notifications")
   - Linear Docs, "Notifications": https://linear.app/docs/notifications ("Email digests send with time delays based on urgency, and are only sent if you haven't already read the Linear inbox notification."; "email digest or immediate delivery")
-- **Date:** 2026-09-25
+  - Figma Forum, "Why can't you include the comments in the new comments email notification" (a user's post of March 2025, read 2026-10-16 for S-15): https://forum.figma.com/suggest-a-feature-11/why-can-t-you-include-the-comments-in-the-new-comments-email-notification-38638 (Figma's grouped email as the user quotes it: the subject "2 new comments in [file]", the line "2 new comments from [name]", and "View in Figma"; the post asks for the comments' text, which that email leaves out)
+- **Date:** 2026-09-25; the Figma Forum source added 2026-10-16
 
 ## Elements
 
@@ -48,3 +49,11 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 1 | [name] (Katib Studio); Katib Studio for an email of several | Google's sender is the person who wrote the one comment; Figma's grouped email comes from the product | ADR 0236 S-15 |
+| 2 | [project] - [comment]; [N] new comments in [project] for an email of several | Several in one email take Figma's subject (the Figma Forum source). Each part is cut at 50 characters, the studio's measure: the record gives none | ADR 0236 S-15 |
+| 3 | [name] added a comment to [project]; [N] new comments from [name] for an email of several, or in [project] when several people wrote them | Figma's grouped line, from the same source; no source shows a line for a reply, so a reply alone comes in Figma's form as 1 new comment | ADR 0236 S-15 |
+| 5 | The project's name as a link, no icon | The studio's emails carry no images | ADR 0236 S-15 |
+| 6 | «...» in Arabic | The studio's Arabic quotes with «» | ADR 0236 S-15 |
+| 10, 11, 12, 14 | Reply opens the studio at the comment's Reply field; no Resolve in the email | Google's are Gmail's dynamic email, which needs a sender registered with Google; the studio sends through Cloudflare's Email Service | ADR 0236 S-15 |
+| Step 1 | The owner gets Comments for you until they choose | The studio keeps one choice per person, not per file (`notification-settings.md`), so there is no owner's default per project | ADR 0236 S-15 |
+| Step 5 | One email per reader per project, 30 minutes after the first comment | Figma's, as the record follows | ADR 0236 S-15 |

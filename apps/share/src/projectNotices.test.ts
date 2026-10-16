@@ -1,8 +1,8 @@
 /**
- * Comment emails, on the project's object (S-9): studios — real `SharedProjectClient`s — add
+ * Comment emails, on the project's object (S-9, S-15): studios — real `SharedProjectClient`s — add
  * comments and replies through the real `ProjectRoomCore` on `node:sqlite`
  * (`testSupport/projectRoomFakes.ts`); the object keeps a notice for each, waits
- * `NOTICE_WAIT_MS`, and hands them on once. Several by one person within the wait go together;
+ * `NOTICE_WAIT_MS`, and hands them on once. Every one within the wait goes together;
  * a refused change keeps nothing; the history keeps its own time. Who is emailed, and the emails
  * themselves, are `commentNotices.test.ts`.
  */
@@ -67,12 +67,16 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
     reply(camPipe, 'd1:c0', 'r1', 'Agreed')
     await harness.settle()
     expect((db.prepare('SELECT COUNT(*) AS n FROM notice').get() as { n: number }).n).toBe(1)
-    // The alarm is set for the notice, sooner than the history.
-    expect(harness.alarms.at).toBe(harness.now + NOTICE_WAIT_MS)
+    const start = harness.now
+    // The history comes first, and sends nothing; then the alarm is the notice's.
+    expect(harness.alarms.at).toBe(start + HISTORY_EVERY_MS)
+    harness.now = start + HISTORY_EVERY_MS
+    await fire(harness)
+    expect(harness.noticesSent).toEqual([])
+    expect(harness.alarms.at).toBe(start + NOTICE_WAIT_MS)
 
     // Nothing goes until the alarm does.
-    expect(harness.noticesSent).toEqual([])
-    harness.now += NOTICE_WAIT_MS
+    harness.now = start + NOTICE_WAIT_MS
     await fire(harness)
     expect(harness.noticesSent).toHaveLength(1)
     expect(harness.noticesSent[0]!.projectId).toBe(PROJECT)
@@ -86,7 +90,7 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
     expect(harness.noticesSent).toHaveLength(1)
   })
 
-  it('puts one person\'s comments within the wait together, and keeps the history\'s own time', async () => {
+  it('puts every comment within the wait together, whoever wrote it, and keeps the history\'s own time (S-15)', async () => {
     const { harness } = await setup()
     const anaPipe = await join(harness, 'Ana', 'ana', 'owner')
     const camPipe = await join(harness, 'Cam', 'cam', 'commenter')
@@ -97,23 +101,23 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
     newComment(camPipe, 'c2', 'Second')
     newComment(anaPipe, 'c3', 'Mine', ana)
     await harness.settle()
-
-    // Cam's two are due together, at the first one's time; the history is not due yet.
-    harness.now = start + NOTICE_WAIT_MS
-    await fire(harness)
-    expect(harness.noticesSent).toHaveLength(1)
-    const sent = harness.noticesSent[0]!.notices.map((notice) => [notice.authorId, notice.commentId])
-    expect(sent).toEqual([['cam', 'c1'], ['cam', 'c2']])
     const versions = harness.core.listHistory('d1', null, 50).versions.length
-    // Then Ana's, and the history when its time comes.
-    expect(harness.alarms.at).toBe(start + 60_000 + NOTICE_WAIT_MS)
-    harness.now = start + 60_000 + NOTICE_WAIT_MS
-    await fire(harness)
-    expect(harness.noticesSent.map((batch) => batch.notices.map((notice) => notice.commentId))).toEqual([['c1', 'c2'], ['c3']])
+
+    // The history when its time comes, sending nothing.
     expect(harness.alarms.at).toBe(start + HISTORY_EVERY_MS)
     harness.now = start + HISTORY_EVERY_MS
     await fire(harness)
+    expect(harness.noticesSent).toEqual([])
     expect(harness.core.listHistory('d1', null, 50).versions.length).toBeGreaterThan(versions)
+
+    // All three are due together, at the first one's time: Figma's "every 30 minutes".
+    expect(harness.alarms.at).toBe(start + NOTICE_WAIT_MS)
+    harness.now = start + NOTICE_WAIT_MS
+    await fire(harness)
+    // In one batch; the mailer puts them in the order they were written (`emailsFor`).
+    expect(harness.noticesSent).toHaveLength(1)
+    const sent = harness.noticesSent[0]!.notices.map((notice) => `${notice.authorId}:${notice.commentId}`)
+    expect(sent.sort()).toEqual(['ana:c3', 'cam:c1', 'cam:c2'])
   })
 
   it('keeps nothing for a change the object refuses, or a comment in someone else\'s name', async () => {

@@ -875,6 +875,14 @@ export interface StudioValue {
   removeRangeComment: (id: string) => void
   /** A reply under a comment (S-9), in the signed-in person's name in a shared project. */
   addCommentReply: (commentId: string, body: string, mentions?: readonly CommentAuthor[]) => void
+  /**
+   * The addresses a comment or a reply just posted named after `@` that are not in the shared
+   * project, when the person may share it (S-15, `features/sharing/askToShare.ts`): the shell
+   * opens Share in its invite view with them. `null` when nothing is asked.
+   */
+  shareAsk: readonly string[] | null
+  /** The ask answered: Share closed, whatever was pressed in it. */
+  clearShareAsk: () => void
   editCommentReply: (commentId: string, replyId: string, body: string) => void
   removeCommentReply: (commentId: string, replyId: string) => void
   reorderSections: (fromId: string, toId: string) => void
@@ -4903,6 +4911,25 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // The ask to share (S-15): a comment or a reply posted in a shared project by someone who may
+  // share it, naming after `@` an address that is not in the project. The addresses are read, and
+  // the server asked who is in, only for a text with an `@`, by a module loaded then.
+  const [shareAsk, setShareAsk] = useState<readonly string[] | null>(null)
+  const clearShareAsk = useCallback(() => setShareAsk(null), [])
+  const askToShareFor = useCallback(
+    (documentId: string, body: string) => {
+      const sharedId = live.sharedIdOf(documentId)
+      const role = live.role(documentId)
+      if (sharedId === null || role === null || !may(role, 'share') || !body.includes('@')) return
+      void import('@/features/sharing/askToShare')
+        .then(({ addressesOutside }) => addressesOutside(sharedId, body))
+        .then((outside) => {
+          if (outside.length > 0) setShareAsk(outside)
+        })
+    },
+    [live],
+  )
+
   const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => {
     const cur = activeDocRef.current
     if (!cur) return
@@ -4918,10 +4945,11 @@ export function StudioProvider({
     // one section are selected (ADR 0047; `notices-that-pass.md` step 6).
     if (next === cur) return
     commitEdit(cur, { ...next, updatedAt: nowIso() })
+    askToShareFor(cur.id, body)
     // A phone says nothing: the screen is the answer, the comment in the list and its words lit
     // (the phone design's Part 9). `savesOnItsOwn` is the phone's size class.
     if (!savesOnItsOwnRef.current) setNotice(infoNotice('Comment added to the selected words.'))
-  }, [commitEdit, live])
+  }, [commitEdit, live, askToShareFor])
 
   const goToPerson = useCallback(
     (personId: string) => {
@@ -4973,7 +5001,9 @@ export function StudioProvider({
         ...(author && mentions && mentions.length > 0 ? { mentions } : {}),
       })
     })
-  }, [applyEdit, live])
+    const documentId = activeDocRef.current?.id
+    if (documentId) askToShareFor(documentId, body)
+  }, [applyEdit, live, askToShareFor])
   const editCommentReply = useCallback((commentId: string, replyId: string, body: string) => {
     applyEdit((cur) => updateCommentReplyPure(cur, commentId, replyId, body, nowIso()))
   }, [applyEdit])
@@ -6864,6 +6894,8 @@ export function StudioProvider({
       reopenRangeComment,
       removeRangeComment,
       addCommentReply,
+      shareAsk,
+      clearShareAsk,
       editCommentReply,
       removeCommentReply,
       reorderSections,
@@ -7092,6 +7124,8 @@ export function StudioProvider({
       reopenRangeComment,
       removeRangeComment,
       addCommentReply,
+      shareAsk,
+      clearShareAsk,
       editCommentReply,
       removeCommentReply,
       reorderSections,

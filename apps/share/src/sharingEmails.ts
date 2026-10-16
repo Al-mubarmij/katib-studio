@@ -19,13 +19,16 @@
  *    way (part A §2).
  *  - No email when access ends (ADR 0236 §1 point 10, S-18): removing someone, deleting a
  *    project forever and leaving send nothing, as none of the precedents sends one.
- *  - a comment (S-9): "[Name] commented on [Project]", "[Name] replied on [Project]" or "[Name]
- *    mentioned you in [Project]", with, for each comment or reply it holds, the passage the
- *    comment is on, what was written, and Reply and Open to the project's link naming the
- *    comment; a line at the foot says where to change these emails. Google Docs' comment email
- *    carries the same (part A §10). Several by one person in a few minutes come as one email;
- *    its subject is the one that concerns the reader most (a mention, then a reply). In the
- *    language the reader chose with their Notifications (`commentNotices.ts`).
+ *  - comments (S-9, S-15), from `reference/patterns/comment-notification-emails.md`. One new
+ *    comment comes in Google Docs' form: from "[Name] (Katib Studio)", the subject "[Project] -
+ *    [comment]", the heading "[Name] added a comment to [Project]" (Microsoft's "[Name] mentioned
+ *    you" for a mention, under the project's name), the project's name as its link, the passage,
+ *    the name marked New, the comment, Reply and Open. Anything more from one wait (a reply, or
+ *    several) comes in Figma's grouped form: "[N] new comments in [Project]", the heading "[N] new
+ *    comments from [Name]" (or "in [Project]" when several people wrote them), then each in
+ *    Google's form, a reply under the comment it answers. "Notification settings" at the foot
+ *    opens the studio's Notifications. In the language the reader chose there
+ *    (`commentNotices.ts`).
  *
  * Every name, note and project name is the writer's own text and is escaped; each keeps its
  * own direction (`dir="auto"`), so an Arabic name reads right inside an English email and the
@@ -37,6 +40,25 @@
 
 import type { EmailSenderAddress, OutgoingEmail } from './email'
 import type { EmailLang } from './signInCodeEmail'
+
+const ARABIC_PLURAL = new Intl.PluralRules('ar')
+
+/** "[N] new comments" in Arabic, by the number's plural form: تعليق جديد, تعليقان جديدان, 3 to 10
+ *  تعليقات جديدة, 11 to 99 تعليقًا جديدًا, and تعليق جديد again from 100. */
+function arabicNewComments(count: number): string {
+  switch (ARABIC_PLURAL.select(count)) {
+    case 'one':
+      return 'تعليق جديد'
+    case 'two':
+      return 'تعليقان جديدان'
+    case 'few':
+      return `${count} تعليقات جديدة`
+    case 'many':
+      return `${count} تعليقًا جديدًا`
+    default:
+      return `${count} تعليق جديد`
+  }
+}
 
 const CATALOGUE = {
   en: {
@@ -50,12 +72,14 @@ const CATALOGUE = {
     owner: (name: string, project: string) => `${name} wants to make you the owner of ${project}`,
     ownerLead: (name: string) => `${name} wants to make you the owner of this project:`,
     ownerAnswer: 'To accept or decline, open the project.',
-    commented: (name: string, project: string) => `${name} commented on ${project}`,
-    replied: (name: string, project: string) => `${name} replied on ${project}`,
-    mentioned: (name: string, project: string) => `${name} mentioned you in ${project}`,
+    added: (name: string, project: string) => `${name} added a comment to ${project}`,
+    mentioned: (name: string) => `${name} mentioned you`,
+    newFrom: (count: number, name: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} from ${name}`,
+    newIn: (count: number, project: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} in ${project}`,
+    isNew: 'New',
+    quoted: (text: string) => `“${text}”`,
     reply: 'Reply',
-    changeLead: 'To change which comment emails you get, open',
-    notifications: 'Notifications',
+    notificationSettings: 'Notification settings',
     open: 'Open',
     dir: 'ltr',
     align: 'left',
@@ -71,12 +95,15 @@ const CATALOGUE = {
     owner: (name: string, project: string) => `يريد ${name} أن يجعلك مالك ${project}`,
     ownerLead: (name: string) => `يريد ${name} أن يجعلك مالك هذا المشروع:`,
     ownerAnswer: 'للقبول أو الرفض، افتح المشروع.',
-    commented: (name: string, project: string) => `علّق ${name} على ${project}`,
-    replied: (name: string, project: string) => `ردّ ${name} في ${project}`,
-    mentioned: (name: string, project: string) => `أشار إليك ${name} في ${project}`,
+    added: (name: string, project: string) => `أضاف ${name} تعليقًا إلى ${project}`,
+    mentioned: (name: string) => `أشار إليك ${name}`,
+    newFrom: (count: number, name: string) => `${arabicNewComments(count)} من ${name}`,
+    newIn: (count: number, project: string) => `${arabicNewComments(count)} في ${project}`,
+    isNew: 'جديد',
+    // Arabic quotes with «», as the studio's Arabic does.
+    quoted: (text: string) => `«${text}»`,
     reply: 'رد',
-    changeLead: 'لتغيير رسائل التعليقات التي تصلك، افتح',
-    notifications: 'الإشعارات',
+    notificationSettings: 'إعدادات الإشعارات',
     open: 'فتح',
     dir: 'rtl',
     align: 'right',
@@ -214,10 +241,14 @@ export type CommentEmailReason = 'mention' | 'reply' | 'comment'
 
 export interface CommentEmailItem {
   reason: CommentEmailReason
+  /** Who wrote it, as the others see that person. */
+  authorName: string
   /** The passage the comment is on. */
   quote: string
   /** What was written: the comment, or the reply. */
   text: string
+  /** For a reply: the comment it answers; `null` for a new comment. */
+  thread: { authorName: string; text: string } | null
   /** The project's link naming the comment, and the same with its Reply field open. */
   openLink: string
   replyLink: string
@@ -226,44 +257,88 @@ export interface CommentEmailItem {
 export interface CommentEmailInput {
   to: string
   lang: EmailLang
-  /** Who wrote them, as the others see that person. */
-  authorName: string
   projectName: string
-  /** One or more comments and replies by that person, oldest first. */
+  /** The project's link, for its name (Google's chip, row 5). */
+  projectLink: string
+  /** One or more comments and replies from one wait, oldest first. */
   items: readonly CommentEmailItem[]
-  /** The studio's Notifications (`?notifications`), for the line at the foot. */
+  /** The studio's Notifications (`?notifications`), for "Notification settings" at the foot. */
   notificationsLink: string
   fromAddress: string
 }
 
-const REASON_ORDER: readonly CommentEmailReason[] = ['mention', 'reply', 'comment']
+/** Google's subject shortens the file's name and the comment "..." when long; 50 characters is
+ *  the studio's measure (the record gives none). Line breaks become spaces: a subject is one line. */
+const SUBJECT_PART_MAX = 50
 
-/** The email about comments and replies in a shared project (S-9; see the file head). */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+function clipped(text: string): string {
+  const line = oneLine(text)
+  if (line.length <= SUBJECT_PART_MAX) return line
+  const cut = line.slice(0, SUBJECT_PART_MAX)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > SUBJECT_PART_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}...`
+}
+
+/** The email about comments and replies in a shared project (S-9, S-15; see the file head). */
 export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
-  const strongest = REASON_ORDER.find((reason) => input.items.some((item) => item.reason === reason)) ?? 'comment'
-  const said = strongest === 'mention' ? strings.mentioned : strongest === 'reply' ? strings.replied : strings.commented
-  const subject = said(input.authorName, input.projectName)
-  const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
+  const items = input.items
+  const first = items[0]!
+  const authors = [...new Set(items.map((item) => oneLine(item.authorName)))]
+  // One new comment: Google's own email. Anything more: Figma's grouped one.
+  const alone = items.length === 1 && first.thread === null
+  const project = oneLine(input.projectName)
+  const subject = alone ? `${clipped(project)} - ${clipped(first.text)}` : strings.newIn(items.length, project)
+  const heading = alone
+    ? first.reason === 'mention'
+      ? strings.mentioned(authors[0]!)
+      : strings.added(authors[0]!, project)
+    : authors.length === 1
+      ? strings.newFrom(items.length, authors[0]!)
+      : strings.newIn(items.length, project)
+  const from: EmailSenderAddress = { name: alone ? `${authors[0]} (${strings.senderName})` : strings.senderName, email: input.fromAddress }
   const side = input.lang === 'ar' ? 'right' : 'left'
   const quoteStyle = `border-${side}:3px solid #d0d0d0;padding-${side}:12px;color:#555555;`
   const linkStyle = 'color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;font-size:16px;'
-  const blocks = input.items.map(
+  const nameLine = (name: string, isNew: boolean) =>
+    `<p style="margin:0 0 4px 0;"><span dir="auto" style="unicode-bidi:isolate;font-weight:bold;">${escapeHtml(name)}</span>` +
+    (isNew ? `&nbsp;&nbsp;<span style="font-size:13px;color:#555555;">${escapeHtml(strings.isNew)}</span>` : '') +
+    `</p>`
+  const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="auto" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
+  // Microsoft's mention email opens with the file's name, then "[Name] mentioned you".
+  const top = alone && first.reason === 'mention' ? [chip, plain(heading)] : [plain(heading), chip]
+  const blocks = items.map(
     (item) =>
-      ownText(`“${item.quote}”`, quoteStyle) +
+      ownText(strings.quoted(item.quote), quoteStyle) +
+      (item.thread ? nameLine(item.thread.authorName, false) + ownText(item.thread.text) : '') +
+      nameLine(item.authorName, true) +
       ownText(item.text) +
       `<p style="margin:0 0 24px 0;"><a href="${escapeHtml(item.replyLink)}" style="${BUTTON_STYLE}">${escapeHtml(strings.reply)}</a>` +
       `&nbsp;&nbsp;<a href="${escapeHtml(item.openLink)}" style="${linkStyle}">${escapeHtml(strings.open)}</a></p>`,
   )
   const foot =
-    `<p style="margin:24px 0 0 0;font-size:13px;color:#555555;">${escapeHtml(strings.changeLead)} ` +
-    `<a href="${escapeHtml(input.notificationsLink)}" style="color:#555555;">${escapeHtml(strings.notifications)}</a>.</p>`
-  const html = page(input.lang, subject, [plain(`${subject}.`), ...blocks, foot], null)
+    `<p style="margin:24px 0 0 0;font-size:13px;">` +
+    `<a href="${escapeHtml(input.notificationsLink)}" style="color:#555555;">${escapeHtml(strings.notificationSettings)}</a></p>`
+  const html = page(input.lang, subject, [...top, ...blocks, foot], null)
   const text =
     [
-      subject,
-      ...input.items.map((item) => [`“${item.quote}”`, item.text, `${strings.reply}: ${item.replyLink}`, `${strings.open}: ${item.openLink}`].join('\n')),
-      `${strings.changeLead} ${strings.notifications}: ${input.notificationsLink}`,
+      heading,
+      `${project}: ${input.projectLink}`,
+      ...items.map((item) =>
+        [
+          strings.quoted(item.quote),
+          ...(item.thread ? [item.thread.authorName, item.thread.text] : []),
+          `${item.authorName} · ${strings.isNew}`,
+          item.text,
+          `${strings.reply}: ${item.replyLink}`,
+          `${strings.open}: ${item.openLink}`,
+        ].join('\n'),
+      ),
+      `${strings.notificationSettings}: ${input.notificationsLink}`,
     ].join('\n\n') + '\n'
   return { from, to: input.to, subject, text, html }
 }

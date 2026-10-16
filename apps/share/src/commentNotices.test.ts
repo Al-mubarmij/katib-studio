@@ -1,7 +1,8 @@
 /**
- * Comment emails (S-9): who is emailed about a comment or a reply, under each of the three
- * choices; never the person who wrote it; one person's comments to one reader in one email; the
- * email in English and in Arabic; and the mailer over the real SQL of `projectsStore.ts` on
+ * Comment emails (S-9, S-15): who is emailed about a comment or a reply, under each of the three
+ * choices; never the person who wrote it; everything for one reader in one email, whoever wrote
+ * it; the email in Google's form for one comment and Figma's for more, in English and in Arabic;
+ * and the mailer over the real SQL of `projectsStore.ts` on
  * `node:sqlite`, sending through a recording sender. The object's side (a notice kept, sent once
  * after the wait) is in `projectNotices.test.ts`.
  */
@@ -41,6 +42,7 @@ function notice(extra: Partial<CommentNotice> = {}): CommentNotice {
     text: 'Check this',
     mentions: [],
     participants: [],
+    thread: null,
     at: AT,
     ...extra,
   }
@@ -77,7 +79,7 @@ describe('what a change adds (S-9)', () => {
     const before = live(comment({ 'reply:r0': { id: 'r0', body: 'First', author: cam }, 'reply:gone': null }))
     const reply = { id: 'r1', body: 'Agreed', author: ben, mentions: [cam] }
     expect(commentNoticesFor(set({ 'reply:r1': reply }), before, { userId: 'ben', name: 'Ben' }, AT)).toEqual([
-      notice({ kind: 'reply', replyId: 'r1', authorId: 'ben', authorName: 'Ben', text: 'Agreed', mentions: ['cam'], participants: ['ana', 'cam'] }),
+      notice({ kind: 'reply', replyId: 'r1', authorId: 'ben', authorName: 'Ben', text: 'Agreed', mentions: ['cam'], participants: ['ana', 'cam'], thread: { authorName: 'Ana', text: 'Check this' } }),
     ])
   })
 
@@ -89,8 +91,12 @@ describe('what a change adds (S-9)', () => {
     expect(commentNoticesFor(set({ state: 'resolved' }), before, { userId: 'ana', name: 'Ana' }, AT)).toEqual([])
   })
 
-  it('reads back only a notice kept whole', () => {
+  it('reads back only a notice kept whole, and one kept before S-15 with no thread', () => {
     expect(readCommentNotice(JSON.parse(JSON.stringify(notice())))).toEqual(notice())
+    const replying = notice({ kind: 'reply', replyId: 'r1', thread: { authorName: 'Ana', text: 'Check this' } })
+    expect(readCommentNotice(JSON.parse(JSON.stringify(replying)))).toEqual(replying)
+    const { thread: _thread, ...older } = replying
+    expect(readCommentNotice(older)).toEqual({ ...replying, thread: null })
     expect(readCommentNotice({ ...notice(), mentions: [1] })).toBeNull()
     expect(readCommentNotice('x')).toBeNull()
   })
@@ -99,9 +105,11 @@ describe('what a change adds (S-9)', () => {
 describe('who is emailed (S-9)', () => {
   const people = { own: 'owner', ed: 'editor', com: 'commenter', view: 'viewer', ana: 'editor', ben: 'commenter' } as const
 
-  it('a new comment: the owner and editors who chose "All comments", never its author', () => {
+  it('a new comment: everyone in the project who chose "All comments", whatever their role, never its author (S-15)', () => {
     const everyoneAll = audience(people, { own: 'all', ed: 'all', com: 'all', view: 'all', ana: 'all' })
-    expect([...recipientsOf(notice(), everyoneAll)]).toEqual([['own', 'comment'], ['ed', 'comment']])
+    expect([...recipientsOf(notice(), everyoneAll)]).toEqual([['own', 'comment'], ['ed', 'comment'], ['com', 'comment'], ['view', 'comment']])
+    // Someone in only by the link is not "in the project": they are reached by a mention alone.
+    expect([...recipientsOf(notice(), audience({ own: 'owner' }, { own: 'all', stranger: 'all' }, 'commenter'))]).toEqual([['own', 'comment']])
     // The default, "Replies and mentions", and "None": nothing for a comment that is neither.
     expect(recipientsOf(notice(), audience(people)).size).toBe(0)
     expect(recipientsOf(notice(), audience(people, { own: 'none', ed: 'replies' })).size).toBe(0)
@@ -124,31 +132,45 @@ describe('who is emailed (S-9)', () => {
     expect([...recipientsOf(reply, audience(people, { ana: 'none', com: 'none' }))]).toEqual([])
   })
 
-  it('puts one person\'s comments to one reader in one email, in order', () => {
+  it('puts everything for one reader in one email, whoever wrote it, in order (S-15)', () => {
     const first = notice({ commentId: 'c1', mentions: ['ben'], at: AT })
     const second = notice({ commentId: 'c2', text: 'And this', at: AT + 60_000 })
     const byBen = notice({ commentId: 'c3', authorId: 'ben', authorName: 'Ben', at: AT + 1000 })
     const planned = emailsFor([second, byBen, first], audience(people, { ed: 'all', ben: 'all' }))
-    const toEd = planned.filter((email) => email.to === 'ed')
-    expect(toEd.map((email) => [email.authorId, email.items.map((item) => item.notice.commentId)])).toEqual([
-      ['ana', ['c1', 'c2']],
-      ['ben', ['c3']],
+    expect(planned.map((email) => [email.to, email.items.map((item) => [item.notice.commentId, item.reason])])).toEqual([
+      ['ben', [['c1', 'mention'], ['c2', 'comment']]],
+      ['ed', [['c1', 'comment'], ['c3', 'comment'], ['c2', 'comment']]],
     ])
-    const toBen = planned.filter((email) => email.to === 'ben')
-    // Ben's own comment never comes back to him; Ana's first mentions him, and her second, a
-    // new comment, does not reach him: "All comments" is the owner's and the editors'.
-    expect(toBen.map((email) => [email.authorId, email.items.map((item) => item.reason)])).toEqual([['ana', ['mention']]])
+    // Ben's own comment never comes back to him.
+    expect(planned.find((email) => email.to === 'ben')!.items.some((item) => item.notice.authorId === 'ben')).toBe(false)
   })
 })
 
-describe('the comment email (S-9)', () => {
-  const item = (reason: 'mention' | 'reply' | 'comment', text = 'Check this') => ({
+describe('the comment email (S-9, S-15)', () => {
+  const item = (
+    reason: 'mention' | 'reply' | 'comment',
+    text = 'Check this',
+    extra: Partial<{ authorName: string; thread: { authorName: string; text: string } | null }> = {},
+  ) => ({
     reason,
+    authorName: 'Ana',
     quote: 'the opening line',
     text,
+    thread: null,
     openLink: commentLink(STUDIO, 'p 1', 'c1'),
     replyLink: commentLink(STUDIO, 'p 1', 'c1', true),
+    ...extra,
   })
+  const email = (lang: 'en' | 'ar', items: ReturnType<typeof item>[], projectName = 'Episode 12') =>
+    buildCommentEmail({
+      to: 'ben@example.com',
+      lang,
+      projectName,
+      projectLink: `${STUDIO}/?project=p%201`,
+      items,
+      notificationsLink: notificationsLink(STUDIO),
+      fromAddress: 'no-reply@katibstudio.com',
+    })
 
   it('names the comment in the project\'s link, and the Notifications window at the foot', () => {
     expect(commentLink(STUDIO, 'p 1', 'c/1')).toBe(`${STUDIO}/?project=p%201&comment=c%2F1`)
@@ -156,50 +178,67 @@ describe('the comment email (S-9)', () => {
     expect(notificationsLink(`${STUDIO}/`)).toBe(`${STUDIO}/?notifications`)
   })
 
-  it('in English: who, what, the passage and the text, Reply and Open, and how to change these emails', () => {
-    const email = buildCommentEmail({
-      to: 'ben@example.com',
-      lang: 'en',
-      authorName: 'Ana',
-      projectName: 'Episode 12',
-      items: [item('comment'), item('reply', 'And <this>')],
-      notificationsLink: notificationsLink(STUDIO),
-      fromAddress: 'no-reply@katibstudio.com',
-    })
-    expect(email.subject).toBe('Ana replied on Episode 12')
-    expect(email.from).toEqual({ name: 'Katib Studio', email: 'no-reply@katibstudio.com' })
-    expect(email.text).toContain('“the opening line”\nCheck this\nReply: https://app.katibstudio.com/?project=p%201&comment=c1&reply=1\nOpen: https://app.katibstudio.com/?project=p%201&comment=c1')
-    expect(email.text).toContain('To change which comment emails you get, open Notifications: https://app.katibstudio.com/?notifications')
-    expect(email.html).toContain('<html lang="en" dir="ltr">')
-    expect(email.html).toContain('And &lt;this&gt;')
-    expect(email.html).toContain('>Reply</a>')
-    expect(email.html).toContain('href="https://app.katibstudio.com/?project=p%201&amp;comment=c1"')
-    expect(email.html).toContain('>Notifications</a>')
-    const mention = buildCommentEmail({ to: 'x', lang: 'en', authorName: 'Ana', projectName: 'Episode 12', items: [item('comment'), item('mention')], notificationsLink: '', fromAddress: 'a' })
-    expect(mention.subject).toBe('Ana mentioned you in Episode 12')
-    expect(buildCommentEmail({ to: 'x', lang: 'en', authorName: 'Ana', projectName: 'Episode 12', items: [item('comment')], notificationsLink: '', fromAddress: 'a' }).subject).toBe(
-      'Ana commented on Episode 12',
+  it('one comment, in Google\'s form: from the person, "[project] - [comment]", "added a comment to"', () => {
+    const one = email('en', [item('comment', 'And <this>')])
+    expect(one.from).toEqual({ name: 'Ana (Katib Studio)', email: 'no-reply@katibstudio.com' })
+    expect(one.subject).toBe('Episode 12 - And <this>')
+    expect(one.text).toContain('Ana added a comment to Episode 12\n\nEpisode 12: https://app.katibstudio.com/?project=p%201')
+    expect(one.text).toContain(
+      '“the opening line”\nAna · New\nAnd <this>\nReply: https://app.katibstudio.com/?project=p%201&comment=c1&reply=1\nOpen: https://app.katibstudio.com/?project=p%201&comment=c1',
     )
+    expect(one.text).toContain('Notification settings: https://app.katibstudio.com/?notifications')
+    expect(one.html).toContain('<html lang="en" dir="ltr">')
+    expect(one.html).toContain('And &lt;this&gt;')
+    expect(one.html).toContain('>New</span>')
+    expect(one.html).toContain('>Reply</a>')
+    expect(one.html).toContain('href="https://app.katibstudio.com/?project=p%201&amp;comment=c1"')
+    expect(one.html).toContain('>Notification settings</a>')
+    // A mention: Microsoft's "[name] mentioned you", under the project's name.
+    const mention = email('en', [item('mention')])
+    expect(mention.subject).toBe('Episode 12 - Check this')
+    expect(mention.text.startsWith('Ana mentioned you\n')).toBe(true)
+    expect(mention.html.indexOf('>Episode 12</a>')).toBeLessThan(mention.html.indexOf('Ana mentioned you'))
   })
 
-  it('in Arabic, right to left', () => {
-    const email = buildCommentEmail({
-      to: 'ben@example.com',
-      lang: 'ar',
-      authorName: 'Ana',
-      projectName: 'الحلقة ١٢',
-      items: [item('mention')],
-      notificationsLink: notificationsLink(STUDIO),
-      fromAddress: 'no-reply@katibstudio.com',
-    })
-    expect(email.subject).toBe('أشار إليك Ana في الحلقة ١٢')
-    expect(email.from.name).toBe('استديو الكاتب')
-    expect(email.html).toContain('<html lang="ar" dir="rtl">')
-    expect(email.html).toContain('>رد</a>')
-    expect(email.html).toContain('>فتح</a>')
-    expect(email.html).toContain('>الإشعارات</a>')
-    expect(buildCommentEmail({ to: 'x', lang: 'ar', authorName: 'Ana', projectName: 'P', items: [item('comment')], notificationsLink: '', fromAddress: 'a' }).subject).toBe('علّق Ana على P')
-    expect(buildCommentEmail({ to: 'x', lang: 'ar', authorName: 'Ana', projectName: 'P', items: [item('reply')], notificationsLink: '', fromAddress: 'a' }).subject).toBe('ردّ Ana في P')
+  it('a subject is one line, each part shortened with "..." when long', () => {
+    const long = email('en', [item('comment', 'This line\nruns on and on well past the fifty characters a subject keeps of it')], 'A project whose name is also rather long, longer than fifty')
+    expect(long.subject).toBe('A project whose name is also rather long, longer... - This line runs on and on well past the fifty...')
+  })
+
+  it('more than one comment, or a reply, in Figma\'s grouped form, each reply under its comment', () => {
+    const two = email('en', [item('comment'), item('reply', 'Agreed', { thread: { authorName: 'Ben', text: 'Why here?' } })])
+    expect(two.from.name).toBe('Katib Studio')
+    expect(two.subject).toBe('2 new comments in Episode 12')
+    expect(two.text.startsWith('2 new comments from Ana\n')).toBe(true)
+    expect(two.text).toContain('“the opening line”\nBen\nWhy here?\nAna · New\nAgreed\n')
+    const byTwo = email('en', [item('comment'), item('comment', 'Mine', { authorName: 'Ben' })])
+    expect(byTwo.text.startsWith('2 new comments in Episode 12\n')).toBe(true)
+    expect(email('en', [item('reply', 'Agreed', { thread: { authorName: 'Ben', text: 'Why here?' } })]).subject).toBe('1 new comment in Episode 12')
+  })
+
+  it('in Arabic, right to left, with the number\'s own plural', () => {
+    const one = email('ar', [item('comment')], 'الحلقة ١٢')
+    expect(one.from.name).toBe('Ana (استديو الكاتب)')
+    expect(one.subject).toBe('الحلقة ١٢ - Check this')
+    expect(one.text.startsWith('أضاف Ana تعليقًا إلى الحلقة ١٢\n')).toBe(true)
+    expect(one.text).toContain('«the opening line»\nAna · جديد\n')
+    expect(one.html).toContain('<html lang="ar" dir="rtl">')
+    expect(one.html).toContain('>جديد</span>')
+    expect(one.html).toContain('>رد</a>')
+    expect(one.html).toContain('>فتح</a>')
+    expect(one.html).toContain('>إعدادات الإشعارات</a>')
+    expect(email('ar', [item('mention')], 'P').text.startsWith('أشار إليك Ana\n')).toBe(true)
+    const subjects = [1, 2, 3, 10, 11, 99, 100].map((count) => email('ar', Array.from({ length: count }, () => item('reply', 'Agreed', { thread: { authorName: 'Ben', text: 'Why?' } })), 'P').subject)
+    expect(subjects).toEqual([
+      'تعليق جديد في P',
+      'تعليقان جديدان في P',
+      '3 تعليقات جديدة في P',
+      '10 تعليقات جديدة في P',
+      '11 تعليقًا جديدًا في P',
+      '99 تعليقًا جديدًا في P',
+      '100 تعليق جديد في P',
+    ])
+    expect(email('ar', [item('comment'), item('comment')], 'P').text.startsWith('تعليقان جديدان من Ana\n')).toBe(true)
   })
 })
 
@@ -247,8 +286,8 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
     ])
     const sent = sender.sent.map((email) => [email.to, email.subject])
     expect(sent).toEqual([
-      ['own@example.com', 'علّق ben على Project p1'],
-      ['ed@example.com', 'ben commented on Project p1'],
+      ['own@example.com', 'تعليقان جديدان في Project p1'],
+      ['ed@example.com', '2 new comments in Project p1'],
     ])
     // The two comments in one email, each with its link.
     expect(sender.sent[1]!.text).toContain(`${STUDIO}/?project=p1&comment=c1`)

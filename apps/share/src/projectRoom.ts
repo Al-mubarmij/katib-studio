@@ -42,9 +42,10 @@
  * durable). History snapshots go to R2 every so often, from an alarm, and when the last
  * person leaves (`writeHistory`).
  *
- * Comment emails (S-9): a change that adds a comment or a reply keeps a notice for it in the same
- * transaction (`commentNotices.ts`), due `NOTICE_WAIT_MS` later, or with the notices its author
- * already has waiting, so a few minutes of one person's comments go in one email. The object
+ * Comment emails (S-9, S-15): a change that adds a comment or a reply keeps a notice for it in the
+ * same transaction (`commentNotices.ts`), due `NOTICE_WAIT_MS` later, or with the notices already
+ * waiting, whoever wrote them, so half an hour of the project's comments go to each reader in one
+ * email, as Figma groups them. The object
  * has one alarm, so it is set for whichever is due first, the notices or the history
  * (`history_due` in `meta`); an alarm with no notice due is the history's, as every alarm was
  * before S-9.
@@ -1007,10 +1008,11 @@ export class ProjectRoomCore {
 
   // ---- comment emails (S-9) -----------------------------------------------------------------
 
-  /** Keeps a notice until its email goes: with its author's notices already waiting, or due
-   *  `NOTICE_WAIT_MS` from now. The same comment or reply is never waiting twice. */
+  /** Keeps a notice until its email goes: with the notices already waiting, whoever wrote them,
+   *  or due `NOTICE_WAIT_MS` from now (S-15, Figma's "grouped and sent every 30 minutes"). The
+   *  same comment or reply is never waiting twice. */
   private keepNotice(notice: CommentNotice): void {
-    const due = this.store.noticeDueFor(notice.authorId) ?? notice.at + NOTICE_WAIT_MS
+    const due = this.store.nextNoticeDue() ?? notice.at + NOTICE_WAIT_MS
     const key = JSON.stringify([notice.kind, notice.commentId, notice.replyId])
     this.store.putNotice(key, due, notice.authorId, JSON.stringify(notice))
   }

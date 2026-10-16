@@ -610,6 +610,52 @@ for (const language of ['en', 'ar'] as const) {
       })
     }
 
+    test('a reply naming an address asks to share, in the Share sheet (S-15)', async ({ browser, baseURL }, testInfo) => {
+      test.setTimeout(120_000)
+      const { server, writer, editor } = cast(baseURL, words)
+      const projectId = await server.createProject(writer, projectSeed(words, writer))
+      await server.share(projectId, writer, editor, 'editor')
+      const phone = await phoneOf(browser, server, testInfo.project.use, size, words)
+      server.signIn(phone.context, editor)
+      const page = phone.page
+      await page.goto(`/?project=${projectId}&comment=c-open`)
+      await expect(threadText(page)).toHaveText(words.threads[0].body)
+
+      // The address typed after @ is offered as itself, on one line, above the field.
+      const address = 'sara@example.com'
+      await replyField(page).tap()
+      await replyField(page).pressSequentially(`${words.reply} @${address}`)
+      const people = page.getByRole('listbox', { name: 'People' })
+      await expect(people.getByRole('option')).toHaveCount(1)
+      await expect(people.getByRole('option').locator('.phone-item__line1')).toHaveText(address)
+      await expect(people.getByRole('option').locator('.phone-item__line2')).toHaveCount(0)
+      const row = await boxOf(people.getByRole('option', { name: address }))
+      expect(row.height).toBeGreaterThanOrEqual(MIN_TARGET)
+      const list = await boxOf(page.locator('.at-menu'))
+      expect(list.y + list.height, 'above the keyboard').toBeLessThanOrEqual((await keyboardTop(page)) + 1)
+      await shoot(page, `s15-address-${language}`)
+      await people.getByRole('option', { name: address }).tap()
+      await sheetOf(page).getByRole('button', { name: 'Reply', exact: true }).tap()
+      await expect(page.locator('.phone-comment-card .ed-comment-reply .ed-comment-text')).toHaveText([`${words.reply} @${address}`])
+
+      // Posted, Share asks: its invite view, the address in the field, Commenter its role.
+      const share = page.getByRole('dialog', { name: `Share “${words.project}”` })
+      await expect(share).toBeVisible()
+      await expect(share.getByLabel('Add people by email')).toHaveValue(address)
+      await expect(share.getByLabel('Role')).toHaveValue('commenter')
+      await expectInsideWindow(page, [share])
+      await shoot(page, `s15-ask-${language}`)
+      await share.getByRole('button', { name: 'Send', exact: true }).tap()
+      await expect(share.getByText(address)).toBeVisible()
+      const invited = server.sqlite.prepare('SELECT role FROM invitation WHERE project_id = ? AND email = ?').get(projectId, address) as { role: string } | undefined
+      expect(invited?.role).toBe('commenter')
+      expect(server.mail.sent.some((email) => email.to === address)).toBe(true)
+      await share.getByRole('button', { name: 'Done', exact: true }).tap()
+      await expect(share).toHaveCount(0)
+      server.close()
+      await phone.context.close()
+    })
+
     test('a reply written offline waits on the phone and goes when the network is back', async ({ browser, baseURL }, testInfo) => {
       test.setTimeout(120_000)
       const { server, writer, editor } = cast(baseURL, words)

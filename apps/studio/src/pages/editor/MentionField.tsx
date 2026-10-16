@@ -14,9 +14,9 @@
  * the field keeps the keyboard, as the manuscript does. On a phone the caller hands in its
  * `personRow`: the list as wide as the field and above it, each person the phone's own row (the
  * Comments sheet, `pages/phone/commentsSheet.tsx`). Someone named who cannot open the
- * project: the record's Steps 3 puts the ask at the moment the comment is posted, and no
- * source read gives its words, so the studio asks nothing yet and the address stays in the
- * text as it was typed.
+ * project: their address stays in the text as it was typed, and the record's Steps 3 puts the
+ * ask at the moment the comment is posted (S-15): the studio's comment and reply actions open
+ * Share with the address in it (`features/sharing/askToShare.ts`), whichever field posted it.
  */
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type TextareaHTMLAttributes } from 'react'
 import type { CommentAuthor } from '@katib/core'
@@ -29,6 +29,9 @@ import type { MenuBarAction } from './MenuBar'
 
 /** The longest name or address the list filters by; anything longer is ordinary text. */
 const MAX_QUERY = 64
+
+/** A list row that is a typed address, not one of the project's people. */
+const ADDRESS_ROW = 'address:'
 
 /** The `@` the caret is in, and what has been typed after it, or `null`. The `@` starts the
  *  text or follows a space: one inside a word (the middle of an address) opens nothing, so
@@ -75,7 +78,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(ref, () => fieldRef.current!, [])
   const sharedId = liveRole !== null ? (activeProject?.sharedId ?? null) : null
-  const [people, setPeople] = useState<{ sharedId: string; list: ProjectPerson[] } | null>(null)
+  const [people, setPeople] = useState<{ sharedId: string; list: ProjectPerson[]; addressesNamed: (text: string) => string[] } | null>(null)
   const loading = useRef<string | null>(null)
   const [caret, setCaret] = useState<number | null>(null)
   /** The field's box when the caret last moved: the list hangs under it. */
@@ -88,10 +91,10 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
     async (id: string) => {
       if (loading.current === id) return
       loading.current = id
-      const { fetchPeople } = await import('@/features/sharing/sharingClient')
+      const [{ fetchPeople }, { addressesNamed }] = await Promise.all([import('@/features/sharing/sharingClient'), import('@/features/sharing/askToShare')])
       const answer = await fetchPeople(id)
       loading.current = null
-      if (answer) setPeople({ sharedId: id, list: answer.people })
+      if (answer) setPeople({ sharedId: id, list: answer.people, addressesNamed })
     },
     [],
   )
@@ -105,7 +108,21 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   const list = people && people.sharedId === sharedId ? people.list : null
 
   const others = (list ?? []).filter((person) => person.userId !== liveMe?.id)
-  const rows: MenuBarAction[] = others.map((person): MenuBarAction => ({ kind: 'action', id: `person:${person.userId}`, label: person.name, run: () => {} }))
+  // A whole address typed after `@` that is no one's here is suggested as itself, as Docs suggests
+  // a person by their address (the record's row 2); it goes in the text, and posting the comment
+  // asks to share with it (S-15, `features/sharing/askToShare.ts`).
+  const typed = trigger && list ? (people!.addressesNamed(`@${trigger.query}`)[0] ?? null) : null
+  const outside =
+    typed !== null && typed === trigger?.query && !(list ?? []).some((person) => person.email.toLowerCase() === typed.toLowerCase()) ? typed : null
+  const rows: MenuBarAction[] = [
+    ...others.map((person): MenuBarAction => ({ kind: 'action', id: `person:${person.userId}`, label: person.name, run: () => {} })),
+    ...(outside ? [{ kind: 'action' as const, id: `${ADDRESS_ROW}${outside}`, label: outside, run: () => {} }] : []),
+  ]
+  /** The phone's row for a list row: the person, or the typed address on one line. */
+  const personOf = (id: string): ProjectPerson =>
+    id.startsWith(ADDRESS_ROW)
+      ? { userId: '', name: id.slice(ADDRESS_ROW.length), email: '', role: 'viewer' }
+      : others.find((one) => `person:${one.userId}` === id)!
   // A list with nothing in it after a space is a sentence, not a name: it stays shut.
   const matches = trigger ? filterAtMenuRows(rows, trigger.query) : []
   const shut = trigger === null || list === null || trigger.start === dismissedAt || (trigger.query.includes(' ') && matches.length === 0)
@@ -126,6 +143,10 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
   }
 
   const choose = (item: MenuBarAction) => {
+    if (item.id.startsWith(ADDRESS_ROW)) {
+      replaceTrigger(`@${item.id.slice(ADDRESS_ROW.length)}`)
+      return
+    }
     const person = others.find((one) => `person:${one.userId}` === item.id)
     if (!person) return
     replaceTrigger(`@${person.name}`)
@@ -179,7 +200,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement, MentionFieldProps>(f
           onDismiss={() => setDismissedAt(trigger?.start ?? null)}
           form={
             personRow && anchor
-              ? { width: anchor.width, option: (row, active) => personRow(others.find((one) => `person:${one.userId}` === row.id)!, active) }
+              ? { width: anchor.width, option: (row, active) => personRow(personOf(row.id), active) }
               : undefined
           }
         />
