@@ -31,7 +31,12 @@
 
 # no-transform keeps Cloudflare's proxy from adding its Web Analytics script, which the
 # privacy page discloses for the public site only and this page's policy would block
-# (developers.cloudflare.com/web-analytics/get-started/, read 2026-10-16).
+# (developers.cloudflare.com/web-analytics/get-started/, read 2026-10-16). A rule
+# matches the address asked for, not the file served, so the app's one address, /,
+# has its own.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /index.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 

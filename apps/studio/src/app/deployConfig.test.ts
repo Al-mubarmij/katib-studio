@@ -88,18 +88,19 @@ describe("the app's header set, on every response (ADR 0254)", () => {
 })
 
 describe('the static-host deploy config ships beside the app (ADR 0120)', () => {
-  it('_headers carries the four serving rules', () => {
+  it('_headers carries the five serving rules', () => {
     const file = resolve(PUBLIC_DIR, '_headers')
     expect(existsSync(file), 'public/_headers must exist — it lands at dist/_headers').toBe(true)
     const text = readFileSync(file, 'utf8')
     const rules: ReadonlyArray<[path: string, header: string]> = [
       ['/manifest.webmanifest', 'Content-Type: application/manifest+json'],
       ['/sw.js', 'Cache-Control: public, max-age=0, must-revalidate'],
+      ['/', 'Cache-Control: public, max-age=0, must-revalidate, no-transform'],
       ['/index.html', 'Cache-Control: public, max-age=0, must-revalidate, no-transform'],
       ['/assets/*', 'Cache-Control: public, max-age=31536000, immutable'],
     ]
     for (const [path, header] of rules) {
-      const block = text.split(/\n(?=\S)/).find((b) => b.startsWith(path))
+      const block = text.split(/\n(?=\S)/).find((b) => b.split('\n')[0] === path)
       expect(block, `_headers must have a block for ${path}`).toBeDefined()
       expect(block, `${path} must carry "${header}"`).toContain(header)
     }
