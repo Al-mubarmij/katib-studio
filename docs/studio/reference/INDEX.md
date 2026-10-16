@@ -139,7 +139,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (49)
+## Assessment (48)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -159,7 +159,6 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md](preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md) | 0090 | 2026-08-23 |
 | [CONSOLIDATED-FINDINGS.md](production-run-2026-08-18-review/CONSOLIDATED-FINDINGS.md) | 0040-0041 | 2026-08-18 |
 | [FIX-PHASES.md](production-run-2026-08-18-review/FIX-PHASES.md) | 0040 0043 0047-0048 0050 0092 | 2026-08-18 |
-| [FIX-PROMPT.md](production-run-2026-08-18-review/FIX-PROMPT.md) | — | 2026-08-18 |
 | [README.md](production-run-2026-08-18-review/README.md) | 0006 0022 0027 0116 0119 0154 0160 0185 0221 | 2026-08-18 |
 | [project-script-article-master.md](production-run-2026-08-18-review/package/project/script-article/01-script/project-script-article-master.md) | — | 2026-08-18 |
 | [project-script-newsletter-master.md](production-run-2026-08-18-review/package/project/script-newsletter/01-script/project-script-newsletter-master.md) | — | 2026-08-18 |
@@ -195,7 +194,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [first-hand-phone-walk-2026-09-25.md](first-hand-phone-walk-2026-09-25.md) | 0110 0150 | 2026-09-25 |
 | [feature-reconciliation-2026-08-12.md](feature-reconciliation-2026-08-12.md) | — | 2026-08-12 |
 
-## Research pass (58)
+## Research pass (59)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
@@ -259,6 +258,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [research-2026-09-25-unmapped-untapped.md](research-2026-09-25-unmapped-untapped.md) | T1 0236 0238 | 2026-09-25 |
 | [research-2026-09-25-studio-lens.md](research-2026-09-25-studio-lens.md) | 0239 0238 | 2026-09-25 |
 | [research-2026-09-25-journeys.md](research-2026-09-25-journeys.md) | 0237 0236 S-18 | 2026-09-25 |
+| [rea-for-the-studio-2026-10-16.md](rea-for-the-studio-2026-10-16.md) | — | 2026-10-16 |
 
 ## Plan as evidence (33)
 

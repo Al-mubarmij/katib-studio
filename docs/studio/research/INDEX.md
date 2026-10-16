@@ -54,7 +54,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [The fold, and how a panel says "there is more below"](the-fold-and-scroll-cues.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Focus and distraction-free modes](focus-and-distraction-free-modes.md) — the C-048 survey, moved out of a review file into the corpus so a decision can cite it
 - [On-screen text (lower thirds) vs quote graphics (quote cards)](on-screen-text-and-quote-graphics.md) — whether the studio's two on-screen-words kinds are a real distinction or an invention
-- [Timing: user-set pace, per-part duration, and position along a script](timing-runtime-and-position.md) — a settable words-a-minute is the norm (CONFIRMED) and a per-element time position is a real convention (broadcast rundown front-time columns). Checked 2026-08-20, extended 2026-08-22
+- [Timing: user-set pace, per-part duration, and position along a script](timing-runtime-and-position.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Pointing at a fact that lives elsewhere](pointing-at-a-fact-that-lives-elsewhere.md) — when the thing a writer wants is not on the surface they are looking at
 - [Shot lists, AV scripts, and paper edits](shot-lists-av-scripts-and-paper-edits.md) — checked ADR 0025's own granularity claim against its own cited sources and refuted it
 - [Seeded section templates at creation, and per-section "roles"](seeded-section-templates-and-roles.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
@@ -114,7 +114,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [A project server on Durable Objects](a-project-server-on-durable-objects.md) — the collab server caps steps at 10,000; a tested move silently overwrote a concurrent edit. 2026-09-23
 - [A writer's projects kept on their account](projects-kept-on-the-account.md) — ten products at sign-in, sign-out, offline, delete, the limit and account deletion; tldraw and Excalidraw+ move signed-out work in unasked; Word saves by hand only off the account. 2026-09-26
 - [Sizing costly numbers to the studio's own budget](sizing-to-the-studios-own-budget.md) — Obsidian and Craft give 1 GB, all counted; files 5 to 25 MB; a month of history; Obsidian's 20 on a vault; Cloudflare bills every row written, 7 a keystroke here. 2026-09-26
-- [Sync mechanisms behind projects on the account](../reference/sync-mechanisms-grounding-2026-09-28.md) — Replicache, Zero, Firestore and PowerSync read live off the local store; Stripe's idempotency key; our own project-create has none. 2026-09-28. Part 5 (2026-10-09): how ACCT-5, 7 and 8 work underneath
+- [Sync mechanisms behind projects on the account](../reference/sync-mechanisms-grounding-2026-09-28.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)
 
@@ -215,3 +215,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Suggesting mode](../reference/suggesting-mode-grounding-2026-10-16.md) — Docs' journey, and tracked changes in ProseMirror; S-17; 2026-10-16
 - [The animals Lucide draws](lucide-animal-glyphs.md) — four of Google's 73, for a link visitor's face (S-13); 2026-10-16
 - [Keeping Cloudflare Web Analytics off a page](cloudflare-analytics-off-a-page.md) — `no-transform` stops the proxy adding it; road-0b; 2026-10-16
+- [What REA can do for the studio](../reference/rea-for-the-studio-2026-10-16.md) — three pilots (our live app, Excalidraw's pen, GrapesJS's frames), the legal line, Ghidra's cost; 2026-10-16

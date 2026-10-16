@@ -9,7 +9,7 @@ own ADRs._
 
 - [CONSOLIDATED-FINDINGS.md](CONSOLIDATED-FINDINGS.md) — every finding of the run, consolidated.
 - [FIX-PHASES.md](FIX-PHASES.md) — the fix phases F1–F11 and their research base; the F7–F11 reconciliation against HEAD.
-- [FIX-PROMPT.md](FIX-PROMPT.md) — the brief the fix phases were run from.
+- [FIX-PROMPT.md](../../../_archive/2026-10-16/production-run-2026-08-18-FIX-PROMPT.md) — the brief the fix phases were run from; archived 2026-10-16.
 - [production-run-2026-08-18.md](production-run-2026-08-18.md) — the run itself, first sitting.
 - [production-run-2026-08-18-partial.md](production-run-2026-08-18-partial.md) — the partial record kept while the run was in progress.
 - [production-run-2026-08-18-sitting2-negatives.md](production-run-2026-08-18-sitting2-negatives.md) and [sitting3](production-run-2026-08-18-sitting3-negatives.md) — what did not work in the second and third sittings.

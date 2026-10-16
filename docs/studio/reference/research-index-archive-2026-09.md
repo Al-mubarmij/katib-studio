@@ -82,4 +82,9 @@ Moved 2026-10-09 (the day's landings), to keep the index inside its budget; each
 Moved 2026-10-16 (ADR 0247, the tablet's navigation grounding), to make room for one new index row:
 
 - [Serving a member's file from the origin that holds the session](serving-a-members-file.md) — Google's header set for user data from the application's own origin, GitHub's and Google's live headers, Slack's forced download, R2's metadata; grounds ADR 0254; what a cookieless domain would take. Checked 2026-10-09
+
+Moved 2026-10-16 (REA's reference), to make room for its row; each keeps a short row with its link in the index:
+
+- [Timing: user-set pace, per-part duration, and position along a script](timing-runtime-and-position.md) — a settable words-a-minute is the norm (CONFIRMED) and a per-element time position is a real convention (broadcast rundown front-time columns). Checked 2026-08-20, extended 2026-08-22
 - [The episode teaser / announcement post — the open landscape](episode-teaser-and-announcement-assets.md) — a DISCOVERY pass on the owner's "creators make posts with a photo, caption, thumbnail and premiere time." **CONFIRMED two structurally different YouTube mechanisms**, often conflated
+- [Sync mechanisms behind projects on the account](sync-mechanisms-grounding-2026-09-28.md) — Replicache, Zero, Firestore and PowerSync read live off the local store; Stripe's idempotency key; our own project-create has none. 2026-09-28. Part 5 (2026-10-09): how ACCT-5, 7 and 8 work underneath
