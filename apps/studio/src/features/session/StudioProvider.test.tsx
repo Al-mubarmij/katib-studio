@@ -822,6 +822,47 @@ describe('nothing else moved', () => {
     )
   })
 
+  /** A Cut of the first section whose breath mark restores and whose source link cannot: its
+   *  material is not in the document. */
+  async function cutWithBreathMarkAndBrokenLink(harness: ReturnType<typeof mountStudio>) {
+    const firstSectionId = await openDocument(harness)
+    act(() => {
+      harness.studio().editSection(firstSectionId, { body: 'first words' })
+      harness.studio().addSection(firstSectionId)
+    })
+    act(() => harness.studio().removeSection(firstSectionId))
+    const doc = harness.studio().activeDocument!
+    const cut = listCuts(doc.id)[0]!
+    replaceCutsVerified(doc.id, [{
+      ...cut,
+      breathMarks: [{ id: 'breath-1', sectionId: firstSectionId, position: 5 }],
+      links: [{ id: 'link-1', materialId: 'no-such-material', sectionId: firstSectionId, createdAt: '2026-10-16T00:00:00.000Z' }],
+    }])
+    return { doc, cut, firstSectionId }
+  }
+
+  it("keeps a Cut whose source link cannot come back, after its breath marks did (ADR 0237)", async () => {
+    const harness = mountStudio()
+    const { doc, cut, firstSectionId } = await cutWithBreathMarkAndBrokenLink(harness)
+
+    act(() => harness.studio().restoreCut(cut.id))
+
+    expect(harness.studio().notice?.text).toBe('This Cut was not restored because its source-link identities conflict.')
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
+    expect(listCuts(doc.id)).toHaveLength(1)
+  })
+
+  it("keeps the same Cut when the removal's Undo brings it back (ADR 0237)", async () => {
+    const harness = mountStudio()
+    const { doc, firstSectionId } = await cutWithBreathMarkAndBrokenLink(harness)
+
+    act(() => harness.studio().notice?.action?.run())
+
+    expect(harness.studio().notice?.text).toBe('This Cut was not restored because its source-link identities conflict.')
+    expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
+    expect(listCuts(doc.id)).toHaveLength(1)
+  })
+
   it('keeps the Section and its Held Beats live when the verified Cut write fails', async () => {
     harness = mountStudio()
     const sectionId = await openDocument(harness)

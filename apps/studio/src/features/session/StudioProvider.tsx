@@ -5218,7 +5218,7 @@ export function StudioProvider({
         return
       }
       const withLinks = restoreLinks(withBreathMarks, section.id, cut?.links ?? [])
-      if ((cut?.links?.length ?? 0) > 0 && withLinks === withComments) {
+      if ((cut?.links?.length ?? 0) > 0 && withLinks === withBreathMarks) {
         setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
         return
       }
@@ -6518,7 +6518,7 @@ export function StudioProvider({
         return
       }
       const withLinks = restoreLinks(withBreathMarks, cut.section.id, cut.links ?? [])
-      if ((cut.links?.length ?? 0) > 0 && withLinks === withComments) {
+      if ((cut.links?.length ?? 0) > 0 && withLinks === withBreathMarks) {
         setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
         return
       }
