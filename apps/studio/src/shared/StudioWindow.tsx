@@ -105,6 +105,7 @@ export interface StudioWindowProps {
     | 'deleted-documents'
     | 'move-to-trash'
     | 'offline-changes'
+    | 'changed-in-another-tab'
     | 'new-project'
     | 'name-version'
   /** What stands before the title (the head comment's window that ends in an act). */

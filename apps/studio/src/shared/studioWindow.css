@@ -102,8 +102,10 @@
 }
 
 /* Offline changes (S-12b) — the question on signing out, and the list of projects with
-   changes not yet synced: the deleted documents' width and height, the list scrolling. */
-.sw-panel--offline-changes {
+   changes not yet synced: the deleted documents' width and height, the list scrolling. A
+   Save over a document another tab changed (T0) asks in the same width. */
+.sw-panel--offline-changes,
+.sw-panel--changed-in-another-tab {
   inline-size: min(28rem, 100%);
 }
 

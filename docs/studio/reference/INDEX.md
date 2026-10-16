@@ -86,6 +86,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [projects-on-the-account-grounding-2026-09-26.md](projects-on-the-account-grounding-2026-09-26.md) | 0248 | 2026-09-26 |
 | [server-cost-sizing-2026-09-26.md](server-cost-sizing-2026-09-26.md) | 0249 | 2026-09-26 |
 | [sync-mechanisms-grounding-2026-09-28.md](sync-mechanisms-grounding-2026-09-28.md) | 0248 0249 | 2026-09-28 |
+| [same-project-open-twice-grounding-2026-10-16.md](same-project-open-twice-grounding-2026-10-16.md) | T0 0256 | 2026-10-16 |
 
 ## Pattern (1)
 

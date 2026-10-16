@@ -421,6 +421,9 @@ const FROM_PATTERN: readonly string[] = [
   // The Outline on a phone (ADR 0247 P2A; the phone design's §6.10), outside the suffix net,
   // from the long document's record and the touch reorder's record.
   'pages/editor/OutlineSheet.tsx',
+  // The same project open twice (T0, ADR 0256), outside the suffix net: the second tab's
+  // notice and the question a Save over newer work asks, from `a-project-open-in-two-tabs.md`.
+  'features/session/sameProjectTwice.tsx',
 ]
 
 interface LegacyRow {

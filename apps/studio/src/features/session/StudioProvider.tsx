@@ -275,6 +275,7 @@ import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
 import type { PhoneAlertWords } from './phoneSaving'
+import type { SaveCheck } from './sameProjectTwice'
 import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
@@ -417,6 +418,8 @@ type SaveReason = 'pressed' | 'pause' | 'leaving'
 
 /** A phone's saving and its versions, fetched under 600px only (`phoneSaving.tsx`). */
 const PhoneSaving = lazy(() => import('./phoneSaving'))
+/** The same project open twice (T0, ADR 0256): fetched when a project kept on this device opens. */
+const SameProjectTwice = lazy(() => import('./sameProjectTwice'))
 
 /**
  * The one sentence for a change a shared project's server would not take (S-6b), or null
@@ -1643,6 +1646,8 @@ export function StudioProvider({
   const [phoneAlert, setPhoneAlert] = useState<PhoneAlertWords | null>(null)
   const phoneSaveFailedRef = useRef(false)
   const dismissPhoneAlert = useCallback(() => setPhoneAlert(null), [])
+  // Save's check for work another tab saved since (T0, `sameProjectTwice.tsx`), while it is drawn.
+  const sameProjectCheck = useRef<SaveCheck>(null)
   const [banners, setBanners] = useState<readonly { key: BannerKey; banner: Notice }[]>([])
   const raiseBanner = useCallback((key: BannerKey, raised: Notice) => {
     setBanners((cur) => [...cur.filter((one) => one.key !== key), { key, banner: raised }])
@@ -2539,7 +2544,10 @@ export function StudioProvider({
     },
     [appendVersion],
   )
-  /** A phone's waiting changes kept as a version (`phoneSaving.tsx`), on the one their document sits on. */
+  /**
+   * A phone's waiting changes kept as a version (`phoneSaving.tsx`), on the one their document
+   * sits on; and either copy a Save over newer work keeps (`sameProjectTwice.tsx`).
+   */
   const keepPhoneVersion = useCallback(
     (doc: StudioDocument) => {
       keepVersionOf(doc, activeDocRef.current?.id === doc.id ? currentVersionIdRef.current : null)
@@ -6296,6 +6304,10 @@ export function StudioProvider({
     const parentId = currentVersionIdRef.current
     setSaving(true)
     try {
+      // Another tab saved this document since this page last read or wrote it: nothing is
+      // written, and `sameProjectTwice.tsx` asks (T0, ADR 0256).
+      const check = sameProjectCheck.current
+      if (check && (await check(doc, reason))) return
       const stamped = { ...doc, updatedAt: nowIso() }
       // Re-pin the takes to the sections as they stand at this save (the other half of
       // the open-time pass). A take that could not be placed is said out loud here.
@@ -7294,6 +7306,11 @@ export function StudioProvider({
       <StudioContext.Provider value={value}>
         {children}
         <NoticeToast notice={notice} onDismiss={dismissNotice} footRef={setNoticeFoot} />
+        {activeDocument && liveSaveState === null ? (
+          <Suspense fallback={null}>
+            <SameProjectTwice check={sameProjectCheck} keep={keepPhoneVersion} show={showDocument} at={currentVersionIdRef} />
+          </Suspense>
+        ) : null}
         {savesOnItsOwn ? (
           <Suspense fallback={null}>
             <PhoneSaving
