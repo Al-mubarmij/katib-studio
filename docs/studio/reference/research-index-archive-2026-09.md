@@ -78,3 +78,8 @@ Moved 2026-10-09 (the day's landings), to keep the index inside its budget; each
 - [Renaming a thing on a surface where ONE press already opens it](rename-on-a-single-click-opens-surface.md) — VS Code's Explorer, pinned at tag 1.108.0: a single-click-opens list binds rename to F2 and a context-menu row, never to a double-click, which already means open-pinned there (ADR 0204)
 - [Arabic lexical resources, audited by licence, size and runtime](arabic-lexical-resources-and-licences.md) — an AUDIT pass over seven named Arabic lexicons and morphology projects, each cloned and read on disk, judged against a closed-source, statically bundled browser app. Checked 2026-09-04
 - [Spark, Worry Ledger, constraint family, and the Obvious List](craft-instruments-spark-worry-constraint-obvious.md) — grounds the four remaining craft instruments in what can be attested, names the software forms to transcribe, and the two mechanics no tool anywhere ships. Checked 2026-09-04
+
+Moved 2026-10-16 (ADR 0247, the tablet's navigation grounding), to make room for one new index row:
+
+- [Serving a member's file from the origin that holds the session](serving-a-members-file.md) — Google's header set for user data from the application's own origin, GitHub's and Google's live headers, Slack's forced download, R2's metadata; grounds ADR 0254; what a cookieless domain would take. Checked 2026-10-09
+- [The episode teaser / announcement post — the open landscape](episode-teaser-and-announcement-assets.md) — a DISCOVERY pass on the owner's "creators make posts with a photo, caption, thumbnail and premiere time." **CONFIRMED two structurally different YouTube mechanisms**, often conflated

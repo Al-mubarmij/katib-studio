@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (69)
+## Grounding (70)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -75,9 +75,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-pages-2026-08-30.md](website-spec-pages-2026-08-30.md) | — | 2026-08-30 |
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
-| [podcast-grounding-work-2026-09-25.md](podcast-grounding-work-2026-09-25.md) | 0238 | 2026-09-25 |
-| [podcast-grounding-tools-2026-09-25.md](podcast-grounding-tools-2026-09-25.md) | 0238 | 2026-09-25 |
-| [podcast-grounding-hand-off-2026-09-25.md](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
+| [podcast-grounding-work-2026-09-25.md](podcast-grounding-work-2026-09-25.md), [tools](podcast-grounding-tools-2026-09-25.md), [hand-off](podcast-grounding-hand-off-2026-09-25.md) | 0238 | 2026-09-25 |
 | [phone-design-2026-09-26/phone-design.md](phone-design-2026-09-26/phone-design.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/for-the-owner.md](phone-design-2026-09-26/for-the-owner.md) | 0247 | 2026-09-26 |
 | [tablet-design-2026-10-09/tablet-design.md](tablet-design-2026-10-09/tablet-design.md) | 0247 | 2026-10-09 |
@@ -87,6 +85,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [server-cost-sizing-2026-09-26.md](server-cost-sizing-2026-09-26.md) | 0249 | 2026-09-26 |
 | [sync-mechanisms-grounding-2026-09-28.md](sync-mechanisms-grounding-2026-09-28.md) | 0248 0249 | 2026-09-28 |
 | [same-project-open-twice-grounding-2026-10-16.md](same-project-open-twice-grounding-2026-10-16.md) | T0 0256 | 2026-10-16 |
+| [tablet-navigation-grounding-2026-10-16.md](tablet-navigation-grounding-2026-10-16.md) | 0247 | 2026-10-16 |
 
 ## Pattern (1)
 

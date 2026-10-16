@@ -149,7 +149,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 
 - [Inline trigger-character commands — the open landscape](inline-slash-commands.md) — a DISCOVERY pass on why the studio has no Notion-style slash menu
 - [Script export to PDF and Word — the real landscape, and the honest browser cost](script-export-pdf-word.md) — a DISCOVERY + implementation-landscape pass. **CONFIRMED PDF is a universal expectation** across every script tool checked (Final Draft, Scrivener, Docs, Word)
-- [The episode teaser / announcement post — the open landscape](episode-teaser-and-announcement-assets.md) — a DISCOVERY pass on the owner's "creators make posts with a photo, caption, thumbnail and premiere time." **CONFIRMED two structurally different YouTube mechanisms**, often conflated
+- [The episode teaser / announcement post — the open landscape](episode-teaser-and-announcement-assets.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [YouTube's own upload/publish surface, and the wider pre-production checklist](youtube-platform-artifacts-and-upload-surface.md) — a DISCOVERY pass on the owner's "what else on YouTube..
 - [Visual identity and brand marks](visual-identity-and-brand-marks.md) — a DISCOVERY pass on the owner's "think of the visual identity of this studio end to end..
 - [Interaction craft and polish](interaction-craft-and-polish.md) — a DISCOVERY pass on the owner's "animation and hover..
@@ -176,6 +176,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [iPad: platform rules and window widths](ipad-platform-rules-and-window-widths.md) — every window width, the HIG, pointer and keyboard in Safari; 2026-10-09
 - [iPad: document apps, screen by screen](ipad-document-apps-real-screens.md) — Pages, Notes, Docs, Word; 2026-10-09
 - [iPad: studio apps, screen by screen](ipad-studio-apps-real-screens.md) — Ulysses, Scrivener, Final Cut, Logic, Obsidian; 2026-10-09
+- [iPad: how apps reach every screen](../reference/tablet-navigation-grounding-2026-10-16.md) — the HIG's sidebar, tab bar and split view pages word for word, thirteen apps' navigators, and our tablet walked at twelve widths; 2026-10-16
 
 ## Research kept outside the corpus (listed so it is not re-bought)
 
@@ -204,7 +205,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [The podcast project type: the work, the tools, the hand-off](../reference/podcast-grounding-work-2026-09-25.md) — three discovery passes in `../reference/podcast-grounding-*-2026-09-25.md` (ADR 0238), with six Arabic shows' feeds; checked 2026-09-25
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
 - [Phone comments and materials](../reference/phone-comments-and-materials-grounding-2026-09-27.md) — 15 products, job by job; adds `@` mentions and the link to a thread; 2026-09-27
-- [Serving a member's file from the origin that holds the session](serving-a-members-file.md) — Google's header set for user data from the application's own origin, GitHub's and Google's live headers, Slack's forced download, R2's metadata; grounds ADR 0254; what a cookieless domain would take. Checked 2026-10-09
+- [Serving a member's file from the origin that holds the session](serving-a-members-file.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — grounds A2/row 56: Scrivener's Outliner (Mac/Windows/iOS), Final Draft's Navigator 2.0 and Highland 2's Navigator, against the phone's already-shipped Outline (§6.10); 2026-09-27
 - [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Arabic abbreviations with a full stop](arabic-sentence-abbreviations.md) — AR3, ADR 0251; 2026-10-09

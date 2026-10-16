@@ -1,0 +1,258 @@
+/**
+ * THE NAVIGATION WALK (grounding pass 2026-10-16; not a gate check).
+ * For each window, language and start state: is the sidebar shown, can it be reached, what does opening the
+ * Inspector do to it, and how many taps reach each of the project's screens.
+ * Writes one JSON line per measurement to WALK_OUT, and pictures to WALK_SHOTS.
+ */
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { test, type Page, type Locator } from '@playwright/test'
+import { openProject, tree, topBar } from './tabletHelpers'
+
+const OUT = process.env.WALK_OUT ?? '/tmp/claude-501/walk.jsonl'
+const SHOTS = process.env.WALK_SHOTS ?? '/tmp/claude-501/walk-shots'
+mkdirSync(SHOTS, { recursive: true })
+
+const SIZES = [
+  { w: 678, h: 1024, tag: 'upright (half of a 13-inch)' },
+  { w: 744, h: 1133, tag: 'upright (iPad mini)' },
+  { w: 768, h: 1024, tag: 'upright' },
+  { w: 820, h: 1180, tag: 'upright' },
+  { w: 834, h: 1194, tag: 'upright (11-inch)' },
+  { w: 981, h: 1024, tag: 'two thirds of a 13-inch' },
+  { w: 1024, h: 768, tag: 'sideways' },
+  { w: 1024, h: 1366, tag: 'upright (12.9-inch)' },
+  { w: 1133, h: 744, tag: 'sideways (iPad mini)' },
+  { w: 1180, h: 820, tag: 'sideways' },
+  { w: 1194, h: 834, tag: 'sideways (11-inch)' },
+  { w: 1366, h: 1024, tag: 'sideways (12.9-inch)' },
+]
+
+type Target =
+  | { id: string; kind: 'row'; row: string; title?: string; dock?: string }
+  | { id: string; kind: 'inspector-tab'; tab: string }
+  | { id: string; kind: 'more'; item: string }
+  | { id: string; kind: 'bar'; button: string }
+
+const TARGETS: Target[] = [
+  { id: 'Brief', kind: 'row', row: 'Brief', title: 'Brief' },
+  { id: 'Materials', kind: 'row', row: 'Materials' },
+  { id: 'Names and terms', kind: 'row', row: 'Names and terms', title: 'Names and terms' },
+  { id: 'Keywords', kind: 'row', row: 'Keywords', title: 'Keywords' },
+  { id: 'Packaging', kind: 'row', row: 'Packaging', title: 'Packaging' },
+  { id: 'Deliverables', kind: 'row', row: 'Deliverables', title: 'Deliverables' },
+  { id: 'A deliverable (Shot list)', kind: 'row', row: 'Shot list', title: 'Shot list' },
+  { id: 'Versions (tree row)', kind: 'row', row: 'Versions', dock: 'VERSION HISTORY' },
+  { id: 'Hand off', kind: 'bar', button: 'Hand off' },
+  { id: 'Comments', kind: 'inspector-tab', tab: 'Comments' },
+  { id: 'Version history (More)', kind: 'more', item: 'Version history' },
+  { id: 'Library', kind: 'bar', button: 'Back to the Library' },
+]
+
+const LIGHT = new Set(['Brief', 'Keywords', 'Hand off', 'Comments', 'Library'])
+const LEVEL = process.env.WALK_LEVEL ?? 'full'
+const log = (o: Record<string, unknown>): void => appendFileSync(OUT, JSON.stringify(o) + '\n')
+
+async function projectId(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('katib-studio')
+      r.onsuccess = () => res(r.result)
+      r.onerror = () => rej(r.error)
+    })
+    const all: { id: string }[] = await new Promise((res) => {
+      const r = db.transaction('projects', 'readonly').objectStore('projects').getAll()
+      r.onsuccess = () => res(r.result as { id: string }[])
+    })
+    db.close()
+    return all[0]!.id
+  })
+}
+
+async function fresh(page: Page, id: string): Promise<void> {
+  await page.evaluate(() => {
+    try {
+      localStorage.clear()
+    } catch {
+      /* nothing */
+    }
+  })
+  void id
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Open / }).first().tap()
+  await page.locator('.ProseMirror').first().waitFor({ state: 'visible', timeout: 20_000 })
+  await page.waitForTimeout(600)
+}
+
+const vis = async (l: Locator): Promise<boolean> => (await l.count()) > 0 && (await l.first().isVisible())
+
+async function snapshot(page: Page, width: number) {
+  const tr = await vis(tree(page))
+  const dock = page.locator('aside.ed-dock--right')
+  const docked = (await dock.count()) > 0 && (await dock.first().isVisible())
+  const sheet = (await page.locator('.phone-sheet').count()) > 0
+  const centre = page.locator('.ed-centre').first()
+  const cw = (await centre.count()) ? Math.round((await centre.boundingBox())?.width ?? 0) : 0
+  const names = await topBar(page).getByRole('button').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') || (x.textContent ?? '').trim()))
+  return { tree: tr, inspectorDocked: docked, inspectorSheet: sheet, pageWidth: cw, bar: names, w: width }
+}
+
+/** Taps to reach a target from the state the page is in, doing what a writer would. */
+async function reach(page: Page, t: Target): Promise<{ taps: number; scrolls: number; ok: boolean; note: string }> {
+  let taps = 0
+  let scrolls = 0
+  const notes: string[] = []
+  const bar = topBar(page)
+  try {
+    if (t.kind === 'row') {
+      if (!(await vis(tree(page)))) {
+        const show = bar.getByRole('button', { name: 'Show navigator', exact: true })
+        if (!(await vis(show))) return { taps, scrolls, ok: false, note: 'no sidebar button on the bar' }
+        await show.tap()
+        taps++
+        await page.waitForTimeout(250)
+      }
+      const row = tree(page).getByText(t.row, { exact: true }).first()
+      if (!(await vis(row))) {
+        // The sidebar is a list that scrolls; one scroll to bring the row into view.
+        await row.scrollIntoViewIfNeeded({ timeout: 4000 })
+        scrolls++
+      } else {
+        const box = await row.boundingBox()
+        const vh = page.viewportSize()!.height
+        if (box && box.y + box.height > vh - 2) {
+          await row.scrollIntoViewIfNeeded()
+          scrolls++
+        }
+      }
+      // A sheet (the Inspector under 707) lies over the page and may cover the row: the writer closes it first.
+      const covered = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return !(top && (el === top || el.contains(top) || top.contains(el)))
+      })
+      if (covered) {
+        const close = page.locator('.phone-sheet').getByRole('button', { name: /^Hide properties$/ }).first()
+        if (await vis(close)) {
+          await close.tap()
+          taps++
+          notes.push('closed the sheet first')
+          await page.waitForTimeout(350)
+        }
+      }
+      await row.tap({ timeout: 5000 })
+      taps++
+      await page.waitForTimeout(450)
+      if (t.title) {
+        const text = await bar.innerText()
+        if (!text.includes(t.title)) return { taps, scrolls, ok: false, note: `bar reads: ${text.replace(/\n/g, ' | ')}` }
+      }
+      if (t.dock) {
+        const seen = await page.getByText(/version history/i).first().isVisible().catch(() => false)
+        if (!seen) return { taps, scrolls, ok: false, note: 'panel did not open' }
+      }
+    } else if (t.kind === 'inspector-tab') {
+      const dockOpen = (await vis(page.locator('aside.ed-dock--right'))) || (await page.locator('.phone-sheet').count()) > 0
+      if (!dockOpen) {
+        await bar.getByRole('button', { name: 'Show properties' }).tap()
+        taps++
+        await page.waitForTimeout(300)
+      }
+      const tab = page.getByRole('tab', { name: t.tab, exact: true }).first()
+      await tab.tap({ timeout: 5000 })
+      taps++
+      await page.waitForTimeout(250)
+      if ((await tab.getAttribute('aria-selected')) !== 'true') return { taps, scrolls, ok: false, note: 'tab not selected' }
+    } else if (t.kind === 'more') {
+      await bar.getByRole('button', { name: 'More', exact: true }).tap()
+      taps++
+      await page.getByRole('menuitem', { name: new RegExp('^' + t.item) }).first().tap({ timeout: 5000 })
+      taps++
+      await page.waitForTimeout(450)
+      const ok = (await page.locator('aside.ed-dock--right, .phone-sheet, [role="dialog"]').filter({ hasText: /version history/i }).count()) > 0
+      if (!ok) return { taps, scrolls, ok: false, note: 'version history not seen' }
+    } else {
+      const b = bar.getByRole('button', { name: t.button, exact: true })
+      if (!(await vis(b))) {
+        // In the More menu?
+        await bar.getByRole('button', { name: 'More', exact: true }).tap()
+        taps++
+        const item = page.getByRole('menuitem', { name: new RegExp('^' + t.button) }).first()
+        if (!(await vis(item))) return { taps, scrolls, ok: false, note: 'not on the bar, not in More' }
+        await item.tap()
+        taps++
+        notes.push('in More')
+      } else {
+        await b.tap()
+        taps++
+      }
+      await page.waitForTimeout(450)
+      if (t.button === 'Back to the Library') {
+        if (!(await vis(page.getByRole('button', { name: 'New project' })))) return { taps, scrolls, ok: false, note: 'library not reached' }
+      }
+    }
+    return { taps, scrolls, ok: true, note: notes.join('; ') }
+  } catch (e) {
+    return { taps, scrolls, ok: false, note: String((e as Error).message).split('\n')[0] ?? 'error' }
+  }
+}
+
+for (const language of ['en', 'ar'] as const) {
+  test(`walk ${language}`, async ({ page, browserName }, info) => {
+    test.setTimeout(3_000_000)
+    const engine = info.project.name
+    await page.setViewportSize({ width: 1024, height: 1366 })
+    await openProject(page, language)
+    await page.waitForTimeout(800)
+    // Save once, so a reload meets no "unsaved changes from a previous session" banner.
+    await topBar(page).getByRole('button', { name: 'Save', exact: true }).tap()
+    await page.waitForTimeout(1500)
+    const id = await projectId(page)
+    for (const s of SIZES.filter((x) => !process.env.WALK_ONLY || process.env.WALK_ONLY.split(',').includes(String(x.w)))) {
+      await page.setViewportSize({ width: s.w, height: s.h })
+      const base = { engine, language, width: s.w, height: s.h, posture: s.tag }
+      // Start state.
+      await fresh(page, id)
+      const start = await snapshot(page, s.w)
+      const hide = topBar(page).getByRole('button', { name: /^(Hide|Show) navigator$/ })
+      const sbBox = (await hide.count()) ? await hide.first().boundingBox() : null
+      log({ ...base, kind: 'start', ...start, sidebarButton: (await hide.count()) ? await hide.first().getAttribute('aria-label') : null, sidebarButtonBox: sbBox })
+      if (engine === 'tablet-webkit') await page.screenshot({ path: `${SHOTS}/${language}-${s.w}x${s.h}-start.png`, scale: 'css' })
+      // Open the Inspector.
+      await topBar(page).getByRole('button', { name: 'Show properties' }).tap()
+      await page.waitForTimeout(500)
+      const withInsp = await snapshot(page, s.w)
+      const nav = topBar(page).getByRole('button', { name: /^(Hide|Show) navigator$/ })
+      log({ ...base, kind: 'inspector-open', ...withInsp, sidebarButton: (await nav.count()) ? await nav.first().getAttribute('aria-label') : null })
+      if (engine === 'tablet-webkit') await page.screenshot({ path: `${SHOTS}/${language}-${s.w}x${s.h}-inspector.png`, scale: 'css' })
+      // Taps to each screen, from both states.
+      for (const state of ['page', 'inspector-open'] as const) {
+        for (const t of TARGETS.filter((x) => LEVEL === 'full' || LIGHT.has(x.id))) {
+          await fresh(page, id)
+          if (state === 'inspector-open') {
+            await topBar(page).getByRole('button', { name: 'Show properties' }).tap()
+            await page.waitForTimeout(400)
+          }
+          // Comments, Inspector tab: from "inspector-open" it is one tap less, which is the point.
+          const r = await reach(page, t)
+          log({ ...base, kind: 'reach', from: state, target: t.id, ...r, after: await snapshot(page, s.w) })
+        }
+      }
+      // Library from a project view (the bar's back reads the page, not the Library).
+      for (const state of ['page'] as const) {
+        await fresh(page, id)
+        await reach(page, TARGETS[0]!)
+        const labelOnView = await topBar(page).getByRole('button').first().evaluate((b) => b.getAttribute('aria-label') || (b.textContent ?? '').trim())
+        const back = topBar(page).getByRole('button').first()
+        let taps = 0
+        let ok = false
+        for (let i = 0; i < 3 && !ok; i++) {
+          await back.tap()
+          taps++
+          await page.waitForTimeout(450)
+          ok = await vis(page.getByRole('button', { name: 'New project' }))
+        }
+        log({ ...base, kind: 'reach', from: 'a project view on the stage', target: 'Library', taps, scrolls: 0, ok, note: `bar's first button reads "${labelOnView}"`, state })
+      }
+    }
+  })
+}
