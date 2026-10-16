@@ -71,6 +71,9 @@
 .kb-result {
   margin: var(--w-space-2) 0 0;
 }
+.kb-result > p {
+  margin: 0;
+}
 
 .kb-count {
   margin: var(--w-space-1) 0 0;

@@ -22,8 +22,10 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { addLexiconEntry, removeLexiconEntry, updateLexiconEntry, type LexiconEntry, type TermRenamePlace } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 import { CreateButton } from '@/pages/phone/CreateButton'
+import { FailedLine } from '@/shared/NoticeToast'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -150,7 +152,7 @@ interface TermRecordProps {
   onClose: () => void
   onEditWord: (word: string) => void
   onEditNote: (note: string) => void
-  onRenameEverywhere?: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
   onOpenDocument?: (id: string) => void
   openDocumentId?: string
   onRemove: () => void
@@ -176,7 +178,7 @@ function TermRecord({
   const wordRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const noteRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const [running, setRunning] = useState(false)
-  const [outcome, setOutcome] = useState<{ from: string; changed: readonly TermRenamePlace[] } | null>(null)
+  const [outcome, setOutcome] = useState<{ from: string; changed: readonly TermRenamePlace[]; failure: string | null } | null>(null)
 
   // A new record opens with "Word or name" focused (§7.15), once.
   useEffect(() => {
@@ -192,9 +194,10 @@ function TermRecord({
     setRunning(true)
     setOutcome(null)
     void onRenameEverywhere(was, now).then(
-      (changed) => {
-        onRenamed(now)
-        setOutcome({ from: was, changed })
+      ({ changed, failure }) => {
+        // A run that could not read the job changed nothing: the documents still spell the old word.
+        if (changed.length > 0 || failure === null) onRenamed(now)
+        setOutcome({ from: was, changed, failure })
         setRunning(false)
       },
       () => setRunning(false),
@@ -233,7 +236,9 @@ function TermRecord({
 
       <ListRow title="Rename in every document" tone="act" disabled={!canRename || running} onPress={rename} />
 
-      {outcome ? (
+      {/* What could not be done, under the act it was run from (ADR 0237 C-4), above what did change. */}
+      <FailedLine why={outcome?.failure} className="phone-failed" />
+      {outcome && (outcome.failure === null || outcome.changed.length > 0) ? (
         <div role="status" className="phone-fields">
           <p className="w-note phone-terms__result">
             {outcome.changed.length === 0

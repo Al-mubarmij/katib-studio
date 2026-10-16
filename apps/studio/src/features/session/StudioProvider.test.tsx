@@ -632,7 +632,7 @@ describe('nothing else moved', () => {
 
     act(() => harness?.studio().editHeldBeat(secondId, { durationSeconds: 9 }))
     expect(harness.studio().activeDocument?.heldBeats?.[0]?.durationSeconds).toBe(9)
-    act(() => harness?.studio().restoreVersion(savedVersion.id))
+    act(() => { harness?.studio().restoreVersion(savedVersion.id) })
     expect(harness.studio().activeDocument?.heldBeats?.[0]?.durationSeconds).toBe(4)
     expect(harness.studio().dirty).toBe(true)
   })
@@ -684,7 +684,7 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.comments).toBeUndefined()
     expect(listCuts(harness.studio().activeDocument!.id)[0]?.comments).toHaveLength(1)
     const cutId = listCuts(harness.studio().activeDocument!.id)[0]!.id
-    act(() => harness.studio().restoreCut(cutId))
+    act(() => { harness.studio().restoreCut(cutId) })
     expect(harness.studio().activeDocument?.comments?.[0]?.anchor.sectionId).toBe(sectionId)
   })
 
@@ -711,7 +711,7 @@ describe('nothing else moved', () => {
     const passageId = harness.studio().activeDocument!.passageLinks![0]!.id
     act(() => harness.studio().unlinkMaterialPassage(passageId))
     expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
-    act(() => harness.studio().restoreVersion(savedVersion.id))
+    act(() => { harness.studio().restoreVersion(savedVersion.id) })
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
     // Removing a linked material acts, it never refuses after the choice: the writing's
     // passage link stays with its source end detached, the section link goes, and one ⌘Z
@@ -742,7 +742,7 @@ describe('nothing else moved', () => {
     act(() => harness.studio().undo())
     expect(harness.studio().activeDocument?.materials).toHaveLength(1)
     expect(listCuts(harness.studio().activeDocument!.id)[0]!.links).toHaveLength(1)
-    act(() => harness.studio().restoreCut(cut.id))
+    act(() => { harness.studio().restoreCut(cut.id) })
     expect(harness.studio().activeDocument?.links?.[0]?.id).toBe(cut.links?.[0]?.id)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(cut.passageLinks?.[0]?.id)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('attached')
@@ -812,14 +812,17 @@ describe('nothing else moved', () => {
     }])
     const sectionCountBeforeRestore = doc.sections.length
 
-    act(() => harness.studio().restoreCut(cut.id))
+    let why: string | null = null
+    act(() => {
+      why = harness.studio().restoreCut(cut.id)
+    })
 
     expect(harness.studio().activeDocument?.sections).toHaveLength(sectionCountBeforeRestore)
     expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
     expect(listCuts(doc.id)).toHaveLength(1)
-    expect(harness.studio().notice?.text).toBe(
-      'This Cut was not restored because its comment identities conflict.',
-    )
+    // Said under the cut's row in the tray, never as a notice (ADR 0237 C-4).
+    expect(why).toBe('This Cut was not restored because its comment identities conflict.')
+    expect(harness.studio().notice?.text).not.toBe(why)
   })
 
   /** A Cut of the first section whose breath mark restores and whose source link cannot: its
@@ -845,9 +848,12 @@ describe('nothing else moved', () => {
     const harness = mountStudio()
     const { doc, cut, firstSectionId } = await cutWithBreathMarkAndBrokenLink(harness)
 
-    act(() => harness.studio().restoreCut(cut.id))
+    let why: string | null = null
+    act(() => {
+      why = harness.studio().restoreCut(cut.id)
+    })
 
-    expect(harness.studio().notice?.text).toBe('This Cut was not restored because its source-link identities conflict.')
+    expect(why).toBe('This Cut was not restored because its source-link identities conflict.')
     expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
     expect(listCuts(doc.id)).toHaveLength(1)
   })
@@ -907,7 +913,7 @@ describe('nothing else moved', () => {
     expect(listCuts(docId)[0]?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
 
     const cutId = listCuts(docId)[0]!.id
-    act(() => harness?.studio().restoreCut(cutId))
+    act(() => { harness?.studio().restoreCut(cutId) })
     expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual(beatIds)
     expect(listCuts(docId)).toEqual([])
 
@@ -933,7 +939,7 @@ describe('nothing else moved', () => {
     )
     appendCut(unrelated)
 
-    act(() => harness?.studio().restoreVersion(version.id))
+    act(() => { harness?.studio().restoreVersion(version.id) })
     expect(harness.studio().activeDocument?.sections.some((section) => section.id === sectionId)).toBe(true)
     expect(harness.studio().activeDocument?.heldBeats?.map((beat) => beat.id)).toEqual([beatId])
     expect(listCuts(docId).some((cut) => cut.id === cutId)).toBe(false)
@@ -1035,7 +1041,7 @@ describe('nothing else moved', () => {
       if (route === 'crash backup') expect(writeBackup(target, '2026-08-13T10:40:00.000Z')).toBe(true)
 
       const emptyCutId = listCuts(docId)[0]!.id
-      act(() => harness?.studio().restoreCut(emptyCutId))
+      act(() => { harness?.studio().restoreCut(emptyCutId) })
       act(() => {
         harness?.studio().editSection(sectionId, { body: 'lead manuscript quote tail' })
         harness?.studio().addMaterial()
@@ -1050,13 +1056,16 @@ describe('nothing else moved', () => {
       const beforeDoc = structuredClone(harness.studio().activeDocument)
       const beforeCuts = structuredClone(listCuts(docId))
 
+      let why: string | null = null
       act(() => {
-        if (route === 'History') harness?.studio().restoreVersion(versionId)
+        if (route === 'History') why = harness?.studio().restoreVersion(versionId) ?? null
         else harness?.studio().crashRestore.onRestore()
       })
       expect(harness.studio().activeDocument).toEqual(beforeDoc)
       expect(listCuts(docId)).toEqual(beforeCuts)
-      expect(harness.studio().notice?.text).toMatch(/retained Cut refers to source Material/i)
+      // History says it under the Restore pressed (ADR 0237 C-4); the recovery strip's restore
+      // still says it as a notice.
+      expect(route === 'History' ? why : harness.studio().notice?.text).toMatch(/retained Cut refers to source Material/i)
 
       await act(async () => { await harness?.studio().save() })
       const bundle = await exportLibraryToKtb(harness.repository, {
@@ -1086,15 +1095,16 @@ describe('nothing else moved', () => {
         return nativeSetItem(key, value)
       })
 
+      let why: string | null = null
       act(() => {
-        if (route === 'History') harness?.studio().restoreVersion(versionId)
+        if (route === 'History') why = harness?.studio().restoreVersion(versionId) ?? null
         else harness?.studio().crashRestore.onRestore()
       })
+      setItem.mockRestore()
 
       expect(harness.studio().activeDocument).toEqual(beforeDoc)
       expect(listCuts(docId)).toEqual(beforeCuts)
-      expect(harness.studio().notice?.text).toMatch(/restore was stopped/i)
-      setItem.mockRestore()
+      expect(route === 'History' ? why : harness.studio().notice?.text).toMatch(/restore was stopped/i)
     },
   )
 

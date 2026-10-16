@@ -102,7 +102,7 @@ function mount(options: { documentMenu?: () => MenuBarItem[]; addMenu?: () => Me
         onOpen={onOpen}
         documentMenu={options.documentMenu}
         addMenu={options.addMenu}
-        onRestoreCut={() => undefined}
+        onRestoreCut={() => null}
         pushed={pushed}
         onPush={setPushed}
         onLand={onLand}

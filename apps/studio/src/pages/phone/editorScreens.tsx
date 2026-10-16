@@ -399,8 +399,9 @@ export interface ProjectScreenProps {
   /** After an Add row that makes a document runs: the new document's screen is shown. A
    *  material shows itself once it is made, after its file is chosen. */
   onAdded?: () => void
-  /** Restore a section from Cuts, the list the Cuts row pushes, and show it in the page. */
-  onRestoreCut: (cutId: string) => void
+  /** Restore a section from Cuts, the list the Cuts row pushes, and show it in the page; why it
+   *  could not come back, for its row, or null. */
+  onRestoreCut: (cutId: string) => string | null
   /** The list pushed over this screen, by its row's id, or null. The page holds it, so a
    *  page opened from the list comes back to the list (Back names it). */
   pushed: string | null

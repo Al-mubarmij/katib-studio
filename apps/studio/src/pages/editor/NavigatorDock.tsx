@@ -120,7 +120,8 @@ interface NavigatorDockProps {
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
-  onRestoreCut: (cutId: string) => void
+  /** Put a cut back; why it could not come back, for its row in the tray, or null. */
+  onRestoreCut: (cutId: string) => string | null
 }
 
 /** The same disclosure the tree's rows use, so one dock speaks with one voice. */

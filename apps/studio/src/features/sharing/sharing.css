@@ -108,6 +108,23 @@
   min-inline-size: 0;
 }
 
+/* A call that failed, under the control it was made with (ADR 0237 C-4): a person's row takes
+   it on a line of its own, the row's whole width. */
+.share-failed {
+  margin: 0;
+}
+.share-person:has(> .share-failed) {
+  flex-wrap: wrap;
+}
+.share-person > .share-failed {
+  flex-basis: 100%;
+}
+/* A role pop-up is as wide as its row allows; on a row that wraps for its line it keeps the
+   name's line rather than taking a line of its own. */
+.share-person:has(> .share-failed) > select {
+  flex: 1 1 0;
+}
+
 .share-who > * {
   overflow: hidden;
   text-overflow: ellipsis;

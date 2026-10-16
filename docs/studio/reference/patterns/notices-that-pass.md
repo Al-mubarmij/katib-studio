@@ -47,7 +47,7 @@ Rows 3, 4 and 5 are alternatives: a toast carries one of them or none (M3: a sin
 4. A toast with an action goes on the same clock when the same act is reachable another way: an Undo that Edit, then Undo, or ⌘Z also performs (Drive), a document the Trash can restore, a place the project tree also opens (WCAG 2.2.1's note; Radix: an action safe to ignore; M3: never the only way to a task). A toast whose action has no other way stays until the person presses it or row 6 (M3, Carbon, React Spectrum; WCAG 2.2.1).
 5. The person presses the action. It runs and the toast closes (M3: it stays only until the person acts). The person presses row 6, or Esc with focus in the toast: it closes. Tab moves between the action and row 6 (M3, Carbon). When focus leaves the toast it returns to where it was before, or to the next sensible place if that is gone (M3).
 6. Something fails. A failure is not a passing toast (Atlassian: never auto-dismiss an error; Carbon: timed notifications are not for critical messages; WCAG 2.2.4: data loss and loss of connection are emergencies). Where it goes depends on what failed:
-   - a field or a form in a dialog: an error message beside the field, in the dialog (GOV.UK's error message and error summary; Carbon: in the part of the page the person is working in);
+   - a field or a form in a dialog, or a control in a panel's or a window's own row: an error message beside the field or under the control, where the person is working (GOV.UK's error message and error summary; Carbon: a message about the task in hand belongs in the part of the page the person is working in);
    - an act that risks the person's work, or a function they rely on stopping (a save that failed, storage full, backups paused): a banner that stays until the problem is solved (Atlassian: loss of data or function belongs in a banner; Carbon: a banner stays until dismissed; GOV.UK: one banner, above the page's content). A passing toast never covers or replaces it;
    - an act with no field that did not happen (a menu command failed): a toast that does not go by itself, with row 6 and, when running it again may work, row 4 (Atlassian's error flag);
    - a failure of the service itself: `a-problem-with-the-service.md`.
@@ -69,7 +69,7 @@ Every other choice above is one a source makes, and the record says which source
 
 ## The studio's messages
 
-Every message the studio shows, as ADR 0237 C-4 left it: its words, with each value put in at run time in [brackets]; its form; the act that raises it; and where. The forms are the record's: a toast that passes on the clock (step 3), with Undo or View [item] where it has one (step 4); a toast that stays until it is dismissed or acted on (steps 4 and 6); a toast that stays until its job is done; and a banner that stays until its problem is solved (step 6). Messages recorded elsewhere are not repeated here: the offline notices are in `working-offline-on-a-shared-item.md` rows 37 to 41, and "Your profile has been updated." is in `account-settings.md` row 9. `precedents.test.ts` fails on a message whose words are in no record.
+Every message the studio shows, as ADR 0237 C-4 left it: its words, with each value put in at run time in [brackets]; its form; the act that raises it; and where. The forms are the record's: a toast that passes on the clock (step 3), with Undo or View [item] where it has one (step 4); a toast that stays until it is dismissed or acted on (steps 4 and 6); a toast that stays until its job is done; a banner that stays until its problem is solved (step 6); and a line beside what failed (step 6's first case), whose Form begins "inline" and says where it shows. An inline line goes when the control is used again or the place is left. Messages recorded elsewhere are not repeated here: the offline notices are in `working-offline-on-a-shared-item.md` rows 37 to 41, and "Your profile has been updated." is in `account-settings.md` row 9. `precedents.test.ts` fails on a message whose words are in no record, and on words a notice says that this table records only inline.
 
 | Words | Form | Act | Where |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, your documents could not be loaded. | stays with Try again | Reading the library, when the read still fails after the studio has opened the browser's database again (L13). Nothing is said when the browser refuses the site its storage: trying again cannot help | `StudioProvider.tsx`, `refreshLibrary`; `loadFailure.ts` |
 | Sorry, your projects could not be loaded. | stays with Try again | Reading the projects, on the same terms | `StudioProvider.tsx`, `refreshProjects`; `loadFailure.ts` |
 | Katib Studio is open in another tab. Close the other tabs, then try again. | stays with Try again | Reading the library or the projects while another tab's older studio holds the browser's database (L13). The studio's words: Firestore's message for the same state tells the person to close the other tabs and reload, and tldraw's says the same (`research/a-failed-or-dropped-indexeddb-connection.md` 2.3); no source gave words a writer reads | `loadFailure.ts` |
-| Sorry, your documents could not be searched. | stays | Search, in the Library | `StudioProvider.tsx`, `searchLibrary` |
+| Sorry, your documents could not be searched. | inline, in place of the results' count, under the search field (on a phone, in place of the results) | Search, in the Library | `StudioProvider.tsx`, `searchLibrary`; `SearchResults.tsx`, `PhoneLibrary.tsx` |
 | Sorry, a new document could not be created. | stays | New document | `StudioProvider.tsx`, `createDocument` |
 | “[title]” is now its own document in this project. | toast with View document | Make a Short its own document | `StudioProvider.tsx`, `promoteShort` |
 | View document | the action on the line above (row 5) | Goes to the new document | `StudioProvider.tsx`, `promoteShort` |
@@ -119,12 +119,12 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | That file had no documents to import. | toast | The same, with an empty file | `StudioProvider.tsx`, `importProject` |
 | Sorry, that file could not be imported. | stays | The same, when it fails; the importer's own message instead when the file is not a valid copy | `StudioProvider.tsx`, `importProject` |
 | Sorry, that could not be changed. | stays | Changing a step of the sequence | `StudioProvider.tsx`, `setSequenceStep` |
-| Sorry, that word could not be changed. | stays | Change a name or term everywhere | `StudioProvider.tsx`, `renameTermEverywhere` |
-| One document could not be saved with the new word. | stays | The same, when one document does not save | `StudioProvider.tsx`, `renameTermEverywhere` |
-| [n] documents could not be saved with the new word. | stays | The same, when several do not save | `StudioProvider.tsx`, `renameTermEverywhere` |
-| Sorry, that keyword could not be changed. | stays | Change a keyword everywhere | `StudioProvider.tsx`, `renameKeywordEverywhere` |
-| One document could not be saved with the new keyword. | stays | The same, when one document does not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
-| [n] documents could not be saved with the new keyword. | stays | The same, when several do not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
+| Sorry, that word could not be changed. | inline, under the row it was run from (on a phone, on the word's own page) | Change a name or term everywhere | `StudioProvider.tsx`, `renameTermEverywhere`; `TermsView.tsx`, `PhoneTerms.tsx` |
+| One document could not be saved with the new word. | inline, under the row it was run from (on a phone, on the word's own page), above what did change | The same, when one document does not save | `StudioProvider.tsx`, `renameTermEverywhere` |
+| [n] documents could not be saved with the new word. | inline, under the row it was run from (on a phone, on the word's own page), above what did change | The same, when several do not save | `StudioProvider.tsx`, `renameTermEverywhere` |
+| Sorry, that keyword could not be changed. | inline, under the row it was run from (on a phone, on the keyword's own page) | Change a keyword everywhere | `StudioProvider.tsx`, `renameKeywordEverywhere`; `KeywordBoardView.tsx`, `PhoneKeywords.tsx` |
+| One document could not be saved with the new keyword. | inline, under the row it was run from (on a phone, on the keyword's own page), above what did change | The same, when one document does not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
+| [n] documents could not be saved with the new keyword. | inline, under the row it was run from (on a phone, on the keyword's own page), above what did change | The same, when several do not save | `StudioProvider.tsx`, `renameKeywordEverywhere` |
 | That line is already saved. | toast | Edit > Save this line, for a line already kept | `StudioProvider.tsx`, `saveLine` |
 | Line saved. | toast | Edit > Save this line | `StudioProvider.tsx`, `saveLine` |
 | Line forgotten. | stays with Undo | Forget, in Craft > Memory; nothing else brings the line back (step 4) | `StudioProvider.tsx`, `forgetSavedLine` |
@@ -138,14 +138,21 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Section and its attached records moved to Cuts. | toast with Undo | Remove a section | `StudioProvider.tsx`, `removeSection` |
 | This Section was not removed because its Cut records could not be preserved. | stays | The same, when the Cut cannot be kept | `StudioProvider.tsx`, `removeSection` |
 | Section and its attached records restored from Cuts. | toast | Undo on the removal, or Restore in the Cuts tray | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its Held Beat identities conflict. | stays | The same, when a Held Beat it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its comment identities conflict. | stays | The same, when a comment it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its breath-mark identities conflict. | stays | The same, when a breath mark it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its source-link identities conflict. | stays | The same, when a source link it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its passage-link identities conflict. | stays | The same, when a passage link it holds is already in the document | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
-| This Cut was not restored because its deliverable identities conflict. | stays | The same, when a deliverable it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
-| This Cut was not restored because its Section identity already exists. | stays | Restore in the Cuts tray, for a section already back | `StudioProvider.tsx`, `restoreCut` |
-| This Cut remains in the tray because its restore could not be verified. | stays | Restoring a Cut that does not check out | `StudioProvider.tsx`, `restoreSection`, `restoreCut` |
+| This Cut was not restored because its Held Beat identities conflict. | stays | Undo on the removal, when a Held Beat it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its Held Beat identities conflict. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its comment identities conflict. | stays | Undo on the removal, when a comment it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its comment identities conflict. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its breath-mark identities conflict. | stays | Undo on the removal, when a breath mark it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its breath-mark identities conflict. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its source-link identities conflict. | stays | Undo on the removal, when a source link it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its source-link identities conflict. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its passage-link identities conflict. | stays | Undo on the removal, when a passage link it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its passage-link identities conflict. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its deliverable identities conflict. | stays | Undo on the removal, when a deliverable it holds is already in the document | `StudioProvider.tsx`, `restoreSection` |
+| This Cut was not restored because its Section identity already exists. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, for a section already back | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
+| This Cut was not restored because its Section identity already exists. | stays | Restore cut, on the cut's row in the project tree, which has no line under it; and the same for every sentence the tray says inline | `EditorPage.tsx`, the tree's `restore-cut` |
+| This Cut remains in the tray because its restore could not be verified. | stays | Undo on the removal, when the Cut does not check out | `StudioProvider.tsx`, `restoreSection` |
+| This Cut remains in the tray because its restore could not be verified. | inline, under the Cut's row in the Cuts tray (on a phone, under its row and on its page) | Restore in the Cuts tray, on the same terms | `StudioProvider.tsx`, `restoreCut`; `CutsTab.tsx`, `historyAndCuts.tsx` |
 | Undo was stopped because the Cuts tray could not be preserved. | stays | Edit > Undo or Redo over a removal | `StudioProvider.tsx`, `stepTo` |
 | This Material was not edited because its Cut links could not be preserved. | stays | Editing a Material that a Cut links to | `StudioProvider.tsx`, `editMaterial` |
 | This Material was not removed because its Cut links could not be preserved. | stays | Removing a Material that a Cut links to, when the Cuts tray cannot be rewritten (ADR 0244 §6; the edit's sentence above, for the same failure) | `StudioProvider.tsx`, `removeMaterial` |
@@ -153,8 +160,10 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Link recorded; source not checked. | toast | Link a passage to its source | `StudioProvider.tsx`, `linkMaterialPassage` |
 | Inserted into [section], linked to [material]. | toast | Insert a passage from a source | `StudioProvider.tsx`, `insertMaterialPassage` |
 | Link reattached; source not checked. | toast | Reattach a link | `StudioProvider.tsx`, `reattachMaterialPassage` |
-| Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept. | stays | Restore, in Version history | `StudioProvider.tsx`, `restoreDocumentWithCuts` |
-| Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept. | stays | The same | `StudioProvider.tsx`, `restoreDocumentWithCuts` |
+| Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept. | inline, under the version's row in Version history, and in the bar of the version being looked at (on a phone, under the version) | Restore, in Version history | `StudioProvider.tsx`, `restoreDocumentWithCuts`; `VersionHistoryPanel.tsx`, `VersionLens.tsx`, `historyAndCuts.tsx` |
+| Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept. | stays | Restore, on the strip that offers a previous session's unsaved changes, which has no line under it | `StudioProvider.tsx`, `onRestore` |
+| Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept. | inline, under the version's row in Version history, and in the bar of the version being looked at (on a phone, under the version) | The same | `StudioProvider.tsx`, `restoreDocumentWithCuts` |
+| Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept. | stays | The same, on the strip | `StudioProvider.tsx`, `onRestore` |
 | Named [name]. | toast | Name this draft, in Version history | `StudioProvider.tsx`, `lockDraft` |
 | That section is gone, so it wasn't moved. | stays | A move in a shared project that the server refused, the section being gone | `StudioProvider.tsx`, `refusalText` |
 | That change is too large to save to the project. | stays | A change in a shared project too large for the server | `StudioProvider.tsx`, `refusalText` |
@@ -178,7 +187,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | The punctuation is already the Arabic form. | toast | Use Arabic punctuation, with nothing to change | `commandFacts.ts`, `arabicOperationFoundNothing` |
 | No numbers to change. | toast | Either digits act, with none there | `commandFacts.ts`, `arabicOperationFoundNothing` |
 | Nothing to change. | toast | Any other of these | `commandFacts.ts`, `arabicOperationFoundNothing` |
-| Those words have changed since the checks ran. Run them again to see where things stand. | toast | A finding's fix or Ignore, after the words moved on | `commandFacts.ts`, `FINDING_MOVED_ON` |
+| Those words have changed since the checks ran. Run them again to see where things stand. | inline, in the finding's row in Findings (on a phone, in the finding's bar) | A finding's fix or Ignore, after the words moved on | `commandFacts.ts`, `FINDING_MOVED_ON`; `FindingsPanel.tsx`, `reviewSheet.tsx` |
 | Added “[word]” to Names and terms. | toast | Add to Names and terms | `commandFacts.ts`, `addedToTerms` |
 | “[word]” is already in Names and terms. | toast | The same, for a word already there | `commandFacts.ts`, `alreadyInTerms` |
 | Your request to edit was sent. | toast | Send request, after Request edit access | `RolePill.tsx`, `EditorPage.tsx` |
@@ -188,20 +197,22 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
 | Link copied. | toast | Copy link, in Share and in Send a page | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
-| The link could not be copied. | stays | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
+| The link could not be copied. | inline, under the Copy link that was pressed | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `NOT_COPIED` |
+| The link could not be created. Try again. | inline, under the form, above Create link | Create link, in Send a page | `SendPageWindow.tsx`, `NOT_CREATED` |
+| The link could not be deleted. Try again. | inline, under the link's row | Delete link, in Send a page | `SendPageWindow.tsx`, `NOT_DELETED` |
 | 1 new comment. · [n] new comments. | toast | Send a page, when comments readers left come onto the document | `SendPageWindow.tsx`, `newComments` |
-| The project could not be shared. Try again. | stays | Share | `sharingClient.ts`, `createSharedProject` |
-| This project is too large to share. | stays | The same, for a project too large | `sharingClient.ts`, `createSharedProject` |
-| The people could not be added. Try again. | stays | Adding people, in Share or in a comment | `sharingClient.ts`, `addPeople` |
-| [address] is not an email address. | stays | The same, for an address that is not one | `sharingClient.ts`, `addPeople` |
-| The role could not be changed. Try again. | stays | Changing someone's role | `sharingClient.ts`, `changeRole`, `changeWaitingRole` |
-| Access could not be removed. Try again. | stays | Remove access | `sharingClient.ts`, `removeAccess`, `removeWaiting` |
-| General access could not be changed. Try again. | stays | General access | `sharingClient.ts`, `setLinkAccess` |
-| The request could not be answered. Try again. | stays | Approve or deny a request | `sharingClient.ts`, `approveRequest`, `declineRequest` |
+| The project could not be shared. Try again. | inline, in Share, under the control it was made with: the control that first puts the project on the account (Send, a role, General access or Copy link) | Share | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |
+| This project is too large to share. | inline, in Share, under the control it was made with: the same control | The same, for a project too large | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |
+| The people could not be added. Try again. | inline, in Share, under the control it was made with: the address field, above Send | Adding people, in Share | `sharingClient.ts`, `addPeople`; `ShareWindow.tsx` |
+| [address] is not an email address. | inline, in Share, under the control it was made with: the address field, above Send | The same, for an address that is not one | `sharingClient.ts`, `addPeople`; `ShareWindow.tsx` |
+| The role could not be changed. Try again. | inline, in Share, under the control it was made with: the person's row | Changing someone's role | `sharingClient.ts`, `changeRole`, `changeWaitingRole`; `ShareWindow.tsx` |
+| Access could not be removed. Try again. | inline, in Share, under the control it was made with: the person's row | Remove access | `sharingClient.ts`, `removeAccess`, `removeWaiting`; `ShareWindow.tsx` |
+| General access could not be changed. Try again. | inline, in Share, under the control it was made with: General access | General access | `sharingClient.ts`, `setLinkAccess`; `ShareWindow.tsx` |
+| The request could not be answered. Try again. | inline, in Share, under the control it was made with: the request's row | Approve or deny a request | `sharingClient.ts`, `approveRequest`, `declineRequest`; `ShareWindow.tsx` |
 | The request could not be sent. Try again. | stays | Request access, Request edit access | `sharingClient.ts`, `requestAccess` |
-| Ownership could not be transferred. Try again. | stays | Transfer ownership | `sharingClient.ts`, `transferOwnership` |
-| The transfer could not be cancelled. Try again. | stays | Cancel the transfer | `sharingClient.ts`, `cancelTransfer` |
-| Your answer could not be sent. Try again. | stays | Accept or decline a transfer | `sharingClient.ts`, `answerTransfer` |
+| Ownership could not be transferred. Try again. | inline, in Share, under the control it was made with: the person's row | Transfer ownership | `sharingClient.ts`, `transferOwnership`; `ShareWindow.tsx` |
+| The transfer could not be cancelled. Try again. | inline, in Share, under the control it was made with: the person's row | Cancel the transfer | `sharingClient.ts`, `cancelTransfer`; `ShareWindow.tsx` |
+| Your answer could not be sent. Try again. | inline, in Share, under the control it was made with: the offer, under Accept and Decline | Accept or decline a transfer | `sharingClient.ts`, `answerTransfer`; `ShareWindow.tsx` |
 | You could not leave the project. Try again. | stays | Leave | `sharingClient.ts`, `leaveProject` |
 | The project could not be moved to the Trash. Try again. | stays | Move to trash, for a shared project | `sharingClient.ts`, `trashSharedProject` |
 | The project could not be restored. Try again. | stays | Restore, for a shared project | `sharingClient.ts`, `restoreSharedProject` |

@@ -45,7 +45,9 @@
  * (`useInlineConfirm`); it runs through `useSharedProjectActions.ts`, as the library's cards do.
  *
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
- * account windows' idiom (ADR 0188).
+ * account windows' idiom (ADR 0188). A call that fails says so in the dialog, under the control
+ * it was made with: the address field's Send, a person's role, General access, Copy link
+ * (`notices-that-pass.md` step 6, a failure in a dialog beside the field; ADR 0237 C-4).
  *
  * Precedent: Google Docs' share dialog, from `reference/patterns/the-share-dialog.md`; its
  * requests, from `reference/patterns/a-waiting-access-request.md`; its ownership transfer, from
@@ -56,10 +58,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
 import { autoDir } from '@katib/ui'
+import { FailedLine } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
-import { errorNotice, infoNotice } from '@/features/session/notice'
+import { infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { shownName } from '@/shared/shownName'
@@ -80,6 +83,9 @@ import type {
 
 const client = () => import('@/features/sharing/sharingClient')
 
+/** Copy link's sentence when the browser refuses the clipboard, said under the button. */
+const NOT_COPIED = 'The link could not be copied.'
+
 const ROLE_LABELS: Record<PersonRole, string> = {
   owner: 'Owner',
   editor: 'Editor',
@@ -99,6 +105,9 @@ const CANCEL_TRANSFER = 'cancel-transfer'
 
 /** The person's own row's option to give up their access (S-12). */
 const LEAVE = 'leave'
+
+/** Where a failed call is said: under the control it was made with (ADR 0237 C-4). */
+type FailedAt = 'send' | 'offer' | 'access' | 'link' | `person:${string}` | `waiting:${string}` | `request:${string}`
 
 export interface ShareWindowProps {
   open: boolean
@@ -147,8 +156,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   const [notify, setNotify] = useState(true)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
-  const moving = useRef<Promise<string | null> | null>(null)
+  /** The last call that failed: its sentence, said under the control it was made with. */
+  const [failed, setFailed] = useState<{ at: FailedAt; why: string } | null>(null)
+  const moving = useRef<Promise<{ id: string } | { failed: string }> | null>(null)
   const actions = useSharedProjectActions()
   const emailsId = useId()
   const roleId = useId()
@@ -173,7 +183,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       setNote('')
       setRole('editor')
       setNotify(true)
-      setSendError(null)
+      setFailed(null)
       setBusy(false)
       setReviewing(false)
       setAnsweringOffer(false)
@@ -214,33 +224,37 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   /** The invite view: someone is being added (the first non-space character in the field). */
   const inviting = mayShare && emails.trim() !== ''
 
-  /** The project's id on the server, moving it there the first time. `null`: it could not be. */
-  const ensureShared = (): Promise<string | null> => {
-    if (sharedId) return Promise.resolve(sharedId)
-    if (!project) return Promise.resolve(null)
+  /** The project's id on the server, moving it there the first time. `null`: it could not be,
+   *  and why is said at `at`, the control the call was made with. */
+  const ensureShared = async (at: FailedAt): Promise<string | null> => {
+    if (sharedId) return sharedId
+    if (!project) return null
     if (!moving.current) {
       moving.current = (async () => {
         // The one mover (ACCT-2): the page open in the project becomes the account's as it
         // lands, with what was typed on it, so what is written next is shared as it is written.
         const outcome = await studio.moveToAccount(project.id)
-        if (!outcome.ok) {
-          showNotice(errorNotice(outcome.message))
-          return null
-        }
-        return outcome.sharedId
+        if (!outcome.ok) return { failed: outcome.message }
+        return { id: outcome.sharedId }
       })().finally(() => {
         moving.current = null
       })
     }
-    return moving.current
+    const moved = await moving.current
+    if ('failed' in moved) {
+      setFailed({ at, why: moved.failed })
+      return null
+    }
+    return moved.id
   }
 
-  /** A change to the list, then the list read again; a failure said in a notice. */
-  const act = async (run: (id: string) => Promise<Outcome>) => {
-    const id = await ensureShared()
+  /** A change to the list, then the list read again; a failure said under the control at `at`. */
+  const act = async (at: FailedAt, run: (id: string) => Promise<Outcome>) => {
+    setFailed(null)
+    const id = await ensureShared(at)
     if (!id) return
     const outcome = await run(id)
-    if (!outcome.ok) showNotice(errorNotice(outcome.message))
+    if (!outcome.ok) setFailed({ at, why: outcome.message })
     await load(id)
   }
 
@@ -252,8 +266,8 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       .filter((address) => address !== '')
     if (busy || addresses.length === 0) return
     setBusy(true)
-    setSendError(null)
-    const id = await ensureShared()
+    setFailed(null)
+    const id = await ensureShared('send')
     if (!id) {
       setBusy(false)
       emailsRef.current?.focus()
@@ -265,7 +279,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     // Send greyed while it ran; the keyboard goes back to the field either way.
     emailsRef.current?.focus()
     if (!outcome.ok) {
-      setSendError(outcome.message)
+      setFailed({ at: 'send', why: outcome.message })
       return
     }
     // The field empties, so the dialog is back in its first view.
@@ -281,13 +295,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     setNote('')
     setRole('editor')
     setNotify(true)
-    setSendError(null)
+    setFailed(null)
     emailsRef.current?.focus()
   }
 
   // Transfer ownership sends the offer at once, as Docs' does (`transferring-ownership.md` row 1).
   const onPersonRole = (row: ProjectPerson, value: string) =>
-    void act(async (id) => {
+    void act(`person:${row.userId}`, async (id) => {
       const { cancelTransfer, changeRole, removeAccess, transferOwnership } = await client()
       if (value === TRANSFER) return transferOwnership(id, row.userId)
       if (value === CANCEL_TRANSFER) return cancelTransfer(id)
@@ -295,7 +309,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     })
 
   const answerTransfer = (accept: boolean) =>
-    void act(async (id) => {
+    void act('offer', async (id) => {
       const { answerTransfer } = await client()
       return answerTransfer(id, accept)
     })
@@ -316,13 +330,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   }, [leaving.isConfirming])
 
   const onWaitingRole = (row: WaitingAddress, value: string) =>
-    void act(async (id) => {
+    void act(`waiting:${row.id}`, async (id) => {
       const { changeWaitingRole, removeWaiting } = await client()
       return value === REMOVE ? removeWaiting(id, row.id) : changeWaitingRole(id, row.id, value as ShareRole)
     })
 
   const onLinkAccess = (access: LinkAccess) =>
-    void act(async (id) => {
+    void act('access', async (id) => {
       const { setLinkAccess } = await client()
       return setLinkAccess(id, access)
     })
@@ -333,25 +347,30 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     requestRoles[request.userId] ?? (loaded?.people.some((person) => person.userId === request.userId) ? 'editor' : 'viewer')
   const requestNotifies = (request: AccessRequest): boolean => requestNotify[request.userId] ?? true
   const answer = (request: AccessRequest, approve: boolean) =>
-    void act(async (id) => {
+    void act(`request:${request.userId}`, async (id) => {
       const { approveRequest, declineRequest } = await client()
       return approve ? approveRequest(id, request.userId, requestRole(request), requestNotifies(request)) : declineRequest(id, request.userId)
     })
 
   const copyLink = async () => {
-    const id = await ensureShared()
+    setFailed(null)
+    const id = await ensureShared('link')
     if (!id) return
     const { projectLink } = await client()
+    const notCopied = () => setFailed({ at: 'link', why: NOT_COPIED })
     // `navigator.clipboard` can be absent (an insecure context), so it is checked first.
     try {
       void navigator.clipboard
         .writeText(projectLink(id))
         .then(() => showNotice(infoNotice('Link copied.')))
-        .catch(() => showNotice(errorNotice('The link could not be copied.')))
+        .catch(notCopied)
     } catch {
-      showNotice(errorNotice('The link could not be copied.'))
+      notCopied()
     }
   }
+
+  /** The failed call's sentence, where it was made: the studio's field error in a window. */
+  const failedAt = (at: FailedAt) => <FailedLine why={failed?.at === at && failed.why} className="is-error share-failed" />
 
   const windowTitle = project ? `Share “${project.title}”` : 'Share'
 
@@ -396,6 +415,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 </>
               )}
             </div>
+            {failedAt('offer')}
           </div>
         )}
 
@@ -462,11 +482,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                     />
                   </>
                 )}
-                {sendError && (
-                  <p className="w-note w-note--loud is-error" role="alert">
-                    {sendError}
-                  </p>
-                )}
+                {failedAt('send')}
                 <div className="share-footer share-footer--end">
                   <button type="button" className="ed-control" disabled={busy} onClick={cancelInvite}>
                     Cancel
@@ -534,6 +550,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                             Deny
                           </button>
                         </span>
+                        {failedAt(`request:${request.userId}`)}
                       </li>
                     ))}
                   </ul>
@@ -605,6 +622,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                           <option value={REMOVE}>Remove access</option>
                         </select>
                       )}
+                      {failedAt(`person:${row.userId}`)}
                     </li>
                   ))}
                   {view.waiting.map((row) => (
@@ -626,6 +644,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                       ) : (
                         <span className="w-meta">{ROLE_LABELS[row.role]}</span>
                       )}
+                      {failedAt(`waiting:${row.id}`)}
                     </li>
                   ))}
                 </ul>
@@ -673,6 +692,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                     ? 'Only people with access can open the project.'
                     : 'Anyone who has the link can use your project.'}
                 </p>
+                {failedAt('access')}
               </section>
             )}
 
@@ -684,6 +704,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 Done
               </button>
             </div>
+            {failedAt('link')}
           </>
         )}
       </div>

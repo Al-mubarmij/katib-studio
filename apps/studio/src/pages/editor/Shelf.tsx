@@ -52,11 +52,11 @@ interface ShelfProps {
   readsWholeJob?: boolean
   onJump: (sectionId: string) => void
   /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
-  onFixFinding?: (finding: CheckFinding) => void
+  onFixFinding?: (finding: CheckFinding) => string | null
   /** Add a spelling finding's word to the project's own names and terms (ADR 0186). */
   onAddOwnWord?: (word: string) => void
   /** Set a finding aside at one of its two scopes, and take one back (ADR 0177). */
-  onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => string | null
   dismissals?: readonly FindingDismissal[]
   onRestoreDismissal?: (key: string) => void
   /**

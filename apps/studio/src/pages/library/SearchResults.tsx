@@ -1,9 +1,13 @@
 import { type SearchHit } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { FailedLine } from '@/shared/NoticeToast'
 
 interface SearchResultsProps {
   query: string
   hits: SearchHit[]
+  /** Why the documents could not be searched, said in the status line's place (ADR 0237 C-4;
+   *  `notices-that-pass.md` step 6: the error where the act was made), or null. */
+  failure?: string | null
   isSearching: boolean
   onOpen: (id: string) => void
   /**
@@ -25,6 +29,7 @@ interface SearchResultsProps {
 export function SearchResults({
   query,
   hits,
+  failure = null,
   isSearching,
   onOpen,
   projectNameOf,
@@ -37,7 +42,11 @@ export function SearchResults({
     )
   }
 
+  // The status line says the search could not run, in the loud note a field's error takes.
+  const failed = failure !== null && <FailedLine why={failure} className="library-status" />
+
   if (hits.length === 0) {
+    if (failed) return failed
     return (
       <p className="w-empty library-empty" aria-live="polite">
         No matches for <Bidi>{query}</Bidi>
@@ -47,9 +56,11 @@ export function SearchResults({
 
   return (
     <div aria-live="polite">
-      <p className="w-meta library-status">
-        {hits.length} {hits.length === 1 ? 'match' : 'matches'} for <Bidi>{query}</Bidi>
-      </p>
+      {failed || (
+        <p className="w-meta library-status">
+          {hits.length} {hits.length === 1 ? 'match' : 'matches'} for <Bidi>{query}</Bidi>
+        </p>
+      )}
       <ul className="search-results" aria-label={`Search results for ${query}`}>
         {hits.map((hit, index) => (
           <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="search-result">

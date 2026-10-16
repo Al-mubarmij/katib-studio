@@ -65,9 +65,9 @@ _A pattern record (ADR 0237), written for ADR 0235's unit L-2 on 2026-10-16 (Opu
 | 10 | [n] comments | the comment count, plural | ADR 0019 |
 | 12 | Delete | a button in the row beside Copy link, not under more options: two acts fit the row, as the Share window's rows show theirs | ADR 0235 L-2 |
 | 13, 14 | Delete link · Cancel, in place of the row's buttons | the studio's one inline confirm (`useInlineConfirm`), as Leave in Share is confirmed, rather than a dialog | ADR 0046 |
-| 4 | The link could not be created. Try again. | a failed Create link says so in a notice that stays, in the words the Share window uses for its own failed calls (`notices-that-pass.md`) | ADR 0237 C-4 |
-| 13 | The link could not be deleted. Try again. | the same, for a failed Delete link | ADR 0237 C-4 |
+| 4 | The link could not be created. Try again. | a failed Create link says so under the form, as the Share window says its own failed calls under their controls, in its words (`notices-that-pass.md` step 6) | ADR 0237 C-4 |
+| 13 | The link could not be deleted. Try again. | the same, under the link's row, for a failed Delete link | ADR 0237 C-4 |
 | 6 | Link copied. | Copy link says it worked, in the Share window's notice (`notices-that-pass.md`) | ADR 0237 C-4 |
-| 6 | The link could not be copied. | the same, when the browser refuses the clipboard | ADR 0237 C-4 |
+| 6 | The link could not be copied. | when the browser refuses the clipboard, said under the Copy link that was pressed (`notices-that-pass.md` step 6) | ADR 0237 C-4 |
 | 10 | 1 new comment. | when the window opens, the comments readers left come onto the document, and a notice counts them, as Acrobat's shared review says when there are new comments (`journeys/sending-a-page-for-comments.md`) | ADR 0235 L-3 |
 | 10 | [n] new comments. | the same, plural | ADR 0235 L-3 |

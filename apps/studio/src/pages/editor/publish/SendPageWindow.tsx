@@ -22,47 +22,41 @@
  * phone the window is the same sheet with the same grouped list; the form's act is the bar's.
  * Every call to the server is a dynamic import of `pagesClient.ts` (ADR 0188).
  *
- * A call that fails says so in a notice that stays, in the Share window's words for its own
- * failed calls (`notices-that-pass.md`).
+ * A call that fails says so under the control it was made with, as the Share window's failed
+ * calls do, in its words (`notices-that-pass.md` step 6; ADR 0237 C-4): Create link's under the
+ * form, a row's Copy link and Delete under that row.
  *
  * Precedent: Dropbox Transfer's create and its Sent tab, with Frame.io's Shares, copied from
  * `docs/studio/reference/patterns/sending-a-page-for-comments.md` (ADR 0237).
  */
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { autoDir } from '@katib/ui'
-import { errorNotice, infoNotice, type Notice } from '@/features/session/notice'
+import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { FailedLine } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
 
 const client = () => import('./pagesClient')
 
-/**
- * Copy a link and say how it went, in the Share window's words ("Link copied.",
- * `reference/patterns/notices-that-pass.md`). The Share window keeps the same few lines inline:
- * one module for both would be a chunk of its own, and its path would join the start-up
- * chunk's map of what the Share window needs. `navigator.clipboard` can be absent in an
- * insecure context, so its absence is a failure like any other.
- */
 /** The notice that comments came back. */
 const newComments = (count: number) => (count === 1 ? '1 new comment.' : `${count} new comments.`)
 
 /** Whether the server holds comments on this page that have not come back yet. */
 const waiting = (row: SentPage) => (row.state?.commentCount ?? 0) > row.broughtCommentIds.length
 
-function copyLink(url: string, showNotice: (notice: Notice) => void): void {
-  try {
-    void navigator.clipboard
-      .writeText(url)
-      .then(() => showNotice(infoNotice('Link copied.')))
-      .catch(() => showNotice(errorNotice('The link could not be copied.')))
-  } catch {
-    showNotice(errorNotice('The link could not be copied.'))
-  }
-}
+/** Copy link's sentence when the browser refuses the clipboard, said under the row. */
+const NOT_COPIED = 'The link could not be copied.'
+/** Create link's sentence when the server makes no link, said under the form. */
+const NOT_CREATED = 'The link could not be created. Try again.'
+/** Delete's sentence when the server keeps the link, said under its row. */
+const NOT_DELETED = 'The link could not be deleted. Try again.'
+
+/** Where a failed call is said: under the form, under the link just made, or under a row. */
+type FailedAt = 'create' | 'made' | `row:${string}`
 
 /** The page as Download would write it now, with its language. */
 export interface PageToSend {
@@ -110,6 +104,29 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   const [days, setDays] = useState<number>(HANDOFF_PAGE_LIMITS.defaultExpiryDays)
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<string | null>(null)
+  /** The last call that failed: its sentence, said under the control it was made with. */
+  const [failed, setFailed] = useState<{ at: FailedAt; why: string } | null>(null)
+  const failedAt = (at: FailedAt) => <FailedLine why={failed?.at === at && failed.why} className="is-error share-failed" />
+  /**
+   * Copy a link and say how it went, in the Share window's words: "Link copied." in the notice
+   * (`reference/patterns/notices-that-pass.md`), a failure under the button at `at`. The Share
+   * window keeps the same few lines inline: one module for both would be a chunk of its own, and
+   * its path would join the start-up chunk's map of what the Share window needs.
+   * `navigator.clipboard` can be absent in an insecure context, so its absence is a failure like
+   * any other.
+   */
+  const copy = (url: string, at: FailedAt) => {
+    const notCopied = () => setFailed({ at, why: NOT_COPIED })
+    setFailed(null)
+    try {
+      void navigator.clipboard
+        .writeText(url)
+        .then(() => showNotice(infoNotice('Link copied.')))
+        .catch(notCopied)
+    } catch {
+      notCopied()
+    }
+  }
   const form = useRef<HTMLFormElement>(null)
   const forId = useId()
   const daysId = useId()
@@ -145,6 +162,7 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   useEffect(() => {
     if (!open) return
     setMade(null)
+    setFailed(null)
     const stored = readSentPages(viewState, documentId)
     setSent(stored)
     if (stored.length === 0) return
@@ -187,12 +205,13 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
     const name = forWhom.trim()
     if (busy || name === '') return
     setBusy(true)
+    setFailed(null)
     const { html, lang, dir } = page()
     const { createPage } = await client()
     const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir })
     setBusy(false)
     if (!answer) {
-      showNotice(errorNotice('The link could not be created. Try again.'))
+      setFailed({ at: 'create', why: NOT_CREATED })
       return
     }
     const row: SentPage = {
@@ -211,13 +230,14 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   }
 
   const remove = async (row: SentPage) => {
+    setFailed(null)
     // What readers left comes back before the server lets it go (L-3).
     const brought = await bring(row)
     if (brought && brought.added > 0) showNotice(infoNotice(newComments(brought.added)))
     const { deletePage } = await client()
     if (!brought || !(await deletePage(row.id, row.ownerKey))) {
       if (brought) keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? { ...old, broughtCommentIds: brought.row.broughtCommentIds } : old)))
-      showNotice(errorNotice('The link could not be deleted. Try again.'))
+      setFailed({ at: `row:${row.id}`, why: NOT_DELETED })
       return
     }
     keep(readSentPages(viewState, documentId).filter((old) => old.id !== row.id))
@@ -263,6 +283,7 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
               </option>
             ))}
           </select>
+          {failedAt('create')}
           <div className="share-footer share-footer--end">
             <button type="submit" className="ed-control ed-control--primary" aria-disabled={busy ? true : undefined}>
               {busy ? 'Creating link…' : 'Create link'}
@@ -276,10 +297,15 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
               <p className="w-value acct-value share-grow" dir="ltr">
                 {made}
               </p>
-              <button type="button" className="ed-control" onClick={() => copyLink(made, showNotice)}>
+              <button
+                type="button"
+                className="ed-control"
+                onClick={() => copy(made, 'made')}
+              >
                 Copy link
               </button>
             </div>
+            {failedAt('made')}
           </section>
         )}
 
@@ -290,7 +316,14 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
             </h3>
             <ul className="share-list send-page-list">
               {sent.map((row) => (
-                <SentRow key={row.id} row={row} now={today} onCopy={() => copyLink(row.url, showNotice)} onDelete={() => void remove(row)} />
+                <SentRow
+                  key={row.id}
+                  row={row}
+                  now={today}
+                  onCopy={() => copy(row.url, `row:${row.id}`)}
+                  onDelete={() => void remove(row)}
+                  failed={failedAt(`row:${row.id}`)}
+                />
               ))}
             </ul>
           </section>
@@ -300,7 +333,20 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   )
 }
 
-function SentRow({ row, now, onCopy, onDelete }: { row: SentPage; now: number; onCopy: () => void; onDelete: () => void }) {
+function SentRow({
+  row,
+  now,
+  onCopy,
+  onDelete,
+  failed,
+}: {
+  row: SentPage
+  now: number
+  onCopy: () => void
+  onDelete: () => void
+  /** A failed Copy link or Delete on this row, said under it. */
+  failed: ReactNode
+}) {
   const nameId = useId()
   const deleting = useInlineConfirm(onDelete)
   const expired = hasExpired(row, now)
@@ -333,6 +379,7 @@ function SentRow({ row, now, onCopy, onDelete }: { row: SentPage; now: number; o
           </button>
         </span>
       )}
+      {failed}
     </li>
   )
 }

@@ -3,7 +3,7 @@
  * at 14 days of 7, 14, 30 and 90, Create link), the link it makes with Copy link, the Sent list
  * with each link's expiry, views and comments, read from the server when the window opens, a
  * link the server no longer has leaving the list, an expired link without Copy link, Delete
- * confirmed in place, a failed call said in a notice that stays, and the owner key sent only in
+ * confirmed in place, a failed call said under the control it was made with, and the owner key sent only in
  * the `Authorization` header. And L-3: the comments readers left come onto the open document
  * when the window opens, counted in a notice, never twice, and Delete brings any still waiting
  * first. A real `StudioProvider` over the memory door; the server is a fake `fetch` speaking
@@ -317,7 +317,7 @@ describe('Send a page', () => {
     expect(JSON.parse(storage.viewState.get('katib.sentPages.v1') ?? '{}')).toEqual({})
   })
 
-  it('says so in a notice that stays when the link could not be made', async () => {
+  it('says so under the form, in the window, when the link could not be made', async () => {
     const server = pagesServer()
     mount(createMemoryStorage(), server)
     await until(() => dialog() !== null, 'the window')
@@ -327,7 +327,7 @@ describe('Send a page', () => {
       button('Create link').click()
       return Promise.resolve()
     })
-    await until(() => document.body.textContent?.includes('The link could not be created. Try again.') === true, 'the notice')
+    await until(() => dialog()?.querySelector('form [role="alert"]')?.textContent === 'The link could not be created. Try again.', 'the line under the form')
     expect(rows()).toHaveLength(0)
   })
 

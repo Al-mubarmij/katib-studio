@@ -1,7 +1,8 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { type JobKeywordRow, type TermRenamePlace } from '@katib/core'
+import { type JobKeywordRow } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { KeywordBoardView } from './KeywordBoardView'
 
 /**
@@ -67,7 +68,7 @@ const READING: JobKeywordRow[] = [
 ]
 
 type ExtraProps = Partial<{
-  onRenameEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
   onOpenSection: (documentId: string, sectionId: string) => void
   onOpenPassage: (documentId: string, materialId: string) => void
   openDocumentId: string
@@ -177,7 +178,7 @@ describe('the Keywords board', () => {
   })
 
   it('has nothing to do until the keyword actually changes, and never to nothing', async () => {
-    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve([]) })
+    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }) })
     expect(view.buttons('Rename in every document')[0]?.disabled).toBe(true)
     type(view.field('Keyword: price')!, 'cost of it')
     expect(view.buttons('Rename in every document')[0]?.disabled).toBe(false)
@@ -186,13 +187,13 @@ describe('the Keywords board', () => {
   })
 
   it('names the keyword it acts on, so the control can be reached by voice', async () => {
-    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve([]) })
+    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }) })
     type(view.field('Keyword: price')!, 'cost of it')
     expect(view.button('Rename in every document: cost of it')).toBeTruthy()
   })
 
   it('says, before the press, when the new name would merge two keywords into one', async () => {
-    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve([]) })
+    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }) })
     expect(view.host.querySelector('.kb-merge')).toBeNull()
     type(view.field('Keyword: price')!, 'trust')
     expect(view.host.querySelector('.kb-merge')?.textContent).toBe(
@@ -208,7 +209,7 @@ describe('the Keywords board', () => {
     const view = await mount(READING, {
       onRenameEverywhere: (from, to) => {
         asked.push([from, to])
-        return Promise.resolve([])
+        return Promise.resolve({ changed: [], failure: null })
       },
     })
     type(view.field('Keyword: price')!, 'cost')
@@ -226,7 +227,7 @@ describe('the Keywords board', () => {
       {
         onRenameEverywhere: () => {
           reading = [{ ...READING[1]!, documentCount: 2, places: [...READING[1]!.places] }]
-          return Promise.resolve([{ id: 'message', title: 'Message', count: 1 }])
+          return Promise.resolve({ changed: [{ id: 'message', title: 'Message', count: 1 }], failure: null })
         },
         openDocumentId: 'message',
       },
@@ -244,10 +245,13 @@ describe('the Keywords board', () => {
       {
         onRenameEverywhere: () => {
           reading = [{ ...READING[1]!, documentCount: 2, places: [...READING[1]!.places] }]
-          return Promise.resolve([
+          return Promise.resolve({
+            changed: [
             { id: 'message', title: 'Message', count: 2 },
             { id: 'email', title: 'Launch email', count: 1 },
-          ])
+            ],
+            failure: null,
+          })
         },
         openDocumentId: 'message',
       },
@@ -267,7 +271,7 @@ describe('the Keywords board', () => {
       {
         onRenameEverywhere: () => {
           reading = [{ ...READING[0]!, keyword: 'cost' }, READING[1]!]
-          return Promise.resolve([{ id: 'message', title: 'Message', count: 2 }])
+          return Promise.resolve({ changed: [{ id: 'message', title: 'Message', count: 2 }], failure: null })
         },
         openDocumentId: 'message',
       },
@@ -299,7 +303,7 @@ describe('the Keywords board', () => {
     // A stated limit of ADR 0229, held here so it cannot be added without the ADR being
     // rewritten: the × in the Inspector and "Remove keyword" under a source are the two
     // ways off, and neither is a job-wide sweep of documents nobody is looking at.
-    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve([]) })
+    const view = await mount(READING, { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }) })
     expect(view.text()).not.toContain('Remove')
   })
 

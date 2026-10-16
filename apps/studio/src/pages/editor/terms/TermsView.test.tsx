@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type LexiconEntry, type TermRenamePlace } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { TermsView } from './TermsView'
 
 /**
@@ -23,7 +24,7 @@ afterEach(() => {
 })
 
 type ExtraProps = Partial<{
-  onRenameEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
   onOpenDocument: (id: string) => void
   openDocumentId: string
 }>
@@ -162,7 +163,7 @@ describe('renaming a word in every document of the job', () => {
 
   it('has nothing to do until the word actually changes', () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve([]),
+      onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }),
     })
     expect(view.button('Rename in every document')?.disabled).toBe(true)
     type(view.field('Word or name')!, 'Acme Nimbus')
@@ -177,7 +178,7 @@ describe('renaming a word in every document of the job', () => {
     const view = mount([], {
       onRenameEverywhere: (from, to) => {
         asked.push([from, to])
-        return Promise.resolve([])
+        return Promise.resolve({ changed: [], failure: null })
       },
     })
     act(() => view.button('Add a word')?.click())
@@ -195,7 +196,7 @@ describe('renaming a word in every document of the job', () => {
 
   it('never offers to rename a word to nothing', () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve([]),
+      onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }),
     })
     type(view.field('Word or name')!, '')
     expect(view.button('Rename in every document')?.disabled).toBe(true)
@@ -203,7 +204,7 @@ describe('renaming a word in every document of the job', () => {
 
   it('names the word it acts on, so the control can be reached by voice', () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve([]),
+      onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }),
     })
     type(view.field('Word or name')!, 'Acme Nimbus')
     const control = view.button('Rename in every document')
@@ -215,7 +216,7 @@ describe('renaming a word in every document of the job', () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
       onRenameEverywhere: (from, to) => {
         asked.push([from, to])
-        return Promise.resolve(two)
+        return Promise.resolve({ changed: two, failure: null })
       },
     })
     type(view.field('Word or name')!, 'Acme Nimbus')
@@ -226,7 +227,7 @@ describe('renaming a word in every document of the job', () => {
   it('reports one row per document, with the count, each one opening that document', async () => {
     const opened: string[] = []
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve(two),
+      onRenameEverywhere: () => Promise.resolve({ changed: two, failure: null }),
       onOpenDocument: (id) => opened.push(id),
       openDocumentId: 'message',
     })
@@ -244,7 +245,7 @@ describe('renaming a word in every document of the job', () => {
 
   it('says plainly that the documents it saved cannot be taken back by Undo', async () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve(two),
+      onRenameEverywhere: () => Promise.resolve({ changed: two, failure: null }),
       openDocumentId: 'message',
     })
     type(view.field('Word or name')!, 'Acme Nimbus')
@@ -256,7 +257,7 @@ describe('renaming a word in every document of the job', () => {
 
   it('says so when the word is in none of them, instead of an empty list', async () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
-      onRenameEverywhere: () => Promise.resolve([]),
+      onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }),
       openDocumentId: 'message',
     })
     type(view.field('Word or name')!, 'Acme Nimbus')
@@ -272,7 +273,7 @@ describe('renaming a word in every document of the job', () => {
     const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
       onRenameEverywhere: (from, to) => {
         asked.push([from, to])
-        return Promise.resolve(two)
+        return Promise.resolve({ changed: two, failure: null })
       },
     })
     type(view.field('Word or name')!, 'Acme Nimbus')

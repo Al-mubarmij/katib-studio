@@ -25,11 +25,13 @@ import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
+import { FailedLine } from '@/shared/NoticeToast'
 
 interface CutsTabProps {
   /** The active document's cuts, newest first. */
   cuts: Cut[]
-  onRestore: (cutId: string) => void
+  /** Put one back; why it could not come back, or null. */
+  onRestore: (cutId: string) => string | null
 }
 
 /** "3 minutes ago" — a plain relative time, computed at render (no live ticking). */
@@ -62,6 +64,12 @@ export function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[
 
 export function CutsTab({ cuts, onRestore }: CutsTabProps) {
   const [query, setQuery] = useState('')
+  /** A Restore that did not go through: the cut, and why, said under its row (ADR 0237 C-4). */
+  const [stopped, setStopped] = useState<{ cutId: string; why: string } | null>(null)
+  const restore = (cutId: string) => {
+    const why = onRestore(cutId)
+    setStopped(why === null ? null : { cutId, why })
+  }
   const { takes, activeDocument, restoreTake } = useStudio()
   const sections = activeDocument?.sections ?? []
 
@@ -124,10 +132,13 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
                     <button
                       type="button"
                       className="ed-control ed-cuts-restore"
-                      onClick={() => onRestore(cut.id)}
+                      onClick={() => restore(cut.id)}
                     >
                       Restore
                     </button>
+                    {/* Why it did not come back, under the Restore pressed (`notices-that-pass.md`
+                        step 6), in the loud note a field's error takes. */}
+                    <FailedLine why={stopped?.cutId === cut.id && stopped.why} className="ed-cuts-stopped" />
                   </li>
                 ))}
               </ul>

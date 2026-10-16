@@ -325,6 +325,23 @@ export interface AccountMoverHandle {
   move: (projectId: string) => Promise<AccountMove>
 }
 
+/** A search of the library: what it found, and the sentence its status line says when the
+ *  documents could not be read (ADR 0237 C-4), or null. */
+export interface LibrarySearch {
+  hits: SearchHit[]
+  failure: string | null
+}
+
+/** The search results' status line when the documents could not be read. */
+const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
+
+/** What a rename across the job did: one row per document that changed, and the sentence for
+ *  the line under the row it was run from when part or all of it could not be done, or null. */
+export interface JobWideOutcome {
+  changed: TermRenamePlace[]
+  failure: string | null
+}
+
 /** Share's sentence when the project cannot reach the account from here. */
 const NOT_MOVED: AccountMove = { ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }
 
@@ -533,8 +550,9 @@ export interface StudioValue {
     id: string,
     patch: { gapDays?: number | null; reason?: string | null },
   ) => Promise<void>
-  /** Search every document's text ("have I written this before?"). */
-  searchLibrary: (query: string) => Promise<SearchHit[]>
+  /** Search every document's text ("have I written this before?"). Never rejects: a read that
+   *  fails answers with no hits and the sentence the search results say in their status line. */
+  searchLibrary: (query: string) => Promise<LibrarySearch>
   /** Save one selected Project and its related state as a portable `.ktb` copy. */
   exportProject: (projectId?: string) => Promise<void>
   /**
@@ -881,10 +899,10 @@ export interface StudioValue {
    *
    * Answers with one row per document that changed. Nothing is stored — the rows are
    * for the writer to walk, and they go when the view does. It never rejects: a
-   * document that will not load or will not save is left out and said in a notice, the
-   * way every other async action here behaves.
+   * document that will not load or will not save is left out, and the sentence that says
+   * so comes back with the rows, for the line under the row the rename was run from.
    */
-  renameTermEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  renameTermEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
   /**
    * Change one keyword to another everywhere in the job, which is also how two keywords
    * become one (ADR 0229). Exact match, the case included, and the same durability as
@@ -893,7 +911,7 @@ export interface StudioValue {
    * A keyword is carried by a section and by a marked passage, never by the prose, so
    * nothing the writer typed changes. Answers with one row per document that changed.
    */
-  renameKeywordEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  renameKeywordEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
   /**
    * Every keyword in the job with the places that carry it (ADR 0229), read on demand
    * because the job's other documents are in the store and not in memory. Answers with
@@ -1222,8 +1240,9 @@ export interface StudioValue {
   // Version history (a snapshot recorded on each explicit save)
   /** Restorable snapshots for a document, newest first. */
   versions: (docId: string) => DocumentVersion[]
-  /** Load a past version's snapshot as the working doc (dirty until saved). */
-  restoreVersion: (versionId: string) => void
+  /** Load a past version's snapshot as the working doc (dirty until saved). Answers with what
+   *  stopped it, for Version history's line where Restore was pressed, or null. */
+  restoreVersion: (versionId: string) => string | null
   /** Snapshot the current state as a NAMED milestone (File ▸ Version history ▸ Name current version) — no save needed. */
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
@@ -1236,8 +1255,9 @@ export interface StudioValue {
   // the Properties panel.
   /** Removed sections for a document, newest first. */
   cuts: (docId: string) => Cut[]
-  /** Re-insert a cut section at the end of the active doc, then drop it from the tray. */
-  restoreCut: (cutId: string) => void
+  /** Re-insert a cut section at the end of the active doc, then drop it from the tray. Answers
+   *  with why it was not restored, for the line under the cut's row, or null. */
+  restoreCut: (cutId: string) => string | null
 
   // Takes — the stacked alternate versions of a section (surface brief 001). The LIVE
   // take is the section's own body; everything below is the alternates stacked under
@@ -3503,19 +3523,19 @@ export function StudioProvider({
     [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, live, raiseBanner],
   )
 
-  // Search never rejects: it answers with an empty result and a visible notice instead.
-  // That matters because the caller settles its own "searching…" flag on the resolve
+  // Search never rejects: it answers with no hits and the sentence the results' status line
+  // says instead (ADR 0237 C-4, `notices-that-pass.md` step 6: an error where the act was
+  // made). That matters because the caller settles its own "searching…" flag on the resolve
   // path — a rejection here would leave the library spinning forever.
   const searchLibrary = useCallback(
-    async (query: string): Promise<SearchHit[]> => {
+    async (query: string): Promise<LibrarySearch> => {
       try {
         const summaries = await repository.list()
         const loaded = await Promise.all(summaries.map((s) => repository.get(s.id)))
         const docs = loaded.filter((d): d is StudioDocument => d !== undefined)
-        return searchDocuments(docs, query)
+        return { hits: searchDocuments(docs, query), failure: null }
       } catch {
-        setNotice(errorNotice('Sorry, your documents could not be searched.'))
-        return []
+        return { hits: [], failure: SEARCH_FAILED }
       }
     },
     [repository],
@@ -4547,22 +4567,21 @@ export function StudioProvider({
   interface JobWideChange {
     /** The pure per-document transform — the one line that differs between the acts. */
     change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
-    /** Said when the read itself failed, so nothing was attempted. */
+    /** Said under the row when the read itself failed, so nothing was attempted. */
     whenTheRunFails: string
-    /** Said when this many documents changed but could not be saved. */
+    /** Said under the row when this many documents changed but could not be saved. */
     whenSavesFail: (failed: number) => string
   }
 
   const changeEveryDocumentInTheJob = useCallback(
-    async ({ change, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<TermRenamePlace[]> => {
+    async ({ change, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
       const active = activeDocRef.current
-      if (!active) return []
+      if (!active) return { changed: [], failure: null }
       let places: TermRenameResult[] = []
       try {
         places = change(await loadTheJob())
       } catch {
-        setNotice(errorNotice(whenTheRunFails))
-        return []
+        return { changed: [], failure: whenTheRunFails }
       }
       const done: TermRenamePlace[] = []
       let failed = 0
@@ -4588,9 +4607,8 @@ export function StudioProvider({
           failed += 1
         }
       }
-      if (failed > 0) setNotice(errorNotice(whenSavesFail(failed)))
       await refreshLibrary()
-      return done
+      return { changed: done, failure: failed > 0 ? whenSavesFail(failed) : null }
     },
     [repository, refreshLibrary, applyDocumentOperation, loadTheJob, appendVersion],
   )
@@ -4603,10 +4621,10 @@ export function StudioProvider({
    * nothing should be read, saved or refreshed at all.
    */
   const renameTermEverywhere = useCallback(
-    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+    async (from: string, to: string): Promise<JobWideOutcome> => {
       const before = from.trim()
       const after = to.trim()
-      if (before.length === 0 || before === after) return []
+      if (before.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
         change: (documents) => renameTermInDocuments(documents, before, after),
         whenTheRunFails: 'Sorry, that word could not be changed.',
@@ -4628,10 +4646,10 @@ export function StudioProvider({
    * keyword on every place that held either, which is the merge.
    */
   const renameKeywordEverywhere = useCallback(
-    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+    async (from: string, to: string): Promise<JobWideOutcome> => {
       const before = from.trim()
       const after = to.trim()
-      if (before.length === 0 || after.length === 0 || before === after) return []
+      if (before.length === 0 || after.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
         change: (documents) => renameKeywordInDocuments(documents, before, after),
         whenTheRunFails: 'Sorry, that keyword could not be changed.',
@@ -6325,32 +6343,25 @@ export function StudioProvider({
     [],
   )
 
-  /** Restore one document snapshot after verified reconciliation/removal of its Cuts. */
+  /**
+   * Restore one document snapshot after verified reconciliation/removal of its Cuts. Answers
+   * with what stopped it, or null once the snapshot is on the page: Version history says it
+   * on its own line where Restore was pressed (ADR 0237 C-4), the recovery strip in a notice.
+   */
   const restoreDocumentWithCuts = useCallback(
-    (cur: StudioDocument, restored: StudioDocument): boolean => {
+    (cur: StudioDocument, restored: StudioDocument): string | null => {
       const beforeCuts = listCuts(cur.id)
       const restoredSectionIds = new Set(restored.sections.map((section) => section.id))
       const retainedCuts = beforeCuts.filter((cut) => !restoredSectionIds.has(cut.section.id))
       const afterCuts = reconcileRetainedCuts(restored, retainedCuts)
-      if (!afterCuts) {
-        setNotice(
-          errorNotice(
-            'Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept.',
-          ),
-        )
-        return false
-      }
+      if (!afterCuts)
+        return 'Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept.'
       const cutsChanged = JSON.stringify(afterCuts) !== JSON.stringify(beforeCuts)
       if (cutsChanged) {
         try {
           replaceCutsVerifiedAtomic(cur.id, afterCuts)
         } catch {
-          setNotice(
-            errorNotice(
-              'Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept.',
-            ),
-          )
-          return false
+          return 'Restore was stopped because conflicting Cuts could not be safely removed. The current document and Cuts were kept.'
         }
       }
       const filed = takesRef.current
@@ -6359,7 +6370,7 @@ export function StudioProvider({
         { doc: restored, takes: filed, cuts: afterCuts },
       )
       if (cutsChanged) bumpCuts()
-      return true
+      return null
     },
     [bumpCuts, commitSnapshot, reconcileRetainedCuts, listCuts, replaceCutsVerifiedAtomic],
   )
@@ -6373,7 +6384,11 @@ export function StudioProvider({
       return
     }
     if (!reportHeldBeatIntegrity(found.doc)) return
-    if (!restoreDocumentWithCuts(cur, found.doc)) return
+    const stopped = restoreDocumentWithCuts(cur, found.doc)
+    if (stopped !== null) {
+      setNotice(errorNotice(stopped))
+      return
+    }
     setBackup(null)
   }, [reportHeldBeatIntegrity, restoreDocumentWithCuts, readBackup])
 
@@ -6406,21 +6421,23 @@ export function StudioProvider({
   )
 
   const restoreVersion = useCallback(
-    (versionId: string) => {
+    (versionId: string): string | null => {
       // Restoring is only ever done from the open editor, so there is always a document
       // to step back FROM — and that is what makes the restore itself undoable.
       const cur = activeDocRef.current
-      if (!cur) return
+      if (!cur) return null
       const v = getVersion(versionId)
-      if (!v) return
-      if (!reportHeldBeatIntegrity(v.snapshot)) return
+      if (!v) return null
+      if (!reportHeldBeatIntegrity(v.snapshot)) return null
       // A phone's saved changes waiting for their version are kept first, so the history
       // holds them before the document steps back.
       phoneVersionsRef.current?.keepWaiting()
-      if (!restoreDocumentWithCuts(cur, v.snapshot)) return
+      const stopped = restoreDocumentWithCuts(cur, v.snapshot)
+      if (stopped !== null) return stopped
       // Sit on the restored node so the next save BRANCHES from it, not from the newest
       // save — this is "branch from any past node".
       currentVersionIdRef.current = versionId
+      return null
     },
     [reportHeldBeatIntegrity, restoreDocumentWithCuts, getVersion],
   )
@@ -6487,16 +6504,16 @@ export function StudioProvider({
 
   // Restore a cut: re-insert its section at the END of the active manuscript, then take
   // it out of the tray. Like every other move it lands in memory and stays dirty until
-  // an explicit save (ADR 0003 / DEV-D-025).
+  // an explicit save (ADR 0003 / DEV-D-025). A cut that cannot come back answers with
+  // why, and the Cuts tray says it under that cut's row (ADR 0237 C-4).
   const restoreCut = useCallback(
-    (cutId: string) => {
+    (cutId: string): string | null => {
       const doc = activeDocRef.current
-      if (!doc) return
+      if (!doc) return null
       const cut = listCuts(doc.id).find((c) => c.id === cutId)
-      if (!cut) return
+      if (!cut) return null
       if (doc.sections.some((section) => section.id === cut.section.id)) {
-        setNotice(errorNotice('This Cut was not restored because its Section identity already exists.'))
-        return
+        return 'This Cut was not restored because its Section identity already exists.'
       }
       // Back where it was, when the Cut recorded a position; at the end when it did not,
       // which is every Cut taken before this was recorded (N10).
@@ -6504,34 +6521,28 @@ export function StudioProvider({
       const beforeCuts = listCuts(doc.id)
       const withBeats = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
       if ((cut.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {
-        setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
-        return
+        return 'This Cut was not restored because its Held Beat identities conflict.'
       }
       const withComments = restoreRangeComments(withBeats, cut.section.id, cut.comments ?? [])
       if ((cut.comments?.length ?? 0) > 0 && withComments === withBeats) {
-        setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
-        return
+        return 'This Cut was not restored because its comment identities conflict.'
       }
       const withBreathMarks = restoreBreathMarks(withComments, cut.section.id, cut.breathMarks ?? [])
       if ((cut.breathMarks?.length ?? 0) > 0 && withBreathMarks === withComments) {
-        setNotice(errorNotice('This Cut was not restored because its breath-mark identities conflict.'))
-        return
+        return 'This Cut was not restored because its breath-mark identities conflict.'
       }
       const withLinks = restoreLinks(withBreathMarks, cut.section.id, cut.links ?? [])
       if ((cut.links?.length ?? 0) > 0 && withLinks === withBreathMarks) {
-        setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
-        return
+        return 'This Cut was not restored because its source-link identities conflict.'
       }
       const restored = restorePassageLinks(withLinks, cut.section.id, cut.passageLinks ?? [])
       if ((cut.passageLinks?.length ?? 0) > 0 && restored === withLinks) {
-        setNotice(errorNotice('This Cut was not restored because its passage-link identities conflict.'))
-        return
+        return 'This Cut was not restored because its passage-link identities conflict.'
       }
       try {
         removeCutVerified(cutId)
       } catch {
-        setNotice(errorNotice('This Cut remains in the tray because its restore could not be verified.'))
-        return
+        return 'This Cut remains in the tray because its restore could not be verified.'
       }
       const filed = takesRef.current
       commitSnapshot(
@@ -6540,6 +6551,7 @@ export function StudioProvider({
       )
       bumpCuts()
       setNotice(infoNotice('Section and its attached records restored from Cuts.'))
+      return null
     },
     [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
   )

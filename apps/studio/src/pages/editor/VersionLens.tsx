@@ -16,6 +16,7 @@ import { NO_CHANGES, versionChanges, type VersionChanges } from './versionChange
 import { RestoreConfirm, useShowChanges, useVersionActs } from './VersionHistoryPanel'
 import { colorIndex, personName, whenLabel, type HistoryEntry, type SavedEntry } from './versionHistoryModel'
 import './versionHistory.css'
+import { FailedLine } from '@/shared/NoticeToast'
 
 /**
  * THE PAGE AS IT WAS (S-7, S-14; ADR 0236 §1 point 7) — the centre while Version history is
@@ -222,7 +223,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
           </Tooltip>
         )}
       </header>
-      {problem !== null && <p className="w-note vh-lens-note">{problem}</p>}
+      <FailedLine why={problem} className="vh-lens-note" />
       {editors.length > 0 && (
         <ul className="w-meta vh-editors">
           {editors.map((person) => (

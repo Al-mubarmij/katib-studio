@@ -1,7 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { FailedLine } from '@/shared/NoticeToast'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { materialName } from '../materials/materialName'
@@ -56,10 +58,12 @@ export interface KeywordBoardViewProps {
   onRead: () => Promise<JobKeywordRow[]>
   /**
    * Change one keyword to another in every document of the job (ADR 0229), answering
-   * with one row per document that changed. Absent — a bare mount with no shell behind
-   * it — no group offers the act, the rule every other action in this studio follows.
+   * with one row per document that changed and, when part or all of it could not be done,
+   * the sentence the group says under its name (ADR 0237 C-4). Absent — a bare mount with no
+   * shell behind it — no group offers the act, the rule every other action in this studio
+   * follows.
    */
-  onRenameEverywhere?: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
   /** Go to one section, opening its document first when it is not the open one. */
   onOpenSection?: (documentId: string, sectionId: string) => void
   /** Go to one source's page, opening its document first when it is not the open one. */
@@ -84,6 +88,8 @@ interface RenameOutcome {
   /** The keyword the places now carry, so the report sits under the group that has them. */
   keyword: string
   changed: readonly TermRenamePlace[]
+  /** What could not be done, said first under the group; null when it all went through. */
+  failure: string | null
 }
 
 export function KeywordBoardView(props: KeywordBoardViewProps) {
@@ -145,13 +151,17 @@ function DeskKeywordBoardView({
     setRunning(from)
     setOutcome(null)
     void onRenameEverywhere(from, to).then(
-      (changed) => {
-        setDrafts((current) => {
-          const next = { ...current }
-          delete next[from]
-          return next
-        })
-        setOutcome({ keyword: to, changed })
+      ({ changed, failure }) => {
+        // A run that could not read the job changed nothing: the group keeps its name and
+        // what was typed, and says why under it.
+        const nothingDone = failure !== null && changed.length === 0
+        if (!nothingDone)
+          setDrafts((current) => {
+            const next = { ...current }
+            delete next[from]
+            return next
+          })
+        setOutcome({ keyword: nothingDone ? from : to, changed, failure })
         setRunning(null)
         reread()
       },
@@ -231,10 +241,13 @@ function DeskKeywordBoardView({
                   {placesInDocuments(row.places.length, row.documentCount)}
                 </p>
 
-                {shown ? (
-                  <p className="w-note kb-result" role="status">
-                    {changedInTheJob(shown.changed, openDocumentId)}
-                  </p>
+                {/* What could not be done, beside the group it was run from (ADR 0237 C-4;
+                    `notices-that-pass.md` step 6), above what did change. */}
+                <FailedLine why={shown?.failure} className="kb-result" />
+                {shown && (shown.failure === null || shown.changed.length > 0) ? (
+                  <div className="kb-result" role="status">
+                    <p className="w-note">{changedInTheJob(shown.changed, openDocumentId)}</p>
+                  </div>
                 ) : null}
 
                 {/* One row per place, each one going to it — the Findings row, which is

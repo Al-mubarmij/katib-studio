@@ -271,7 +271,7 @@ describe('renaming a keyword across the job, which is also the merge (ADR 0229)'
 
     let places: { id: string; title: string; count: number }[] = []
     await act(async () => {
-      places = (await harness!.studio().renameKeywordEverywhere('price', 'cost')) ?? []
+      places = (await harness!.studio().renameKeywordEverywhere('price', 'cost')).changed
     })
     await flush()
 
@@ -288,7 +288,7 @@ describe('renaming a keyword across the job, which is also the merge (ADR 0229)'
     for (const [from, to] of [['', 'cost'], ['price', ''], ['price', 'price']] as const) {
       let places: unknown[] = []
       await act(async () => {
-        places = await harness!.studio().renameKeywordEverywhere(from, to)
+        places = (await harness!.studio().renameKeywordEverywhere(from, to)).changed
       })
       expect(places).toEqual([])
     }

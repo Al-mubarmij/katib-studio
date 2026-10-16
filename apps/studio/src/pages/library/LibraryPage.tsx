@@ -207,6 +207,8 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
 
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
+  /** Why the search found nothing, said in the results' status line (ADR 0237 C-4), or null. */
+  const [searchFailure, setSearchFailure] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   // Tags each search dispatch so a slow, stale response can never clobber a
   // faster, newer one that already landed.
@@ -235,6 +237,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       searchedFor.current = ''
       setIsSearching(false)
       setSearchResults(null)
+      setSearchFailure(null)
       return
     }
 
@@ -247,8 +250,9 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       void Promise.all([
         searchLibrary(trimmedQuery),
         personId === null ? Promise.resolve([]) : storage.live.copiedDocuments(personId).catch(() => []),
-      ]).then(([hits, copied]) => {
+      ]).then(([{ hits, failure }, copied]) => {
         if (searchId !== latestSearchId.current) return // a newer query already superseded this one
+        setSearchFailure(failure)
         const found = new Set(hits.map((hit) => hit.docId))
         const shared = copied.filter(({ document }) => !found.has(document.id))
         searchedShared.current = new Map(shared.map(({ sharedId, document }) => [document.id, sharedId]))
@@ -564,6 +568,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         <SearchResults
           query={trimmedQuery}
           hits={searchResults ?? []}
+          failure={searchFailure}
           isSearching={isSearching}
           onOpen={openHit}
           projectNameOf={projectNameOf}
@@ -680,7 +685,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
           search={hasWriting ? { value: searchInput, onChange: setSearchInput } : null}
           results={
             isSearchActive
-              ? { query: trimmedQuery, hits: searchResults ?? [], searching: isSearching, onOpen: openHit, projectOf: projectNameOf }
+              ? { query: trimmedQuery, hits: searchResults ?? [], failure: searchFailure, searching: isSearching, onOpen: openHit, projectOf: projectNameOf }
               : null
           }
           sharedFilter={listings !== null ? { on: sharedWithMeOnly, toggle: () => setSharedWithMeOnly((on) => !on) } : null}

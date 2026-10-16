@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
+import { cn } from '@katib/ui'
 import { CloseIcon } from './icons'
 import { hovers } from './pen/hovers'
 import { withPathSeparators } from './PathSeparator'
@@ -38,7 +39,8 @@ import './noticeToast.css'
  *
  * `NoticeBanner`, below, is the other form the record gives a message that must not pass
  * (step 6): a failure that puts the work at risk, or a function that stopped, in a banner
- * across the top of the window until its problem is solved.
+ * across the top of the window until its problem is solved. `FailedLine` is the third: a
+ * failed act's sentence under its control.
  *
  * ON A PHONE (the phone design's §3.11, `reference/phone-design-2026-09-26/phone-design.md`) the
  * same toast takes the phone's form, in `noticeToast.css` alone: the width less 16px each side,
@@ -217,6 +219,20 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
       <div ref={footRef} className="toast-region__foot" />
     </div>
   )
+}
+
+/**
+ * THE LINE BESIDE WHAT FAILED (record step 6; ADR 0237 C-4): why an act did not go through,
+ * under the control it was made with, in the loud note, announced as it appears. Its caller
+ * clears it when the control is used again. Desk and phone both draw it here; a window adds
+ * `is-error`, a phone screen `phone-failed`.
+ */
+export function FailedLine({ why, className }: { why: string | false | null | undefined; className?: string }) {
+  return why ? (
+    <p className={cn('w-note w-note--loud', className)} role="alert">
+      {why}
+    </p>
+  ) : null
 }
 
 export interface NoticeBannerProps {

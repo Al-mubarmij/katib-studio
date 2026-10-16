@@ -6,8 +6,10 @@ import {
   type LexiconEntry,
   type TermRenamePlace,
 } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { FailedLine } from '@/shared/NoticeToast'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneTermsSeam } from './PhoneTerms'
@@ -82,10 +84,11 @@ export interface TermsViewProps {
   mintId: () => string
   /**
    * Change this word everywhere in the job (ADR 0225), answering with one row per
-   * document that changed. Absent — a bare mount with no shell behind it — no row offers
-   * the act, the rule every other action in this studio follows.
+   * document that changed and, when part or all of it could not be done, the sentence the
+   * row says under itself (ADR 0237 C-4). Absent — a bare mount with no shell behind it —
+   * no row offers the act, the rule every other action in this studio follows.
    */
-  onRenameEverywhere?: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
   /** Open one of those documents. Absent, a row reports and does not travel. */
   onOpenDocument?: (id: string) => void
   /** The document the writer has open, which is the one Undo can still reach. */
@@ -101,6 +104,8 @@ interface RenameOutcome {
   /** The word as the documents spelled it, for the sentence when nothing was found. */
   from: string
   changed: readonly TermRenamePlace[]
+  /** What could not be done, said first under the row; null when it all went through. */
+  failure: string | null
 }
 
 export function TermsView(props: TermsViewProps) {
@@ -150,9 +155,10 @@ function DeskTermsView({
     setRunning(entry.id)
     setOutcome(null)
     void onRenameEverywhere(from, to).then(
-      (changed) => {
-        spelledInDocuments.current.set(entry.id, to)
-        setOutcome({ entryId: entry.id, from, changed })
+      ({ changed, failure }) => {
+        // A run that could not read the job changed nothing: the documents still spell the old word.
+        if (changed.length > 0 || failure === null) spelledInDocuments.current.set(entry.id, to)
+        setOutcome({ entryId: entry.id, from, changed, failure })
         setRunning(null)
       },
       () => setRunning(null),
@@ -255,7 +261,10 @@ function DeskTermsView({
                 >
                   Remove
                 </button>
-                {shown ? (
+                {/* What could not be done, beside the row it was run from (ADR 0237 C-4;
+                    `notices-that-pass.md` step 6), above what did change. */}
+                <FailedLine why={shown?.failure} className="tm-result tm-result__note" />
+                {shown && (shown.failure === null || shown.changed.length > 0) ? (
                   <div className="tm-result" role="status">
                     {shown.changed.length === 0 ? (
                       <p className="w-note tm-result__note">

@@ -53,6 +53,7 @@ import {
 } from '@/pages/editor/versionHistoryModel'
 import { useHelpLink } from '@/shared/helpLink'
 import { Alert } from '@/shared/phone/Alert'
+import { FailedLine } from '@/shared/NoticeToast'
 import { PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
@@ -146,12 +147,12 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
           <PlainList>
             <SwitchRow label="Only show named versions" checked={namedOnly} onChange={setNamedOnly} />
           </PlainList>
-          {history.problem !== null ? <p className="phone-history__note">{history.problem}</p> : null}
+          <FailedLine why={history.problem} className="phone-failed" />
           {history.failed ? (
             <>
               <p className="phone-history__note">The version history could not be loaded.</p>
               <PlainList>
-                <ListRow title="Try again" tone="act" onPress={history.retry} />
+                <ListRow title="Try again" tone="act" onPress={history.retry} className="phone-failed" />
               </PlainList>
             </>
           ) : null}
@@ -366,7 +367,7 @@ function VersionScreen({
           <PhoneField label="What changed in this version" labelHidden multiline value={noting ?? ''} onChange={setNoting} />
         </div>
       </Sheet>
-      {history.problem !== null ? <p className="phone-history__note">{history.problem}</p> : null}
+      <FailedLine why={history.problem} className="phone-failed" />
     </>
   )
 }
@@ -376,8 +377,8 @@ function VersionScreen({
 export interface PhoneCutsProps {
   /** Back to the project's own screen, which pushed the list. */
   back: TopBarBack
-  /** Restore a section, and show it back in the page. */
-  onRestore: (cutId: string) => void
+  /** Restore a section, and show it back in the page; why it could not come back, or null. */
+  onRestore: (cutId: string) => string | null
 }
 
 /** What a row shows whole when it is tapped: a removed section, or a removed take. */
@@ -394,6 +395,9 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
   const limit = roleLimit(liveRole, 'edit')
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState<Shown | null>(null)
+  /** The last Restore pressed: the cut, and why it did not come back (null when it did), said
+   *  under its row and on its page (ADR 0237 C-4). */
+  const [stopped, setStopped] = useState<{ cutId: string; why: string | null } | null>(null)
   useHistoryLayer(shown !== null, () => setShown(null))
   const sections = activeDocument?.sections ?? []
   const removed = activeDocument ? cuts(activeDocument.id) : []
@@ -412,6 +416,7 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
           actions={<MoreButton items={[help]} menuLabel={shown.title} />}
           primary={{ label: RESTORE, onPress: shown.restore, disabled: limit !== null, reason: limit ?? undefined }}
         />
+        <FailedLine why={stopped?.cutId === shown.key && stopped.why} className="phone-failed" />
         <div className="phone-cut">
           {splitBody(shown.text)
             .filter((chunk) => chunk.text.trim() !== '')
@@ -433,7 +438,7 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
         <PlainList>
           {found.map((cut) => {
             const title = cut.title.trim() || 'Untitled section'
-            const restore = () => onRestore(cut.id)
+            const restore = () => setStopped({ cutId: cut.id, why: onRestore(cut.id) })
             return (
               <CutRow
                 key={cut.id}
@@ -442,6 +447,7 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
                 limit={limit}
                 onOpen={() => setShown({ key: cut.id, title, text: cut.section.body, restore })}
                 onRestore={restore}
+                stopped={stopped?.cutId === cut.id && stopped.why}
               />
             )
           })}
@@ -482,12 +488,15 @@ function CutRow({
   limit,
   onOpen,
   onRestore,
+  stopped,
 }: {
   title: string
   lines: readonly [string, string]
   limit: string | null
   onOpen: () => void
   onRestore: () => void
+  /** Why its Restore did not go through, said under the row, or nothing. */
+  stopped?: string | false | null
 }) {
   const [row, setRow] = useState<HTMLLIElement | null>(null)
   const [held, setHeld] = useState(false)
@@ -500,6 +509,7 @@ function CutRow({
       fullSwipe
       acts={limit === null ? [{ id: 'restore', label: RESTORE, onAct: onRestore }] : []}
       rowRef={setRow}
+      after={<FailedLine why={stopped} className="phone-failed phone-cut-row__stopped" />}
     >
       <button type="button" className="phone-item__main" ref={holdRef} onClick={onOpen}>
         <span className="phone-item__text">

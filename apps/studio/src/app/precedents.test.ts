@@ -77,11 +77,20 @@ vi.setConfig({ testTimeout: 30_000 })
  * `raiseBanner(`, or wherever an object says its `kind`, is built on a message call, or
  * carries an action): its `text` and its action's `label`; a name for a `const` in the same
  * file, and strings joined with `+`; and what each helper in MESSAGE_MAKERS returns or
- * carries. Each must be in the words of some pattern record under `reference/patterns/`: an
- * Elements row, a Differences row, or a row of a table headed "The studio's messages"
- * (`notices-that-pass.md` has the studio's own). Words from a helper the table does not
- * name, or held in any other variable, it cannot see; a helper the table names that is gone
- * from its file fails, so the table cannot go stale.
+ * carries (an act wrapped in `useCallback` is read as the function it wraps). Each must be in
+ * the words of some pattern record under `reference/patterns/`: an Elements row, a Differences
+ * row, or a row of a table headed "The studio's messages" (`notices-that-pass.md` has the
+ * studio's own). Words from a helper the table does not name, or held in any other variable,
+ * it cannot see; a helper the table names that is gone from its file fails, so the table
+ * cannot go stale.
+ *
+ * WHERE A FAILURE IS SAID (ADR 0237 C-4). A row of "The studio's messages" whose Form begins
+ * "inline" is a failure said beside the control that failed, never in a notice. So words
+ * given to a notice fail when the only rows of that table that hold them are inline; and a
+ * helper the table marks `form: 'inline'` gives the words such a line shows, which must be in
+ * an inline row. A helper marked `form: 'either'` (the sharing client's sentences, which the
+ * Share dialog says under its controls and the library's cards in a notice) is held only to
+ * its words.
  *
  * WHAT THIS PROVES, AND WHAT IT CANNOT: it proves that every word the surface shows traces
  * to a pattern record. It cannot prove that the pattern record is true, or that the surface keeps the
@@ -878,21 +887,33 @@ interface MessageMaker {
   file: string
   name: string
   reads?: 'last argument'
+  /** Where its words are said: in a notice (the default), beside what failed, or either. */
+  form?: 'inline' | 'either'
 }
 
 const MESSAGE_MAKERS: readonly MessageMaker[] = [
   { file: 'features/session/StudioProvider.tsx', name: 'refusalText' },
-  { file: 'features/session/StudioProvider.tsx', name: 'whenTheRunFails' },
-  { file: 'features/session/StudioProvider.tsx', name: 'whenSavesFail' },
+  // The failures ADR 0237 C-4 moved beside what failed: the rename across the job's two
+  // sentences, the search's status line, Version history's restore, the Cuts tray's Restore,
+  // a finding's fix or Ignore, and the copy, create and delete of a link in their windows.
+  { file: 'features/session/StudioProvider.tsx', name: 'whenTheRunFails', form: 'inline' },
+  { file: 'features/session/StudioProvider.tsx', name: 'whenSavesFail', form: 'inline' },
+  { file: 'features/session/StudioProvider.tsx', name: 'SEARCH_FAILED', form: 'inline' },
+  { file: 'features/session/StudioProvider.tsx', name: 'restoreDocumentWithCuts', form: 'inline' },
+  { file: 'features/session/StudioProvider.tsx', name: 'restoreCut', form: 'inline' },
+  { file: 'shared/commandFacts.ts', name: 'FINDING_MOVED_ON', form: 'inline' },
+  { file: 'pages/share/ShareWindow.tsx', name: 'NOT_COPIED', form: 'inline' },
+  { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_COPIED', form: 'inline' },
+  { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_CREATED', form: 'inline' },
+  { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_DELETED', form: 'inline' },
   { file: 'features/session/detachedRecords.ts', name: 'newlyDetachedMessage' },
   { file: 'shared/persistence/takesStore.ts', name: 'lostTakesMessage' },
   { file: 'shared/commandFacts.ts', name: 'arabicOperationDone' },
   { file: 'shared/commandFacts.ts', name: 'arabicOperationFoundNothing' },
-  { file: 'shared/commandFacts.ts', name: 'FINDING_MOVED_ON' },
   { file: 'shared/commandFacts.ts', name: 'addedToTerms' },
   { file: 'shared/commandFacts.ts', name: 'alreadyInTerms' },
-  { file: 'features/sharing/sharingClient.ts', name: 'message' },
-  { file: 'features/sharing/sharingClient.ts', name: 'change', reads: 'last argument' },
+  { file: 'features/sharing/sharingClient.ts', name: 'message', form: 'either' },
+  { file: 'features/sharing/sharingClient.ts', name: 'change', reads: 'last argument', form: 'either' },
 ]
 
 /** Every `const` in a file that holds an expression, by its name, wherever it is declared. */
@@ -940,6 +961,9 @@ function wordsOf(expression: ts.Expression, constants: Map<string, ts.Expression
     return [...wordsOf(expression.whenTrue, constants, seen), ...wordsOf(expression.whenFalse, constants, seen)]
   if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression))
     return returnsOf(expression.body).flatMap((given) => wordsOf(given, constants, seen))
+  // An act the provider keeps in `useCallback` is the function it wraps.
+  if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression) && expression.expression.text === 'useCallback' && expression.arguments[0])
+    return wordsOf(expression.arguments[0], constants, seen)
   if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken) {
     const left = wordsOf(expression.left, constants, seen)
     const right = wordsOf(expression.right, constants, seen)
@@ -983,16 +1007,20 @@ function isMessageObject(object: ts.ObjectLiteralExpression): boolean {
   })
 }
 
+/** A message's words, and where the code says them: in a notice, beside what failed, or either. */
+type Said = Shown & { form: 'notice' | 'inline' | 'either' }
+
 /** Every message a source file says, as `visibleText` gives a surface's words. */
-function messagesIn(source: string, fileName: string, makers: readonly MessageMaker[] = []): { found: Shown[]; missingMakers: string[] } {
+function messagesIn(source: string, fileName: string, makers: readonly MessageMaker[] = []): { found: Said[]; missingMakers: string[] } {
   const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const constants = constantsIn(tree)
-  const found = new Map<string, Shown>()
+  const found = new Map<string, Said>()
   const lineAt = (position: number) => tree.getLineAndCharacterOfPosition(position).line + 1
-  const read = (expression: ts.Expression) => {
+  const formOf = (name: string): Said['form'] => makers.find((row) => row.name === name)?.form ?? 'notice'
+  const read = (expression: ts.Expression, form: Said['form'] = 'notice') => {
     for (const parts of wordsOf(expression, constants)) {
       const piece = toShown(parts, lineAt(expression.getStart(tree)))
-      if (piece) found.set(`${piece.line}\u0001${piece.text}`, piece)
+      if (piece) found.set(`${piece.line}\u0001${piece.text}\u0001${form}`, { ...piece, form })
     }
   }
   const madeHere = new Set<string>()
@@ -1000,23 +1028,24 @@ function messagesIn(source: string, fileName: string, makers: readonly MessageMa
   const carrying = makers.filter((row) => row.reads === 'last argument').map((row) => row.name)
   const walk = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      if (MESSAGE_CALLS.has(node.expression.text)) node.arguments.forEach(read)
+      if (MESSAGE_CALLS.has(node.expression.text)) node.arguments.forEach((argument) => read(argument))
       const last = node.arguments[node.arguments.length - 1]
       if (carrying.includes(node.expression.text) && last) {
         madeHere.add(node.expression.text)
-        read(last)
+        read(last, formOf(node.expression.text))
       }
       if (MESSAGE_SLOTS.has(node.expression.text))
-        for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach(read)
+        for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach((words) => read(words))
     }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && MESSAGE_SLOTS.has(node.expression.name.text))
-      for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach(read)
-    if (ts.isObjectLiteralExpression(node) && isMessageObject(node)) wordsInMessageObject(node).forEach(read)
+      for (const argument of node.arguments) if (ts.isObjectLiteralExpression(argument)) wordsInMessageObject(argument).forEach((words) => read(words))
+    if (ts.isObjectLiteralExpression(node) && isMessageObject(node)) wordsInMessageObject(node).forEach((words) => read(words))
     const named = ts.isFunctionDeclaration(node) && node.name ? node.name.text : ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node) ? nameOf(node.name) : ''
     if (named && returning.includes(named)) {
       madeHere.add(named)
-      if (ts.isFunctionDeclaration(node) && node.body) returnsOf(node.body).forEach(read)
-      else if ((ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node)) && node.initializer) read(node.initializer)
+      const form = formOf(named)
+      if (ts.isFunctionDeclaration(node) && node.body) returnsOf(node.body).forEach((given) => read(given, form))
+      else if ((ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node)) && node.initializer) read(node.initializer, form)
     }
     ts.forEachChild(node, walk)
   }
@@ -1024,28 +1053,50 @@ function messagesIn(source: string, fileName: string, makers: readonly MessageMa
   return { found: [...found.values()].sort((a, b) => a.line - b.line), missingMakers: makers.map((row) => row.name).filter((name) => !madeHere.has(name)) }
 }
 
-/** Every text some pattern record gives: its Elements, its Differences and its table of the studio's messages. */
-function recordedWords(markdown: string): string[] {
+/** Every text some pattern record gives (its Elements, its Differences and its table of the
+ *  studio's messages), with the rows of that table split by their Form: said beside what
+ *  failed ("inline…"), or in a notice. */
+function recordedWords(markdown: string): { all: string[]; inline: string[]; notice: string[] } {
   const messages = tableUnder(markdown, "The studio's messages")
   const at = messages ? messages.columns.indexOf('words') : -1
-  const listed = messages && at >= 0 ? messages.rows.map((row) => collapse(row[at] ?? '')) : []
-  return [...parseRecord(markdown).words, ...listed.filter((text) => text !== '' && text !== '—')]
+  const formAt = messages ? messages.columns.indexOf('form') : -1
+  const rows = messages && at >= 0 ? messages.rows.map((row) => ({ text: collapse(row[at] ?? ''), inline: /^inline\b/i.test((row[formAt] ?? '').trim()) })) : []
+  const listed = rows.filter((row) => row.text !== '' && row.text !== '—')
+  return {
+    all: [...parseRecord(markdown).words, ...listed.map((row) => row.text)],
+    inline: listed.filter((row) => row.inline).map((row) => row.text),
+    notice: listed.filter((row) => !row.inline).map((row) => row.text),
+  }
 }
 
-/** Every message in the given sources that no record holds; empty when each is recorded. */
+/** Every message in the given sources that no record holds, or holds in another place;
+ *  empty when each is recorded where it is said. */
 function messageProblems(sources: ReadonlyMap<string, string>, records: readonly string[], makers: readonly MessageMaker[]): string[] {
-  const words = records.flatMap(recordedWords)
+  const recorded = records.map(recordedWords)
+  const words = recorded.flatMap((one) => one.all)
+  const inline = recorded.flatMap((one) => one.inline)
+  const notice = recorded.flatMap((one) => one.notice)
   const problems: string[] = []
   for (const row of makers)
     if (!sources.has(row.file)) problems.push(`MESSAGE_MAKERS names ${row.file}, which does not exist`)
   for (const [file, source] of sources) {
     const { found, missingMakers } = messagesIn(source, file, makers.filter((row) => row.file === file))
     for (const name of missingMakers) problems.push(`MESSAGE_MAKERS names ${name} in ${file}, which is not there: take its row out`)
-    for (const piece of found)
-      if (!words.some((text) => piece.pattern.test(text)))
+    for (const piece of found) {
+      const holds = (list: readonly string[]) => list.some((text) => piece.pattern.test(text))
+      if (!holds(words))
         problems.push(
           `${file}:${piece.line} says "${piece.text}", which no pattern record holds. Record its words in "The studio's messages" of reference/patterns/notices-that-pass.md, or in the record of the act that raises it, with each value as a [bracketed] part (ADR 0237 C-4)`,
         )
+      else if (piece.form === 'notice' && holds(inline) && !holds(notice))
+        problems.push(
+          `${file}:${piece.line} says "${piece.text}" in a notice, but "The studio's messages" records it beside what failed (its Form is inline). Say it under the control it was made with, or record the notice too, with its own act (ADR 0237 C-4)`,
+        )
+      else if (piece.form === 'inline' && !holds(inline))
+        problems.push(
+          `${file}:${piece.line} gives "${piece.text}" for a line beside what failed, but no row of "The studio's messages" records it there. Give it a row whose Form begins "inline", naming where it shows (ADR 0237 C-4)`,
+        )
+    }
   }
   return problems
 }
@@ -1321,6 +1372,7 @@ describe("the messages guard fails where it should (ADR 0237 C-4, proved by brea
   const MAKERS: readonly MessageMaker[] = [
     { file: FILE, name: 'countMoved' },
     { file: FILE, name: 'send', reads: 'last argument' },
+    { file: FILE, name: 'restoreFixture', form: 'inline' },
   ]
 
   const SOURCE = `const FULL = 'Sorry, the fixture store is full, ' + 'so nothing was kept.'
@@ -1337,6 +1389,10 @@ export function countMoved(count: number): string {
 export function leave() {
   return send('POST', '/leave', 'You could not leave the fixture.')
 }
+const restoreFixture = useCallback((id: string): string | null => {
+  if (id === '') return 'This fixture was not restored.'
+  return null
+}, [])
 `
 
   const RECORD = `# The fixture's messages
@@ -1362,6 +1418,7 @@ export function leave() {
 | One fixture moved. | toast | Move | fixture |
 | [n] fixtures moved. | toast | Move | fixture |
 | You could not leave the fixture. | stays | Leave | fixture |
+| This fixture was not restored. | inline, under the fixture's row | Restore | fixture |
 `
 
   const run = (source: string, record = RECORD, makers = MAKERS) => messageProblems(new Map([[FILE, source]]), [record], makers)
@@ -1371,6 +1428,7 @@ export function leave() {
       '10 One fixture moved.',
       '10 […] fixtures moved.',
       '13 You could not leave the fixture.',
+      '15 This fixture was not restored.',
       '3 Moved "[…]" to Trash',
       '3 Undo',
       '6 Sorry, the fixture store is full, so nothing was kept.',
@@ -1395,6 +1453,18 @@ export function leave() {
   it('break 3: words a helper returns, or carries to its call, fail when no record holds them', () => {
     expect(run(SOURCE.replace("'One fixture moved.'", "'A fixture moved.'"))[0]).toContain('says "A fixture moved."')
     expect(run(SOURCE.replace("'You could not leave the fixture.'", "'Leaving failed.'"))[0]).toContain('says "Leaving failed."')
+  })
+
+  it('break 5: words recorded beside what failed fail when a notice says them', () => {
+    const problems = run(SOURCE.replace("text: 'Line saved.'", "text: 'This fixture was not restored.'"))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`${FILE}:7 says "This fixture was not restored." in a notice`)
+  })
+
+  it('break 6: a line beside what failed fails when its words are recorded only as a notice', () => {
+    const problems = run(SOURCE, RECORD.replace("| inline, under the fixture's row |", '| stays |'))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('gives "This fixture was not restored." for a line beside what failed')
   })
 
   it('break 4: a helper the table names that is no longer in its file fails, so the table cannot go stale', () => {

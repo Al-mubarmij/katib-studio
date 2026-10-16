@@ -58,7 +58,7 @@ const chip = (host: HTMLElement, label: string) =>
 
 describe('the two scopes on a row', () => {
   it('offers both where the finding names words, and says which is which', () => {
-    const host = render({ findings: [filler], onRun: () => undefined, onJump: () => undefined, onIgnore: () => undefined })
+    const host = render({ findings: [filler], onRun: () => undefined, onJump: () => undefined, onIgnore: () => null })
     const controls = ignoreButtons(host)
     expect(controls.map((button) => button.textContent)).toEqual(['Ignore', 'Ignore all'])
     // The scope is on the label, never left to be inferred from what happens after.
@@ -72,7 +72,7 @@ describe('the two scopes on a row', () => {
   })
 
   it('offers only the narrow one where the finding names no words', () => {
-    const host = render({ findings: [coverage], onRun: () => undefined, onJump: () => undefined, onIgnore: () => undefined })
+    const host = render({ findings: [coverage], onRun: () => undefined, onJump: () => undefined, onIgnore: () => null })
     expect(ignoreButtons(host).map((button) => button.textContent)).toEqual(['Ignore'])
   })
 

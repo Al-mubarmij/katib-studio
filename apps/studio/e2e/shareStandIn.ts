@@ -178,6 +178,24 @@ export class ShareStandIn {
     if (response?.status !== 200) throw new Error(`the link was not set: ${response?.status}`)
   }
 
+  /** `person`, who can see the project, asks its owner for edit access, through the Worker's own
+   *  route (S-12), as "Request edit access" sends it. */
+  async requestAccess(projectId: string, person: StandInPerson, note = ''): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const body = JSON.stringify(note === '' ? { lang: 'en' } : { lang: 'en', note })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/requests?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, person, body)
+    if (!response?.ok) throw new Error(`the request was not sent: ${response?.status}`)
+  }
+
+  /** `owner` asks `person`, a member, to become the project's owner, through the Worker's own
+   *  route (S-8), as the role pop-up's Transfer ownership sends it. */
+  async offerOwnership(projectId: string, owner: StandInPerson, person: StandInPerson): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const body = JSON.stringify({ userId: person.id, lang: 'en' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/transfer?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, owner, body)
+    if (!response?.ok) throw new Error(`the transfer was not offered: ${response?.status}`)
+  }
+
   /**
    * The comment emails the project's object is keeping, sent now (S-9): its clock is moved on by
    * the wait a notice keeps (`NOTICE_WAIT_MS`) and its alarm runs, as the server's would when it

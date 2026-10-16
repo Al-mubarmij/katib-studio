@@ -69,7 +69,7 @@ describe('which rows offer a correction', () => {
       findings: [spelling],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     const [button] = fixButtons(host)
     expect(button?.textContent).toBe('مدرسة')
@@ -81,7 +81,7 @@ describe('which rows offer a correction', () => {
       findings: [removal],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     const [button] = fixButtons(host)
     expect(button?.textContent).toBe('Remove')
@@ -96,7 +96,7 @@ describe('which rows offer a correction', () => {
       findings: [{ ...base, at: { start: 16, end: 18 }, fix: { was: ' ،', replacement: '،', preview: '،' } }],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     expect(fixButtons(host)[0]?.textContent).toBe('Remove')
   })
@@ -106,7 +106,7 @@ describe('which rows offer a correction', () => {
       findings: [{ ...base, at: { start: 5, end: 6 }, fix: { was: ',', replacement: '،', preview: '،' } }],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     expect(fixButtons(host)[0]?.textContent).toBe('،')
     expect(fixButtons(host)[0]?.getAttribute('aria-label')).toBe('Accept “،”')
@@ -117,7 +117,7 @@ describe('which rows offer a correction', () => {
       findings: [judgement],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     expect(fixButtons(host)).toHaveLength(0)
     // The cell is still there, so the control holds one place down the list.
@@ -134,7 +134,7 @@ describe('which rows offer a correction', () => {
       findings: [judgement, spelling, removal],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     expect(fixButtons(host).map((button) => button.textContent)).toEqual(['مدرسة', 'Remove'])
     expect(host.querySelectorAll('.ed-findings-fix-slot')).toHaveLength(1)
@@ -161,7 +161,7 @@ describe('pressing it', () => {
       findings: [spelling],
       onRun: () => undefined,
       onJump,
-      onFix: () => undefined,
+      onFix: () => null,
     })
     act(() => fixButtons(host)[0]?.click())
     expect(onJump).not.toHaveBeenCalled()
@@ -223,8 +223,8 @@ describe('the add-to-Names-and-terms control on a finding row', () => {
       findings: [unknown],
       onRun: () => undefined,
       onJump: () => undefined,
-      onFix: () => {},
-      onIgnore: () => {},
+      onFix: () => null,
+      onIgnore: () => null,
       onAddOwnWord: () => {},
     })
     // The line between the two cells is what each answer does to the manuscript: the fix

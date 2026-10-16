@@ -375,3 +375,7 @@ Measured build against build, the same machine, `main` at 82b5114b (S-16) and S-
 | CSS a writer loads | 29.67 | 29.68 | 30 | 30 |
 
 The entry grows by 0.17 kB: the suggestions' board that the menus and the margin read (`suggestionBoard.ts`), and the doors to it in the menus and the corner (`commands.ts`, `MenuBar.tsx`, `AppShell.tsx`). Two rows now sit within 10 B of their limits (the shared project chunk by 12 B, the Sharing client by 3 B), so the next unit that grows one of them wins its bytes back first.
+
+## Addendum, 2026-10-17 (ADR 0237, C-4) — failures beside what failed, and the two rows moved by the owner
+
+C-4 moves the thirteen failures the audit named, and three more of the same kind, from a toast to a line beside the thing that failed, all through one `FailedLine` beside `NoticeToast` (`shared/NoticeToast.tsx`), so the line adds no chunk. It put two rows over: `Phone studio, all on-demand chunks (gzip)` measured 128.37 of 128 kB on `main` at 742661f9, and `Send a page window chunk (gzip, on demand)` 3.82 of 3.8 kB. Bytes were won back first: the one shared line in place of sixteen (477 B over `main` down to 422 B, hashed chunk names set aside) and three one-off phone classes folded into `.phone-failed`; every older duplicate the phone loads comes to about 200 B together, short of the gap. Asked whether to raise both rows, tidy first, or hold C-4, the owner answered "Raise both limits" (2026-10-17). The phone family moves from **128 kB** to **128.5 kB** and the Send a page window from **3.8 kB** to **3.85 kB**. No other limit moved.

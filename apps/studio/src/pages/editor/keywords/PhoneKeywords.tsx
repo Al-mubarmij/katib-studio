@@ -19,7 +19,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
+import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
+import { FailedLine } from '@/shared/NoticeToast'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -143,7 +145,7 @@ interface KeywordRecordProps {
   last: boolean
   onStep: (by: -1 | 1) => void
   onClose: () => void
-  onRenameEverywhere?: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
   /** A rename began (the new name) or failed (null). */
   onRenaming: (to: string | null) => void
   onRenamed: (to: string) => void
@@ -168,7 +170,7 @@ function KeywordRecord({
 }: KeywordRecordProps) {
   const [draft, setDraft] = useState(row.keyword)
   const [running, setRunning] = useState(false)
-  const [outcome, setOutcome] = useState<{ changed: readonly TermRenamePlace[] } | null>(null)
+  const [outcome, setOutcome] = useState<{ changed: readonly TermRenamePlace[]; failure: string | null } | null>(null)
 
   const now = draft.trim()
   const canRename = now.length > 0 && now !== row.keyword
@@ -180,10 +182,12 @@ function KeywordRecord({
     setOutcome(null)
     onRenaming(now)
     void onRenameEverywhere(row.keyword, now).then(
-      (changed) => {
-        setOutcome({ changed })
+      ({ changed, failure }) => {
+        setOutcome({ changed, failure })
         setRunning(false)
-        onRenamed(now)
+        // A run that could not read the job changed nothing: the keyword keeps its name.
+        if (failure !== null && changed.length === 0) onRenaming(null)
+        else onRenamed(now)
       },
       () => {
         onRenaming(null)
@@ -208,7 +212,9 @@ function KeywordRecord({
 
       {merging ? <p className="w-note phone-keywords__merge">"{now}" is already a keyword here, so the two become one.</p> : null}
 
-      {outcome ? (
+      {/* What could not be done, under the act it was run from (ADR 0237 C-4), above what did change. */}
+      <FailedLine why={outcome?.failure} className="phone-failed" />
+      {outcome && (outcome.failure === null || outcome.changed.length > 0) ? (
         <p role="status" className="w-note phone-keywords__result">
           {changedInTheJob(outcome.changed, openDocumentId)}
         </p>

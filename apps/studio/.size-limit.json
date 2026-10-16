@@ -162,7 +162,7 @@
   {
     "name": "Send a page window chunk (gzip, on demand)",
     "path": "dist/assets/SendPageWindow-*.js",
-    "limit": "3.8 kB",
+    "limit": "3.85 kB",
     "gzip": true
   },
   {
@@ -876,7 +876,7 @@
       "dist/assets/FullScreen-*.css",
       "dist/assets/historyAndCuts-*.css"
     ],
-    "limit": "128 kB",
+    "limit": "128.5 kB",
     "gzip": true
   },
   {

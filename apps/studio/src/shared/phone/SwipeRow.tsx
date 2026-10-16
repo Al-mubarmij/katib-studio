@@ -47,6 +47,8 @@ export interface SwipeRowProps {
   /** The row's ref, for a caller that places a menu beside it. */
   rowRef?: (el: HTMLLIElement | null) => void
   children: ReactNode
+  /** A line under the row that does not slide with it: why its act did not go through. */
+  after?: ReactNode
 }
 
 /** A horizontal move past this decides the gesture is a swipe. */
@@ -68,7 +70,7 @@ interface Gesture {
   axis: 'undecided' | 'row' | 'list'
 }
 
-export function SwipeRow({ acts, fullSwipe, className, rowRef, children }: SwipeRowProps) {
+export function SwipeRow({ acts, fullSwipe, className, rowRef, children, after }: SwipeRowProps) {
   const rowEl = useRef<HTMLLIElement | null>(null)
   const actsEl = useRef<HTMLDivElement | null>(null)
   const gesture = useRef<Gesture | null>(null)
@@ -208,6 +210,7 @@ export function SwipeRow({ acts, fullSwipe, className, rowRef, children }: Swipe
           </button>
         ))}
       </div>
+      {after}
     </li>
   )
 }

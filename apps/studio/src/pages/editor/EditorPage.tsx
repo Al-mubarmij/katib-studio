@@ -351,7 +351,7 @@ import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
-import { infoNotice } from '@/features/session/notice'
+import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import './editor.css'
 
@@ -3251,16 +3251,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    *    A Packaging fix has no section to scroll to, so it simply does not.
    */
   const fixFinding = useCallback(
-    (finding: CheckFinding) => {
+    (finding: CheckFinding): string | null => {
       const before = activeDocumentRef.current
-      if (!before) return
+      if (!before) return null
       const after = applyFindingFix(before, finding)
       // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
-      // the writer pressed a button and has to be told why the text did not change.
-      if (after === before) {
-        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
-        return
-      }
+      // the writer pressed a button and has to be told why the text did not change, on the
+      // finding's own row where it was pressed (ADR 0237 C-4).
+      if (after === before) return FINDING_MOVED_ON
       applyDocumentOperation(() => after)
       // Over `after`, never off the ref: React has not committed the edit yet, so the ref
       // still holds the document from before and a re-run off it would put the row the
@@ -3270,8 +3268,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         scrollToSection(finding.sectionId)
         if (isCompact) setPhoneScreen('document')
       }
+      return null
     },
-    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
+    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact],
   )
 
   /**
@@ -3340,21 +3339,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * this alone" would be answering a decision with a jump.
    */
   const ignoreFinding = useCallback(
-    (finding: CheckFinding, grain: FindingDismissalGrain) => {
+    (finding: CheckFinding, grain: FindingDismissalGrain): string | null => {
       const before = activeDocumentRef.current
-      if (!before) return
+      if (!before) return null
       const after = dismissFinding(before, finding, grain)
       // Nothing to record — the words moved under the finding since the checks ran, or
       // there was never a place to name. Same sentence the fix control uses for the same
       // situation: the writer pressed something and is owed the reason it did nothing.
-      if (after === before) {
-        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
-        return
-      }
+      if (after === before) return FINDING_MOVED_ON
       applyDocumentOperation(() => after)
       runChecksOver(after)
+      return null
     },
-    [applyDocumentOperation, runChecksOver, showNotice],
+    [applyDocumentOperation, runChecksOver],
   )
 
   /** Take one stored judgement back; the finding it covered returns at this very run. */
@@ -3419,12 +3416,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeDocumentId, cuts],
   )
 
-  /** Restore from Cuts, and show the section back in its place (ADR 0242 §5). */
+  /** Restore from Cuts, and show the section back in its place (ADR 0242 §5). Why it could not
+   *  come back, for the Cuts tray to say under the cut's row (ADR 0237 C-4), or null. */
   const restoreCutAndShow = useCallback(
-    (cutId: string) => {
+    (cutId: string): string | null => {
       const id = documentCuts.find((cut) => cut.id === cutId)?.section.id
-      restoreCut(cutId)
-      if (id) showSectionInPlace(id)
+      const stopped = restoreCut(cutId)
+      if (stopped === null && id) showSectionInPlace(id)
+      return stopped
     },
     [documentCuts, restoreCut, showSectionInPlace],
   )
@@ -3765,9 +3764,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         case 'locate-section':
           locateSection(action.sectionId)
           break
-        case 'restore-cut':
-          restoreCutAndShow(action.cutId)
+        case 'restore-cut': {
+          // The tree's row holds no line for it, so a cut that cannot come back says why in a
+          // notice that stays (`notices-that-pass.md` step 6: an act with no field).
+          const stopped = restoreCutAndShow(action.cutId)
+          if (stopped !== null) showNotice(errorNotice(stopped))
           break
+        }
       }
       // Focus itself is handled by the tree: the existing jump machinery always focuses
       // the manuscript, so "peek" is expressed by the tree taking focus back afterwards
@@ -3782,6 +3785,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       locateSection,
       restoreCutAndShow,
       openVersions,
+      showNotice,
     ],
   )
 
@@ -6566,9 +6570,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               onLand={() => setPhoneScreen('document')}
               // Restore from Cuts (§7.17): the section back in its place, on the page.
               onRestoreCut={(id) => {
-                restoreCutAndShow(id)
+                // A cut that cannot come back keeps the list up, with why under its row.
+                const stopped = restoreCutAndShow(id)
+                if (stopped !== null) return stopped
                 setPhoneList(null)
                 setPhoneScreen('document')
+                return null
               }}
               pushed={phoneList}
               onPush={setPhoneList}

@@ -299,7 +299,7 @@ const PATTERNS: SharedPattern[] = [
     roles: ['status', 'alert', 'log'],
     classes: [],
     attributes: ['aria-live'],
-    from: 'NoticeToast (shared/NoticeToast.tsx) — the notice, for anything the app says about an act (ADR 0046)',
+    from: 'NoticeToast (shared/NoticeToast.tsx) — the notice, for anything the app says about an act, and FailedLine there, for a failed act said under its control (ADR 0046, ADR 0237 C-4)',
     homes: [/^apps\/studio\/src\/shared\/NoticeToast\.tsx$/],
     exceptions: [
       {
@@ -336,11 +336,11 @@ const PATTERNS: SharedPattern[] = [
       },
       {
         path: /^apps\/studio\/src\/pages\/library\/PhoneLibrary\.tsx$/,
-        why: "a search's results and its nothing-found line, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+        why: "a search's results, its nothing-found line and the line that says it could not search, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },
       {
         path: /^apps\/studio\/src\/pages\/library\/SearchResults\.tsx$/,
-        why: "a search's results, its count and its nothing-found line, on the desk. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
+        why: "a search's results, its count, its nothing-found line and the line that says it could not search, on the desk. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },
       {
         path: /^apps\/studio\/src\/pages\/library\/BackCatalogueImport\.tsx$/,

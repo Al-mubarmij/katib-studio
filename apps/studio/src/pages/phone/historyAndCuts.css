@@ -114,3 +114,17 @@
   line-height: 1.6;
   color: var(--w-ink-primary);
 }
+
+/* A cut whose Restore did not go through says why on a line of its own under the row, which
+   does not slide with it (ADR 0237 C-4). */
+.phone-cut-row:has(> .phone-cut-row__stopped) {
+  flex-wrap: wrap;
+}
+.phone-cut-row:has(> .phone-cut-row__stopped) > .swipe-row__content {
+  flex-basis: 100%;
+}
+.phone-cut-row__stopped {
+  flex-basis: 100%;
+  padding-block-start: 0;
+  padding-inline-start: var(--item-text-start);
+}

@@ -85,6 +85,7 @@ import { TabPanel } from '@/pages/editor/TabStrip'
 import { exposureSpans, LANE_EMPTY, LANE_LABELS, laneCards } from '@/pages/editor/timelineCards'
 import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
 import { CloseIcon } from '@/shared/icons'
+import { FailedLine } from '@/shared/NoticeToast'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { backTo, CLOSE_LABEL } from '@/shared/phone/phoneWords'
@@ -131,9 +132,9 @@ export interface PhoneReviewProps {
   readsWholeJob?: boolean
   /** Go to a section (a lane's card, a matching section, a promise): the heading at the top, no caret. */
   onJump: (sectionId: string) => void
-  onFixFinding: (finding: CheckFinding) => void
+  onFixFinding: (finding: CheckFinding) => string | null
   onAddOwnWord: (word: string) => void
-  onIgnoreFinding: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  onIgnoreFinding: (finding: CheckFinding, grain: FindingDismissalGrain) => string | null
   dismissals: readonly FindingDismissal[]
   onRestoreDismissal: (key: string) => void
   promises: OpenPromiseRow[]
@@ -551,11 +552,15 @@ function PageBody({
 function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwnWord, onEndRound }: PhoneReviewProps & { finding: CheckFinding }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
+  /** The last fix or Ignore pressed, and why it changed nothing (null when it did), said under
+   *  the bar's acts (ADR 0237 C-4), the desk's row line. */
+  const [unchanged, setUnchanged] = useState<{ finding: CheckFinding; why: string | null } | null>(null)
+  const answered = (why: string | null) => setUnchanged({ finding, why })
   const body = document.sections.find((section) => section.id === finding.sectionId)?.body
   const words = finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
   const fix = finding.fix ? findingFixLabel(finding.fix) : null
   const more: MenuBarItem[] = [
-    ...(finding.at ? [{ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => onIgnoreFinding(finding, 'class') }] : []),
+    ...(finding.at ? [{ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) }] : []),
     ...(finding.unknownWord
       ? [{ kind: 'action' as const, id: 'add-to-terms', label: ADD_TO_TERMS_LABEL, run: () => onAddOwnWord(finding.unknownWord!) }]
       : []),
@@ -585,11 +590,11 @@ function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwn
       </p>
       <div className="phone-finding-bar__acts">
         {fix ? (
-          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} onClick={() => onFixFinding(finding)}>
+          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} onClick={() => answered(onFixFinding(finding))}>
             <Bidi>{fix.text}</Bidi>
           </button>
         ) : null}
-        <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => onIgnoreFinding(finding, 'instance')}>
+        <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => answered(onIgnoreFinding(finding, 'instance'))}>
           Ignore
         </button>
         {more.length > 0 ? (
@@ -605,6 +610,7 @@ function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwn
           </button>
         ) : null}
       </div>
+      <FailedLine why={unchanged?.finding === finding && unchanged.why} className="phone-failed" />
       {moreOpen ? (
         <ContextMenu label="More" items={more} x={0} y={0} anchor={moreRef.current} onClose={() => setMoreOpen(false)} />
       ) : null}

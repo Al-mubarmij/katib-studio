@@ -48,6 +48,7 @@ import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { TrashIcon } from '@/shared/icons'
 import { Alert } from '@/shared/phone/Alert'
+import { FailedLine } from '@/shared/NoticeToast'
 import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
@@ -72,6 +73,8 @@ import './phoneLibrary.css'
 export interface PhoneSearch {
   query: string
   hits: readonly SearchHit[]
+  /** Why the documents could not be searched, said in the line the results stand under, or null. */
+  failure: string | null
   searching: boolean
   onOpen: (documentId: string) => void
   /** The project a result's document is in, once there is more than one project. */
@@ -243,7 +246,7 @@ function Matched({ text, query }: { text: string; query: string }) {
 }
 
 /** The search's results in the list's place (mock 03). */
-function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: PhoneSearch) {
+function PhoneSearchResults({ query, hits, failure, searching, onOpen, projectOf }: PhoneSearch) {
   if (searching) {
     return (
       <p className="phone-library__nothing" aria-live="polite">
@@ -251,7 +254,10 @@ function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: Phone
       </p>
     )
   }
+  // The desk's status line (ADR 0237 C-4): the search could not run, said where its results go.
+  const failed = <FailedLine why={failure} className="phone-failed" />
   if (hits.length === 0) {
+    if (failure !== null) return failed
     return (
       <p className="phone-library__nothing" aria-live="polite">
         No matches for <Bidi>{query}</Bidi>
@@ -260,6 +266,7 @@ function PhoneSearchResults({ query, hits, searching, onOpen, projectOf }: Phone
   }
   return (
     <section aria-live="polite" aria-label="Search results">
+      {failed}
       {/* The desk's count, said to a screen reader; the rows show it on screen. */}
       <p className="w-visually-hidden">
         {hits.length} {hits.length === 1 ? 'match' : 'matches'} for <Bidi>{query}</Bidi>

@@ -23,6 +23,7 @@ import {
   type HistoryEntry,
 } from './versionHistoryModel'
 import './versionHistory.css'
+import { FailedLine } from '@/shared/NoticeToast'
 
 /**
  * VERSION HISTORY (S-7, S-14; ADR 0236 §1 point 7) — the panel that takes the right side of
@@ -145,9 +146,12 @@ export function useVersionActs(reload?: () => void): VersionActs & { setProblem:
         })
         return
       }
+      // A restore the Cuts stop says why on this line, where Restore was pressed (ADR 0237 C-4).
       const restore = () => {
-        restoreVersion(entry.version.id)
-        onRestored()
+        setProblem(null)
+        const stopped = restoreVersion(entry.version.id)
+        if (stopped !== null) setProblem(stopped)
+        else onRestored()
       }
       if (sharedId === null) {
         restore()
@@ -428,7 +432,7 @@ export function VersionHistoryPanel({ picked, onPick, onRestored }: VersionHisto
             <input type="checkbox" checked={namedOnly} onChange={(event) => setNamedOnly(event.target.checked)} />
             Only show named versions
           </label>
-          {problem !== null && <p className="w-note vh-problem">{problem}</p>}
+          <FailedLine why={problem} className="vh-problem" />
           {failed && (
             <p className="w-note vh-problem">
               The version history could not be loaded.{' '}

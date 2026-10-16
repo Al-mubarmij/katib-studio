@@ -34,6 +34,7 @@ import {
   type StructuralCondition,
 } from './findingsModel'
 import { roleLabel } from './InspectorTab'
+import { FailedLine } from '@/shared/NoticeToast'
 
 export type { OpenPromiseRow } from './findingsModel'
 
@@ -121,7 +122,7 @@ function FixButton({
   onFix,
 }: {
   finding: CheckFinding
-  onFix: (finding: CheckFinding) => void
+  onFix: (finding: CheckFinding) => unknown
 }) {
   const fix = finding.fix
   if (!fix) return <span className="ed-findings-fix-slot" />
@@ -175,7 +176,7 @@ function FindingAnswers({
   onAddOwnWord,
 }: {
   finding: CheckFinding
-  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => unknown
   onAddOwnWord?: (word: string) => void
 }) {
   return (
@@ -240,8 +241,9 @@ interface FindingsPanelProps {
    * carry a `fix`, which is the small minority: most findings have no single correct
    * answer, and a button offering one would be inventing it. Absent — a bare mount with
    * no shell — no row shows the control, the same rule every other action here follows.
+   * Answers with why nothing changed, which the row says under itself (ADR 0237 C-4), or null.
    */
-  onFix?: (finding: CheckFinding) => void
+  onFix?: (finding: CheckFinding) => string | null
   /**
    * Add the word a finding could not find in any list to the project's own names and
    * terms (ADR 0186). Given only for findings that carry `unknownWord`, which is the
@@ -253,9 +255,9 @@ interface FindingsPanelProps {
   /**
    * Set a finding aside at one of its two scopes (ADR 0177). Given only where the shell
    * can store the judgement; absent — a bare mount with no document behind it — no row
-   * offers it, the same rule `onFix` follows.
+   * offers it, the same rule `onFix` follows. Answers as `onFix` does.
    */
-  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => string | null
   /**
    * The judgements already stored on the open document, newest last, exactly as core
    * holds them. Read straight from the document rather than derived from `findings`, so
@@ -407,6 +409,12 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
 
 export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
+  /** A fix or an Ignore that changed nothing: the finding pressed, and why, said under its row
+   *  (ADR 0237 C-4; `notices-that-pass.md` step 6). A new run gives new findings, so it goes. */
+  const [unchanged, setUnchanged] = useState<{ finding: CheckFinding; why: string } | null>(null)
+  const answered = (finding: CheckFinding, why: string | null) => setUnchanged(why === null ? null : { finding, why })
+  const fix = onFix && ((finding: CheckFinding) => answered(finding, onFix(finding)))
+  const ignore = onIgnore && ((finding: CheckFinding, grain: FindingDismissalGrain) => answered(finding, onIgnore(finding, grain)))
 
   const lists = { findings, promises, sourceLinks, screenNotes, shotRows, dismissals }
   const { counts, kinds, total } = useMemo(
@@ -578,8 +586,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                   control only where an action really exists; VS Code's Problems panel is
                   the negative precedent, on record as showing nothing at all about which
                   rows have a Quick Fix (research/fix-from-a-findings-list.md). */}
-              {onFix && f.fix ? (
-                <FixButton finding={f} onFix={onFix} />
+              {fix && f.fix ? (
+                <FixButton finding={f} onFix={fix} />
               ) : (
                 <span className="ed-findings-fix-slot" />
               )}
@@ -587,7 +595,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                   its own beside the fix, on every check row, because unlike a correction
                   there is no finding a person cannot judge — a fix is only offered where
                   one is a fact, and setting a finding aside is always the writer's to do. */}
-              <FindingAnswers finding={f} onIgnore={onIgnore} onAddOwnWord={onAddOwnWord} />
+              <FindingAnswers finding={f} onIgnore={ignore} onAddOwnWord={onAddOwnWord} />
+              <FailedLine why={unchanged?.finding === f && unchanged.why} className="ed-findings-unchanged" />
             </li>
           ))}
           {/* WHAT WAS SET ASIDE, AND THE WAY BACK (ADR 0177). These rows are the stored

@@ -57,4 +57,4 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 | 16 | Anyone who has the link can use your project. | "Project" for "file". Docs' "without signing in to their Google Account" is left out: someone at the studio's link with no account reads, but signs in to comment or to ask for access (`a-link-visitor-without-an-account.md` rows 9 and step 6) | ADR 0236 S-13 |
 | 15 | Role for anyone with the link | Row 15's role select, named for a screen reader (ADR 0046); not shown | ADR 0236 S-5 |
 | 17 | Link copied. | Copy link says it worked, in the studio's passing notice (`notices-that-pass.md`) | ADR 0237 C-4 |
-| 17 | The link could not be copied. | The same, when the browser refuses the clipboard | ADR 0237 C-4 |
+| 17 | The link could not be copied. | When the browser refuses the clipboard, said under the dialog's buttons, where Copy link is (`notices-that-pass.md` step 6) | ADR 0237 C-4 |
