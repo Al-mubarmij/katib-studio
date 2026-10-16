@@ -68,7 +68,7 @@ A page the studio did not make (someone using the open create route to host a fi
 2. The privacy page ("A page you send") promises this, and what you do must keep it:
    - the page is deleted when its link ends;
    - its comments and the record of who it was for and when it was opened are deleted 30 days after that;
-   - Delete deletes the page and its comments at once;
+   - Delete deletes the page and its comments at once, and the backups can keep its comments and record for up to 30 days;
    - opens are counted, and a hash of the sender's IP address is kept 48 hours;
    - the list of links stays in the browser that made them.
    It promises nothing about telling anyone. Part 1 step 2 ends the link, so the 30 days start then. When a writer asks for it gone, do step 6 as well.

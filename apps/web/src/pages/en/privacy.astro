@@ -95,6 +95,10 @@
  * Evidence: "Backups of the studio's servers can keep a deleted project, or a deleted account, for up to 30 days." — reference/service-gaps-design-2026-09-25.md
  * Evidence: "You can restore a database back to a point in time up to 30 days in the past (Workers Paid plan)" — reference/service-gaps-design-2026-09-25.md
  *
+ * 2026-10-16 (L-4, ADR 0235): Delete in Send a page deletes at once, and the backups can keep
+ * the page's comments and record for up to 30 days, as the breach runbook found.
+ * Evidence: "D1's Time Travel still holds the deleted rows for 30 days" — reference/runbook-reader-link-breach-2026-10-16.md
+ *
  * 2026-10-16 (S-16, ADR 0236): the Google sign-in paragraph says that the people in a project
  * see the profile picture as the person's face, loaded from Google.
  * Evidence: "the faces show the account's profile picture, loaded from Google" — decisions/0236-shared-projects-on-the-server.md
@@ -176,8 +180,8 @@ const updated = '16 October 2026'
         <p>
           The page is deleted when its link expires. Its comments, and the record of who it was for
           and when it was opened, are deleted 30 days after that. Delete, in Send a page, deletes the
-          page and its comments at once. The list of links you sent is kept only in the browser you
-          sent them from.
+          page and its comments at once, though the server's backups can keep its comments and record
+          for up to 30 days. The list of links you sent is kept only in the browser you sent them from.
         </p>
       </section>
 
