@@ -58,10 +58,26 @@
    step. */
 .pc-section {
   --pc-heading-size: calc(var(--w-reading-size) * 16 / 11);
+  --pc-section-gap: calc(var(--w-reading-size) * 24 / 11);
   position: relative;
   margin: 0;
-  margin-block-start: calc(var(--w-reading-size) * 24 / 11);
+  margin-block-start: var(--pc-section-gap);
   scroll-margin-block-start: var(--w-space-6);
+}
+/* EACH LINE KEEPS ITS HALF OF THE SPACE IT SHARES (ADR 0252). A Pencil's scratch-out acts on
+   the text between the two corners of its stroke's box, and WebKit gives a corner to the box
+   that holds the point (`WebPageIOS.mm`, `requestDocumentEditingContext`): a margin between
+   two blocks answers for the block below it. So every gap between two blocks of writing is
+   split in two, the upper half as the block above's own padding and the lower half as the
+   margin over the block below. The spacing on the page is the same; a stroke nearer its own
+   line stays in its own block. `tablet-pen-strike.spec.ts` measures every gap. Between
+   sections the split is on the page a writer writes in: a version's page is read-only, and
+   the phone's sets its own 37 above a section (`historyAndCuts.css`). */
+.pc-editor[contenteditable='true'] > .pc-section:has(+ .pc-section) {
+  padding-block-end: calc(var(--pc-section-gap) / 2);
+}
+.pc-editor[contenteditable='true'] > .pc-section + .pc-section {
+  margin-block-start: calc(var(--pc-section-gap) / 2);
 }
 /* On a phone a section's title is Apple's Title 2 over Body, 22 over 17 (HIG Typography):
    the desk's 16/11 is Word's printed-page ratio and made a 26px title on a 375px screen. */
@@ -91,7 +107,12 @@
   flex-wrap: wrap;
   gap: var(--w-space-3);
   margin: 0;
-  margin-block-end: calc(var(--w-reading-size) * 6 / 11);
+  /* Half of the 6pt below inside the heading's row, half outside it, over the first line
+     (each line keeps its half of the space it shares, above). */
+  margin-block-end: calc(var(--w-reading-size) * 3 / 11);
+}
+.pc-heading-line {
+  margin-block-end: calc(var(--w-reading-size) * 3 / 11);
 }
 
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a
@@ -268,9 +289,14 @@
 .pc-para:lang(ar) {
   line-height: calc(var(--w-reading-leading) + 0.1);
 }
-/* One blank line between paragraphs, matching the blank line in the stored body. */
+/* One blank line between paragraphs, matching the blank line in the stored body: half of
+   it the paragraph above's own, half over the one below (each line keeps its half of the
+   space it shares, `.pc-section`). */
+.pc-para:has(+ .pc-para) {
+  padding-block-end: calc(0.5em * var(--w-reading-leading));
+}
 .pc-para + .pc-para {
-  margin-block-start: calc(1em * var(--w-reading-leading));
+  margin-block-start: calc(0.5em * var(--w-reading-leading));
 }
 
 /* No "Write…" in an empty paragraph: Word, Docs and Notion's help show none, and the
@@ -909,7 +935,7 @@
    are not drawn: the small line says their words (`pages/phone/sectionLine.ts`, whose
    stylesheet draws it). */
 .ed-root--compact .pc-section {
-  margin-block-start: 37px;
+  --pc-section-gap: 37px;
 }
 /* The first section follows the document's name, which the page holds and does not draw
    (`titleOffPage.ts`), so it is not the page's first child. */
@@ -922,7 +948,8 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--w-space-1);
-  margin-block-end: 9px;
+  padding-block-end: 4.5px;
+  margin-block-end: 4.5px;
 }
 .ed-root--compact .pc-heading-line > .ed-section-line {
   order: -1;

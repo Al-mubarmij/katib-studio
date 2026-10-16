@@ -263,10 +263,12 @@ describe('the section heading line', () => {
     const section = rule(canvas, '.pc-section')
     // Word's Heading 1 and Docs' Heading 2: 16pt over an 11pt body.
     expect(section).toContain('--pc-heading-size: calc(var(--w-reading-size) * 16 / 11)')
-    // Docs' Heading 1: 24pt before; the space between sections is that space.
-    expect(section).toContain('margin-block-start: calc(var(--w-reading-size) * 24 / 11)')
-    // Docs' Heading 1: 6pt after.
-    expect(rule(canvas, '.pc-heading')).toContain('margin-block-end: calc(var(--w-reading-size) * 6 / 11)')
+    // Docs' Heading 1: 24pt before; the space between sections is that space (split in two
+    // halves between the sections, ADR 0252 PEN-3, `gapSplit.test.ts`).
+    expect(section).toContain('--pc-section-gap: calc(var(--w-reading-size) * 24 / 11)')
+    expect(section).toContain('margin-block-start: var(--pc-section-gap)')
+    // Docs' Heading 1: 6pt after, half inside the heading's row and half under it (PEN-3).
+    expect(rule(canvas, '.pc-heading')).toContain('margin-block-end: calc(var(--w-reading-size) * 3 / 11)')
     const title = rule(canvas, '.pc-heading-text')
     expect(title).toContain('font-size: var(--pc-heading-size)')
     // Neither source sets its heading bold.

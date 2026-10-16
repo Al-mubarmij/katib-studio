@@ -315,8 +315,9 @@ function headingStyle(page: Page) {
       reading,
       size: parseFloat(cs.fontSize),
       weight: cs.fontWeight,
-      // The space above a heading: from the end of the section before it.
-      before: second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom,
+      // The space above a heading: from the end of the writing in the section before it (the
+      // section's own box keeps the upper half of that space, ADR 0252 PEN-3).
+      before: second!.getBoundingClientRect().top - first!.querySelector('.pc-para:last-child')!.getBoundingClientRect().bottom,
       // The space below it: from the heading's box to the first paragraph's.
       after: para.getBoundingClientRect().top - h2.getBoundingClientRect().bottom,
       addBorder: addStyle ? addStyle.borderTopStyle === 'none' || parseFloat(addStyle.borderTopWidth) === 0 : null,

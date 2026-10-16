@@ -27,6 +27,7 @@
 7. **Hardware gestures, as read here:** the gestures made on the hardware beside the glass, the Pencil's first and the Magic Keyboard's second (research §8, with the evidence for the reading).
    - Trackpad: two fingers scroll the page; a pinch zooms it, and that is Safari's own zoom, left alone; a two-finger click opens the studio's own menu on the page, as a right click does. None needed building.
    - Keyboard: the studio's shortcuts work with Command, and are shown with ⌘, on an iPad as on a Mac (`shortcutLabel.ts` reads iPad and Mac alike). Nothing to build.
+8. **Each line keeps its half of the space it shares (PEN-3).** A scratch-out acts on the text between the two corners of its stroke's box, and WebKit gives each corner to the block whose box holds the point; a margin belongs to the block below it (research §10). So every gap between two blocks of writing (a heading and its first line, two paragraphs, two sections) is split in two: the upper half is the block above's own padding, the lower half the margin over the block below. The page looks the same. A stroke nearer its own line stays in its own block, so a scratch-out over a section's words no longer reaches its heading or the section above. Rule: WebKit's own hit rule (`RenderBlock::positionForPoint`), and the owner's report on a real iPad, 2026-10-16.
 
 ### What the platform does not allow, and is left out
 
@@ -51,6 +52,7 @@ Everything above is the same in both. The reach of point 2 runs down the page, s
 | PEN-0 | The research and this ADR | landed 2026-10-09 |
 | PEN-1 | The page takes writing anywhere on it | landed 2026-10-09: `canvas/penReach.ts`, `shared/pen/onPen.ts`; proved in WebKit and Chromium at both tablet windows, English and Arabic (`e2e/tablet-pen.spec.ts`) |
 | PEN-2 | A Pencil held over a control is a hover | landed 2026-10-09: `shared/pen/hovers.ts`, read by `Tooltip.tsx` and `NoticeToast.tsx`; proved in WebKit and Chromium at 1024×1366, English and Arabic (`e2e/tablet-pen.spec.ts`) |
+| PEN-3 | Each line keeps its half of the space it shares | landed 2026-10-16: `canvas.css` (`.pc-section`, `.pc-heading`, `.pc-para`); guarded by `canvas/gapSplit.test.ts`; proved in WebKit and Chromium at both tablet windows and Slide Over's 320, English and Arabic (`e2e/tablet-pen-strike.spec.ts`) |
 
 ## The owner's walk on a real iPad
 
@@ -59,7 +61,7 @@ Automation cannot make a Scribble stroke: Playwright's WebKit has no UIKit. The 
 1. Write a word in the middle of an English line. It becomes typed text there, and the page does not jump.
 2. In Scribble's toolbar change to Arabic, and write a word in an Arabic line. It lands in the line, right to left, its letters joined.
 3. On a short page, write in the empty space well under the last line. The words land at the end of the writing. (PEN-1)
-4. Scratch out a word: it goes. Circle a word: it is selected, and Comment can be reached.
+4. Scratch out a word: it goes. Scratch out the first words under a heading, and the last words before the next heading: only those words go, and the heading stays. Circle a word: it is selected, and Comment can be reached. (PEN-3)
 5. Hold the Pencil between two words until a space opens, write a word, and look for a line break that was not there before.
 6. Tap "Add section" with the Pencil: it adds a section. (PEN-1 left it on top.)
 7. On an iPad whose Pencil hovers, hold it over a toolbar icon without touching: its name shows, and goes when the Pencil moves away. (PEN-2)
