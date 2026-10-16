@@ -58,7 +58,7 @@ function setup() {
     { id: 's1', text: 'One' },
     { id: 's2', text: 'Two' },
   ])
-  serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
+  serve({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
   return { client, clientId, sent, events, serve, doc }
 }
 
@@ -185,6 +185,22 @@ describe('SharedProjectClient — a role changed while here', () => {
   })
 })
 
+describe("SharedProjectClient — each person's colour (S-17)", () => {
+  it("takes everyone's from the join's answer and a newcomer's from who is here, and keeps them in its copy", () => {
+    const { client, serve } = setup()
+    expect(client.colorOf('u2')).toBeNull()
+    serve({ t: 'project', colors: { u1: 0, u2: 3 }, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] })
+    expect(client.colorOf('u2')).toBe(3)
+    serve({ t: 'presence', people: [{ id: 'u3:a', userId: 'u3', name: 'Sam', animal: null, picture: null, away: false, color: 7, documentId: null, version: null, anchor: null, head: null }] })
+    // Someone who has left keeps theirs: their suggestions stay on the page.
+    serve({ t: 'presence', people: [] })
+    expect([client.colorOf('u1'), client.colorOf('u2'), client.colorOf('u3')]).toEqual([0, 3, 7])
+    const again = new SharedProjectClient({ clientId: newClientId('u1') })
+    again.restore(JSON.parse(JSON.stringify(client.snapshot())) as ClientSnapshot)
+    expect(again.colorOf('u3')).toBe(7)
+  })
+})
+
 describe('SharedProjectClient — records', () => {
   it('shows its own change at once and keeps it over someone else\'s until its own is confirmed', () => {
     const { client, clientId, serve, sent } = setup()
@@ -226,6 +242,7 @@ describe('SharedProjectClient — reconnecting', () => {
     // The server had taken the first change before the connection dropped, and someone typed.
     serve({
       t: 'project',
+      colors: {},
       role: 'editor',
       ref: first,
       seq: 4,
@@ -290,7 +307,7 @@ describe("SharedProjectClient — the device's copy (S-12)", () => {
     const sent: ClientFrame[] = []
     again.connect((text) => sent.push(decodeClientFrame(text)!))
     expect(sent).toEqual([{ t: 'join', clientId, documents: [{ documentId: 'd1', version: 0 }] }])
-    again.receive(encodeFrame({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
+    again.receive(encodeFrame({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
     expect(sent.slice(1).map((frame) => frame.t).filter((t) => t !== 'presence')).toEqual(['records', 'move', 'add-document', 'steps'])
     expect(sent.find((frame) => frame.t === 'records')).toMatchObject({ ref: record })
     expect(sent.find((frame) => frame.t === 'add-document')).toMatchObject({ ref: add, documentId: 'd2' })
@@ -324,15 +341,18 @@ describe("SharedProjectClient — the device's copy carries its schema version (
       nodes: s.spec.nodes.update('paragraph', { ...paragraph, attrs: { ...paragraph.attrs, align: { default: 'start' } } }),
       marks: s.spec.marks,
     })
+    // The version after the schema's own: the real chain up to it, then this test's change.
+    const next = CANVAS_SCHEMA_VERSION + 1
     const upgrades: Record<number, CanvasUpgrade> = {
-      2: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), align: 'end' } } : json) },
+      2: {},
+      [next]: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), align: 'end' } } : json) },
     }
     const froms: number[] = []
     const versioning = {
-      version: 2,
+      version: next,
       upgrade: (json: unknown, from: number) => {
         froms.push(from)
-        return upgradeCanvasJSONThrough(json, from, 2, upgrades)
+        return upgradeCanvasJSONThrough(json, from, next, upgrades)
       },
     }
     return { schema, versioning, froms }
@@ -378,11 +398,11 @@ describe("SharedProjectClient — the device's copy carries its schema version (
     expect(again.unconfirmedSteps('d1')).toBe(1)
     const sent: ClientFrame[] = []
     again.connect((text) => sent.push(decodeClientFrame(text)!))
-    again.receive(encodeFrame({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
+    again.receive(encodeFrame({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] }))
     const add = sent.find((frame): frame is AddDocumentFrame => frame.t === 'add-document')!
     expect(schema.nodeFromJSON(add.doc).child(1).child(1).attrs.align).toBe('end')
     // What it writes now is at the version it reads.
-    expect(again.snapshot()!.schemaVersion).toBe(2)
+    expect(again.snapshot()!.schemaVersion).toBe(CANVAS_SCHEMA_VERSION + 1)
   })
 
   it('takes nothing from a copy a newer studio wrote, so the project comes whole from the server', () => {
@@ -427,7 +447,7 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
       { id: 's1', text: 'One' },
       { id: 's2', text: 'Two' },
     ])
-    serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
+    serve({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
     const typeAt = (sectionId: string, text: string) => {
       const state = client.documentState('d1')!
       client.dispatch('d1', state.tr.insertText(text, endOfParagraph(state.doc, sectionId)))
@@ -504,7 +524,7 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
     client.disconnect()
     sent.length = 0
     client.connect((text) => sent.push(decodeClientFrame(text)!))
-    serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] })
+    serve({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: null }] })
     expect(sent.filter((frame) => frame.t === 'steps')).toHaveLength(1)
   })
 

@@ -162,9 +162,9 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
     expect(same.ops).toEqual([])
   })
 
-  it('declares all seven kinds in the schema, and nothing else', () => {
+  it('declares all seven kinds in the schema, and nothing else but the two marks of a suggestion (S-17)', () => {
     expect(Object.keys(canvasSchema.marks).sort()).toEqual(
-      ['bold', 'color', 'emphasis', 'highlight', 'italic', 'strikethrough', 'underline'].sort(),
+      ['bold', 'color', 'emphasis', 'highlight', 'italic', 'strikethrough', 'underline', 'insertion', 'deletion'].sort(),
     )
   })
 

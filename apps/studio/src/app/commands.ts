@@ -131,6 +131,9 @@ export interface CommandContext {
   projectRole?: ProjectRole | null
   /** The open shared project was opened by its link with no account (S-13). */
   projectWithoutAccount?: boolean
+  /** A shared project's page's own rows (S-17): View ▸ Mode and the suggestions' rows in Edit,
+   *  made where they are drawn (`app/suggesting.tsx`), which loads with the page. */
+  contributed?: readonly unknown[]
   canUndo: boolean
   canRedo: boolean
   /**
@@ -2275,6 +2278,7 @@ const REGISTRY: CommandEntry[] = [
    * keyboard layouts — the same reason recorded in the F5 note above this section, in a
    * studio used in Arabic.
    */
+  (c) => (c.contributed ?? []) as Command[],
   {
     id: 'view.back',
     label: (c) => c.editor?.back.accessibleName ?? 'Back',

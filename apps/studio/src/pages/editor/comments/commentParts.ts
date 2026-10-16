@@ -4,5 +4,5 @@
  * a card to show or a box to open (`loadCardParts` in `CommentMargin.tsx`), and the Comments
  * tab, itself loaded on demand, takes the same card from here.
  */
-export { CommentCard } from './CommentCard'
+export { MarginCard as CommentCard } from './SuggestionCard'
 export { CommentComposer } from './CommentComposer'

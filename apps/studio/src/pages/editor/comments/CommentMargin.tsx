@@ -30,6 +30,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { CommentAuthor, RangeComment } from '@katib/core'
 import { cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
+import { useSuggestionBoard } from '@/features/sharing/suggestionBoard'
 import { CommentIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import type { CanvasBodySelection } from '../canvas/useProseCanvas'
@@ -137,7 +138,10 @@ export const CommentMargin = memo(function CommentMargin({
   // Only an open comment with words on the page stands in the margin: a resolved one leaves
   // it (row 15), and one whose words were deleted has nothing to stand beside; both are in
   // the Comments tab.
-  const shown = useMemo(() => comments.filter((comment) => comment.anchor.state === 'attached' && comment.state === 'open'), [comments])
+  // A shared project's suggestions stand here too, each with its card (S-17; the suggestions
+  // record, rows 18 to 26), told by the page (`suggestionBoard.ts`).
+  const cards = useSuggestionBoard()?.cards
+  const shown = useMemo(() => [...comments.filter((comment) => comment.anchor.state === 'attached' && comment.state === 'open'), ...(cards ?? [])], [comments, cards])
   const shownRef = useRef(shown)
   shownRef.current = shown
   const composingRef = useRef(composing)
@@ -492,7 +496,14 @@ export const CommentMargin = memo(function CommentMargin({
               // The icon says who is commenting when the pointer is on it (row 38), and a
               // press opens that one card (Notion: "click on a comment icon to open").
               <Tooltip label={who}>
-                <button type="button" className="acct-avatar ed-comment-icon" data-comment-id={comment.id} aria-label={who} onClick={() => onPick(comment.id, 'icon')}>
+                <button
+                  type="button"
+                  className={cn('acct-avatar ed-comment-icon', 'colour' in comment && comment.colour !== null && 'people-face')}
+                  data-comment-id={comment.id}
+                  data-color-index={'colour' in comment ? (comment.colour ?? undefined) : undefined}
+                  aria-label={who}
+                  onClick={() => onPick(comment.id, 'icon')}
+                >
                   {comment.author ? initialOf(comment.author.name) : <CommentIcon size={14} />}
                 </button>
               </Tooltip>

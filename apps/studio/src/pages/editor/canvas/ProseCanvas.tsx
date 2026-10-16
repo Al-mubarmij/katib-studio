@@ -962,7 +962,8 @@ export function ProseCanvas({
     marker,
     onChange,
     manuscript,
-    editable: editLimit === null && !readingView,
+    // A commenter's page takes suggestions on the desk (S-17); a phone's waits for its own design.
+    editable: (editLimit === null || (liveRole === 'commenter' && !phone)) && !readingView,
     scrollMargin,
     onPaste: capturePaste,
     onSelectSection,

@@ -37,6 +37,7 @@ import { markClassName, TEXT_MARK_KINDS, type TextMarkKind } from './textMarks'
 import {
   Schema,
   type DOMOutputSpec,
+  type Mark,
   type MarkSpec,
   type Node as PMNode,
   type NodeSpec,
@@ -54,9 +55,19 @@ export type CanvasNodeName =
   | 'text'
   | 'hardBreak'
 
-/** The seven formatting/delivery marks (ADR 0035 + addendum; ADR 0091). The names are
- *  core's `TextMarkKind`, verbatim. */
-export type CanvasMarkName = TextMarkKind
+/** The seven formatting/delivery marks (ADR 0035 + addendum; ADR 0091), whose names are
+ *  core's `TextMarkKind` verbatim, and the two marks of a suggestion (S-17, ADR 0236). */
+export type CanvasMarkName = TextMarkKind | SuggestionMarkName
+
+/**
+ * A SUGGESTION (S-17; `reference/suggesting-mode-grounding-2026-10-16.md` part C): text a
+ * person suggested adding (`insertion`) or removing (`deletion`), in a shared project, kept on
+ * the page until someone who may edit accepts or rejects it. Each carries one value naming the
+ * suggestion (`suggestions.ts`). They live only on the page and on the server: the rest of the
+ * studio reads the text without them (`sync.ts`), and nothing pasted becomes one, so neither
+ * mark has a `parseDOM`.
+ */
+export type SuggestionMarkName = 'insertion' | 'deletion'
 
 /**
  * Read a node attribute as a string. ProseMirror types attributes as `any`, so every
@@ -65,6 +76,46 @@ export type CanvasMarkName = TextMarkKind
 export function attrString(node: PMNode, key: string): string {
   const value = (node.attrs as Record<string, unknown>)[key]
   return typeof value === 'string' ? value : ''
+}
+
+/** Whether a mark is a suggestion's (S-17): `insertion` or `deletion`. */
+export function isSuggestionMark(mark: Mark): boolean {
+  return mark.type.name === 'insertion' || mark.type.name === 'deletion'
+}
+
+/** Whether a node carries a suggestion (S-17): one of its marks, or a paragraph's `split` or `join`. */
+export function holdsSuggestion(node: PMNode): boolean {
+  return Boolean(node.attrs.split || node.attrs.join) || node.marks.some(isSuggestionMark)
+}
+
+/** Whether an inline node is suggested text (S-17): on the page, not yet in the writing. */
+export function isSuggested(node: PMNode): boolean {
+  return node.marks.some((mark) => mark.type.name === 'insertion')
+}
+
+/** The characters of the writing the boundary after a paragraph stands for: its blank line,
+ *  or none while it is a suggested new paragraph (S-17). */
+export function boundaryLength(block: PMNode): number {
+  return attrString(block, 'split') ? 0 : (attrString(block, 'sep') || PARAGRAPH_BREAK).length
+}
+
+/** The writing's length in a block up to `inner`, a position inside it, suggested text left out. */
+export function writtenLength(block: PMNode, inner = block.content.size): number {
+  let length = inner
+  block.forEach((child, at) => {
+    if (at < inner && isSuggested(child)) length -= Math.min(child.nodeSize, inner - at)
+  })
+  return length
+}
+
+/** The position inside a block of an offset in its writing: past the suggested text before it,
+ *  and past suggested text standing at it too when `after`. */
+export function innerOf(block: PMNode, offset: number, after = false): number {
+  let inner = offset
+  block.forEach((child, at) => {
+    if ((at < inner || (after && at === inner)) && isSuggested(child)) inner += child.nodeSize
+  })
+  return inner
 }
 
 const nodes: Record<CanvasNodeName, NodeSpec> = {
@@ -153,7 +204,9 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
    */
   paragraph: {
     content: 'inline*',
-    attrs: { sep: { default: PARAGRAPH_BREAK }, dir: { default: '' } },
+    // `split` and `join` (S-17): the value of a suggestion that the blank line after this
+    // paragraph be added, or taken away. A boundary is not a character a mark can sit on.
+    attrs: { sep: { default: PARAGRAPH_BREAK }, dir: { default: '' }, split: { default: '' }, join: { default: '' } },
     toDOM: (node): DOMOutputSpec => [
       'p',
       { class: 'pc-para', dir: typeof node.attrs.dir === 'string' && node.attrs.dir ? node.attrs.dir : 'auto' },
@@ -244,10 +297,12 @@ const marks: Record<CanvasMarkName, MarkSpec> = {
   emphasis: markSpec('emphasis', 'span', false),
   highlight: markSpec('highlight', 'mark', true),
   color: markSpec('color', 'span', true),
+  insertion: { attrs: { value: { default: '' } }, inclusive: false, toDOM: (): DOMOutputSpec => ['ins', { class: 'pc-ins' }, 0] },
+  deletion: { attrs: { value: { default: '' } }, inclusive: false, toDOM: (): DOMOutputSpec => ['del', { class: 'pc-del' }, 0] },
 }
 
-/** The mark names in the one declared order — the bar's order and the Format menu's. */
-export const CANVAS_MARK_NAMES: readonly CanvasMarkName[] = TEXT_MARK_KINDS
+/** The formatting marks in the one declared order — the bar's order and the Format menu's; a suggestion's marks are not formatting. */
+export const CANVAS_MARK_NAMES: readonly TextMarkKind[] = TEXT_MARK_KINDS
 
 /**
  * The one schema the canvas uses.
@@ -278,7 +333,7 @@ export const canvasSchema = new Schema<CanvasNodeName, CanvasMarkName>({ nodes, 
  * every older document as it is (ProseMirror fills a missing attribute from its `default`), so
  * its upgrade below is the identity.
  */
-export const CANVAS_SCHEMA_VERSION = 1
+export const CANVAS_SCHEMA_VERSION = 2
 
 /** One version's upgrade from the version before it, over JSON: each node, and each mark. */
 export interface CanvasUpgrade {
@@ -289,8 +344,9 @@ export interface CanvasUpgrade {
 }
 
 /** Each version's upgrade, by the version it reaches: `2` takes version-1 JSON to version 2.
- *  Empty at version 1. */
-const CANVAS_UPGRADES: Readonly<Record<number, CanvasUpgrade>> = {}
+ *  Version 2 (S-17) only added the two suggestion marks and the paragraph's `split` and `join`,
+ *  with defaults, so its upgrade is the identity. */
+const CANVAS_UPGRADES: Readonly<Record<number, CanvasUpgrade>> = { 2: {} }
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

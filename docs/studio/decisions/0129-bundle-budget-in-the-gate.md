@@ -339,3 +339,39 @@ Measured build against build, the same machine, before (`38da90c2`) and after:
 The entry gives back 1.56 kB and what a writer loads 1.54 kB; the editor's chunk grows 19 B, the new chunk's name in its import lists. The every-chunk total grows 0.58 kB: code split across two files compresses less well than in one, and each side names what it imports. Every other row moved by 14 B or less, the same file names; CSS did not move (29.62 of 30, 39.24 of 40).
 
 Measured again at landing, on `main` 89eda7c5 (after S-13, S-14, T0, L-2 and L-3): the entry 195.82 to 194.24 kB, `all JS a writer loads (gzip)` 346.95 to 345.39 kB, the text exports chunk 1.63 of 1.8 kB.
+
+## Addendum, 2026-10-16 (ADR 0236, S-17) — suggestions, and the two totals moved by the owner
+
+S-17 put the two totals over their rows: `every JS chunk (gzip)` measured 645.25 of 640 kB and `every CSS file (gzip)` 40.72 of 40 kB. Asked whether to move them or win the bytes back, the owner answered "Move them" (2026-10-16). The JS total moves from **640 kB** to **650 kB** and the CSS total from **40 kB** to **41 kB**. The suggestions' new chunks stay counted in both totals, as `packagingInstrument`'s is, and each also gets a row of its own by this ADR's ten-per-cent method:
+
+- `Suggestions on the page chunk (gzip, on demand)`, **5.5 kB**, measured 4.99 kB: the suggestions' marks, Accept and Reject, their drawing and their cards (`features/sharing/suggestedEdits.ts`), fetched once someone in the project suggests;
+- `Mode button and review box chunk (gzip, on demand)`, **3.3 kB**, measured 2.97 kB: the corner's mode button, View ▸ Mode, the Edit menu's rows and the review box (`app/suggesting.tsx`), fetched in a shared project only;
+- the suggestion card (`SuggestionCard.tsx`), 1.21 kB as a chunk of its own, given 1.35 kB, is now built into the comment cards' chunk, so its allowance joins that row: `Comment card and box chunks` moves from 4.9 kB to **6.25 kB** (4.9 plus 1.35), measured 5.85 kB;
+- `Suggestions on the page stylesheet (gzip, on demand)`, **0.42 kB**, measured 375 B, and `Mode button and review box stylesheet (gzip, on demand)`, **0.48 kB**, measured 430 B.
+
+The first two are pinned in `startupChunks.test.ts`. The card's module is reached through `commentParts.ts`'s export, not by an `import()` of its own, so the comment cards' row is its guard.
+
+No other limit moved than these and the Comments tab's below. The shared project chunk first measured 23.66 of 23.5 kB on S-16's base and was brought back under its row, not raised: the cards' list is now kept by the suggestions' own chunk (the same list while the cards read the same), the engine reads a document again through one function where it wrote the same two lines five times, and the test for "this node carries a suggestion" is the schema's (`holdsSuggestion`, `isSuggestionMark`), which the suggestions' chunk also reads, one implementation in place of two. The phone family first measured 128.01 of 128 kB: the phone's comment sheet takes the Comments tab's `commentRows`, the tab took the card from `commentParts.ts` by a static import, and so a phone fetched the suggestion card, which it never draws. The tab now fetches its card on demand, as the margin does (`CommentsTab.tsx`), and the phone family is back to **127.96 kB**, as on `main`. The tab's own chunk grows by the loader, 1.05 to 1.20 kB, 4 B under its row, which this addendum moves from 1.2 kB to **1.32 kB** by the ten-per-cent method; every JS chunk falls by 1.24 kB.
+
+Measured build against build, the same machine, `main` at 82b5114b (S-16) and S-17 rebased on it, in kB:
+
+| row | before | after | limit before | limit after |
+|---|---|---|---|---|
+| every JS chunk | 635.94 | 644.01 | 640 | 650 |
+| every CSS file | 39.91 | 40.72 | 40 | 41 |
+| Suggestions on the page chunk | — | 4.99 | — | 5.5 |
+| Mode button and review box chunk | — | 2.97 | — | 3.3 |
+| Suggestions on the page stylesheet | — | 0.375 | — | 0.42 |
+| Mode button and review box stylesheet | — | 0.43 | — | 0.48 |
+| entry JS | 194.27 | 194.44 | 196 | 196 |
+| all JS a writer loads | 345.26 | 345.55 | 347 | 347 |
+| Shared project chunk | 22.47 | 23.49 | 23.5 | 23.5 |
+| Shared projects, all on-demand chunks | 47.24 | 48.29 | 49.6 | 49.6 |
+| Sharing client chunk | 4.47 | 4.50 | 4.5 | 4.5 |
+| Comment card and box chunks (now with the suggestion card) | 4.83 | 5.85 | 4.9 | 6.25 |
+| Comments tab chunk | 1.05 | 1.20 | 1.2 | 1.32 |
+| Help window chunk | 26.73 | 26.93 | 27 | 27 |
+| Phone studio, all on-demand chunks | 127.96 | 127.96 | 128 | 128 |
+| CSS a writer loads | 29.67 | 29.68 | 30 | 30 |
+
+The entry grows by 0.17 kB: the suggestions' board that the menus and the margin read (`suggestionBoard.ts`), and the doors to it in the menus and the corner (`commands.ts`, `MenuBar.tsx`, `AppShell.tsx`). Two rows now sit within 10 B of their limits (the shared project chunk by 12 B, the Sharing client by 3 B), so the next unit that grows one of them wins its bytes back first.

@@ -184,6 +184,9 @@ export interface ClientSnapshot {
   readonly lastRef: number
   readonly lastSeq: number
   readonly role: ProjectRole | null
+  /** Each person's colour in the project, as the server last said (`colorOf`); a copy written
+   *  before protocol 4 has none. */
+  readonly colors?: Readonly<Record<string, number>>
   /** The records as the server confirmed them. */
   readonly records: RecordsSnapshot
   /** Every change frame not yet confirmed or refused, in the order it was made. */
@@ -238,6 +241,8 @@ export class SharedProjectClient {
   private currentRole: ProjectRole | null = null
   private currentStatus: SharedProjectStatus = 'offline'
   private currentPeople: readonly Person[] = []
+  /** Each person's colour in the project by their id: the join's answer's, and everyone's here since. */
+  private colors: Record<string, number> = {}
   private send: ((text: string) => void) | null = null
   private joiner = new PieceJoiner()
   private place: PresencePlace = { documentId: null, selection: null }
@@ -493,6 +498,7 @@ export class SharedProjectClient {
       lastRef: this.lastRef,
       lastSeq: this.lastSeq,
       role: this.currentRole,
+      colors: { ...this.colors },
       records: this.records.store.snapshot(),
       outbox: JSON.parse(JSON.stringify(this.outbox)) as OutboxFrame[],
       documents,
@@ -517,6 +523,7 @@ export class SharedProjectClient {
     const upgrade = (json: unknown): unknown => this.versioning.upgrade(json, from)
     const own = snapshot.clientId === this.clientId
     this.currentRole = snapshot.role
+    this.colors = { ...snapshot.colors }
     this.lastSeq = snapshot.lastSeq
     this.records.restore(snapshot.records)
     if (own) {
@@ -592,6 +599,12 @@ export class SharedProjectClient {
   /** Everyone here, this client included, as the server last said. */
   people(): readonly Person[] {
     return this.currentPeople
+  }
+
+  /** A person's colour in the project, here or not (`person_color`), or `null` before the
+   *  server has said it. */
+  colorOf(userId: string): number | null {
+    return this.colors[userId] ?? null
   }
 
   // ---- sending -----------------------------------------------------------------------
@@ -788,6 +801,7 @@ export class SharedProjectClient {
       case 'presence': {
         const alone = !this.together()
         this.currentPeople = frame.people
+        for (const person of frame.people) this.colors[person.userId] = person.color
         this.emit({ type: 'presence', people: frame.people })
         if (alone && this.together()) {
           // Someone arrived: what waits goes now, and so does where this person is.
@@ -815,6 +829,7 @@ export class SharedProjectClient {
   private onProject(frame: ProjectFrame): void {
     this.currentRole = frame.role
     this.lastSeq = frame.seq
+    this.colors = { ...frame.colors }
 
     // Records: the server's whole set, with everything of mine it had accepted settled.
     this.records.restore({ collections: frame.collections })

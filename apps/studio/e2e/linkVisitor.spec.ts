@@ -139,13 +139,21 @@ for (const language of ['en', 'ar'] as const) {
       await visitor.context.close()
     })
 
-    test("a commenter's link opens as Commenting, and the comment box is Sign in to comment", async ({ browser, browserName }) => {
+    test("a commenter's link opens in Viewing, Suggesting asks to sign in, and the comment box is Sign in to comment", async ({ browser, browserName }) => {
       const ana = server.person('ana')
       const id = await server.createProject(ana, projectSeed(content.words))
       await server.setLinkAccess(id, ana, 'commenter')
       const visitor = await openLink(browser, server, null, id, language)
       await expect(visitor.page.locator('.ProseMirror').first()).toContainText(content.words.body)
-      await expect(visitor.page.locator('.role-pill')).toHaveText('Commenting')
+      // A suggestion carries its suggester's name, so with no account the mode is Viewing and
+      // Suggesting stays in the menu, greyed, with the reason on hover (S-17).
+      await expect(visitor.page.locator('.mode-button')).toContainText('Viewing')
+      await visitor.page.locator('.mode-button').click()
+      const suggesting = visitor.page.getByRole('menuitemcheckbox', { name: /Suggesting/ })
+      await expect(suggesting).toHaveAttribute('aria-disabled', 'true')
+      await suggesting.hover()
+      await expect(visitor.page.getByRole('tooltip')).toHaveText('Sign in to suggest.')
+      await visitor.page.keyboard.press('Escape')
       await askToComment(visitor.page)
       await expect(visitor.page.getByRole('button', { name: 'Sign in to comment' })).toBeVisible()
       await expect(visitor.page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0)

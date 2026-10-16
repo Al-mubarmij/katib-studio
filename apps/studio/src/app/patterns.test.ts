@@ -420,13 +420,14 @@ const PATTERNS: SharedPattern[] = [
     // for the glyphs only a phone draws (`shared/phone/icons.tsx`, in the same form):
     // a module rides in one chunk, and the desk's entry should not carry them. Another,
     // `shared/onDemand/icons.tsx`, holds the glyphs only a surface fetched on demand draws
-    // (S-14's Last edit clock), for the same reason.
+    // (S-14's Last edit clock), and `features/sharing/icons.tsx` the ones only a shared
+    // project's corner and page draw (S-17), for the same reason.
     roles: [],
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, and one only a surface fetched on demand draws in shared/onDemand/icons.tsx, in the same form',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, one only a surface fetched on demand draws in shared/onDemand/icons.tsx, and one only a shared project draws in features/sharing/icons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/, /^apps\/studio\/src\/features\/sharing\/icons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

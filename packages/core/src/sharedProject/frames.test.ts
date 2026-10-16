@@ -38,6 +38,7 @@ const CLIENT_FRAMES: ClientFrame[] = [
 const SERVER_FRAMES: ServerFrame[] = [
   {
     t: 'project',
+    colors: { u1: 0, u2: 3 },
     role: 'editor',
     ref: 0,
     seq: 7,

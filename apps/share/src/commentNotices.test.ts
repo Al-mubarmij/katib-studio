@@ -9,7 +9,9 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { ProjectRole, RecordOp, RecordState } from '@katib/core/sharedProject'
-import { commentNoticesFor, emailsFor, readCommentNotice, recipientsOf, type CommentNotice, type NoticeAudience } from './commentNotices'
+import { canvasSchema } from '@katib/core/canvasSchema'
+import { suggestionValue } from '@katib/core/sharedProject/suggestions'
+import { commentNoticesFor, emailsFor, readCommentNotice, recipientsOf, suggestionNoticesFor, type CommentNotice, type NoticeAudience } from './commentNotices'
 import { commentLink, CommentNoticeMailer, notificationsLink } from './commentNoticeMailer'
 import { RecordingEmailSender } from './email'
 import { DEFAULT_NOTICE_SETTING, readNoticeSetting, type NoticeChoice, type NoticeSetting } from './noticeSettings'
@@ -239,6 +241,57 @@ describe('the comment email (S-9, S-15)', () => {
       '100 تعليق جديد في P',
     ])
     expect(email('ar', [item('comment'), item('comment')], 'P').text.startsWith('تعليقان جديدان من Ana\n')).toBe(true)
+  })
+})
+
+describe('a suggestion (S-17)', () => {
+  const { nodes } = canvasSchema
+  const doc = nodes.doc.create(null, [
+    nodes.title.create(null, canvasSchema.text('Episode')),
+    nodes.section.create({ id: 's1' }, [nodes.heading.create(null, canvasSchema.text('Open')), nodes.paragraph.create(null, canvasSchema.text('The cat sat.'))]),
+  ])
+  const value = suggestionValue({ id: 'ana:s1', by: 'ana', name: 'Ana', at: '2026-10-16T09:00:00.000Z' })
+  const replaced = { doc: nodes.doc.create(null, [
+    nodes.title.create(null, canvasSchema.text('Episode')),
+    nodes.section.create({ id: 's1' }, [nodes.heading.create(null, canvasSchema.text('Open')), nodes.paragraph.create(null, [
+      canvasSchema.text('The '),
+      canvasSchema.text('cat', [canvasSchema.marks.deletion.create({ value })]),
+      canvasSchema.text('dog', [canvasSchema.marks.insertion.create({ value })]),
+      canvasSchema.text(' sat.'),
+    ])]),
+  ]) }
+
+  it('is told once, when it first appears in its sender\'s name, with what it takes away and adds', () => {
+    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)).toEqual([
+      expect.objectContaining({ kind: 'suggestion', commentId: 'ana:s1', authorId: 'ana', quote: 'cat', text: 'dog' }),
+    ])
+    expect(suggestionNoticesFor(replaced.doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)).toEqual([])
+    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ben', name: 'Ben' }, AT)).toEqual([])
+    expect(readCommentNotice(JSON.parse(JSON.stringify(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)[0])))).not.toBeNull()
+  })
+
+  it('goes to the owner unless they chose None, and to everyone who chose all comments', () => {
+    const one = notice({ kind: 'suggestion', authorId: 'cam', quote: 'cat', text: 'dog' })
+    expect([...recipientsOf(one, audience({ ana: 'owner', ben: 'editor', cam: 'commenter' })).entries()]).toEqual([['ana', 'suggestion']])
+    expect([...recipientsOf(one, audience({ ana: 'owner', ben: 'editor', cam: 'commenter' }, { ben: 'all' })).entries()]).toEqual([['ana', 'suggestion'], ['ben', 'suggestion']])
+    expect(recipientsOf(one, audience({ ana: 'owner', cam: 'commenter', dee: 'viewer' }, { dee: 'all' })).has('dee')).toBe(true)
+    expect(recipientsOf(one, audience({ ana: 'owner', cam: 'commenter' }, { ana: 'none' })).size).toBe(0)
+  })
+
+  it('says the card\'s line, in English and in Arabic', () => {
+    const items = [{ reason: 'suggestion' as const, authorName: 'Cam', quote: 'cat', text: 'dog', thread: null, openLink: 'o', replyLink: 'r' }]
+    const input = { to: 'x', projectLink: 'p', notificationsLink: '', fromAddress: 'a' }
+    const en = buildCommentEmail({ ...input, lang: 'en', projectName: 'Episode 12', items })
+    expect(en.subject).toBe('Episode 12 - Replace: “cat” with “dog”')
+    expect(en.text).toContain('Cam suggested edits in Episode 12')
+    expect(en.text).not.toContain('“cat”\n')
+    const ar = buildCommentEmail({ ...input, lang: 'ar', projectName: 'الحلقة ١٢', items: [{ ...items[0]!, quote: '' }] })
+    expect(ar.text).toContain('اقترح Cam تعديلات في الحلقة ١٢')
+    expect(ar.text).toContain('إضافة: «dog»')
+    // The words quoted without the spaces at their ends, which stay on the page.
+    const spaced = [{ ...items[0]!, quote: '', text: ' Farmers sold less. ' }]
+    expect(buildCommentEmail({ ...input, lang: 'en', projectName: 'Episode 12', items: spaced }).subject).toBe('Episode 12 - Add: “Farmers sold less.”')
+    expect(buildCommentEmail({ ...input, lang: 'ar', projectName: 'الحلقة ١٢', items: [{ ...spaced[0]!, text: ' باع المزارعون أقل. ' }] }).text).toContain('إضافة: «باع المزارعون أقل.»')
   })
 })
 

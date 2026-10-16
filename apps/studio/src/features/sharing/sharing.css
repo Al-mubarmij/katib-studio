@@ -235,7 +235,7 @@
 }
 
 
-/* "View only" and "Commenting" (`RolePill.tsx`): a quiet label in a rounded hairline, the
+/* "View only" (`app/suggesting.tsx`): a quiet label in a rounded hairline, the
    corner's own type. */
 .role-pill {
   display: inline-flex;

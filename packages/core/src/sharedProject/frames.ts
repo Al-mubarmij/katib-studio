@@ -85,13 +85,17 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * (`away`, left out by a studio on 3 or below); and the `requests` frame, how many requests for
  * access wait, sent to those who may answer them. A studio on 3 is sent each person without the
  * two keys and no `requests` frame.
+ *
+ * Protocol 5 (S-17, ADR 0236) adds the suggestion marks and the paragraph's `split` and `join`,
+ * canvas schema 2, and each person's colour to the join's answer (`ProjectFrame.colors`).
  */
-export const SHARED_PROJECT_PROTOCOL = 4
+export const SHARED_PROJECT_PROTOCOL = 5
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
- *  one that says none, is closed with 4426 and told to update. */
-export const MIN_SHARED_PROJECT_PROTOCOL = 2
+ *  one that says none, is closed with 4426 and told to update. Raised to 5 with it (S-17): a
+ *  copy on 4 or below cannot read a suggestion's marks, so it updates before it opens a project. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 5
 
 /**
  * The close code the server ends a socket with when the studio is older than the server serves
@@ -228,7 +232,9 @@ export interface ProjectDocument {
 /**
  * The answer to a join: the person's role; `ref`, the last change of this client's that the
  * server accepted (everything numbered up to it is in what follows); `seq`, the last record
- * change the snapshot holds; every record; every document.
+ * change the snapshot holds; every record; every document; and `colors`, each person's colour
+ * in this project by their id (`person_color`, S-14), everyone given one so far, this person
+ * included. Someone given one later comes with it in `presence`. Protocol 4 on.
  */
 export interface ProjectFrame {
   readonly t: 'project'
@@ -237,6 +243,7 @@ export interface ProjectFrame {
   readonly seq: number
   readonly collections: RecordsCollections
   readonly documents: readonly ProjectDocument[]
+  readonly colors: Readonly<Record<string, number>>
 }
 
 export type RecordsCollections = Readonly<Record<string, Readonly<Record<string, RecordProperties>>>>
@@ -302,7 +309,8 @@ export interface Person {
   readonly picture: string | null
   /** The project is not in front of them now (S-16, `SendPresenceFrame.away`). Protocol 4 on. */
   readonly away: boolean
-  /** An index into the studio's caret colours, the lowest one free when they joined. */
+  /** Their colour in this project (`person_color`, S-14): their caret's, their changes' in the
+   *  history and their suggestions'. The studio draws it as one of its five (`colourIndex`, `sharedProjectsEngine.ts`). */
   readonly color: number
   readonly documentId: string | null
   readonly version: number | null
@@ -547,12 +555,14 @@ function parseProjectDocuments(value: unknown): readonly ProjectDocument[] | nul
 }
 
 function parseProject(value: Record<string, unknown>): ProjectFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'role', 'ref', 'seq', 'collections', 'documents'])) return null
+  if (!hasExactlyKeys(value, ['t', 'role', 'ref', 'seq', 'collections', 'documents', 'colors'])) return null
   if (!isProjectRole(value.role) || !isCount(value.ref) || !isCount(value.seq)) return null
   const collections = parseCollections(value.collections)
   const documents = parseProjectDocuments(value.documents)
-  if (!collections || !documents) return null
-  return { t: 'project', role: value.role, ref: value.ref, seq: value.seq, collections, documents }
+  // Each person's colour by their id; an id is only ever looked up, so its colour is all to check.
+  const colors = value.colors
+  if (!collections || !documents || !isPlainObject(colors) || !Object.values(colors).every(isCount)) return null
+  return { t: 'project', role: value.role, ref: value.ref, seq: value.seq, collections, documents, colors: colors as Record<string, number> }
 }
 
 function parseConfirmedSteps(value: Record<string, unknown>): ConfirmedStepsFrame | null {

@@ -35,6 +35,7 @@ import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
+import { useSuggestionBoard } from '@/features/sharing/suggestionBoard'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useAccountMover } from '@/features/sharing/react/useAccountMover'
@@ -95,13 +96,14 @@ const AccountWindow = lazy(() =>
  * address held a project's link (`useProjectLink`), so both live here with Sign in.
  */
 const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
-/** The faces of the others in a shared project (S-6b), loaded with the first one there, and
- *  "View only" or "Commenting" (§1.8), loaded for a role that shows one. */
+/** The faces of the others in a shared project (S-6b, S-16). "View only" and "Request edit
+ *  access" stand with the mode button (`Suggesting`, below). */
 const PeopleHere = lazy(() => import('@/pages/editor/PeopleHere').then((m) => ({ default: m.PeopleHere })))
-const RolePill = lazy(() => import('@/pages/editor/RolePill').then((m) => ({ default: m.RolePill })))
 const DeletedDocumentsWindow = lazy(() =>
   import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.LiveDeletedDocumentsWindow })),
 )
+/** A shared project's mode button, its menus' rows and the review box (S-17), with its page. */
+const Suggesting = lazy(() => import('./suggesting'))
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
 )
@@ -637,6 +639,7 @@ function AppShellInner() {
     if (paceFocusRequested) setPreferencesOpen(true)
   }, [paceFocusRequested])
 
+  const suggestionRows = useSuggestionBoard()?.commands
   const ctx = useMemo<CommandContext>(
     () => ({
       view: studio.view,
@@ -656,6 +659,7 @@ function AppShellInner() {
       signedIn: studio.signedIn,
       projectRole: studio.liveRole,
       projectWithoutAccount: studio.liveWithoutAccount,
+      contributed: suggestionRows,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,
@@ -751,6 +755,7 @@ function AppShellInner() {
       shortPromotion,
       accountsShown,
       requestShare,
+      suggestionRows,
     ],
   )
 
@@ -967,7 +972,11 @@ function AppShellInner() {
             inert={modalOpen}
             corner={
               <>
-                <Suspense fallback={null}>{studio.liveRole === 'viewer' || studio.liveRole === 'commenter' ? <RolePill /> : null}</Suspense>
+                {studio.liveRole && (
+                  <Suspense fallback={null}>
+                    <Suggesting />
+                  </Suspense>
+                )}
                 <Suspense fallback={null}>
                   <LastEditButton onOpen={() => ctx.editor?.versionHistory()} />
                 </Suspense>

@@ -642,7 +642,10 @@ function DeskMenu({
               // has none (`MenuCheck`).
               before={item.checked !== undefined ? <MenuCheck checked={item.checked} /> : null}
             >
-              <span className="ed-menu-label">{item.label}</span>
+              <span className="ed-menu-label">
+                {item.label}
+                {item.detail && <span className="w-meta ed-menu-detail">{item.detail}</span>}
+              </span>
               {item.shortcut ? (
                 <span className="w-meta ed-menu-shortcut" aria-hidden="true">
                   {item.shortcut}

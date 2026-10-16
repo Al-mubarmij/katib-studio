@@ -108,7 +108,7 @@
       "!dist/assets/PhoneKeywords-*.js",
       "!dist/assets/PhoneSequence-*.js"
     ],
-    "limit": "640 kB",
+    "limit": "650 kB",
     "gzip": true
   },
   {
@@ -247,15 +247,28 @@
     "name": "Comment card and box chunks (gzip, on demand)",
     "path": [
       "dist/assets/commentParts-*.js",
-      "dist/assets/CommentCard-*.js"
+      "dist/assets/CommentCard-*.js",
+      "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "4.9 kB",
+    "limit": "6.25 kB",
     "gzip": true
   },
   {
     "name": "Comments tab chunk (gzip, on demand)",
     "path": "dist/assets/CommentsTab-*.js",
-    "limit": "1.2 kB",
+    "limit": "1.32 kB",
+    "gzip": true
+  },
+  {
+    "name": "Suggestions on the page chunk (gzip, on demand)",
+    "path": "dist/assets/suggestedEdits-*.js",
+    "limit": "5.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Mode button and review box chunk (gzip, on demand)",
+    "path": "dist/assets/suggesting-*.js",
+    "limit": "3.3 kB",
     "gzip": true
   },
   {
@@ -876,6 +889,18 @@
     "gzip": true
   },
   {
+    "name": "Suggestions on the page stylesheet (gzip, on demand)",
+    "path": "dist/assets/suggestedEdits-*.css",
+    "limit": "0.42 kB",
+    "gzip": true
+  },
+  {
+    "name": "Mode button and review box stylesheet (gzip, on demand)",
+    "path": "dist/assets/suggesting-*.css",
+    "limit": "0.48 kB",
+    "gzip": true
+  },
+  {
     "name": "every CSS file (gzip)",
     "path": [
       "dist/assets/*.css",
@@ -898,7 +923,7 @@
       "!dist/assets/FullScreen-*.css",
       "!dist/assets/historyAndCuts-*.css"
     ],
-    "limit": "40 kB",
+    "limit": "41 kB",
     "gzip": true
   }
 ]

@@ -20,10 +20,11 @@ import { useKebabMenu } from '@/shared/overflowCollapse'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import { TabPanel, TabStrip, type TabSpec } from '../TabStrip'
-import { CommentCard } from './commentParts'
 import './comments.css'
 
-const CommentCardLazy = lazy(() => Promise.resolve({ default: CommentCard }))
+// The card comes from its own chunk on demand, as the margin's does: the phone's comment sheet
+// reads `commentRows` from this file and never draws this card.
+const CommentCardLazy = lazy(() => import('./commentParts').then((parts) => ({ default: parts.CommentCard })))
 
 type Who = 'all' | 'you'
 type Kind = 'all' | 'resolved'

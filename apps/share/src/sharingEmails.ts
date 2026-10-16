@@ -27,8 +27,9 @@
  *    several) comes in Figma's grouped form: "[N] new comments in [Project]", the heading "[N] new
  *    comments from [Name]" (or "in [Project]" when several people wrote them), then each in
  *    Google's form, a reply under the comment it answers. "Notification settings" at the foot
- *    opens the studio's Notifications. In the language the reader chose there
- *    (`commentNotices.ts`).
+ *    opens the studio's Notifications. A suggestion (S-17) comes in the same form, its heading
+ *    "[Name] suggested edits in [Project]" and in place of the passage and the comment the line
+ *    its card shows. In the language the reader chose there (`commentNotices.ts`).
  *
  * Every name, note and project name is the writer's own text and is escaped; each keeps its
  * own direction (`dir="auto"`), so an Arabic name reads right inside an English email and the
@@ -78,6 +79,10 @@ const CATALOGUE = {
     newIn: (count: number, project: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} in ${project}`,
     isNew: 'New',
     quoted: (text: string) => `“${text}”`,
+    suggested: (name: string, project: string) => `${name} suggested edits in ${project}`,
+    // The card's own words (`reference/patterns/suggesting-edits.md` rows 20 to 22).
+    suggestion: (removed: string, added: string) =>
+      removed && added ? `Replace: “${removed}” with “${added}”` : added ? `Add: “${added}”` : `Delete: “${removed}”`,
     reply: 'Reply',
     notificationSettings: 'Notification settings',
     open: 'Open',
@@ -102,6 +107,9 @@ const CATALOGUE = {
     isNew: 'جديد',
     // Arabic quotes with «», as the studio's Arabic does.
     quoted: (text: string) => `«${text}»`,
+    suggested: (name: string, project: string) => `اقترح ${name} تعديلات في ${project}`,
+    suggestion: (removed: string, added: string) =>
+      removed && added ? `استبدال: «${removed}» بـ «${added}»` : added ? `إضافة: «${added}»` : `حذف: «${removed}»`,
     reply: 'رد',
     notificationSettings: 'إعدادات الإشعارات',
     open: 'فتح',
@@ -237,7 +245,7 @@ export function buildOwnershipEmail(input: OwnershipEmailInput): OutgoingEmail {
 }
 
 /** Why a comment's email came to its reader, the strongest first (S-9). */
-export type CommentEmailReason = 'mention' | 'reply' | 'comment'
+export type CommentEmailReason = 'mention' | 'reply' | 'suggestion' | 'comment'
 
 export interface CommentEmailItem {
   reason: CommentEmailReason
@@ -286,7 +294,10 @@ function clipped(text: string): string {
 /** The email about comments and replies in a shared project (S-9, S-15; see the file head). */
 export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
-  const items = input.items
+  // A suggestion's item holds what it takes away and what it adds, said as its card says them,
+  // without the spaces at either end (`SuggestionLine`).
+  const quoted = (words: string): string => words.trim() || words
+  const items = input.items.map((item) => (item.reason === 'suggestion' ? { ...item, quote: '', text: strings.suggestion(quoted(item.quote), quoted(item.text)) } : item))
   const first = items[0]!
   const authors = [...new Set(items.map((item) => oneLine(item.authorName)))]
   // One new comment: Google's own email. Anything more: Figma's grouped one.
@@ -296,7 +307,9 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const heading = alone
     ? first.reason === 'mention'
       ? strings.mentioned(authors[0]!)
-      : strings.added(authors[0]!, project)
+      : first.reason === 'suggestion'
+        ? strings.suggested(authors[0]!, project)
+        : strings.added(authors[0]!, project)
     : authors.length === 1
       ? strings.newFrom(items.length, authors[0]!)
       : strings.newIn(items.length, project)
@@ -313,7 +326,7 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const top = alone && first.reason === 'mention' ? [chip, plain(heading)] : [plain(heading), chip]
   const blocks = items.map(
     (item) =>
-      ownText(strings.quoted(item.quote), quoteStyle) +
+      (item.quote ? ownText(strings.quoted(item.quote), quoteStyle) : '') +
       (item.thread ? nameLine(item.thread.authorName, false) + ownText(item.thread.text) : '') +
       nameLine(item.authorName, true) +
       ownText(item.text) +
@@ -330,7 +343,7 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
       `${project}: ${input.projectLink}`,
       ...items.map((item) =>
         [
-          strings.quoted(item.quote),
+          ...(item.quote ? [strings.quoted(item.quote)] : []),
           ...(item.thread ? [item.thread.authorName, item.thread.text] : []),
           `${item.authorName} · ${strings.isNew}`,
           item.text,

@@ -19,3 +19,5 @@ export * from './read'
 export * from './history'
 export * from './limits'
 export * from './visitors'
+// The suggestions' helpers are their own entry (`@katib/core/sharedProject/suggestions`), so a
+// bundle that loads this one does not carry them (the studio's `suggestedEdits.ts`, S-17).

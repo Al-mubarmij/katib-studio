@@ -10,6 +10,7 @@ function bigProject(characters: number): ServerFrame {
   const text = unit.repeat(Math.ceil(characters / unit.length)).slice(0, characters)
   return {
     t: 'project',
+    colors: {},
     role: 'editor',
     ref: 0,
     seq: 0,

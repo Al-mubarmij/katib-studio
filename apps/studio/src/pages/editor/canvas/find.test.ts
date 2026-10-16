@@ -10,7 +10,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { findMatches, type StudioDocument } from '@katib/core'
+import { EditorState, type Transaction } from 'prosemirror-state'
 import { DecorationSet } from 'prosemirror-view'
+import { suggestTransaction } from '@katib/core/sharedProject/suggestions'
 import {
   findDecorations,
   matchRanges,
@@ -19,6 +21,18 @@ import {
   type CanvasMatch,
 } from './find'
 import { docToProse } from './sync'
+
+const SUGGESTER = { id: 'cam', name: 'Cam' }
+let suggestionIds = 0
+
+/** The page after this change, made as Cam's suggestion, as Suggesting makes it (S-17). */
+function suggested(state: EditorState, change: (tr: Transaction) => void): EditorState {
+  const tr = state.tr
+  change(tr)
+  const made = suggestTransaction(state, tr, SUGGESTER, '2026-10-16T10:00:00.000Z', () => `s${(suggestionIds += 1)}`)
+  if (!made) throw new Error('not suggested')
+  return state.apply(made)
+}
 
 const PAGE = {
   title: 'Essay',
@@ -150,5 +164,25 @@ describe('what gets painted', () => {
   it('carries the two class names in the code, not hidden in a stylesheet', () => {
     expect(FIND_HIT_CLASS).toBe('pc-find-hit')
     expect(FIND_CURRENT_CLASS).toBe('pc-find-current')
+  })
+})
+
+describe('a match beside suggested edits (S-17)', () => {
+  it('steps over suggested words before it, and lands on the query in the writing', () => {
+    const state = EditorState.create({ doc: docToProse(PAGE) })
+    // Cam suggests a word at the start of the first paragraph of section a.
+    let at = -1
+    state.doc.forEach((node, offset) => {
+      if (node.type.name === 'section' && node.attrs.id === 'a') at = offset + 1 + node.child(0).nodeSize + 1
+    })
+    const after = suggested(state, (tr) => tr.insertText('hook ', at))
+    const doc = studioDoc()
+    const found = findMatches(doc, 'hook').filter((match) => match.sectionId === 'a' && match.field === 'body')
+    expect(found.length).toBe(2)
+    for (const match of found) {
+      const [range] = matchRanges(after.doc, match)
+      expect(after.doc.textBetween(range!.from, range!.to)).toBe('hook')
+      expect(after.doc.rangeHasMark(range!.from, range!.to, after.schema.marks.insertion!)).toBe(false)
+    }
   })
 })

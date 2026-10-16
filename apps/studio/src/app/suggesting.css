@@ -1,0 +1,58 @@
+/* A shared project's mode button and its review box (S-17; `reference/patterns/suggesting-edits.md`
+   rows 1 and 31 to 41). Loaded with `suggesting.tsx`, in a shared project only. */
+
+/* The mode button: its icon, the mode's name and the drop arrow, in the corner's one control. */
+.mode-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.mode-button svg {
+  flex: none;
+}
+
+/* The review box at the top right of the page (row 31), the menus' own face and shadow. It
+   stands beside the page, never over the toolbar. */
+.review-box {
+  position: fixed;
+  inset-inline-end: var(--w-space-4);
+  z-index: var(--w-z-popover);
+  inline-size: min(18rem, calc(100vw - 2 * var(--w-space-4)));
+  display: grid;
+  gap: var(--w-space-2);
+  padding: var(--w-space-3);
+  background-color: var(--w-surface-overlay);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  box-shadow: var(--w-shadow-popover);
+  font-family: var(--w-font-ui);
+}
+.review-box:focus {
+  outline: none;
+}
+.review-box:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.review-box__head {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.review-box__heading {
+  flex: 1;
+  margin: 0;
+}
+/* Accept all filled, and Reject all outlined under it (rows 35, 36). */
+.review-box__acts {
+  display: grid;
+  gap: var(--w-space-2);
+}
+.review-box [aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.review-box .ed-control--primary[aria-disabled='true'] {
+  border-color: var(--w-line-control);
+  background-color: transparent;
+}

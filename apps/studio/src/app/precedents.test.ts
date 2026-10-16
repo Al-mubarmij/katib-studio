@@ -338,6 +338,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/comments/CommentMargin.tsx',
   'pages/editor/comments/CommentComposer.tsx',
   'pages/editor/comments/CommentsTab.tsx',
+  // S-17's suggestions, from `suggesting-edits.md`: a suggestion's card in the margin, and the
+  // corner's mode button, its menu and the review box, outside the suffix net.
+  'pages/editor/comments/SuggestionCard.tsx',
+  'app/suggesting.tsx',
   // The comment's field with "@" for the project's people, from `mentioning-someone-without-access.md`.
   'pages/editor/MentionField.tsx',
   // A material, on its own page and in the pane beside the writing, rebuilt by ADR 0244

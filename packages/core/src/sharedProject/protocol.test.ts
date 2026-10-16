@@ -87,6 +87,7 @@ const CLIENT_EXAMPLES: Examples<ClientFrame> = {
 const SERVER_EXAMPLES: Examples<ServerFrame> = {
   project: {
     t: 'project',
+    colors: { u1: 0 },
     role: 'editor',
     ref: 0,
     seq: 7,
@@ -201,7 +202,7 @@ const WRITTEN = {
       title: { content: 'inline*', group: null, marks: null, inline: false, attrs: NO_ATTRS },
       section: { content: 'heading paragraph+', group: null, marks: null, inline: false, attrs: { id: { default: '' }, role: { default: '' } } },
       heading: { content: 'inline*', group: null, marks: null, inline: false, attrs: { marker: { default: '' } } },
-      paragraph: { content: 'inline*', group: null, marks: null, inline: false, attrs: { sep: { default: '\n\n' }, dir: { default: '' } } },
+      paragraph: { content: 'inline*', group: null, marks: null, inline: false, attrs: { sep: { default: '\n\n' }, dir: { default: '' }, split: { default: '' }, join: { default: '' } } },
       text: { content: null, group: 'inline', marks: null, inline: false, attrs: NO_ATTRS },
       hardBreak: { content: null, group: 'inline', marks: null, inline: true, attrs: NO_ATTRS },
     },
@@ -213,6 +214,8 @@ const WRITTEN = {
       emphasis: { attrs: NO_ATTRS, excludes: null },
       highlight: { attrs: VALUE_ATTR, excludes: null },
       color: { attrs: VALUE_ATTR, excludes: null },
+      insertion: { attrs: VALUE_ATTR, excludes: null },
+      deletion: { attrs: VALUE_ATTR, excludes: null },
     },
   },
   wire: {
@@ -227,8 +230,9 @@ const WRITTEN = {
     },
     server: {
       project: {
-        '.': ['collections', 'documents', 'ref', 'role', 'seq', 't'],
+        '.': ['collections', 'colors', 'documents', 'ref', 'role', 'seq', 't'],
         collections: 'open',
+        colors: 'open',
         'documents[]': ['doc', 'documentId', 'version'],
         'documents[].doc': 'open',
       },
@@ -258,6 +262,9 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 3, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: '4a7d7ec103bb1962d57dd13abefd838f88d0f61e29bffd2d90bc94f04caaa746' },
   // Each person's profile picture and whether they are away, and how many requests wait (S-16, ADR 0236 §6).
   { protocol: 4, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: '028c0ed9f370d6a8526518d97eb12397f2b406a794b3d956c96a15dd1246e027' },
+  // Suggestions (S-17): the insertion and deletion marks, a paragraph's split and join, and
+  // each person's colour in the join's answer.
+  { protocol: 5, schemaVersion: 2, schema: 'd0e4c6dd4e95aa38a2a48ad57218a9e99b4f1b2d58364dd08336935a70478dc0', wire: 'a4f70e752a37d49e3895a19a4cc849c61442917200e475d6095a9d020c87ccc8' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -311,7 +318,9 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     // on 1 would keep growing records at their edge for everyone.
     expect(protocolAnswer(null)).toBe(protocolAnswer('1'))
     expect(protocolAnswer('1')).toBe('update-required')
-    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(2)
+    // And from 5 (S-17) a studio that cannot read a suggestion is told to update.
+    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(5)
+    expect(protocolAnswer('4')).toBe('update-required')
     expect(protocolAnswer(String(MIN_SHARED_PROJECT_PROTOCOL - 1))).toBe('update-required')
     expect(protocolAnswer(String(SHARED_PROJECT_PROTOCOL + 1))).toBe('server-behind')
     for (const bad of ['', 'one', '-1', '1.5', '1e3', ' 1']) expect(protocolAnswer(bad), bad).toBe('bad')

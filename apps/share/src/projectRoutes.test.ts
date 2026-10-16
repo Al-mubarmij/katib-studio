@@ -226,8 +226,8 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     expect(call.headers.get(PROJECT_HEADERS.userName)).toBe('')
   })
 
-  it('tells someone without an account to sign in when the link is off, the token is not one, or their studio is on 2', async () => {
-    const { sqlite, rooms, signIn, live } = await build()
+  it('tells someone without an account to sign in when the link is off or the token is not one, and a studio on 2 to update', async () => {
+    const { sqlite, rooms, closed, signIn, live } = await build()
     const owner = await signIn('owner@example.com')
     insertProject(sqlite, 'p1', owner.userId)
     insertProject(sqlite, 'p2', owner.userId, 'viewer')
@@ -235,7 +235,9 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     expect((await live('p1', { visitor: token }))!.status).toBe(401)
     expect((await live('no-such-project', { visitor: token }))!.status).toBe(401)
     expect((await live('p2', { visitor: 'me' }))!.status).toBe(401)
-    expect((await live('p2', { visitor: token, protocol: '2' }))!.status).toBe(401)
+    // From protocol 4 (S-17) a studio on 2, which cannot show an animal either, is closed at once.
+    expect((await live('p2', { visitor: token, protocol: '2' }))!.status).toBe(200)
+    expect(closed).toEqual([{ code: UPDATE_REQUIRED_CLOSE_CODE, reason: 'Update required' }])
     expect(rooms.calls).toHaveLength(0)
     expect((await live('p2', { visitor: token }))!.status).toBe(200)
   })

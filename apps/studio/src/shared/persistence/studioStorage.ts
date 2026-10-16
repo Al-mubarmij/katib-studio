@@ -298,6 +298,35 @@ export interface LiveManuscript {
   subscribe: (listener: (state: EditorState) => void) => () => void
   /** The canvas went; its plugins go with it. */
   detach: () => void
+  /** Whether the page takes typing: not while Viewing or previewing (S-17). */
+  editable: () => boolean
+}
+
+/** Google Docs' three modes (S-17, `reference/patterns/suggesting-edits.md` rows 1 to 7). */
+export type SuggestingMode = 'editing' | 'suggesting' | 'viewing'
+
+/** What the page shows of the suggestions: them, or the text as if all were accepted or rejected (rows 37 to 40). */
+export type SuggestionPreview = 'show' | 'accept' | 'reject'
+
+/** A shared project's suggestions, for the mode button, the menus, the margin and the review box (S-17). */
+export interface LiveSuggesting {
+  mode: SuggestingMode
+  /** The modes this person may pick: a commenter cannot switch to Editing, a viewer only views. */
+  modes: readonly SuggestingMode[]
+  setMode: (mode: SuggestingMode) => void
+  preview: SuggestionPreview
+  setPreview: (preview: SuggestionPreview) => void
+  /** Why this person cannot accept or reject this suggestion, or `null` when they can: one who
+   *  may edit settles any, a commenter only rejects their own. */
+  settleLimit: (id: string, accept: boolean) => string | null
+  /** Accepts or rejects the suggestions named, or every one (`null`). */
+  settle: (ids: readonly string[] | null, accept: boolean) => void
+  /** The suggestion at the caret, or none. */
+  atCaret: () => string | null
+  /** Puts the caret at the start of the suggestion after the caret (`1`) or before it (`-1`), in view. */
+  step: (direction: 1 | -1) => string | null
+  /** The first message under a suggestion: a comment on it (rows 25, 26). */
+  startThread: (id: string, text: string, mentions: readonly { id: string; name: string }[]) => void
 }
 
 /** Every store the studio touches, behind one door (ADR 0235 §4/§5). See this file's

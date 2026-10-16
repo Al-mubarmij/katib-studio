@@ -19,14 +19,17 @@
  *  - a person it mentions;
  *  - for a reply, whoever wrote the comment and everyone who replied to it before;
  *  - for a new comment, everyone in the project who chose "All comments", whatever their role:
- *    Docs' "You'll be notified about all new comments" (S-15; the invention audit's finding 15).
+ *    Docs' "You'll be notified about all new comments" (S-15; the invention audit's finding 15);
+ *  - for a new suggestion (S-17), the owner, as Docs emails the owner, and everyone who chose
+ *    "All comments".
  * Never the person who wrote it. "None" gets nothing; "Comments for you", the default, gets only
- * the first two.
+ * the first two, and the owner their suggestions.
  *
  * Pure: the object imports this file, and nothing here reaches the database or the network
  * (the studio's tests run the object too).
  */
 
+import type { Node as PMNode } from 'prosemirror-model'
 import {
   commentAuthorId,
   effectiveRole,
@@ -37,6 +40,7 @@ import {
   type RecordProperties,
   type RecordState,
 } from '@katib/core/sharedProject'
+import { pageSuggestions } from '@katib/core/sharedProject/suggestions'
 import type { CommentEmailReason } from './sharingEmails'
 import type { NoticeSetting } from './noticeSettings'
 
@@ -44,9 +48,9 @@ import type { NoticeSetting } from './noticeSettings'
  *  one email, Figma's "grouped and sent every 30 minutes". */
 export const NOTICE_WAIT_MS = 30 * 60 * 1000
 
-/** One comment or reply added, as the project's object keeps it until it is sent. */
+/** One comment, reply or suggestion added, as the project's object keeps it until it is sent. */
 export interface CommentNotice {
-  kind: 'comment' | 'reply'
+  kind: 'comment' | 'reply' | 'suggestion'
   /** The comment's own id (`RangeComment.id`): the link names it, and the studio opens on it. */
   commentId: string
   replyId: string | null
@@ -84,7 +88,7 @@ function readThread(value: unknown): CommentNotice['thread'] {
 export function readCommentNotice(value: unknown): CommentNotice | null {
   if (!isPlainObject(value)) return null
   const { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, at } = value
-  if (kind !== 'comment' && kind !== 'reply') return null
+  if (kind !== 'comment' && kind !== 'reply' && kind !== 'suggestion') return null
   if (typeof commentId !== 'string' || (replyId !== null && typeof replyId !== 'string')) return null
   if (typeof authorId !== 'string' || typeof authorName !== 'string' || typeof quote !== 'string' || typeof text !== 'string') return null
   if (!isStringList(mentions) || !isStringList(participants) || typeof at !== 'number') return null
@@ -180,6 +184,32 @@ export function commentNoticesFor(
   return notices
 }
 
+/**
+ * The suggestions one batch of steps adds, by the person who sent it (S-17): Google Docs emails
+ * the owner about a person's suggestions (`reference/suggesting-mode-grounding-2026-10-16.md`
+ * A.9). A suggestion counts once, when its id first appears in its sender's name; one that grows
+ * as they type on is the same suggestion. It keeps what it takes away as its `quote` and what it
+ * adds as its `text`; the email says them in its reader's language (`sharingEmails.ts`).
+ */
+export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { userId: string; name: string }, at: number): CommentNotice[] {
+  const known = new Set(pageSuggestions(before).map((one) => one.id))
+  return pageSuggestions(after)
+    .filter((one) => !known.has(one.id) && one.by === sender.userId)
+    .map((one) => ({
+      kind: 'suggestion' as const,
+      commentId: one.id,
+      replyId: null,
+      authorId: sender.userId,
+      authorName: sender.name,
+      quote: one.removed,
+      text: one.added,
+      mentions: [],
+      participants: [],
+      thread: null,
+      at,
+    }))
+}
+
 /** Who may be reached, and what each chose. */
 export interface NoticeAudience {
   /** Each member of the project and their role. */
@@ -205,6 +235,13 @@ export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): M
   for (const userId of notice.mentions) consider(userId, 'mention')
   if (notice.kind === 'reply') for (const userId of notice.participants) consider(userId, 'reply')
   if (notice.kind === 'comment') for (const userId of audience.members.keys()) consider(userId, 'comment')
+  // A suggestion: the owner, whatever they chose but None, as Docs emails the owner; and everyone
+  // who chose all comments.
+  if (notice.kind === 'suggestion') {
+    for (const [userId, role] of audience.members) {
+      if (role === 'owner' || audience.settingOf(userId).choice === 'all') consider(userId, 'suggestion')
+    }
+  }
   return out
 }
 

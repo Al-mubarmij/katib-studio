@@ -8,7 +8,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { type Node as PMNode } from 'prosemirror-model'
-import { EditorState } from 'prosemirror-state'
+import { EditorState, type Transaction } from 'prosemirror-state'
+import { suggestTransaction } from '@katib/core/sharedProject/suggestions'
 import { attrString, canvasSchema } from './schema'
 import {
   canvasSignature,
@@ -34,6 +35,18 @@ function endOfFirstParagraph(pm: PMNode): number {
   const sectionStart = pm.child(0).nodeSize
   const paragraphStart = sectionStart + 1 + section.child(0).nodeSize
   return paragraphStart + 1 + section.child(1).content.size
+}
+
+const SUGGESTER = { id: 'cam', name: 'Cam' }
+let suggestionIds = 0
+
+/** The page after this change, made as Cam's suggestion, as Suggesting makes it (S-17). */
+function suggested(state: EditorState, change: (tr: Transaction) => void): EditorState {
+  const tr = state.tr
+  change(tr)
+  const made = suggestTransaction(state, tr, SUGGESTER, '2026-10-16T10:00:00.000Z', () => `s${(suggestionIds += 1)}`)
+  if (!made) throw new Error('not suggested')
+  return state.apply(made)
 }
 
 const roundTrip = (doc: { title: string; sections: CanvasSectionInput[] }) =>
@@ -388,5 +401,33 @@ describe('paragraph direction on the canvas', () => {
     expect(canvasSignature(plain)).not.toBe(canvasSignature(set))
     expect(canvasSnapshotsMatch(plain, set)).toBe(false)
     expect(canvasSnapshotsMatch(set, set)).toBe(true)
+  })
+})
+
+describe('suggested edits on the page (S-17)', () => {
+  const page = () => docToProse({ title: 'Essay', sections: [{ id: 'a', title: 'Hook', body: 'one two\n\nthree' }] })
+
+  it('keeps suggested words out of the writing until they are accepted', () => {
+    const state = EditorState.create({ doc: page() })
+    const after = suggested(state, (tr) => tr.insertText(' and a half', endOfFirstParagraph(state.doc)))
+    expect(after.doc.textContent).toContain('one two and a half')
+    expect(snapshotProse(after.doc).sections[0]!.body).toBe('one two\n\nthree')
+  })
+
+  it('keeps words suggested for removal in the writing, with no mark of their own', () => {
+    const state = EditorState.create({ doc: page() })
+    const end = endOfFirstParagraph(state.doc)
+    const after = suggested(state, (tr) => tr.delete(end - 3, end))
+    expect(after.doc.rangeHasMark(end - 3, end, canvasSchema.marks.deletion)).toBe(true)
+    const section = snapshotProse(after.doc).sections[0]!
+    expect(section.body).toBe('one two\n\nthree')
+    expect(JSON.stringify(section)).not.toContain('deletion')
+  })
+
+  it('keeps a suggested new paragraph as one paragraph in the writing', () => {
+    const state = EditorState.create({ doc: page() })
+    const after = suggested(state, (tr) => tr.split(endOfFirstParagraph(state.doc) - 4))
+    expect(after.doc.child(1).childCount).toBe(state.doc.child(1).childCount + 1)
+    expect(snapshotProse(after.doc).sections[0]!.body).toBe('one two\n\nthree')
   })
 })

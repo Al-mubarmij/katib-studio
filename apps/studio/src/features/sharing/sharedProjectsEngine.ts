@@ -78,7 +78,7 @@ import {
   type SavedLine,
   type StudioDocument,
 } from '@katib/core'
-import { canvasSchema } from '@katib/core/canvasSchema'
+import { canvasSchema, holdsSuggestion } from '@katib/core/canvasSchema'
 import {
   collectionsView,
   cutsChanges,
@@ -118,6 +118,8 @@ import {
   type SharedProjectEvent,
 } from '@katib/core/sharedProject'
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
+import type { SuggestedEdits, suggestedEdits as SuggestedEditsOf } from './suggestedEdits'
+import { suggestionBoard, tellSuggestions, type SuggestionCardItem } from './suggestionBoard'
 import type { FilesSent } from './projectFiles'
 import type { InTrash } from './moveProjectToServer'
 import type { ProjectTrashRecord } from '@/shared/persistence/projectTrashStore'
@@ -132,8 +134,11 @@ import type {
   LivePerson,
   LiveRefusal,
   LiveSaveState,
+  LiveSuggesting,
   SharedProjectCopy,
   StudioStorage,
+  SuggestingMode,
+  SuggestionPreview,
 } from '@/shared/persistence/studioStorage'
 import type { SharedCopyListing } from '@/shared/persistence/sharedCopiesStore'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
@@ -211,6 +216,10 @@ export const STAMP_EVERY_MS = 60_000
 
 /** The studio's caret colours (`sharing.css`, five highlight tokens). */
 const CARET_COLOURS = 5
+
+/** A person's colour in the project (`person_color`, S-14) as one of the five: their caret's,
+ *  their face's and their suggestions'. */
+const colourIndex = (color: number): number => color % CARET_COLOURS
 
 /** How long after a change this device's copy of the project is written (S-12). */
 export const COPY_AFTER_MS = 1000
@@ -301,6 +310,12 @@ interface Held {
   /** Opened by someone with the link and no account (S-13): nothing of it is kept on this
    *  device, and the server knows them only by this tab's visit. */
   readonly withoutAccount: boolean
+  /** The mode this person picked (S-17), or none yet: their role's first (`modesOf`). */
+  mode: SuggestingMode | null
+  /** What the page shows of the suggestions: the review box's preview (rows 37 to 40). */
+  preview: SuggestionPreview
+  /** The suggestions' work (`suggestedEdits.ts`), once someone here suggests. */
+  edits: SuggestedEdits | null
 }
 
 /**
@@ -319,8 +334,18 @@ interface BindingHooks {
   arrived: (documentId: string) => void
   /** The person moved, typed, or left the page (`null`). */
   moved: (documentId: string | null, state: EditorState | null) => void
-  /** Does this person's role keep this transaction off the page? Said once if so. */
-  withheld: (tr: Transaction) => boolean
+  /**
+   * What the page's transaction becomes (S-17): itself, the same change as a suggestion in
+   * Suggesting, or a plain edit in Editing; `null` when this person may not make it, said once.
+   */
+  rewrite: (tr: Transaction) => Transaction | null
+  /** The page's document, or what it shows of its suggestions, may have changed; `arrived` when
+   *  the page first shows it or someone else changed it. */
+  changed: (documentId: string, arrived?: boolean) => void
+  /** The suggestions' drawing, once it has loaded. */
+  plugins: () => readonly Plugin[]
+  /** Whether the page takes typing now: not while Viewing or previewing. */
+  editable: () => boolean
 }
 
 /** The manuscript of one document, for the one canvas on it. */
@@ -328,6 +353,10 @@ class Binding implements LiveManuscript {
   attached = false
   lastState: EditorState | null = null
   dispatching = false
+  /** The mode, modes and preview the studio was last told of (`publish`). */
+  published = ''
+  /** The canvas's own plugins and the carets', without the suggestions' drawing. */
+  private base: readonly Plugin[] = []
   private readonly listeners = new Set<(state: EditorState) => void>()
 
   constructor(
@@ -339,20 +368,31 @@ class Binding implements LiveManuscript {
 
   attach = (plugins: readonly Plugin[]): EditorState => {
     const carets = remoteCaretsPlugin(() => this.hooks.carets(this.documentId))
-    this.held.canvasPlugins.set(this.documentId, [...plugins, carets])
+    this.base = [...plugins, carets]
+    this.held.canvasPlugins.set(this.documentId, [...this.base, ...this.hooks.plugins()])
     this.attached = true
     this.remember(this.documentId)
     const state = this.held.client.reconfigure(this.documentId)!
     this.lastState = state
     this.hooks.arrived(this.documentId)
     this.hooks.moved(this.documentId, state)
+    this.hooks.changed(this.documentId, true)
     return state
   }
 
+  /** The suggestions' drawing arrived (`loadSuggestedEdits`): the page takes it. */
+  replug(): void {
+    if (!this.attached) return
+    this.held.canvasPlugins.set(this.documentId, [...this.base, ...this.hooks.plugins()])
+    this.held.client.reconfigure(this.documentId)
+    this.follow()
+  }
+
   dispatch = (tr: Transaction): EditorState => {
-    // A role that may not change the text changes nothing on the page (S-6b): it stays as
-    // it is, and the studio says why.
-    if (this.hooks.withheld(tr)) {
+    // A change this person may not make changes nothing on the page (S-6b): it stays as it is,
+    // and the studio says why. In Suggesting it is made as a suggestion (S-17).
+    const made = this.hooks.rewrite(tr)
+    if (!made) {
       this.lastState = this.held.client.documentState(this.documentId)!
       return this.lastState
     }
@@ -361,14 +401,17 @@ class Binding implements LiveManuscript {
     this.dispatching = true
     let next: EditorState
     try {
-      next = this.held.client.dispatch(this.documentId, tr)
+      next = this.held.client.dispatch(this.documentId, made)
     } finally {
       this.dispatching = false
     }
     this.lastState = next
     this.hooks.moved(this.documentId, next)
+    if (made.docChanged) this.hooks.changed(this.documentId)
     return next
   }
+
+  editable = (): boolean => this.hooks.editable()
 
   subscribe = (listener: (state: EditorState) => void): (() => void) => {
     this.listeners.add(listener)
@@ -383,6 +426,7 @@ class Binding implements LiveManuscript {
     this.lastState = null
     this.held.client.reconfigure(this.documentId)
     this.hooks.moved(null, null)
+    this.hooks.changed(this.documentId)
   }
 
   /** The shared state moved other than by this canvas's own `dispatch`. */
@@ -392,6 +436,7 @@ class Binding implements LiveManuscript {
     if (!state || state === this.lastState) return
     this.lastState = state
     for (const listener of [...this.listeners]) listener(state)
+    this.hooks.changed(this.documentId, true)
   }
 }
 
@@ -606,7 +651,7 @@ export function createSharedProjectsDoor(
     for (const move of moves) moveSection(held, document.id, move.sectionId, move.before)
     if (tr) {
       held.client.dispatch(document.id, tr)
-      held.bindings.get(document.id)?.follow()
+      follow(held, document.id)
     }
     return true
   }
@@ -687,8 +732,7 @@ export function createSharedProjectsDoor(
     // and no act of the studio's does today (ADR 0135 cut Move to; S-8 builds the owner's).
     if (held.projectId !== null && document.projectId !== held.projectId && inProject(held, document.id)) {
       refuse(held, 'stays-in-project')
-      held.fresh.delete(document.id)
-      emit({ kind: 'document', documentId: document.id })
+      reread(held, document.id)
       return true
     }
     let kept = true
@@ -712,8 +756,7 @@ export function createSharedProjectsDoor(
       held.fresh.add(document.id)
     } else {
       // What the role kept back is taken off the page again: the document as the project has it.
-      held.fresh.delete(document.id)
-      emit({ kind: 'document', documentId: document.id })
+      reread(held, document.id)
     }
     return true
   }
@@ -722,6 +765,17 @@ export function createSharedProjectsDoor(
 
   function followAll(held: Held): void {
     for (const binding of held.bindings.values()) binding.follow()
+  }
+
+  /** The studio reads a document again, as the project has it now. */
+  function reread(held: Held, documentId: string): void {
+    held.fresh.delete(documentId)
+    emit({ kind: 'document', documentId })
+  }
+
+  /** The page on a document, if one is up, shows the shared state as it is now. */
+  function follow(held: Held, documentId: string): void {
+    held.bindings.get(documentId)?.follow()
   }
 
   function onDocumentArrived(held: Held, documentId: string): void {
@@ -772,10 +826,7 @@ export function createSharedProjectsDoor(
     if (projects) emit({ kind: 'projects' })
     if (list) emit({ kind: 'documents' })
     if (savedLines) emit({ kind: 'savedLines' })
-    for (const documentId of documents) {
-      held.fresh.delete(documentId)
-      emit({ kind: 'document', documentId })
-    }
+    for (const documentId of documents) reread(held, documentId)
     for (const documentId of takes) emit({ kind: 'takes', documentId })
     for (const documentId of cuts) emit({ kind: 'cuts', documentId })
     for (const documentId of versions) emit({ kind: 'versions', documentId })
@@ -828,7 +879,7 @@ export function createSharedProjectsDoor(
       }
       out.set(person.id, {
         name: person.name,
-        colorIndex: person.color % CARET_COLOURS,
+        colorIndex: colourIndex(person.color),
         anchor: Math.max(0, Math.min(anchor, size)),
         head: Math.max(0, Math.min(head, size)),
       })
@@ -933,7 +984,7 @@ export function createSharedProjectsDoor(
         id: person.id,
         userId: person.userId,
         name: person.name,
-        color: person.color % CARET_COLOURS,
+        color: colourIndex(person.color),
         documentId: person.documentId,
         animal: person.animal,
         picture: person.picture,
@@ -1265,11 +1316,12 @@ export function createSharedProjectsDoor(
         followAll(held)
         queueCarets(held)
         emit({ kind: 'role' })
+        publishAll(held)
         return
       case 'document': {
         held.fresh.delete(event.documentId)
         onDocumentArrived(held, event.documentId)
-        held.bindings.get(event.documentId)?.follow()
+        follow(held, event.documentId)
         // Work of this studio's that met someone else's: some of it did not merge (S-6b), or it
         // was made offline and others changed the document meanwhile (S-12).
         if (event.before && (event.dropped > 0 || held.offlineWork)) keepUnmerged(held, event.documentId, event.before)
@@ -1304,6 +1356,7 @@ export function createSharedProjectsDoor(
         return
       case 'role':
         emit({ kind: 'role' })
+        publishAll(held)
         return
       case 'requests':
         emit({ kind: 'requests', sharedId: held.sharedId, waiting: event.waiting })
@@ -1414,6 +1467,9 @@ export function createSharedProjectsDoor(
       handingOver: false,
       keeping: false,
       withoutAccount: visit !== null,
+      mode: null,
+      preview: 'show',
+      edits: null,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
@@ -1845,6 +1901,148 @@ export function createSharedProjectsDoor(
     return { waiting: held.client.unconfirmed() + held.pendingAdds.size, onDevice: !held.withoutAccount && held.copied >= held.changes }
   }
 
+  // ---- suggestions (S-17; `reference/patterns/suggesting-edits.md`) -----------------------
+  // The modes and what the page shows are here; the work itself is `suggestedEdits.ts`, fetched
+  // once someone here suggests: a commenter, a document that holds a suggestion, an editor who
+  // picks Suggesting.
+
+  /** The modes this person may pick (rows 1 to 7; Steps 2 and 3): a commenter stays out of
+   *  Editing, a viewer only views. A suggestion carries its suggester's name, so with no account
+   *  (S-13) there is no Suggesting, as there is no commenting. The first is the one a person
+   *  starts in. */
+  function modesOf(held: Held): SuggestingMode[] {
+    const role = held.client.role()
+    const modes: SuggestingMode[] = mayEditManuscript(role) ? ['editing'] : []
+    if (may(role, 'suggest') && !held.withoutAccount) modes.push('suggesting')
+    modes.push('viewing')
+    return modes
+  }
+
+  function modeOf(held: Held): SuggestingMode {
+    const modes = modesOf(held)
+    return held.mode !== null && modes.includes(held.mode) ? held.mode : modes[0]!
+  }
+
+  let suggestedEditsModule: Promise<{ suggestedEdits: typeof SuggestedEditsOf }> | null = null
+
+  /** Fetches the suggestions' work for this project, once, and gives its pages their drawing. */
+  function loadSuggestedEdits(held: Held): void {
+    if (held.edits) return
+    suggestedEditsModule ??= import('./suggestedEdits')
+    void suggestedEditsModule.then(({ suggestedEdits }) => {
+      if (held.edits || helds.get(held.sharedId) !== held) return
+      held.edits = suggestedEdits({
+        userId: held.userId,
+        name: held.name,
+        client: held.client,
+        colourIndex,
+        follow: (documentId) => follow(held, documentId),
+        reread: (documentId) => {
+          reread(held, documentId)
+          follow(held, documentId)
+        },
+        read: (documentId) => read(held, documentId),
+        writeRecords: (document) => {
+          if (write(document, { manuscript: false })) emit({ kind: 'document', documentId: document.id })
+        },
+        newId: newKey(held),
+      })
+      for (const found of held.bindings.values()) found.replug()
+      publishAll(held, true)
+    })
+  }
+
+  /** A commenter suggests from the start; anyone else once the page holds a suggestion. */
+  function wantsSuggestedEdits(held: Held, documentId: string): void {
+    if (held.edits) return
+    let holds = modesOf(held)[0] === 'suggesting'
+    held.client.documentState(documentId)?.doc.descendants((node) => !(holds ||= holdsSuggestion(node)))
+    if (holds) loadSuggestedEdits(held)
+  }
+
+  /** The page's transaction in this person's mode (`BindingHooks.rewrite`), on a page that takes
+   *  it (`editable`). Until the work has loaded, only an editor in Editing changes the page,
+   *  which then holds no suggestion. */
+  function rewrite(held: Held, documentId: string, tr: Transaction): Transaction | null {
+    if (!tr.docChanged) return tr
+    const made = !editable(held) ? null : held.edits ? held.edits.rewrite(documentId, tr, modeOf(held) === 'suggesting') : tr
+    if (!made) refuse(held, 'not-allowed')
+    return made
+  }
+
+  /** Whether the page takes typing (`BindingHooks.editable`): never in Viewing or a preview,
+   *  and in Suggesting only once its work has loaded, so no keystroke is refused meanwhile.
+   *  Editing is only ever the mode of someone who may edit (`modesOf`). */
+  function editable(held: Held): boolean {
+    const mode = modeOf(held)
+    return mode !== 'viewing' && held.preview === 'show' && (held.edits !== null || mode === 'editing')
+  }
+
+  /** The page shows its suggestions anew: a mode or a preview chosen. */
+  function redraw(held: Held, documentId: string): void {
+    const state = held.client.documentState(documentId)
+    if (state) held.client.dispatch(documentId, state.tr.setMeta('addToHistory', false))
+    follow(held, documentId)
+    publish(held, documentId)
+  }
+
+  const nothing = (): null => null
+  const NO_CARDS: readonly SuggestionCardItem[] = []
+  const IDLE: Pick<LiveSuggesting, 'settleLimit' | 'settle' | 'atCaret' | 'step' | 'startThread'> = {
+    settleLimit: nothing,
+    settle: nothing,
+    atCaret: nothing,
+    step: nothing,
+    startThread: nothing,
+  }
+
+  /** The page that is up tells the studio its suggestions (`suggestionBoard.ts`): only when they
+   *  (`SuggestedEdits.cards`, the same list while they are the same), the mode or the preview
+   *  changed, so a keystroke elsewhere redraws nothing. */
+  function publish(held: Held, documentId: string, again = false): void {
+    const found = held.bindings.get(documentId)
+    const state = found && found.attached ? held.client.documentState(documentId) : undefined
+    const current = suggestionBoard()
+    const here = current !== null && current.documentId === documentId
+    if (!found || !state) {
+      if (here) tellSuggestions(null)
+      return
+    }
+    const mode = modeOf(held)
+    const modes = modesOf(held)
+    const told = `${mode} ${modes.join()} ${held.preview}`
+    const cards = held.edits ? held.edits.cards(state.doc) : NO_CARDS
+    if (!again && here && found.published === told && current.cards === cards) return
+    found.published = told
+    const suggesting: LiveSuggesting = {
+      mode,
+      modes,
+      preview: held.preview,
+      // A mode this person may not pick is never theirs (`modeOf`).
+      setMode: (next) => {
+        held.mode = next
+        held.preview = 'show'
+        if (next === 'suggesting') loadSuggestedEdits(held)
+        redraw(held, documentId)
+      },
+      setPreview: (next) => {
+        held.preview = next
+        redraw(held, documentId)
+      },
+      ...(held.edits ? held.edits.live(documentId) : IDLE),
+    }
+    // The corner's rows stay while the page does (`app/suggesting.tsx`).
+    tellSuggestions({ documentId, suggesting, cards, commands: current?.commands })
+  }
+
+  function publishAll(held: Held, again = false): void {
+    for (const [documentId, found] of held.bindings) {
+      if (!found.attached) continue
+      wantsSuggestedEdits(held, documentId)
+      publish(held, documentId, again)
+    }
+  }
+
   function binding(documentId: string): LiveManuscript | null {
     const held = holderOfId(documentId)
     if (!held || held.handingOver || !held.client.documentState(documentId) || !inProject(held, documentId)) return null
@@ -1854,11 +2052,14 @@ export function createSharedProjectsDoor(
         carets: (id) => caretsNow(held, id),
         arrived: (id) => arrived(held, id),
         moved: (id, state) => moved(held, id, state),
-        withheld: (tr) => {
-          if (!tr.docChanged || mayEditManuscript(held.client.role())) return false
-          refuse(held, 'not-allowed')
-          return true
+        rewrite: (tr) => rewrite(held, documentId, tr),
+        changed: (id, arrived) => {
+          if (arrived) wantsSuggestedEdits(held, id)
+          publish(held, id)
         },
+        // Viewing shows the text without the suggestions (row 6).
+        plugins: () => (held.edits ? [held.edits.plugin(() => (modeOf(held) === 'viewing' ? 'reject' : held.preview))] : []),
+        editable: () => editable(held),
       })
       held.bindings.set(documentId, found)
     }

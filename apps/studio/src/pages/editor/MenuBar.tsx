@@ -64,6 +64,9 @@ export interface MenuBarAction {
   help?: string
   /** When defined the row renders as a checkable toggle (a ✓ when true). */
   checked?: boolean
+  /** A line under the row's name, drawn by a button's menu (`ContextMenu`): Google Docs' mode
+   *  menu has one under each mode (`suggesting-edits.md` rows 3, 5 and 7). */
+  detail?: string
   /**
    * A decorative leading glyph for the row (Material's own menu-row form: the icon
    * reinforces the row's text, never replaces it). Rendered `aria-hidden` by

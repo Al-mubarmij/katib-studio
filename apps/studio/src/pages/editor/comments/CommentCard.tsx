@@ -99,12 +99,14 @@ export function MoreMenu({ items }: { items: MenuBarItem[] }) {
   )
 }
 
-/** The head of a card or a reply: the face and name in a shared project, the time always. */
-export function CommentHead({ author, createdAt, children }: { author?: { name: string }; createdAt: string; children?: ReactNode }) {
+/** The head of a card or a reply: the face and name in a shared project, the time always; a
+ *  suggestion's face is ringed in its suggester's colour (`colour`), as their face at the top
+ *  right is: the same `people-face` ring (`sharing.css`). */
+export function CommentHead({ author, createdAt, colour = null, children }: { author?: { name: string }; createdAt: string; colour?: number | null; children?: ReactNode }) {
   return (
     <header className="ed-comment-head">
       {author && (
-        <span className="acct-avatar ed-comment-face" aria-hidden="true">
+        <span className={cn('acct-avatar ed-comment-face', colour !== null && 'people-face')} data-color-index={colour ?? undefined} aria-hidden="true">
           {initialOf(author.name)}
         </span>
       )}
@@ -242,7 +244,7 @@ export function ReplyItem({ commentId, reply, more = deskMore }: { commentId: st
  * the box has it) throws the typed reply away and lets go of the comment (the record's
  * Differences row for rows 5, 8, 20 and 21).
  */
-export function useReplyDraft(comment: RangeComment) {
+export function useReplyDraft(comment: RangeComment, postTo?: ReplyTo) {
   const { addCommentReply } = useStudio()
   const drafts = useCommentDrafts()
   const key = replyDraftKey(comment.id)
@@ -257,7 +259,8 @@ export function useReplyDraft(comment: RangeComment) {
     post: (): boolean => {
       const text = draft.trim()
       if (!text) return false
-      addCommentReply(comment.id, text, mentionsIn(text, chosen))
+      if (postTo) postTo(text, mentionsIn(text, chosen))
+      else addCommentReply(comment.id, text, mentionsIn(text, chosen))
       drafts.set(key, null)
       return true
     },
@@ -265,8 +268,11 @@ export function useReplyDraft(comment: RangeComment) {
   }
 }
 
-function ReplyForm({ comment, onCancel }: { comment: RangeComment; onCancel?: () => void }) {
-  const { draft, setDraft, onMention, post, forget } = useReplyDraft(comment)
+/** Where a reply goes instead of under `comment`: a suggestion's first message (`SuggestionCard.tsx`). */
+export type ReplyTo = (text: string, mentions: readonly CommentAuthor[]) => void
+
+export function ReplyForm({ comment, onCancel, postTo }: { comment: RangeComment; onCancel?: () => void; postTo?: ReplyTo }) {
+  const { draft, setDraft, onMention, post, forget } = useReplyDraft(comment, postTo)
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
   const submit = (event: FormEvent) => {

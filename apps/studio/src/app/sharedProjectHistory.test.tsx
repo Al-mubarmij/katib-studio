@@ -9,6 +9,8 @@
  *  - The panel lists the server's versions in one list by time, each with a dot in each
  *    editor's colour, their caret's, and their name; picking one shows its page, read-only, with
  *    each person's changes in that colour (S-14, the audit's findings 4 and 12).
+ *  - One colour per person on every surface (S-17): a commenter's face, caret, suggestions, their
+ *    cards' faces and their changes in the history are all in the colour the server gave them.
  *  - Restoring adds a version named "Restored from [time]" and deletes none; every page follows.
  *  - A viewer reads the history; restoring and naming stay, unavailable, with the reason.
  *  - Offline work kept as "Offline changes, [time]" stands in the same list, and the offline
@@ -54,6 +56,7 @@ const SHARED_ID = 'srv-1'
 const PEOPLE: Record<string, { name: string; role: ProjectRole }> = {
   ana: { name: 'Ana', role: 'owner' },
   ben: { name: 'Ben', role: 'editor' },
+  cam: { name: 'Cam', role: 'commenter' },
   vic: { name: 'Vic', role: 'viewer' },
 }
 
@@ -280,6 +283,44 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     expect(inColour(benColour)).toContain('Ben wrote this.')
     expect(lens(ana)!.querySelector('.vh-page')!.getAttribute('contenteditable')).toBe('false')
     expect(lens(ana)!.textContent).not.toContain('no longer kept')
+  }, 60_000)
+
+  it('gives each person one colour on every surface: face, caret, suggestions, cards and history', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'ana')
+    const ben = await openStudio(server, 'ben')
+    const cam = await openStudio(server, 'cam')
+    type(ben, 'd1-s2', ' Ben wrote this.')
+    // Cam is a commenter: what he types is a suggestion, once the page takes typing.
+    await until(() => viewOf(cam)!.editable, "Cam's page takes typing")
+    type(cam, 'd1-s1', ' Cam suggests this.')
+    await until(() => serverText(server).includes('Ben wrote this.') && serverText(server).includes('Cam suggests this.'), 'both on the server')
+
+    // On Ana's page: Cam's face, his caret, his suggestion and its card's face, in one colour.
+    const colours = (studio: Studio, selector: string) => [...new Set([...studio.host.querySelectorAll(selector)].map((element) => element.getAttribute('data-color-index')))]
+    const faceOf = (studio: Studio, name: string) => studio.host.querySelector(`.people-here button[aria-label="${name}"]`)
+    await until(() => faceOf(ana, 'Cam') !== null && faceOf(ana, 'Ben') !== null, "Cam's and Ben's faces")
+    const camColour = faceOf(ana, 'Cam')!.getAttribute('data-color-index')!
+    expect(camColour).toMatch(/^[0-4]$/)
+    expect(faceOf(ana, 'Ben')!.getAttribute('data-color-index')).not.toBe(camColour)
+    await until(() => [...ana.host.querySelectorAll('.people-caret')].some((caret) => caret.textContent === 'Cam'), "Cam's caret")
+    const camCaret = [...ana.host.querySelectorAll('.people-caret')].find((caret) => caret.textContent === 'Cam')!
+    expect(camCaret.getAttribute('data-color-index')).toBe(camColour)
+    await until(() => ana.host.querySelector('.pc-sg') !== null, "Cam's suggestion on Ana's page")
+    expect(colours(ana, '.pc-sg')).toEqual([camColour])
+    await until(() => ana.host.querySelector('.ed-suggestion .ed-comment-face') !== null, "the suggestion's card")
+    expect(colours(ana, '.ed-suggestion .ed-comment-face')).toEqual([camColour])
+    // And on Cam's own page, his suggestion is in the same colour.
+    await until(() => cam.host.querySelector('.pc-sg') !== null, "Cam's suggestion on his page")
+    expect(colours(cam, '.pc-sg')).toEqual([camColour])
+
+    // In the history, Cam's dot is the same colour.
+    await act(async () => {
+      await server.core.writeHistory()
+    })
+    await openHistory(ana)
+    await until(() => rows(ana).length > 0 && rows(ana)[0]!.editors.some(([name]) => name === 'Cam'), "Cam in the history")
+    expect(rows(ana)[0]!.editors.find(([name]) => name === 'Cam')![1]).toBe(camColour)
   }, 60_000)
 
   it('restoring adds a version named "Restored from [time]", deletes none, and every page follows', async () => {

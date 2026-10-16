@@ -27,7 +27,7 @@ import {
   type TextMarkKind,
 } from '@katib/core'
 import { type Mark as PMMark, type Node as PMNode } from 'prosemirror-model'
-import { attrString, canvasSchema, PARAGRAPH_BREAK } from './schema'
+import { attrString, boundaryLength, canvasSchema, isSuggested, PARAGRAPH_BREAK } from './schema'
 
 /** What a section looks like going IN (the studio's own Section shape, loosely typed). */
 export interface CanvasSectionInput {
@@ -250,23 +250,14 @@ export function readParagraph(node: PMNode, offset: number): { text: string; mar
   let text = ''
   const marks: TextMark[] = []
   node.forEach((child) => {
-    if (child.type.name === 'hardBreak') {
-      const start = offset + text.length
-      for (const mark of child.marks) {
-        const kind = mark.type.name as TextMarkKind
-        const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''
-        marks.push(
-          value ? { kind, start, end: start + 1, value } : { kind, start, end: start + 1 },
-        )
-      }
-      text += '\n'
-      return
-    }
-    if (!child.isText) return
-    const piece = child.text ?? ''
+    // Suggested text is not in the writing until someone accepts it, and the mark on text
+    // suggested for removal is no formatting (S-17).
+    if (isSuggested(child) || !(child.isText || child.type.name === 'hardBreak')) return
+    const piece = child.isText ? (child.text ?? '') : '\n'
     const start = offset + text.length
     for (const mark of child.marks) {
       const kind = mark.type.name as TextMarkKind
+      if ((kind as string) === 'deletion') continue
       const value = typeof mark.attrs.value === 'string' ? mark.attrs.value : ''
       marks.push(
         value
@@ -302,6 +293,7 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
     const marks: TextMark[] = []
     const directions: ParagraphDirectionSpan[] = []
     let offset = 0
+    let split = false
     child.forEach((block) => {
       if (block.type.name === 'heading') {
         heading = block.textContent
@@ -311,13 +303,19 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
       if (block.type.name !== 'paragraph') return
       const read = readParagraph(block, offset)
       const sep = attrString(block, 'sep') || PARAGRAPH_BREAK
-      chunks.push({ text: read.text, sep })
+      // After a suggested new paragraph the writing goes on in the paragraph before (S-17).
+      if (split) {
+        const last = chunks.at(-1)!
+        last.text += read.text
+        last.sep = sep
+      } else chunks.push({ text: read.text, sep })
+      split = !!attrString(block, 'split')
       marks.push(...read.marks)
       const dir = attrString(block, 'dir')
       if (dir === 'rtl' || dir === 'ltr') {
         directions.push({ start: offset, end: offset + read.text.length, dir })
       }
-      offset += read.text.length + sep.length
+      offset += read.text.length + boundaryLength(block)
     })
 
     const body = joinBody(chunks)

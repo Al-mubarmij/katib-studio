@@ -481,6 +481,12 @@ export interface RangeComment {
    * reader typed (`pageCommentsOntoDocument`, `pageComments.ts`).
    */
   fromSentPage?: { id: string; forWhom: string }
+  /**
+   * The suggestion this is the thread of (S-17): its first message, under the suggestion's card,
+   * with the replies after it. Its words are the suggestion's own, quoted on a detached anchor,
+   * since a suggestion's words are not in the writing.
+   */
+  suggestion?: string
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {

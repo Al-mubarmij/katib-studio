@@ -2,7 +2,7 @@
  * A shared project's four roles and what each may do, as data (ADR 0236 §1 points 8 and 9,
  * and part A §2 of `reference/shared-projects-grounding-2026-09-23.md`, which found the
  * same ladder in Google Docs, Figma and Notion): an editor does everything inside the
- * project; a commenter reads and comments; a viewer reads.
+ * project; a commenter reads, comments and suggests; a viewer reads.
  *
  * Sharing is the top editing role's, as in all three products: an editor (and the owner)
  * invites people, changes a person's role and removes a person, but never touches the
@@ -29,6 +29,9 @@ export type GeneralAccess = (typeof GENERAL_ACCESS_VALUES)[number]
 export const PROJECT_ABILITIES = [
   'read',
   'comment',
+  // Suggesting (S-17): Google Docs' cheat sheet gives it to the editor and the commenter, never
+  // the viewer ("Commenter: suggest, comment"; `reference/patterns/suggesting-edits.md`).
+  'suggest',
   'edit',
   'share',
   'change-role',
@@ -40,9 +43,9 @@ export const PROJECT_ABILITIES = [
 export type ProjectAbility = (typeof PROJECT_ABILITIES)[number]
 
 export const ROLE_ABILITIES: Readonly<Record<ProjectRole, readonly ProjectAbility[]>> = {
-  owner: ['read', 'comment', 'edit', 'share', 'change-role', 'remove-member', 'transfer-ownership', 'delete-project'],
-  editor: ['read', 'comment', 'edit', 'share', 'change-role', 'remove-member', 'leave'],
-  commenter: ['read', 'comment', 'leave'],
+  owner: ['read', 'comment', 'suggest', 'edit', 'share', 'change-role', 'remove-member', 'transfer-ownership', 'delete-project'],
+  editor: ['read', 'comment', 'suggest', 'edit', 'share', 'change-role', 'remove-member', 'leave'],
+  commenter: ['read', 'comment', 'suggest', 'leave'],
   viewer: ['read', 'leave'],
 }
 

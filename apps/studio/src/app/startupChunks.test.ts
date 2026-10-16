@@ -109,6 +109,19 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Comments tab chunk (gzip, on demand)',
   },
   {
+    // S-17: a shared project's mode button and its review box, in the corner, fetched in a
+    // shared project only.
+    surface: 'the mode button and the review box (S-17, ADR 0236)',
+    module: 'apps/studio/src/app/suggesting.tsx',
+    row: 'Mode button and review box chunk (gzip, on demand)',
+  },
+  {
+    // S-17: the suggestions' work on the page, fetched once someone in the project suggests.
+    surface: 'suggestions on the page (S-17, ADR 0236)',
+    module: 'apps/studio/src/features/sharing/suggestedEdits.ts',
+    row: 'Suggestions on the page chunk (gzip, on demand)',
+  },
+  {
     surface: 'Find and replace',
     module: 'apps/studio/src/pages/editor/FindReplaceBar.tsx',
     row: 'Find and replace chunk (gzip, on demand)',

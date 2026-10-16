@@ -1543,7 +1543,7 @@ const SHARING: HelpPage = {
   title: 'Sharing a project',
   summary: 'Share a project, and work in it with other people at the same time.',
   section: 'Working with others',
-  keywords: ['share', 'invite', 'editor', 'commenter', 'viewer', 'owner', 'together', 'people', 'offline', 'leave', 'transfer', 'account'],
+  keywords: ['share', 'invite', 'editor', 'commenter', 'viewer', 'owner', 'suggest', 'suggestion', 'together', 'people', 'offline', 'leave', 'transfer', 'account'],
   blocks: [
     {
       kind: 'para',
@@ -1566,7 +1566,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Commenter',
-          note: 'Reads, comments and replies, but cannot change the writing. The page says “Commenting” at the top.',
+          note: 'Reads, comments and replies, and suggests edits, but cannot change the writing directly. On a phone the page says “Commenting” at the top.',
         },
         {
           term: 'Viewer',
@@ -1574,7 +1574,11 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Request edit access',
-          note: 'Beside “View only” or “Commenting”. Add a note if you want, then Send request: the owner and the editors are asked to make you an editor.',
+          note: 'Beside the mode button or “View only”, and in More on a phone. Add a note if you want, then Send request: the owner and the editors are asked to make you an editor.',
+        },
+        {
+          term: 'Suggesting',
+          note: 'The mode button at the top right, or View > Mode, switches between Editing, Suggesting and Viewing. In Suggesting, what you type and delete becomes a suggestion in your colour, with a card in the margin; a commenter cannot switch to Editing. An editor accepts or rejects each one from its card, or all at once from Edit > Review suggested edits. A commenter can reject their own.',
         },
         {
           term: 'Who is here',

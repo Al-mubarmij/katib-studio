@@ -68,7 +68,7 @@ import { FIND_CURRENT_CLASS } from './find'
 import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth, selectTheWriting } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
-import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
+import { attrString, boundaryLength, canvasSchema, CANVAS_MARK_NAMES, writtenLength } from './schema'
 import { headingMarkersPlugin } from './headingMarkers'
 import { NO_COLOUR } from './swatches'
 import {
@@ -633,9 +633,9 @@ export function bodyOffsetAt(state: EditorState, pos: number): { sectionId: stri
   section.forEach((block, offset) => {
     if (result !== null || block.type.name === 'heading') return
     const textStart = sectionPos + 1 + offset + 1
-    const textEnd = textStart + block.content.size
-    if (pos >= textStart && pos <= textEnd) result = bodyBase + (pos - textStart)
-    bodyBase += block.content.size + (attrString(block, 'sep') || '\n\n').length
+    // Suggested text is on the page but not in the writing (S-17).
+    if (pos >= textStart && pos <= textStart + block.content.size) result = bodyBase + writtenLength(block, pos - textStart)
+    bodyBase += writtenLength(block) + boundaryLength(block)
   })
   const sectionId = attrString(section, 'id')
   return result === null || !sectionId ? null : { sectionId, offset: result }
@@ -917,7 +917,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
       attributes: { ...CANVAS_EDITOR_ATTRIBUTES },
-      editable: () => wiringRef.current.editable !== false,
+      // A shared page in Viewing, or previewing its suggestions, takes no typing (S-17).
+      editable: () => wiringRef.current.editable !== false && shared?.editable() !== false,
       ...(wiringRef.current.scrollMargin
         ? { scrollMargin: { top: wiringRef.current.scrollMargin.top, bottom: wiringRef.current.scrollMargin.bottom, left: 5, right: 5 } }
         : {}),

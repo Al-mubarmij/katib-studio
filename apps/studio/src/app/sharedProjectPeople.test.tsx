@@ -14,9 +14,9 @@
  *    offline changes were synced but there may be conflicts (S-12), and
  *    says so with Compare, which opens that version beside the page.
  *  - Undo after someone else's change to the same document takes back only your own.
- *  - A viewer cannot type and sees "View only"; a commenter cannot type, can comment, cannot
- *    change someone else's comment, and sees "Commenting"; "Request edit access" sends the
- *    request with its note.
+ *  - A viewer cannot type and sees "View only"; a commenter's typing becomes a suggestion
+ *    (S-17), they can comment, cannot change someone else's comment, and see the mode button
+ *    in Suggesting; "Request edit access" sends the request with its note.
  *  - What S-6a left: import into a shared project, the change time sent at most every few
  *    seconds, and the refusals a person can cause said aloud.
  *
@@ -463,7 +463,7 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(document.querySelector('[role="dialog"][aria-label="Request edit access"]')).toBeNull()
   }, 60_000)
 
-  it('a commenter cannot type, comments as themselves, changes only their own comments, and sees "Commenting"', async () => {
+  it('a commenter suggests, comments as themselves, changes only their own comments, and sees Suggesting', async () => {
     const anaComment: RangeComment = {
       id: 'c-ana',
       anchor: { id: 'a-ana', sectionId: 'd1-s1', start: 4, end: 9, quote: 'first', prefix: 'The ', suffix: ' words.', state: 'attached' },
@@ -478,10 +478,18 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(cam.latest!.liveRole).toBe('commenter')
     await flush()
     expect(notice(cam)).toBe('')
-    await until(() => cam.host.querySelector('.role-pill')?.textContent === 'Commenting', 'the pill')
-    expect(viewOf(cam)!.editable).toBe(false)
-    type(cam, 'd1-s1', ' Nope.')
-    expect(page(cam)).not.toContain('Nope.')
+    // The mode button says Suggesting, and Request edit access stands beside it (S-17).
+    await until(() => cam.host.querySelector('.mode-button')?.textContent?.includes('Suggesting') === true, 'the mode button')
+    expect([...cam.host.querySelectorAll('button')].some((button) => button.textContent === 'Request edit access')).toBe(true)
+    // What Cam types is a suggestion in his name, on the page and on the server.
+    await until(() => viewOf(cam)!.editable, 'the page takes typing')
+    type(cam, 'd1-s1', ' Maybe.')
+    await until(() => page(cam).includes('Maybe.'), 'the words on the page')
+    expect(cam.host.querySelector('.pc-ins')?.textContent).toBe(' Maybe.')
+    await until(() => server.core.currentDocument('d1')!.version === 1, 'the suggestion on the server')
+    const held = JSON.stringify(server.core.currentDocument('d1')!.doc)
+    expect(held).toContain('"insertion"')
+    expect(held).toContain('cam')
     expect(notice(cam)).toBe('')
 
     // Cam comments; the comment carries Cam as its author, on the server too.
@@ -503,7 +511,7 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(server.store.liveRecords().comments!['d1:c-ana']!.state).toBe('open')
     act(() => cam.latest!.resolveRangeComment(comments().find((comment) => comment.body === 'Cam says')!.id))
     await until(() => Object.values(server.store.liveRecords().comments!).find((comment) => comment.body === 'Cam says')!.state === 'resolved', 'Cam resolved his own')
-    expect(server.core.currentDocument('d1')!.version).toBe(0)
+    expect(server.core.currentDocument('d1')!.version).toBe(1)
   }, 60_000)
 })
 

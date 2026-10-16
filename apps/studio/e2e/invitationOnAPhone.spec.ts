@@ -120,6 +120,7 @@ function projectFrame(language: Language): string {
   ])
   return encodeFrame({
     t: 'project',
+    colors: {},
     role: 'editor',
     ref: 0,
     seq: 0,

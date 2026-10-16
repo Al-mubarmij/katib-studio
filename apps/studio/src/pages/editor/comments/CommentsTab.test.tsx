@@ -106,6 +106,10 @@ async function mount(options: { picked?: boolean; replyHere?: boolean; signedIn?
   const [first] = studio().activeDocument!.comments!
   act(() => studio().resolveRangeComment(first!.id))
   act(() => studio().editSection(sectionId, { body: 'alpha gamma' }))
+  // The card arrives from its own chunk, as in the studio.
+  await act(async () => {
+    await import('./commentParts')
+  })
   await flush()
   return { studio, host: container, onPick }
 }

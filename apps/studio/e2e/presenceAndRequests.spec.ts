@@ -217,8 +217,8 @@ for (const language of ['en', 'ar'] as const) {
       await expect(share).toBeVisible()
       expect(await owner.page.evaluate(() => document.documentElement.dataset.requests ?? null)).toBeNull()
 
-      // Vic's corner: Commenting, then Request edit access, on one line inside the bar.
-      await expect(asker.page.locator('.role-pill')).toHaveText('Commenting')
+      // Vic's corner: the mode button in Suggesting (S-17), then Request edit access, on one line inside the bar.
+      await expect(asker.page.locator('.mode-button')).toContainText('Suggesting')
       const ask = asker.page.getByRole('button', { name: 'Request edit access' })
       await expect(ask).toBeVisible()
       const bar = (await asker.page.locator('.ed-menubar').first().boundingBox())!

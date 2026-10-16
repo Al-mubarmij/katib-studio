@@ -1,0 +1,71 @@
+/* Suggested edits on the page and their cards in the margin (S-17;
+   `reference/patterns/suggesting-edits.md` rows 13 to 24 and 37 to 40). Loaded with
+   `suggestedEdits.ts`, so a page with no suggestion never downloads it.
+
+   Added text is in its suggester's colour, deleted text is crossed out in that colour (rows 13,
+   14), and a thin line in the same colour stands at each end of a suggestion (row 15). The
+   colours are the carets' five (`sharing.css`), the `--w-mark-*` text colours the contrast
+   audit already checks (`shared/colorContrast.test.ts`, TEXT_COLOURS). */
+.pc-ins {
+  text-decoration: none;
+}
+.pc-sg[data-color-index='0'] {
+  color: var(--w-mark-red);
+}
+.pc-sg[data-color-index='1'] {
+  color: var(--w-mark-yellow-ink);
+}
+.pc-sg[data-color-index='2'] {
+  color: var(--w-mark-green);
+}
+.pc-sg[data-color-index='3'] {
+  color: var(--w-mark-blue);
+}
+.pc-sg[data-color-index='4'] {
+  color: var(--w-mark-purple);
+}
+/* The strike is drawn by the element that names it: on the coloured piece itself, so it takes
+   the piece's colour rather than the page's ink. */
+.pc-del .pc-sg,
+.pc-del.pc-sg {
+  text-decoration: line-through;
+}
+.pc-sg-start {
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: 1px;
+}
+.pc-sg-end {
+  border-inline-end: 2px solid currentColor;
+  padding-inline-end: 1px;
+}
+
+/* Preview "Accept all" and Preview "Reject all" (rows 39, 40), and Viewing, which shows the
+   text without its suggestions (row 6): the page as it would read, in the page's own ink. */
+.pc-preview-accept .pc-del,
+.pc-preview-accept .pc-pilcrow,
+.pc-preview-reject .pc-ins,
+.pc-preview-reject .pc-pilcrow {
+  display: none;
+}
+.pc-preview-accept .pc-sg,
+.pc-preview-reject .pc-sg,
+.pc-preview-reject .pc-del {
+  color: inherit;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+}
+
+/* The card's line (rows 20 to 22), and its tick and cross greyed for a role that cannot use
+   them, with the reason on hover. */
+.ed-suggestion-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ed-suggestion-settle[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-suggestion-settle[aria-disabled='true']:hover {
+  background: transparent;
+}

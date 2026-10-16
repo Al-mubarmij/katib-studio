@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '@katib/core/canvasSchema'
 import { ACCESS_ENDED_CLOSE_CODE, HISTORY_EVERY_MS, HISTORY_QUIET_MS, decodeServerFrame, newClientId, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
+import { pageSuggestions, settleSuggestions, suggestTransaction } from '@katib/core/sharedProject/suggestions'
 import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { LIMITS_ON_USE } from './limits'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
@@ -16,6 +17,7 @@ import { loggedText } from './testSupport/loggedText'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import {
   deleteSection,
+  endOfParagraph,
   Harness,
   makeDoc,
   sectionOrder,
@@ -103,6 +105,21 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(editor.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Check this' })
     // One colour per person: the owner who shared it has the first, the colour of their changes.
     expect(editor.client.people().map((person) => [person.name, person.color])).toEqual([['ana', 1]])
+    expect(editor.client.colorOf('ana')).toBe(1)
+  })
+
+  it("tells a joining studio the colour of everyone given one, here or gone (S-17)", async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'commenter')
+    const benColour = ana.client.colorOf('ben')
+    expect(benColour).not.toBeNull()
+    expect(benColour).not.toBe(ana.client.colorOf('ana'))
+    await harness.drop(ben)
+    const cam = await join(harness, 'cam', 'cam', 'editor')
+    expect(cam.client.people().some((person) => person.userId === 'ben')).toBe(false)
+    expect(cam.client.colorOf('ben')).toBe(benColour)
+    expect(cam.client.colorOf('ana')).toBe(ana.client.colorOf('ana'))
   })
 
   it('two people typing in two documents at once converge', async () => {
@@ -218,6 +235,44 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(harness.store.clientRef(viewer.client.clientId)).toBe(refusedMove)
     expect(refusedComment).toBeLessThan(refusedMove)
     expectConverged(harness, [editor, viewer, commenter])
+  })
+
+  it('takes a commenter\'s suggestions, refuses their plain edit or a suggestion in someone else\'s name, and lets an editor accept (S-17)', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ana', 'ana', 'editor')
+    const commenter = await join(harness, 'cam', 'cam', 'commenter')
+    const refusals: unknown[] = []
+    commenter.client.subscribe((event) => {
+      if (event.type === 'refused') refusals.push(event.reason)
+    })
+    const suggest = (text: string, as: { id: string; name: string }) => {
+      const state = commenter.client.documentState('d1')!
+      const at = endOfParagraph(state.doc, 's1')
+      const raw = state.tr.insertText(text, at)
+      commenter.client.dispatch('d1', suggestTransaction(state, raw, as, '2026-10-16T09:00:00.000Z', () => `${as.id}:s${text}`)!)
+    }
+    suggest(' and two', { id: 'cam', name: 'cam' })
+    await harness.settle()
+    const onServer = harness.core.currentDocument('d1')!.doc
+    expect(sectionText(onServer, 's1')).toBe('One and two')
+    expect(pageSuggestions(onServer).map((one) => [one.by, one.added])).toEqual([['cam', ' and two']])
+    expect(refusals).toEqual([])
+
+    // A suggestion claiming to be Ana's, and a plain edit: each refused, and put back.
+    suggest('!', { id: 'ana', name: 'ana' })
+    await harness.settle()
+    type(commenter, 'd1', 's1', '?')
+    await harness.settle()
+    expect(refusals).toEqual(['not-allowed', 'not-allowed'])
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('One and two')
+
+    // The editor accepts it: the words are the document's own.
+    const state = editor.client.documentState('d1')!
+    editor.client.dispatch('d1', settleSuggestions(state.tr, null, true))
+    await harness.settle()
+    expect(pageSuggestions(harness.core.currentDocument('d1')!.doc)).toEqual([])
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('One and two')
+    expectConverged(harness, [editor, commenter])
   })
 
   it('lets a commenter change and delete only their own comments, and an editor any (S-6b)', async () => {
@@ -873,17 +928,20 @@ describe.skipIf(!DatabaseSync)('the project leaving the server (S-8)', () => {
 describe.skipIf(!DatabaseSync)('the project server keeps the schema version of what it stores (G-1)', () => {
   function versionTwo() {
     const froms: number[] = []
+    // The version after the schema's own: the real chain up to it, then this test's change.
+    const next = CANVAS_SCHEMA_VERSION + 1
     const upgrades: Record<number, CanvasUpgrade> = {
-      2: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), dir: 'rtl' } } : json) },
+      2: {},
+      [next]: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), dir: 'rtl' } } : json) },
     }
     const canvas = {
-      version: 2,
+      version: next,
       upgrade: (json: unknown, from: number) => {
         froms.push(from)
-        return upgradeCanvasJSONThrough(json, from, 2, upgrades)
+        return upgradeCanvasJSONThrough(json, from, next, upgrades)
       },
     }
-    return { canvas, froms }
+    return { canvas, froms, next }
   }
 
   /** Each paragraph's direction in a manuscript, in order. */
@@ -945,18 +1003,18 @@ describe.skipIf(!DatabaseSync)('the project server keeps the schema version of w
     // A schema at version 2 is deployed, the server first: the next object reads everything
     // through its upgrade. Ben's studio is the new one too, opened from his device's copy, which
     // it upgrades the same way as it reads it.
-    const { canvas, froms } = versionTwo()
+    const { canvas, froms, next } = versionTwo()
     harness.withCanvas(canvas)
     const copy = ben.client.snapshot()!
-    expect(copy.schemaVersion).toBe(1)
+    expect(copy.schemaVersion).toBe(CANVAS_SCHEMA_VERSION)
     const studio = new SharedProjectClient({ clientId: newClientId('ben'), versioning: canvas })
     studio.restore(JSON.parse(JSON.stringify(copy)) as typeof copy)
     const benAgain = harness.open('ben', 'ben', 'editor', studio)
     await harness.settle()
     expect(benAgain.client.status()).toBe('live')
     expect(froms.length).toBeGreaterThan(0)
-    expect(froms.every((from) => from === 1)).toBe(true)
-    expect(harness.store.meta('schema_version')).toBe('2')
+    expect([...new Set(froms)]).toEqual([CANVAS_SCHEMA_VERSION])
+    expect(harness.store.meta('schema_version')).toBe(String(next))
     for (const documentId of ['d1', 'd2']) {
       const row = harness.store.document(documentId)!
       expect(row.checkpoint_version, documentId).toBe(row.version)
@@ -969,12 +1027,12 @@ describe.skipIf(!DatabaseSync)('the project server keeps the schema version of w
     expect(directions(benAgain.client.documentState('d1')!.doc.toJSON())).toEqual(['rtl', 'rtl', 'rtl'])
     expectConverged(harness, [benAgain])
 
-    // Once written, nothing is upgraded again: the next object reads version 2 as it is.
+    // Once written, nothing is upgraded again: the next object reads the new version as it is.
     froms.length = 0
     harness.rebuildCore()
     harness.core.currentDocument('d1')
     expect(froms.length).toBeGreaterThan(0)
-    expect(froms.every((from) => from === 2)).toBe(true)
+    expect(froms.every((from) => from === next)).toBe(true)
   })
 
   it('will not read what a newer schema stored', async () => {
@@ -1145,6 +1203,22 @@ describe.skipIf(!DatabaseSync)('someone in the project by its link alone (S-13)'
     expect(owner.client.recordIds('comments')).toEqual(['c0'])
     expect(owner.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Check this' })
     expectConverged(harness, [owner, editor, commenter])
+  })
+
+  it('refuses a suggestion from someone without an account at a commenter link, since it carries a name (S-17)', async () => {
+    const { harness } = await setup()
+    await join(harness, 'Mona', 'owner', 'owner')
+    const visitor = await visit(harness, 'visitor-c', 'commenter', 'signed-out')
+    const refusals: unknown[] = []
+    visitor.client.subscribe((event) => {
+      if (event.type === 'refused') refusals.push(event.reason)
+    })
+    const state = visitor.client.documentState('d1')!
+    const raw = state.tr.insertText(' maybe', endOfParagraph(state.doc, 's1'))
+    visitor.client.dispatch('d1', suggestTransaction(state, raw, { id: 'visitor-c', name: '' }, '2026-10-16T09:00:00.000Z', () => 'visitor-c:s1')!)
+    await harness.settle()
+    expect(refusals).toEqual(['not-allowed'])
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('One')
   })
 
   it('lets someone signed in at a commenter link comment, in their own name', async () => {

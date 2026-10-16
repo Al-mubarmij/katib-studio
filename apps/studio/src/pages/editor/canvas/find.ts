@@ -24,7 +24,7 @@
  */
 import { type Node as PMNode } from 'prosemirror-model'
 import { Decoration, DecorationSet } from 'prosemirror-view'
-import { attrString, PARAGRAPH_BREAK } from './schema'
+import { attrString, boundaryLength, innerOf, writtenLength } from './schema'
 
 /** One hit, exactly as `findMatches` reports it: character offsets into a stored field. */
 export interface CanvasMatch {
@@ -61,17 +61,12 @@ function locateSection(doc: PMNode, id: string): { node: PMNode; pos: number } |
  * begins at `base` — or nothing, when the two don't overlap. `blockPos` is the block's
  * own position, so `blockPos + 1` is where its first character lives.
  */
-function sliceOfBlock(
-  blockPos: number,
-  blockLength: number,
-  base: number,
-  start: number,
-  end: number,
-): CanvasRange | null {
+function sliceOfBlock(blockPos: number, block: PMNode, base: number, start: number, end: number): CanvasRange | null {
   const lo = Math.max(start, base)
-  const hi = Math.min(end, base + blockLength)
+  const hi = Math.min(end, base + writtenLength(block))
   if (hi <= lo) return null
-  return { from: blockPos + 1 + (lo - base), to: blockPos + 1 + (hi - base) }
+  // Suggested text is on the page but not in the writing (S-17): the offsets step over it.
+  return { from: blockPos + 1 + innerOf(block, lo - base, true), to: blockPos + 1 + innerOf(block, hi - base) }
 }
 
 /**
@@ -96,22 +91,21 @@ export function matchRanges(doc: PMNode, match: CanvasMatch): CanvasRange[] {
 
   section.forEach((block, offset) => {
     const blockPos = contentStart + offset
-    const length = block.content.size
 
     if (block.type.name === 'heading') {
       if (match.field !== 'title') return
-      const range = sliceOfBlock(blockPos, length, 0, match.start, match.end)
+      const range = sliceOfBlock(blockPos, block, 0, match.start, match.end)
       if (range) ranges.push(range)
       return
     }
     if (block.type.name !== 'paragraph') return
     if (match.field === 'body') {
-      const range = sliceOfBlock(blockPos, length, bodyBase, match.start, match.end)
+      const range = sliceOfBlock(blockPos, block, bodyBase, match.start, match.end)
       if (range) ranges.push(range)
     }
     // The blank line that followed this paragraph is a boundary in the editor, but it
     // IS characters in the stored body — so the next paragraph starts that much later.
-    bodyBase += length + (attrString(block, 'sep') || PARAGRAPH_BREAK).length
+    bodyBase += writtenLength(block) + boundaryLength(block)
   })
 
   return ranges
@@ -135,12 +129,11 @@ export function bodyPointPosition(doc: PMNode, sectionId: string, position: numb
   let result: number | null = null
   section.forEach((block, offset) => {
     if (result !== null || block.type.name !== 'paragraph') return
-    const blockPos = contentStart + offset
-    const length = block.content.size
+    const length = writtenLength(block)
     if (position >= bodyBase && position <= bodyBase + length) {
-      result = blockPos + 1 + (position - bodyBase)
+      result = contentStart + offset + 1 + innerOf(block, position - bodyBase)
     }
-    bodyBase += length + (attrString(block, 'sep') || PARAGRAPH_BREAK).length
+    bodyBase += length + boundaryLength(block)
   })
   return result
 }

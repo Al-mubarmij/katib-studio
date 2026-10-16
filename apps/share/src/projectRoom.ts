@@ -24,7 +24,8 @@
  *
  * Every change is checked against the sender's role (`@katib/core/sharedProject`'s
  * `mayEditManuscript`, `mayWriteCollection`, `mayWriteRecord`): a viewer changes nothing, a
- * commenter only their own comments, an editor and the owner everything inside the project. The role comes from the
+ * commenter only their own comments and their own suggestions (S-17, `onlySuggestionsBy`), an
+ * editor and the owner everything inside the project. The role comes from the
  * Worker, which read it from the database before it opened the socket (`projectRoutes.ts`).
  *
  * When the project's access changes (S-5: someone is removed, a role is changed, the link's
@@ -113,9 +114,10 @@ import {
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
+import { onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { LIMITS_ON_USE } from './limits'
-import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, type CommentNotice, type CommentNoticeSender } from './commentNotices'
+import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, suggestionNoticesFor, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
 
 /** How soon a failed history write is tried again. */
@@ -647,8 +649,10 @@ export class ProjectRoomCore {
       if (loaded) documents.push({ documentId, version: loaded.version, doc: loaded.doc.toJSON() })
     }
 
-    // One colour per person, the one their changes have in the history (`colorsFor`).
-    const color = connection.color ?? this.store.personColors([connection.userId]).get(connection.userId) ?? 0
+    // One colour per person, the one their changes have in the history (`colorsFor`), and
+    // everyone's, so a suggestion of someone not here is drawn in theirs (S-17).
+    const colors = this.store.personColors([connection.userId])
+    const color = connection.color ?? colors.get(connection.userId) ?? 0
     const updated: Connection = { ...connection, clientId: frame.clientId, color }
     socket.setAttachment(updated)
     this.deliver(socket, {
@@ -658,6 +662,7 @@ export class ProjectRoomCore {
       seq: this.store.lastChangeSeq(),
       collections: this.store.liveRecords(),
       documents,
+      colors: Object.fromEntries(colors),
     })
     for (const { documentId, from } of catchUp) {
       const rows = this.store.stepsFrom(documentId, from)
@@ -810,7 +815,10 @@ export class ProjectRoomCore {
   }
 
   private async onSteps(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: SubmitStepsFrame): Promise<void> {
-    if (!mayEditManuscript(connection.role)) {
+    // A commenter's steps are suggestions or nothing (S-17): checked below, once they are applied.
+    // A suggestion carries a name, so with no account (S-13) a commenter makes none.
+    const suggestsOnly = !mayEditManuscript(connection.role)
+    if (suggestsOnly && (!may(connection.role, 'suggest') || connection.standing === 'signed-out')) {
       this.refuseSteps(socket, 'not-allowed', frame.documentId)
       return
     }
@@ -832,6 +840,12 @@ export class ProjectRoomCore {
       this.refuseSteps(socket, 'bad-frame', frame.documentId)
       return
     }
+    // With the commenter's own suggestions taken out, the document must be the one before:
+    // they may add, change and withdraw their own suggestions, and nothing else.
+    if (suggestsOnly && !onlySuggestionsBy(loaded.doc, applied, connection.userId)) {
+      this.refuseSteps(socket, 'not-allowed', frame.documentId)
+      return
+    }
     const texts = frame.steps.map((step) => JSON.stringify(step))
     if (!texts.every(fitsInARow) || !fitsInARow(JSON.stringify(frame.steps))) {
       this.refuseSteps(socket, 'too-large', frame.documentId)
@@ -839,13 +853,19 @@ export class ProjectRoomCore {
     }
     const version = loaded.version
     const clientIDs = frame.steps.map(() => connection.clientId)
+    // The owner is told of each new suggestion (S-17), as of a new comment (S-9).
+    const notices = this.deps.notices ? suggestionNoticesFor(loaded.doc, applied, connection, this.deps.nowMs()) : []
     // Who and when: the steps themselves are in the step log (ADR 0249 point 5).
     this.keepSteps(frame.documentId, loaded, applied, texts, clientIDs, {
       userId: connection.userId,
       clientId: connection.clientId,
       kind: 'steps',
       body: null,
-    })
+    }, notices.length > 0 ? () => { for (const notice of notices) this.keepNotice(notice) } : undefined)
+    if (notices.length > 0) {
+      const due = this.store.nextNoticeDue()
+      if (due !== null) await this.alarmNoLaterThan(due)
+    }
     this.broadcast({ t: 'steps', documentId: frame.documentId, version, steps: frame.steps, clientIDs })
     await this.armHistory()
   }

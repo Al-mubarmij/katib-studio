@@ -182,6 +182,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Added “[word]” to Names and terms. | toast | Add to Names and terms | `commandFacts.ts`, `addedToTerms` |
 | “[word]” is already in Names and terms. | toast | The same, for a word already there | `commandFacts.ts`, `alreadyInTerms` |
 | Your request to edit was sent. | toast | Send request, after Request edit access | `RolePill.tsx`, `EditorPage.tsx` |
+| Suggestions accepted. | toast | Accept all, in Suggested edits | `app/suggesting.tsx` |
+| Suggestions rejected. | toast | Reject all, in Suggested edits | `app/suggesting.tsx` |
 | This project could not be opened. Try again. | stays | Opening a shared project | `useOpenSharedProject.ts` |
 | Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
