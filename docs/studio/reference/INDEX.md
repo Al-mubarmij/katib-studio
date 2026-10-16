@@ -318,7 +318,7 @@ _Text that left a live record verbatim when that record passed its byte budget (
 | [roadmap-archive-2026-08.md](roadmap-archive-2026-08.md) | 0109 | 2026-08 |
 | [roadmap-archive-2026-09.md](roadmap-archive-2026-09.md) | 0179 0202 0220 | 2026-09 |
 
-## Other (4)
+## Other (5)
 
 _Catalogs and working notes that belong to no run._
 
@@ -328,3 +328,4 @@ _Catalogs and working notes that belong to no run._
 | [browser-harness-blindness.md](browser-harness-blindness.md) | HANDOFF | 2026-09-03 |
 | [blindspots-2026-10-09.md](blindspots-2026-10-09.md) | LOG | 2026-10-09 |
 | [runbook-restore-2026-10-16.md](runbook-restore-2026-10-16.md) | 0240 G-4 | 2026-10-16 |
+| [runbook-reader-link-breach-2026-10-16.md](runbook-reader-link-breach-2026-10-16.md) | 0235 L-4 | 2026-10-16 |
