@@ -18,8 +18,20 @@ import {
 import type { PagesCore } from './pagesCore'
 import { ipHashFor } from './limits'
 import { buildGoneHtml } from './pageBanner'
-import type { RewritePageInput } from './pageRewrite'
 import { API_SECURITY_HEADERS, gonePageHeaders } from './pageSecurityHeaders'
+
+/**
+ * What `renderPage` is given. It lives here, beside the seam, rather than in `pageRewrite.ts`, so
+ * that importing these routes never pulls the Workers-only `HTMLRewriter` into a program checked
+ * without the Workers types (the studio's browser checks stand the routes in, `apps/studio/e2e/
+ * pagesStandIn.ts`).
+ */
+export interface RewritePageInput {
+  html: string
+  forWhom: string
+  expiresAtIso: string
+  privacyUrl: string
+}
 
 export interface PagesRouteDeps {
   core: PagesCore

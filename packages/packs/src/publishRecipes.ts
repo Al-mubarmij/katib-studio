@@ -380,6 +380,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       itemIds: ['captions', 'script'],
     },
   ],
+  // The page this recipe can send as a link is named in `pagesToSend.ts` (ADR 0235 L-2).
 }
 
 /**

@@ -191,6 +191,18 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'New project window chunk (gzip, on demand)',
   },
   {
+    // Send a page (ADR 0235 L-2): the window, fetched the first time "Send a page…" is
+    // pressed on Hand off, and its calls to the server, fetched by the window itself.
+    surface: 'the Send a page window (ADR 0235 L-2)',
+    module: 'apps/studio/src/pages/editor/publish/SendPageWindow.tsx',
+    row: 'Send a page window chunk (gzip, on demand)',
+  },
+  {
+    surface: "Send a page's calls to the server (ADR 0235 L-2)",
+    module: 'apps/studio/src/pages/editor/publish/pagesClient.ts',
+    row: "Send a page's server calls chunk (gzip, on demand)",
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

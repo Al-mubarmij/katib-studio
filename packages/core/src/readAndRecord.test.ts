@@ -744,7 +744,7 @@ describe('a translator’s note is a plain string per section, never interpreted
     expect(page).toContain('Note for the translator:')
     expect(page).toContain('Keep &quot;reactor&quot; as a loanword.')
     // Section 2 (Context) has no note — its own block carries none of this text.
-    const sections = page.split('<section class="handoff-section">')
+    const sections = page.split('<section class="handoff-section"')
     const contextSection = sections.find((section) => section.includes('Context'))
     expect(contextSection).toBeDefined()
     expect(contextSection).not.toContain('Note for the translator')

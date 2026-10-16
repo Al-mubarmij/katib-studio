@@ -35,8 +35,16 @@
  * studio" became "You need an account only to share a project". The lead sentence stays
  * true: a writer's own work stays on their device unless they share it. The holder is the
  * name open-questions/A21 assigns to this page, Monzir Zaroug (Monzir Bashir), the name on
- * the copyright line (ADR 0117). The reader's link (`road-0b`) is not in the studio yet
- * and is not named here.
+ * the copyright line (ADR 0117).
+ *
+ * "A page you send" (ADR 0235 L-2, 2026-10-16): Hand off's Send a page puts one page on the
+ * server without an account, so the lead and "The studio" each name it. Checked in the code:
+ * the page is deleted when it expires and its record and comments 30 days after
+ * (`runScheduledPurge`, `apps/share/src/pagesCore.ts`; `HANDOFF_PAGE_LIMITS.keepAfterEndDays`);
+ * opens are counted; a hash of the sender's IP address is kept 48 hours to limit how many pages
+ * one address makes (`CREATIONS_KEPT_HOURS`); Delete deletes the page and its comments
+ * (`deleteEverything`); the list of links is kept in the browser that made them
+ * (`apps/studio/src/pages/editor/publish/sentPages.ts`).
  *
  * Checked in the code, with no record to quote, 2026-09-24: a sign-in session keeps the IP
  * address and browser it came from (`apps/share/migrations/0002_accounts.sql`, the
@@ -135,18 +143,37 @@ const updated = '16 October 2026'
         <p class="doc-status">Last updated {updated}</p>
       </div>
 
-      <p class="lead">Without an account, your work stays on your device. When you sign in, it is kept on your account. This site does not track you.</p>
+      <p class="lead">Without an account, your work stays on your device unless you send a page from it. When you sign in, it is kept on your account. This site does not track you.</p>
 
       <section class="stack-2">
         <h2>The studio</h2>
         <p>
           Katib Studio runs in your browser. If you do not sign in, your projects are stored on your
-          own device and are not uploaded anywhere. You need an account to keep your projects on the
-          studio's servers and to share them.
+          own device and are not uploaded anywhere, except a page you send (below). You need an
+          account to keep your projects on the studio's servers and to share them.
         </p>
         <p>
           When you export a project it becomes a file on your computer. What happens to that file after
           that is up to you.
+        </p>
+      </section>
+
+      <section class="stack-2">
+        <h2>A page you send</h2>
+        <p>
+          Send a page, in Hand off, puts one page on the studio's servers at Cloudflare and gives you
+          a link to it. It is the page for your editor: the script and what is written beside it. You
+          do not need an account. You type who the page is for, and the page shows it. Anyone with
+          the link can read the page and leave a comment, with a name they type, until the link
+          expires after the 7, 14, 30 or 90 days you chose. The server counts how often the page is
+          opened, and keeps a hash of your IP address for 48 hours to limit how many pages one
+          address can send.
+        </p>
+        <p>
+          The page is deleted when its link expires. Its comments, and the record of who it was for
+          and when it was opened, are deleted 30 days after that. Delete, in Send a page, deletes the
+          page and its comments at once. The list of links you sent is kept only in the browser you
+          sent them from.
         </p>
       </section>
 

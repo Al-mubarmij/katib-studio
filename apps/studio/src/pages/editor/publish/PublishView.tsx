@@ -1,4 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { PAGES_TO_SEND } from '@katib/packs/pagesToSend'
+import type { MenuBarItem } from '@/pages/editor/MenuBar'
+import './sendPage.css'
 import {
   assembleProductionPacket,
   buildPublishRegistry,
@@ -49,6 +52,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import type { PhonePublishSeam } from './PhonePublish'
+import type { PageToSend } from './SendPageWindow'
 
 // Under 600, the phone's own screen (ADR 0247 P3D; the phone design's §7.12), fetched only
 // there (ADR 0129's budget); the desk never loads it — the same lazy seam `PackagingView`
@@ -56,6 +60,8 @@ import type { PhonePublishSeam } from './PhonePublish'
 // this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of the
 // real one below.
 const PhonePublish = lazy(() => import('./PhonePublish').then((m) => ({ default: m.PhonePublish })))
+// Send a page (ADR 0235 L-2), fetched the first time the writer presses "Send a page…".
+const SendPageWindow = lazy(() => import('./SendPageWindow').then((m) => ({ default: m.SendPageWindow })))
 
 /**
  * FILE ▸ HAND OFF (ADR 0027) — the project's OUT nodes as one folder to hand over.
@@ -220,6 +226,69 @@ export function packagingCapsByArtifact(
  * hooks below stay in `DeskPublishView`, called in the same order on every one of ITS
  * renders (`react-hooks/rules-of-hooks`).
  */
+/**
+ * The page "Send a page…" sends (ADR 0235 L-2): the one HTML file of the item named for the
+ * recipe (`@katib/packs/pagesToSend`), built exactly as the folder builds it, in the packet's
+ * language. Undefined when none is named, so Hand off shows nothing of it.
+ */
+export function pageToSendOf(
+  recipe: PublishRecipe,
+  context: PublishContext,
+  pageId: string | undefined = PAGES_TO_SEND[recipe.id],
+): PageToSend | undefined {
+  const item = recipe.items.find((candidate) => candidate.id === pageId)
+  const file = item?.files.find((candidate) => candidate.filename.endsWith('.html'))
+  if (!file) return undefined
+  const language = context.language ?? { code: 'en', dir: 'ltr' as const }
+  return { html: publishFileContent(file.artifactId, context), lang: language.code, dir: language.dir }
+}
+
+/**
+ * Hand off's way to "Send a page…" (ADR 0235 L-2), shared by the desk and the phone: whether the
+ * recipe names a page (`offered`), whether it holds anything yet (`ready`), the phone's row of
+ * More for it (`moreRows`, built here so the phone's own chunk carries none of it), and the
+ * window, fetched the first time it opens.
+ */
+export function useSendPage(
+  recipe: PublishRecipe,
+  context: PublishContext,
+  availability: ReadonlyMap<string, boolean>,
+  pageId: string | undefined = PAGES_TO_SEND[recipe.id],
+) {
+  const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const offered = pageId !== undefined
+  const ready = offered && availability.get(pageId) === true
+  const show = useCallback(() => {
+    if (!ready) return
+    setLoaded(true)
+    setOpen(true)
+  }, [ready])
+  const page = useCallback(() => pageToSendOf(recipe, context, pageId) ?? { html: '', lang: 'en', dir: 'ltr' as const }, [recipe, context, pageId])
+  const moreRows = useMemo<readonly MenuBarItem[]>(
+    () =>
+      offered
+        ? [
+            {
+              kind: 'action',
+              id: 'handoff.send-page',
+              label: 'Send a page…',
+              run: show,
+              disabled: !ready,
+              disabledReason: ready ? undefined : 'Nothing written yet',
+            },
+          ]
+        : [],
+    [offered, ready, show],
+  )
+  const sendWindow = loaded ? (
+    <Suspense fallback={null}>
+      <SendPageWindow open={open} onClose={() => setOpen(false)} documentId={context.document.id} page={page} />
+    </Suspense>
+  ) : null
+  return { offered, ready, show, moreRows, window: sendWindow }
+}
+
 export function PublishView(props: PublishViewProps) {
   const compact = useCompactShell()
   if (compact && props.phone) {
@@ -645,6 +714,7 @@ function DeskPublishView(props: PublishViewProps) {
    * tick an item when what is unticked is the document would send them to the wrong list.
    * "Making it…" needs no sentence: the label is already the answer.
    */
+  const sendPage = useSendPage(recipe, context, availability)
   const blocked = chosenFileCount === 0 || outcome.kind === 'working'
   const blockedWhy =
     outcome.kind === 'working'
@@ -1091,6 +1161,19 @@ function DeskPublishView(props: PublishViewProps) {
             {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
             <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
           </p>
+          {sendPage.offered ? (
+            <Tooltip label={sendPage.ready ? undefined : 'Nothing written yet'}>
+              <button
+                type="button"
+                className="ed-control pb-run__send"
+                aria-disabled={sendPage.ready ? undefined : true}
+                aria-haspopup="dialog"
+                onClick={sendPage.show}
+              >
+                Send a page…
+              </button>
+            </Tooltip>
+          ) : null}
           {/* `aria-disabled`, not the attribute (ADR 0047 §2). This button used to grey
               natively and say NOTHING about why — which nobody had to notice while it was
               buried at the bottom of the page, and which is on screen the whole time now
@@ -1145,6 +1228,7 @@ function DeskPublishView(props: PublishViewProps) {
           ) : null}
         </div>
       </section>
+      {sendPage.window}
     </div>
   )
 }

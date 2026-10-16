@@ -20,6 +20,7 @@
 
 import { buildHandoffBannerHtml, commentsLayerScriptTag } from './pageBanner'
 import { handoffPageHeaders, newCspNonce } from './pageSecurityHeaders'
+import type { RewritePageInput } from './pagesRoutes'
 
 /**
  * Every element removed outright before a stored page reaches a reader. `link` is
@@ -28,13 +29,6 @@ import { handoffPageHeaders, newCspNonce } from './pageSecurityHeaders'
  * §A1) and a `<link>` is otherwise a way to phone home or load something unvetted.
  */
 export const STRIPPED_SELECTORS = ['meta[http-equiv]', 'script', 'base', 'iframe', 'object', 'embed', 'form', 'link'] as const
-
-export interface RewritePageInput {
-  html: string
-  forWhom: string
-  expiresAtIso: string
-  privacyUrl: string
-}
 
 class RemoveElement {
   element(el: Element): void {

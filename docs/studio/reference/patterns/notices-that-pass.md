@@ -185,8 +185,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | This project could not be opened. Try again. | stays | Opening a shared project | `useOpenSharedProject.ts` |
 | Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
-| Link copied. | toast | Copy link, in Share | `ShareWindow.tsx`, `copyLink` |
-| The link could not be copied. | stays | The same, when it fails | `ShareWindow.tsx`, `copyLink` |
+| Link copied. | toast | Copy link, in Share and in Send a page | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
+| The link could not be copied. | stays | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
 | The project could not be shared. Try again. | stays | Share | `sharingClient.ts`, `createSharedProject` |
 | This project is too large to share. | stays | The same, for a project too large | `sharingClient.ts`, `createSharedProject` |
 | The people could not be added. Try again. | stays | Adding people, in Share or in a comment | `sharingClient.ts`, `addPeople` |

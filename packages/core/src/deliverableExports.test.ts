@@ -576,6 +576,18 @@ describe('on-screen text and quote cards', () => {
     const named = editScreenNote(blank, 'n1', 'primary', 'Anatoly Dyatlov')
     expect(editorHandoffHtml(named, LABELS).content).toContain('class="cue"')
   })
+
+  it('names each section by its id, so a comment left on the sent page comes back to it (ADR 0235 L-2)', () => {
+    const two: StudioDocument = {
+      ...doc(),
+      sections: [...doc().sections, { id: 'a"b<c', title: 'Close', body: 'The end.' }],
+    }
+    const page = editorHandoffHtml(two, LABELS).content
+    expect(page).toContain('<section class="handoff-section" data-section-id="s1">')
+    // An id is escaped like every other value on the page.
+    expect(page).toContain('data-section-id="a&quot;b&lt;c"')
+    expect(page.match(/data-section-id=/g)).toHaveLength(two.sections.length)
+  })
 })
 
 /* ---- both ends of what each file times (ADR 0172) --------------------------------- */

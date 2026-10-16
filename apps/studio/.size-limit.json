@@ -160,6 +160,18 @@
     "gzip": true
   },
   {
+    "name": "Send a page window chunk (gzip, on demand)",
+    "path": "dist/assets/SendPageWindow-*.js",
+    "limit": "3.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Send a page's server calls chunk (gzip, on demand)",
+    "path": "dist/assets/pagesClient-*.js",
+    "limit": "0.7 kB",
+    "gzip": true
+  },
+  {
     "name": "Packaging instrument chunk (gzip, on demand)",
     "path": "dist/assets/packagingInstrument-*.js",
     "limit": "2 kB",

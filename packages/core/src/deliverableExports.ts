@@ -989,7 +989,9 @@ function handoffSectionHtml(
     // vocabulary.test.ts) and for Craft's own 15-beat sheet; a third, purely-technical
     // sense hiding in an export class name is exactly the collision that guard exists
     // to catch.
-    `<section class="handoff-section">`,
+    // `data-section-id` names the studio's own section, so a comment left on this page
+    // through its link comes back to the same section's words (ADR 0235 L-2, L-3).
+    `<section class="handoff-section" data-section-id="${escapeHtml(section.id)}">`,
     `<h2${autoDirAttrs(heading, language)}><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(heading)}</h2>`,
   ]
   if (section.body.trim()) {

@@ -424,6 +424,9 @@ const FROM_PATTERN: readonly string[] = [
   // The same project open twice (T0, ADR 0256), outside the suffix net: the second tab's
   // notice and the question a Save over newer work asks, from `a-project-open-in-two-tabs.md`.
   'features/session/sameProjectTwice.tsx',
+  // Send a page (ADR 0235 L-2), opened from Hand off, from `sending-a-page-for-comments.md`
+  // (Dropbox Transfer's create and its Sent tab, Frame.io's Shares).
+  'pages/editor/publish/SendPageWindow.tsx',
 ]
 
 interface LegacyRow {

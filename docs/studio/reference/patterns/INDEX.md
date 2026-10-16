@@ -151,3 +151,5 @@ _`Feeds` is the unit or ADR the record serves._
 | [a-finding-at-the-pages-foot.md](a-finding-at-the-pages-foot.md) | P2D 0247 | 2026-09-28 |
 | [materials-on-a-phone.md](materials-on-a-phone.md) | P2G 0247 | 2026-09-28 |
 | [a-project-open-in-two-tabs.md](a-project-open-in-two-tabs.md) | T0 0256 | 2026-10-16 |
+| [sending-a-page-for-comments.md](sending-a-page-for-comments.md) | L-2 0235 | 2026-10-16 |
+| [journeys/sending-a-page-for-comments.md](journeys/sending-a-page-for-comments.md) | L-2 L-3 0235 | 2026-10-16 |

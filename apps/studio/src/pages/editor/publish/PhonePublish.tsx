@@ -48,7 +48,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { packagingCapsByArtifact, type PublishViewProps } from './PublishView'
+import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
 export interface PhonePublishSeam {
@@ -154,6 +154,9 @@ export function PhonePublish(props: PhonePublishProps) {
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])
   const availability = useMemo(() => new Map(recipe.items.map((item) => [item.id, publishItemHasContent(item, context)] as const)), [recipe, context])
+  // "Send a page…" (ADR 0235 L-2), a row of the screen's More, as the desk has it beside the
+  // folder's button: the same window, which a phone draws as its sheet.
+  const sendPage = useSendPage(recipe, context, availability)
 
   const selection = useMemo<ReadonlySet<string>>(() => {
     const ticked = new Set<string>()
@@ -386,6 +389,7 @@ export function PhonePublish(props: PhonePublishProps) {
       helpTopic="handoff"
       className="pb-phone"
       primary={{ label: outcome.kind === 'working' ? 'Making it…' : 'Make the folder', disabled: blocked, reason: blockedWhy, onPress: () => void run() }}
+      rows={sendPage.moreRows}
     >
       <ListGroup>
         {languageOptions.length > 1 ? (
@@ -464,6 +468,7 @@ export function PhonePublish(props: PhonePublishProps) {
           </ul>
         </div>
       ) : null}
+      {sendPage.window}
     </InstrumentScreen>
   )
 }

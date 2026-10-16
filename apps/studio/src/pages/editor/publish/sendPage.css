@@ -1,0 +1,43 @@
+/*
+ * Send a page (ADR 0235 L-2): its button on Hand off and its window, fetched with Hand off's
+ * own chunk rather than with the editor's sheets (`EditorPage.tsx`), so the studio's start
+ * carries none of it. The window's form and list are the Share window's
+ * (`features/sharing/sharing.css`); every rule here is scoped to this window's own classes, so
+ * the Share window looks the same before and after this file has loaded.
+ */
+
+/* The button sits before Make the folder and keeps its width, greyed as that one is when there
+   is nothing to send (`publish.css`, `.pb-run__go`; ADR 0047 §2). */
+.pb-run .pb-run__send {
+  flex: none;
+}
+.pb-run .pb-run__send[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+
+/* Each line as wide as its words, from the row's start: a name typed in the other script
+   (`dir="auto"`) then starts where the row does instead of at the far end of the column. */
+.send-page-list .share-who {
+  align-items: flex-start;
+}
+.send-page-list .share-who > * {
+  max-inline-size: 100%;
+}
+
+/* A row's facts wrap rather than cut off, so the comments stay in sight on a phone. */
+.send-page-list .send-page-facts {
+  white-space: normal;
+}
+
+/* A button's name stays on one line; the words beside it wrap instead. */
+.send-page-link > .ed-control,
+.send-page-list .share-row > .ed-control {
+  white-space: nowrap;
+}
+
+/* On a phone the link has the sheet's width, and Copy link sits under it. */
+.phone-window--share .send-page-link {
+  flex-direction: column;
+  align-items: stretch;
+}

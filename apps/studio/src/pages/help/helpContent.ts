@@ -1095,7 +1095,13 @@ function handoffPage(): HelpPage {
           { term: 'Project copy (.ktb)', note: 'File > Download a copy (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
           { term: 'Export', note: 'File > Export. One document as one file — which shapes are on offer depends on the document’s own format: a Script or a Short also offers PDF and Microsoft Word, beside plain text, Markdown and the rest.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
+          { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, as a link that expires, for somebody to read and comment on.' },
         ],
+      },
+      {
+        // ADR 0235 L-2: the second way out of Hand off.
+        kind: 'para',
+        text: 'Send a page… sends the editor’s page alone as a link. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working.',
       },
       {
         kind: 'para',
@@ -1103,7 +1109,7 @@ function handoffPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'It is called Hand off rather than Publish because nothing here uploads anything: everywhere else you have written, “publish” means a URL. It is not called Package either, because this studio already has a Packaging node meaning the title and description — one word with two meanings in one File menu is worse than the problem it solves.',
+        text: 'It is called Hand off rather than Publish because nothing here is made public: everywhere else you have written, “publish” means a page anyone can find. It is not called Package either, because this studio already has a Packaging node meaning the title and description — one word with two meanings in one File menu is worse than the problem it solves.',
       },
     ],
   }
