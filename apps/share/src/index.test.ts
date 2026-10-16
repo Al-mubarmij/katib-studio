@@ -25,8 +25,6 @@ function env(overrides: Partial<Env> = {}): Env {
     PROJECT: unusedBinding<Env['PROJECT']>('PROJECT'),
     HISTORY: unusedBinding<R2Bucket>('HISTORY'),
     MATERIAL_FILES: unusedBinding<R2Bucket>('MATERIAL_FILES'),
-    HISTORY_COPY: unusedBinding<R2Bucket>('HISTORY_COPY'),
-    MATERIAL_FILES_COPY: unusedBinding<R2Bucket>('MATERIAL_FILES_COPY'),
     ...overrides,
   }
 }

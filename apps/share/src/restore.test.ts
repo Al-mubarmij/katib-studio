@@ -107,7 +107,11 @@ class FakeProjectObject {
   readonly files = { first: new FakeFileBucket(), copy: new FakeFileBucket() }
   restarts = 0
 
-  constructor(readonly deletions: CopyDeletions) {
+  /** `withCopies` false: no copy binding yet (A30), so the object writes the first buckets alone. */
+  constructor(
+    readonly deletions: CopyDeletions,
+    private readonly withCopies = true,
+  ) {
     this.db = new Sqlite!(':memory:')
     this.harness = this.buildHarness(1_790_000_000_000)
     this.recovery = new FakeRecovery(this)
@@ -116,8 +120,8 @@ class FakeProjectObject {
   private buildHarness(now: number): Harness {
     const nowMs = () => this.harness?.now ?? now
     const harness = new Harness(projectSql(this.db), {
-      history: historyWithCopy(this.history.first, this.history.copy, this.deletions, nowMs),
-      files: filesWithCopy(this.files.first, this.files.copy, this.deletions, nowMs),
+      history: historyWithCopy(this.history.first, this.withCopies ? this.history.copy : null, this.deletions, nowMs),
+      files: filesWithCopy(this.files.first, this.withCopies ? this.files.copy : null, this.deletions, nowMs),
     })
     harness.now = now
     return harness
@@ -142,16 +146,22 @@ class FakeProjectObject {
     const answer = await handleRoomRestoreRequest(request, {
       storage: this.recovery,
       abort: () => this.abort(),
-      bringBack: () => bringBackProject(this.harness.core, { history: this.history, files: this.files, deletions: this.deletions, nowMs: () => this.harness.now }),
+      bringBack: () =>
+        bringBackProject(this.harness.core, {
+          history: { first: this.history.first, copy: this.withCopies ? this.history.copy : null },
+          files: { first: this.files.first, copy: this.withCopies ? this.files.copy : null },
+          deletions: this.deletions,
+          nowMs: () => this.harness.now,
+        }),
     })
     return answer ?? new Response('Not found.', { status: 404 })
   }
 }
 
-function setup() {
+function setup(withCopies = true) {
   const d1 = migratedSqlite(Sqlite!)
   const deletions = new D1CopyDeletions(d1OverSqlite(d1))
-  const object = new FakeProjectObject(deletions)
+  const object = new FakeProjectObject(deletions, withCopies)
   const rooms = { idFromName: (name: string) => name, get: () => ({ fetch: (request: Request) => object.fetch(request) }) }
   const restore = (body: unknown) =>
     handleRestoreRequest(
@@ -279,5 +289,31 @@ describe.skipIf(!Sqlite)('a restore, tried', () => {
     const body = (await answer.json()) as { undo: string; broughtBack: null }
     expect(body.undo).toMatch(/^bookmark-/)
     expect(body.broughtBack).toBeNull()
+  })
+
+  it('restores a live project by its own recovery alone while there is no copy bucket yet', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { object, restore, rows } = setup(false)
+    expect(await object.harness.core.create(PROJECT, 'owner', seed())).toBe('created')
+    await object.harness.core.onAlarm()
+    await typeAndLeave(object.harness, 'ana', 'A')
+    const timeOfA = object.harness.now
+    object.recovery.mark(timeOfA)
+    object.harness.now += 60_000
+    await typeAndLeave(object.harness, 'ben', 'B')
+    expect(object.history.copy.objects.size).toBe(0)
+
+    const answer = (await restore({ at: timeOfA }))!
+    expect(answer.status).toBe(200)
+    const body = (await answer.json()) as { undo: string; broughtBack: { history: number; files: number; fromCopy: number } }
+    expect(body.broughtBack.fromCopy).toBe(0)
+    expect(body.broughtBack.files).toBe(0)
+    expect(manuscript(object.harness)).toBe('OneA')
+    for (const version of object.harness.core.listHistory('d1', null, 50).versions) {
+      expect(await object.harness.core.historyVersion('d1', version.id)).not.toBeNull()
+    }
+    expect(object.history.copy.objects.size).toBe(0)
+    expect(rows()).toEqual([])
   })
 })

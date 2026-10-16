@@ -47,10 +47,12 @@
 //
 // A restore that has been tried (G-4, ADR 0240 §3): migration 0010 (`copy_deletion`, the keys
 // whose copies go 30 days after they were deleted) is applied by that same command, BEFORE the
-// deploy that carries G-4. The two copy buckets must exist before that deploy, each in another
-// location than its first bucket (`npx wrangler r2 bucket info katib-project-history` names it):
+// deploy that carries G-4. The copy is on only once its bucket exists and its binding is added
+// back below (A30): first each copy bucket, in another location than its first bucket
+// (`npx wrangler r2 bucket info katib-project-history` names it),
 //   npx wrangler r2 bucket create katib-project-history-copy --location <another>
 //   npx wrangler r2 bucket create katib-material-files-copy --location <another>
+// then the two bindings in `r2_buckets`, then a deploy.
 // The secret ADMIN_KEY (`npx wrangler secret put ADMIN_KEY`) turns on
 // `POST /admin/projects/:id/restore`; without it that address answers 404. The runbook:
 // docs/studio/reference/runbook-restore-2026-10-16.md.
@@ -125,12 +127,14 @@
   "r2_buckets": [
     { "binding": "PAGES", "bucket_name": "katib-share-pages" },
     { "binding": "HISTORY", "bucket_name": "katib-project-history" },
-    { "binding": "MATERIAL_FILES", "bucket_name": "katib-material-files" },
+    { "binding": "MATERIAL_FILES", "bucket_name": "katib-material-files" }
     // G-4 (ADR 0240 §3): the copies of the two buckets above, which R2 itself keeps no earlier
-    // version of (`src/backupCopy.ts`). Each is made in another location than its first bucket
-    // (the runbook, `docs/studio/reference/runbook-restore-2026-10-16.md`).
-    { "binding": "HISTORY_COPY", "bucket_name": "katib-project-history-copy" },
-    { "binding": "MATERIAL_FILES_COPY", "bucket_name": "katib-material-files-copy" }
+    // version of (`src/backupCopy.ts`), go here once the owner has made them (A30; the runbook,
+    // `docs/studio/reference/runbook-restore-2026-10-16.md`, part 1). A deploy that binds a bucket
+    // not yet made fails, so until then the copy is off and the server runs as before G-4. Add,
+    // after the line above and its comma, then deploy again:
+    //   { "binding": "HISTORY_COPY", "bucket_name": "katib-project-history-copy" },
+    //   { "binding": "MATERIAL_FILES_COPY", "bucket_name": "katib-material-files-copy" }
   ],
 
   // Cloudflare Email Service (S-2): the sign-in code email. `katibstudio.com` must be

@@ -18,16 +18,16 @@ The copies cost the same bytes again at R2's $0.015 a GB-month, and one more wri
 
 ## 1. Setting up, once
 
-Run from `apps/share`, at the deploy that carries G-4, in this order:
+The server runs without its copies until they exist: a deploy that names a bucket not yet made fails, so `apps/share/wrangler.jsonc` keeps the two copy bindings in a comment. Until step 5, version history and files are kept in their first buckets only, and the restore route uses the projects' own 30 days alone. Run from `apps/share`:
 
-1. Find each first bucket's location: `npx wrangler r2 bucket info katib-project-history` and `npx wrangler r2 bucket info katib-material-files`. Each prints `location`.
-2. Make each copy in another location (`weur`, `eeur`, `apac`, `wnam`, `enam` or `oc`), so one location's failure cannot take both:
+1. The first deploy, with no copy: `pnpm exec wrangler d1 migrations apply katib-share --remote` (migration 0010), `npx wrangler secret put ADMIN_KEY` with a long random value kept in the password manager with the other secrets, then `npx wrangler deploy` and both smoke runs named in `apps/share/wrangler.jsonc`. The logs say `{ copy: 'off' }` once for each bucket.
+2. Find each first bucket's location: `npx wrangler r2 bucket info katib-project-history` and `npx wrangler r2 bucket info katib-material-files`. Each prints `location`.
+3. Make each copy in another location (`weur`, `eeur`, `apac`, `wnam`, `enam` or `oc`), so one location's failure cannot take both:
    `npx wrangler r2 bucket create katib-project-history-copy --location <another>`
    `npx wrangler r2 bucket create katib-material-files-copy --location <another>`
-3. `pnpm exec wrangler d1 migrations apply katib-share --remote` (migration 0010).
-4. `npx wrangler secret put ADMIN_KEY`, with a long random value. Keep it in the password manager with the other secrets.
-5. `npx wrangler deploy`, then both smoke runs named in `apps/share/wrangler.jsonc`.
-6. Optional: fill the copies with what was written before the deploy. Dashboard ▸ R2 ▸ Data migration (Super Slurper), from `katib-project-history` to `katib-project-history-copy` with "Skip", and the same for the files. Without it, the copies hold only what is written after the deploy.
+4. In `apps/share/wrangler.jsonc`, move the two bindings out of the comment under `r2_buckets` into the list, and commit.
+5. `npx wrangler deploy` again, then both smoke runs. From now on every snapshot and file is written to both buckets, and `{ copy: 'off' }` no longer shows in the logs.
+6. Optional: fill the copies with what was written before step 5. Dashboard ▸ R2 ▸ Data migration (Super Slurper), from `katib-project-history` to `katib-project-history-copy` with "Skip", and the same for the files. Without it, the copies hold only what is written after step 5.
 
 When a deploy raises the protocol (ADR 0240 §1), the server deploys first and the app second.
 

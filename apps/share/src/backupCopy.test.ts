@@ -195,3 +195,69 @@ describe.skipIf(!Sqlite)('the copy of the history snapshots and the files', () =
     expect(t.history.copy.objects.has(merged)).toBe(false)
   })
 })
+
+/**
+ * Before the owner makes the copy buckets (A30) their bindings are not there, and the server runs
+ * exactly as before G-4: the first bucket alone, no row written for a delete, and no delete
+ * refused for want of one.
+ */
+describe.skipIf(!Sqlite)('with no copy bucket yet', () => {
+  it('writes, reads and deletes the first bucket alone, and writes no row', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const t = setup()
+    const history = historyWithCopy(t.history.first, null, t.deletions, () => t.clock.now)
+    const files = filesWithCopy(t.files.first, null, t.deletions, () => t.clock.now)
+    expect(history).toBe(t.history.first)
+    expect(files).toBe(t.files.first)
+    await history.put('p1/records/000000000001.json', '{}', {})
+    await files.put('p1/m1', bytes('pdf'), 'application/pdf')
+    expect(t.history.copy.objects.size).toBe(0)
+    expect(t.files.copy.objects.size).toBe(0)
+    // Even with no table to write to, a delete goes through.
+    t.db.exec('DROP TABLE copy_deletion')
+    await history.delete(['p1/records/000000000001.json'])
+    await files.delete(['p1/m1'])
+    expect(t.history.first.objects.size).toBe(0)
+    expect(t.files.first.objects.size).toBe(0)
+  })
+
+  it('says once an isolate, for each bucket, that its copy is off, with no key and no content', async () => {
+    vi.resetModules()
+    const fresh = await import('./backupCopy')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const t = setup()
+    for (let round = 0; round < 3; round += 1) {
+      fresh.historyWithCopy(t.history.first, null, t.deletions, () => t.clock.now)
+      fresh.filesWithCopy(t.files.first, null, t.deletions, () => t.clock.now)
+    }
+    fresh.historyWithCopy(t.history.first, t.history.copy, t.deletions, () => t.clock.now)
+    expect(warn.mock.calls).toEqual([[{ copy: 'off', bucket: 'history' }], [{ copy: 'off', bucket: 'files' }]])
+  })
+
+  it('purges no copy that is not there, and leaves the rows of a bucket with no copy', async () => {
+    const t = setup()
+    await t.historyBucket.delete(['p1/records/000000000001.json'])
+    await t.fileBucket.delete(['p1/m1'])
+    t.clock.now = START + COPY_KEPT_MS
+    expect(await purgeDueCopies({ deletions: t.deletions, copies: {}, nowMs: () => t.clock.now })).toBe(0)
+    expect(await purgeDueCopies({ deletions: t.deletions, copies: { history: t.history.copy }, nowMs: () => t.clock.now })).toBe(1)
+    expect(t.rows()).toEqual([{ bucket: 'files', key: 'p1/m1', deleted_at: START }])
+  })
+
+  it('brings back nothing at a restore, and touches no row', async () => {
+    const t = setup()
+    await t.historyBucket.put('p1/records/000000000001.json', '{}', {})
+    await t.historyBucket.delete(['p1/records/000000000001.json'])
+    const brought = await bringBackFromCopy({
+      projectId: 'p1',
+      historyKeys: ['p1/records/000000000001.json'],
+      history: { first: t.history.first, copy: null },
+      files: { first: t.files.first, copy: null },
+      deletions: t.deletions,
+      nowMs: () => t.clock.now,
+    })
+    expect(brought).toEqual({ history: 1, files: 0, fromCopy: 0 })
+    expect(t.history.first.objects.size).toBe(0)
+    expect(t.rows()).toHaveLength(1)
+  })
+})

@@ -44,13 +44,22 @@ describe('wrangler.jsonc', () => {
 
   // G-4 (ADR 0240 §3): R2 keeps no earlier version of an object, so each bucket that holds the
   // only copy of a writer's work on the server has a copy bucket beside it (`src/backupCopy.ts`).
-  it('binds a copy of the history bucket and of the files bucket', () => {
-    for (const [binding, bucket] of [
+  // A deploy that binds a bucket not yet made fails, so until the owner makes them (A30) the two
+  // bindings wait in a comment, word for word. Either both are bound, or both wait there; never
+  // one alone, and never gone from the file.
+  it('binds both copy buckets, or keeps both bindings in a comment until the buckets exist', () => {
+    const lines = config.split('\n').map((line) => line.trim())
+    const states = [
       ['HISTORY_COPY', 'katib-project-history-copy'],
       ['MATERIAL_FILES_COPY', 'katib-material-files-copy'],
-    ]) {
-      expect(config).toContain(`{ "binding": "${binding}", "bucket_name": "${bucket}" }`)
-    }
+    ].map(([binding, bucket]) => {
+      const entry = `{ "binding": "${binding}", "bucket_name": "${bucket}" }`
+      const bound = lines.some((line) => !line.startsWith('//') && line.startsWith(entry))
+      const waiting = lines.some((line) => line.startsWith('//') && line.includes(entry))
+      expect(bound || waiting, binding).toBe(true)
+      return bound
+    })
+    expect(states[0]).toBe(states[1])
   })
 
   // G-3 (ADR 0240 §2): the server's failures are kept in Workers Logs, and no request's query

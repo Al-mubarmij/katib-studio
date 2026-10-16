@@ -12,13 +12,14 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
-### A30. The restore needs your hands once (ADR 0240 G-4; NEW, 2026-10-16)
+### A30. The copies of version history and files need two buckets only you can make (ADR 0240 G-4; NEW, 2026-10-16)
 
-The copies of version history and files, and the restore route, are built. Three things need your Cloudflare login, from `apps/share`, before the server's next deploy:
+The server runs without its copies until they exist. Version history and files are kept in one place each, and a restore uses each project's own 30 days. Two things need your Cloudflare login, from `apps/share`:
 
-1. Create the two copy buckets somewhere other than the originals. `npx wrangler r2 bucket info katib-project-history` prints where the original is; then `npx wrangler r2 bucket create katib-project-history-copy --location <another>`, and the same for `katib-material-files` and `katib-material-files-copy`.
+1. Make the two copy buckets somewhere other than the originals. `npx wrangler r2 bucket info katib-project-history` prints where the original is. Then run `npx wrangler r2 bucket create katib-project-history-copy --location <another>`, and do the same for `katib-material-files` and `katib-material-files-copy`.
 2. `npx wrangler secret put ADMIN_KEY`, and keep the key in your password manager.
-3. Tell me, and I apply migration 0010, deploy the server (which also takes S-15's grouped comment emails live) and the site, and run parts 2 and 3 of `reference/runbook-restore-2026-10-16.md` with you: one D1 copy, and one project restored and put back.
+
+Then tell me. I add the two bucket lines back to `wrangler.jsonc` and deploy the server again; from then on every version and file is written to both. Then we run parts 2 and 3 of `reference/runbook-restore-2026-10-16.md` together: one D1 copy, and one project restored and put back.
 
 Optional: Dashboard ▸ R2 ▸ Data migration, from each original bucket to its copy, with "Skip", so the copies also hold what was written before.
 

@@ -158,9 +158,10 @@ export interface Env {
   MATERIAL_FILES: R2Bucket
   /** G-3: the deep `/health`'s key, a secret the monitor holds too. Unset: no deep check. */
   HEALTH_KEY?: string
-  /** G-4: the copies of `HISTORY` and `MATERIAL_FILES`, in another of R2's locations. */
-  HISTORY_COPY: R2Bucket
-  MATERIAL_FILES_COPY: R2Bucket
+  /** G-4: the copies of `HISTORY` and `MATERIAL_FILES`, in another of R2's locations. Absent until
+   *  the owner makes the buckets and the bindings are added back (A30): the copy is then off. */
+  HISTORY_COPY?: R2Bucket
+  MATERIAL_FILES_COPY?: R2Bucket
   /** G-4: the restore route's key, a secret only the owner holds. Unset: no restore route. */
   ADMIN_KEY?: string
 }
@@ -307,7 +308,10 @@ export default {
       // G-4: the copy of a key deleted 30 days ago (`backupCopy.ts`).
       purgeDueCopies({
         deletions: new D1CopyDeletions(env.DB),
-        copies: { history: wrapHistory(env.HISTORY_COPY), files: wrapMaterialFiles(env.MATERIAL_FILES_COPY) },
+        copies: {
+          ...(env.HISTORY_COPY ? { history: wrapHistory(env.HISTORY_COPY) } : {}),
+          ...(env.MATERIAL_FILES_COPY ? { files: wrapMaterialFiles(env.MATERIAL_FILES_COPY) } : {}),
+        },
         nowMs: () => Date.now(),
       }),
     ])
@@ -441,8 +445,8 @@ export class ProjectRoom implements DurableObject {
         clear: () => ctx.storage.deleteAlarm(),
       },
       // G-4: each written to its copy too (`backupCopy.ts`).
-      history: historyWithCopy(wrapHistory(env.HISTORY), wrapHistory(env.HISTORY_COPY), new D1CopyDeletions(env.DB), () => Date.now()),
-      files: filesWithCopy(wrapMaterialFiles(env.MATERIAL_FILES), wrapMaterialFiles(env.MATERIAL_FILES_COPY), new D1CopyDeletions(env.DB), () => Date.now()),
+      history: historyWithCopy(wrapHistory(env.HISTORY), env.HISTORY_COPY ? wrapHistory(env.HISTORY_COPY) : null, new D1CopyDeletions(env.DB), () => Date.now()),
+      files: filesWithCopy(wrapMaterialFiles(env.MATERIAL_FILES), env.MATERIAL_FILES_COPY ? wrapMaterialFiles(env.MATERIAL_FILES_COPY) : null, new D1CopyDeletions(env.DB), () => Date.now()),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
       touch: async (projectId, at, bytes) => {
@@ -492,8 +496,8 @@ export class ProjectRoom implements DurableObject {
       abort: (reason) => this.ctx.abort(reason),
       bringBack: () =>
         bringBackProject(this.core, {
-          history: { first: wrapHistory(this.env.HISTORY), copy: wrapHistory(this.env.HISTORY_COPY) },
-          files: { first: wrapMaterialFiles(this.env.MATERIAL_FILES), copy: wrapMaterialFiles(this.env.MATERIAL_FILES_COPY) },
+          history: { first: wrapHistory(this.env.HISTORY), copy: this.env.HISTORY_COPY ? wrapHistory(this.env.HISTORY_COPY) : null },
+          files: { first: wrapMaterialFiles(this.env.MATERIAL_FILES), copy: this.env.MATERIAL_FILES_COPY ? wrapMaterialFiles(this.env.MATERIAL_FILES_COPY) : null },
           deletions: new D1CopyDeletions(this.env.DB),
           nowMs: () => Date.now(),
         }),

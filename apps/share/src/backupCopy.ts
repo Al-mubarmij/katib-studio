@@ -20,6 +20,13 @@
  *   project's history names and every file under its id, and takes their rows away, so a project
  *   deleted forever and then restored keeps its copy (`bringBackFromCopy`).
  *
+ * - **No copy bucket yet.** A copy is on only when its binding is (`HISTORY_COPY`,
+ *   `MATERIAL_FILES_COPY` in `wrangler.jsonc`), since a deploy that names a bucket not yet made
+ *   fails. Without it the server runs exactly as before G-4: the first bucket alone, no row
+ *   written for a delete, no delete refused for want of one; one line a bucket an isolate says
+ *   the copy is off (`copy-off`). A restore still runs the object's own 30 days, and brings back
+ *   nothing from a copy that is not there.
+ *
  * Over the core's own seams, `HistoryBucket` and `MaterialFileBucket` (`projectRoom.ts`), so
  * `ProjectRoomCore` knows nothing of it and plain `vitest` runs all of it.
  */
@@ -41,8 +48,8 @@ export type CopiedBucket = 'history' | 'files'
 export interface CopyDeletions {
   /** Writes `keys` down as deleted from `bucket` at `at`; throws when they could not be. */
   record(bucket: CopiedBucket, keys: readonly string[], at: number): Promise<void>
-  /** Up to `limit` keys deleted at `before` or earlier, the oldest first. */
-  due(before: number, limit: number): Promise<{ bucket: CopiedBucket; key: string }[]>
+  /** Up to `limit` keys of `buckets` deleted at `before` or earlier, the oldest first. */
+  due(before: number, limit: number, buckets: readonly CopiedBucket[]): Promise<{ bucket: CopiedBucket; key: string }[]>
   /** Takes the rows of `keys` away: their copies stay. */
   forget(bucket: CopiedBucket, keys: readonly string[]): Promise<void>
 }
@@ -76,8 +83,22 @@ async function deleteRecorded(deletions: CopyDeletions, bucket: CopiedBucket, ke
   await first.delete(keys)
 }
 
-/** The history snapshots, in the first bucket and its copy. */
-export function historyWithCopy(first: HistoryBucket, copy: HistoryBucket, deletions: CopyDeletions, nowMs: () => number): HistoryBucket {
+/** The buckets an isolate has already said have no copy. */
+const copyOffSaid = new Set<CopiedBucket>()
+
+/** One line an isolate for each bucket whose copy binding is not there; no key, no content. */
+function sayCopyOff(bucket: CopiedBucket): void {
+  if (copyOffSaid.has(bucket)) return
+  copyOffSaid.add(bucket)
+  console.warn({ copy: 'off', bucket })
+}
+
+/** The history snapshots, in the first bucket and its copy; the first alone while `copy` is `null`. */
+export function historyWithCopy(first: HistoryBucket, copy: HistoryBucket | null, deletions: CopyDeletions, nowMs: () => number): HistoryBucket {
+  if (!copy) {
+    sayCopyOff('history')
+    return first
+  }
   return {
     async put(key, body, customMetadata) {
       await Promise.all([
@@ -115,7 +136,11 @@ export function historyWithCopy(first: HistoryBucket, copy: HistoryBucket, delet
 
 /** A material's kept files, in the first bucket and its copy. `has` asks the first only: a file it
  *  lost is sent again by the device that holds it, and lands in both. */
-export function filesWithCopy(first: MaterialFileBucket, copy: MaterialFileBucket, deletions: CopyDeletions, nowMs: () => number): MaterialFileBucket {
+export function filesWithCopy(first: MaterialFileBucket, copy: MaterialFileBucket | null, deletions: CopyDeletions, nowMs: () => number): MaterialFileBucket {
+  if (!copy) {
+    sayCopyOff('files')
+    return first
+  }
   return {
     has: (key) => first.has(key),
     async put(key, bytes, contentType) {
@@ -158,8 +183,9 @@ export function filesWithCopy(first: MaterialFileBucket, copy: MaterialFileBucke
 
 export interface CopyPurgeDeps {
   deletions: CopyDeletions
-  /** The two copies' own delete, a page of keys at a time. */
-  copies: Record<CopiedBucket, { delete(keys: readonly string[]): Promise<void> }>
+  /** The copies' own delete, a page of keys at a time; a bucket with no copy is left out, and
+   *  its rows, if any, wait for it. */
+  copies: Partial<Record<CopiedBucket, { delete(keys: readonly string[]): Promise<void> }>>
   nowMs: () => number
 }
 
@@ -168,15 +194,17 @@ export interface CopyPurgeDeps {
  * page whose delete fails keeps its rows, and the next day tries again. Answers how many went.
  */
 export async function purgeDueCopies(deps: CopyPurgeDeps): Promise<number> {
+  const buckets = (['history', 'files'] as const).filter((bucket) => deps.copies[bucket])
+  if (buckets.length === 0) return 0
   const before = deps.nowMs() - COPY_KEPT_MS
   let deleted = 0
   for (let page = 0; page < COPY_PURGE_PAGES; page += 1) {
-    const due = await deps.deletions.due(before, COPY_PURGE_PAGE)
+    const due = await deps.deletions.due(before, COPY_PURGE_PAGE, buckets)
     if (due.length === 0) break
-    for (const bucket of ['history', 'files'] as const) {
+    for (const bucket of buckets) {
       const keys = due.filter((row) => row.bucket === bucket).map((row) => row.key)
       if (keys.length === 0) continue
-      await deps.copies[bucket].delete(keys)
+      await deps.copies[bucket]!.delete(keys)
       await deps.deletions.forget(bucket, keys)
       deleted += keys.length
     }
@@ -193,8 +221,9 @@ export interface BringBackDeps {
   projectId: string
   /** Every snapshot the restored project's history reads (`ProjectRoomCore.snapshotKeys`). */
   historyKeys: readonly string[]
-  history: { first: HistoryBucket; copy: HistoryBucket }
-  files: { first: MaterialFileBucket; copy: MaterialFileBucket }
+  /** `copy` is `null` while the bucket has no copy: nothing is brought back from it, and no row is touched. */
+  history: { first: HistoryBucket; copy: HistoryBucket | null }
+  files: { first: MaterialFileBucket; copy: MaterialFileBucket | null }
   deletions: CopyDeletions
   nowMs: () => number
 }
@@ -215,29 +244,35 @@ export interface BroughtBack {
  */
 export async function bringBackFromCopy(deps: BringBackDeps): Promise<BroughtBack> {
   let fromCopy = 0
-  for (const key of deps.historyKeys) {
-    if ((await deps.history.first.get(key)) !== null) continue
-    const body = await deps.history.copy.get(key)
-    if (body === null) continue
-    await deps.history.first.put(key, body, broughtBackMetadata(deps.nowMs()))
-    fromCopy += 1
+  const historyCopy = deps.history.copy
+  if (historyCopy) {
+    for (const key of deps.historyKeys) {
+      if ((await deps.history.first.get(key)) !== null) continue
+      const body = await historyCopy.get(key)
+      if (body === null) continue
+      await deps.history.first.put(key, body, broughtBackMetadata(deps.nowMs()))
+      fromCopy += 1
+    }
+    for (const keys of pagesOf(deps.historyKeys, COPY_PURGE_PAGE)) await deps.deletions.forget('history', keys)
   }
   const fileKeys: string[] = []
-  let cursor: string | null = null
-  do {
-    const page: { keys: string[]; cursor: string | null } = await deps.files.copy.list(`${deps.projectId}/`, cursor)
-    fileKeys.push(...page.keys)
-    cursor = page.cursor
-  } while (cursor !== null)
-  for (const key of fileKeys) {
-    if (await deps.files.first.has(key)) continue
-    const file = await deps.files.copy.get(key)
-    if (file === null) continue
-    await deps.files.first.put(key, file.bytes, file.contentType)
-    fromCopy += 1
+  const filesCopy = deps.files.copy
+  if (filesCopy) {
+    let cursor: string | null = null
+    do {
+      const page: { keys: string[]; cursor: string | null } = await filesCopy.list(`${deps.projectId}/`, cursor)
+      fileKeys.push(...page.keys)
+      cursor = page.cursor
+    } while (cursor !== null)
+    for (const key of fileKeys) {
+      if (await deps.files.first.has(key)) continue
+      const file = await filesCopy.get(key)
+      if (file === null) continue
+      await deps.files.first.put(key, file.bytes, file.contentType)
+      fromCopy += 1
+    }
+    for (const keys of pagesOf(fileKeys, COPY_PURGE_PAGE)) await deps.deletions.forget('files', keys)
   }
-  for (const keys of pagesOf(deps.historyKeys, COPY_PURGE_PAGE)) await deps.deletions.forget('history', keys)
-  for (const keys of pagesOf(fileKeys, COPY_PURGE_PAGE)) await deps.deletions.forget('files', keys)
   return { history: deps.historyKeys.length, files: fileKeys.length, fromCopy }
 }
 
@@ -262,10 +297,12 @@ export class D1CopyDeletions implements CopyDeletions {
     }
   }
 
-  async due(before: number, limit: number): Promise<{ bucket: CopiedBucket; key: string }[]> {
+  async due(before: number, limit: number, buckets: readonly CopiedBucket[]): Promise<{ bucket: CopiedBucket; key: string }[]> {
     const { results } = await this.db
-      .prepare('SELECT bucket, key FROM copy_deletion WHERE deleted_at <= ? ORDER BY deleted_at, bucket, key LIMIT ?')
-      .bind(before, limit)
+      .prepare(
+        'SELECT bucket, key FROM copy_deletion WHERE deleted_at <= ? AND bucket IN (SELECT value FROM json_each(?)) ORDER BY deleted_at, bucket, key LIMIT ?',
+      )
+      .bind(before, JSON.stringify(buckets), limit)
       .all<{ bucket: CopiedBucket; key: string }>()
     return results
   }
