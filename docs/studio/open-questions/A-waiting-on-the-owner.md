@@ -18,7 +18,7 @@ The copies of version history and files, and the restore route, are built. Three
 
 1. Create the two copy buckets somewhere other than the originals. `npx wrangler r2 bucket info katib-project-history` prints where the original is; then `npx wrangler r2 bucket create katib-project-history-copy --location <another>`, and the same for `katib-material-files` and `katib-material-files-copy`.
 2. `npx wrangler secret put ADMIN_KEY`, and keep the key in your password manager.
-3. Tell me, and I apply migration 0010, deploy the server and the site, and run parts 2 and 3 of `reference/runbook-restore-2026-10-16.md` with you: one D1 copy, and one project restored and put back.
+3. Tell me, and I apply migration 0010, deploy the server (which also takes S-15's grouped comment emails live) and the site, and run parts 2 and 3 of `reference/runbook-restore-2026-10-16.md` with you: one D1 copy, and one project restored and put back.
 
 Optional: Dashboard ▸ R2 ▸ Data migration, from each original bucket to its copy, with "Skip", so the copies also hold what was written before.
 
