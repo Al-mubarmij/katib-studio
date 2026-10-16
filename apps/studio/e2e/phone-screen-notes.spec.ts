@@ -13,6 +13,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { withKeyboard } from './onScreenKeyboard'
 import { openArabicProject } from './phoneDocument'
 import {
   LANGUAGES,
@@ -29,7 +30,7 @@ import {
   openDeliverable,
   openTutorial,
   rows,
-  runMenuAct,
+  runInsertAct,
   styleOf,
   toProjectScreen,
 } from './phoneHelpers'
@@ -171,13 +172,15 @@ test.describe('pictures at 390×844', () => {
     test(`${language}: every screen`, async ({ page }, info) => {
       mkdirSync(dir, { recursive: true })
       const shot = (name: string) => page.screenshot({ path: `${dir}/${name}-${language}-${info.project.name}.png`, fullPage: false })
+      // A phone's keyboard: the Insert sheet below stands in its place (`runInsertAct`).
+      await withKeyboard(page)
       if (language === 'ar') {
         // The tutorial's own script is English; mock 41 shows a genuinely Arabic passage row,
         // so the "-ar" pictures come from a project whose words really are Arabic (the
         // coordinator's finding, 2026-09-27, against `41-lower-third-ar-mobile-webkit.png`).
         await openArabicProject(page)
-        await runMenuAct(page, { width: 390, height: 844 }, 'Insert', 'Add on-screen text')
-        await runMenuAct(page, { width: 390, height: 844 }, 'Insert', 'Add quote card')
+        await runInsertAct(page, 'Add on-screen text')
+        await runInsertAct(page, 'Add quote card')
         await toProjectScreen(page)
       } else {
         await openTutorial(page)

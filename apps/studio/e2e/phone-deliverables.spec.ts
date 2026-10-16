@@ -19,6 +19,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LONG_VIDEO_VOCAB_AR } from '@katib/packs'
+import { withKeyboard } from './onScreenKeyboard'
 import { openArabicProject } from './phoneDocument'
 import {
   LANGUAGES,
@@ -27,7 +28,8 @@ import {
   expectNoSidewaysScroll,
   expectTargets,
   openStudio,
-  runMenuAct,
+  runInsertAct,
+  runSectionAct,
   type ContentLanguage,
 } from './phoneHelpers'
 
@@ -567,6 +569,8 @@ test.describe('pictures at 390×844', () => {
       mkdirSync(dir, { recursive: true })
       const typed = TYPED[language]
       const shot = (name: string) => page.screenshot({ path: `${dir}/${name}-${language}-${info.project.name}.png`, fullPage: false })
+      // A phone's keyboard: the Insert sheet below stands in its place (`runInsertAct`).
+      await withKeyboard(page)
 
       // The tutorial FIRST, always: its own "Open the tutorial project" row shows only
       // while the Library is empty (`PhoneLibrary.tsx`), gone the moment either Arabic
@@ -581,7 +585,7 @@ test.describe('pictures at 390×844', () => {
         // fault).
         await openStudio(page)
         await openArabicProject(page)
-        await runMenuAct(page, { width: 390, height: 844 }, 'Markers', /as a Short/)
+        await runSectionAct(page, 'Mark as a Short')
         await toProjectScreen(page)
         await openInstrument(page, 'Shorts to cut')
         await shot('49-shorts-to-cut')
@@ -590,7 +594,7 @@ test.describe('pictures at 390×844', () => {
         await openStudio(page)
 
         await openArabicProject(page)
-        await runMenuAct(page, { width: 390, height: 844 }, 'Insert', 'Add to shot list')
+        await runInsertAct(page, 'Add to shot list')
         await toProjectScreen(page)
         await openDeliverable(page, 'Shot list')
         await shot('37-shot-list')

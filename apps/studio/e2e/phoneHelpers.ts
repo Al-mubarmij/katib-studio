@@ -562,9 +562,8 @@ export async function isMacDevice(page: Page): Promise<boolean> {
  * each still match something on the SCREEN BEHIND the palette (the project bar's own trailing
  * "Hand off", for one). NOT proven from inside the writing itself with a live selection: a
  * check that needs one of the passage-anchored Insert acts (Add on-screen text, Add quote card,
- * Add to shot list) or "Mark as a Short" goes through `runMenuAct` below instead, which runs
- * them from the menu bar, the route already proven (`phone-deliverables.spec.ts`,
- * `phone-screen-notes.spec.ts`).
+ * Add to shot list) or "Mark as a Short" goes through `runInsertAct` or `runSectionAct` below
+ * instead, the phone's own routes to them.
  */
 export async function runPaletteCommand(page: Page, search: string, optionName: string | RegExp = search): Promise<void> {
   const mac = await isMacDevice(page)
@@ -577,27 +576,47 @@ export async function runPaletteCommand(page: Page, search: string, optionName: 
 }
 
 /**
- * One Insert (or Markers) act, `menu`/`item`, run on the FIRST paragraph already on the page
- * — the way a passage-anchored "-ar" screenshot (measured against a mock that shows genuine
- * Arabic, e.g. mock 41) gets real Arabic words to anchor to: open a real Arabic project first
+ * One of the Insert sheet's acts (Add on-screen text, Add quote card, Add to shot list), run on
+ * the FIRST paragraph already on the page, by touch, as the phone design's §6.6 puts it: the
+ * paragraph's words selected, then the keyboard bar's Insert and its row. This is how a
+ * passage-anchored "-ar" picture (measured against a mock that shows genuine Arabic, e.g. mock
+ * 41) gets real Arabic words to anchor to: open a real Arabic project first
  * (`phoneDocument.openArabicProject`, the one way a check writes real Arabic, ADR 0046), then
- * this. A triple-click, never a select-all: `openArabicProject`'s own project has a second
- * section (its Arabic heading), and an Insert act wants "a valid body range inside ONE
- * section" — a whole-document select-all spans both and stays disabled (found the hard way,
- * 2026-09-27: the menu's own item never left `aria-disabled`, even at a desk width, even
- * selected after the remount). The act itself has no touch gesture of its own yet, so it
- * runs from the menu bar at a desk width, resized to BEFORE the selection: the compact shell
- * and the desk's are different trees (ADR 0247 point 1), and a selection made before crossing
- * 840 does not survive that remount either. `size` returns after: the app's STATE is what
- * every check after this reads, never its viewport.
+ * this. One paragraph's words, never the whole page: an Insert act wants "a valid body range
+ * inside ONE section", and that project has two. The sheet stands in the keyboard's place, so
+ * the check emulates the keyboard (`onScreenKeyboard.withKeyboard`, before the page loads).
+ *
+ * The phone's own route, never the desk's menu bar: since T1 a window whose first pointer is a
+ * finger is a tablet at any width (ADR 0247 point 8), so the phone profiles draw no menu bar,
+ * at 1280 or anywhere else.
  */
-export async function runMenuAct(page: Page, size: { width: number; height: number }, menu: string, item: string | RegExp): Promise<void> {
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.locator('.ProseMirror .pc-para').first().click({ clickCount: 3 })
-  await page.waitForTimeout(120)
-  await page.getByRole('menuitem', { name: menu, exact: true }).click()
-  await page.getByRole('menu', { name: menu }).getByRole('menuitem', { name: item }).click()
-  await page.setViewportSize(size)
+export async function runInsertAct(page: Page, item: string): Promise<void> {
+  const paragraph = page.locator('.ProseMirror .pc-para').first()
+  // The writing takes the focus, as `phone-materials.spec.ts` gives it: a tap could land in
+  // the words an act before this one left selected, and a tap on a selection opens its menu.
+  await page.locator('.ProseMirror').first().focus()
+  const insert = page.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'Insert' })
+  await expect(insert).toBeVisible()
+  await selectWordsIn(page, '.ProseMirror', (await paragraph.textContent()) ?? '')
+  await insert.tap()
+  await page.getByRole('menu', { name: 'Insert' }).getByRole('menuitem', { name: item }).tap()
+}
+
+/**
+ * One row of the FIRST section's own menu (the heading's ⋯, the phone design's §6.7), "Mark as
+ * a Short" among them, by touch. The ⋯ shows on the section the caret is in while the writer
+ * writes, so the caret goes there first; the menu is a sheet titled with the section's title.
+ */
+export async function runSectionAct(page: Page, item: string | RegExp): Promise<void> {
+  const section = page.locator('.ProseMirror .pc-section').first()
+  const title = ((await section.locator('.pc-heading-text').textContent()) ?? '').trim()
+  await section.locator('.pc-para').first().tap()
+  const more = section.locator('.ed-section-more')
+  await expect(more).toBeVisible()
+  await more.tap()
+  const sheet = page.getByRole('dialog', { name: title })
+  await sheet.getByRole('menu', { name: title }).getByRole('menuitem', { name: item }).tap()
+  await expect(sheet).toBeHidden()
 }
 
 /**
