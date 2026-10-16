@@ -206,11 +206,12 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [What a project could know](../reference/project-awareness-2026-09-25/project-awareness-2026-09-25.md) — 15 items, four web passes beside it; 2026-09-25
 - [Phone comments and materials](../reference/phone-comments-and-materials-grounding-2026-09-27.md) — 15 products, job by job; adds `@` mentions and the link to a thread; 2026-09-27
 - [Serving a member's file from the origin that holds the session](serving-a-members-file.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — grounds A2/row 56: Scrivener's Outliner (Mac/Windows/iOS), Final Draft's Navigator 2.0 and Highland 2's Navigator, against the phone's already-shipped Outline (§6.10); 2026-09-27
+- [Skim and Coverage, one columned overview](../reference/skim-and-coverage-merge-grounding-2026-09-27.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Real briefs and hand-off documents from named agencies and marketing teams](real-briefs-and-hand-offs.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Arabic abbreviations with a full stop](arabic-sentence-abbreviations.md) — AR3, ADR 0251; 2026-10-09
 - [Arabic typing in Firefox](arabic-typing-firefox-late-echo.md) — D-B12: our late echo, not Firefox; 2026-10-09
 - [Apple Pencil and hardware gestures in Safari](apple-pencil-and-hardware-gestures.md) — 2026-10-09
+- [The Apple Pencil beyond the iPad's default](pencil-beyond-the-default.md) — 2026-10-16
 - [Placing a floating surface](placing-a-floating-surface.md) — Floating UI's steps, VS Code's layout; 2026-10-09
 - [Suggesting mode](../reference/suggesting-mode-grounding-2026-10-16.md) — Docs' journey, and tracked changes in ProseMirror; S-17; 2026-10-16
 - [The animals Lucide draws](lucide-animal-glyphs.md) — four of Google's 73, for a link visitor's face (S-13); 2026-10-16
