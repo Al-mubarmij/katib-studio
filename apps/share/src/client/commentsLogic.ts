@@ -11,13 +11,14 @@ import { HANDOFF_PAGE_LIMITS, type NewCommentRequest, type PageComment } from '@
 // ---------------------------------------------------------------------------
 // The honest rule for a selection that spans two `<pre>` elements (reader's-link
 // grounding §B): within one `<pre>`, no special case; across two, clip to the
-// one where the selection STARTED and say so. Across two `<section>`s never
-// happens here — the caller only ever offers "Comment" once both ends share one
-// `data-section-id`, checked by identity before this function is reached.
+// one where the selection STARTED and say so. A selection with one end outside
+// every `<pre>` is clipped the same way to the `<pre>` the other end is in: a
+// triple-click ends at the start of the next block, and a drag runs past the
+// line or begins on the heading above it, and each still means those words.
 // ---------------------------------------------------------------------------
 
 export type CommentTargetResolution =
-  | { ok: true; preId: string; clipped: boolean }
+  | { ok: true; preId: string; clipped: boolean; fromStart: boolean }
   | { ok: false }
 
 /**
@@ -26,8 +27,9 @@ export type CommentTargetResolution =
  * function never touches a DOM node, only compares the two given values.
  */
 export function resolveCommentTarget(startPreId: string | null, endPreId: string | null): CommentTargetResolution {
-  if (startPreId === null || endPreId === null) return { ok: false }
-  return { ok: true, preId: startPreId, clipped: startPreId !== endPreId }
+  if (startPreId !== null) return { ok: true, preId: startPreId, clipped: startPreId !== endPreId, fromStart: false }
+  if (endPreId !== null) return { ok: true, preId: endPreId, clipped: false, fromStart: true }
+  return { ok: false }
 }
 
 // ---------------------------------------------------------------------------

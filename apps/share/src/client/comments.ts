@@ -88,22 +88,24 @@ function currentSelectionTarget(): PendingSelection | null {
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null
   const range = selection.getRangeAt(0)
 
-  const startSection = closestSection(range.startContainer)
-  const endSection = closestSection(range.endContainer)
-  if (!startSection || !endSection || startSection !== endSection) return null
-
   const startPre = closestPre(range.startContainer)
   const endPre = closestPre(range.endContainer)
   const resolved = resolveCommentTarget(startPre ? idFor(startPre) : null, endPre ? idFor(endPre) : null)
-  if (!resolved.ok || !startPre) return null
+  if (!resolved.ok) return null
+  const pre = resolved.fromStart ? endPre : startPre
+  if (!pre) return null
+  // The `<pre>` that holds the words names the section; the other end may sit past it,
+  // even in the next section, as a triple-click's end does.
+  const section = closestSection(pre)
+  if (!section) return null
 
-  const start = offsetWithin(startPre, range.startContainer, range.startOffset)
-  // A clipped selection ends at the start `<pre>`'s own last character, never
-  // reaching into the second one — the honest rule the grounding names.
-  const end = resolved.clipped ? (startPre.textContent ?? '').length : offsetWithin(startPre, range.endContainer, range.endOffset)
+  const start = resolved.fromStart ? 0 : offsetWithin(pre, range.startContainer, range.startOffset)
+  // A clipped selection ends at its `<pre>`'s own last character, never reaching
+  // past it — the honest rule the grounding names.
+  const end = resolved.clipped ? (pre.textContent ?? '').length : offsetWithin(pre, range.endContainer, range.endOffset)
   if (end <= start) return null
 
-  return { section: startSection, pre: startPre, start, end, clipped: resolved.clipped }
+  return { section, pre, start, end, clipped: resolved.clipped }
 }
 
 // ---------------------------------------------------------------------------

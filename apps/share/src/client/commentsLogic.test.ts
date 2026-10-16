@@ -9,18 +9,24 @@ import {
 } from './commentsLogic'
 
 describe('resolveCommentTarget', () => {
-  it('refuses when either end of the selection is outside any <pre>', () => {
-    expect(resolveCommentTarget(null, 'pre-1')).toEqual({ ok: false })
-    expect(resolveCommentTarget('pre-1', null)).toEqual({ ok: false })
+  it('refuses when neither end of the selection is inside a <pre>', () => {
     expect(resolveCommentTarget(null, null)).toEqual({ ok: false })
   })
 
   it('accepts a selection inside one <pre>, unclipped', () => {
-    expect(resolveCommentTarget('pre-1', 'pre-1')).toEqual({ ok: true, preId: 'pre-1', clipped: false })
+    expect(resolveCommentTarget('pre-1', 'pre-1')).toEqual({ ok: true, preId: 'pre-1', clipped: false, fromStart: false })
   })
 
   it('clips to the <pre> the selection started in, when it crosses two', () => {
-    expect(resolveCommentTarget('pre-1', 'pre-2')).toEqual({ ok: true, preId: 'pre-1', clipped: true })
+    expect(resolveCommentTarget('pre-1', 'pre-2')).toEqual({ ok: true, preId: 'pre-1', clipped: true, fromStart: false })
+  })
+
+  it('clips a selection that runs past its <pre>, as a triple-click does, to that <pre>\'s end', () => {
+    expect(resolveCommentTarget('pre-1', null)).toEqual({ ok: true, preId: 'pre-1', clipped: true, fromStart: false })
+  })
+
+  it('starts a selection begun above its <pre> at that <pre>\'s first character', () => {
+    expect(resolveCommentTarget(null, 'pre-1')).toEqual({ ok: true, preId: 'pre-1', clipped: false, fromStart: true })
   })
 })
 
