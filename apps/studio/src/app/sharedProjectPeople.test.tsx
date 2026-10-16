@@ -6,16 +6,17 @@
  * `sharedProjectLive.test.tsx` joins them; the account and sharing routes are faked at `fetch`
  * (`features/sharing/testing/fakeSharingServer.ts`).
  *
- *  - Who is here: each studio sees the other's face in the corner, the other's caret with its
- *    name on the page, and the other's face on their document in the project tree; pressing
- *    a face goes to that person's document and place.
+ *  - Who is here: each studio sees the other's face in the corner and the other's caret with its
+ *    name on the page, and the project tree shows no faces (S-16); pressing a face follows that
+ *    person to their document and place, and on to the next one, until Stop following.
  *  - Offline: a studio that edits a section offline which someone else deletes comes back,
  *    keeps "Offline changes, [time]" in the document's history (the whole project's), says its
  *    offline changes were synced but there may be conflicts (S-12), and
  *    says so with Compare, which opens that version beside the page.
  *  - Undo after someone else's change to the same document takes back only your own.
  *  - A viewer cannot type and sees "View only"; a commenter cannot type, can comment, cannot
- *    change someone else's comment, and sees "Commenting"; "Ask to edit" sends the request.
+ *    change someone else's comment, and sees "Commenting"; "Request edit access" sends the
+ *    request with its note.
  *  - What S-6a left: import into a shared project, the change time sent at most every few
  *    seconds, and the refusals a person can cause said aloud.
  *
@@ -272,7 +273,7 @@ const hasSqlite = await import('node:sqlite').then(
 )
 
 describe.skipIf(!hasSqlite)('who is here', () => {
-  it('shows each person the other\'s face, caret and place in the tree, and a face goes to its person', async () => {
+  it('shows each person the other\'s face and caret, and a face follows its person (S-16)', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'Ana', 'ana', 'owner')
     const ben = await openStudio(server, 'Ben', 'ben', 'editor')
@@ -291,23 +292,47 @@ describe.skipIf(!hasSqlite)('who is here', () => {
     await until(() => REMOTE_CARETS_META.getState(viewOf(ana)!.state)?.get(benId)?.head === where, "Ben's caret on Ana's page")
     await until(() => ana.host.querySelector(`.people-caret[data-peer="${benId}"]`)?.textContent === 'Ben', "Ben's name flag")
 
-    // In the tree, Ben's face on the document he is in.
-    const treeFaces = (studio: Studio, documentId: string) =>
-      studio.host.querySelector(`[data-tree-document-id="${documentId}"] .pt-people`)?.getAttribute('aria-label') ?? null
-    await until(() => treeFaces(ana, 'd1') === 'Ben', "Ben's face on the Script's row")
+    // No faces in the project tree: no source puts them beside a list of pages (S-16).
+    expect(ana.host.querySelector('.pt-people, .pt-face')).toBeNull()
 
-    // Ben goes to the other document and puts his caret in it; Ana's tree follows him.
+    // Ben goes to the other document and puts his caret in it.
     await act(async () => {
       await ben.latest!.openDocument('d2')
     })
     await until(() => viewOf(ben) !== null && ben.latest!.activeDocument?.id === 'd2', "Ben's second page")
     const there = endOf(ben, 'd2-s3')
     placeCaret(ben, there)
-    await until(() => treeFaces(ana, 'd2') === 'Ben' && treeFaces(ana, 'd1') === null, "Ben's face on the Notes' row")
+    await until(() => ana.latest!.livePeople.find((person) => person.name === 'Ben')?.documentId === 'd2', 'Ben in the Notes')
 
-    // Ana presses Ben's face: she is in his document, her caret at his.
+    // Ana presses Ben's face and follows him: she is in his document, her caret at his, the face
+    // pressed, his name and Stop following in the bar, and the page bordered in his colour.
     act(() => face(ana, 'Ben')!.click())
     await until(() => ana.latest!.activeDocument?.id === 'd2' && viewOf(ana)?.state.selection.head === there, "Ana at Ben's place")
+    expect(face(ana, 'Ben')!.getAttribute('aria-pressed')).toBe('true')
+    expect(ana.host.querySelector('.people-following .role-pill')?.textContent).toBe('Ben')
+    expect(document.documentElement.dataset.following).toBeDefined()
+
+    // Ben goes back to the Script: Ana goes with him.
+    await act(async () => {
+      await ben.latest!.openDocument('d1')
+    })
+    await until(() => viewOf(ben) !== null && ben.latest!.activeDocument?.id === 'd1', "Ben's first page again")
+    placeCaret(ben, endOf(ben, 'd1-s1'))
+    await until(() => ana.latest!.activeDocument?.id === 'd1', 'Ana followed Ben to the Script')
+
+    // Stop following ends it, and Ana stays where she is.
+    const stop = [...ana.host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Stop following')!
+    act(() => stop.click())
+    expect(face(ana, 'Ben')!.getAttribute('aria-pressed')).toBe('false')
+    expect(document.documentElement.dataset.following).toBeUndefined()
+    await act(async () => {
+      await ben.latest!.openDocument('d2')
+    })
+    await until(() => viewOf(ben) !== null && ben.latest!.activeDocument?.id === 'd2', "Ben's second page again")
+    placeCaret(ben, endOf(ben, 'd2-s3'))
+    await until(() => ana.latest!.livePeople.find((person) => person.name === 'Ben')?.documentId === 'd2', 'Ben in the Notes again')
+    await flush()
+    expect(ana.latest!.activeDocument?.id).toBe('d1')
   }, 60_000)
 })
 
@@ -427,11 +452,15 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(server.core.currentDocument('d1')!.version).toBe(0)
     expect(server.store.liveRecords().document!.d1!.status).toBe('draft')
 
-    // "Ask to edit" sends S-5's request.
-    const ask = [...vic.host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Ask to edit')!
+    // "Request edit access" opens the note and Send request, and sends S-5's request with it.
+    const ask = [...vic.host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Request edit access')!
     act(() => ask.click())
+    await until(() => document.querySelector('[role="dialog"][aria-label="Request edit access"] textarea') !== null, 'the request window')
+    const send = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent === 'Send request')!
+    act(() => send.click())
     await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/requests`), 'the request')
     await until(() => notice(vic) === 'Your request to edit was sent.', 'said')
+    expect(document.querySelector('[role="dialog"][aria-label="Request edit access"]')).toBeNull()
   }, 60_000)
 
   it('a commenter cannot type, comments as themselves, changes only their own comments, and sees "Commenting"', async () => {

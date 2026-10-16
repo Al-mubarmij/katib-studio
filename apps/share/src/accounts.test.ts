@@ -596,7 +596,7 @@ describe.skipIf(!DatabaseSync)('downloading your data (S-4, GET /api/account/exp
         acceptedAt: null,
       },
     ])
-    expect(result.json.accessRequests).toEqual([{ projectId: 'friends', createdAt: expect.any(Number), state: 'pending' }])
+    expect(result.json.accessRequests).toEqual([{ projectId: 'friends', createdAt: expect.any(Number), state: 'pending', note: '' }])
   })
 
   it('carries every project the person owns, whole, read from its object, and none they are only in (ACCT-1)', async () => {

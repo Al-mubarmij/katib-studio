@@ -82,7 +82,7 @@ export interface DocumentTopBarProps {
   buildMore?: (locals: readonly MenuBarAction[]) => MenuBarItem[]
   /** Reading View on or off (More's "Reading View", the bar's Edit). */
   onReadingView: (on: boolean) => void
-  /** "Ask to edit", for a viewer or a commenter. */
+  /** "Request edit access", for a viewer or a commenter (S-16). */
   onAskToEdit: () => void
   /** Slide away as soon as the writer types: in Focus, and on a phone on its side. */
   hidesOnTyping: boolean
@@ -210,12 +210,12 @@ export function DocumentTopBar({
     if (on) endTyping()
     onReadingView(on)
   }
-  // The screen's own rows in its More (§6.9): Ask to edit for a viewer or a commenter, else
+  // The screen's own rows in its More (§6.9): Request edit access for a viewer or a commenter, else
   // Reading View (Edit while in it); Comments; Word count, and View options' Show Word Count,
   // ticked while the counter shows (Pages' own toggle).
   const locals: MenuBarAction[] = [
     role !== null
-      ? { kind: 'action', id: LOCAL_ACTS.askToEdit, label: 'Ask to edit', run: onAskToEdit }
+      ? { kind: 'action', id: LOCAL_ACTS.askToEdit, label: 'Request edit access', run: onAskToEdit }
       : { kind: 'action', id: LOCAL_ACTS.readingView, label: readingView ? 'Edit' : 'Reading View', run: () => setReadingView(!readingView) },
     { kind: 'action', id: LOCAL_ACTS.comments, label: 'Comments', run: comments.onOpen },
     ...(onWordCount

@@ -37,3 +37,6 @@ _Rows 1 to 3 are the owner, in the Share dialog; rows 4 to 6 are the person offe
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 1 | — | One transfer waits at a time: while it does, Transfer ownership is greyed on every other row, its reason the "Pending owner" in view on the waiting person's row (a pop-up's option can carry no tooltip, ADR 0142), and the server refuses a second one | ADR 0236 S-16 |
+| 1 | — | Sent at once, with no question first: Docs' Transfer ownership sends the offer. The studio's earlier confirmation was its own | ADR 0236 S-16 |
+| 4 | — | In the Share dialog, which opens by itself for the pending owner when they open the project; the studio has no file list to right-click (`a-shared-item-in-the-file-list.md`). Pressed, it shows rows 5 and 6 beside it | ADR 0236 S-16 |

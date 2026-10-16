@@ -3,8 +3,8 @@
 # what this app loads: its own bundles and the one inline script in index.html (by
 # its hash; app/deployConfig.test.ts keeps the two equal), its fonts here and at
 # Google's two hosts until Fraunces is self-hosted, the project server over HTTPS
-# and WebSocket, the files it shows from its own blob: addresses, and its service
-# worker. Cloudflare Workers Static Assets reads this file for every asset it
+# and WebSocket, the files it shows from its own blob: addresses, the faces' profile
+# pictures from Google's picture host (S-16), and its service worker. Cloudflare Workers Static Assets reads this file for every asset it
 # serves (developers.cloudflare.com/workers/static-assets/headers/, read
 # 2026-10-09); no Worker script answers on this host, so every response is an
 # asset's. A header name stands in one matching rule only: two matching rules
@@ -15,7 +15,7 @@
 # indexable surface. Paired with the meta robots tag in index.html, because a host
 # that ignores this file still serves the meta.
 /*
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-URw0l6UVPyJHI0NXnW3K9qHj4A8z/g6+EWlmaLpsDpc='; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://share.katibstudio.com wss://share.katibstudio.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-URw0l6UVPyJHI0NXnW3K9qHj4A8z/g6+EWlmaLpsDpc='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: https://lh3.googleusercontent.com; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://share.katibstudio.com wss://share.katibstudio.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

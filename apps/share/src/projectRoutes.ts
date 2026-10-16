@@ -39,7 +39,9 @@
 
 import {
   isId,
+  isPictureAddress,
   isVisitorToken,
+  may,
   protocolAnswer,
   SERVER_BEHIND_CLOSE_CODE,
   signedOutUserId,
@@ -75,6 +77,10 @@ export const PROJECT_HEADERS = {
   standing: 'X-Katib-Standing',
   /** The protocol the person's studio speaks (G-1), the shape the object sends them each frame in. */
   protocol: 'X-Katib-Protocol',
+  /** URI-encoded: the person's profile picture (S-16), absent for none and for an animal. */
+  picture: 'X-Katib-User-Picture',
+  /** How many requests for access wait (S-16), for someone who may answer them. */
+  requests: 'X-Katib-Requests',
 } as const
 
 /** Where the Worker asks a project's object to fill itself (never reachable from outside:
@@ -150,6 +156,11 @@ async function openLive(request: Request, url: URL, projectId: string, deps: Pro
   headers.set(PROJECT_HEADERS.role, person.role)
   headers.set(PROJECT_HEADERS.standing, person.standing)
   headers.set(PROJECT_HEADERS.protocol, String(person.protocol))
+  if (person.picture !== null) headers.set(PROJECT_HEADERS.picture, encodeURIComponent(person.picture))
+  // S-16: the dot on Share, from the requests waiting now, for someone who may answer them.
+  if (person.protocol >= 4 && may(person.role, 'share') && deps.sharing) {
+    headers.set(PROJECT_HEADERS.requests, String((await deps.sharing.store.pendingRequests(projectId)).length))
+  }
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
   return room.fetch(new Request(request.url, { method: 'GET', headers }))
 }
@@ -163,6 +174,9 @@ export interface AdmittedPerson {
   standing: ProjectStanding
   /** The protocol their studio speaks (G-1). */
   protocol: number
+  /** Their profile picture (S-16): someone invited by name, whose account holds one; `null` for
+   *  anyone else, who shows by an initial or an animal. */
+  picture: string | null
 }
 
 export type Admission = { ok: true; person: AdmittedPerson } | { ok: false; status: number; text: string }
@@ -196,7 +210,9 @@ export async function admitToProject(
     // Their own name: the address, for an account not yet named (S-18: an invitation's Open asks
     // no name, as Google's visitor is never asked one), as every other list shows it.
     const name = shownName(person.name, person.email)
-    return { ok: true, person: { userId: person.id, name, role, standing: row.memberRole === null ? 'link' : 'member', protocol } }
+    const standing: ProjectStanding = row.memberRole === null ? 'link' : 'member'
+    const picture = standing === 'member' && isPictureAddress(person.image) ? person.image : null
+    return { ok: true, person: { userId: person.id, name, role, standing, protocol, picture } }
   }
   const signIn = { ok: false as const, status: 401, text: 'Sign in to open this project.' }
   const token = url.searchParams.get('visitor')
@@ -207,7 +223,7 @@ export async function admitToProject(
   if (!(await deps.visitors.consume(`${await ipHashFor(request)}|/api/projects/live`, deps.nowMs()))) {
     return { ok: false, status: 429, text: 'Too many requests. Please try again later.' }
   }
-  return { ok: true, person: { userId, name: '', role: row.generalAccess, standing: 'signed-out', protocol } }
+  return { ok: true, person: { userId, name: '', role: row.generalAccess, standing: 'signed-out', protocol, picture: null } }
 }
 
 /**

@@ -156,7 +156,7 @@ function listingFor(userId: string, trashedAt: number | null = null): SharedProj
  */
 function endAccess(server: FakeProjectServer, sharing: FakeSharingServer, userId: string): void {
   sharing.projects = sharing.projects.filter((listing) => listing.id !== SHARED_ID)
-  server.updateAccess({ generalAccess: 'off', members: Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => id !== userId).map(([id, person]) => [id, person.role])) })
+  server.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => id !== userId).map(([id, person]) => [id, person.role])) })
 }
 
 /**
@@ -427,7 +427,8 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
     const ben = await mountStudio(server, 'ben')
     await openProject(ben)
     await until(() => document.querySelector('[role="dialog"][aria-label="Share “Episode 12”"]') !== null, 'the Share dialog, opened on its own')
-    await until(() => dialog().textContent?.includes('Ana wants to make you the owner of this project.') === true, 'the choice')
+    await until(() => dialog().textContent?.includes('Accept ownership?') === true, 'the choice')
+    await click(buttonIn(dialog(), 'Accept ownership?'), 'Accept ownership?')
     await click(buttonIn(dialog(), 'Accept'), 'Accept')
     await until(() => sharing.calls.some((call) => call.method === 'POST' && call.path === `/api/projects/${SHARED_ID}/transfer/accept`), 'the answer sent')
   })

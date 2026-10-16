@@ -22,10 +22,14 @@
  *  - `PUT  /api/projects/:id/general-access`: Restricted (`off`) or anyone with the link at a role.
  *  - `POST /api/projects/:id/requests`: someone with no role asks for access, or a viewer or a
  *    commenter asks to edit (S-6b); the owner and every editor get an email, with the note
- *    the person added, if any (S-12, `access-ended.md` row 3).
+ *    the person added, if any (S-12, `access-ended.md` row 3), which the request keeps for the
+ *    Share dialog to show (S-16, `a-waiting-access-request.md` row 11).
  *  - `GET  /api/projects/:id/requests`, `POST .../requests/:userId/approve|decline`: the
- *    requests waiting, and their answers; an approval is a share at the chosen role, with the
- *    share's own email.
+ *    requests waiting, each with its note, and their answers; an approval is a share at the
+ *    chosen role, with the share's own email unless Notify was unticked (S-16, row 12). A denial
+ *    sends nothing: Docs' denial email publishes no words (the record's Differences).
+ *  - The project's object is told how many requests wait whenever the number changes (S-16,
+ *    `tellRoom`), for the dot on Share of everyone in it who may answer them.
  *
  * The invitation's Open (S-18; `docs/studio/reference/patterns/journeys/invited-by-email.md`):
  * the email that `invite` and `approve` send carries, as its Open, a link that signs its one
@@ -39,9 +43,10 @@
  *
  * Members (S-8; ADR 0236 §1 point 9, Google Docs' own acts, part A §2 and §8):
  *
- *  - `POST|DELETE /api/projects/:id/transfer`: the owner asks a member to become the owner
- *    (one transfer waits at a time; asking again replaces it), with an email to that person,
- *    or takes the request back. `GET .../people` says who it waits for.
+ *  - `POST|DELETE /api/projects/:id/transfer`: the owner asks a member to become the owner,
+ *    with an email to that person, or takes the request back. One transfer waits at a time
+ *    (S-16): another is refused (`409 transfer-waiting`) until that one is answered or taken
+ *    back. `GET .../people` says who it waits for.
  *  - `POST /api/projects/:id/transfer/accept|decline`: the person it waits for answers it.
  *    Accepting makes them the owner and the owner an editor, in the project's row and in both
  *    memberships together (`acceptTransfer`, one batch).
@@ -491,13 +496,15 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   // G-2: asking again while the first request still waits sends no second email, and counts
   // nothing; a new request counts as one invitation (`limits.ts`).
   if (await deps.store.requestWaiting(projectId, person.id)) {
-    await deps.store.requestAccess(projectId, person.id, at)
+    await deps.store.requestAccess(projectId, person.id, at, note)
     return jsonResponse({ ok: true }, 200, cors)
   }
   const limit = await limitOfSending(deps, person.id, 1, at)
   if (limit) return limitAnswer(limit, cors)
-  await deps.store.requestAccess(projectId, person.id, at)
+  await deps.store.requestAccess(projectId, person.id, at, note)
   await deps.store.addSent(person.id, hourOf(at), 1)
+  // S-16: the dot on Share, for whoever is in the project and may answer.
+  await tellRoom(deps, projectId)
   const people = await deps.store.people(projectId)
   await sendAll(deps, people
     .filter((row) => may(row.role, 'share'))
@@ -533,6 +540,9 @@ async function approve(ctx: RouteContext): Promise<Response> {
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
   if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  // Notify (S-16, `a-waiting-access-request.md` row 12): ticked unless said otherwise, as before it.
+  if ('notify' in body && typeof body.notify !== 'boolean') return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const notify = body.notify !== false
   const at = deps.nowMs()
   // G-2: an approval answers a request and sends nothing of the sharer's own, so it is not
   // counted as an invitation; it adds someone to the project, so the project's people and the
@@ -550,7 +560,7 @@ async function approve(ctx: RouteContext): Promise<Response> {
   if (!(await deps.store.addMember(projectId, userId, body.role, at))) await deps.store.setMemberRole(projectId, userId, body.role)
   if (joining) await deps.store.markFirstShared(projectId, person.id, at, hourOf(at))
   const [project, requester] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
-  if (project && requester) {
+  if (notify && project && requester) {
     await sendAll(deps, [
       buildInvitationEmail({
         to: requester.email,
@@ -573,6 +583,7 @@ async function decline(ctx: RouteContext): Promise<Response> {
   const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
   if ('answer' in allowed) return allowed.answer
   if (!(await deps.store.resolveRequest(projectId, userId, 'declined'))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  await tellRoom(deps, projectId)
   return jsonResponse({ ok: true }, 200, cors)
 }
 
@@ -591,6 +602,9 @@ async function offerOwnership(ctx: RouteContext): Promise<Response> {
   // shared with; never to the owner.
   const target = await deps.store.memberRole(projectId, body.userId)
   if (!target || target === 'owner') return jsonResponse({ error: 'not-found' }, 404, cors)
+  // One transfer at a time (S-16; the audit's finding 20): the one waiting is answered or taken
+  // back before another is asked, never silently replaced.
+  if (await deps.store.transfer(projectId)) return jsonResponse({ error: 'transfer-waiting' }, 409, cors)
   // G-2: an ownership offer emails the person asked, and counts as one invitation.
   const at = deps.nowMs()
   const limit = await limitOfSending(deps, person.id, 1, at)
@@ -786,7 +800,7 @@ async function sendAll(deps: SharingRouteDeps, emails: readonly OutgoingEmail[])
  *  database is the record: an object that cannot be reached catches up at each person's next
  *  connection, which the Worker lets in only by the database's answer. */
 async function tellRoom(deps: SharingRouteDeps, projectId: string): Promise<void> {
-  const [project, members] = await Promise.all([deps.store.project(projectId), deps.store.memberRoles(projectId)])
+  const [project, members, requests] = await Promise.all([deps.store.project(projectId), deps.store.memberRoles(projectId), deps.store.pendingRequests(projectId)])
   if (!project) return
   try {
     const room = deps.rooms.get(deps.rooms.idFromName(projectId))
@@ -794,7 +808,7 @@ async function tellRoom(deps: SharingRouteDeps, projectId: string): Promise<void
       new Request(PROJECT_ACCESS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ generalAccess: project.generalAccess, members }),
+        body: JSON.stringify({ generalAccess: project.generalAccess, members, requestsWaiting: requests.length }),
       }),
     )
   } catch (error) {

@@ -40,7 +40,7 @@ const UNLISTED_ORIGIN = 'https://unlisted.example'
 
 /** The protocol the studio speaks, `SHARED_PROJECT_PROTOCOL` in `@katib/core/sharedProject`
  *  (G-1). Plain Node cannot import it; `smokeScript.test.ts` keeps the two equal. */
-const PROTOCOL = 3
+const PROTOCOL = 4
 
 let failed = false
 

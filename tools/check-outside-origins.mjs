@@ -38,6 +38,9 @@ const DISCLOSED = [
   // own Content-Security-Policy has to name the host for it to run.
   { host: 'static.cloudflareinsights.com', words: 'Cloudflare Web Analytics' },
   { host: 'cloudflareinsights.com', words: 'Cloudflare Web Analytics' },
+  // A face in a shared project shows the Google sign-in's profile picture, loaded from Google's
+  // picture host by the browser of each person in the project (S-16, ADR 0236).
+  { host: 'lh3.googleusercontent.com', words: 'their browser loads it from Google' },
 ]
 
 /** Hosts that are written in a built file and never requested by it. */

@@ -64,6 +64,10 @@ describe("the app's header set, on every response (ADR 0254)", () => {
     expect(directive('connect-src')).toBe(`connect-src 'self' ${https} ${wss}`)
   })
 
+  it("loads a face's profile picture from Google's one picture host, and no other image from outside (S-16)", () => {
+    expect(directive('img-src')).toBe("img-src 'self' blob: https://lh3.googleusercontent.com")
+  })
+
   it('locks the rest down the way the site does, and keeps the app out of frames and out of search', () => {
     for (const expected of ["default-src 'none'", "base-uri 'none'", "object-src 'none'", "worker-src 'self'", "manifest-src 'self'", "form-action 'none'", "frame-ancestors 'none'", 'upgrade-insecure-requests']) {
       expect(csp.split(';').map((part) => part.trim())).toContain(expected)

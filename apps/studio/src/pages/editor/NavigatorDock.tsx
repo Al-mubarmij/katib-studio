@@ -88,8 +88,6 @@ interface NavigatorDockProps {
 
   // The project tree
   rows: readonly TreeRow[]
-  /** Who else is in each document, in a shared project (S-6b; `ProjectTree`'s own prop). */
-  peopleIn?: ProjectTreeProps['peopleIn']
   treeFocusedId: string | null
   onTreeFocusedIdChange: (id: string) => void
   treeSelectedId: string | null
@@ -224,7 +222,6 @@ export function NavigatorDock({
   resizerDefault,
   onResizerChange,
   rows,
-  peopleIn,
   treeFocusedId,
   onTreeFocusedIdChange,
   treeSelectedId,
@@ -255,7 +252,6 @@ export function NavigatorDock({
       onActivate={onActivateNode}
       onReorder={onReorderNode}
       addMaterialMenu={addMaterialMenu}
-      peopleIn={peopleIn}
       renaming={renaming}
     />
   )

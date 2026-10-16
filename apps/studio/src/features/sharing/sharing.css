@@ -234,24 +234,6 @@
   background-color: var(--w-mark-purple-wash);
 }
 
-/* The same faces, small, on each document's row in the project tree (`ProjectTree.tsx`). */
-.pt-people {
-  display: inline-flex;
-  gap: 2px;
-  flex: none;
-}
-.pt-face {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
-  border: 2px solid var(--w-line-hairline);
-  border-radius: 50%;
-  font-family: var(--w-font-ui);
-  font-size: 0.625rem;
-  color: var(--w-ink-primary);
-}
 
 /* "View only" and "Commenting" (`RolePill.tsx`): a quiet label in a rounded hairline, the
    corner's own type. */

@@ -38,6 +38,6 @@ _A journey record (ADR 0237), written from `journeys/TEMPLATE.md` on 2026-09-25 
 |---|---|---|---|
 | 1 | the invite link opens the project with its role | today the wall uses the link up | Pass A's record on the wall; ADR 0150 |
 | greyed acts | the reason shown on a press | "greyed with its reason, never hidden" needs a touch path without hover | ADR 0047; ADR 0236 §2a |
-| asking for access | "Ask to edit" on a phone | Docs sends the person to a computer; the studio's row and request exist already | ADR 0236 S-6b |
+| asking for access | "Request edit access" on a phone | Docs sends the person to a computer; the studio's row and request exist already | ADR 0236 S-6b |
 | history | version history on a phone | Docs does not; Notion does; the owner's bar is the whole studio | `version-history-on-a-phone.md` |
 | 6 | resolve kept | the desk resolves (Docs, Word); Pages' delete-only is not followed | `comments-in-a-document.md` |

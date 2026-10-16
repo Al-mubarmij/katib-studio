@@ -257,7 +257,7 @@ describe.skipIf(!DatabaseSync)('inviting people by email', () => {
     ])
     expect(mail.sent[0]!.text).toContain('Have a look.')
     expect(mail.sent[0]!.text).toContain(`${STUDIO}/?project=${projectId}`)
-    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
+    expect(lastAccess()).toEqual({ requestsWaiting: 0, generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
   })
 
   it('writes the invitation in Arabic when the sharer\'s studio asks, and sends nothing with Notify people off', async () => {
@@ -322,9 +322,9 @@ describe.skipIf(!DatabaseSync)('roles', () => {
     expect(await call('PUT', `/api/projects/${projectId}/people/${ed.userId}`, { as: com, body: { role: 'viewer' } })).toMatchObject({ status: 403 })
 
     expect(await call('PUT', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { role: 'viewer' } })).toMatchObject({ status: 200 })
-    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer', [view.userId]: 'viewer' } })
+    expect(lastAccess()).toEqual({ requestsWaiting: 0, generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer', [view.userId]: 'viewer' } })
     expect(await call('DELETE', `/api/projects/${projectId}/people/${view.userId}`, { as: ed })).toMatchObject({ status: 200 })
-    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer' } })
+    expect(lastAccess()).toEqual({ requestsWaiting: 0, generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer' } })
     expect(await call('GET', `/api/projects/${projectId}`, { as: view })).toMatchObject({ status: 403, json: { error: 'no-access' } })
     expect(await call('PUT', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { role: 'owner' } })).toMatchObject({ status: 400 })
   })
@@ -354,14 +354,14 @@ describe.skipIf(!DatabaseSync)('transferring ownership (S-8)', () => {
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ? AND owner_user_id = ?`, projectId, com.userId)).toBe(1)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ? AND role = 'owner'`, projectId)).toBe(1)
     expect((await call('GET', `/api/projects/${projectId}/people`, { as: com })).json).toMatchObject({ role: 'owner', transfer: null })
-    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'editor', [ed.userId]: 'editor', [com.userId]: 'owner' } })
+    expect(lastAccess()).toEqual({ requestsWaiting: 0, generalAccess: 'off', members: { [owner.userId]: 'editor', [ed.userId]: 'editor', [com.userId]: 'owner' } })
     // The new owner may now do what only an owner does; the old one may not.
     expect(await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })).toMatchObject({ status: 403 })
     expect(await call('POST', transfer, { as: com, body: { userId: owner.userId, lang: 'en' } })).toMatchObject({ status: 200 })
   })
 
-  it('one waits at a time: asking again replaces it, the owner can cancel it, and a decline changes nothing', async () => {
-    const { share, members, signIn, call, sqlite } = await build()
+  it('one waits at a time: another is refused until it is answered or taken back, the owner can cancel it, and a decline changes nothing (S-16)', async () => {
+    const { share, members, signIn, call, sqlite, mail } = await build()
     const { owner, projectId } = await share()
     const { ed, view } = await members(owner, projectId, { ed: 'editor', view: 'viewer' })
     const stranger = await signIn('stranger')
@@ -369,14 +369,20 @@ describe.skipIf(!DatabaseSync)('transferring ownership (S-8)', () => {
     const waitingFor = async () => (await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.transfer
 
     await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })
-    await call('POST', transfer, { as: owner, body: { userId: view.userId, lang: 'en' } })
-    expect(await waitingFor()).toEqual({ userId: view.userId })
-    expect(await call('POST', `${transfer}/accept`, { as: ed })).toMatchObject({ status: 404 })
+    const sent = mail.sent.length
+    expect(await call('POST', transfer, { as: owner, body: { userId: view.userId, lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'transfer-waiting' } })
+    expect(await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })).toMatchObject({ status: 409 })
+    expect(mail.sent.length).toBe(sent)
+    expect(await waitingFor()).toEqual({ userId: ed.userId })
+    expect(await call('POST', `${transfer}/accept`, { as: view })).toMatchObject({ status: 404 })
 
     expect(await call('DELETE', transfer, { as: owner })).toMatchObject({ status: 200 })
     expect(await waitingFor()).toBeNull()
     expect(await call('DELETE', transfer, { as: owner })).toMatchObject({ status: 404 })
-    expect(await call('POST', `${transfer}/accept`, { as: view })).toMatchObject({ status: 404 })
+    expect(await call('POST', `${transfer}/accept`, { as: ed })).toMatchObject({ status: 404 })
+    expect(await call('POST', transfer, { as: owner, body: { userId: view.userId, lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(await waitingFor()).toEqual({ userId: view.userId })
+    expect(await call('DELETE', transfer, { as: owner })).toMatchObject({ status: 200 })
 
     await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })
     expect(await call('POST', `${transfer}/decline`, { as: ed })).toMatchObject({ status: 200 })
@@ -411,7 +417,7 @@ describe.skipIf(!DatabaseSync)('leaving, and being removed (S-8)', () => {
     expect(await call('POST', `/api/projects/${projectId}/leave`, { as: view })).toMatchObject({ status: 200 })
     expect(await call('GET', `/api/projects/${projectId}`, { as: view })).toMatchObject({ status: 403, json: { error: 'no-access' } })
     expect((await call('GET', '/api/projects', { as: view })).json!.projects).toEqual([])
-    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
+    expect(lastAccess()).toEqual({ requestsWaiting: 0, generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
     expect(mail.sent).toEqual([])
 
     expect(await call('POST', `/api/projects/${projectId}/leave`, { as: owner })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
@@ -620,18 +626,20 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })).toMatchObject({ status: 200 })
     expect(mail.sent.map((sent) => sent.to).sort()).toEqual([email('ed'), email('owner')])
     expect(mail.sent[0]!.subject).toBe(`${email('stranger')} asked for access to Episode 12`)
+    // S-16: the project's object hears how many wait, for the dot on Share.
+    expect(lastAccess()).toMatchObject({ requestsWaiting: 1 })
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: ed, body: { lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'has-access' } })
 
     expect(await call('GET', `/api/projects/${projectId}/requests`, { as: view })).toMatchObject({ status: 403 })
     const waiting = await call('GET', `/api/projects/${projectId}/requests`, { as: ed })
-    expect(waiting.json).toEqual({ requests: [{ userId: stranger.userId, name: email('stranger'), email: email('stranger'), createdAt: AT }] })
+    expect(waiting.json).toEqual({ requests: [{ userId: stranger.userId, name: email('stranger'), email: email('stranger'), createdAt: AT, note: '' }] })
 
     mail.sent.length = 0
     expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: ed, body: { role: 'commenter', lang: 'en' } })).toMatchObject({ status: 200 })
     expect((await call('GET', `/api/projects/${projectId}`, { as: stranger })).json).toMatchObject({ role: 'commenter' })
     expect((await call('GET', `/api/projects/${projectId}/requests`, { as: owner })).json).toEqual({ requests: [] })
     expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('stranger'), `${email('ed')} shared a project with you`]])
-    expect(lastAccess()).toMatchObject({ members: expect.objectContaining({ [stranger.userId]: 'commenter' }) })
+    expect(lastAccess()).toMatchObject({ requestsWaiting: 0, members: expect.objectContaining({ [stranger.userId]: 'commenter' }) })
     expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: owner, body: { role: 'editor', lang: 'en' } })).toMatchObject({ status: 404 })
   })
 
@@ -648,6 +656,30 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
       expect(sent.html).toContain('I edit the next episode.')
     }
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en', note: 'x'.repeat(2001) } })).toMatchObject({ status: 400 })
+    // S-16: the request keeps its note for the Share dialog; asking again keeps the new one.
+    const listed = async () => (await call('GET', `/api/projects/${projectId}/requests`, { as: owner })).json!.requests as { note: string }[]
+    expect((await listed()).map((request) => request.note)).toEqual(['I edit the next episode.'])
+    await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en', note: 'أحرر الحلقة القادمة.' } })
+    expect((await listed()).map((request) => request.note)).toEqual(['أحرر الحلقة القادمة.'])
+  })
+
+  it('approves without an email when Notify is unticked, and a denial sends nothing (S-16)', async () => {
+    const { share, signIn, call, mail, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const sam = await signIn('stranger')
+    const cy = await signIn('newbie')
+    await call('POST', `/api/projects/${projectId}/requests`, { as: sam, body: { lang: 'en' } })
+    await call('POST', `/api/projects/${projectId}/requests`, { as: cy, body: { lang: 'en' } })
+    expect(lastAccess()).toMatchObject({ requestsWaiting: 2 })
+    mail.sent.length = 0
+    expect(await call('POST', `/api/projects/${projectId}/requests/${sam.userId}/approve`, { as: owner, body: { role: 'viewer', notify: false, lang: 'en' } })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: sam })).json).toMatchObject({ role: 'viewer' })
+    expect(mail.sent).toEqual([])
+    expect(lastAccess()).toMatchObject({ requestsWaiting: 1 })
+    expect(await call('POST', `/api/projects/${projectId}/requests/${cy.userId}/decline`, { as: owner, body: { notify: true } })).toMatchObject({ status: 200 })
+    expect(mail.sent).toEqual([])
+    expect(lastAccess()).toMatchObject({ requestsWaiting: 0 })
+    expect(await call('POST', `/api/projects/${projectId}/requests/${cy.userId}/approve`, { as: owner, body: { role: 'viewer', notify: 'yes' } })).toMatchObject({ status: 400 })
   })
 
   it('lets a viewer or a commenter ask to edit, and approving gives them the role chosen (S-6b)', async () => {

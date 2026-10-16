@@ -1558,7 +1558,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Owner',
-          note: 'The person who shared it. Only the owner can transfer ownership or delete the project.',
+          note: 'The person who made the project, or whoever accepted ownership since. Only the owner can transfer ownership or delete the project.',
         },
         {
           term: 'Editor',
@@ -1573,12 +1573,16 @@ const SHARING: HelpPage = {
           note: 'Reads only. The page says “View only” at the top.',
         },
         {
-          term: 'Ask to edit',
-          note: 'Beside “View only” or “Commenting”. It asks the owner and the editors to make you an editor.',
+          term: 'Request edit access',
+          note: 'Beside “View only” or “Commenting”. Add a note if you want, then Send request: the owner and the editors are asked to make you an editor.',
         },
         {
           term: 'Who is here',
-          note: 'The faces left of Share are the other people here now; click one to go where that person is. Their carets carry their names, and their faces sit by the document they are in, in the project tree.',
+          note: 'The faces left of Share are the other people here now, faded while their studio is out of sight. Click one to follow that person: their document opens and the page keeps their caret in view, until you click Stop following or move on yourself. Their carets carry their names.',
+        },
+        {
+          term: 'Requests',
+          note: 'While someone asks for access, Share has a dot. In the Share window, Review shows each request with its note: pick a role, then Approve or Deny. Untick Notify to approve without an email.',
         },
         {
           term: 'Saving as it changes',
@@ -1606,7 +1610,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Transfer ownership',
-          note: 'The owner picks it from a person’s role in the Share window. That person gets an email and has to accept; the old owner becomes an editor.',
+          note: 'The owner picks it from a person’s role in the Share window. That person gets an email and has to accept; the old owner becomes an editor. One transfer waits at a time.',
         },
         {
           term: 'Stop sharing',

@@ -97,8 +97,8 @@ const AccountWindow = lazy(() =>
 const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
 /** The faces of the others in a shared project (S-6b), loaded with the first one there, and
  *  "View only" or "Commenting" (§1.8), loaded for a role that shows one. */
-const PeopleHere = lazy(() => import('@/features/sharing/react/PeopleHere').then((m) => ({ default: m.PeopleHere })))
-const RolePill = lazy(() => import('@/features/sharing/react/RolePill').then((m) => ({ default: m.RolePill })))
+const PeopleHere = lazy(() => import('@/pages/editor/PeopleHere').then((m) => ({ default: m.PeopleHere })))
+const RolePill = lazy(() => import('@/pages/editor/RolePill').then((m) => ({ default: m.RolePill })))
 const DeletedDocumentsWindow = lazy(() =>
   import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.LiveDeletedDocumentsWindow })),
 )
@@ -971,7 +971,7 @@ function AppShellInner() {
                 <Suspense fallback={null}>
                   <LastEditButton onOpen={() => ctx.editor?.versionHistory()} />
                 </Suspense>
-                <Suspense fallback={null}>{studio.livePeople.length > 0 ? <PeopleHere /> : null}</Suspense>
+                <Suspense fallback={null}>{studio.liveRole !== null ? <PeopleHere /> : null}</Suspense>
                 <ShareButton onShare={requestShare} />
                 <AccountCorner />
               </>

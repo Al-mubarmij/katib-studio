@@ -219,7 +219,7 @@ describe.skipIf(!hasSqlite)('access ended, fenced on this device (S-8, S-12)', (
     studio.live.keepEvery(BEN.userId, BEN.name, [benListing(100)], askedBefore)
     await until(async () => (await copyOf(own))?.keptAt === 100, 'the project kept here')
     expect((await studio.live.open(SHARED_ID, BEN.userId, BEN.name)).ok).toBe(true)
-    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner' } })
+    server.core.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: { [ANA.userId]: 'owner' } })
     await until(async () => (await own.sharedCopies.endedAt(BEN.userId, SHARED_ID)) !== null, 'its copy gone, its fence standing')
     return { server, own, opened, studio, askedBefore }
   }
@@ -240,7 +240,7 @@ describe.skipIf(!hasSqlite)('access ended, fenced on this device (S-8, S-12)', (
     expect(await own.sharedCopies.update(BEN.userId, SHARED_ID, { personName: BEN.name, listing: benListing(100) }, true)).toBe(false)
 
     // Added back: a list asked for now names it, and it is kept again.
-    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
+    server.core.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
     studio.live.keepEvery(BEN.userId, BEN.name, [benListing(200)], Date.now())
     await until(async () => (await copyOf(own))?.keptAt === 200, 'the project kept again')
     expect((await copyOf(own))!.snapshot).not.toBeNull()
@@ -249,7 +249,7 @@ describe.skipIf(!hasSqlite)('access ended, fenced on this device (S-8, S-12)', (
 
   it('makes it theirs again when the server lets them in: its copy is kept as it changes', async () => {
     const { server, own, studio } = await removedWhileOpen()
-    server.core.updateAccess({ generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
+    server.core.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: { [ANA.userId]: 'owner', [BEN.userId]: 'editor' } })
     // Opened from the invitation's link, before any list is read again.
     expect((await studio.live.open(SHARED_ID, BEN.userId, BEN.name)).ok).toBe(true)
     await until(async () => (await copyOf(own))?.snapshot != null, 'its copy written again')

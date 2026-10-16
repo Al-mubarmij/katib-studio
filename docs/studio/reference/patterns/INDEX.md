@@ -29,6 +29,7 @@ _`Feeds` is the unit or ADR the record serves._
 | [faces-of-who-is-here.md](faces-of-who-is-here.md) | S-13 S-16 0237 | 2026-09-25 |
 | [following-a-collaborator.md](following-a-collaborator.md) | S-13 S-16 0237 | 2026-09-25 |
 | [transferring-ownership.md](transferring-ownership.md) | S-13 S-16 0237 | 2026-09-25 |
+| [the-share-dialog.md](the-share-dialog.md) | S-16 0236 0237 | 2026-10-16 |
 | [suggesting-edits.md](suggesting-edits.md) | S-17 0237 | 2026-09-25 |
 | [version-history-in-a-document.md](version-history-in-a-document.md) | S-14 C-4 0237 | 2026-09-25 |
 | [comment-notification-emails.md](comment-notification-emails.md) | S-15 0237 | 2026-09-25 |

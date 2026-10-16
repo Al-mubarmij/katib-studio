@@ -348,7 +348,7 @@ describe("the project screen's Add menu and a document row's menu (Part 5, mock 
 
 describe("the document's More (§6.9)", () => {
   const LOCALS = [
-    local(LOCAL_ACTS.askToEdit, 'Ask to edit'),
+    local(LOCAL_ACTS.askToEdit, 'Request edit access'),
     local(LOCAL_ACTS.comments, 'Comments'),
     local(LOCAL_ACTS.wordCount, 'Word count'),
     local(LOCAL_ACTS.readingView, 'Reading View'),
@@ -363,7 +363,7 @@ describe("the document's More (§6.9)", () => {
   it('holds its groups in §6.9\'s order, with the screen\'s own acts where the table places them', () => {
     const more = buildPhoneMore('document', script(), LOCALS)
     expect(groups(more)).toEqual([
-      ['Ask to edit'],
+      ['Request edit access'],
       ['Teleprompter', 'Preview'],
       ['Find and replace', 'Comments', 'Review writing', 'Word count'],
       ['Properties', 'Reading View', 'View options'],

@@ -1336,6 +1336,11 @@ label.phone-item__main:active {
   font-size: var(--w-text-body);
   line-height: 22px;
 }
+/* WebKit sizes a pop-up by `block-size` alone, past any `min-block-size` (checked 2026-10-16:
+   21 tall without it), so a pop-up in a window is given its target's height outright. */
+.phone-window select.ed-input--well {
+  block-size: var(--w-space-12);
+}
 .phone-window .ed-input--well:focus-visible {
   border-radius: var(--w-radius-card);
   outline-offset: 1px;
@@ -1538,6 +1543,10 @@ label.phone-pace:has(:focus-visible) {
   border-radius: var(--w-radius-card);
   background: var(--w-surface-card);
 }
+/* A request waiting, in its card: the add form's column, with the card's own room above and below. */
+.phone-window--share .share-list > .share-add {
+  padding-block: var(--w-space-4);
+}
 .phone-window--share .share-person {
   min-block-size: var(--w-space-12);
   padding-block: var(--w-space-2);
@@ -1551,10 +1560,10 @@ label.phone-pace:has(:focus-visible) {
   font-size: var(--w-text-body);
   color: var(--w-ink-secondary);
 }
-/* A role, or who can open it, is a pop-up in its row: the choice in the secondary ink. */
+/* A role, or who can open it, is a pop-up in its row: the choice in the secondary ink, its
+   height a window's pop-up's (above). */
 .phone-window--share :is(.share-person, .share-section) select.ed-input--well {
   inline-size: auto;
-  min-block-size: var(--w-touch-target);
   padding: 0;
   border: 0;
   background: none;

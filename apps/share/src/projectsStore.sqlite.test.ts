@@ -93,7 +93,7 @@ describe.skipIf(!DatabaseSync)('D1ProjectStore', () => {
     expect(exported.invitationsSent).toEqual([
       { id: 'inv-1', projectId: 'anas-own', email: 'guest@example.com', role: 'editor', createdAt: expect.any(Number), expiresAt: expect.any(Number), acceptedAt: null },
     ])
-    expect(exported.accessRequests).toEqual([{ projectId: 'bens', createdAt: expect.any(Number), state: 'pending' }])
+    expect(exported.accessRequests).toEqual([{ projectId: 'bens', createdAt: expect.any(Number), state: 'pending', note: '' }])
 
     // Someone who belongs to nothing gets three empty lists, not an error.
     expect(await store.exportFor('cy')).toEqual({ memberships: [], invitationsSent: [], accessRequests: [] })

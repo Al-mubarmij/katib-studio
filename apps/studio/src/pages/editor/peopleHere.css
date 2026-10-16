@@ -1,0 +1,54 @@
+/* Who is here, following one of them, and the dot on Share (`PeopleHere.tsx`, S-16): loaded with
+   the faces, in the first shared project, so a writer alone downloads none of it. */
+
+/* A face's picture fills its circle; a face fades while that person's studio is out of sight
+   (`faces-of-who-is-here.md` row 5), no further than keeps its initial at 4.5:1 on the bar
+   (5.4:1 in the light theme, 8.4:1 in the dark). */
+.people-picture {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.people-face[data-away] {
+  opacity: 0.7;
+}
+.people-face[aria-pressed='true'] {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* While following: the person's name in their colour, then Stop following, before the faces; a
+   border in that colour round the page, set from `PeopleHere.tsx` (`following-a-collaborator.md`
+   rows 2 to 4). */
+.people-following {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.people-following .role-pill {
+  border-width: 2px;
+  color: var(--w-ink-primary);
+}
+:root[data-following] .ed-centre {
+  outline: 2px solid var(--following);
+  outline-offset: -2px;
+}
+
+/* The dot on Share while a request for access waits (`a-waiting-access-request.md` row 6),
+   named for a screen reader where the browser reads a pseudo-element's alternative text. */
+:root[data-requests] .share-button {
+  position: relative;
+}
+:root[data-requests] .share-button::after {
+  content: '';
+  content: '' / 'Pending access request';
+  position: absolute;
+  inset-block-start: calc(var(--w-space-1) * -1);
+  inset-inline-end: calc(var(--w-space-1) * -1);
+  inline-size: var(--w-space-2);
+  block-size: var(--w-space-2);
+  border-radius: 50%;
+  background-color: var(--w-accent-nile);
+  box-shadow: 0 0 0 2px var(--w-surface-card);
+}

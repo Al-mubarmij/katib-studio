@@ -432,7 +432,7 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
       const state = client.documentState('d1')!
       client.dispatch('d1', state.tr.insertText(text, endOfParagraph(state.doc, sectionId)))
     }
-    const person = (id: string, userId: string) => ({ id, userId, name: userId, animal: null, color: 0, documentId: null, version: null, anchor: null, head: null })
+    const person = (id: string, userId: string) => ({ id, userId, name: userId, animal: null, picture: null, away: false, color: 0, documentId: null, version: null, anchor: null, head: null })
     const here = (...others: string[]) =>
       serve({ t: 'presence', people: [person(clientId, 'u1'), ...others.map((other) => person(`${other}:x`, other))] })
     const steps = () => sent.filter((frame): frame is SubmitStepsFrame => frame.t === 'steps')
@@ -562,12 +562,19 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
     client.setPresence('d1', { anchor: 3, head: 3 })
     expect(sent.some((frame) => frame.t === 'presence')).toBe(false)
     here('u2')
-    expect(sent.filter((frame) => frame.t === 'presence')).toEqual([{ t: 'presence', documentId: 'd1', version: 0, anchor: 3, head: 3 }])
+    expect(sent.filter((frame) => frame.t === 'presence')).toEqual([{ t: 'presence', documentId: 'd1', version: 0, anchor: 3, head: 3, away: false }])
     client.setPresence('d1', { anchor: 4, head: 4 })
     expect(sent.filter((frame) => frame.t === 'presence')).toHaveLength(2)
+    // The tab hidden (S-16): the same place, away, at once; and back again.
+    client.setAway(true)
+    expect(sent.filter((frame) => frame.t === 'presence').at(-1)).toEqual({ t: 'presence', documentId: 'd1', version: 0, anchor: 4, head: 4, away: true })
+    client.setAway(true)
+    expect(sent.filter((frame) => frame.t === 'presence')).toHaveLength(3)
+    client.setAway(false)
+    expect(sent.filter((frame) => frame.t === 'presence').at(-1)).toEqual({ t: 'presence', documentId: 'd1', version: 0, anchor: 4, head: 4, away: false })
     // The same person on another device is someone else here too: the caret is theirs to see.
     const other = batching()
-    other.serve({ t: 'presence', people: [{ id: other.clientId, userId: 'u1', name: 'u1', animal: null, color: 0, documentId: null, version: null, anchor: null, head: null }, { id: 'u1:phone', userId: 'u1', name: 'u1', animal: null, color: 1, documentId: null, version: null, anchor: null, head: null }] })
+    other.serve({ t: 'presence', people: [{ id: other.clientId, userId: 'u1', name: 'u1', animal: null, picture: null, away: false, color: 0, documentId: null, version: null, anchor: null, head: null }, { id: 'u1:phone', userId: 'u1', name: 'u1', animal: null, picture: null, away: false, color: 1, documentId: null, version: null, anchor: null, head: null }] })
     other.client.setPresence('d1', { anchor: 3, head: 3 })
     expect(other.sent.some((frame) => frame.t === 'presence')).toBe(true)
   })

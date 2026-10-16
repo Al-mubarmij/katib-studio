@@ -150,8 +150,8 @@ for (const language of ['en', 'ar'] as const) {
       await expect(visitor.page.getByRole('button', { name: 'Sign in to comment' })).toBeVisible()
       await expect(visitor.page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0)
       await shot(visitor.page, `${language}-commenter-link`, browserName)
-      // "Ask to edit" asks them to sign in too: a request is made by name.
-      await visitor.page.getByRole('button', { name: 'Ask to edit' }).click()
+      // "Request edit access" asks them to sign in too: a request is made by name.
+      await visitor.page.getByRole('button', { name: 'Request edit access' }).click()
       await expect(visitor.page.getByRole('dialog', { name: 'Sign in to Katib Studio' })).toBeVisible()
       await visitor.context.close()
     })

@@ -351,7 +351,7 @@ describe('the Share dialog of a shared project', () => {
     const server = sharingServer({
       person: ME,
       people: { 'srv-1': sharedPeople('owner') },
-      requests: { 'srv-1': [{ userId: 'u9', name: 'Rana', email: 'rana@example.com' }] },
+      requests: { 'srv-1': [{ userId: 'u9', name: 'Rana', email: 'rana@example.com', note: 'I edit the next episode.' }] },
     })
     const writeText = vi.fn(() => Promise.resolve())
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
@@ -382,11 +382,18 @@ describe('the Share dialog of a shared project', () => {
     await choose(select('Role for new@example.com'), 'remove')
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/pending/w1', body: undefined })
 
-    // Requests, with a role, Approve and Decline.
+    // Requests (S-16): a banner with Review, then each with its note, a role, Notify, Approve
+    // and Deny; Notify unticked approves with no email.
+    expect(document.body.textContent).toContain('Pending access requests')
+    expect(document.body.textContent).not.toContain('Rana')
+    await click(button('Review'))
     expect(document.body.textContent).toContain('Rana')
+    expect(document.body.textContent).toContain('I edit the next episode.')
+    expect(findButton('Deny')).toBeDefined()
     await choose(select('Role for Rana'), 'commenter')
+    await click([...document.querySelectorAll('label')].find((label) => label.textContent?.trim() === 'Notify')!.querySelector('input')!)
     await click(button('Approve'))
-    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/requests/u9/approve', body: { role: 'commenter', lang: 'en' } })
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/requests/u9/approve', body: { role: 'commenter', notify: false, lang: 'en' } })
 
     // 3. General access: anyone with the link, at a role; and back to Restricted.
     expect(labelled<HTMLSelectElement>('General access').value).toBe('link')
@@ -623,25 +630,28 @@ describe('members in the Share dialog (S-8)', () => {
 
   const buttons = () => [...document.querySelectorAll('[role="dialog"] button')].map((candidate) => candidate.textContent?.trim())
 
-  it('gives the owner Transfer ownership, confirmed first, and marks the person it waits for Pending owner', async () => {
-    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
+  it('gives the owner Transfer ownership, sent at once, one at a time, and marks the person it waits for Pending owner (S-16)', async () => {
+    const server = sharingServer({
+      person: ME,
+      people: { 'srv-1': { ...people('owner'), people: [...people('owner').people, { userId: 'cy-id', name: 'Cy', email: 'cy@example.com', role: 'viewer' as const }] } },
+    })
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
     // The owner has no "Stop sharing": Google Docs has none either (S-10, ADR 0236).
     expect(buttons()).not.toContain('Stop sharing')
     expect(buttons()).not.toContain('Leave')
 
+    // Sent as it is picked, as Docs' Transfer ownership is: no question first.
+    const waiting = people('owner', { transfer: 'ed-id' })
+    server.people['srv-1'] = { ...waiting, people: [...waiting.people, { userId: 'cy-id', name: 'Cy', email: 'cy@example.com', role: 'viewer' as const }] }
     await choose(select('Role for Ed'), 'transfer')
-    // Nothing is sent until the owner confirms.
-    expect(server.calls.some((call) => call.path.endsWith('/transfer'))).toBe(false)
-    expect(document.body.textContent).toContain('Make Ed the owner?')
-    expect(document.body.textContent).toContain('They get an email and must accept. When they do, you become an editor.')
-    expect(document.activeElement?.textContent).toBe('Transfer')
-    server.people['srv-1'] = people('owner', { transfer: 'ed-id' })
-    await click(button('Transfer'))
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer', body: { userId: 'ed-id', lang: 'en' } })
+    expect(document.body.textContent).not.toContain('Make Ed the owner?')
     await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
     expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Cancel ownership transfer', 'Remove access'])
+    // One transfer waits at a time: everyone else's is greyed while Ed is marked Pending owner.
+    const cyTransfer = [...select('Role for Cy').options].find((option) => option.value === 'transfer')!
+    expect(cyTransfer.disabled).toBe(true)
     await choose(select('Role for Ed'), 'cancel-transfer')
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/transfer', body: undefined })
   })
@@ -676,10 +686,12 @@ describe('members in the Share dialog (S-8)', () => {
     expect(buttons()).not.toContain('Leave')
   })
 
-  it('asks the person a transfer waits for to accept or decline it, and sends their answer', async () => {
+  it('asks the person a transfer waits for "Accept ownership?", then Accept or Decline, and sends their answer', async () => {
     const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true, transfer: 'me' }) } })
     await mountShare(server, await storageWith('srv-1'))
-    await until(() => document.body.textContent?.includes('Owner Person wants to make you the owner of this project.') === true, 'the choice')
+    await until(() => findButton('Accept ownership?') !== undefined, 'the choice')
+    expect(findButton('Accept')).toBeUndefined()
+    await click(button('Accept ownership?'))
     await click(button('Decline'))
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer/decline', body: {} })
     // The dialog reads the list again after an answer: here, the transfer now waits for Ed,
@@ -688,20 +700,9 @@ describe('members in the Share dialog (S-8)', () => {
     await click(button('Accept'))
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer/accept', body: {} })
     await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
-    expect(document.body.textContent).not.toContain('wants to make you the owner')
+    expect(findButton('Accept ownership?')).toBeUndefined()
   })
 
-  it('gives the keyboard back to the role menu when a transfer is cancelled', async () => {
-    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
-    await mountShare(server, await storageWith('srv-1'))
-    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
-    act(() => select('Role for Ed').focus())
-    await choose(select('Role for Ed'), 'transfer')
-    expect(document.activeElement?.textContent).toBe('Transfer')
-    await click(button('Cancel'))
-    expect(document.activeElement).toBe(select('Role for Ed'))
-    expect(server.calls.some((call) => call.path.endsWith('/transfer'))).toBe(false)
-  })
 })
 
 describe('a project\'s link without access', () => {

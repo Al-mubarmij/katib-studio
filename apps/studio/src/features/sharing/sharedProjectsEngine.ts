@@ -919,12 +919,26 @@ export function createSharedProjectsDoor(
 
   /** Everyone else here, one each (a person with two tabs open is one face), in the order they came. */
   function peopleOf(held: Held): LivePerson[] {
-    const seen = new Set<string>([held.userId])
+    const seen = new Map<string, number>([[held.userId, -1]])
     const out: LivePerson[] = []
     for (const person of held.client.people()) {
-      if (seen.has(person.userId)) continue
-      seen.add(person.userId)
-      out.push({ id: person.id, userId: person.userId, name: person.name, color: person.color % CARET_COLOURS, documentId: person.documentId, animal: person.animal })
+      const at = seen.get(person.userId)
+      // A person with two tabs open is away only when every one of them is (S-16).
+      if (at !== undefined) {
+        if (at >= 0 && !person.away && out[at]!.away) out[at] = { ...out[at]!, away: false }
+        continue
+      }
+      seen.set(person.userId, out.length)
+      out.push({
+        id: person.id,
+        userId: person.userId,
+        name: person.name,
+        color: person.color % CARET_COLOURS,
+        documentId: person.documentId,
+        animal: person.animal,
+        picture: person.picture,
+        away: person.away,
+      })
     }
     return out
   }
@@ -1209,6 +1223,8 @@ export function createSharedProjectsDoor(
     window.addEventListener('pagehide', flushAsThePageHides)
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushAsThePageHides()
+      // S-16: the others' face of this person fades while this studio is out of sight.
+      for (const held of helds.values()) held.client.setAway(document.visibilityState === 'hidden')
     })
   }
 
@@ -1225,7 +1241,7 @@ export function createSharedProjectsDoor(
       }
       return
     }
-    if (event.type !== 'presence' && event.type !== 'late') {
+    if (event.type !== 'presence' && event.type !== 'late' && event.type !== 'requests') {
       held.changes += 1
       copySoon(held)
     }
@@ -1289,6 +1305,9 @@ export function createSharedProjectsDoor(
       case 'role':
         emit({ kind: 'role' })
         return
+      case 'requests':
+        emit({ kind: 'requests', sharedId: held.sharedId, waiting: event.waiting })
+        return
       case 'refused': {
         const documentId = event.ref === null ? undefined : held.addRefs.get(event.ref)
         if (documentId !== undefined) {
@@ -1333,6 +1352,7 @@ export function createSharedProjectsDoor(
       plugins: (documentId) => canvasPlugins.get(documentId) ?? [],
       sendEvery: options.sendEvery ?? SEND_TYPING_EVERY,
     })
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') client.setAway(true)
     if (copy) {
       try {
         client.restore(copy)

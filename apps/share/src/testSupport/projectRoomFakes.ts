@@ -250,10 +250,15 @@ export class Harness {
     userId: string,
     role: ProjectRole,
     client?: SharedProjectClient,
-    { standing = 'member', protocol = SHARED_PROJECT_PROTOCOL }: { standing?: ProjectStanding; protocol?: number } = {},
+    {
+      standing = 'member',
+      protocol = SHARED_PROJECT_PROTOCOL,
+      picture = null,
+      requestsWaiting = 0,
+    }: { standing?: ProjectStanding; protocol?: number; picture?: string | null; requestsWaiting?: number } = {},
   ): Pipe {
     const socket = new FakeSocket()
-    this.core.accept(socket, { userId, name, role, standing, protocol } satisfies ProjectPerson)
+    this.core.accept(socket, { userId, name, role, standing, protocol, picture, requestsWaiting } satisfies ProjectPerson)
     const studio = client ?? new SharedProjectClient({ clientId: `${userId}:${name}` })
     const pipe: Pipe = { name, userId, standing, protocol, client: studio, socket, toServer: [] }
     this.pipes.push(pipe)
@@ -283,7 +288,7 @@ export class Harness {
   reopen(pipe: Pipe, role: ProjectRole): void {
     const socket = new FakeSocket()
     socket.onSend = pipe.socket.onSend
-    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role, standing: pipe.standing, protocol: pipe.protocol })
+    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role, standing: pipe.standing, protocol: pipe.protocol, picture: null, requestsWaiting: 0 })
     pipe.socket = socket
     pipe.toServer = []
     pipe.client.connect((text) => pipe.toServer.push(text))

@@ -157,7 +157,7 @@ describe("the document's top bar on a phone (§6.2)", () => {
     expect(buttons()).not.toContain('Edit')
     act(() => document.querySelector<HTMLButtonElement>('button[aria-label="More"]')?.click())
     const first = built.at(-1)?.[0]
-    expect(first?.kind === 'action' ? [first.id, first.label] : null).toEqual([LOCAL_ACTS.askToEdit, 'Ask to edit'])
+    expect(first?.kind === 'action' ? [first.id, first.label] : null).toEqual([LOCAL_ACTS.askToEdit, 'Request edit access'])
     if (first?.kind === 'action') act(() => first.run())
     expect(props.onAskToEdit).toHaveBeenCalledOnce()
   })

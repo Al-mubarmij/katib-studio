@@ -74,7 +74,7 @@ export const PROJECTS_SQL = {
     WHERE invited_by = ?
     ORDER BY created_at`,
   /** S-4: the requests to join a project this person made. */
-  accessRequestsBy: `SELECT project_id AS project_id, created_at AS created_at, state
+  accessRequestsBy: `SELECT project_id AS project_id, created_at AS created_at, state, note
     FROM access_request
     WHERE user_id = ?
     ORDER BY created_at`,
@@ -143,12 +143,12 @@ export const PROJECTS_SQL = {
     ON CONFLICT (project_id, user_id) DO NOTHING`,
   acceptPending: `UPDATE invitation SET accepted_at = ?
     WHERE accepted_at IS NULL AND email = (SELECT email FROM "user" WHERE id = ? AND emailVerified = 1)`,
-  /** Asking again after a decline asks again. */
-  requestAccess: `INSERT INTO access_request (project_id, user_id, created_at, state) VALUES (?, ?, ?, 'pending')
-    ON CONFLICT (project_id, user_id) DO UPDATE SET state = 'pending', created_at = excluded.created_at`,
+  /** Asking again after a decline asks again; the note asked with is the one kept (S-16). */
+  requestAccess: `INSERT INTO access_request (project_id, user_id, created_at, state, note) VALUES (?, ?, ?, 'pending', ?)
+    ON CONFLICT (project_id, user_id) DO UPDATE SET state = 'pending', created_at = excluded.created_at, note = excluded.note`,
   /** Requests still waiting from people who may not edit yet: no member at all, or a viewer
    *  or a commenter asking to edit (S-6b). */
-  pendingRequests: `SELECT r.user_id AS user_id, u.name AS name, u.email AS email, r.created_at AS created_at
+  pendingRequests: `SELECT r.user_id AS user_id, u.name AS name, u.email AS email, r.created_at AS created_at, r.note AS note
     FROM access_request r
     JOIN "user" u ON u.id = r.user_id
     WHERE r.project_id = ? AND r.state = 'pending'
@@ -290,6 +290,8 @@ export interface AccountExportAccessRequest {
   projectId: string
   createdAt: number
   state: AccessRequestState
+  /** The note the person wrote with it (S-16), `''` for none. */
+  note: string
 }
 
 export interface AccountExport {
@@ -421,11 +423,12 @@ interface AccessRequestRow {
   project_id: string
   created_at: number
   state: string
+  note: string
 }
 
 function rowToAccessRequest(row: AccessRequestRow): AccountExportAccessRequest {
   if (!isAccessRequestState(row.state)) throw new Error(`Unknown access request state: ${row.state}`)
-  return { projectId: row.project_id, createdAt: row.created_at, state: row.state }
+  return { projectId: row.project_id, createdAt: row.created_at, state: row.state, note: row.note }
 }
 
 // ---------------------------------------------------------------------------
@@ -483,6 +486,8 @@ export interface WaitingRequest {
   name: string
   email: string
   createdAt: number
+  /** The note with the request (S-16), `''` for none. */
+  note: string
 }
 
 export interface PersonRow {
@@ -519,7 +524,7 @@ export interface SharingStore extends ProjectAccessReader {
   removePending(projectId: string, invitationId: string): Promise<boolean>
   setGeneralAccess(projectId: string, access: GeneralAccess): Promise<void>
   memberRoles(projectId: string): Promise<Record<string, ProjectRole>>
-  requestAccess(projectId: string, userId: string, at: number): Promise<void>
+  requestAccess(projectId: string, userId: string, at: number, note: string): Promise<void>
   pendingRequests(projectId: string): Promise<WaitingRequest[]>
   /** `false` when there is no request waiting from this person. */
   resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean>
@@ -756,16 +761,16 @@ export class D1SharingStore implements SharingStore {
     return Object.fromEntries(rows.results.map((row) => [row.user_id, roleOf(row.role)]))
   }
 
-  async requestAccess(projectId: string, userId: string, at: number): Promise<void> {
-    await this.db.prepare(PROJECTS_SQL.requestAccess).bind(projectId, userId, at).run()
+  async requestAccess(projectId: string, userId: string, at: number, note: string): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.requestAccess).bind(projectId, userId, at, note).run()
   }
 
   async pendingRequests(projectId: string): Promise<WaitingRequest[]> {
     const rows = await this.db
       .prepare(PROJECTS_SQL.pendingRequests)
       .bind(projectId)
-      .all<{ user_id: string; name: string; email: string; created_at: number }>()
-    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, createdAt: row.created_at }))
+      .all<{ user_id: string; name: string; email: string; created_at: number; note: string }>()
+    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, createdAt: row.created_at, note: row.note }))
   }
 
   async resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean> {

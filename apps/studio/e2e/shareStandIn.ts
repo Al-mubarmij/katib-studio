@@ -19,7 +19,7 @@
 import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
 import { canvasSchema } from '@katib/core/canvasSchema'
-import { buildProjectSeed, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
+import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
@@ -119,6 +119,11 @@ export class ShareStandIn {
     return { id, name, email }
   }
 
+  /** `person`'s account holds the profile picture at `address`, as after a Google sign-in (S-16). */
+  setPicture(person: StandInPerson, address: string): void {
+    this.sqlite.prepare('UPDATE "user" SET image = ? WHERE id = ?').run(address, person.id)
+  }
+
   /** The browser is signed in as `person`, as after a code. */
   signIn(context: BrowserContext, person: StandInPerson): void {
     this.signedIn.set(context, person)
@@ -213,7 +218,8 @@ export class ShareStandIn {
     return {
       personFor: (request) => {
         const id = request.headers.get(PERSON_HEADER)
-        const row = id ? (this.sqlite.prepare('SELECT id, name, email FROM "user" WHERE id = ?').get(id) as StandInPerson | undefined) : undefined
+        // The account's picture with it, as Better Auth's session carries `image` (S-16).
+        const row = id ? (this.sqlite.prepare('SELECT id, name, email, image FROM "user" WHERE id = ?').get(id) as (StandInPerson & { image: string | null }) | undefined) : undefined
         return Promise.resolve(row ?? null)
       },
     }
@@ -464,7 +470,11 @@ export class ShareStandIn {
       await socket.close({ code: 1011, reason: 'refused' })
       return
     }
-    const { person } = admitted
+    // The requests waiting, for someone who may answer them, as the Worker's own route counts
+    // them into the object's headers (`handleProjectRequest`, S-16).
+    const answers = admitted.person.protocol >= 4 && may(admitted.person.role, 'share')
+    const requestsWaiting = answers ? (await new D1SharingStore(this.db).pendingRequests(projectId)).length : 0
+    const person = { ...admitted.person, requestsWaiting }
     const room = this.room(projectId)
     let attachment: unknown
     const end: ProjectSocket & { open: boolean } = {

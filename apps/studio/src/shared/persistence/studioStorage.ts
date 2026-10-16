@@ -221,6 +221,8 @@ export type LiveChange =
   | { kind: 'versions'; documentId: string }
   | { kind: 'people' }
   | { kind: 'role' }
+  /** How many requests for access wait, told to whoever may answer them (S-16): the dot on Share. */
+  | { kind: 'requests'; sharedId: string; waiting: number }
   | { kind: 'synced'; conflicts: boolean; review: { documentId: string; versionId: string } | null }
   /** `documentId`: a new document the server did not add, gone from the project again (G-2). */
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null; documentId?: string }
@@ -260,6 +262,10 @@ export interface LivePerson {
   readonly documentId: string | null
   /** The animal they show as, in by the link alone (S-13), or `null` for someone invited by name. */
   readonly animal: AnonymousAnimal | null
+  /** Their account's profile picture, an https address, or `null` for none (S-16). */
+  readonly picture: string | null
+  /** Their studio is out of sight: another tab, or the window hidden (S-16; the face fades). */
+  readonly away: boolean
 }
 
 /** How opening a shared project went. `documentId` is the one to land on. */

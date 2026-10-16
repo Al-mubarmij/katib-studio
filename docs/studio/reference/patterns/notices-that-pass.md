@@ -181,7 +181,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Those words have changed since the checks ran. Run them again to see where things stand. | toast | A finding's fix or Ignore, after the words moved on | `commandFacts.ts`, `FINDING_MOVED_ON` |
 | Added “[word]” to Names and terms. | toast | Add to Names and terms | `commandFacts.ts`, `addedToTerms` |
 | “[word]” is already in Names and terms. | toast | The same, for a word already there | `commandFacts.ts`, `alreadyInTerms` |
-| Your request to edit was sent. | toast | Ask to edit | `RolePill.tsx` |
+| Your request to edit was sent. | toast | Send request, after Request edit access | `RolePill.tsx`, `EditorPage.tsx` |
 | This project could not be opened. Try again. | stays | Opening a shared project | `useOpenSharedProject.ts` |
 | Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
@@ -195,8 +195,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | The role could not be changed. Try again. | stays | Changing someone's role | `sharingClient.ts`, `changeRole`, `changeWaitingRole` |
 | Access could not be removed. Try again. | stays | Remove access | `sharingClient.ts`, `removeAccess`, `removeWaiting` |
 | General access could not be changed. Try again. | stays | General access | `sharingClient.ts`, `setLinkAccess` |
-| The request could not be answered. Try again. | stays | Approve or decline a request | `sharingClient.ts`, `approveRequest`, `declineRequest` |
-| The request could not be sent. Try again. | stays | Request access, Ask to edit | `sharingClient.ts`, `requestAccess` |
+| The request could not be answered. Try again. | stays | Approve or deny a request | `sharingClient.ts`, `approveRequest`, `declineRequest` |
+| The request could not be sent. Try again. | stays | Request access, Request edit access | `sharingClient.ts`, `requestAccess` |
 | Ownership could not be transferred. Try again. | stays | Transfer ownership | `sharingClient.ts`, `transferOwnership` |
 | The transfer could not be cancelled. Try again. | stays | Cancel the transfer | `sharingClient.ts`, `cancelTransfer` |
 | Your answer could not be sent. Try again. | stays | Accept or decline a transfer | `sharingClient.ts`, `answerTransfer` |

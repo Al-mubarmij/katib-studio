@@ -123,6 +123,8 @@ export type SharedProjectEvent =
   | { readonly type: 'presence'; readonly people: readonly Person[] }
   /** This person's role changed while they were here (`role()` now answers the new one). */
   | { readonly type: 'role'; readonly role: ProjectRole }
+  /** How many requests for access wait (S-16), told to someone who may answer them. */
+  | { readonly type: 'requests'; readonly waiting: number }
   /** The server refused a change of this client's (`ref`) or its steps for a document. */
   | { readonly type: 'refused'; readonly reason: RefusalReason; readonly ref: number | null; readonly documentId: string | null }
 
@@ -239,6 +241,8 @@ export class SharedProjectClient {
   private send: ((text: string) => void) | null = null
   private joiner = new PieceJoiner()
   private place: PresencePlace = { documentId: null, selection: null }
+  /** The project is not in front of this person (S-16): sent with where they are. */
+  private away = false
   private lastPresenceSent: string | null = null
   private lastUnconfirmed = 0
   private readonly collabPlugins = new Map<string, Plugin>()
@@ -577,6 +581,14 @@ export class SharedProjectClient {
     this.flushPresence()
   }
 
+  /** Whether the project is in front of this person now (S-16: a hidden tab is away). Sent at
+   *  once, with where they are, while someone else is here. */
+  setAway(away: boolean): void {
+    if (away === this.away) return
+    this.away = away
+    this.flushPresence()
+  }
+
   /** Everyone here, this client included, as the server last said. */
   people(): readonly Person[] {
     return this.currentPeople
@@ -739,11 +751,12 @@ export class SharedProjectClient {
     // The caret exists for the others (ADR 0249 point 3).
     if (this.currentStatus !== 'live' || !this.together()) return
     const { documentId, selection } = this.place
-    let frame: ClientFrame = { t: 'presence', documentId, version: null, anchor: null, head: null }
+    const away = this.away
+    let frame: ClientFrame = { t: 'presence', documentId, version: null, anchor: null, head: null, away }
     if (documentId !== null && selection !== null) {
       const state = this.states.get(documentId)
       if (!state || sendableSteps(state)) return
-      frame = { t: 'presence', documentId, version: getVersion(state), anchor: selection.anchor, head: selection.head }
+      frame = { t: 'presence', documentId, version: getVersion(state), anchor: selection.anchor, head: selection.head, away }
     }
     const text = JSON.stringify(frame)
     if (text === this.lastPresenceSent) return
@@ -787,6 +800,9 @@ export class SharedProjectClient {
       case 'role':
         this.currentRole = frame.role
         this.emit({ type: 'role', role: frame.role })
+        return
+      case 'requests':
+        this.emit({ type: 'requests', waiting: frame.waiting })
         return
       case 'refused':
         this.onRefused(frame)

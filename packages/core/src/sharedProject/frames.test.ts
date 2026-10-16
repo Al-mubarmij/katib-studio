@@ -31,6 +31,7 @@ const CLIENT_FRAMES: ClientFrame[] = [
   { t: 'presence', documentId: 'd1', version: 3, anchor: 5, head: 9 },
   { t: 'presence', documentId: 'd1', version: null, anchor: null, head: null },
   { t: 'presence', documentId: null, version: null, anchor: null, head: null },
+  { t: 'presence', documentId: 'd1', version: 3, anchor: 5, head: 5, away: true },
   { t: 'piece', batch: 'b1', index: 0, count: 2, chunk: '{"t":' },
 ]
 
@@ -62,11 +63,13 @@ const SERVER_FRAMES: ServerFrame[] = [
   {
     t: 'presence',
     people: [
-      { id: 'u1:a', userId: 'u1', name: 'منذر', animal: 'panda', color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 },
-      { id: 'u2:b', userId: 'u2', name: 'Sam', animal: null, color: 1, documentId: null, version: null, anchor: null, head: null },
+      { id: 'u1:a', userId: 'u1', name: 'منذر', animal: 'panda', picture: null, away: false, color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 },
+      { id: 'u2:b', userId: 'u2', name: 'Sam', animal: null, picture: 'https://lh3.googleusercontent.com/a/sam=s96-c', away: true, color: 1, documentId: null, version: null, anchor: null, head: null },
     ],
   },
   { t: 'role', role: 'viewer' },
+  { t: 'requests', waiting: 0 },
+  { t: 'requests', waiting: 3 },
   { t: 'refused', reason: 'not-allowed', ref: 1 },
   { t: 'refused', reason: 'bad-frame', documentId: 'd1' },
   { t: 'refused', reason: 'no-project' },
@@ -94,6 +97,17 @@ describe('the frames refuse anything malformed', () => {
       expect(parseClientFrame(missing)).toBeNull()
     }
     for (const frame of SERVER_FRAMES) expect(parseServerFrame({ ...frame, extra: 1 })).toBeNull()
+  })
+
+  it('takes a profile picture only at an https address (S-16)', () => {
+    // A quote in the address is no risk: the face sets it as an attribute, which React escapes.
+    const person = { id: 'u2:b', userId: 'u2', name: 'Sam', animal: null, away: false, color: 1, documentId: null, version: null, anchor: null, head: null }
+    for (const picture of ['http://example.com/a.png', 'javascript:alert(1)', 'data:image/png;base64,AAAA', `https://a.example/${'x'.repeat(2048)}`, 7]) {
+      expect(parseServerFrame({ t: 'presence', people: [{ ...person, picture }] }), String(picture)).toBeNull()
+    }
+    expect(parseServerFrame({ t: 'presence', people: [{ ...person, picture: 'https://lh3.googleusercontent.com/a/x' }] })).not.toBeNull()
+    expect(parseServerFrame({ t: 'requests', waiting: -1 })).toBeNull()
+    expect(parseClientFrame({ t: 'presence', documentId: null, version: null, anchor: null, head: null, away: 'yes' })).toBeNull()
   })
 
   it('refuses text that is not JSON, and a kind of frame it does not know', () => {

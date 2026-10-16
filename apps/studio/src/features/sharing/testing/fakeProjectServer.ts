@@ -138,7 +138,7 @@ export class FakeProjectServer {
   /** The `WebSocket` class a studio signed in as this person uses: someone invited by name on
    *  this studio's protocol, unless the test says how they came in (S-13). */
   socketsFor(given: Pick<ProjectPerson, 'userId' | 'name' | 'role'> & Partial<ProjectPerson>): typeof WebSocket {
-    const person: ProjectPerson = { standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, ...given }
+    const person: ProjectPerson = { standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, picture: null, requestsWaiting: 0, ...given }
     const connect = (studio: StudioSocketLike) => this.connect(person, studio)
     const fromStudio = (studio: StudioSocketLike, text: string) => this.fromStudio(studio, text)
     const closeFromStudio = (studio: StudioSocketLike) => this.closeFromStudio(studio)

@@ -12,14 +12,22 @@
  * Share dialog. Once it is sent the window closes. A failure is the service's
  * (`a-problem-with-the-service.md`): its two lines, where the failed action is.
  *
+ * REQUEST EDIT ACCESS (S-16; the record's row 5) — the same window for someone who may only view
+ * or comment, opened by "Request edit access" in the editor's corner (`RolePill.tsx`) and in a
+ * phone's document More: titled with the words that opened it, it opens straight on the note
+ * and "Send request" (Docs: "Click Request edit access. If you want, add a note to the owner of
+ * the file."). Once it is sent the window closes and the caller says so.
+ *
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
  * account windows' idiom (ADR 0188). Its form is the account windows' (`account.css`): one
  * full-width primary button, an error in the error ink above it.
  *
  * Precedent: Google Docs' "You need access", with Notion's "No access" and Figma's page for a
  * file that no longer opens, copied from
- * `docs/studio/reference/patterns/access-ended.md`, and GOV.UK's words for a failure that is
- * the service's, from `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
+ * `docs/studio/reference/patterns/access-ended.md`; Docs' Request edit access, from
+ * `docs/studio/reference/patterns/a-waiting-access-request.md`; and GOV.UK's words for a failure
+ * that is the service's, from `docs/studio/reference/patterns/a-problem-with-the-service.md`
+ * (ADR 0237).
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -29,10 +37,15 @@ export interface NoAccessWindowProps {
   onClose: () => void
   /** The project the link named, or whose access ended here. */
   projectId: string | null
+  /** `edit`: Request edit access, for someone already in the project (S-16). */
+  mode?: 'no-access' | 'edit'
+  /** Told once the request is sent, before the window closes. */
+  onSent?: () => void
 }
 
-export function NoAccessWindow({ open, onClose, projectId }: NoAccessWindowProps) {
-  const [asking, setAsking] = useState(false)
+export function NoAccessWindow({ open, onClose, projectId, mode = 'no-access', onSent }: NoAccessWindowProps) {
+  const editing = mode === 'edit'
+  const [asking, setAsking] = useState(editing)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -43,11 +56,11 @@ export function NoAccessWindow({ open, onClose, projectId }: NoAccessWindowProps
 
   useEffect(() => {
     if (open) return
-    setAsking(false)
+    setAsking(editing)
     setNote('')
     setSending(false)
     setFailed(false)
-  }, [open])
+  }, [open, editing])
 
   // Focus follows the step, the account windows' rule: the note takes the caret as the request
   // opens, and a failure puts it back on Send request, to try again.
@@ -65,22 +78,28 @@ export function NoAccessWindow({ open, onClose, projectId }: NoAccessWindowProps
     const { requestAccess } = await import('@/features/sharing/sharingClient')
     const outcome = await requestAccess(projectId, note.trim())
     setSending(false)
-    if (outcome.ok) onClose()
-    else setFailed(true)
+    if (!outcome.ok) {
+      setFailed(true)
+      return
+    }
+    onSent?.()
+    onClose()
   }
 
   return (
-    <StudioWindow open={open} title="You need access" onClose={onClose} variant="no-access">
+    <StudioWindow open={open} title={editing ? 'Request edit access' : 'You need access'} onClose={onClose} variant="no-access">
       <div className="acct-form">
-        <button
-          id={requestId}
-          type="button"
-          className="ed-control ed-control--primary acct-wide"
-          aria-expanded={asking}
-          onClick={() => setAsking(true)}
-        >
-          Request access
-        </button>
+        {!editing && (
+          <button
+            id={requestId}
+            type="button"
+            className="ed-control ed-control--primary acct-wide"
+            aria-expanded={asking}
+            onClick={() => setAsking(true)}
+          >
+            Request access
+          </button>
+        )}
         {asking && (
           <>
             <textarea
@@ -88,7 +107,9 @@ export function NoAccessWindow({ open, onClose, projectId }: NoAccessWindowProps
               className="ed-input ed-input--well acct-field"
               dir="auto"
               rows={3}
-              aria-labelledby={requestId}
+              // Named by the words that opened it: Request access's button, or the window's title.
+              aria-labelledby={editing ? undefined : requestId}
+              aria-label={editing ? 'Request edit access' : undefined}
               aria-describedby={failed ? errorId : undefined}
               value={note}
               onChange={(event) => setNote(event.target.value)}

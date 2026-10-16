@@ -5,9 +5,11 @@
  * Send); "People with access" (the owner marked Owner, each other person with a role menu that
  * also holds "Remove access", each address still waiting for its first sign-in marked
  * "Invited"); "General access" (Restricted, or anyone with the link at a role); "Copy link".
- * Requests for access, when there are any, sit above the people, each with a role, Approve and
- * Decline. A commenter or a viewer sees the people and the link's access but changes neither,
- * as in Docs; the owner and every editor change both (`@katib/core/sharedProject`'s roles).
+ * Requests for access, when there are any, wait behind a banner at the top with Review (S-16),
+ * which shows each one: who asked, their note, a role, Notify, Approve and Deny. A commenter or a
+ * viewer sees the people and the link's access but changes neither, as in Docs; the owner and
+ * every editor change both (`@katib/core/sharedProject`'s roles). The requests are read again
+ * whenever the server says their number changed (`LiveChange` `requests`).
  *
  * Two views, as Docs' own dialog has them (ADR 0236, row T1). The first: the address field on
  * its own, the requests, the people and general access, and a footer with "Copy link" at the
@@ -31,10 +33,13 @@
  * The note is called a note, Docs' own word for what goes with a request for access: the
  * studio's word "message" is the campaign's Format (ADR 0158, `vocabulary.test.ts`).
  *
- * Members (S-8): the owner's role menu on another person also holds "Transfer ownership"
- * (or, while one waits for them, "Cancel ownership transfer"); the person it waits for is
- * marked "Pending owner", and when that is the person here, the dialog opens with the choice
- * to accept or decline it at the top. Anyone but the owner in the project leaves it from their
+ * Members (S-8, S-16): the owner's role menu on another person also holds "Transfer ownership",
+ * which sends the offer at once, as Docs' does; while one waits, "Cancel ownership transfer" on
+ * the person it waits for, and "Transfer ownership" greyed on everyone else, as one transfer
+ * waits at a time: its reason is the "Pending owner" in view on that person's row, since a
+ * pop-up's option can carry no tooltip (ADR 0142). The person it waits for is marked "Pending owner", and when that
+ * is the person here, the dialog opens with "Accept ownership?" at the top, which shows Accept
+ * and Decline. Anyone but the owner in the project leaves it from their
  * own row, as Figma's share dialog has it (S-12, the pattern record `leaving-a-shared-item.md`):
  * their role opens its options, one of them "Leave", confirmed in place by "Remove my access"
  * (`useInlineConfirm`); it runs through `useSharedProjectActions.ts`, as the library's cards do.
@@ -42,22 +47,23 @@
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
  * account windows' idiom (ADR 0188).
  *
- * Precedent: Google Docs' share dialog, its roles, its "Remove access", its ownership transfer
- * that the new owner accepts, and its request flow (`reference/shared-projects-grounding-
- * 2026-09-23.md` part A §1, §2, §3, §8 and §9), as the owner passed it on 2026-09-23 (ADR 0236
- * §1 points 2 and 9, the checkpoint's screens 3, 4, 6 and 13).
+ * Precedent: Google Docs' share dialog, from `reference/patterns/the-share-dialog.md`; its
+ * requests, from `reference/patterns/a-waiting-access-request.md`; its ownership transfer, from
+ * `reference/patterns/transferring-ownership.md`; Leave, from
+ * `reference/patterns/leaving-a-shared-item.md`; a failure to load, from
+ * `reference/patterns/a-problem-with-the-service.md` (ADR 0237; ADR 0236 §1 points 2 and 9).
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { shownName } from '@/shared/shownName'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
-import { focusableWithin } from '@/shared/focusableWithin'
 import { ChevronDownIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { useSharedProjectActions } from './useSharedProjectActions'
@@ -129,6 +135,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   const [loadFailed, setLoadFailed] = useState(false)
   const [requests, setRequests] = useState<AccessRequest[]>([])
   const [requestRoles, setRequestRoles] = useState<Record<string, ShareRole>>({})
+  /** Each request's Notify box, ticked unless the person answering unticks it (S-16). */
+  const [requestNotify, setRequestNotify] = useState<Record<string, boolean>>({})
+  /** Review pressed: the waiting requests are shown (S-16). */
+  const [reviewing, setReviewing] = useState(false)
+  /** Accept ownership? pressed: Accept and Decline are shown (S-16). */
+  const [answeringOffer, setAnsweringOffer] = useState(false)
+  const { live } = useStudioStorage()
   const [emails, setEmails] = useState('')
   const [role, setRole] = useState<ShareRole>('editor')
   const [notify, setNotify] = useState(true)
@@ -137,26 +150,14 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   const [sendError, setSendError] = useState<string | null>(null)
   const moving = useRef<Promise<string | null> | null>(null)
   const actions = useSharedProjectActions()
-  /** The person the owner chose to make the owner, waiting for "Transfer" (S-8). */
-  const [transferTo, setTransferTo] = useState<ProjectPerson | null>(null)
   const emailsId = useId()
   const roleId = useId()
   const noteId = useId()
   const accessId = useId()
   const peopleHeadingId = useId()
   const requestsHeadingId = useId()
-  const offerHeadingId = useId()
-  const transferHeadingId = useId()
-  const transferRef = useRef<HTMLElement | null>(null)
   const emailsRef = useRef<HTMLInputElement | null>(null)
   const addForm = useRef<HTMLFormElement | null>(null)
-  // The confirmation takes focus as it appears, as `useInlineConfirm`'s own does.
-  useEffect(() => {
-    if (transferTo && transferRef.current) focusableWithin(transferRef.current)[0]?.focus()
-  }, [transferTo])
-  /** The role menu that asked for the transfer: the keyboard goes back there once it is
-   *  answered, since the confirmation and its buttons leave the page. */
-  const transferOpener = useRef<HTMLElement | null>(null)
 
   const load = useCallback(async (id: string) => {
     const { fetchPeople, fetchRequests } = await client()
@@ -174,11 +175,19 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       setNotify(true)
       setSendError(null)
       setBusy(false)
-      setTransferTo(null)
+      setReviewing(false)
+      setAnsweringOffer(false)
       return
     }
     if (sharedId) void load(sharedId)
   }, [open, sharedId, load])
+  // A request made or answered elsewhere while the dialog is open: the list is read again.
+  useEffect(() => {
+    if (!open || !sharedId) return
+    return live.subscribe((change) => {
+      if (change.kind === 'requests' && change.sharedId === sharedId) void load(sharedId)
+    })
+  }, [open, sharedId, live, load])
   // The ask to share (S-15): the invite view, with the addresses the comment named.
   useEffect(() => {
     if (!open || invite === null || invite.length === 0) return
@@ -201,7 +210,6 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       : null
   const mayShare = view !== null && (view.role === 'owner' || view.role === 'editor')
   const isOwner = view?.role === 'owner'
-  const ownerRow = view?.people.find((row) => row.role === 'owner') ?? null
   const offeredToMe = sharedId !== null && person !== null && view?.transfer?.userId === person.id
   /** The invite view: someone is being added (the first non-space character in the field). */
   const inviting = mayShare && emails.trim() !== ''
@@ -277,32 +285,14 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     emailsRef.current?.focus()
   }
 
-  const onPersonRole = (row: ProjectPerson, value: string) => {
-    // Asking someone to become the owner is confirmed first, in place (S-8).
-    if (value === TRANSFER) {
-      transferOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setTransferTo(row)
-      return
-    }
+  // Transfer ownership sends the offer at once, as Docs' does (`transferring-ownership.md` row 1).
+  const onPersonRole = (row: ProjectPerson, value: string) =>
     void act(async (id) => {
-      const { cancelTransfer, changeRole, removeAccess } = await client()
+      const { cancelTransfer, changeRole, removeAccess, transferOwnership } = await client()
+      if (value === TRANSFER) return transferOwnership(id, row.userId)
       if (value === CANCEL_TRANSFER) return cancelTransfer(id)
       return value === REMOVE ? removeAccess(id, row.userId) : changeRole(id, row.userId, value as ShareRole)
     })
-  }
-
-  const closeTransfer = () => {
-    setTransferTo(null)
-    transferOpener.current?.focus()
-  }
-
-  const transfer = (row: ProjectPerson) => {
-    closeTransfer()
-    void act(async (id) => {
-      const { transferOwnership } = await client()
-      return transferOwnership(id, row.userId)
-    })
-  }
 
   const answerTransfer = (accept: boolean) =>
     void act(async (id) => {
@@ -337,14 +327,15 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       return setLinkAccess(id, access)
     })
 
-  // A request from someone already here is a viewer's or a commenter's "Ask to edit" (S-6b),
-  // so Approve offers the editor's role first; anyone else's starts at viewer.
+  // A request from someone already here is a viewer's or a commenter's "Request edit access"
+  // (S-16), so Approve offers the editor's role first; anyone else's starts at viewer.
   const requestRole = (request: AccessRequest): ShareRole =>
     requestRoles[request.userId] ?? (loaded?.people.some((person) => person.userId === request.userId) ? 'editor' : 'viewer')
+  const requestNotifies = (request: AccessRequest): boolean => requestNotify[request.userId] ?? true
   const answer = (request: AccessRequest, approve: boolean) =>
     void act(async (id) => {
       const { approveRequest, declineRequest } = await client()
-      return approve ? approveRequest(id, request.userId, requestRole(request)) : declineRequest(id, request.userId)
+      return approve ? approveRequest(id, request.userId, requestRole(request), requestNotifies(request)) : declineRequest(id, request.userId)
     })
 
   const copyLink = async () => {
@@ -388,25 +379,24 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     >
       <div className="share-form">
         {offeredToMe && !inviting && (
-          <section className="share-section" aria-labelledby={offerHeadingId}>
-            <p id={offerHeadingId} className="w-value">
-              {ownerRow ? (
-                <>
-                  <Bidi>{ownerRow.name}</Bidi> wants to make you the owner of this project.
-                </>
-              ) : (
-                'You are asked to become the owner of this project.'
-              )}
-            </p>
+          // The add form's shape: one row on the desk, the phone's full-width buttons on a phone.
+          <div className="share-add">
             <div className="share-row">
-              <button type="button" className="ed-control" onClick={() => answerTransfer(true)}>
-                Accept
+              <button type="button" className="ed-control" aria-expanded={answeringOffer} onClick={() => setAnsweringOffer(true)}>
+                Accept ownership?
               </button>
-              <button type="button" className="ed-control" onClick={() => answerTransfer(false)}>
-                Decline
-              </button>
+              {answeringOffer && (
+                <>
+                  <button type="button" className="ed-control ed-control--primary" onClick={() => answerTransfer(true)}>
+                    Accept
+                  </button>
+                  <button type="button" className="ed-control" onClick={() => answerTransfer(false)}>
+                    Decline
+                  </button>
+                </>
+              )}
             </div>
-          </section>
+          </div>
         )}
 
         {mayShare && (
@@ -494,37 +484,60 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           <>
             {mayShare && requests.length > 0 && (
               <section className="share-section" aria-labelledby={requestsHeadingId}>
-                <h3 id={requestsHeadingId} className="w-sub">
-                  Requests
-                </h3>
-                <ul className="share-list">
-                  {requests.map((request) => (
-                    <li key={request.userId} className="share-person">
-                      <span className="share-who">
-                        <span className="w-value" dir="auto">
-                          {request.name}
+                {/* The banner at the top while a request waits, with Review (Docs). */}
+                <div className="share-person">
+                  <h3 id={requestsHeadingId} className="w-sub">
+                    Pending access requests
+                  </h3>
+                  {!reviewing && (
+                    <button type="button" className="ed-control" onClick={() => setReviewing(true)}>
+                      Review
+                    </button>
+                  )}
+                </div>
+                {reviewing && (
+                  <ul className="share-list">
+                    {requests.map((request) => (
+                      <li key={request.userId} className="share-add">
+                        <span className="share-who">
+                          <span className="w-value" dir="auto">
+                            {request.name}
+                          </span>
+                          {request.name !== request.email && <span className="w-meta">{request.email}</span>}
                         </span>
-                        {request.name !== request.email && <span className="w-meta">{request.email}</span>}
-                      </span>
-                      <span className="share-row">
-                        <select
-                          className="ed-input ed-input--well"
-                          aria-label={`Role for ${request.name}`}
-                          value={requestRole(request)}
-                          onChange={(event) => setRequestRoles((roles) => ({ ...roles, [request.userId]: event.target.value as ShareRole }))}
-                        >
-                          <RoleOptions />
-                        </select>
-                        <button type="button" className="ed-control" onClick={() => answer(request, true)}>
-                          Approve
-                        </button>
-                        <button type="button" className="ed-control" onClick={() => answer(request, false)}>
-                          Decline
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                        {request.note !== '' && (
+                          <p className="w-note" {...autoDir(request.note)}>
+                            {request.note}
+                          </p>
+                        )}
+                        <span className="share-row">
+                          <select
+                            className="ed-input ed-input--well"
+                            aria-label={`Role for ${request.name}`}
+                            value={requestRole(request)}
+                            onChange={(event) => setRequestRoles((roles) => ({ ...roles, [request.userId]: event.target.value as ShareRole }))}
+                          >
+                            <RoleOptions />
+                          </select>
+                          <label className="share-check">
+                            <input
+                              type="checkbox"
+                              checked={requestNotifies(request)}
+                              onChange={(event) => setRequestNotify((notifies) => ({ ...notifies, [request.userId]: event.target.checked }))}
+                            />
+                            <span className="w-value">Notify</span>
+                          </label>
+                          <button type="button" className="ed-control" onClick={() => answer(request, true)}>
+                            Approve
+                          </button>
+                          <button type="button" className="ed-control" onClick={() => answer(request, false)}>
+                            Deny
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
 
@@ -533,12 +546,11 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 People with access
               </h3>
               {loadFailed ? (
-                <p className="w-note w-note--loud is-error" role="alert">
-                  The people with access could not be loaded.
-                </p>
-              ) : !view ? (
-                <p className="w-meta">Loading…</p>
-              ) : (
+                <div role="alert">
+                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+                  <p className="w-note is-error">Try again later.</p>
+                </div>
+              ) : !view ? null : (
                 <ul className="share-list">
                   {view.people.map((row) => (
                     <li key={row.userId} className="share-person">
@@ -585,7 +597,10 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                             (view.transfer?.userId === row.userId ? (
                               <option value={CANCEL_TRANSFER}>Cancel ownership transfer</option>
                             ) : (
-                              <option value={TRANSFER}>Transfer ownership</option>
+                              // One transfer waits at a time (S-16): greyed while "Pending owner" shows.
+                              <option value={TRANSFER} disabled={view.transfer !== null}>
+                                Transfer ownership
+                              </option>
                             ))}
                           <option value={REMOVE}>Remove access</option>
                         </select>
@@ -655,26 +670,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 </div>
                 <p className="w-meta">
                   {view.generalAccess === 'off'
-                    ? 'Only people with access can open it.'
-                    : 'Anyone who has the link can open it.'}
+                    ? 'Only people with access can open the project.'
+                    : 'Anyone who has the link can use your project.'}
                 </p>
-              </section>
-            )}
-
-            {transferTo && (
-              <section className="share-section" ref={transferRef} aria-labelledby={transferHeadingId}>
-                <p id={transferHeadingId} className="w-value">
-                  Make <Bidi>{transferTo.name}</Bidi> the owner?
-                </p>
-                <p className="w-note">They get an email and must accept. When they do, you become an editor.</p>
-                <div className="share-row">
-                  <button type="button" className="ed-control" onClick={() => transfer(transferTo)}>
-                    Transfer
-                  </button>
-                  <button type="button" className="ed-control" onClick={closeTransfer}>
-                    Cancel
-                  </button>
-                </div>
               </section>
             )}
 

@@ -238,6 +238,9 @@ export interface SignedInPerson {
   id: string
   name: string
   email: string
+  /** The profile picture the account holds (Better Auth's `image`, which Google sign-in fills
+   *  from the profile's `picture`), or none (S-16). */
+  image?: string | null
 }
 
 export interface SessionReader {
@@ -254,7 +257,7 @@ export function sessionReader(auth: Auth): SessionReader {
   return {
     async personFor(request) {
       const session = await auth.api.getSession({ headers: request.headers })
-      return session ? { id: session.user.id, name: session.user.name, email: session.user.email } : null
+      return session ? { id: session.user.id, name: session.user.name, email: session.user.email, image: session.user.image ?? null } : null
     },
   }
 }

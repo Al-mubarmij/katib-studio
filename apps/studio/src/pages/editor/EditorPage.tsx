@@ -258,6 +258,7 @@ const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m
  *  Version history ▸ Name current version's window: each fetched when it is first opened. */
 const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
 const NameCurrentVersionWindow = lazy(() => import('./NameCurrentVersionWindow').then((m) => ({ default: m.NameCurrentVersionWindow })))
+const NoAccessWindow = lazy(() => import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })))
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
 const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
@@ -350,7 +351,7 @@ import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
-import { errorNotice, infoNotice } from '@/features/session/notice'
+import { infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import './editor.css'
 
@@ -1291,8 +1292,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     liveDocument,
     useDocumentInHandoff,
     setDocumentAside,
-    // Who else is in the open shared project, for the tree's faces (S-6b).
-    livePeople,
     // The open document's shared project, if it is in one: its versions are the server's too (S-7).
     liveRole,
     liveWithoutAccount,
@@ -1300,10 +1299,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // hand-off's first Delivery language.
     projectLanguage,
   } = useStudio()
-  const peopleIn = useCallback(
-    (documentId: string) => livePeople.filter((person) => person.documentId === documentId),
-    [livePeople],
-  )
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
   // panel sizes, the saved layout) and the crash backup's read side, both reached
   // through it instead of `localStorage`/`@/shared/persistence/crashBackup` directly.
@@ -1781,20 +1776,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // A viewer's or a commenter's page is only ever read (ADR 0236 §1.8; §6.16).
   const phoneRoleLimit = roleLimit(liveRole, 'edit')
   const phoneReadingView = isCompact && (readingViewChosen || phoneRoleLimit !== null)
-  /** "Ask to edit" (§6.9, group 0): the desk's own request, its answer the notice; with no
-   *  account, sign-in first (S-13), as the request is made by name. */
+  /** "Request edit access" (§6.9, group 0; S-16): the desk's own window, the note and Send
+   *  request; with no account, sign-in first (S-13), as the request is made by name. */
   const openSignIn = useOpenSignIn()
-  const askToEdit = useCallback(async () => {
-    const sharedId = activeProject?.sharedId
-    if (sharedId === undefined) return
-    if (liveWithoutAccount) {
-      openSignIn()
-      return
-    }
-    const { requestAccess } = await import('@/features/sharing/sharingClient')
-    const outcome = await requestAccess(sharedId)
-    showNotice(outcome.ok ? infoNotice('Your request to edit was sent.') : errorNotice(outcome.message))
-  }, [activeProject?.sharedId, showNotice, liveWithoutAccount, openSignIn])
+  const [requestingEdit, setRequestingEdit] = useState(false)
+  const askToEdit = useCallback(() => {
+    if (activeProject?.sharedId === undefined) return
+    if (liveWithoutAccount) openSignIn()
+    else setRequestingEdit(true)
+  }, [activeProject?.sharedId, liveWithoutAccount, openSignIn])
   /**
    * THE DOCKS THAT GIVE WAY TO THE PANE BESIDE THE WRITING (ADR 0244 §3; `besideWidth.ts`
    * `docksGivingWay`). `showNavigator` and `showProperties` stay the writer's own choice,
@@ -6272,7 +6262,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onWordCount={openWordCount}
           buildMore={buildMore ? (locals) => buildMore('document', locals) : undefined}
           onReadingView={setReadingViewChosen}
-          onAskToEdit={() => void askToEdit()}
+          onAskToEdit={askToEdit}
           hidesOnTyping={focusLens || phoneOnItsSide}
           findOpen={findOpen}
           keyboardSheetOpen={keyboardSheetOpen}
@@ -6629,7 +6619,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerDefault={LEFT_DEFAULT}
             onResizerChange={setLeftWidth}
             rows={treeRows}
-            peopleIn={peopleIn}
             treeFocusedId={treeFocusedId}
             onTreeFocusedIdChange={setTreeFocusedId}
             treeSelectedId={treeSelectedId}
@@ -7342,6 +7331,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       {namingVersion ? (
         <Suspense fallback={null}>
           <NameCurrentVersionWindow open onClose={() => setNamingVersion(false)} />
+        </Suspense>
+      ) : null}
+
+      {/* Request edit access from a phone's document More (S-16): its window, once asked for. */}
+      {requestingEdit ? (
+        <Suspense fallback={null}>
+          <NoAccessWindow
+            open
+            mode="edit"
+            projectId={activeProject?.sharedId ?? null}
+            onSent={() => showNotice(infoNotice('Your request to edit was sent.'))}
+            onClose={() => setRequestingEdit(false)}
+          />
         </Suspense>
       ) : null}
 

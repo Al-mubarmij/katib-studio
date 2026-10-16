@@ -45,3 +45,9 @@ _Rows 1 to 5 are following someone; rows 6 to 11 are spotlight, where the person
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 1 | — | Pressing the face of the person followed again stops following, as the face is a button that stays pressed while following (WAI-ARIA's pressed button) | ADR 0236 S-16 |
+| 2 | — | The border goes round the page, the part of the studio that follows the person, in the colour of their face and caret | ADR 0236 S-16 |
+| 3 | — | The person's name in their colour, in the editor's top bar before the faces: the studio's top of the screen | ADR 0236 S-16 |
+| Step 1 | — | In another document, that document opens and the follower's caret lands at the person's, since a page open in the studio always has a caret; in the same document only the view moves, to keep the person's caret in sight | ADR 0236 S-16 |
+| Step 3 | — | Following also ends when the follower presses on the page or types, as the view then moves to their own caret: tldraw's rule that the follower moving the view ends it | ADR 0236 S-16 |
+| 5 | — | Spotlight, rows 5 to 11, is left out | ADR 0236 S-16, named open in the unit's report |

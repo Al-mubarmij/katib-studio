@@ -46,3 +46,9 @@ _Rows 1 to 5 are the person asking; rows 6 to 14 are the person answering._
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 3 | Request edit access | The note's field, after row 5, is named by the window's title, as it is by row 2's button after Request access | ADR 0046 |
+| 5 | Request edit access | A window of its own with the note and Send request, titled with the words that opened it, on the desk and in a phone's document More | ADR 0236 S-16 |
+| 6 | Pending access request | The dot, in the accent colour at Share's top corner, is named for a screen reader where the browser reads a drawn mark's text (WCAG 1.1.1); the words are Docs' blog's ("a pending access request"). A phone has no Share button, and no dot | ADR 0236 S-16, named open in the unit's report |
+| 7 | Pending access requests | The banner's heading. Docs publishes no words for its banner; these are its blog's ("if they have a pending access request") | ADR 0236 S-16, named open in the unit's report |
+| 9 | Role for [name] | A role to give with Approve, beside the request, named for a screen reader (ADR 0046): Docs' share asks the role, and a request does not say which one the person wants | ADR 0236 S-5 |
+| 12 | — | Notify governs the approval's email only. Docs' denial email publishes no words, so a denial sends nothing (ADR 0237 point 2); the person can ask again. The email's own answer links (step 3) are left out too | ADR 0236 S-16, named open in the unit's report |

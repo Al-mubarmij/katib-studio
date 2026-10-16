@@ -85,7 +85,7 @@ import { handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoom
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
-import { isId, isProjectRole, isProjectStanding } from '@katib/core/sharedProject'
+import { isId, isPictureAddress, isProjectRole, isProjectStanding } from '@katib/core/sharedProject'
 import { hourOf, LIMITS_ON_USE } from './limits'
 import { D1CopyDeletions, filesWithCopy, historyWithCopy, purgeDueCopies } from './backupCopy'
 import { bringBackProject, handleRestoreRequest, handleRoomRestoreRequest } from './restoreRoutes'
@@ -412,9 +412,13 @@ function personFromHeaders(headers: Headers): ProjectPerson | null {
   const encodedName = headers.get(PROJECT_HEADERS.userName)
   const standing = headers.get(PROJECT_HEADERS.standing)
   const protocol = Number(headers.get(PROJECT_HEADERS.protocol))
+  const encodedPicture = headers.get(PROJECT_HEADERS.picture)
+  const requests = Number(headers.get(PROJECT_HEADERS.requests) ?? '0')
   if (!isId(userId) || !isProjectRole(role) || encodedName === null || !isProjectStanding(standing) || !Number.isSafeInteger(protocol)) return null
+  if (!Number.isSafeInteger(requests) || requests < 0) return null
   try {
-    return { userId, name: decodeURIComponent(encodedName), role, standing, protocol }
+    const picture = encodedPicture === null ? null : decodeURIComponent(encodedPicture)
+    return { userId, name: decodeURIComponent(encodedName), role, standing, protocol, picture: isPictureAddress(picture) ? picture : null, requestsWaiting: requests }
   } catch {
     return null
   }

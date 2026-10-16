@@ -46,7 +46,7 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 
 | Words | Where the person meets them | Act | Where |
 |---|---|---|---|
-| Sorry, you have exceeded your sharing quota. Try again later. | stays, where the act was asked for | Send in Share, Request access, Ask to edit, transferring ownership, approving a request | `sharingClient.ts`, `limitMessage` |
+| Sorry, you have exceeded your sharing quota. Try again later. | stays, where the act was asked for | Send in Share, Request access, Request edit access, transferring ownership, approving a request | `sharingClient.ts`, `limitMessage` |
 | You can share a project with up to [number] people. | stays, where the act was asked for | Send in Share, approving a request | `sharingClient.ts`, `limitMessage` |
 | Your projects are over the [number] GB limit. | stays, where the act was asked for | A project moved to the account, a new document in a project on the account | `sharingClient.ts`, `limitMessage`; `StudioProvider.tsx`, `refusalText` |
 | Storage low | goes by itself | The person's list is read (at sign-in, and each time the studio comes back into view) and their projects hold nine tenths of the limit | `storageAlerts.ts`; `LibraryPage.tsx` |

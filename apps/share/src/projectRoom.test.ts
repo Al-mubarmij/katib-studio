@@ -675,7 +675,7 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
     const ana = await join(harness, 'ana', 'ana', 'editor')
     const ben = await join(harness, 'ben', 'ben', 'viewer')
 
-    harness.core.updateAccess({ generalAccess: 'off', members: { owner: 'owner', ana: 'commenter' } })
+    harness.core.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: { owner: 'owner', ana: 'commenter' } })
     expect(ben.socket.open).toBe(false)
     expect(ben.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
     expect(owner.socket.open).toBe(true)
@@ -697,23 +697,70 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
     const guest = await join(harness, 'guest', 'guest', 'viewer')
     const member = await join(harness, 'cy', 'cy', 'viewer')
 
-    harness.core.updateAccess({ generalAccess: 'commenter', members: { owner: 'owner', cy: 'viewer' } })
+    harness.core.updateAccess({ requestsWaiting: 0, generalAccess: 'commenter', members: { owner: 'owner', cy: 'viewer' } })
     await harness.settle()
     expect(guest.client.role()).toBe('commenter')
     expect(member.client.role()).toBe('commenter')
 
-    harness.core.updateAccess({ generalAccess: 'off', members: { owner: 'owner', cy: 'viewer' } })
+    harness.core.updateAccess({ requestsWaiting: 0, generalAccess: 'off', members: { owner: 'owner', cy: 'viewer' } })
     await harness.settle()
     expect(guest.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
     expect(member.client.role()).toBe('viewer')
   })
 
+  it('tells only those who may share how many requests wait, on joining and when it changes (S-16)', async () => {
+    const { harness } = await setup()
+    const heard = new Map<string, number[]>()
+    const listen = (pipe: Pipe) => {
+      heard.set(pipe.name, [])
+      pipe.client.subscribe((event) => {
+        if (event.type === 'requests') heard.get(pipe.name)!.push(event.waiting)
+      })
+    }
+    const owner = harness.open('owner', 'owner', 'owner', undefined, { requestsWaiting: 2 })
+    const ana = harness.open('ana', 'ana', 'editor', undefined, { requestsWaiting: 2 })
+    const cy = harness.open('cy', 'cy', 'commenter', undefined, { requestsWaiting: 2 })
+    const old = harness.open('old', 'old', 'editor', undefined, { requestsWaiting: 2, protocol: 3 })
+    for (const pipe of [owner, ana, cy, old]) listen(pipe)
+    await harness.settle()
+    expect(heard.get('owner')).toEqual([2])
+    expect(heard.get('ana')).toEqual([2])
+    expect(heard.get('cy')).toEqual([])
+    expect(heard.get('old')).toEqual([])
+
+    harness.core.updateAccess({ requestsWaiting: 1, generalAccess: 'off', members: { owner: 'owner', ana: 'editor', cy: 'commenter', old: 'editor' } })
+    await harness.settle()
+    expect(heard.get('owner')).toEqual([2, 1])
+    expect(heard.get('ana')).toEqual([2, 1])
+    expect(heard.get('cy')).toEqual([])
+  })
+
+  it("shows a member's picture and an away person faded to the others, never a visitor's picture (S-16)", async () => {
+    const { harness } = await setup()
+    const picture = 'https://lh3.googleusercontent.com/a/ana=s96-c'
+    const ana = harness.open('ana', 'ana', 'editor', undefined, { picture })
+    const guest = harness.open('guest', 'guest', 'viewer', undefined, { picture, standing: 'link' })
+    const ben = harness.open('ben', 'ben', 'editor')
+    await harness.settle()
+    ana.client.setAway(true)
+    await harness.settle()
+    const seen = ben.client.people()
+    expect(seen.find((person) => person.userId === 'ana')).toMatchObject({ picture, away: true })
+    expect(seen.find((person) => person.userId === 'guest')).toMatchObject({ picture: null, away: false })
+    ana.client.setAway(false)
+    await harness.settle()
+    expect(ben.client.people().find((person) => person.userId === 'ana')).toMatchObject({ away: false })
+    void guest
+  })
+
   it('reads the access list strictly', () => {
-    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'owner' } })).toEqual({ generalAccess: 'off', members: { a: 'owner' } })
-    expect(readProjectAccess({ generalAccess: 'owner', members: {} })).toBeNull()
-    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'admin' } })).toBeNull()
-    expect(readProjectAccess({ generalAccess: 'off', members: {}, extra: 1 })).toBeNull()
-    expect(readProjectAccess({ generalAccess: 'off', members: [] })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'owner' }, requestsWaiting: 2 })).toEqual({ generalAccess: 'off', members: { a: 'owner' }, requestsWaiting: 2 })
+    expect(readProjectAccess({ generalAccess: 'owner', members: {}, requestsWaiting: 0 })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'admin' }, requestsWaiting: 0 })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: {}, requestsWaiting: 0, extra: 1 })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: [], requestsWaiting: 0 })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: {} })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: {}, requestsWaiting: -1 })).toBeNull()
   })
 
   it('tells the list of projects the project\'s new name when its own title changes, and only then (S-12)', async () => {
@@ -1115,7 +1162,7 @@ describe.skipIf(!DatabaseSync)('someone in the project by its link alone (S-13)'
     await visit(harness, 'sam', 'viewer', 'link')
     const visitor = await visit(harness, 'visitor-a', 'viewer', 'signed-out')
     await join(harness, 'cy', 'cy', 'editor')
-    harness.core.updateAccess({ generalAccess: 'viewer', members: { owner: 'owner', sam: 'editor', 'visitor-a': 'editor' } })
+    harness.core.updateAccess({ requestsWaiting: 0, generalAccess: 'viewer', members: { owner: 'owner', sam: 'editor', 'visitor-a': 'editor' } })
     await harness.settle()
     expect(owner.client.people().map((person) => [person.userId, person.name, person.animal])).toEqual([
       ['owner', 'Mona', null],

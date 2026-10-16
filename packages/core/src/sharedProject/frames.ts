@@ -79,8 +79,14 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * Protocol 3 (S-13, ADR 0236 §2a) adds `animal` to each person here: someone in the project by
  * its link alone shows as an anonymous animal. The server still serves 2 and sends a studio on
  * 2 each person without the key (`personOnProtocol`), the name already "Anonymous Panda".
+ *
+ * Protocol 4 (S-16, ADR 0236 §6) adds to each person here their profile picture (`picture`) and
+ * whether they are looking at the project now (`away`), which a studio says in its presence
+ * (`away`, left out by a studio on 3 or below); and the `requests` frame, how many requests for
+ * access wait, sent to those who may answer them. A studio on 3 is sent each person without the
+ * two keys and no `requests` frame.
  */
-export const SHARED_PROJECT_PROTOCOL = 3
+export const SHARED_PROJECT_PROTOCOL = 4
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
@@ -174,7 +180,10 @@ export interface AddDocumentFrame {
 /**
  * Where I am: the document I am in (`null` for none), and my selection in it, true of that
  * document at `version` (a confirmed version: a client sends this only while it has no
- * unconfirmed steps there, as the studio's own co-writing presence does).
+ * unconfirmed steps there, as the studio's own co-writing presence does). `away` (protocol 4):
+ * the project is not in front of me, its tab hidden, so my face shows faded (S-16,
+ * `faces-of-who-is-here.md` row 5, Notion: "not currently looking at the page"); a studio on 3
+ * or below leaves it out, which is never away.
  */
 export interface SendPresenceFrame {
   readonly t: 'presence'
@@ -182,6 +191,7 @@ export interface SendPresenceFrame {
   readonly version: number | null
   readonly anchor: number | null
   readonly head: number | null
+  readonly away?: boolean
 }
 
 /** One numbered slice of a frame too large to send whole (`pieces.ts`). Either direction. */
@@ -287,6 +297,11 @@ export interface Person {
   /** The animal someone here by the link alone shows as (S-13), `null` for someone invited by
    *  name. Protocol 3 on; a studio on 2 is sent the person without it (`personOnProtocol`). */
   readonly animal: AnonymousAnimal | null
+  /** Their profile picture, an `https:` address their account holds (Google's), or `null` for
+   *  none and for someone shown as an animal (S-16). Protocol 4 on. */
+  readonly picture: string | null
+  /** The project is not in front of them now (S-16, `SendPresenceFrame.away`). Protocol 4 on. */
+  readonly away: boolean
   /** An index into the studio's caret colours, the lowest one free when they joined. */
   readonly color: number
   readonly documentId: string | null
@@ -306,6 +321,14 @@ export interface PresenceFrame {
 export interface RoleFrame {
   readonly t: 'role'
   readonly role: ProjectRole
+}
+
+/** How many requests for access wait on the project (S-16; `a-waiting-access-request.md` row 6,
+ *  the dot on Share), sent to each person here who may answer them as they join and whenever
+ *  the number changes. Protocol 4 on. */
+export interface RequestsFrame {
+  readonly t: 'requests'
+  readonly waiting: number
 }
 
 export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project', 'storage-full'] as const
@@ -335,6 +358,7 @@ export type ServerFrame =
   | ConfirmedRecordsFrame
   | PresenceFrame
   | RoleFrame
+  | RequestsFrame
   | RefusedFrame
   | PieceFrame
 
@@ -478,15 +502,11 @@ function isPlace(documentId: unknown, version: unknown, anchor: unknown, head: u
 }
 
 function parseSendPresence(value: Record<string, unknown>): SendPresenceFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'documentId', 'version', 'anchor', 'head'])) return null
+  if (!hasExactlyKeys(value, withOptional(value, ['t', 'documentId', 'version', 'anchor', 'head'], ['away']))) return null
   if (!isPlace(value.documentId, value.version, value.anchor, value.head)) return null
-  return {
-    t: 'presence',
-    documentId: value.documentId as string | null,
-    version: value.version as number | null,
-    anchor: value.anchor as number | null,
-    head: value.head as number | null,
-  }
+  if ('away' in value && typeof value.away !== 'boolean') return null
+  // Its keys are exactly the frame's, each checked: the value itself, as `parseCollections` does.
+  return value as unknown as SendPresenceFrame
 }
 
 /** `value` (already-parsed JSON) to a frame a client sends, or `null` for anything malformed. */
@@ -566,46 +586,48 @@ function parseConfirmedRecords(value: Record<string, unknown>): ConfirmedRecords
   return ops ? { t: 'records', seq: value.seq, by: value.by, at: value.at, origin: value.origin, ref: value.ref, ops } : null
 }
 
-/** A person as a studio speaking `protocol` reads them: before 3, without `animal` (S-13). */
-export function personOnProtocol(person: Person, protocol: number): Person | Omit<Person, 'animal'> {
-  if (protocol >= 3) return person
-  const { animal: _animal, ...before } = person
-  return before
+/** A person as a studio speaking `protocol` reads them: before 4, without `picture` and `away`
+ *  (S-16); before 3, without `animal` too (S-13). */
+export function personOnProtocol(person: Person, protocol: number): Person | Omit<Person, 'picture' | 'away'> | Omit<Person, 'picture' | 'away' | 'animal'> {
+  if (protocol >= 4) return person
+  const { picture: _picture, away: _away, ...three } = person
+  if (protocol >= 3) return three
+  const { animal: _animal, ...two } = three
+  return two
+}
+
+/** The longest picture address a frame carries: Google's are well under it. */
+const MAX_PICTURE_LENGTH = 2048
+
+/** A profile picture's address: `https:` only, so a page never loads one any other way. */
+export function isPictureAddress(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX_PICTURE_LENGTH && value.startsWith('https://')
 }
 
 function parsePerson(value: unknown): Person | null {
   if (!isPlainObject(value)) return null
-  if (!hasExactlyKeys(value, ['id', 'userId', 'name', 'animal', 'color', 'documentId', 'version', 'anchor', 'head'])) return null
+  if (!hasExactlyKeys(value, ['id', 'userId', 'name', 'animal', 'picture', 'away', 'color', 'documentId', 'version', 'anchor', 'head'])) return null
   if (!isId(value.id) || !isId(value.userId) || typeof value.name !== 'string' || !isCount(value.color)) return null
   if (value.animal !== null && !isAnonymousAnimal(value.animal)) return null
+  if (value.picture !== null && !isPictureAddress(value.picture)) return null
+  if (typeof value.away !== 'boolean') return null
   if (!isPlace(value.documentId, value.version, value.anchor, value.head)) return null
-  return {
-    id: value.id,
-    userId: value.userId,
-    name: value.name,
-    animal: value.animal,
-    color: value.color,
-    documentId: value.documentId as string | null,
-    version: value.version as number | null,
-    anchor: value.anchor as number | null,
-    head: value.head as number | null,
-  }
+  // Its keys are exactly a person's, each checked: the value itself, as `parseCollections` does.
+  return value as unknown as Person
 }
 
 function parsePresence(value: Record<string, unknown>): PresenceFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'people']) || !Array.isArray(value.people)) return null
-  const people: Person[] = []
-  for (const item of value.people) {
-    const person = parsePerson(item)
-    if (!person) return null
-    people.push(person)
-  }
-  return { t: 'presence', people }
+  // Each frame below whose keys are exactly checked is the value itself, as `parseCollections` is.
+  const ok = hasExactlyKeys(value, ['t', 'people']) && Array.isArray(value.people) && value.people.every((item) => parsePerson(item) !== null)
+  return ok ? (value as unknown as PresenceFrame) : null
 }
 
 function parseRole(value: Record<string, unknown>): RoleFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'role']) || !isProjectRole(value.role)) return null
-  return { t: 'role', role: value.role }
+  return hasExactlyKeys(value, ['t', 'role']) && isProjectRole(value.role) ? (value as unknown as RoleFrame) : null
+}
+
+function parseRequests(value: Record<string, unknown>): RequestsFrame | null {
+  return hasExactlyKeys(value, ['t', 'waiting']) && isCount(value.waiting) ? (value as unknown as RequestsFrame) : null
 }
 
 function parseRefused(value: Record<string, unknown>): RefusedFrame | null {
@@ -613,12 +635,7 @@ function parseRefused(value: Record<string, unknown>): RefusedFrame | null {
   if (typeof value.reason !== 'string' || !(REFUSAL_REASONS as readonly string[]).includes(value.reason)) return null
   if ('ref' in value && !isRef(value.ref)) return null
   if ('documentId' in value && !isId(value.documentId)) return null
-  return {
-    t: 'refused',
-    reason: value.reason as RefusalReason,
-    ...(typeof value.ref === 'number' ? { ref: value.ref } : {}),
-    ...(typeof value.documentId === 'string' ? { documentId: value.documentId } : {}),
-  }
+  return value as unknown as RefusedFrame
 }
 
 /** `value` (already-parsed JSON) to a frame the server sends, or `null` for anything malformed. */
@@ -637,6 +654,8 @@ export function parseServerFrame(value: unknown): ServerFrame | null {
       return parsePresence(value)
     case 'role':
       return parseRole(value)
+    case 'requests':
+      return parseRequests(value)
     case 'refused':
       return parseRefused(value)
     case 'piece':

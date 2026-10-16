@@ -90,6 +90,8 @@ export interface AccessRequest {
   userId: string
   name: string
   email: string
+  /** What the person asking wrote with it, or `''` (S-16). */
+  note: string
 }
 
 export type Outcome<T = undefined> = { ok: true; value: T } | { ok: false; message: string }
@@ -347,15 +349,16 @@ export async function fetchRequests(projectId: string): Promise<AccessRequest[]>
     const body = await readJson(response)
     if (!isRecord(body) || !Array.isArray(body.requests)) return []
     return body.requests.filter(
-      (item): item is AccessRequest => isRecord(item) && isString(item.userId) && isString(item.name) && isString(item.email),
+      (item): item is AccessRequest => isRecord(item) && isString(item.userId) && isString(item.name) && isString(item.email) && isString(item.note),
     )
   } catch {
     return []
   }
 }
 
-export function approveRequest(projectId: string, userId: string, role: ShareRole): Promise<Outcome> {
-  return change('POST', projectPath(projectId, `/requests/${encodeURIComponent(userId)}/approve`), { role, lang: 'en' }, 'The request could not be answered. Try again.')
+/** `notify`: the request's Notify box (S-16); unticked, the person gets no email. */
+export function approveRequest(projectId: string, userId: string, role: ShareRole, notify = true): Promise<Outcome> {
+  return change('POST', projectPath(projectId, `/requests/${encodeURIComponent(userId)}/approve`), { role, notify, lang: 'en' }, 'The request could not be answered. Try again.')
 }
 
 export function declineRequest(projectId: string, userId: string): Promise<Outcome> {

@@ -95,6 +95,10 @@
  * Evidence: "Backups of the studio's servers can keep a deleted project, or a deleted account, for up to 30 days." — reference/service-gaps-design-2026-09-25.md
  * Evidence: "You can restore a database back to a point in time up to 30 days in the past (Workers Paid plan)" — reference/service-gaps-design-2026-09-25.md
  *
+ * 2026-10-16 (S-16, ADR 0236): the Google sign-in paragraph says that the people in a project
+ * see the profile picture as the person's face, loaded from Google.
+ * Evidence: "the faces show the account's profile picture, loaded from Google" — decisions/0236-shared-projects-on-the-server.md
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -189,8 +193,9 @@ const updated = '16 October 2026'
         </p>
         <p>
           If you sign in with Google, Google sends the studio your name, email address and profile
-          picture, and the studio keeps the sign-in tokens Google issues. Google takes no part when you
-          sign in with a code.
+          picture, and the studio keeps the sign-in tokens Google issues. The people in a project with
+          you see that picture as your face, and their browser loads it from Google. Google takes no
+          part when you sign in with a code.
         </p>
         <p>
           When you sign in, every project in that browser moves to the studio's servers at

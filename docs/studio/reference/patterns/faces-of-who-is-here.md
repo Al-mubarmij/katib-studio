@@ -47,3 +47,12 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 1 | People here | The row of faces, named for a screen reader as one list (ADR 0046); not shown | ADR 0236 S-16 |
+| 1 | — | The person's own face is not in the row: their account's face stands one place along, in the account corner (`account-menu.md`), and a second one beside it would repeat it. Docs' help names only collaborators in the row. Figma's own face opens Multiplayer tools, which the studio does not have (`following-a-collaborator.md` rows 6 to 11) | ADR 0236 S-16, named open in the unit's report |
+| 2 | — | The picture is the one Google sign-in gives the account; someone who signed in with an emailed code has none and shows their initial (row 3). A picture that does not load shows the initial too | ADR 0236 §4 |
+| 5 | — | A face fades while that person's studio is out of sight (another tab, or the window hidden), the one sign of being idle a browser gives without watching the person | ADR 0236 S-16 |
+| 7 | — | No email address on hover: Docs, Figma and Atlassian show the name alone, and a person in by the link has no address to show | ADR 0236 S-16, named open in the unit's report |
+| 9 | [N] more people | Row 8 is a button, and a press opens row 10, so the keyboard reaches the rest (WCAG 2.1.1); the pointer resting on it shows nothing more | ADR 0046 |
+| 10 | People here | The list of the rest is a menu of their names, each one pressed to follow that person, named for a screen reader as the row is | ADR 0236 S-16 |
+| 11 | — | Left out with row 12: the studio keeps no record of who viewed a project before | ADR 0236 S-16 |
+| Step 6 | — | The studio's project tree showed small faces beside each document until S-16. A search on 2026-10-16 found no published Figma behaviour of faces beside its pages either, so the tree shows none; following a person (step 5) takes the follower to their document | ADR 0236 S-16 |

@@ -74,6 +74,7 @@ import {
   isId,
   isProjectRole,
   isVersionRecordOf,
+  may,
   mayEditManuscript,
   mayWriteCollection,
   mayWriteRecord,
@@ -236,6 +237,8 @@ export interface ProjectRoomDeps {
 
 /** Who may be in the project now: every member's role, and what the link gives (S-5). */
 export interface ProjectAccess {
+  /** How many requests for access wait (S-16): told to everyone here who may answer them. */
+  requestsWaiting: number
   generalAccess: GeneralAccess
   members: Record<string, ProjectRole>
 }
@@ -245,12 +248,14 @@ export function readProjectAccess(value: unknown): ProjectAccess | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   const body = value as Record<string, unknown>
   const keys = Object.keys(body)
-  if (keys.length !== 2 || !keys.includes('generalAccess') || !keys.includes('members')) return null
+  if (keys.length !== 3 || !keys.includes('generalAccess') || !keys.includes('members') || !keys.includes('requestsWaiting')) return null
   if (!isGeneralAccess(body.generalAccess)) return null
+  const waiting = body.requestsWaiting
+  if (typeof waiting !== 'number' || !Number.isSafeInteger(waiting) || waiting < 0) return null
   const members = body.members
   if (typeof members !== 'object' || members === null || Array.isArray(members)) return null
   for (const [userId, role] of Object.entries(members)) if (!isId(userId) || !isProjectRole(role)) return null
-  return { generalAccess: body.generalAccess, members: members as Record<string, ProjectRole> }
+  return { generalAccess: body.generalAccess, members: members as Record<string, ProjectRole>, requestsWaiting: waiting }
 }
 
 /** The person on a socket, as the Worker established them (`admitToProject`). `name` is their
@@ -263,6 +268,11 @@ export interface ProjectPerson {
   standing: ProjectStanding
   /** The protocol their studio speaks (G-1): who is here is sent to them in its shape. */
   protocol: number
+  /** Their profile picture (S-16), `null` for none and for someone shown as an animal. */
+  picture: string | null
+  /** How many requests for access waited when they came in (S-16): sent once they join, if they
+   *  may answer them. */
+  requestsWaiting: number
 }
 
 /** What a socket's attachment holds; it survives hibernation (16 KiB at most, far above this). */
@@ -276,6 +286,8 @@ interface Connection extends ProjectPerson {
   version: number | null
   anchor: number | null
   head: number | null
+  /** The project is not in front of them now (S-16): their tab is hidden. */
+  away: boolean
 }
 
 function isConnection(value: unknown): value is Connection {
@@ -289,6 +301,7 @@ function isConnection(value: unknown): value is Connection {
     isProjectStanding(connection.standing) &&
     typeof connection.protocol === 'number' &&
     (connection.animal === null || isAnonymousAnimal(connection.animal)) &&
+    (connection.picture === null || typeof connection.picture === 'string') &&
     (connection.clientId === null || typeof connection.clientId === 'string')
   )
 }
@@ -475,6 +488,8 @@ export class ProjectRoomCore {
       role: person.role,
       standing: person.standing,
       protocol: person.protocol,
+      picture: person.standing === 'member' ? person.picture : null,
+      requestsWaiting: person.requestsWaiting,
       animal: person.standing === 'member' ? null : this.animalFor(),
       socketId: this.deps.newId(),
       clientId: null,
@@ -483,6 +498,7 @@ export class ProjectRoomCore {
       version: null,
       anchor: null,
       head: null,
+      away: false,
     }
     socket.setAttachment(connection)
   }
@@ -653,6 +669,8 @@ export class ProjectRoomCore {
         clientIDs: rows.map((row) => row.client_id),
       })
     }
+    // S-16: the dot on Share, for someone who may answer a request (`a-waiting-access-request.md` row 6).
+    if (updated.protocol >= 4 && may(updated.role, 'share')) this.deliver(socket, { t: 'requests', waiting: updated.requestsWaiting })
     this.broadcastPresence()
   }
 
@@ -1095,7 +1113,7 @@ export class ProjectRoomCore {
   // ---- presence ----------------------------------------------------------------------------
 
   private onPresence(socket: ProjectSocket, connection: Connection, frame: SendPresenceFrame): void {
-    socket.setAttachment({ ...connection, documentId: frame.documentId, version: frame.version, anchor: frame.anchor, head: frame.head })
+    socket.setAttachment({ ...connection, documentId: frame.documentId, version: frame.version, anchor: frame.anchor, head: frame.head, away: frame.away === true })
     this.broadcastPresence()
   }
 
@@ -1108,15 +1126,25 @@ export class ProjectRoomCore {
       userId: connection.userId,
       name: connection.animal === null ? connection.name : anonymousName(connection.animal),
       animal: connection.animal,
+      // Never an animal's: someone shown as one has no picture (S-13, S-16).
+      picture: connection.animal === null ? (connection.picture ?? null) : null,
+      away: connection.away === true,
       color: connection.color ?? 0,
       documentId: connection.documentId,
       version: connection.version,
       anchor: connection.anchor,
       head: connection.head,
     }))
-    // Each studio in the shape its protocol reads (`personOnProtocol`): one on 2 has no `animal`.
-    const before = people.map((person) => personOnProtocol(person, 2)) as Person[]
-    for (const { socket, connection } of everyone) this.deliver(socket, { t: 'presence', people: connection.protocol >= 3 ? people : before })
+    // Each studio in the shape its protocol reads (`personOnProtocol`): one on 3 has no `picture`
+    // or `away`, and one on 2 no `animal` either.
+    const shapes = new Map<number, Person[]>()
+    const shaped = (protocol: number): Person[] => {
+      const shape = Math.min(protocol, 4)
+      let found = shapes.get(shape)
+      if (!found) shapes.set(shape, (found = people.map((person) => personOnProtocol(person, shape)) as Person[]))
+      return found
+    }
+    for (const { socket, connection } of everyone) this.deliver(socket, { t: 'presence', people: shaped(connection.protocol) })
   }
 
   // ---- access -------------------------------------------------------------------------------
@@ -1143,11 +1171,20 @@ export class ProjectRoomCore {
       // Invited by name while here, or their own role taken away with the link still open: they
       // show by name from now on, or by an animal (S-13).
       const standing: ProjectStanding = connection.standing === 'signed-out' ? 'signed-out' : member === null ? 'link' : 'member'
-      if (standing === connection.standing && role === connection.role) continue
+      // S-16: the requests waiting, to everyone here who may answer them, the role just given
+      // included; the number may not have changed, and saying it again changes nothing.
+      const tellRequests = () => {
+        if (connection.clientId !== null && connection.protocol >= 4 && may(role, 'share')) this.deliver(socket, { t: 'requests', waiting: access.requestsWaiting })
+      }
+      if (standing === connection.standing && role === connection.role) {
+        tellRequests()
+        continue
+      }
       const animal = standing === 'member' ? null : (connection.animal ?? this.animalFor())
       socket.setAttachment({ ...connection, role, standing, animal })
       if (standing !== connection.standing) someoneLeft = someoneLeft || connection.clientId !== null
       if (role !== connection.role && connection.clientId !== null) this.deliver(socket, { t: 'role', role })
+      tellRequests()
     }
     if (someoneLeft) this.broadcastPresence()
   }

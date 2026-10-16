@@ -21,7 +21,7 @@ export const LOCAL_ACTS = {
   trash: 'phone.trash',
   /** The Trash's "Empty trash" (§4.2). */
   emptyTrash: 'phone.emptyTrash',
-  /** The document's "Ask to edit", for a viewer or a commenter (§6.9, group 0). */
+  /** The document's "Request edit access", for a viewer or a commenter (§6.9, group 0; S-16). */
   askToEdit: 'phone.askToEdit',
   /** The document's "Comments", its count trailing (§6.9, group 2). */
   comments: 'phone.comments',

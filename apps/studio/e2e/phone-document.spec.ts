@@ -346,7 +346,7 @@ for (const role of ['viewer', 'commenter'] as const) {
     expect(await pageHasFocus(page)).toBe(false)
     expect(await keyboardTop(page)).toBe(page.viewportSize()!.height)
     await bar.getByRole('button', { name: 'More' }).tap()
-    await expect(page.getByRole('menuitem').first()).toHaveText(/^Ask to edit/)
+    await expect(page.getByRole('menuitem').first()).toHaveText(/^Request edit access/)
     server.close()
     await context.close()
   })

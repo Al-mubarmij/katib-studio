@@ -249,10 +249,6 @@ const CENSUS: readonly string[] = [
   // reached as Help ▸ About per the identity-placement corpus entry's first-party
   // findings; the same entry's measured verdict keeps the mark out of the working UI:
   'pages/about/AboutWindow.tsx',
-  // Share (S-5) — Google Docs' share dialog, its roles, "Remove access" and its request flow,
-  // as the owner passed it (ADR 0236 §1 points 2 and 9); the file head cites the grounding's
-  // part A.
-  'pages/share/ShareWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs
@@ -325,6 +321,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/VersionLens.tsx',
   'pages/editor/NameCurrentVersionWindow.tsx',
   'pages/editor/LastEditButton.tsx',
+  // S-16: Share, from `the-share-dialog.md` and the request's and the transfer's records; and the
+  // faces of who is here with following and the dot on Share, outside the suffix net.
+  'pages/share/ShareWindow.tsx',
+  'pages/editor/PeopleHere.tsx',
   // S-12b: offline changes, the question on signing out with them and their list; and the
   // library's banner for them, outside the suffix net.
   'pages/share/OfflineChangesWindow.tsx',
@@ -446,16 +446,16 @@ const NOT_YET = 'not yet scheduled'
  * No row is ever added. A new surface is recorded first and goes in FROM_PATTERN.
  */
 const LEGACY: readonly LegacyRow[] = [
-  // Sharing, rebuilt on the Google Docs model. Each of ADR 0236's units S-12 to S-16 begins
-  // with its own pattern records; the row names the unit whose line in ADR 0236 names the surface.
-  { file: 'pages/share/ShareWindow.tsx', unit: 'ADR 0236 S-12 to S-16' },
   // S-12 rebuilt the library's shared cards (`SharedProjectCard.tsx`) and the Trash's rows
   // (`TrashCard.tsx`) from their records; the launcher's and the Trash page's own chrome (New
   // project, the imports, search, the way back, the empty state) is not yet recorded.
   { file: 'pages/library/LibraryPage.tsx', unit: NOT_YET },
   { file: 'pages/library/TrashPage.tsx', unit: NOT_YET },
-  // The faces and carets: anonymous link visitors, following a person, the dot on Share.
-  { file: 'pages/editor/EditorPage.tsx', unit: 'ADR 0236 S-13 and S-16' },
+  // The editor's shell. S-13 and S-16 took its shared-project parts out to files of their own
+  // (the faces, following and the dot in `PeopleHere.tsx`, the request in `NoAccessWindow.tsx`),
+  // each from its records, and S-16 took the tree's faces away; the shell's own chrome is not
+  // yet recorded.
+  { file: 'pages/editor/EditorPage.tsx', unit: NOT_YET },
   // Every other surface in the census on 2026-09-24.
   { file: 'pages/editor/deliverables/DeliverablesView.tsx', unit: NOT_YET },
   { file: 'pages/editor/terms/TermsView.tsx', unit: NOT_YET },
@@ -495,12 +495,12 @@ const LEGACY: readonly LegacyRow[] = [
  * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records; 35 once
  * ADR 0250 put the Skim and Coverage lenses into one Outline, recorded in
  * `an-outline-with-columns.md`; 33 once ADR 0236 S-14 rebuilt Version history and its page from
- * `version-history-in-a-document.md`. It is lowered by one for each row a commit takes out, and
+ * `version-history-in-a-document.md`; 32 once S-16 rebuilt Share from `the-share-dialog.md`. It is lowered by one for each row a commit takes out, and
  * never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 33
+const LEGACY_CEILING = 32
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

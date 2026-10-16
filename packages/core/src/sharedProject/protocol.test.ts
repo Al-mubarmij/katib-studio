@@ -80,7 +80,7 @@ const CLIENT_EXAMPLES: Examples<ClientFrame> = {
   records: { t: 'records', ref: 1, ops: [{ op: 'set', collection: 'comments', id: 'u1:c', properties: { text: 'hi' } }] },
   move: { t: 'move', ref: 2, documentId: 'd1', sectionId: 's2', before: 's1' },
   'add-document': { t: 'add-document', ref: 4, documentId: 'd3', doc: DOC },
-  presence: { t: 'presence', documentId: 'd1', version: 3, anchor: 5, head: 9 },
+  presence: { t: 'presence', documentId: 'd1', version: 3, anchor: 5, head: 9, away: true },
   piece: { t: 'piece', batch: 'b1', index: 0, count: 2, chunk: '{"t":' },
 }
 
@@ -96,8 +96,12 @@ const SERVER_EXAMPLES: Examples<ServerFrame> = {
   steps: { t: 'steps', documentId: 'd1', version: 3, steps: [STEP], clientIDs: ['server'], move: { origin: 'u1:a', ref: 2 } },
   document: { t: 'document', documentId: 'd1', version: 3, doc: DOC },
   records: { t: 'records', seq: 8, by: 'u1', at: 1_790_000_000_000, origin: 'u1:a', ref: 1, ops: [{ op: 'delete', collection: 'comments', id: 'u1:c' }] },
-  presence: { t: 'presence', people: [{ id: 'u1:a', userId: 'u1', name: 'Sam', animal: null, color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 }] },
+  presence: {
+    t: 'presence',
+    people: [{ id: 'u1:a', userId: 'u1', name: 'Sam', animal: null, picture: 'https://lh3.googleusercontent.com/a/sam', away: false, color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 }],
+  },
   role: { t: 'role', role: 'viewer' },
+  requests: { t: 'requests', waiting: 2 },
   refused: { t: 'refused', reason: 'not-allowed', ref: 1, documentId: 'd1' },
   piece: { t: 'piece', batch: 'b1', index: 1, count: 2, chunk: '"x"}' },
 }
@@ -218,7 +222,7 @@ const WRITTEN = {
       records: { '.': ['ops', 'ref', 't'], 'ops[]': ['collection', 'id', 'op', 'properties'], 'ops[].properties': 'open' },
       move: { '.': ['before', 'documentId', 'ref', 'sectionId', 't'] },
       'add-document': { '.': ['doc', 'documentId', 'ref', 't'], doc: 'open' },
-      presence: { '.': ['anchor', 'documentId', 'head', 't', 'version'] },
+      presence: { '.': ['anchor', 'away?', 'documentId', 'head', 't', 'version'] },
       piece: { '.': ['batch', 'chunk', 'count', 'index', 't'] },
     },
     server: {
@@ -231,8 +235,9 @@ const WRITTEN = {
       steps: { '.': ['clientIDs', 'documentId', 'move?', 'steps', 't', 'version'], 'steps[]': 'open', move: ['origin', 'ref'] },
       document: { '.': ['doc', 'documentId', 't', 'version'], doc: 'open' },
       records: { '.': ['at', 'by', 'ops', 'origin', 'ref', 'seq', 't'], 'ops[]': ['collection', 'id', 'op'] },
-      presence: { '.': ['people', 't'], 'people[]': ['anchor', 'animal', 'color', 'documentId', 'head', 'id', 'name', 'userId', 'version'] },
+      presence: { '.': ['people', 't'], 'people[]': ['anchor', 'animal', 'away', 'color', 'documentId', 'head', 'id', 'name', 'picture', 'userId', 'version'] },
       role: { '.': ['role', 't'] },
+      requests: { '.': ['t', 'waiting'] },
       refused: { '.': ['documentId?', 'reason', 'ref?', 't'] },
       piece: { '.': ['batch', 'chunk', 'count', 'index', 't'] },
     },
@@ -251,6 +256,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 2, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: 'eba03d043c5bcab5e1e35e2d4d812c583a852aea56f7c3bfc22e9f093d2c439c' },
   // Each person here says the anonymous animal they show as (S-13, ADR 0236 §2a).
   { protocol: 3, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: '4a7d7ec103bb1962d57dd13abefd838f88d0f61e29bffd2d90bc94f04caaa746' },
+  // Each person's profile picture and whether they are away, and how many requests wait (S-16, ADR 0236 §6).
+  { protocol: 4, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: '028c0ed9f370d6a8526518d97eb12397f2b406a794b3d956c96a15dd1246e027' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {

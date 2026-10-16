@@ -40,8 +40,10 @@ describe('someone in a shared project by its link (S-13)', () => {
   })
 
   it('reaches a studio on protocol 2 without the animal, which its parser would refuse', () => {
-    const person: Person = { id: 'visitor-1:a', userId: 'visitor-1', name: 'Anonymous Panda', animal: 'panda', color: 0, documentId: null, version: null, anchor: null, head: null }
-    expect(personOnProtocol(person, 3)).toEqual(person)
+    const person: Person = { id: 'visitor-1:a', userId: 'visitor-1', name: 'Anonymous Panda', animal: 'panda', picture: null, away: false, color: 0, documentId: null, version: null, anchor: null, head: null }
+    expect(personOnProtocol(person, 4)).toEqual(person)
+    const { picture: _picture, away: _away, ...onThree } = person
+    expect(personOnProtocol(person, 3)).toEqual(onThree)
     expect('animal' in personOnProtocol(person, 2)).toBe(false)
     expect(parseServerFrame({ t: 'presence', people: [person] })).not.toBeNull()
     expect(parseServerFrame({ t: 'presence', people: [{ ...person, animal: 'badger' }] })).toBeNull()
