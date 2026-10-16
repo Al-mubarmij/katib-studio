@@ -1,6 +1,8 @@
 import {
+  backCatalogueFailureMessage,
   briefFromPassages,
   labelledPassages,
+  prepareBackCatalogueFile,
   prepareBackCatalogueWordFile,
   sectionsFromBlocks,
   sectionsFromTextFile,
@@ -9,7 +11,9 @@ import {
   type BriefImportField,
   type BriefImportResult,
   type PrepareBackCatalogueOptions,
+  type DocumentVersion,
   type Section,
+  type StudioDocument,
 } from '@katib/core'
 import { readWordFile } from './importDocx'
 
@@ -31,9 +35,6 @@ import { readWordFile } from './importDocx'
 
 /* ---- an old draft becomes a document (ADR 0179) --------------------------- */
 
-/** A text or Markdown file, prepared by core; reached here, so it is not in the entry. */
-export { prepareBackCatalogueFile } from '@katib/core'
-
 export interface WordDocumentImport {
   prepared: BackCataloguePreparation
   left: readonly string[]
@@ -47,6 +48,151 @@ export async function importWordDocument(
   return {
     prepared: prepareBackCatalogueWordFile({ filename: file.name, blocks: reading.blocks }, options),
     left: reading.left,
+  }
+}
+
+/* ---- old drafts, kept in the library one by one (ADR 0179) ---------------- */
+
+export interface BackCatalogueFileResult {
+  filename: string
+  imported: boolean
+  reason?: string
+  /**
+   * What a Word file brought no home for, in plain words (ADR 0174). Present only when
+   * something really was left behind, so an ordinary import says nothing extra — and
+   * NEVER silent when something was lost, which is the whole point of carrying it.
+   */
+  left?: readonly string[]
+}
+
+/** The small persistence seam is injectable so every failure point can be proved. */
+export interface BackCataloguePersistence {
+  saveDocument: (document: StudioDocument) => Promise<void>
+  getDocument: (id: string) => Promise<StudioDocument | undefined>
+  deleteDocument: (id: string) => Promise<void>
+  makeInitialVersion: (document: StudioDocument) => DocumentVersion
+  appendVersion: (version: DocumentVersion) => void | Promise<void>
+  listVersions: (docId: string) => DocumentVersion[] | Promise<DocumentVersion[]>
+  clearVersions: (docId: string) => void | Promise<void>
+}
+
+/**
+ * Read each file and keep it as a document with its first History version, in order.
+ * Deliberately sequential: a large older archive must report exactly which file made it
+ * through. This is not a transaction across browser stores; if verification fails it
+ * tries to remove the just-written document, but says it may remain if that rollback
+ * itself cannot be confirmed.
+ *
+ * It sits here, in the chunk that reads the files, rather than in the provider that
+ * calls it, so none of it is in the entry (ADR 0129, addendum of 2026-10-16).
+ */
+export async function importBackCatalogueFiles(
+  files: readonly File[],
+  options: () => PrepareBackCatalogueOptions,
+  persistence: BackCataloguePersistence,
+): Promise<BackCatalogueFileResult[]> {
+  const results: BackCatalogueFileResult[] = []
+  for (const file of files) {
+    const each = options()
+    // A Word file is a ZIP of XML, so it is read as BYTES and parsed; everything else
+    // this route takes is text. One route, two readers (ADR 0174).
+    let prepared: BackCataloguePreparation
+    let left: readonly string[] = []
+    if (file.name.toLowerCase().endsWith('.docx')) {
+      try {
+        const done = await importWordDocument(file, each)
+        left = done.left
+        prepared = done.prepared
+      } catch {
+        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+        continue
+      }
+    } else {
+      const text = await file.text().catch(() => null)
+      if (text === null) {
+        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+        continue
+      }
+      prepared = prepareBackCatalogueFile({ filename: file.name, text }, each)
+    }
+    if (prepared.kind === 'rejected') {
+      results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
+      continue
+    }
+    const persisted = await persistBackCatalogueDocument(prepared.document, persistence)
+    results.push({ filename: file.name, ...persisted, ...(persisted.imported && left.length > 0 ? { left } : {}) })
+  }
+  return results
+}
+
+
+async function rollbackBackCatalogueDocument(
+  document: StudioDocument,
+  persistence: BackCataloguePersistence,
+): Promise<boolean> {
+  // Both durable stores are attempted even if the other cleanup fails. A result only
+  // calls rollback complete after fresh reads prove both are empty.
+  try { await persistence.clearVersions(document.id) } catch { /* verify below */ }
+  try { await persistence.deleteDocument(document.id) } catch { /* verify below */ }
+  try {
+    const [stored, versions] = await Promise.all([
+      persistence.getDocument(document.id), persistence.listVersions(document.id),
+    ])
+    return stored === undefined && versions.length === 0
+  } catch {
+    return false
+  }
+}
+
+function rollbackReason(action: string, rolledBack: boolean): string {
+  return rolledBack
+    ? `${action} The saved document and its History version were removed.`
+    : `${action} Imported data may remain.`
+}
+
+/** Persist one prepared import with a verified document plus initial History pair. */
+export async function persistBackCatalogueDocument(
+  document: StudioDocument,
+  persistence: BackCataloguePersistence,
+): Promise<{ imported: boolean; reason?: string }> {
+  try {
+    await persistence.saveDocument(document)
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason('Could not save this file.', await rollbackBackCatalogueDocument(document, persistence)),
+    }
+  }
+
+  try {
+    const stored = await persistence.getDocument(document.id)
+    if (JSON.stringify(stored) !== JSON.stringify(document)) {
+      return {
+        imported: false,
+        reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
+      }
+    }
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
+    }
+  }
+
+  try {
+    const version = persistence.makeInitialVersion(document)
+    await persistence.appendVersion(version)
+    const versions = await persistence.listVersions(document.id)
+    if (!versions.some((stored) => stored.id === version.id)) throw new Error('initial version missing')
+    return { imported: true }
+  } catch {
+    return {
+      imported: false,
+      reason: rollbackReason(
+        'Could not create or verify its initial History version.',
+        await rollbackBackCatalogueDocument(document, persistence),
+      ),
+    }
   }
 }
 

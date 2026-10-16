@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./craftCatalogue": "./src/craftCatalogue.ts",
+    "./textExports": "./src/textExports.ts",
     "./handoffPage": "./src/handoffPage.ts",
     "./pageComments": "./src/pageComments.ts",
     "./canvasSchema": "./src/canvasSchema.ts",

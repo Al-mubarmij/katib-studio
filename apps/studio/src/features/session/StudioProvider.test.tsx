@@ -26,12 +26,8 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import {
-  persistBackCatalogueDocument,
-  StudioProvider,
-  useStudio,
-  type StudioValue,
-} from './StudioProvider'
+import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import { persistBackCatalogueDocument } from '@/shared/fileImports'
 import { createBrowserStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { type CanvasHistory } from './undoRoute'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'

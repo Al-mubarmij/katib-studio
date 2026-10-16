@@ -17,7 +17,7 @@ import {
   type StudioDocument,
 } from './document'
 import { removeMaterial } from './materialRemoval'
-import { toMarkdown, toPlainText } from './export'
+import { toMarkdown, toPlainText } from './textExports'
 import { parseKtb, serializeKtb } from './ktb'
 import { createProject } from './project'
 

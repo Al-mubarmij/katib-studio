@@ -16,7 +16,7 @@ import {
   updateSection,
   type StudioDocument,
 } from './document'
-import { toMarkdown, toPlainText } from './export'
+import { toMarkdown, toPlainText } from './textExports'
 
 const NOW = '2026-08-13T00:00:00.000Z'
 const LATER = '2026-08-13T01:00:00.000Z'

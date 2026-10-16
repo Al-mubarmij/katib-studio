@@ -3,7 +3,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   briefOf,
-  exportDocument,
   projectBriefOf,
   readBackConfirmationOf,
   type DocumentRepository,
@@ -12,6 +11,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
+import { exportDocument } from '@katib/core/textExports'
 import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'

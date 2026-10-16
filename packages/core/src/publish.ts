@@ -83,7 +83,8 @@ import {
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
-import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
+import { escapeHtml, slugify } from './export'
+import { toAutocue, toMarkdown } from './textExports'
 import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file

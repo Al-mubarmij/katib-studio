@@ -314,3 +314,28 @@ The `Comment card and box chunks (gzip, on demand)` row moves from **4.8 kB** to
 ## Addendum, 2026-10-16 (ADR 0236, S-14) — version history in Docs' shape
 
 Two new on-demand rows, by this ADR's ten-per-cent method: `Name current version window chunk (gzip, on demand)`, **0.9 kB**, measured 815 B, fetched when File ▸ Version history ▸ Name current version… is chosen; and `Last edit button chunk (gzip, on demand)`, **0.57 kB**, measured 525 B, the clock in the editor's corner, fetched with the editor and not for a link visitor without an account (S-13). The clock's glyph is in `shared/onDemand/icons.tsx`, a third home for the studio's icons beside `shared/icons.tsx` and `shared/phone/icons.tsx`, for glyphs only a surface fetched on demand draws (`patterns.test.ts`). The clock writes its own time label rather than import the history's model: imported, the model left the editor's chunk for a chunk of its own, and every chunk that imports the editor's took a line for it, about 20 B each, which put the phone family 0.12 kB over its row. Its stylesheet rule is in `editor.css`, so the clock's chunk carries no stylesheet to fetch. The entry grew by 0.07 kB: the File menu's Version history submenu (`commands.ts`) and the corner's door to the clock (`AppShell.tsx`). The editor's chunk shrank by 0.19 kB, the version list having left the Properties dock. Measured rebased on `main` at `723f4b47`, after S-13: entry JS 195.74 of 196 (195.67 on `main`); all JS a writer loads 346.86 of 347 (346.98); every JS chunk 626.93 of 640; the phone family 127.87 of 128; the shared-projects family 47.06 of 49.6; Version history page 6.51 of 7 kB; Version history panel 3.08 of 3.5 kB; CSS a writer loads 29.67 of 30. No limit moved.
+
+## Addendum, 2026-10-16 — room at the start: the text exports and the older-writing import load on demand
+
+`main` at `38da90c2` stood at 195.72 of 196 kB for the entry and 346.92 of 347 kB for what a writer loads, with four units each needing 80 to 300 B there. No start-up limit moved; two paths that run only after a writer acts left the entry instead. Nothing a writer sees changed.
+
+- **The text exports.** The serializers behind File ▸ Export's text rows (plain text, Markdown, the teleprompter script as a file, the email page, the script with its sources) and `exportDocument` left core's `export.ts` for `textExports.ts`, a subpath of its own (`@katib/core/textExports`) that the barrel does not re-export, the way `craftCatalogue` is reached. Rollup puts a whole module in the entry once the entry reaches any of it, and the File menu reads `export.ts`'s preset table at the start, whose `serialize` fields held every serializer; the table keeps its facts, and the serializers are keyed by preset in the new module. The provider's export act fetches it on the first text export, as the Word route fetches its encoder; the hand-off packet (`publish.ts`) reads it from the hand-off chunk. The print route stays in the click, synchronous, beside `window.print()`. The prompter's blocks (`autocueBlocks`) stay in `export.ts`: a first build moved them too, and `splitSentences`, which the editor's checks read, became a 186 B chunk of its own that the editor fetched at open, outside the `all JS a writer loads` row, with its name added to the import lists of about thirty chunks; the phone family went 0.1 kB over its row.
+- **The older-writing import.** Reading each file and keeping it with its first History version, with the rollback when that cannot be proved (`importBackCatalogueFiles`, `persistBackCatalogueDocument`), left the provider for `shared/fileImports.ts`, the file-reading chunk the import already fetched. The provider's act hands it the stores; a chunk that cannot load leaves every file unread, as each file's own fetch of it did before.
+
+One new row by this ADR's ten-per-cent method: `Text exports chunk (gzip, on demand)`, **1.8 kB**, measured 1.63 kB, counted in the every-chunk total as `packagingInstrument`'s is. `startupChunks.test.ts` cannot pin a core module: its walk follows the barrel file by file, so `publish.ts` reaching `textExports.ts` reads as the start reaching it. The row is the guard: size-limit exits 1 when a row's file is gone (checked on this unit), so the serializers folding back into the entry fails the gate on their own row as well as on the entry's. `e2e/textExportsOnDemand.spec.ts` proves both seams in a browser: four text rows download with an English and an Arabic line in each and the chunk arrives on the first click; two older files, one with an Arabic name, are imported on the desk and the reading arrives on the click.
+
+Measured build against build, the same machine, before (`38da90c2`) and after:
+
+| row | before | after | limit |
+|---|---|---|---|
+| entry JS | 195.72 | 194.16 | 196 |
+| all JS a writer loads | 346.92 | 345.38 | 347 |
+| every JS chunk | 623.72 | 624.30 | 640 |
+| File import chunk | 4.61 | 5.11 | 10 |
+| Text exports chunk | — | 1.63 | 1.8 (new) |
+| Hand-off surfaces chunk | 33.68 | 33.71 | 37 |
+| Phone studio, all on-demand chunks | 127.88 | 127.83 | 128 |
+
+The entry gives back 1.56 kB and what a writer loads 1.54 kB; the editor's chunk grows 19 B, the new chunk's name in its import lists. The every-chunk total grows 0.58 kB: code split across two files compresses less well than in one, and each side names what it imports. Every other row moved by 14 B or less, the same file names; CSS did not move (29.62 of 30, 39.24 of 40).
+
+Measured again at landing, on `main` 89eda7c5 (after S-13, S-14, T0, L-2 and L-3): the entry 195.82 to 194.24 kB, `all JS a writer loads (gzip)` 346.95 to 345.39 kB, the text exports chunk 1.63 of 1.8 kB.

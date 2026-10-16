@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   autocueBlocks,
   escapeHtml,
-  exportDocument,
   exportFilename,
   exportMenuEntries,
   exportPresetFacts,
@@ -14,12 +13,15 @@ import {
   MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
   slugify,
+} from './export'
+import {
+  exportDocument,
   toAutocue,
   toEmailHtml,
   toMarkdown,
   toPlainText,
   toScriptWithSources,
-} from './export'
+} from './textExports'
 import {
   createBreathMark,
   createPronunciationAnchor,

@@ -63,7 +63,7 @@ import {
   type StudioDocument,
 } from './document'
 import { removeMaterial } from './materialRemoval'
-import { toMarkdown, toPlainText } from './export'
+import { toMarkdown, toPlainText } from './textExports'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { statesAPace, type Format } from './types'
 

@@ -184,6 +184,12 @@
     "gzip": true
   },
   {
+    "name": "Text exports chunk (gzip, on demand)",
+    "path": "dist/assets/textExports-*.js",
+    "limit": "1.8 kB",
+    "gzip": true
+  },
+  {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
     "limit": "15.6 kB",

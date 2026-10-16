@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  autocueBlocks,
-  collapseWhitespace,
   countWords,
   createDocument,
   addTranslation,
@@ -37,10 +35,6 @@ import {
   type TranslatorNotes,
   shotListCsv,
   splitSentences,
-  toAutocue,
-  toEmailHtml,
-  toMarkdown,
-  toPlainText,
   translationCoverage,
   translationSectionBodies,
   translationsOf,
@@ -52,7 +46,10 @@ import {
   type PublishContext,
   type PublishRecipe,
   type StudioDocument,
+  autocueBlocks,
+  collapseWhitespace,
 } from './index'
+import { toAutocue, toEmailHtml, toMarkdown, toPlainText } from './textExports'
 
 /**
  * N7 — THE READ AND THE RECORD, proved end to end (ADR 0035, ADR 0036).

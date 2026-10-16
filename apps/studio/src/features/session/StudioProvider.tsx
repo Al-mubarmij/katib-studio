@@ -42,7 +42,6 @@ import {
   type DocumentSeedContent,
   createProject as createProjectPure,
   backCatalogueFailureMessage,
-  exportDocument,
   exportFilename,
   exportPresetFacts,
   type ExportPresetId,
@@ -190,7 +189,6 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   type BriefImportField,
-  type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
@@ -280,7 +278,7 @@ import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocumen
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { rebaseChange } from './ownChange'
-import type { readBriefFile } from '@/shared/fileImports'
+import type { BackCatalogueFileResult, readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
 import { printScript } from '@/shared/printScript'
@@ -337,17 +335,8 @@ export interface CrashRestore {
   onDismiss: () => void
 }
 
-export interface BackCatalogueFileResult {
-  filename: string
-  imported: boolean
-  reason?: string
-  /**
-   * What a Word file brought no home for, in plain words (ADR 0174). Present only when
-   * something really was left behind, so an ordinary import says nothing extra — and
-   * NEVER silent when something was lost, which is the whole point of carrying it.
-   */
-  left?: readonly string[]
-}
+/** What one older file did on import: `fileImports.ts`, beside the import that makes it. */
+export type { BackCatalogueFileResult }
 
 /**
  * What one brief file did (ADR 0182). Never a boolean: the writer has to be able to see
@@ -362,17 +351,6 @@ export type BriefFileImportOutcome =
       left: readonly string[]
     }
   | { ok: false; reason: string }
-
-/** The small persistence seam is injectable so every failure point can be proved. */
-export interface BackCataloguePersistence {
-  saveDocument: (document: StudioDocument) => Promise<void>
-  getDocument: (id: string) => Promise<StudioDocument | undefined>
-  deleteDocument: (id: string) => Promise<void>
-  makeInitialVersion: (document: StudioDocument) => DocumentVersion
-  appendVersion: (version: DocumentVersion) => void | Promise<void>
-  listVersions: (docId: string) => DocumentVersion[] | Promise<DocumentVersion[]>
-  clearVersions: (docId: string) => void | Promise<void>
-}
 
 /**
  * Whether an unknown catch value is the browser's own "storage is full" error — a
@@ -456,76 +434,6 @@ function refusalText(reason: LiveRefusal): string | null {
  * an honest line rather than a menu row that appears to do nothing.
  */
 const LAZY_EXPORT_SPINNER_DELAY_MS = 300
-
-async function rollbackBackCatalogueDocument(
-  document: StudioDocument,
-  persistence: BackCataloguePersistence,
-): Promise<boolean> {
-  // Both durable stores are attempted even if the other cleanup fails. A result only
-  // calls rollback complete after fresh reads prove both are empty.
-  try { await persistence.clearVersions(document.id) } catch { /* verify below */ }
-  try { await persistence.deleteDocument(document.id) } catch { /* verify below */ }
-  try {
-    const [stored, versions] = await Promise.all([
-      persistence.getDocument(document.id), persistence.listVersions(document.id),
-    ])
-    return stored === undefined && versions.length === 0
-  } catch {
-    return false
-  }
-}
-
-function rollbackReason(action: string, rolledBack: boolean): string {
-  return rolledBack
-    ? `${action} The saved document and its History version were removed.`
-    : `${action} Imported data may remain.`
-}
-
-/** Persist one prepared import with a verified document plus initial History pair. */
-export async function persistBackCatalogueDocument(
-  document: StudioDocument,
-  persistence: BackCataloguePersistence,
-): Promise<{ imported: boolean; reason?: string }> {
-  try {
-    await persistence.saveDocument(document)
-  } catch {
-    return {
-      imported: false,
-      reason: rollbackReason('Could not save this file.', await rollbackBackCatalogueDocument(document, persistence)),
-    }
-  }
-
-  try {
-    const stored = await persistence.getDocument(document.id)
-    if (JSON.stringify(stored) !== JSON.stringify(document)) {
-      return {
-        imported: false,
-        reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
-      }
-    }
-  } catch {
-    return {
-      imported: false,
-      reason: rollbackReason('Could not verify it after saving.', await rollbackBackCatalogueDocument(document, persistence)),
-    }
-  }
-
-  try {
-    const version = persistence.makeInitialVersion(document)
-    await persistence.appendVersion(version)
-    const versions = await persistence.listVersions(document.id)
-    if (!versions.some((stored) => stored.id === version.id)) throw new Error('initial version missing')
-    return { imported: true }
-  } catch {
-    return {
-      imported: false,
-      reason: rollbackReason(
-        'Could not create or verify its initial History version.',
-        await rollbackBackCatalogueDocument(document, persistence),
-      ),
-    }
-  }
-}
 
 /**
  * A request to show one of a document's saves compared with another, or with the page as it
@@ -3692,8 +3600,11 @@ export function StudioProvider({
    * Three destinations, and only one of them is still the old "serialize a string, hand
    * it to the browser" shape:
    *
-   *  · TEXT (`.txt`, `.md`, the teleprompter script, the email page) — unchanged, and
-   *    still synchronous. Nothing about this path moved.
+   *  · TEXT (`.txt`, `.md`, the teleprompter script, the email page): the serializers
+   *    are `@katib/core/textExports`, fetched by `import()` on the first text export
+   *    (ADR 0129, addendum of 2026-10-16). They are a few kilobytes the service worker
+   *    has already cached, so there is no loading line: the file arrives as it did when
+   *    they sat in the start.
    *  · PRINT (`.pdf`) — the page renders the manuscript print-ready and calls
    *    `window.print()`; the writer's own print dialog makes the PDF. The studio writes
    *    no bytes and cannot know what the dialog did, so it claims nothing.
@@ -3718,6 +3629,7 @@ export function StudioProvider({
 
     if (isTextExportPreset(preset)) {
       try {
+        const { exportDocument } = await import('@katib/core/textExports')
         downloadFile(exportDocument(doc, preset))
       } catch {
         setNotice(errorNotice('Sorry, that file could not be made.'))
@@ -3929,62 +3841,30 @@ export function StudioProvider({
   const closeNewProjectWindow = useCallback(() => setNewProjectWindowOpen(false), [])
   const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
 
-  // Deliberately sequential: a large older archive must report exactly which file
-  // made it through. This is not a transaction across browser stores; if verification
-  // fails we try to remove the just-written document, but say it may remain if that
-  // rollback itself cannot be confirmed.
+  // The files are read and kept one by one in `fileImports.ts` (`importBackCatalogueFiles`),
+  // the on-demand chunk that reads them, so neither the readers nor the keeping sit in the
+  // entry (ADR 0129). The act hands it the stores; a chunk that cannot load leaves every
+  // file unread, as each file's own fetch of it did before.
   const importBackCatalogue = useCallback(async (
     files: readonly File[],
     choice: { formatId: string; projectId: string },
   ): Promise<BackCatalogueFileResult[]> => {
-    const results: BackCatalogueFileResult[] = []
-    for (const file of files) {
-      const options = { ...choice, importedAt: nowIso(), newId: () => crypto.randomUUID() }
-      // A Word file is a ZIP of XML, so it is read as BYTES and parsed; everything else
-      // this route takes is text. One route, two readers (ADR 0174).
-      let prepared: BackCataloguePreparation
-      let left: readonly string[] = []
-      if (file.name.toLowerCase().endsWith('.docx')) {
-        try {
-          // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
-          // 0143 §2): a writer who never opens a Word file never loads the reader, the
-          // OOXML walker, or the core function that turns its blocks into sections. The
-          // entry budget is this studio's tightest and none of that belongs in it.
-          const { importWordDocument } = await import('@/shared/fileImports')
-          const done = await importWordDocument(file, options)
-          left = done.left
-          prepared = done.prepared
-        } catch {
-          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
-          continue
-        }
-      } else {
-        // A text file is prepared by the same on-demand module, so no reader of the import sits
-        // in the entry (ADR 0129).
-        const read = await Promise.all([import('@/shared/fileImports'), file.text()]).catch(() => null)
-        if (read === null) {
-          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
-          continue
-        }
-        const [reader, text] = read
-        prepared = reader.prepareBackCatalogueFile({ filename: file.name, text }, options)
-      }
-      if (prepared.kind === 'rejected') {
-        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
-        continue
-      }
-      const document = prepared.document
-      const persisted = await persistBackCatalogueDocument(document, {
-        saveDocument: (next) => repository.save(next),
-        getDocument: (id) => repository.get(id),
-        deleteDocument: (id) => repository.delete(id),
-        makeInitialVersion: (next) => makeVersion(next, next.importRecord?.importedAt ?? next.createdAt),
-        appendVersion,
-        listVersions,
-        clearVersions,
-      })
-      results.push({ filename: file.name, ...persisted, ...(persisted.imported && left.length > 0 ? { left } : {}) })
-    }
+    const reader = await import('@/shared/fileImports').catch(() => null)
+    const results: BackCatalogueFileResult[] = reader
+      ? await reader.importBackCatalogueFiles(
+          files,
+          () => ({ ...choice, importedAt: nowIso(), newId: () => crypto.randomUUID() }),
+          {
+            saveDocument: (next) => repository.save(next),
+            getDocument: (id) => repository.get(id),
+            deleteDocument: (id) => repository.delete(id),
+            makeInitialVersion: (next) => makeVersion(next, next.importRecord?.importedAt ?? next.createdAt),
+            appendVersion,
+            listVersions,
+            clearVersions,
+          },
+        )
+      : files.map((file) => ({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') }))
     await refreshLibrary()
     return results
   }, [repository, refreshLibrary, appendVersion, clearVersions, listVersions])
