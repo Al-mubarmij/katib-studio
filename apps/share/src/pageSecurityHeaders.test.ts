@@ -19,7 +19,7 @@ describe('gonePageHeaders', () => {
     expect(headers['X-Content-Type-Options']).toBe('nosniff')
     expect(headers['Referrer-Policy']).toBe('no-referrer')
     expect(headers['X-Robots-Tag']).toBe('noindex')
-    expect(headers['Cache-Control']).toBe('no-store')
+    expect(headers['Cache-Control']).toBe('no-store, no-transform')
   })
 })
 
@@ -51,7 +51,7 @@ describe('handoffPageHeaders', () => {
     expect(headers['X-Content-Type-Options']).toBe('nosniff')
     expect(headers['Referrer-Policy']).toBe('no-referrer')
     expect(headers['X-Robots-Tag']).toBe('noindex')
-    expect(headers['Cache-Control']).toBe('no-store')
+    expect(headers['Cache-Control']).toBe('no-store, no-transform')
     expect(headers['Content-Type']).toBe('text/html; charset=utf-8')
   })
 })

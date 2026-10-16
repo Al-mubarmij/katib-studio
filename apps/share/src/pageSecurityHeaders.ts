@@ -43,6 +43,14 @@ export function buildHandoffCsp(nonce: string): string {
   ].join('; ')
 }
 
+/**
+ * A page's caching: never stored, and never changed on the way. `no-transform` keeps
+ * Cloudflare's proxy from adding its Web Analytics script to the page, which the privacy
+ * page discloses for the public site only ("the Beacon script will not be automatically
+ * injected", developers.cloudflare.com/web-analytics/get-started/, read 2026-10-16).
+ */
+export const PAGE_CACHE_CONTROL = 'no-store, no-transform'
+
 /** Every header a served `/p/*` page carries. */
 export function handoffPageHeaders(nonce: string): Record<string, string> {
   return {
@@ -51,7 +59,7 @@ export function handoffPageHeaders(nonce: string): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex',
-    'Cache-Control': 'no-store',
+    'Cache-Control': PAGE_CACHE_CONTROL,
     'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   }
 }
@@ -65,7 +73,7 @@ export function gonePageHeaders(): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'X-Robots-Tag': 'noindex',
-    'Cache-Control': 'no-store',
+    'Cache-Control': PAGE_CACHE_CONTROL,
     'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   }
 }

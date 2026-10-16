@@ -95,7 +95,7 @@ describe('the static-host deploy config ships beside the app (ADR 0120)', () => 
     const rules: ReadonlyArray<[path: string, header: string]> = [
       ['/manifest.webmanifest', 'Content-Type: application/manifest+json'],
       ['/sw.js', 'Cache-Control: public, max-age=0, must-revalidate'],
-      ['/index.html', 'Cache-Control: public, max-age=0, must-revalidate'],
+      ['/index.html', 'Cache-Control: public, max-age=0, must-revalidate, no-transform'],
       ['/assets/*', 'Cache-Control: public, max-age=31536000, immutable'],
     ]
     for (const [path, header] of rules) {
