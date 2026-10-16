@@ -84,6 +84,11 @@ import {
   SERVER_CLIENT_ID,
   toWireTexts,
   versionRecords,
+  anonymousName,
+  freeAnimal,
+  isAnonymousAnimal,
+  isProjectStanding,
+  personOnProtocol,
   type AddDocumentFrame,
   type ClientFrame,
   type GeneralAccess,
@@ -94,6 +99,8 @@ import {
   type Person,
   type ProjectDocument,
   type ProjectRole,
+  type ProjectStanding,
+  type AnonymousAnimal,
   type RecordOp,
   type RecordState,
   type RecordsCollections,
@@ -242,15 +249,22 @@ export function readProjectAccess(value: unknown): ProjectAccess | null {
   return { generalAccess: body.generalAccess, members: members as Record<string, ProjectRole> }
 }
 
-/** The signed-in person on a socket, as the Worker established them. */
+/** The person on a socket, as the Worker established them (`admitToProject`). `name` is their
+ *  own, for a comment's email; who is here shows someone in by the link alone as their animal. */
 export interface ProjectPerson {
   userId: string
   name: string
   role: ProjectRole
+  /** How they came in (S-13): invited by name, by the link signed in, or without an account. */
+  standing: ProjectStanding
+  /** The protocol their studio speaks (G-1): who is here is sent to them in its shape. */
+  protocol: number
 }
 
 /** What a socket's attachment holds; it survives hibernation (16 KiB at most, far above this). */
 interface Connection extends ProjectPerson {
+  /** The animal someone in by the link alone shows as (S-13); `null` for a member. */
+  animal: AnonymousAnimal | null
   socketId: string
   clientId: string | null
   color: number | null
@@ -268,6 +282,9 @@ function isConnection(value: unknown): value is Connection {
     typeof connection.userId === 'string' &&
     typeof connection.name === 'string' &&
     isProjectRole(connection.role) &&
+    isProjectStanding(connection.standing) &&
+    typeof connection.protocol === 'number' &&
+    (connection.animal === null || isAnonymousAnimal(connection.animal)) &&
     (connection.clientId === null || typeof connection.clientId === 'string')
   )
 }
@@ -442,12 +459,17 @@ export class ProjectRoomCore {
 
   // ---- sockets ---------------------------------------------------------------------------
 
-  /** A socket the Worker has just let in, for this signed-in person. */
+  /** A socket the Worker has just let in, for this person. Someone in by the link alone is given
+   *  the first animal nobody else here has (S-13): picked for them, never doubled up while one
+   *  is free (Google Docs). */
   accept(socket: ProjectSocket, person: ProjectPerson): void {
     const connection: Connection = {
       userId: person.userId,
       name: person.name,
       role: person.role,
+      standing: person.standing,
+      protocol: person.protocol,
+      animal: person.standing === 'member' ? null : this.animalFor(),
       socketId: this.deps.newId(),
       clientId: null,
       color: null,
@@ -457,6 +479,11 @@ export class ProjectRoomCore {
       head: null,
     }
     socket.setAttachment(connection)
+  }
+
+  /** The first animal no one here shows as. */
+  private animalFor(): AnonymousAnimal {
+    return freeAnimal(this.deps.sockets.sockets().map((socket) => this.connectionOf(socket)?.animal ?? null))
   }
 
   private connectionOf(socket: ProjectSocket): Connection | null {
@@ -937,7 +964,9 @@ export class ProjectRoomCore {
       settle()
       this.refuse(socket, reason, { ref: frame.ref })
     }
-    if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection))) return refuse('not-allowed')
+    // Without an account (S-13), nothing is written to the comments: a comment needs a name.
+    const signedOut = connection.standing === 'signed-out'
+    if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection, signedOut))) return refuse('not-allowed')
     if (!fitsInARow(JSON.stringify(frame.ops))) return refuse('too-large')
 
     // Work out every row first, so a frame too large for storage is refused whole. Each change
@@ -951,7 +980,7 @@ export class ProjectRoomCore {
     for (const op of frame.ops) {
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
-      if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined)) return refuse('not-allowed')
+      if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined, signedOut)) return refuse('not-allowed')
       if (this.deps.notices) notices.push(...commentNoticesFor(op, current, connection, at))
       const state = nextRecordState(current, op)
       next.set(key, { collection: op.collection, id: op.id, state, changed: (next.get(key)?.changed ?? false) || state !== current })
@@ -1072,17 +1101,22 @@ export class ProjectRoomCore {
 
   private broadcastPresence(exceptSocketId?: string): void {
     const everyone = this.joined(exceptSocketId)
+    // Someone in by the link alone shows by their animal, never by their name (S-13: "You can
+    // only see other people's names when you give them individual permission", Docs).
     const people: Person[] = everyone.map(({ connection }) => ({
       id: connection.clientId!,
       userId: connection.userId,
-      name: connection.name,
+      name: connection.animal === null ? connection.name : anonymousName(connection.animal),
+      animal: connection.animal,
       color: connection.color ?? 0,
       documentId: connection.documentId,
       version: connection.version,
       anchor: connection.anchor,
       head: connection.head,
     }))
-    for (const { socket } of everyone) this.deliver(socket, { t: 'presence', people })
+    // Each studio in the shape its protocol reads (`personOnProtocol`): one on 2 has no `animal`.
+    const before = people.map((person) => personOnProtocol(person, 2)) as Person[]
+    for (const { socket, connection } of everyone) this.deliver(socket, { t: 'presence', people: connection.protocol >= 3 ? people : before })
   }
 
   // ---- access -------------------------------------------------------------------------------
@@ -1096,7 +1130,8 @@ export class ProjectRoomCore {
     for (const socket of this.deps.sockets.sockets()) {
       const connection = this.connectionOf(socket)
       if (!connection) continue
-      const role = effectiveRole(access.members[connection.userId] ?? null, access.generalAccess)
+      const member = connection.standing === 'signed-out' ? null : (access.members[connection.userId] ?? null)
+      const role = effectiveRole(member, access.generalAccess)
       if (role === null) {
         // Forgotten first, so nothing this socket still sends is taken, and nobody counts it here.
         socket.setAttachment(null)
@@ -1105,9 +1140,14 @@ export class ProjectRoomCore {
         someoneLeft = someoneLeft || connection.clientId !== null
         continue
       }
-      if (role === connection.role) continue
-      socket.setAttachment({ ...connection, role })
-      if (connection.clientId !== null) this.deliver(socket, { t: 'role', role })
+      // Invited by name while here, or their own role taken away with the link still open: they
+      // show by name from now on, or by an animal (S-13).
+      const standing: ProjectStanding = connection.standing === 'signed-out' ? 'signed-out' : member === null ? 'link' : 'member'
+      if (standing === connection.standing && role === connection.role) continue
+      const animal = standing === 'member' ? null : (connection.animal ?? this.animalFor())
+      socket.setAttachment({ ...connection, role, standing, animal })
+      if (standing !== connection.standing) someoneLeft = someoneLeft || connection.clientId !== null
+      if (role !== connection.role && connection.clientId !== null) this.deliver(socket, { t: 'role', role })
     }
     if (someoneLeft) this.broadcastPresence()
   }

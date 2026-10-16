@@ -62,8 +62,8 @@ const SERVER_FRAMES: ServerFrame[] = [
   {
     t: 'presence',
     people: [
-      { id: 'u1:a', userId: 'u1', name: 'منذر', color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 },
-      { id: 'u2:b', userId: 'u2', name: 'Sam', color: 1, documentId: null, version: null, anchor: null, head: null },
+      { id: 'u1:a', userId: 'u1', name: 'منذر', animal: 'panda', color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 },
+      { id: 'u2:b', userId: 'u2', name: 'Sam', animal: null, color: 1, documentId: null, version: null, anchor: null, head: null },
     ],
   },
   { t: 'role', role: 'viewer' },

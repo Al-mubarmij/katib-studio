@@ -987,3 +987,81 @@ describe.skipIf(!DatabaseSync)('what the project server keeps (COST-1; ADR 0249 
     expect(recordSnapshots()).toHaveLength(2)
   })
 })
+
+describe.skipIf(!DatabaseSync)('someone in the project by its link alone (S-13)', () => {
+  /** Opens a studio for someone who came in by the link, and runs it until it has joined. */
+  async function visit(harness: Harness, userId: string, role: 'editor' | 'commenter' | 'viewer', standing: 'link' | 'signed-out', protocol?: number): Promise<Pipe> {
+    const pipe = harness.open(standing === 'signed-out' ? '' : userId, userId, role, undefined, { standing, ...(protocol === undefined ? {} : { protocol }) })
+    await harness.settle()
+    expect(pipe.client.status()).toBe('live')
+    return pipe
+  }
+
+  it('shows each as an anonymous animal, a different one while one is free, and never their name', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'Mona', 'owner', 'owner')
+    await visit(harness, 'visitor-a', 'viewer', 'signed-out')
+    await visit(harness, 'sam', 'editor', 'link')
+    await harness.settle()
+    expect(owner.client.people().map((person) => [person.userId, person.name, person.animal])).toEqual([
+      ['owner', 'Mona', null],
+      ['visitor-a', 'Anonymous Panda', 'panda'],
+      ['sam', 'Anonymous Rabbit', 'rabbit'],
+    ])
+  })
+
+  it('sends a studio on protocol 2 each person without the animal, its name already the animal', async () => {
+    const { harness } = await setup()
+    const old = harness.open('Mona', 'owner', 'owner', undefined, { protocol: 2 })
+    const sent: string[] = []
+    old.socket.onSend = (text) => sent.push(text)
+    await harness.settle()
+    await visit(harness, 'visitor-a', 'viewer', 'signed-out')
+    const people = sent.map((text) => JSON.parse(text) as { t: string; people?: Record<string, unknown>[] }).filter((frame) => frame.t === 'presence').at(-1)?.people
+    expect(people?.map((person) => 'animal' in person)).toEqual([false, false])
+    expect(people?.map((person) => person.name)).toEqual(['Mona', 'Anonymous Panda'])
+  })
+
+  it('lets someone without an account edit at an editor link, and never comment at any link', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'Mona', 'owner', 'owner')
+    const editor = await visit(harness, 'visitor-e', 'editor', 'signed-out')
+    const commenter = await visit(harness, 'visitor-c', 'commenter', 'signed-out')
+    type(editor, 'd1', 's1', 'x')
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'visitor-e:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-e', name: '' } } }])
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'visitor-c:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-c', name: '' } } }])
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'changed' } }])
+    await harness.settle()
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('Onex')
+    expect(owner.client.recordIds('comments')).toEqual(['c0'])
+    expect(owner.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Check this' })
+    expectConverged(harness, [owner, editor, commenter])
+  })
+
+  it('lets someone signed in at a commenter link comment, in their own name', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'Mona', 'owner', 'owner')
+    const sam = await visit(harness, 'sam', 'commenter', 'link')
+    sam.client.changeRecords([{ op: 'create', collection: 'comments', id: 'sam:1', properties: { documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } } }])
+    await harness.settle()
+    expect(owner.client.record('comments', 'sam:1')).toEqual({ documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } })
+  })
+
+  it('shows someone invited by name while here by name from then on, and one whose role goes, with the link open, as an animal', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'Mona', 'owner', 'owner')
+    await visit(harness, 'sam', 'viewer', 'link')
+    const visitor = await visit(harness, 'visitor-a', 'viewer', 'signed-out')
+    await join(harness, 'cy', 'cy', 'editor')
+    harness.core.updateAccess({ generalAccess: 'viewer', members: { owner: 'owner', sam: 'editor', 'visitor-a': 'editor' } })
+    await harness.settle()
+    expect(owner.client.people().map((person) => [person.userId, person.name, person.animal])).toEqual([
+      ['owner', 'Mona', null],
+      ['sam', 'sam', null],
+      // An id without an account is never a member's, whatever the list says.
+      ['visitor-a', 'Anonymous Rabbit', 'rabbit'],
+      ['cy', 'Anonymous Panda', 'panda'],
+    ])
+    expect(visitor.client.role()).toBe('viewer')
+  })
+})

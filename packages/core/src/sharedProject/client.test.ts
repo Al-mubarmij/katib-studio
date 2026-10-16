@@ -432,7 +432,7 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
       const state = client.documentState('d1')!
       client.dispatch('d1', state.tr.insertText(text, endOfParagraph(state.doc, sectionId)))
     }
-    const person = (id: string, userId: string) => ({ id, userId, name: userId, color: 0, documentId: null, version: null, anchor: null, head: null })
+    const person = (id: string, userId: string) => ({ id, userId, name: userId, animal: null, color: 0, documentId: null, version: null, anchor: null, head: null })
     const here = (...others: string[]) =>
       serve({ t: 'presence', people: [person(clientId, 'u1'), ...others.map((other) => person(`${other}:x`, other))] })
     const steps = () => sent.filter((frame): frame is SubmitStepsFrame => frame.t === 'steps')
@@ -567,7 +567,7 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
     expect(sent.filter((frame) => frame.t === 'presence')).toHaveLength(2)
     // The same person on another device is someone else here too: the caret is theirs to see.
     const other = batching()
-    other.serve({ t: 'presence', people: [{ id: other.clientId, userId: 'u1', name: 'u1', color: 0, documentId: null, version: null, anchor: null, head: null }, { id: 'u1:phone', userId: 'u1', name: 'u1', color: 1, documentId: null, version: null, anchor: null, head: null }] })
+    other.serve({ t: 'presence', people: [{ id: other.clientId, userId: 'u1', name: 'u1', animal: null, color: 0, documentId: null, version: null, anchor: null, head: null }, { id: 'u1:phone', userId: 'u1', name: 'u1', animal: null, color: 1, documentId: null, version: null, anchor: null, head: null }] })
     other.client.setPresence('d1', { anchor: 3, head: 3 })
     expect(other.sent.some((frame) => frame.t === 'presence')).toBe(true)
   })

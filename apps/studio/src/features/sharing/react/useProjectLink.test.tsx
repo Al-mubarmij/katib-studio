@@ -22,12 +22,14 @@ let root: Root | null = null
 let latestAccount: ReturnType<typeof useAccountContext> | null = null
 let latestNoAccess: string | null = null
 const entered: string[] = []
+const enteredWithoutAccount: boolean[] = []
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
   document.body.append(container)
   entered.length = 0
+  enteredWithoutAccount.length = 0
 })
 
 afterEach(() => {
@@ -59,10 +61,46 @@ async function until(done: () => boolean, what: string) {
 function LinkHarness() {
   const account = useAccountContext()
   latestAccount = account
-  const link = useProjectLink(account, '?project=p9', (projectId) => entered.push(projectId))
+  const link = useProjectLink(account, '?project=p9', (projectId, _comment, withoutAccount) => {
+    entered.push(projectId)
+    enteredWithoutAccount.push(withoutAccount)
+  })
   latestNoAccess = link.noAccessProjectId
   return null
 }
+
+describe("a project's link opened with no account (S-13)", () => {
+  it("takes someone signed out into a project open to anyone with the link, at the link's role, and asks no sign-in", async () => {
+    const server = sharingServer({ openLinks: { p9: 'editor' } })
+    vi.stubGlobal('fetch', fakeSharingFetch(server))
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <AccountProvider search="?preview=shared&project=p9">
+          <LinkHarness />
+        </AccountProvider>,
+      )
+    })
+    await until(() => entered.length === 1, 'the project entered from its link')
+    expect(enteredWithoutAccount).toEqual([true])
+    expect(latestAccount!.signInOpen).toBe(false)
+  })
+
+  it('asks someone signed out to sign in when the link is not open to anyone', async () => {
+    const server = sharingServer({ linkStatus: { p9: 200 } })
+    vi.stubGlobal('fetch', fakeSharingFetch(server))
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <AccountProvider search="?preview=shared&project=p9">
+          <LinkHarness />
+        </AccountProvider>,
+      )
+    })
+    await until(() => latestAccount?.signInOpen === true, 'sign-in asked for')
+    expect(entered).toEqual([])
+  })
+})
 
 describe("a project's link that opened the project", () => {
   it('is spent when the person signs out: no sign-in asked for it, and the next person meets nothing of it', async () => {

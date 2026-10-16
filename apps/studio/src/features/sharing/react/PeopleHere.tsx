@@ -7,10 +7,14 @@
  * Precedent: Google Docs' and Figma's faces at the top right of the document, and Figma's
  * press-a-face-to-go-there (`reference/shared-projects-grounding-2026-09-23.md` part A §4).
  * A face is the account corner's own initial in a circle (`account.css`), ringed in the
- * person's caret colour, so a face and its caret on the page read as one person.
+ * person's caret colour, so a face and its caret on the page read as one person. Someone in by
+ * the link alone shows as their animal, named "Anonymous Panda" (S-13; Docs,
+ * `a-link-visitor-without-an-account.md` rows 6 and 7). The faces load with the first one
+ * (`AppShell.tsx`), animals and all, so a writer alone downloads none of it.
  */
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
+import { AnimalIcon } from '@/shared/animalIcons'
 import { Tooltip } from '@/shared/Tooltip'
 
 export function PeopleHere() {
@@ -28,7 +32,7 @@ export function PeopleHere() {
               aria-label={person.name}
               onClick={() => goToPerson(person.id)}
             >
-              {initialOf(person.name)}
+              {person.animal ? <AnimalIcon animal={person.animal} /> : initialOf(person.name)}
             </button>
           </Tooltip>
         </li>

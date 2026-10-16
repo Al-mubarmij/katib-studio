@@ -423,8 +423,8 @@ const PATTERNS: SharedPattern[] = [
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, in the same form',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, and the animal a link visitor shows as in shared/animalIcons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

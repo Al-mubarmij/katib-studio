@@ -48,7 +48,9 @@ import type { CommentAuthor, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
-import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
+import { commentChangeLimit } from '@/features/sharing/commentLimits'
+import { roleLimit } from '@/features/sharing/roleLimits'
+import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { commentRows } from '@/pages/editor/comments/CommentsTab'
 import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
@@ -177,7 +179,7 @@ export function PhoneComments(props: PhoneCommentsProps) {
 }
 
 function CommentsSheet({ at, comments, order, measure, linkTo, onShowList, onShowThread, onClose }: PhoneCommentsProps) {
-  const { liveRole, liveMe, mayChangeComment, resolveRangeComment, reopenRangeComment } = useStudio()
+  const { liveRole, liveWithoutAccount, liveMe, mayChangeComment, resolveRangeComment, reopenRangeComment } = useStudio()
   const shared = liveRole !== null
   const [who, setWho] = useState<Who>('all')
   const [kind, setKind] = useState<Kind>('all')
@@ -223,7 +225,7 @@ function CommentsSheet({ at, comments, order, measure, linkTo, onShowList, onSho
 
   // A commenter changes only their own threads and a viewer none (ADR 0236 §1.8): Resolve and
   // the ⋯'s Edit and Delete stay, dimmed, with the sentence in view.
-  const limit = thread === null || mayChangeComment(thread) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
+  const limit = thread === null || mayChangeComment(thread) ? null : commentChangeLimit(liveRole, liveWithoutAccount)
   return (
     <>
       <Sheet
@@ -360,12 +362,14 @@ function KindPopUp({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) => void 
 
 /** One thread (mock 21): the card, its replies, and the Reply field at its foot. */
 function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit: string | null; linkTo: string | null; reply: boolean }) {
-  const { editRangeComment, removeRangeComment, liveRole } = useStudio()
+  const { editRangeComment, removeRangeComment, liveRole, liveWithoutAccount } = useStudio()
   const [editing, setEditing] = useState(false)
   const replyLimit = roleLimit(liveRole, 'comment')
+  const signInFirst = liveWithoutAccount && replyLimit === null
   const open = thread.state === 'open'
-  // The sentence a dimmed control stands for: a viewer's, else a commenter's on another's.
-  const standing = replyLimit ?? limit
+  // The sentence a dimmed control stands for: a viewer's, else a commenter's on another's; with
+  // no account, "Sign in to comment" stands in the field's place and says it.
+  const standing = signInFirst ? null : (replyLimit ?? limit)
   return (
     <article className="phone-comment-card" data-comment-id={thread.id} aria-label={commentSubject(thread)}>
       <CommentHead author={thread.author} createdAt={thread.createdAt}>
@@ -384,7 +388,8 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
           ))}
         </ol>
       ) : null}
-      {open ? <ReplyField thread={thread} limit={replyLimit} focus={reply} /> : null}
+      {open && signInFirst ? <SignInToComment className="phone-comment-card__post" /> : null}
+      {open && !signInFirst ? <ReplyField thread={thread} limit={replyLimit} focus={reply} /> : null}
       {standing !== null ? <p className="phone-comment-card__limit">{standing}</p> : null}
     </article>
   )

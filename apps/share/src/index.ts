@@ -75,7 +75,7 @@ import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest, INVITATION_OPEN_PATH } from './accountRoutes'
 import { buildAuth, invitationLinks, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
-import { D1NoticeStore, D1ProjectStore, D1SharingStore } from './projectsStore'
+import { D1NoticeStore, D1ProjectStore, D1SharingStore, D1VisitorLimiter } from './projectsStore'
 import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
@@ -85,7 +85,7 @@ import { handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoom
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
-import { isId, isProjectRole } from '@katib/core/sharedProject'
+import { isId, isProjectRole, isProjectStanding } from '@katib/core/sharedProject'
 import { hourOf, LIMITS_ON_USE } from './limits'
 import { D1CopyDeletions, filesWithCopy, historyWithCopy, purgeDueCopies } from './backupCopy'
 import { bringBackProject, handleRestoreRequest, handleRoomRestoreRequest } from './restoreRoutes'
@@ -259,6 +259,7 @@ export default {
         projectIdFor: keyedProjectId,
         nowMs: () => Date.now(),
         closedSocket,
+        visitors: new D1VisitorLimiter(env.DB),
         sharing: {
           allowedOrigins: allowedOrigins(env),
           sessions: auth ? sessionReader(auth) : null,
@@ -271,6 +272,7 @@ export default {
           nowMs: () => Date.now(),
           // S-18: each invitation's Open signs its invitee in (`auth.ts`).
           invitationLinks: auth ? invitationLinks(auth, signInSwitch) : null,
+          visitors: new D1VisitorLimiter(env.DB),
         },
       })
       if (response) return response
@@ -404,9 +406,11 @@ function personFromHeaders(headers: Headers): ProjectPerson | null {
   const userId = headers.get(PROJECT_HEADERS.userId)
   const role = headers.get(PROJECT_HEADERS.role)
   const encodedName = headers.get(PROJECT_HEADERS.userName)
-  if (!isId(userId) || !isProjectRole(role) || encodedName === null) return null
+  const standing = headers.get(PROJECT_HEADERS.standing)
+  const protocol = Number(headers.get(PROJECT_HEADERS.protocol))
+  if (!isId(userId) || !isProjectRole(role) || encodedName === null || !isProjectStanding(standing) || !Number.isSafeInteger(protocol)) return null
   try {
-    return { userId, name: decodeURIComponent(encodedName), role }
+    return { userId, name: decodeURIComponent(encodedName), role, standing, protocol }
   } catch {
     return null
   }

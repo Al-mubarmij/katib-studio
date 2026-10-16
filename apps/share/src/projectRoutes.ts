@@ -12,9 +12,14 @@
  *    without one is from a studio older than this server serves, answered 426 as G-1 answers
  *    one, so it asks for the new app and sends the project again once it has it.
  *  - `GET /api/projects/:id/live`: the WebSocket a studio holds while the project is open.
- *    Only for a signed-in person (Better Auth's session, S-2) with a role on the project
- *    (`roleOn`, S-2's tables); no role, no socket. The Worker hands the person's id, name and
- *    role to the object in headers it sets itself, having removed any the request carried.
+ *    For a signed-in person (Better Auth's session, S-2) with a role on the project (`roleOn`,
+ *    S-2's tables), or, since S-13, for someone without an account when the project's link is
+ *    open to anyone: they come in at the link's role, with an id for the visit made from the
+ *    token their studio sends (`?visitor=`, `signedOutUserId`), counted per address
+ *    (`VISITOR_OPENS`). No role, no socket. The Worker hands the person's id, name, role and
+ *    standing (`member`, `link`, `signed-out`: how they came in) and the protocol their studio
+ *    speaks to the object in headers it sets itself, having removed any the request carried
+ *    (`admitToProject`, which the studio's real-browser checks run as the Worker does).
  *
  * The same checks, in the same order, as `/api/auth` already makes: a WebSocket
  * upgrade is not subject to CORS, so the origin check is this file's own; `POST` answers an
@@ -32,17 +37,26 @@
  * answers 426 or 503 (`protocolRefusal.ts`). The project's object never sees such a studio.
  */
 
-import { isId, protocolAnswer, SERVER_BEHIND_CLOSE_CODE, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import {
+  isId,
+  isVisitorToken,
+  protocolAnswer,
+  SERVER_BEHIND_CLOSE_CODE,
+  signedOutUserId,
+  UPDATE_REQUIRED_CLOSE_CODE,
+  type ProjectRole,
+  type ProjectStanding,
+} from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
 import { handleHistoryRequest } from './historyRoutes'
 import { handleMaterialFileRequest } from './materialFileRoutes'
-import { roleOn, type ProjectAccessReader } from './projectRoles'
+import { effectiveRole, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import { protocolRefusal } from './protocolRefusal'
 import { shownName, type ProjectCreator } from './projectsStore'
 import { handleSharingRequest, limitAnswer, type SharingRouteDeps } from './sharingRoutes'
-import { LIMITS_ON_USE, utf8Bytes } from './limits'
+import { ipHashFor, LIMITS_ON_USE, utf8Bytes, type VisitorLimiter } from './limits'
 
 /** The one shape this file needs from the `PROJECT` Durable Object namespace. */
 export interface ProjectRoomNamespace {
@@ -57,6 +71,10 @@ export const PROJECT_HEADERS = {
   /** URI-encoded: a header carries Latin-1 only, and a name may be Arabic. */
   userName: 'X-Katib-User-Name',
   role: 'X-Katib-Role',
+  /** How the person came in (S-13): `member`, `link` or `signed-out` (`ProjectStanding`). */
+  standing: 'X-Katib-Standing',
+  /** The protocol the person's studio speaks (G-1), the shape the object sends them each frame in. */
+  protocol: 'X-Katib-Protocol',
 } as const
 
 /** Where the Worker asks a project's object to fill itself (never reachable from outside:
@@ -79,6 +97,8 @@ export interface ProjectRouteDeps {
   closedSocket: (code: number, reason: string) => Response
   /** S-5: the sharing routes; absent in the tests that exercise only S-3's two. */
   sharing?: SharingRouteDeps
+  /** S-13: counts the opens of people without an account; absent, nobody without one comes in. */
+  visitors?: VisitorLimiter
 }
 
 const LIVE_PATH = /^\/api\/projects\/([^/]+)\/live$/
@@ -118,23 +138,76 @@ async function openLive(request: Request, url: URL, projectId: string, deps: Pro
   if (protocol === 'bad') return textResponse('This address names a protocol no studio speaks.', 400)
   if (protocol === 'update-required') return deps.closedSocket(UPDATE_REQUIRED_CLOSE_CODE, 'Update required')
   if (protocol === 'server-behind') return deps.closedSocket(SERVER_BEHIND_CLOSE_CODE, 'Server not updated yet')
-  if (!isId(projectId)) return textResponse('This project address is not valid.', 400)
-  if (!deps.sessions) return textResponse('Sign-in is not configured on this server.', 503)
-  const person = await deps.sessions.personFor(request)
-  if (!person) return textResponse('Sign in to open this project.', 401)
-  const role = await roleOn(deps.projects, projectId, person.id)
-  if (!role) return textResponse('You do not have access to this project.', 403)
+  const admitted = await admitToProject(request, url, projectId, deps)
+  if (!admitted.ok) return textResponse(admitted.text, admitted.status)
 
+  const { person } = admitted
   const headers = new Headers(request.headers)
   for (const name of Object.values(PROJECT_HEADERS)) headers.delete(name)
   headers.set(PROJECT_HEADERS.projectId, projectId)
-  headers.set(PROJECT_HEADERS.userId, person.id)
-  // The name the others see: the address, for an account not yet named (S-18: an invitation's
-  // Open asks no name, as Google's visitor is never asked one), as every other list shows it.
-  headers.set(PROJECT_HEADERS.userName, encodeURIComponent(shownName(person.name, person.email)))
-  headers.set(PROJECT_HEADERS.role, role)
+  headers.set(PROJECT_HEADERS.userId, person.userId)
+  headers.set(PROJECT_HEADERS.userName, encodeURIComponent(person.name))
+  headers.set(PROJECT_HEADERS.role, person.role)
+  headers.set(PROJECT_HEADERS.standing, person.standing)
+  headers.set(PROJECT_HEADERS.protocol, String(person.protocol))
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
   return room.fetch(new Request(request.url, { method: 'GET', headers }))
+}
+
+/** Who a socket opening a project is, as the Worker lets them in (S-3, S-13). */
+export interface AdmittedPerson {
+  userId: string
+  /** Their own name: the address for an account not yet named; `''` without an account. */
+  name: string
+  role: ProjectRole
+  standing: ProjectStanding
+  /** The protocol their studio speaks (G-1). */
+  protocol: number
+}
+
+export type Admission = { ok: true; person: AdmittedPerson } | { ok: false; status: number; text: string }
+
+/**
+ * Who may open this project's socket, and as whom: the Worker's whole check after the origin and
+ * the protocol (`openLive`), run the same way by the studio's real-browser checks.
+ *
+ * A signed-in person comes in at their role, by name if they were invited by name (`member`) and
+ * by the link alone otherwise (`link`): Google Docs shows everyone it did not invite by name as
+ * an anonymous animal, signed in or not (`a-link-visitor-without-an-account.md`). Someone signed
+ * out comes in only when the project's link is open to anyone, at the link's role, with a
+ * visitor's token (`?visitor=`) and a studio that shows them as an animal (protocol 3), once the
+ * opens from their address are within `VISITOR_OPENS`. Anyone else is told to sign in.
+ */
+export async function admitToProject(
+  request: Request,
+  url: URL,
+  projectId: string,
+  deps: Pick<ProjectRouteDeps, 'sessions' | 'projects' | 'visitors' | 'nowMs'>,
+): Promise<Admission> {
+  if (!isId(projectId)) return { ok: false, status: 400, text: 'This project address is not valid.' }
+  if (!deps.sessions) return { ok: false, status: 503, text: 'Sign-in is not configured on this server.' }
+  const spoken = url.searchParams.get('protocol')
+  const protocol = spoken !== null && protocolAnswer(spoken) === 'serve' ? Number(spoken) : 1
+  const person = await deps.sessions.personFor(request)
+  if (person) {
+    const row = await deps.projects.accessFor(projectId, person.id)
+    const role = row ? effectiveRole(row.memberRole, row.generalAccess) : null
+    if (!row || !role) return { ok: false, status: 403, text: 'You do not have access to this project.' }
+    // Their own name: the address, for an account not yet named (S-18: an invitation's Open asks
+    // no name, as Google's visitor is never asked one), as every other list shows it.
+    const name = shownName(person.name, person.email)
+    return { ok: true, person: { userId: person.id, name, role, standing: row.memberRole === null ? 'link' : 'member', protocol } }
+  }
+  const signIn = { ok: false as const, status: 401, text: 'Sign in to open this project.' }
+  const token = url.searchParams.get('visitor')
+  if (!deps.visitors || !isVisitorToken(token) || protocol < 3) return signIn
+  const userId = await signedOutUserId(token)
+  const row = await deps.projects.accessFor(projectId, userId)
+  if (!row || row.generalAccess === 'off') return signIn
+  if (!(await deps.visitors.consume(`${await ipHashFor(request)}|/api/projects/live`, deps.nowMs()))) {
+    return { ok: false, status: 429, text: 'Too many requests. Please try again later.' }
+  }
+  return { ok: true, person: { userId, name: '', role: row.generalAccess, standing: 'signed-out', protocol } }
 }
 
 /**

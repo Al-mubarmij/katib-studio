@@ -13,7 +13,7 @@
  * Not a `.test` file: no assertions live here.
  */
 import type { DatabaseSync as DatabaseSyncInstance } from 'node:sqlite'
-import { effectiveRole, may, type ProjectRole } from '@katib/core/sharedProject'
+import { effectiveRole, may, SHARED_PROJECT_PROTOCOL, type ProjectRole } from '@katib/core/sharedProject'
 import { ProjectRoomCore, readProjectSeed, type ProjectAccess, type ProjectPerson } from '../../../../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../../../../share/src/projectRoomStore'
 import { FakeAlarms, FakeBucket, FakeFileBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
@@ -127,8 +127,10 @@ export class FakeProjectServer {
     return outcome.ok ? answer({ ok: true, id: outcome.id }) : answer({ error: outcome.reason }, 403)
   }
 
-  /** The `WebSocket` class a studio signed in as this person uses. */
-  socketsFor(person: ProjectPerson): typeof WebSocket {
+  /** The `WebSocket` class a studio signed in as this person uses: someone invited by name on
+   *  this studio's protocol, unless the test says how they came in (S-13). */
+  socketsFor(given: Pick<ProjectPerson, 'userId' | 'name' | 'role'> & Partial<ProjectPerson>): typeof WebSocket {
+    const person: ProjectPerson = { standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, ...given }
     const connect = (studio: StudioSocketLike) => this.connect(person, studio)
     const fromStudio = (studio: StudioSocketLike, text: string) => this.fromStudio(studio, text)
     const closeFromStudio = (studio: StudioSocketLike) => this.closeFromStudio(studio)

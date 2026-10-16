@@ -10,7 +10,8 @@ import { StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
 import { useAccountState, type AccountState, type UseAccountStateOptions } from './useAccountState'
 
-const AccountReactContext = createContext<AccountState | null>(null)
+/** The account, for `useOpenSignIn.ts`, which reads it outside a provider too. */
+export const AccountReactContext = createContext<AccountState | null>(null)
 
 export function AccountProvider({ children, ...options }: UseAccountStateOptions & { children: ReactNode }) {
   const storage = useContext(StudioStorageContext)

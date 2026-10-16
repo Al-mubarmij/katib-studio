@@ -35,8 +35,6 @@ import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
-import { PeopleHere } from '@/features/sharing/react/PeopleHere'
-import { RolePill } from '@/features/sharing/react/RolePill'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useAccountMover } from '@/features/sharing/react/useAccountMover'
@@ -97,6 +95,10 @@ const AccountWindow = lazy(() =>
  * address held a project's link (`useProjectLink`), so both live here with Sign in.
  */
 const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
+/** The faces of the others in a shared project (S-6b), loaded with the first one there, and
+ *  "View only" or "Commenting" (§1.8), loaded for a role that shows one. */
+const PeopleHere = lazy(() => import('@/features/sharing/react/PeopleHere').then((m) => ({ default: m.PeopleHere })))
+const RolePill = lazy(() => import('@/features/sharing/react/RolePill').then((m) => ({ default: m.RolePill })))
 const DeletedDocumentsWindow = lazy(() =>
   import('@/pages/share/DeletedDocumentsWindow').then((m) => ({ default: m.LiveDeletedDocumentsWindow })),
 )
@@ -444,7 +446,7 @@ function AppShellInner() {
   // access (S-6a), and "You need access" when the server says they have none.
   const openSharedProject = useOpenSharedProject(account)
   // A comment email's link names a comment as well (S-9): the project opens on it.
-  const projectLink = useProjectLink(account, undefined, (projectId, comment) => openSharedProject(projectId, undefined, comment))
+  const projectLink = useProjectLink(account, undefined, (projectId, comment, withoutAccount) => openSharedProject(projectId, undefined, comment, withoutAccount))
   // Signing out leaves every shared project (S-6a): its connection was this person's, and
   // nothing of it stays open on the screen or on this machine once they are gone. This device's
   // copies of their shared projects go too (S-12). A copy still holding work not yet on the
@@ -651,6 +653,7 @@ function AppShellInner() {
       savesAsItChanges: studio.savesAsItChanges,
       signedIn: studio.signedIn,
       projectRole: studio.liveRole,
+      projectWithoutAccount: studio.liveWithoutAccount,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,
@@ -962,8 +965,8 @@ function AppShellInner() {
             inert={modalOpen}
             corner={
               <>
-                <RolePill />
-                <PeopleHere />
+                <Suspense fallback={null}>{studio.liveRole === 'viewer' || studio.liveRole === 'commenter' ? <RolePill /> : null}</Suspense>
+                <Suspense fallback={null}>{studio.livePeople.length > 0 ? <PeopleHere /> : null}</Suspense>
                 <ShareButton onShare={requestShare} />
                 <AccountCorner />
               </>

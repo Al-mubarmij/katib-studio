@@ -21,6 +21,7 @@ import type { CommentAuthor } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
+import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MentionField, mentionsIn } from '../MentionField'
 import { holdsWords } from './commentDrafts'
@@ -36,7 +37,7 @@ export interface CommentComposerProps {
 }
 
 export function CommentComposer({ draft, chosen, onDraftChange, onMention, onComment, onCancel }: CommentComposerProps) {
-  const { liveMe } = useStudio()
+  const { liveMe, liveWithoutAccount } = useStudio()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
   const post = () => {
@@ -59,9 +60,11 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
       if (!holdsWords({ text: draft, mentions: chosen })) onCancel()
     }
   }
+  // With no account, the box is "Sign in to comment" and Cancel (S-13; tldraw: the comment
+  // tool opens the sign-in too). The box opens only for a role that comments (`needs`).
   return (
     <form className="ed-comment ed-comment-compose" onSubmit={submit}>
-      {liveMe && (
+      {liveMe && !liveWithoutAccount && (
         <header className="ed-comment-head">
           <span className="acct-avatar ed-comment-face" aria-hidden="true">
             {initialOf(liveMe.name)}
@@ -73,12 +76,18 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
       )}
       {/* The box opens because the writer just asked for it, and the field is what they
           asked for (Steps 1: "with the caret in the field"). */}
-      {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-      <MentionField ref={fieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label="Comment" value={draft} onValueChange={onDraftChange} onMention={onMention} onKeyDown={onKeyDown} />
+      {liveWithoutAccount ? null : (
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        <MentionField ref={fieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label="Comment" value={draft} onValueChange={onDraftChange} onMention={onMention} onKeyDown={onKeyDown} />
+      )}
       <div className="ed-comment-buttons">
-        <button type="submit" className="ed-control" disabled={!draft.trim()}>
-          Comment
-        </button>
+        {liveWithoutAccount ? (
+          <SignInToComment />
+        ) : (
+          <button type="submit" className="ed-control" disabled={!draft.trim()}>
+            Comment
+          </button>
+        )}
         <button type="button" className="ed-control" onClick={onCancel}>
           Cancel
         </button>

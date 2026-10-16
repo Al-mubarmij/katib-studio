@@ -27,7 +27,7 @@
  * (`protocolRefusal.ts`). The other three carry none.
  */
 
-import { isId, isProjectRole, may, MAX_VERSION_NAME_LENGTH, type HistoryPerson, type ProjectRole } from '@katib/core/sharedProject'
+import { ALL_ANONYMOUS_USERS, isId, isProjectRole, isSignedOutUserId, may, MAX_VERSION_NAME_LENGTH, SIGNED_OUT_ID_PREFIX, type HistoryPerson, type ProjectRole } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
 import { roleOn } from './projectRoles'
@@ -156,14 +156,14 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
       }
       const answer = await ask(query(values))
       if (answer.status !== 200 || !answer.json) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
-      const { colors, ...page } = answer.json
+      const { colors, ...page } = withAnonymousAsOne(answer.json)
       return jsonResponse({ ...page, people: await peopleFor(deps, colors) }, 200, corsHeaders)
     }
     case 'version': {
       const answer = await ask(`/version${query({ documentId, id: String(versionId) })}`)
       if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
       if (answer.status !== 200 || !answer.json) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
-      const { colors, ...content } = answer.json
+      const { colors, ...content } = withAnonymousAsOne(answer.json)
       return jsonResponse({ ...content, people: await peopleFor(deps, colors) }, 200, corsHeaders)
     }
     case 'name': {
@@ -186,16 +186,54 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
 }
 
 /** Each person the object named, with their name from the database and their colour. A person
- *  whose account is gone keeps their colour and has no name (`''`). */
+ *  whose account is gone keeps their colour and has no name (`''`). Everyone who changed the
+ *  document without an account is one person, "All anonymous users" (S-13; Google Docs' own
+ *  words), in the colour of the first of them: `withAnonymousAsOne` gives them one id. */
 async function peopleFor(deps: HistoryRouteDeps, colors: unknown): Promise<HistoryPerson[]> {
   if (typeof colors !== 'object' || colors === null) return []
   const people: HistoryPerson[] = []
   for (const [userId, color] of Object.entries(colors as Record<string, unknown>)) {
     if (typeof color !== 'number') continue
+    if (userId === ANONYMOUS_EDITORS) {
+      people.push({ userId, name: ALL_ANONYMOUS_USERS, color })
+      continue
+    }
     const row = await deps.store.person(userId)
     people.push({ userId, name: row ? shownName(row.name, row.email) : '', color })
   }
   return people.sort((a, b) => a.color - b.color)
+}
+
+/** The one id every visitor without an account has in a page of history (S-13). */
+const ANONYMOUS_EDITORS = `${SIGNED_OUT_ID_PREFIX}all`
+
+/**
+ * The object's answer with every id of someone without an account (`isSignedOutUserId`) made one:
+ * in each version's editors, in the authors of each step, and in the colours, which keep the
+ * lowest. Each visit has an id of its own, and version history names them all as one (S-13).
+ */
+function withAnonymousAsOne(json: Record<string, unknown>): Record<string, unknown> {
+  const one = (id: unknown) => (typeof id === 'string' && isSignedOutUserId(id) ? ANONYMOUS_EDITORS : id)
+  const editors = (version: unknown) => {
+    if (typeof version !== 'object' || version === null || !Array.isArray((version as { editors?: unknown }).editors)) return version
+    return { ...version, editors: [...new Set(((version as { editors: unknown[] }).editors).map(one))] }
+  }
+  const out: Record<string, unknown> = { ...json }
+  if (Array.isArray(json.versions)) out.versions = json.versions.map(editors)
+  if (Array.isArray(json.named)) out.named = json.named.map(editors)
+  if (json.version !== undefined) out.version = editors(json.version)
+  const steps = json.steps as { authors?: unknown } | null | undefined
+  if (steps && Array.isArray(steps.authors)) out.steps = { ...steps, authors: steps.authors.map(one) }
+  if (typeof json.colors === 'object' && json.colors !== null) {
+    const colors: Record<string, number> = {}
+    for (const [userId, color] of Object.entries(json.colors as Record<string, unknown>)) {
+      if (typeof color !== 'number') continue
+      const id = one(userId) as string
+      colors[id] = Math.min(colors[id] ?? color, color)
+    }
+    out.colors = colors
+  }
+  return out
 }
 
 // ---------------------------------------------------------------------------

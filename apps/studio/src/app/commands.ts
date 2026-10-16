@@ -129,6 +129,8 @@ export interface CommandContext {
   /** This person's role in the shared project the open document is in (ADR 0236 §1.8);
    *  absent or `null` for the writer's own, where every command is theirs. */
   projectRole?: ProjectRole | null
+  /** The open shared project was opened by its link with no account (S-13). */
+  projectWithoutAccount?: boolean
   canUndo: boolean
   canRedo: boolean
   /**
@@ -1208,7 +1210,11 @@ const REGISTRY: CommandEntry[] = [
     label: 'Version history',
     menu: ['File'],
     group: 'history',
-    ...NEEDS_PROJECT,
+    // A visitor with no account does not see the history, as FigJam's may not "View the
+    // file's version history" (`a-link-visitor-without-an-account.md` step 6); the server
+    // answers it only to an account. The words are in the form of tldraw's "Sign in to
+    // comment" (`sign-in-when-an-app-works-signed-out.md`).
+    ...NEEDS_DECLARED_VIEW((c) => c.projectWithoutAccount !== true, 'Sign in to see version history.'),
     run: (c) => c.editor?.versionHistory(),
   },
   {

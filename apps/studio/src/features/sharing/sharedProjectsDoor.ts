@@ -124,6 +124,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
         const engine = await loaded()
         return engine ? engine.live.open(sharedId, userId, name) : { ok: false, reason: 'failed' }
       },
+      withoutAccount: (documentId) => shared?.live.withoutAccount(documentId) ?? false,
       keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
       role: (documentId) => shared?.live.role(documentId) ?? null,
       // In the writer's own project, the person signed in here (the writer's door keeps them).

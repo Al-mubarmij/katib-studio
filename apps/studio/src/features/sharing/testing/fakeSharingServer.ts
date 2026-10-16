@@ -36,6 +36,9 @@ export interface FakeSharingServer {
   requests: Record<string, AccessRequest[]>
   /** `GET /api/projects/:id`: the status it answers with (200 answers the person's role). */
   linkStatus: Record<string, 200 | 403 | 404>
+  /** The projects whose link is open to anyone, at this role (S-13): the only `GET
+   *  /api/projects/:id` someone signed out is answered, as the server answers it. */
+  openLinks: Record<string, 'editor' | 'commenter' | 'viewer'>
   /** The person's choice of comment emails (S-9, `/api/account/notifications`). */
   notifications: 'all' | 'replies' | 'none'
   calls: { method: string; path: string; body: unknown }[]
@@ -51,6 +54,7 @@ export function sharingServer(overrides: Partial<FakeSharingServer> = {}): FakeS
     people: {},
     requests: {},
     linkStatus: {},
+    openLinks: {},
     notifications: 'replies',
     calls: [],
     ...overrides,
@@ -90,6 +94,10 @@ export function fakeSharingFetch(server: FakeSharingServer) {
     if (match) {
       const id = decodeURIComponent(match[1]!)
       const rest = match[2] ?? ''
+      if (rest === '' && method === 'GET' && !server.person) {
+        const role = server.openLinks[id]
+        return Promise.resolve(role ? json({ id, name: 'Episode 12', role }) : json({ error: 'signed-out' }, 401))
+      }
       if (rest === '' && method === 'GET') {
         const status = server.linkStatus[id] ?? 404
         if (status === 200) return Promise.resolve(json({ id, name: 'Episode 12', role: 'viewer' }))

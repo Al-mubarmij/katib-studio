@@ -656,7 +656,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 <p className="w-meta">
                   {view.generalAccess === 'off'
                     ? 'Only people with access can open it.'
-                    : 'Anyone signed in who has the link can open it.'}
+                    : 'Anyone who has the link can open it.'}
                 </p>
               </section>
             )}

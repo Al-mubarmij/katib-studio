@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
+import { ALL_ANONYMOUS_USERS, SHARED_PROJECT_PROTOCOL, signedOutUserId } from '@katib/core/sharedProject'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
@@ -231,6 +231,28 @@ describe.skipIf(!DatabaseSync)('version history, over the routes', () => {
     expect(await call('GET', `${one}?protocol=${SHARED_PROJECT_PROTOCOL + 1}`, { as: view })).toMatchObject({ status: 503, json: { error: 'server-behind' } })
     // The list carries no document: it answers whatever the studio says.
     expect(await call('GET', `${versions}?protocol=0`, { as: view })).toMatchObject({ status: 200 })
+  })
+
+  it('names everyone who edited without an account as one, "All anonymous users", as Docs does (S-13)', async () => {
+    const { call, shared } = await build()
+    const { owner, view, projectId, room, versions } = await shared()
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'editor' } })).toMatchObject({ status: 200 })
+    const visitors = [await signedOutUserId('0f8fad5b-d9cb-469f-a165-70867728950e'), await signedOutUserId('7c9e6679-7425-40de-944b-e07fc1f90ae7')]
+    for (const userId of visitors) {
+      const pipe = room.open('', userId, 'editor', undefined, { standing: 'signed-out' })
+      await room.settle()
+      type(pipe, 'd1', 's1', 'b')
+      await room.settle()
+      room.now += 60_000
+      await room.drop(pipe)
+    }
+    const page = (await call('GET', versions, { as: view })).json as { versions: { id: number; editors: string[] }[]; people: { userId: string; name: string }[] }
+    expect(page.versions[0]!.editors).toEqual(['visitor-all'])
+    expect(JSON.stringify(page)).not.toContain(visitors[0]!)
+    expect(page.people.find((person) => person.userId === 'visitor-all')?.name).toBe(ALL_ANONYMOUS_USERS)
+    const content = (await call('GET', `${versions}/${page.versions[0]!.id}`, { as: view })).json as { steps: { authors: string[] }; people: { userId: string }[] }
+    expect(content.steps.authors).toEqual(['visitor-all'])
+    expect(content.people.map((person) => person.userId)).toEqual(['visitor-all'])
   })
 
   it('keeps the history from someone with no role, and from someone signed out', async () => {

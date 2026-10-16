@@ -8,7 +8,8 @@
  *  - `GET  /api/projects`: the person's projects, with their role, the owner's name and when
  *    each last changed (the library's shared projects and "Shared with me").
  *  - `GET  /api/projects/:id`: the person's role on one project, or `403 no-access` (the
- *    project's link, opened by someone without a role).
+ *    project's link, opened by someone without a role). Since S-13 it also answers someone
+ *    without an account, with the link's role, when the link is open to anyone.
  *  - `GET  /api/projects/:id/people`: the people with access, the owner first, the pending
  *    invitations, the link's access and the caller's own role. Anyone with a role reads it.
  *  - `POST /api/projects/:id/people`: invite one or more addresses at a role, with a note, and
@@ -93,7 +94,7 @@ import { logFailure, logRejections } from './failureLog'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
-import { hourOf, LIMITS_ON_USE, type LimitRefusal } from './limits'
+import { hourOf, ipHashFor, LIMITS_ON_USE, type LimitRefusal, type VisitorLimiter } from './limits'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -127,6 +128,8 @@ export interface SharingRouteDeps {
   nowMs: () => number
   /** S-18: mints each invitation's Open (`auth.ts`); absent, the email carries the project's link. */
   invitationLinks?: InvitationLinks | null
+  /** S-13: counts what people without an account ask (`VISITOR_OPENS`); absent, they are told to sign in. */
+  visitors?: VisitorLimiter
 }
 
 /** A project's link: the studio, holding the project's id (`?project=`, read at start). */
@@ -212,7 +215,13 @@ export async function handleSharingRequest(request: Request, url: URL, deps: Sha
   if (!route.handler) return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
   if (!deps.sessions) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
   const person = await deps.sessions.personFor(request)
-  if (!person) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+  if (!person) {
+    // S-13: a project's link names its project and its role to someone without an account when
+    // the link is open to anyone ("Anyone who has the link can use your file, without signing
+    // in", Docs); they then open it at that role (`admitToProject`). Anything else: sign in.
+    if (route.handler === accessOf && route.params[0] !== undefined) return linkAccessSignedOut(request, decodeURIComponent(route.params[0]), deps, corsHeaders)
+    return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+  }
   let params: string[]
   try {
     params = route.params.map((param) => decodeURIComponent(param))
@@ -264,6 +273,15 @@ async function accessOf({ deps, person, cors, params }: RouteContext): Promise<R
   const role = await roleOn(deps.store, projectId, person.id)
   if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
   return jsonResponse({ id: project.id, name: project.name, role }, 200, cors)
+}
+
+/** `GET /api/projects/:id` for someone without an account (S-13): the project's name and the
+ *  link's role when its link is open to anyone, counted like their socket (`VISITOR_OPENS`). */
+async function linkAccessSignedOut(request: Request, projectId: string, deps: SharingRouteDeps, cors: Record<string, string>): Promise<Response> {
+  const project = deps.visitors ? await deps.store.project(projectId) : null
+  if (!deps.visitors || !project || project.generalAccess === 'off') return jsonResponse({ error: 'signed-out' }, 401, cors)
+  if (!(await deps.visitors.consume(`${await ipHashFor(request)}|/api/projects/live`, deps.nowMs()))) return jsonResponse({ error: 'rate-limited' }, 429, cors)
+  return jsonResponse({ id: project.id, name: project.name, role: project.generalAccess }, 200, cors)
 }
 
 async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<Response> {

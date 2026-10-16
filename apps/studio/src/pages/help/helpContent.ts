@@ -1548,7 +1548,7 @@ const SHARING: HelpPage = {
       items: [
         {
           term: 'Share',
-          note: 'Share at the top right of the editor, or File > Share…. Add people by email and give each a role, or let anyone signed in who has the link open it.',
+          note: 'Share at the top right of the editor, or File > Share…. Add people by email and give each a role, or let anyone who has the link open it, signed in or not.',
         },
         {
           term: 'Owner',

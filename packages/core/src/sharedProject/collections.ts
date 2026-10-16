@@ -24,6 +24,7 @@ import type { StudioDocument } from '../document'
 import type { Project } from '../project'
 import type { RecordOp, RecordProperties } from './records'
 import { may, type ProjectRole } from './roles'
+import { mayWithoutAccount } from './visitors'
 
 /**
  * Where one field lives in a shared project:
@@ -169,10 +170,13 @@ export function isSharedCollection(value: unknown): value is SharedCollection {
  * editor (and the owner) may write every collection; a commenter only the comments; a
  * viewer none. A name that is not one of the project's collections is written by nobody.
  */
-export function mayWriteCollection(role: ProjectRole | null, collection: string): boolean {
+export function mayWriteCollection(role: ProjectRole | null, collection: string, signedOut = false): boolean {
   if (!isSharedCollection(collection)) return false
-  if (may(role, 'edit')) return true
-  return may(role, 'comment') && COMMENT_COLLECTIONS.includes(collection)
+  // Without an account (S-13), the comments are read and never written: a comment needs a name.
+  if (signedOut && COMMENT_COLLECTIONS.includes(collection)) return false
+  const mayHere = signedOut ? mayWithoutAccount : may
+  if (mayHere(role, 'edit')) return true
+  return mayHere(role, 'comment') && COMMENT_COLLECTIONS.includes(collection)
 }
 
 /** The person a comment's record names as its author (`RangeComment.author`), or `null`.
@@ -256,8 +260,8 @@ export function commentFromRecord(properties: Readonly<Record<string, unknown>>)
  * way in; removing a reply (its property set to `null`) is never blocked by this, only adding
  * or changing one is.
  */
-export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined): boolean {
-  if (!mayWriteCollection(role, op.collection)) return false
+export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined, signedOut = false): boolean {
+  if (!mayWriteCollection(role, op.collection, signedOut)) return false
   if (op.op === 'set' && stored?.state === 'resolved' && op.properties.state !== 'open') {
     for (const [key, value] of Object.entries(op.properties)) {
       if (isReplyProperty(key) && value !== null) return false

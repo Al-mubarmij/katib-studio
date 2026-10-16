@@ -16,6 +16,7 @@ import {
   type PageComment,
 } from '@katib/core/handoffPage'
 import type { PagesCore } from './pagesCore'
+import { ipHashFor } from './limits'
 import { buildGoneHtml } from './pageBanner'
 import type { RewritePageInput } from './pageRewrite'
 import { API_SECURITY_HEADERS, gonePageHeaders } from './pageSecurityHeaders'
@@ -94,15 +95,6 @@ function bearerToken(request: Request): string | null {
   if (!header) return null
   const match = /^Bearer (.+)$/.exec(header)
   return match ? match[1]! : null
-}
-
-async function ipHashFor(request: Request): Promise<string> {
-  // `CF-Connecting-IP` is the real client address on Cloudflare's own platform; a
-  // caller with no such header (a direct smoke run, or a test) is bucketed together
-  // under one hash rather than skipping the rate limit outright.
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function readJson(request: Request): Promise<unknown> {

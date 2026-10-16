@@ -13,12 +13,12 @@ import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
 import { handleProjectRequest, PROJECT_CREATE_URL, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
-import { D1ProjectStore, D1SharingStore } from './projectsStore'
+import { D1ProjectStore, D1SharingStore, D1VisitorLimiter } from './projectsStore'
 import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL, purgeTrashedProjects } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
 import { loggedText } from './testSupport/loggedText'
 import { count, idsByCreateKey, insertMember, insertUser, withCreateKey } from './testSupport/projectFixtures'
-import { hourOf, LIMITS_ON_USE } from './limits'
+import { hourOf, LIMITS_ON_USE, VISITOR_OPENS } from './limits'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -106,6 +106,7 @@ async function build() {
       studioUrl: STUDIO,
       newId: () => `invitation-${(ids += 1)}`,
       nowMs: () => clock.now,
+      visitors: new D1VisitorLimiter(db),
     },
   }
 
@@ -592,6 +593,20 @@ describe.skipIf(!DatabaseSync)('general access', () => {
     expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'off' } })).toMatchObject({ status: 200 })
     expect(await call('GET', `/api/projects/${projectId}`, { as: stranger })).toMatchObject({ status: 403 })
     expect(lastAccess()).toMatchObject({ generalAccess: 'off' })
+  })
+
+  it("tells someone without an account the project's name and the link's role while the link is open, and nothing more (S-13)", async () => {
+    const { share, call } = await build()
+    const { owner, projectId } = await share()
+    expect(await call('GET', `/api/projects/${projectId}`)).toMatchObject({ status: 401, json: { error: 'signed-out' } })
+    expect(await call('GET', '/api/projects/no-such-project')).toMatchObject({ status: 401, json: { error: 'signed-out' } })
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'editor' } })).toMatchObject({ status: 200 })
+    expect(await call('GET', `/api/projects/${projectId}`)).toMatchObject({ status: 200, json: { id: projectId, name: 'Episode 12', role: 'editor' } })
+    // Every other route still asks them to sign in: who is in it, and asking for access.
+    expect(await call('GET', `/api/projects/${projectId}/people`)).toMatchObject({ status: 401 })
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { body: { lang: 'en' } })).toMatchObject({ status: 401 })
+    for (let ask = 1; ask < VISITOR_OPENS.max; ask += 1) expect((await call('GET', `/api/projects/${projectId}`)).status).toBe(200)
+    expect(await call('GET', `/api/projects/${projectId}`)).toMatchObject({ status: 429, json: { error: 'rate-limited' } })
   })
 })
 

@@ -14,9 +14,10 @@ import { describe, expect, it } from 'vitest'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
-import { SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, signedOutUserId, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
 import { handleProjectRequest, keyedProjectId, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
-import { D1ProjectStore } from './projectsStore'
+import { D1ProjectStore, D1VisitorLimiter } from './projectsStore'
+import { VISITOR_OPENS } from './limits'
 import { readSignInSwitch } from './signInSwitch'
 import { count, idsByCreateKey, insertMember, insertProject, withCreateKey } from './testSupport/projectFixtures'
 import { makeDoc } from './testSupport/projectRoomFakes'
@@ -82,6 +83,7 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     rooms,
     projectIdFor: idsByCreateKey(() => `shared-${(ids += 1)}`),
     nowMs: () => 1_790_000_000_000,
+    visitors: new D1VisitorLimiter(db),
     closedSocket: (code, reason) => {
       closed.push({ code, reason })
       return new Response(`closed ${code}`, { status: 200 })
@@ -124,7 +126,7 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
 
   function live(
     projectId: string,
-    options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string>; protocol?: string | null } = {},
+    options: { cookie?: string; origin?: string | null; upgrade?: boolean; extraHeaders?: Record<string, string>; protocol?: string | null; visitor?: string } = {},
   ) {
     const headers = new Headers(options.extraHeaders)
     if (options.upgrade !== false) headers.set('Upgrade', 'websocket')
@@ -132,6 +134,7 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
     if (origin) headers.set('Origin', origin)
     if (options.cookie) headers.set('Cookie', options.cookie)
     const url = new URL(`${SERVER}/api/projects/${projectId}/live${saying(options.protocol)}`)
+    if (options.visitor !== undefined) url.searchParams.set('visitor', options.visitor)
     return handleProjectRequest(new Request(url, { headers }), url, deps)
   }
 
@@ -196,6 +199,57 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     insertProject(sqlite, 'p1', owner.userId, 'commenter')
     expect((await live('p1', { cookie: stranger.cookie }))!.status).toBe(200)
     expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.role)).toBe('commenter')
+    // By the link alone, not by name: the object shows them as an animal (S-13).
+    expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.standing)).toBe('link')
+  })
+
+  it('says a member came in by name, and the protocol their studio speaks', async () => {
+    const { sqlite, rooms, signIn, live } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId, 'editor')
+    expect((await live('p1', { cookie: owner.cookie }))!.status).toBe(200)
+    expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.standing)).toBe('member')
+    expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.protocol)).toBe(String(SHARED_PROJECT_PROTOCOL))
+  })
+
+  it("lets in someone without an account at the link's role, with an id for the visit made from their token (S-13)", async () => {
+    const { sqlite, rooms, signIn, live } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId, 'editor')
+    const token = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    const response = (await live('p1', { visitor: token, extraHeaders: { [PROJECT_HEADERS.standing]: 'member', [PROJECT_HEADERS.userId]: owner.userId } }))!
+    expect(response.status).toBe(200)
+    const call = rooms.calls[0]!
+    expect(call.headers.get(PROJECT_HEADERS.userId)).toBe(await signedOutUserId(token))
+    expect(call.headers.get(PROJECT_HEADERS.role)).toBe('editor')
+    expect(call.headers.get(PROJECT_HEADERS.standing)).toBe('signed-out')
+    expect(call.headers.get(PROJECT_HEADERS.userName)).toBe('')
+  })
+
+  it('tells someone without an account to sign in when the link is off, the token is not one, or their studio is on 2', async () => {
+    const { sqlite, rooms, signIn, live } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId)
+    insertProject(sqlite, 'p2', owner.userId, 'viewer')
+    const token = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    expect((await live('p1', { visitor: token }))!.status).toBe(401)
+    expect((await live('no-such-project', { visitor: token }))!.status).toBe(401)
+    expect((await live('p2', { visitor: 'me' }))!.status).toBe(401)
+    expect((await live('p2', { visitor: token, protocol: '2' }))!.status).toBe(401)
+    expect(rooms.calls).toHaveLength(0)
+    expect((await live('p2', { visitor: token }))!.status).toBe(200)
+  })
+
+  it("counts a visitor's opens per address, as Better Auth counts every route: 100 in 10 seconds", async () => {
+    const { sqlite, rooms, signIn, live } = await build()
+    const owner = await signIn('owner@example.com')
+    insertProject(sqlite, 'p1', owner.userId, 'viewer')
+    const token = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    const from = (address: string) => ({ visitor: token, extraHeaders: { 'CF-Connecting-IP': address } })
+    for (let open = 0; open < VISITOR_OPENS.max; open += 1) expect((await live('p1', from('198.51.100.7')))!.status).toBe(200)
+    expect((await live('p1', from('198.51.100.7')))!.status).toBe(429)
+    expect((await live('p1', from('198.51.100.8')))!.status).toBe(200)
+    expect(rooms.calls).toHaveLength(VISITOR_OPENS.max + 1)
   })
 
   it('refuses someone signed out, an unlisted site, a request that is not a WebSocket, and a server with no sign-in', async () => {

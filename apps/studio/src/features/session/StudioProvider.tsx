@@ -1274,6 +1274,12 @@ export interface StudioValue {
    * and comments; an editor and the owner do everything inside the project.
    */
   liveRole: ProjectRole | null
+  /**
+   * The open shared project was opened by its link with no account (S-13): the role is the
+   * link's, and a comment asks the person to sign in first, as Canva, Notion and tldraw ask
+   * (`reference/patterns/a-link-visitor-without-an-account.md` row 9).
+   */
+  liveWithoutAccount: boolean
   /** Everyone else in the open shared project, one face each (S-6b); empty for the writer's own. */
   livePeople: readonly LivePerson[]
   /** Goes to where this person is: their document, and their place in it (S-6b). */
@@ -2929,6 +2935,7 @@ export function StudioProvider({
   const liveOnDevice = liveDetailNow?.onDevice ?? false
   const liveSaveDetail = useMemo(() => (liveWaiting === null ? null : { waiting: liveWaiting, onDevice: liveOnDevice }), [liveWaiting, liveOnDevice])
   const liveRole = activeDocument ? live.role(activeDocument.id) : null
+  const liveWithoutAccount = activeDocument ? live.withoutAccount(activeDocument.id) : false
   const livePeople = useMemo(
     () => (activeDocument ? live.people(activeDocument.id) : NO_PEOPLE),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- liveTick is the door's own change signal
@@ -4962,11 +4969,14 @@ export function StudioProvider({
   // A comment's author and a reply's (S-9) are checked the same way.
   const mayChangeAuthored = useCallback(
     (author: CommentAuthor | undefined): boolean => {
-      if (liveRole === null || may(liveRole, 'edit')) return true
+      if (liveRole === null) return true
+      // No comment is changed without an account (S-13): the server refuses it too.
+      if (liveWithoutAccount) return false
+      if (may(liveRole, 'edit')) return true
       const me = activeDocRef.current ? live.me(activeDocRef.current.id) : null
       return may(liveRole, 'comment') && me !== null && author?.id === me.id
     },
-    [live, liveRole],
+    [live, liveRole, liveWithoutAccount],
   )
   const mayChangeComment = useCallback((comment: RangeComment): boolean => mayChangeAuthored(comment.author), [mayChangeAuthored])
   const mayChangeReply = useCallback((reply: CommentReply): boolean => mayChangeAuthored(reply.author), [mayChangeAuthored])
@@ -6982,6 +6992,7 @@ export function StudioProvider({
       liveSaveState,
       liveSaveDetail,
       liveRole,
+      liveWithoutAccount,
       livePeople,
       goToPerson,
       mayChangeComment,
@@ -7212,6 +7223,7 @@ export function StudioProvider({
       liveSaveState,
       liveSaveDetail,
       liveRole,
+      liveWithoutAccount,
       livePeople,
       goToPerson,
       mayChangeComment,

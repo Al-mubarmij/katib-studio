@@ -131,6 +131,7 @@ import {
 } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { useOpenSignIn } from '@/features/account/react/useOpenSignIn'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { projectLink } from '@/features/sharing/sharingClient'
 import { BasisCard } from '@/shared/BasisCard'
@@ -1290,6 +1291,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     livePeople,
     // The open document's shared project, if it is in one: its versions are the server's too (S-7).
     liveRole,
+    liveWithoutAccount,
     // The language the project is set to (ADR 0243 §1): the status bar's word, and the
     // hand-off's first Delivery language.
     projectLanguage,
@@ -1775,14 +1777,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // A viewer's or a commenter's page is only ever read (ADR 0236 §1.8; §6.16).
   const phoneRoleLimit = roleLimit(liveRole, 'edit')
   const phoneReadingView = isCompact && (readingViewChosen || phoneRoleLimit !== null)
-  /** "Ask to edit" (§6.9, group 0): the desk's own request, its answer the notice. */
+  /** "Ask to edit" (§6.9, group 0): the desk's own request, its answer the notice; with no
+   *  account, sign-in first (S-13), as the request is made by name. */
+  const openSignIn = useOpenSignIn()
   const askToEdit = useCallback(async () => {
     const sharedId = activeProject?.sharedId
     if (sharedId === undefined) return
+    if (liveWithoutAccount) {
+      openSignIn()
+      return
+    }
     const { requestAccess } = await import('@/features/sharing/sharingClient')
     const outcome = await requestAccess(sharedId)
     showNotice(outcome.ok ? infoNotice('Your request to edit was sent.') : errorNotice(outcome.message))
-  }, [activeProject?.sharedId, showNotice])
+  }, [activeProject?.sharedId, showNotice, liveWithoutAccount, openSignIn])
   /**
    * THE DOCKS THAT GIVE WAY TO THE PANE BESIDE THE WRITING (ADR 0244 §3; `besideWidth.ts`
    * `docksGivingWay`). `showNavigator` and `showProperties` stay the writer's own choice,
@@ -4384,6 +4392,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       addRangeComment('', 0, 0, '')
       return
     }
+    // On a phone with no account (S-13), the comment tool opens sign-in, as tldraw's does: the
+    // box on the keyboard would hold no field to type in. The desk's box is "Sign in to comment".
+    // The role already lets them comment: the tool is greyed for one that does not (`needs`).
+    if (isCompactRef.current && liveWithoutAccount) {
+      // The words let go first, so the bar they bring does not stand over the sign-in.
+      rangeActions.current?.focus(selection.sectionId, selection.end, selection.end, { quiet: true })
+      openSignIn()
+      return
+    }
     setPickedSectionId(selection.sectionId)
     setMarks((current) => (current.comments ? current : { ...current, comments: true }))
     if (isCompactRef.current) {
@@ -4392,7 +4409,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       return
     }
     setCommentSelection(selection)
-  }, [addRangeComment])
+  }, [addRangeComment, liveWithoutAccount, openSignIn])
   const composeComment = useCallback(
     (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => {
       addRangeComment(selection.sectionId, selection.start, selection.end, text, mentions)

@@ -6,8 +6,10 @@
  * Someone signed in who has access is taken into the project (`onAccess`, S-6a, which opens it
  * through the server); someone signed in who opens it without a role, and without the link's
  * access, is told "You need access" and can ask for it, Google Docs' own answer. Someone signed
- * out who opens the link is asked to sign in first, as Docs asks; only when accounts are shown
- * at all.
+ * out who opens a link set to "Anyone with the link" is taken in without an account, at the
+ * link's role (S-13; `a-link-visitor-without-an-account.md` step 2: "nothing asks them to sign
+ * in"); at any other link they are asked to sign in first, as Docs asks; only when accounts are
+ * shown at all.
  *
  * A comment email's link names a comment too (S-9): `&comment=<id>`, and `&reply=1` for its
  * Reply. The project then opens on that comment (`onAccess`'s second argument).
@@ -66,7 +68,7 @@ export function readInvitedAddress(search: string): string | null {
 export function useProjectLink(
   account: Pick<AccountState, 'status' | 'openSignIn' | 'openSignInFor'>,
   search: string = typeof window !== 'undefined' ? window.location.search : '',
-  onAccess?: (projectId: string, comment: CommentLink | null) => void,
+  onAccess?: (projectId: string, comment: CommentLink | null, withoutAccount: boolean) => void,
 ): ProjectLinkState {
   const heldProjectId = useRef(readProjectLink(search)).current
   const heldComment = useRef(readCommentLink(search)).current
@@ -95,33 +97,34 @@ export function useProjectLink(
 
   useEffect(() => {
     if (heldProjectId === null || entered.current) return
-    if (kind === 'signed-out' && !askedToSignIn.current) {
+    const signedOut = kind === 'signed-out'
+    if (signedOut) {
+      if (askedToSignIn.current) return
       askedToSignIn.current = true
-      if (invited === null) {
-        openSignIn.current()
+      if (invited !== null) {
+        // The code goes to the invited address first, so the window opens on a sentence that
+        // is already true ("We’ve sent an email with your code to [address]").
+        void (async () => {
+          const { sendSignInCode } = await import('@/features/account/accountClient')
+          const sent = await sendSignInCode(invited)
+          if (!mounted.current) return
+          openSignInFor.current({ kind: 'invited', email: invited, codeSent: sent.ok })
+        })()
         return
       }
-      // The code goes to the invited address first, so the window opens on a sentence that is
-      // already true ("We’ve sent an email with your code to [address]").
-      void (async () => {
-        const { sendSignInCode } = await import('@/features/account/accountClient')
-        const sent = await sendSignInCode(invited)
-        if (!mounted.current) return
-        openSignInFor.current({ kind: 'invited', email: invited, codeSent: sent.ok })
-      })()
-      return
+    } else {
+      if (personId === null || checkedFor.current === personId) return
+      checkedFor.current = personId
     }
-    if (personId === null || checkedFor.current === personId) return
-    checkedFor.current = personId
     void (async () => {
       const { fetchLinkAccess } = await import('../sharingClient')
       const answer = await fetchLinkAccess(heldProjectId)
       if (!mounted.current) return
-      if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
-      else if (answer.kind === 'access') {
+      if (answer.kind === 'access') {
         entered.current = true
-        enter.current?.(heldProjectId, heldComment)
-      }
+        enter.current?.(heldProjectId, heldComment, signedOut)
+      } else if (signedOut) openSignIn.current()
+      else if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
     })()
   }, [heldProjectId, heldComment, invited, kind, personId])
 

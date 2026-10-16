@@ -2,8 +2,9 @@
  * What a person's role in a shared project keeps them from, in the studio's words (S-6b; ADR
  * 0236 §1.8): a viewer reads, a commenter reads and comments, an editor and the owner do
  * everything inside the project. Every greyed command, every greyed comment control and every
- * refusal the studio says reads its sentence here, and every one asks the one roles table
- * (`may`, `@katib/core/sharedProject/roles`) whether the limit applies, never a list of its own.
+ * refusal the studio says reads its sentence here (sign in first, `commentLimits.ts`), and
+ * every one asks the one roles table (`may`, `@katib/core/sharedProject/roles`) whether the
+ * limit applies, never a list of its own.
  * Google Docs is the precedent: "View only" and "Commenting", with the same limits
  * (`reference/shared-projects-grounding-2026-09-23.md` part A §9).
  *

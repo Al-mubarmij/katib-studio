@@ -7,17 +7,24 @@
  *
  * Precedent: Google Docs' "View only" and "Commenting" with its request for edit access, and
  * Figma's "Ask to edit" in the toolbar (`reference/shared-projects-grounding-2026-09-23.md`
- * part A §9). "Ask to edit" wears the corner's one control style, Share's (`account.css`).
+ * part A §9). "Ask to edit" wears the corner's one control style, Share's (`account.css`). With
+ * no account (S-13) it opens sign-in first, since a request is made by name.
  */
+import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 
 export function RolePill() {
-  const { liveRole, activeProject, showNotice } = useStudio()
+  const { liveRole, liveWithoutAccount, activeProject, showNotice } = useStudio()
+  const { openSignIn } = useAccountContext()
   if (liveRole !== 'viewer' && liveRole !== 'commenter') return null
   const sharedId = activeProject?.sharedId
   const askToEdit = async () => {
     if (sharedId === undefined) return
+    if (liveWithoutAccount) {
+      openSignIn()
+      return
+    }
     const { requestAccess } = await import('../sharingClient')
     const outcome = await requestAccess(sharedId)
     showNotice(outcome.ok ? infoNotice('Your request to edit was sent.') : errorNotice(outcome.message))

@@ -16,6 +16,10 @@
  * A comment email's link (S-9) opens the project on its comment instead: the document that
  * holds it, with the comment selected (`openComment`); a comment no longer there opens the
  * project as any link does.
+ *
+ * A link open to anyone opens without an account (S-13, `withoutAccount`), for this tab's visit.
+ * Once the visitor signs in, the project opens again as them, on the document they were in, so
+ * their comments carry their name (`a-link-visitor-without-an-account.md` step 5).
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -27,7 +31,7 @@ import type { CommentLink } from './useProjectLink'
 
 export function useOpenSharedProject(
   account: Pick<AccountState, 'status' | 'openSignIn'>,
-): (sharedId: string, documentId?: string, comment?: CommentLink | null) => void {
+): (sharedId: string, documentId?: string, comment?: CommentLink | null, withoutAccount?: boolean) => void {
   const studio = useStudio()
   const { live } = useStudioStorage()
   // The latest of each, read by the callbacks below without re-making them on every render.
@@ -38,8 +42,9 @@ export function useOpenSharedProject(
   const waiting = useRef<{ sharedId: string; documentId?: string; comment?: CommentLink | null } | null>(null)
 
   const open = useCallback(
-    async (sharedId: string, person: { id: string; name: string }, documentId?: string, comment?: CommentLink | null) => {
-      const outcome = await live.open(sharedId, person.id, person.name)
+    // `userId` null: by the link, with no account (S-13).
+    async (sharedId: string, userId: string | null, name: string, documentId?: string, comment?: CommentLink | null) => {
+      const outcome = await live.open(sharedId, userId, name)
       if (!outcome.ok) {
         studioRef.current.showNotice(errorNotice('This project could not be opened. Try again.'))
         return
@@ -64,18 +69,26 @@ export function useOpenSharedProject(
   // The name the others see, the address while the account has none (S-18, `shownName.ts`).
   const personName = person ? shownName(person) : ''
   useEffect(() => {
+    if (personId === null) return
+    // The project open without an account opens again as the person who just signed in.
+    const { activeDocument, activeProject, liveWithoutAccount } = studioRef.current
+    if (liveWithoutAccount && activeProject?.sharedId) waiting.current ??= { sharedId: activeProject.sharedId, documentId: activeDocument?.id }
     const pending = waiting.current
-    if (pending === null || personId === null) return
+    if (pending === null) return
     waiting.current = null
-    void open(pending.sharedId, { id: personId, name: personName }, pending.documentId, pending.comment)
+    void open(pending.sharedId, personId, personName, pending.documentId, pending.comment)
   }, [personId, personName, open])
 
   return useCallback(
-    (sharedId: string, documentId?: string, comment?: CommentLink | null) => {
+    (sharedId: string, documentId?: string, comment?: CommentLink | null, withoutAccount = false) => {
       const { status, openSignIn } = accountRef.current
       if (status.kind === 'signed-in') {
-        void open(sharedId, { id: status.person.id, name: shownName(status.person) }, documentId, comment)
-      } else if (status.kind === 'signed-out') {
+        void open(sharedId, status.person.id, shownName(status.person), documentId, comment)
+      } else if (status.kind !== 'signed-out') {
+        return
+      } else if (withoutAccount) {
+        void open(sharedId, null, '', documentId, comment)
+      } else {
         waiting.current = { sharedId, documentId, comment }
         openSignIn()
       }

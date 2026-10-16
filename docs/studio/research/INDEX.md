@@ -212,3 +212,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Apple Pencil and hardware gestures in Safari](apple-pencil-and-hardware-gestures.md) — 2026-10-09
 - [Placing a floating surface](placing-a-floating-surface.md) — Floating UI's steps, VS Code's layout; 2026-10-09
 - [Suggesting mode](../reference/suggesting-mode-grounding-2026-10-16.md) — Docs' journey, and tracked changes in ProseMirror; S-17; 2026-10-16
+- [The animals Lucide draws](lucide-animal-glyphs.md) — four of Google's 73, for a link visitor's face (S-13); 2026-10-16

@@ -30,6 +30,7 @@ import {
 import type { NoticeDirectory } from './commentNoticeMailer'
 import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
 import { parseEmailLang } from './signInCodeEmail'
+import { VISITOR_OPENS, type VisitorLimiter } from './limits'
 
 /** `access_request.state`'s three values (`migrations/0003_shared_projects.sql`'s own CHECK). */
 export type AccessRequestState = 'pending' | 'granted' | 'declined'
@@ -595,6 +596,29 @@ interface SummaryRow {
 }
 
 /** A person's name as the others see it: the address, when they have not given one. */
+/**
+ * The visitors' count (S-13, `VISITOR_OPENS` in `limits.ts`), in Better Auth's own `rateLimit`
+ * table (`0002_accounts.sql`) and in its own way: a row per key with its count and the time of
+ * its last counted open; a window past starts the count again, and an open past `max` is
+ * refused and not counted. Better Auth's own pruning of old rows takes these too.
+ */
+export class D1VisitorLimiter implements VisitorLimiter {
+  constructor(private readonly db: D1Database) {}
+
+  async consume(key: string, nowMs: number): Promise<boolean> {
+    const { windowMs, max } = VISITOR_OPENS
+    await this.db.prepare('INSERT OR IGNORE INTO "rateLimit" ("id", "key", "count", "lastRequest") VALUES (?, ?, 0, ?)').bind(key, key, nowMs).run()
+    const counted = await this.db
+      .prepare(
+        `UPDATE "rateLimit" SET "count" = CASE WHEN ? - "lastRequest" >= ? THEN 1 ELSE "count" + 1 END, "lastRequest" = ?
+          WHERE "key" = ? AND (? - "lastRequest" >= ? OR "count" < ?) RETURNING "count"`,
+      )
+      .bind(nowMs, windowMs, nowMs, key, nowMs, windowMs, max)
+      .all<{ count: number }>()
+    return counted.results.length > 0
+  }
+}
+
 export function shownName(name: string, email: string): string {
   return name.trim() === '' ? email : name
 }

@@ -36,7 +36,7 @@ export const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | und
 /** The three roles a person is given (the owner's only by a transfer, S-8). */
 export type ShareRole = 'editor' | 'commenter' | 'viewer'
 export type PersonRole = 'owner' | ShareRole
-/** What anyone signed in who has the link gets: nothing (`off`, "Restricted"), or a role. */
+/** What anyone who has the link gets, with an account or without one (S-13): nothing (`off`, "Restricted"), or a role. */
 export type LinkAccess = 'off' | ShareRole
 
 export const SHARE_ROLES: readonly ShareRole[] = ['editor', 'commenter', 'viewer']

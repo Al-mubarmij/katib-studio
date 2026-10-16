@@ -213,7 +213,7 @@
       "dist/assets/commentParts-*.js",
       "dist/assets/CommentCard-*.js"
     ],
-    "limit": "4.8 kB",
+    "limit": "4.9 kB",
     "gzip": true
   },
   {

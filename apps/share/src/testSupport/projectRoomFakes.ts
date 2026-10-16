@@ -10,7 +10,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Node as PMNode } from 'prosemirror-model'
 import { canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
-import { SharedProjectClient, type ProjectRole } from '@katib/core/sharedProject'
+import { SHARED_PROJECT_PROTOCOL, SharedProjectClient, type ProjectRole, type ProjectStanding } from '@katib/core/sharedProject'
 import {
   ProjectRoomCore,
   type HistoryBucket,
@@ -151,6 +151,9 @@ export class FakeSocket implements ProjectSocket {
 export interface Pipe {
   readonly name: string
   readonly userId: string
+  /** How they came in (S-13): by name unless a test says otherwise. */
+  readonly standing: ProjectStanding
+  readonly protocol: number
   readonly client: SharedProjectClient
   socket: FakeSocket
   toServer: string[]
@@ -242,11 +245,17 @@ export class Harness {
   }
 
   /** A studio for this person, joined (its join frame waiting to be delivered). */
-  open(name: string, userId: string, role: ProjectRole, client?: SharedProjectClient): Pipe {
+  open(
+    name: string,
+    userId: string,
+    role: ProjectRole,
+    client?: SharedProjectClient,
+    { standing = 'member', protocol = SHARED_PROJECT_PROTOCOL }: { standing?: ProjectStanding; protocol?: number } = {},
+  ): Pipe {
     const socket = new FakeSocket()
-    this.core.accept(socket, { userId, name, role } satisfies ProjectPerson)
+    this.core.accept(socket, { userId, name, role, standing, protocol } satisfies ProjectPerson)
     const studio = client ?? new SharedProjectClient({ clientId: `${userId}:${name}` })
-    const pipe: Pipe = { name, userId, client: studio, socket, toServer: [] }
+    const pipe: Pipe = { name, userId, standing, protocol, client: studio, socket, toServer: [] }
     this.pipes.push(pipe)
     studio.connect((text) => pipe.toServer.push(text))
     return pipe
@@ -265,7 +274,7 @@ export class Harness {
   reopen(pipe: Pipe, role: ProjectRole): void {
     const socket = new FakeSocket()
     socket.onSend = pipe.socket.onSend
-    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role })
+    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role, standing: pipe.standing, protocol: pipe.protocol })
     pipe.socket = socket
     pipe.toServer = []
     pipe.client.connect((text) => pipe.toServer.push(text))

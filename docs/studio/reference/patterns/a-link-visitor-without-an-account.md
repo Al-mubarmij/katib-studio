@@ -47,3 +47,7 @@ The animals, as Mental Floss lists Google's 73: Alligator, Anteater, Armadillo, 
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 6 | — | Four animals, Panda, Rabbit, Squirrel and Turtle, given in turn; a fifth visitor at once repeats the first. Lucide, the studio's glyph source, draws four of Google's 73 | ADR 0236 §2a; `research/lucide-animal-glyphs.md` |
+| 8 | All anonymous users | Only changes made with no account are filed under it. Someone signed in at the link keeps their name in the history, since the history does not record who was invited by name at the time, and filing by today's list would rename a removed member's past work | ADR 0236 §2a |
+| 9 | Sign in to comment | On a phone, Add comment opens sign-in straight away, as tldraw's comment tool does: the box on the keyboard would hold no field. A comment's Resolve, Edit and Delete are greyed with "Sign in to comment." | ADR 0236 §2a, a control a role cannot use stays greyed with its reason |
+| Step 6 | Sign in to see version history. | Version history is greyed for a visitor with no account, as FigJam's may not view it; the studio greys a control with its reason rather than hiding it. "Ask to edit" opens sign-in, as a request is made by name | ADR 0236 §2a |

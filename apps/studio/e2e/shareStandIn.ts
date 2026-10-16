@@ -20,11 +20,10 @@ import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { buildProjectSeed, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
-import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
+import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
-import { D1ProjectStore, D1SharingStore, releaseProjectsBeforeAccountDeletion, shownName } from '../../share/src/projectsStore'
-import { roleOn } from '../../share/src/projectRoles'
+import { D1ProjectStore, D1SharingStore, D1VisitorLimiter, releaseProjectsBeforeAccountDeletion } from '../../share/src/projectsStore'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../share/src/projectRoomStore'
 import { RecordingEmailSender } from '../../share/src/email'
@@ -164,6 +163,14 @@ export class ShareStandIn {
     const body = JSON.stringify({ emails: [person.email], role, notify, note: '', lang: 'en' })
     const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, owner, body)
     if (response?.status !== 200) throw new Error(`${person.email} was not added: ${response?.status}`)
+  }
+
+  /** `owner` sets the project's general access, through the Worker's own route: "Anyone with the
+   *  link" at `access`, or `off` for Restricted (S-13). */
+  async setLinkAccess(projectId: string, owner: StandInPerson, access: 'editor' | 'commenter' | 'viewer' | 'off'): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/general-access?protocol=${SHARED_PROJECT_PROTOCOL}`), 'PUT', headers, owner, JSON.stringify({ access }))
+    if (response?.status !== 200) throw new Error(`the link was not set: ${response?.status}`)
   }
 
   /**
@@ -419,6 +426,7 @@ export class ShareStandIn {
       studioUrl: this.studio,
       newId: () => `invitation-${(this.ids += 1)}`,
       nowMs: () => Date.now(),
+      visitors: new D1VisitorLimiter(this.db),
     }
     return handleProjectRequest(forwarded, url, {
       allowedOrigins: [this.studio],
@@ -428,25 +436,35 @@ export class ShareStandIn {
       projectIdFor: this.projectIds,
       nowMs: () => Date.now(),
       closedSocket: () => new Response(null, { status: 500 }),
+      visitors: new D1VisitorLimiter(this.db),
       sharing,
     })
   }
 
-  /** The project's socket, joined to its object after the Worker's own checks: a person, and a
-   *  role on the project (`projectRoutes.ts`, `openLive`). */
+  /** The project's socket, joined to its object after the Worker's own checks, its own
+   *  `admitToProject`: a person with a role, or a visitor at an open link (S-13). */
   private async join(context: BrowserContext, socket: WebSocketRoute): Promise<void> {
     const projectId = decodeURIComponent(LIVE.exec(socket.url())![1]!)
     if (this.unreachable.has(context)) {
       await socket.close({ code: 1011, reason: 'unreachable' })
       return
     }
-    const person = this.signedIn.get(context)
-    const role = person ? await roleOn(new D1ProjectStore(this.db), projectId, person.id) : null
-    if (!person || !role) {
+    const signedIn = this.signedIn.get(context)
+    const headers = new Headers()
+    if (signedIn) headers.set(PERSON_HEADER, signedIn.id)
+    const url = new URL(socket.url().replace(/^ws/, 'http'))
+    const admitted = await admitToProject(new Request(url, { headers }), url, projectId, {
+      sessions: this.sessions(),
+      projects: new D1ProjectStore(this.db),
+      visitors: new D1VisitorLimiter(this.db),
+      nowMs: () => Date.now(),
+    })
+    if (!admitted.ok) {
       // The Worker refuses the handshake, which a page hears as 1006; a close is the nearest.
       await socket.close({ code: 1011, reason: 'refused' })
       return
     }
+    const { person } = admitted
     const room = this.room(projectId)
     let attachment: unknown
     const end: ProjectSocket & { open: boolean } = {
@@ -480,7 +498,7 @@ export class ShareStandIn {
       } catch {
         // not a frame this list can name
       }
-      this.received.push({ projectId, userId: person.id, kind, at: Date.now() })
+      this.received.push({ projectId, userId: person.userId, kind, at: Date.now() })
       if (end.open) void room.core.onMessage(end, text)
     })
     socket.onClose(() => {
@@ -490,7 +508,7 @@ export class ShareStandIn {
       room.sockets.delete(end)
       void room.core.onClose(end)
     })
-    room.core.accept(end, { userId: person.id, name: shownName(person.name, person.email), role })
+    room.core.accept(end, person)
   }
 }
 

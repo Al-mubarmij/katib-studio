@@ -96,7 +96,7 @@ const SERVER_EXAMPLES: Examples<ServerFrame> = {
   steps: { t: 'steps', documentId: 'd1', version: 3, steps: [STEP], clientIDs: ['server'], move: { origin: 'u1:a', ref: 2 } },
   document: { t: 'document', documentId: 'd1', version: 3, doc: DOC },
   records: { t: 'records', seq: 8, by: 'u1', at: 1_790_000_000_000, origin: 'u1:a', ref: 1, ops: [{ op: 'delete', collection: 'comments', id: 'u1:c' }] },
-  presence: { t: 'presence', people: [{ id: 'u1:a', userId: 'u1', name: 'Sam', color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 }] },
+  presence: { t: 'presence', people: [{ id: 'u1:a', userId: 'u1', name: 'Sam', animal: null, color: 0, documentId: 'd1', version: 3, anchor: 5, head: 5 }] },
   role: { t: 'role', role: 'viewer' },
   refused: { t: 'refused', reason: 'not-allowed', ref: 1, documentId: 'd1' },
   piece: { t: 'piece', batch: 'b1', index: 1, count: 2, chunk: '"x"}' },
@@ -231,7 +231,7 @@ const WRITTEN = {
       steps: { '.': ['clientIDs', 'documentId', 'move?', 'steps', 't', 'version'], 'steps[]': 'open', move: ['origin', 'ref'] },
       document: { '.': ['doc', 'documentId', 't', 'version'], doc: 'open' },
       records: { '.': ['at', 'by', 'ops', 'origin', 'ref', 'seq', 't'], 'ops[]': ['collection', 'id', 'op'] },
-      presence: { '.': ['people', 't'], 'people[]': ['anchor', 'color', 'documentId', 'head', 'id', 'name', 'userId', 'version'] },
+      presence: { '.': ['people', 't'], 'people[]': ['anchor', 'animal', 'color', 'documentId', 'head', 'id', 'name', 'userId', 'version'] },
       role: { '.': ['role', 't'] },
       refused: { '.': ['documentId?', 'reason', 'ref?', 't'] },
       piece: { '.': ['batch', 'chunk', 'count', 'index', 't'] },
@@ -249,6 +249,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 1, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: 'eba03d043c5bcab5e1e35e2d4d812c583a852aea56f7c3bfc22e9f093d2c439c' },
   // The same shape; a record never takes text typed at its edge, on every copy (ADR 0245 §5).
   { protocol: 2, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: 'eba03d043c5bcab5e1e35e2d4d812c583a852aea56f7c3bfc22e9f093d2c439c' },
+  // Each person here says the anonymous animal they show as (S-13, ADR 0236 §2a).
+  { protocol: 3, schemaVersion: 1, schema: '5394202f2605566c2844719694ceffe1f5471f721c8c7bffc54fcc70692c8603', wire: '4a7d7ec103bb1962d57dd13abefd838f88d0f61e29bffd2d90bc94f04caaa746' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {

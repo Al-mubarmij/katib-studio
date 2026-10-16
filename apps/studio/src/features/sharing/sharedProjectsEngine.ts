@@ -105,6 +105,7 @@ import {
   removeDocumentChanges,
   savedLinesChanges,
   sharedProjectRecordId,
+  signedOutUserId,
   SEND_TYPING_EVERY,
   SHARED_PROJECT_PROTOCOL,
   SharedProjectClient,
@@ -297,7 +298,18 @@ interface Held {
    * project; otherwise it closes once its copy holds the project as the server has it.
    */
   keeping: boolean
+  /** Opened by someone with the link and no account (S-13): nothing of it is kept on this
+   *  device, and the server knows them only by this tab's visit. */
+  readonly withoutAccount: boolean
 }
+
+/**
+ * This tab's visit to shared projects without an account (S-13; `a-link-visitor-without-an-account.md`
+ * step 3): made when the page loads and held only in memory, so opening the link again in
+ * another tab, or after a reload, is a new visitor, as Docs counts someone who opens the file
+ * twice. The server keeps only a hash of it, for the visit.
+ */
+const VISIT_TOKEN = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : null
 
 /** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
 interface BindingHooks {
@@ -912,14 +924,16 @@ export function createSharedProjectsDoor(
     for (const person of held.client.people()) {
       if (seen.has(person.userId)) continue
       seen.add(person.userId)
-      out.push({ id: person.id, userId: person.userId, name: person.name, color: person.color % CARET_COLOURS, documentId: person.documentId })
+      out.push({ id: person.id, userId: person.userId, name: person.name, color: person.color % CARET_COLOURS, documentId: person.documentId, animal: person.animal })
     }
     return out
   }
 
   function me(held: Held): CommentAuthor {
     const self = held.client.people().find((person) => person.id === held.client.clientId)
-    return { id: held.userId, name: self?.name || held.name }
+    // Someone in by the link alone shows to the others as an animal, and still comments under
+    // their own name (`a-link-visitor-without-an-account.md` step 5).
+    return { id: held.userId, name: (self?.animal ? held.name : self?.name) || held.name || self?.name || '' }
   }
 
   // ---- documents deleted inside a shared project (S-12) -------------------------------------
@@ -1019,7 +1033,7 @@ export function createSharedProjectsDoor(
     held.copyTimer = null
     // Checked as the copy is written, not only when the work that writes it began: access to the
     // project may have ended meanwhile (`ended`), and the store refuses the write if it has.
-    if (!held.live || held.forgotten || endedHere.has(fenceKey(held.userId, held.sharedId))) return
+    if (!held.live || held.forgotten || held.withoutAccount || endedHere.has(fenceKey(held.userId, held.sharedId))) return
     const snapshot = held.client.snapshot()
     if (!snapshot) return
     const upTo = held.changes
@@ -1202,7 +1216,7 @@ export function createSharedProjectsDoor(
     // A project fetched only for this device's copy (ACCT-6) tells the studio nothing, and its
     // copy is written once it has arrived whole (`keepOne`).
     // The server let this person in: the project is theirs now, whatever ended before.
-    if (event.type === 'status' && event.status === 'live' && !held.forgotten) reopenHere(held.userId, held.sharedId)
+    if (event.type === 'status' && event.status === 'live' && !held.forgotten && !held.withoutAccount) reopenHere(held.userId, held.sharedId)
     if (held.keeping) {
       if (event.type === 'status' && event.status === 'live' && !held.live) {
         held.live = true
@@ -1307,7 +1321,7 @@ export function createSharedProjectsDoor(
    * back under its own client id, so the server knows what it already has of it; one with
    * nothing to send is taken under a new id, since a second tab may hold the old one.
    */
-  function start(sharedId: string, userId: string, name: string, copy: ClientSnapshot | null = null): Held {
+  function start(sharedId: string, userId: string, name: string, copy: ClientSnapshot | null = null, visit: string | null = null): Held {
     let resolveJoined: (joined: boolean) => void = () => {}
     const joined = new Promise<boolean>((resolve) => {
       resolveJoined = resolve
@@ -1332,7 +1346,7 @@ export function createSharedProjectsDoor(
       client,
       connection: new ProjectConnection({
         // The protocol this studio speaks (G-1): a server that cannot serve it says why.
-        url: `${socketBase}/api/projects/${encodeURIComponent(sharedId)}/live?protocol=${SHARED_PROJECT_PROTOCOL}`,
+        url: `${socketBase}/api/projects/${encodeURIComponent(sharedId)}/live?protocol=${SHARED_PROJECT_PROTOCOL}${visit === null ? '' : `&visitor=${visit}`}`,
         client,
         WebSocketImpl: options.WebSocketImpl,
         backoffMs: options.backoffMs,
@@ -1379,6 +1393,7 @@ export function createSharedProjectsDoor(
       refusedOffline: false,
       handingOver: false,
       keeping: false,
+      withoutAccount: visit !== null,
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
@@ -1733,13 +1748,18 @@ export function createSharedProjectsDoor(
     return { ...found, cuts: found.cuts as Record<string, readonly Cut[]>, versions }
   }
 
-  async function open(sharedId: string, userId: string, name = ''): Promise<LiveOpenOutcome> {
+  async function open(sharedId: string, userId: string, name = '', visit: string | null = null): Promise<LiveOpenOutcome> {
     let held = helds.get(sharedId)
     if (held && held.userId !== userId) {
+      // Signing in from a visit (S-13) sends what the visitor typed before the project reopens
+      // under the account.
+      if (held.withoutAccount) sendNow(held)
       close(held)
       held = undefined
     }
-    if (!held) {
+    if (!held && visit !== null) {
+      held = start(sharedId, userId, '', null, visit)
+    } else if (!held) {
       // This device's copy first (S-12): the project opens from it, with or without a connection.
       const copy = await own.sharedCopies.get(userId, sharedId).catch(() => undefined)
       held = helds.get(sharedId) ?? start(sharedId, userId, name || copy?.personName || '', copy?.snapshot ?? null)
@@ -1802,7 +1822,7 @@ export function createSharedProjectsDoor(
   function saveDetail(documentId: string): { waiting: number; onDevice: boolean } | null {
     const held = holderOfId(documentId)
     if (!held || held.handingOver) return null
-    return { waiting: held.client.unconfirmed() + held.pendingAdds.size, onDevice: held.copied >= held.changes }
+    return { waiting: held.client.unconfirmed() + held.pendingAdds.size, onDevice: !held.withoutAccount && held.copied >= held.changes }
   }
 
   function binding(documentId: string): LiveManuscript | null {
@@ -2096,7 +2116,12 @@ export function createSharedProjectsDoor(
         const held = holderOfId(documentId)
         return held ? read(held, documentId) : null
       },
-      open,
+      async open(sharedId, userId, name) {
+        if (userId !== null) return open(sharedId, userId, name)
+        if (VISIT_TOKEN === null) return { ok: false, reason: 'failed' }
+        return open(sharedId, await signedOutUserId(VISIT_TOKEN), '', VISIT_TOKEN)
+      },
+      withoutAccount: (documentId) => holderOfId(documentId)?.withoutAccount === true,
       keepOnly,
       content,
       release(sharedId) {

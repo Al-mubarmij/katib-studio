@@ -75,8 +75,12 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * 0245 §5) keeps protocol 1's shape: the typing copy re-anchors everyone's records and sends
  * them, and from 2 a record never takes text typed at its edge, so a copy still on 1 would
  * keep growing records for everyone.
+ *
+ * Protocol 3 (S-13, ADR 0236 §2a) adds `animal` to each person here: someone in the project by
+ * its link alone shows as an anonymous animal. The server still serves 2 and sends a studio on
+ * 2 each person without the key (`personOnProtocol`), the name already "Anonymous Panda".
  */
-export const SHARED_PROJECT_PROTOCOL = 2
+export const SHARED_PROJECT_PROTOCOL = 3
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
@@ -264,12 +268,25 @@ export interface ConfirmedRecordsFrame {
   readonly ops: readonly RecordOp[]
 }
 
+/** The animals someone here by the link alone shows as (S-13), in the order they are given,
+ *  the first one free (`visitors.ts`). On the wire, so here with the frame that carries one. */
+export const ANONYMOUS_ANIMALS = ['panda', 'rabbit', 'squirrel', 'turtle'] as const
+export type AnonymousAnimal = (typeof ANONYMOUS_ANIMALS)[number]
+
+export function isAnonymousAnimal(value: unknown): value is AnonymousAnimal {
+  return typeof value === 'string' && (ANONYMOUS_ANIMALS as readonly string[]).includes(value)
+}
+
 /** One person here: one open studio (a person with two tabs open is here twice). */
 export interface Person {
   /** The client's id. */
   readonly id: string
   readonly userId: string
+  /** The name the others see: "Anonymous Panda" for someone here by the link alone (S-13). */
   readonly name: string
+  /** The animal someone here by the link alone shows as (S-13), `null` for someone invited by
+   *  name. Protocol 3 on; a studio on 2 is sent the person without it (`personOnProtocol`). */
+  readonly animal: AnonymousAnimal | null
   /** An index into the studio's caret colours, the lowest one free when they joined. */
   readonly color: number
   readonly documentId: string | null
@@ -549,15 +566,24 @@ function parseConfirmedRecords(value: Record<string, unknown>): ConfirmedRecords
   return ops ? { t: 'records', seq: value.seq, by: value.by, at: value.at, origin: value.origin, ref: value.ref, ops } : null
 }
 
+/** A person as a studio speaking `protocol` reads them: before 3, without `animal` (S-13). */
+export function personOnProtocol(person: Person, protocol: number): Person | Omit<Person, 'animal'> {
+  if (protocol >= 3) return person
+  const { animal: _animal, ...before } = person
+  return before
+}
+
 function parsePerson(value: unknown): Person | null {
   if (!isPlainObject(value)) return null
-  if (!hasExactlyKeys(value, ['id', 'userId', 'name', 'color', 'documentId', 'version', 'anchor', 'head'])) return null
+  if (!hasExactlyKeys(value, ['id', 'userId', 'name', 'animal', 'color', 'documentId', 'version', 'anchor', 'head'])) return null
   if (!isId(value.id) || !isId(value.userId) || typeof value.name !== 'string' || !isCount(value.color)) return null
+  if (value.animal !== null && !isAnonymousAnimal(value.animal)) return null
   if (!isPlace(value.documentId, value.version, value.anchor, value.head)) return null
   return {
     id: value.id,
     userId: value.userId,
     name: value.name,
+    animal: value.animal,
     color: value.color,
     documentId: value.documentId as string | null,
     version: value.version as number | null,

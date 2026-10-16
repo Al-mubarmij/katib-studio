@@ -50,6 +50,7 @@
 import { createContext, useContext } from 'react'
 import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
+import type { AnonymousAnimal } from '@katib/core/sharedProject/frames'
 import {
   documentWordCount,
   type CommentAuthor,
@@ -257,6 +258,8 @@ export interface LivePerson {
   readonly color: number
   /** The document they are in, or `null` for none. */
   readonly documentId: string | null
+  /** The animal they show as, in by the link alone (S-13), or `null` for someone invited by name. */
+  readonly animal: AnonymousAnimal | null
 }
 
 /** How opening a shared project went. `documentId` is the one to land on. */
@@ -451,8 +454,12 @@ export interface StudioStorage {
     /** A document in a shared project, read now. */
     read: (documentId: string) => StudioDocument | null
     subscribe: (listener: (change: LiveChange) => void) => () => void
-    /** Opens a shared project through the server, as this person (`name`, their account's). */
-    open: (sharedId: string, userId: string, name?: string) => Promise<LiveOpenOutcome>
+    /** Opens a shared project through the server, as this person (`name`, their account's); with
+     *  `userId` null, by its link with no account (S-13): at the link's role, for this tab's
+     *  visit, with nothing kept on this device. */
+    open: (sharedId: string, userId: string | null, name?: string) => Promise<LiveOpenOutcome>
+    /** The shared project a document is in was opened with no account (S-13). */
+    withoutAccount: (documentId: string) => boolean
     /** Keeps this shared project open (`null`: none) and closes the others. */
     keepOnly: (sharedId: string | null) => void
     /** This person's role in the shared project a document is in; `null` for the writer's own. */
@@ -577,6 +584,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     read: () => null,
     subscribe: () => () => {},
     open: () => Promise.resolve({ ok: false, reason: 'failed' }),
+    withoutAccount: () => false,
     keepOnly: () => {},
     role: () => null,
     me: () => signedIn(),

@@ -32,7 +32,9 @@ import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
-import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
+import { commentChangeLimit } from '@/features/sharing/commentLimits'
+import { roleLimit } from '@/features/sharing/roleLimits'
+import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MoreIcon } from '@/shared/icons'
 import { useKebabMenu } from '@/shared/overflowCollapse'
@@ -217,8 +219,8 @@ const deskMore: MoreOf = (items) => <MoreMenu items={items} />
 
 /** One reply under the thread: its head, its More (Edit, Delete) and its text. */
 export function ReplyItem({ commentId, reply, more = deskMore }: { commentId: string; reply: CommentReply; more?: MoreOf }) {
-  const { editCommentReply, removeCommentReply, mayChangeReply, liveRole } = useStudio()
-  const limit = mayChangeReply(reply) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
+  const { editCommentReply, removeCommentReply, mayChangeReply, liveRole, liveWithoutAccount } = useStudio()
+  const limit = mayChangeReply(reply) ? null : commentChangeLimit(liveRole, liveWithoutAccount)
   const [editing, setEditing] = useState(false)
   return (
     <li className="ed-comment-reply" data-reply-id={reply.id}>
@@ -352,12 +354,14 @@ export interface CommentCardProps {
 }
 
 export function CommentCard({ comment, picked, onPick, onRelease, replyHere = true, linkTo = null, showQuote = false }: CommentCardProps) {
-  const { editRangeComment, resolveRangeComment, reopenRangeComment, removeRangeComment, mayChangeComment, liveRole } = useStudio()
+  const { editRangeComment, resolveRangeComment, reopenRangeComment, removeRangeComment, mayChangeComment, liveRole, liveWithoutAccount } = useStudio()
   // A commenter changes only their own comments and a viewer none (ADR 0236 §1.8): the
   // controls stay, unavailable, with the reason on hover.
-  const limit = mayChangeComment(comment) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
-  // Anyone who may comment may reply; a viewer sees Reply greyed with the reason.
+  const limit = mayChangeComment(comment) ? null : commentChangeLimit(liveRole, liveWithoutAccount)
+  // Anyone who may comment may reply; a viewer sees Reply greyed with the reason; someone with
+  // no account sees "Sign in to comment" in the field's place (S-13).
   const replyLimit = roleLimit(liveRole, 'comment')
+  const signInFirst = liveWithoutAccount && replyLimit === null
   const [editing, setEditing] = useState(false)
   const more = threadRows(limit, linkTo, () => setEditing(true), () => removeRangeComment(comment.id))
   const replies = comment.replies ?? []
@@ -393,7 +397,10 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
       {/* The Reply field opens once the card is picked (row 20: "Click the comment. Click
           Reply and type your reply."), in the one home that holds it (`replyHere`); a
           resolved thread is closed to replies (Steps 7). */}
-      {picked && replyHere && comment.state === 'open' && (replyLimit === null ? <ReplyForm comment={comment} onCancel={onRelease} /> : <CommentAction limit={replyLimit} label="Reply" run={() => {}} />)}
+      {picked &&
+        replyHere &&
+        comment.state === 'open' &&
+        (signInFirst ? <SignInToComment /> : replyLimit === null ? <ReplyForm comment={comment} onCancel={onRelease} /> : <CommentAction limit={replyLimit} label="Reply" run={() => {}} />)}
     </article>
   )
 }
