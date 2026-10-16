@@ -12,6 +12,16 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A30. The restore needs your hands once (ADR 0240 G-4; NEW, 2026-10-16)
+
+The copies of version history and files, and the restore route, are built. Three things need your Cloudflare login, from `apps/share`, before the server's next deploy:
+
+1. Create the two copy buckets somewhere other than the originals. `npx wrangler r2 bucket info katib-project-history` prints where the original is; then `npx wrangler r2 bucket create katib-project-history-copy --location <another>`, and the same for `katib-material-files` and `katib-material-files-copy`.
+2. `npx wrangler secret put ADMIN_KEY`, and keep the key in your password manager.
+3. Tell me, and I apply migration 0010, deploy the server and the site, and run parts 2 and 3 of `reference/runbook-restore-2026-10-16.md` with you: one D1 copy, and one project restored and put back.
+
+Optional: Dashboard ▸ R2 ▸ Data migration, from each original bucket to its copy, with "Skip", so the copies also hold what was written before.
+
 ### A29. One alert only you can turn on (ADR 0240; NEW, 2026-09-25)
 
 Everything else went live on 2026-09-25. Left: Incident Alerts to hello@ in the Cloudflare dashboard, a setting on your account.

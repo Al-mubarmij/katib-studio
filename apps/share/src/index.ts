@@ -55,6 +55,11 @@
  * `/health` checks nothing, as before. A failure the server swallows is one line in Workers
  * Logs (`failureLog.ts`).
  *
+ * A restore that has been tried (G-4, ADR 0240 §3): every history snapshot and material's file
+ * is written to a copy bucket too, whose deleted keys go 30 days later (`backupCopy.ts`), and
+ * `POST /admin/projects/:id/restore`, behind `ADMIN_KEY`, takes one project's object back to an
+ * earlier time (`restoreRoutes.ts`), as the runbook says (`reference/runbook-restore-2026-10-16.md`).
+ *
  * A version on the wire (G-1, ADR 0240 §1): a studio says its protocol in its address; one too
  * old or too new for this server gets a socket closed at once with 4426 or 4503
  * (`closedSocket` below, `projectRoutes.ts`). The project's object keeps the schema version its
@@ -82,6 +87,8 @@ import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
 import { hourOf, LIMITS_ON_USE } from './limits'
+import { D1CopyDeletions, filesWithCopy, historyWithCopy, purgeDueCopies } from './backupCopy'
+import { bringBackProject, handleRestoreRequest, handleRoomRestoreRequest } from './restoreRoutes'
 
 /** The public site's privacy page — named in the banner every served page carries. */
 const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
@@ -151,6 +158,11 @@ export interface Env {
   MATERIAL_FILES: R2Bucket
   /** G-3: the deep `/health`'s key, a secret the monitor holds too. Unset: no deep check. */
   HEALTH_KEY?: string
+  /** G-4: the copies of `HISTORY` and `MATERIAL_FILES`, in another of R2's locations. */
+  HISTORY_COPY: R2Bucket
+  MATERIAL_FILES_COPY: R2Bucket
+  /** G-4: the restore route's key, a secret only the owner holds. Unset: no restore route. */
+  ADMIN_KEY?: string
 }
 
 function buildPagesCore(env: Env): PagesCore {
@@ -202,6 +214,12 @@ export default {
         nowMs: () => Date.now(),
       })
       return health ?? textResponse('Not found.', 404)
+    }
+
+    // G-4: the owner's restore of one project, and the Worker's own 404 without the right key.
+    if (url.pathname.startsWith('/admin/')) {
+      const restore = await handleRestoreRequest(request, url, { secret: env.ADMIN_KEY, rooms: env.PROJECT, nowMs: () => Date.now() })
+      return restore ?? textResponse('Not found.', 404)
     }
 
     if (url.pathname === '/' || url.pathname === '/health') {
@@ -276,13 +294,20 @@ export default {
 
   /** The daily purge (L-1): expired pages' R2 objects, long-ended rows, old rate-limit buckets;
    *  since S-12b, shared projects 30 days in their owner's Trash; since G-2, the limits' hourly
-   *  counts older than two days. Each part runs whatever the others did. */
+   *  counts older than two days; since G-4, the copies of what was deleted 30 days ago. Each part
+   *  runs whatever the others did. */
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const parts = await Promise.allSettled([
       buildPagesCore(env).runScheduledPurge(),
       purgeTrashedProjects({ store: new D1SharingStore(env.DB), rooms: env.PROJECT }, Date.now()),
       // G-2: the hourly counts of the limits on use, kept two days (`limits.ts`).
       new D1SharingStore(env.DB).trimCountsBefore(hourOf(Date.now()) - LIMITS_ON_USE.countsKeptHours),
+      // G-4: the copy of a key deleted 30 days ago (`backupCopy.ts`).
+      purgeDueCopies({
+        deletions: new D1CopyDeletions(env.DB),
+        copies: { history: wrapHistory(env.HISTORY_COPY), files: wrapMaterialFiles(env.MATERIAL_FILES_COPY) },
+        nowMs: () => Date.now(),
+      }),
     ])
     for (const part of parts) if (part.status === 'rejected') console.error('[scheduled purge]', part.reason)
   },
@@ -411,8 +436,9 @@ export class ProjectRoom implements DurableObject {
         set: (scheduledTimeMs) => ctx.storage.setAlarm(scheduledTimeMs),
         clear: () => ctx.storage.deleteAlarm(),
       },
-      history: wrapHistory(env.HISTORY),
-      files: wrapMaterialFiles(env.MATERIAL_FILES),
+      // G-4: each written to its copy too (`backupCopy.ts`).
+      history: historyWithCopy(wrapHistory(env.HISTORY), wrapHistory(env.HISTORY_COPY), new D1CopyDeletions(env.DB), () => Date.now()),
+      files: filesWithCopy(wrapMaterialFiles(env.MATERIAL_FILES), wrapMaterialFiles(env.MATERIAL_FILES_COPY), new D1CopyDeletions(env.DB), () => Date.now()),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
       touch: async (projectId, at, bytes) => {
@@ -455,6 +481,20 @@ export class ProjectRoom implements DurableObject {
       this.core = this.buildCore()
       return textResponse('purged', 200)
     }
+    // G-4: the owner's restore (`restoreRoutes.ts`): set for the next session, the restart, and
+    // then, in the restored object, what the copy brings back.
+    const restore = await handleRoomRestoreRequest(request, {
+      storage: this.ctx.storage,
+      abort: (reason) => this.ctx.abort(reason),
+      bringBack: () =>
+        bringBackProject(this.core, {
+          history: { first: wrapHistory(this.env.HISTORY), copy: wrapHistory(this.env.HISTORY_COPY) },
+          files: { first: wrapMaterialFiles(this.env.MATERIAL_FILES), copy: wrapMaterialFiles(this.env.MATERIAL_FILES_COPY) },
+          deletions: new D1CopyDeletions(this.env.DB),
+          nowMs: () => Date.now(),
+        }),
+    })
+    if (restore) return restore
     const history = await handleRoomHistoryRequest(this.core, request)
     if (history) return history
     const file = await handleRoomFileRequest(this.core, request)

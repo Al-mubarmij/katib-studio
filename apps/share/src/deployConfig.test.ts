@@ -42,6 +42,17 @@ describe('wrangler.jsonc', () => {
     expect(uncommented).not.toContain('localhost')
   })
 
+  // G-4 (ADR 0240 §3): R2 keeps no earlier version of an object, so each bucket that holds the
+  // only copy of a writer's work on the server has a copy bucket beside it (`src/backupCopy.ts`).
+  it('binds a copy of the history bucket and of the files bucket', () => {
+    for (const [binding, bucket] of [
+      ['HISTORY_COPY', 'katib-project-history-copy'],
+      ['MATERIAL_FILES_COPY', 'katib-material-files-copy'],
+    ]) {
+      expect(config).toContain(`{ "binding": "${binding}", "bucket_name": "${bucket}" }`)
+    }
+  })
+
   // G-3 (ADR 0240 §2): the server's failures are kept in Workers Logs, and no request's query
   // (the monitor's `/health?key=`, Google's `?code=`) is kept with them; ADR 0249 point 7: not a
   // line for each request that went well.

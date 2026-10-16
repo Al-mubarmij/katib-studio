@@ -25,6 +25,8 @@ function env(overrides: Partial<Env> = {}): Env {
     PROJECT: unusedBinding<Env['PROJECT']>('PROJECT'),
     HISTORY: unusedBinding<R2Bucket>('HISTORY'),
     MATERIAL_FILES: unusedBinding<R2Bucket>('MATERIAL_FILES'),
+    HISTORY_COPY: unusedBinding<R2Bucket>('HISTORY_COPY'),
+    MATERIAL_FILES_COPY: unusedBinding<R2Bucket>('MATERIAL_FILES_COPY'),
     ...overrides,
   }
 }
@@ -84,6 +86,50 @@ describe('GET /health?key=, the deep check', () => {
     expect(await response.json()).toMatchObject({ ok: true, checks: { d1: 'ok', object: 'ok', history: 'ok', pages: 'ok' } })
     expect(objects).toEqual(['service-check https://project-room.internal/health'])
     expect(heads.sort()).toEqual(['history:service-check', 'pages:service-check'])
+  })
+})
+
+/**
+ * G-4 (ADR 0240 §3): `/admin/projects/:id/restore` reaches `restoreRoutes.ts` over the project
+ * binding; without `ADMIN_KEY`, or with a wrong key, it is this Worker's 404 and touches nothing.
+ */
+describe('POST /admin/projects/:id/restore, the owner\'s restore', () => {
+  const KEY = 'admin-key-for-tests-0e2a'
+  const restore = (key: string) =>
+    new Request('https://share.katibstudio.com/admin/projects/project-1/restore', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookmark: 'b' }),
+    })
+
+  it('answers the Worker\'s own 404 without ADMIN_KEY or with a wrong key', async () => {
+    for (const [key, overrides] of [[KEY, {}], ['wrong', { ADMIN_KEY: KEY }]] as const) {
+      const response = await worker.fetch(restore(key), env(overrides))
+      expect(response.status).toBe(404)
+      expect(await response.text()).toContain('Not found')
+    }
+  })
+
+  it('asks the project\'s object with the right key', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const asked: string[] = []
+    const project = {
+      idFromName: (name: string) => name,
+      get: (id: unknown) => ({
+        fetch: async (request: Request) => {
+          asked.push(`${String(id)} ${request.url}`)
+          return request.url.endsWith('/restore-to') ? Response.json({ undo: 'u' }) : Response.json({ history: 0, files: 0, fromCopy: 0 })
+        },
+      }),
+    }
+    const response = await worker.fetch(restore(KEY), env({ ADMIN_KEY: KEY, PROJECT: project }))
+    expect(response.status).toBe(200)
+    expect(asked).toEqual([
+      'project-1 https://project-room.internal/restore-to',
+      'project-1 https://project-room.internal/restart',
+      'project-1 https://project-room.internal/bring-back',
+    ])
+    vi.restoreAllMocks()
   })
 })
 

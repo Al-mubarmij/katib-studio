@@ -199,6 +199,8 @@ export const PROJECT_ROOM_SQL = {
   deleteHistory: `DELETE FROM history WHERE document_id = ? AND seq = ?`,
   historyUsesVersion: `SELECT COUNT(*) AS n FROM history WHERE document_id = ? AND version = ?`,
   historyUsesRecords: `SELECT COUNT(*) AS n FROM history WHERE records_seq = ?`,
+  // G-4: every snapshot the history reads, for a restore to bring back from the copy.
+  listHistorySnapshots: `SELECT document_id, version, records_seq FROM history ORDER BY document_id, seq`,
   getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
   putClientRef: `INSERT INTO client (id, user_id, last_ref, at) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref), at = excluded.at`,
@@ -524,6 +526,11 @@ export class ProjectRoomStore {
   /** Some version of any document reads the records snapshot at `recordsSeq`. */
   historyUsesRecords(recordsSeq: number): boolean {
     return Number(this.sql.exec<{ n: number }>(PROJECT_ROOM_SQL.historyUsesRecords, recordsSeq)[0]?.n ?? 0) > 0
+  }
+
+  /** Every version's document, manuscript snapshot and records snapshot (G-4). */
+  historySnapshots(): { document_id: string; version: number; records_seq: number }[] {
+    return this.sql.exec<{ document_id: string; version: number; records_seq: number }>(PROJECT_ROOM_SQL.listHistorySnapshots)
   }
 
   // ---- comment emails (S-9) ---------------------------------------------------------------

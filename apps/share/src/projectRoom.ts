@@ -733,6 +733,29 @@ export class ProjectRoomCore {
     return { documents, collections: this.store.liveRecords() }
   }
 
+  /**
+   * Every snapshot in R2 this project's history reads (G-4; ADR 0240 §3): each version's
+   * manuscript and records, each document's latest snapshot and the latest records. What a
+   * restore brings back from the copy (`backupCopy.ts`, `bringBackFromCopy`), with the project's
+   * id, under which its files are kept. `null` when this object holds no project.
+   */
+  snapshotKeys(): { projectId: string; keys: string[] } | null {
+    const projectId = this.store.meta('project_id')
+    if (projectId === null) return null
+    const keys = new Set<string>()
+    for (const row of this.store.historySnapshots()) {
+      keys.add(documentSnapshotKey(projectId, row.document_id, row.version))
+      keys.add(recordsSnapshotKey(projectId, row.records_seq))
+    }
+    for (const documentId of this.store.documentIds()) {
+      const document = this.store.document(documentId)
+      if (document) keys.add(documentSnapshotKey(projectId, documentId, document.snapshot_version))
+    }
+    const recordsSeq = this.store.meta('records_snapshot_seq')
+    if (recordsSeq !== null) keys.add(recordsSnapshotKey(projectId, Number(recordsSeq)))
+    return { projectId, keys: [...keys] }
+  }
+
   /** Refuses a client's steps and sends it the document whole, so it starts again from there. */
   private refuseSteps(socket: ProjectSocket, reason: RefusalReason, documentId: string): void {
     this.refuse(socket, reason, { documentId })

@@ -80,6 +80,13 @@
  * Evidence: "Then the account's projects leave this browser" — decisions/0248-projects-on-the-account.md
  * Evidence: "deletes every project the writer owns, for everyone in it, after the confirmation names the ones other people are in" — decisions/0248-projects-on-the-account.md
  *
+ * 2026-10-16 (G-4, ADR 0240 §3): after "Deleting it forever deletes the server's copy for
+ * everyone", one sentence says that backups can keep a deleted project or account for up to 30
+ * days: D1 Time Travel, each project's own recovery and the copies of R2 each keep 30 days.
+ * Evidence: "The privacy and terms pages say backups can keep a deleted project or account for up to 30 days." — decisions/0240-running-the-service.md
+ * Evidence: "Backups of the studio's servers can keep a deleted project, or a deleted account, for up to 30 days." — reference/service-gaps-design-2026-09-25.md
+ * Evidence: "You can restore a database back to a point in time up to 30 days in the past (Workers Paid plan)" — reference/service-gaps-design-2026-09-25.md
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -117,7 +124,7 @@ import '../../styles/document.css'
 const title = 'Privacy'
 const description =
   'What Katib Studio does with your data: where your work is kept with an account and without one, and that this site sets no cookies.'
-const updated = '27 September 2026'
+const updated = '16 October 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -175,7 +182,8 @@ const updated = '27 September 2026'
           version. When the owner moves a shared project to the Trash, it stays shared, and the people
           in it keep their access until the owner restores it or deletes it forever. A project left in
           the Trash for 30 days is deleted forever. Deleting it forever deletes the server's copy for
-          everyone. A document deleted inside a project stays on the server, where anyone who can edit
+          everyone. Backups of the studio's servers can keep a deleted project, or a deleted account,
+          for up to 30 days. A document deleted inside a project stays on the server, where anyone who can edit
           the project can restore it. The owner can remove a person's access, or turn off the shared
           link, without deleting the project. When you sign out, your account's projects leave that
           browser.

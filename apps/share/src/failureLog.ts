@@ -33,6 +33,14 @@ export type FailurePlace =
   | 'health-object'
   | 'health-history'
   | 'health-pages'
+  // G-4: the copy of R2 (`backupCopy.ts`): a copy that could not be written or read, a key the
+  // first bucket had lost and the copy gave back, the daily purge of the copies, and a restore.
+  | 'history-copy'
+  | 'files-copy'
+  | 'history-from-copy'
+  | 'files-from-copy'
+  | 'copy-purge'
+  | 'project-restore'
 
 /** An error, reduced to what a log line may hold. */
 export interface ErrorParts {

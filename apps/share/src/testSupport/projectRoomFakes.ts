@@ -181,7 +181,12 @@ export class Harness {
    *  unless `withCanvas` raises it, as a deploy of a new schema does. */
   private canvas: CanvasVersioning | null = null
 
-  constructor(readonly sql: ProjectSql) {
+  /** G-4: the buckets the core writes through when a test gives its own (the copy of
+   *  `backupCopy.ts` over `bucket` and `fileBucket`); `bucket` and `fileBucket` otherwise. */
+  constructor(
+    readonly sql: ProjectSql,
+    private readonly through: { history?: HistoryBucket; files?: MaterialFileBucket } = {},
+  ) {
     this.store = new ProjectRoomStore(sql)
     this.core = this.buildCore()
   }
@@ -191,8 +196,8 @@ export class Harness {
       store: this.store,
       sockets: { sockets: () => this.pipes.map((pipe) => pipe.socket).filter((socket) => socket.open) },
       alarms: this.alarms,
-      history: this.bucket,
-      files: this.fileBucket,
+      history: this.through.history ?? this.bucket,
+      files: this.through.files ?? this.fileBucket,
       nowMs: () => this.now,
       newId: () => `socket-${(this.socketCount += 1)}`,
       touch: async (projectId, at, bytes) => {

@@ -69,6 +69,13 @@
  * Evidence: "Signed in, every project lives on the writer's account." — decisions/0248-projects-on-the-account.md
  * Evidence: "A writer who never signs in keeps their projects in this browser" — decisions/0248-projects-on-the-account.md
  * Evidence: "deletes every project the writer owns, for everyone in it, after the confirmation names the ones other people are in" — decisions/0248-projects-on-the-account.md
+ *
+ * 2026-10-16 (G-4, ADR 0240 §3): "Your work" says that backups can keep a deleted project or
+ * account for up to 30 days, the window of D1 Time Travel, of each project's own recovery, and of
+ * the copies of R2, so "deletes its copy when the project is deleted" is true of the live copy.
+ * Evidence: "The privacy and terms pages say backups can keep a deleted project or account for up to 30 days." — decisions/0240-running-the-service.md
+ * Evidence: "Backups of the studio's servers can keep a deleted project, or a deleted account, for up to 30 days." — reference/service-gaps-design-2026-09-25.md
+ * Evidence: "You can restore a database back to a point in time up to 30 days in the past (Workers Paid plan)" — reference/service-gaps-design-2026-09-25.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
@@ -76,7 +83,7 @@ import '../../styles/document.css'
 const title = 'Terms'
 const description =
   'The terms for using Katib Studio: free while it is early, your work is yours, an account is for one person, and the software is provided as it is.'
-const updated = '27 September 2026'
+const updated = '16 October 2026'
 ---
 
 <Base locale="en" route="terms" title={title} description={description}>
@@ -112,7 +119,8 @@ const updated = '27 September 2026'
           Without an account, your projects are stored on your device. When you sign in, the studio
           keeps your projects on its servers and shows each one only to you and the people you share it
           with. It uses a project only to run the service, and deletes its copy when the project is
-          deleted.
+          deleted. Backups of the studio's servers can keep a deleted project, or a deleted account,
+          for up to 30 days.
         </p>
         <p>
           A shared project stays in its owner's hands. Only the owner can delete it or make someone
