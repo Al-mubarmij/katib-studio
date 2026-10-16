@@ -417,6 +417,8 @@ const pendingNameKey = (documentId: string) => `pending_name:${documentId}`
 const checkedKey = (documentId: string) => `history_checked:${documentId}`
 
 export class ProjectRoomCore {
+  /** The last accepted change's time, in memory only (`armHistory`). */
+  private lastChangeAt: number | null = null
   /** Each open document, rebuilt from storage whenever it is missing (see the header). */
   private readonly documents = new Map<string, LoadedDocument>()
   private readonly joiners = new Map<string, PieceJoiner>()
@@ -1193,7 +1195,11 @@ export class ProjectRoomCore {
     const noticesWereDue = await this.sendDueNotices(now)
     const historyDue = this.store.meta(HISTORY_DUE)
     // A history whose time moved on since the alarm was set (a later change) waits for it.
-    if (historyDue === null ? !noticesWereDue : Number(historyDue) <= now) {
+    // The time moved on with later changes, held in memory (`armHistory`): it waits for that.
+    const movedTo = historyDue !== null && Number(historyDue) <= now ? this.historyTimeAt() : null
+    if (movedTo !== null && movedTo > now) {
+      this.store.setMeta(HISTORY_DUE, String(movedTo))
+    } else if (historyDue === null ? !noticesWereDue : Number(historyDue) <= now) {
       this.store.deleteMeta(HISTORY_DUE)
       try {
         await this.writeHistory()
@@ -1247,15 +1253,26 @@ export class ProjectRoomCore {
    * follows (`reference/patterns/version-history-in-a-document.md`, step 3; ADR 0236 S-14;
    * `@katib/core`'s `historyCadence.ts`): `HISTORY_QUIET_MS` after the last change, and never
    * later than `HISTORY_EVERY_MS` after the first change since the last version, so a long
-   * run of changes keeps one every ten minutes. Each change moves the time on; the alarm set
+   * run of changes keeps one every ten minutes. Each change moves the time on, in memory; the alarm set
    * for an earlier time finds the history not yet due and waits again (`onAlarm`).
    */
   private async armHistory(): Promise<void> {
     const now = this.deps.nowMs()
+    this.lastChangeAt = now
+    // Stored once a version, at its first change: a later change only moves the time held in
+    // memory, and the alarm works the true time out when it fires (`historyTimeAt`), so typing
+    // writes no row a change for the history (the cost addendum of 2026-10-16).
+    if (this.store.meta(HISTORY_SINCE) !== null) return
+    this.store.setMeta(HISTORY_SINCE, String(now))
+    await this.armHistoryAt(now + HISTORY_QUIET_MS)
+  }
+
+  /** When the history is due, from the version's first change and the last change this object
+   *  saw. An object started again since (no last change in memory) was idle, so it is due. */
+  private historyTimeAt(): number {
     const held = this.store.meta(HISTORY_SINCE)
-    const since = held === null ? now : Number(held)
-    if (held === null) this.store.setMeta(HISTORY_SINCE, String(now))
-    await this.armHistoryAt(Math.min(since + HISTORY_EVERY_MS, now + HISTORY_QUIET_MS))
+    if (held === null || this.lastChangeAt === null) return Number.NEGATIVE_INFINITY
+    return Math.min(Number(held) + HISTORY_EVERY_MS, this.lastChangeAt + HISTORY_QUIET_MS)
   }
 
   private async armHistoryAt(time: number): Promise<void> {

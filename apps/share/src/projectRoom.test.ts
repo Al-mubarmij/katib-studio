@@ -515,6 +515,33 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(versions()).toBe(4)
   })
 
+  it('stores the history\'s time once a version, not once a change (the cost addendum of 2026-10-16)', async () => {
+    const { harness } = await setup()
+    await harness.core.onAlarm() // the project as it was shared
+    harness.alarms.at = null
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const setMeta = harness.store.setMeta.bind(harness.store)
+    let dueWrites = 0
+    harness.store.setMeta = (key: string, value: string) => {
+      if (key === 'history_due') dueWrites += 1
+      setMeta(key, value)
+    }
+    const start = harness.now
+    for (let i = 0; i < 5; i += 1) {
+      harness.now = start + i * 10_000
+      type(ana, 'd1', 's1', 'x')
+      await harness.settle()
+    }
+    expect(dueWrites).toBe(1)
+    // The alarm, at the first change's two minutes, moves itself to the last change's, once.
+    harness.now = start + HISTORY_QUIET_MS
+    harness.alarms.at = null
+    await harness.core.onAlarm()
+    expect(dueWrites).toBe(2)
+    expect(harness.alarms.at).toBe(start + 40_000 + HISTORY_QUIET_MS)
+    expect(harness.core.listHistory('d1', null, 50).versions.length).toBe(1)
+  })
+
   // G-3 (ADR 0240 §2): the alarm's failure is one line in Workers Logs before it is thrown on
   // for the platform to retry, with the project's id and the error's name, never its message.
   it('logs the alarm\'s history failure, with the project and never the error\'s message, then throws it on', async () => {

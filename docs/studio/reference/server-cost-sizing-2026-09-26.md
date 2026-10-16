@@ -451,3 +451,5 @@ Section 3's own figures for the old rule, $0 / $0.30 / $27, are these numbers ro
 - Section 1.2 and the 6.5-an-hour arithmetic in 1.4 and 4.6 state the old rule.
 - Section 3, "How often a history snapshot is written" ("10 minutes after a change, and when the last person leaves") and "Versions a document" ("about 195 in a month"; now about 300 at the base case).
 - ADR 0249 point 6 ("The 10-minute cadence stays"): the ten minutes is now the ceiling, with the two-minute rule below it.
+
+_Later the same day (main session):_ the per-change write of the history's due time is gone. `armHistory` stores the time once a version, at its first change, keeps the last change in memory, and the alarm moves itself on when typing went on (`projectRoom.test.ts`, "stores the history's time once a version"), so the Durable Object rows estimated above are not written. The R2 figures above stand.

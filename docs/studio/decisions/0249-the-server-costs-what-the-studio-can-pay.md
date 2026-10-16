@@ -44,7 +44,7 @@
 3. **The caret is sent only while another person is in the project.** It exists for the others.
 4. **The document's change time is sent every 60 seconds while typing**, not every 3. Another device's "when it changed" can be up to a minute behind.
 5. **The change log keeps who and when for typed steps, not the steps.** Nothing reads them.
-6. **History writes the records snapshot only when a record other than the change time changed.** The 10-minute cadence stays.
+6. **History writes the records snapshot only when a record other than the change time changed.** A version is kept two minutes after the last change and at most ten minutes after the first (S-14, Notion's rule), and the time it is due is stored once a version, never once a change.
 7. **The server logs failures and exceptions, not every request that went well:** `invocation_logs: false` for `apps/share`, and the same for `apps/web`, whose every request is logged today. G-3's failure lines are custom `console.error` lines and stay.
 8. **Each device keeps every project's writing** (ADR 0248 point 1), and fetches only the projects whose change time moved since its copy. A material's files are the phone's own space and are fetched when the material is opened, as Obsidian's selective sync and Anytype's streamed files do.
 9. **The cost, with all of the above.**
