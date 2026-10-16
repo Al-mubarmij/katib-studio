@@ -8,7 +8,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '@katib/core/canvasSchema'
-import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, newClientId, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
+import { ACCESS_ENDED_CLOSE_CODE, HISTORY_EVERY_MS, HISTORY_QUIET_MS, decodeServerFrame, newClientId, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
 import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { LIMITS_ON_USE } from './limits'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
@@ -101,7 +101,8 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(editor.client.documentIds().sort()).toEqual(['d1', 'd2'])
     expect(sectionOrder(editor.client.documentState('d1')!.doc)).toEqual(['s1', 's2', 's3'])
     expect(editor.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Check this' })
-    expect(editor.client.people().map((person) => [person.name, person.color])).toEqual([['ana', 0]])
+    // One colour per person: the owner who shared it has the first, the colour of their changes.
+    expect(editor.client.people().map((person) => [person.name, person.color])).toEqual([['ana', 1]])
   })
 
   it('two people typing in two documents at once converge', async () => {
@@ -437,9 +438,10 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expectConverged(harness, [ana, ben])
   })
 
-  it('writes a snapshot of each changed document and of the records to R2 when the last person leaves', async () => {
+  it('writes a snapshot of each changed document and of the records to R2 two minutes after the last change', async () => {
     const { harness } = await setup()
     await harness.core.onAlarm() // the project as it was shared
+    harness.alarms.at = null
     const first = [...harness.bucket.objects.keys()].sort()
     expect(first).toEqual([
       `${PROJECT}/documents/d1/000000000000.json`,
@@ -452,32 +454,65 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     type(ana, 'd1', 's1', 'a')
     ben.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'x' } }])
     await harness.settle()
-    expect(harness.alarms.at).not.toBeNull()
+    expect(harness.alarms.at).toBe(harness.now + HISTORY_QUIET_MS)
     await harness.drop(ana)
-    expect(harness.bucket.objects.size).toBe(3) // Ben is still here
     await harness.drop(ben)
+    // Leaving writes nothing: the history keeps its own time.
+    expect(harness.bucket.objects.size).toBe(3)
+    await harness.historyDue()
     const written = [...harness.bucket.objects.keys()].filter((key) => !first.includes(key)).sort()
     expect(written).toEqual([`${PROJECT}/documents/d1/000000000001.json`, `${PROJECT}/records/000000000003.json`])
     const snapshot = JSON.parse(harness.bucket.objects.get(`${PROJECT}/documents/d1/000000000001.json`)!.body)
     expect(snapshot).toMatchObject({ projectId: PROJECT, documentId: 'd1', version: 1 })
     expect(sectionText(canvasSchema.nodeFromJSON(snapshot.doc), 's1')).toBe('Onea')
-    // Nothing changed since: another leave writes nothing more.
+    // Nothing changed since: another write adds nothing.
     await harness.core.writeHistory()
     expect(harness.bucket.objects.size).toBe(5)
   })
 
-  it('tries the history again later when R2 fails as the last person leaves', async () => {
+  // Notion's rule, which the version history record follows (ADR 0236 S-14): a version every
+  // ten minutes while someone keeps changing the project, and one two minutes after the last
+  // change. Each change moves the time on; an alarm set for an earlier time waits again.
+  it('keeps a version two minutes after the last change, and every ten minutes while changes go on', async () => {
     const { harness } = await setup()
+    await harness.core.onAlarm() // the project as it was shared
+    harness.alarms.at = null
+    const versions = () => harness.core.listHistory('d1', null, 50).versions.length
     const ana = await join(harness, 'ana', 'ana', 'editor')
+    const start = harness.now
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
-    harness.bucket.failing = true
+    expect(harness.alarms.at).toBe(start + HISTORY_QUIET_MS)
+    // A change a minute later moves the time on; the alarm set for the first waits again.
+    harness.now = start + 60_000
+    type(ana, 'd1', 's1', 'b')
+    await harness.settle()
+    harness.now = start + HISTORY_QUIET_MS
     harness.alarms.at = null
-    await harness.drop(ana)
-    expect(harness.alarms.at).toBe(harness.now + 60_000)
-    harness.bucket.failing = false
     await harness.core.onAlarm()
-    expect(harness.bucket.objects.has(`${PROJECT}/documents/d1/000000000001.json`)).toBe(true)
+    expect(versions()).toBe(1)
+    expect(harness.alarms.at).toBe(start + 60_000 + HISTORY_QUIET_MS)
+    harness.now = start + 60_000 + HISTORY_QUIET_MS
+    harness.alarms.at = null
+    await harness.core.onAlarm()
+    expect(versions()).toBe(2)
+
+    // A change every minute for twelve minutes: a version at ten, counted from the first.
+    const run = harness.now
+    for (let minute = 0; minute < 12; minute += 1) {
+      harness.now = run + minute * 60_000
+      type(ana, 'd1', 's1', 'c')
+      await harness.settle()
+      if (harness.alarms.at !== null && harness.alarms.at <= harness.now) {
+        harness.alarms.at = null
+        await harness.core.onAlarm()
+      }
+    }
+    expect(versions()).toBe(3)
+    expect(harness.core.listHistory('d1', null, 50).versions[0]!.at).toBe(run + HISTORY_EVERY_MS)
+    // And the last of them two minutes after the run stops.
+    await harness.historyDue()
+    expect(versions()).toBe(4)
   })
 
   // G-3 (ADR 0240 §2): the alarm's failure is one line in Workers Logs before it is thrown on
@@ -510,7 +545,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expectConverged(harness, [ana, ben])
     expect(sectionText(ana.client.documentState('d1')!.doc, 's1')).toBe('Oneab')
     expect(sectionOrder(ana.client.documentState('d1')!.doc)).toEqual(['s2', 's3', 's1'])
-    expect(ana.client.people().map((person) => person.color).sort()).toEqual([0, 1])
+    expect(ana.client.people().map((person) => person.color).sort()).toEqual([1, 2])
   })
 
   it('refuses a client id that is not the signed-in person\'s own', async () => {

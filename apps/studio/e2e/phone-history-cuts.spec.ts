@@ -2,8 +2,8 @@
  * Version history and Cuts on a phone (P2F; ADR 0247; the phone design's §6.20 and §7.17, mocks
  * 34, 35, 67 and 67b).
  *
- *  · More ▸ Version history opens a screen over the page: "Name this draft" as a field whose
- *    Return names it, "Only show named versions", the named versions and the rest by day. A row
+ *  · More ▸ Version history opens a screen over the page: "Name current version" as a field
+ *    whose Return names it, "Only show named versions", and one list by time (ADR 0236 S-14). A row
  *    shows that version: the page as it was, read-only, with the bar's More (Rename this
  *    version, Say what changed), Restore (an alert first) and Older · Newer at the foot. Back
  *    returns to the list, then to the page; the browser's Back does the same.
@@ -50,9 +50,9 @@ async function openHistory(page: Page): Promise<Locator> {
 const versionRow = (history: Locator, name: string) => history.locator('.phone-history__row').filter({ has: history.page().locator('.phone-item__line1', { hasText: name }) })
 const titleOf = (screen: Locator) => screen.locator('.phone-bar').first().getByRole('heading', { level: 1 })
 
-/** Name the draft in the list's field: its Return names it. */
+/** Name the current version in the list's field: its Return names it. */
 async function nameDraft(page: Page, history: Locator, name: string): Promise<void> {
-  const field = history.getByRole('textbox', { name: 'Name this draft' })
+  const field = history.getByRole('textbox', { name: 'Name current version' })
   await field.tap()
   await page.keyboard.insertText(name)
   await page.keyboard.press('Enter')
@@ -108,17 +108,18 @@ for (const size of PHONE_SIZES) {
       await expectNoSidewaysScroll(page, 'Version history')
       await expect(titleOf(history)).toHaveText('Version history')
       await expect(history.getByRole('button', { name: /^Back to / })).toBeVisible()
-      await expect(history.getByRole('textbox', { name: 'Name this draft' })).toHaveAttribute('enterkeyhint', 'done')
+      await expect(history.getByRole('textbox', { name: 'Name current version' })).toHaveAttribute('enterkeyhint', 'done')
       const namedOnly = history.getByRole('switch', { name: 'Only show named versions' })
       await expect(namedOnly).not.toBeChecked()
-      await expect(history.locator('.phone-group__heading').first()).toHaveText('Named versions')
+      // One list by time, with no group headings (S-14).
+      await expect(history.locator('.phone-group__heading')).toHaveCount(0)
       const first = versionRow(history, 'First full draft')
       await expect(first).toBeVisible()
       await expect(first.locator('.phone-item__line2')).toHaveText(/\d.* · [\d,]+ words$/)
       expect((await boxOf(first)).height).toBeGreaterThanOrEqual(64)
       await shoot(page, '34-version-history', size.width)
 
-      // Name this draft: Return names it, and it stands with the named versions.
+      // Name current version: Return names it, and it shows with the named versions.
       await nameDraft(page, history, 'Second pass')
       await namedOnly.locator('xpath=ancestor::label').tap()
       await expect(namedOnly).toBeChecked()

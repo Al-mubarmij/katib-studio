@@ -133,8 +133,8 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
   // is the window's own to focus (`StudioWindow`), so an open there leaves it alone; an open at
   // the code step (S-18) puts the caret in the code field after the window's own first focus,
   // which lands on "Edit email address", that step's first control. This effect runs after
-  // `StudioWindow`'s, its child's. The idiom of Version history's "Name this draft": a ref, and
-  // an effect that focuses it once it is on the page.
+  // `StudioWindow`'s, its child's. The idiom of the field a ref
+  // holds and an effect focuses once it is on the page.
   const fieldRef = useRef<HTMLInputElement | null>(null)
   const shownStep = useRef<Step['kind'] | null>(null)
   useEffect(() => {

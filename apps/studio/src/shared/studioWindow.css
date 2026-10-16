@@ -126,6 +126,21 @@
   flex: none;
 }
 
+/* Name current version (S-14) — one field, then Cancel and Save at its foot, end-aligned as
+   New project's are: Move to trash's content-sized shape. */
+.sw-panel--name-version {
+  inline-size: min(24rem, 100%);
+}
+.sw-panel--name-version .sw-acts {
+  display: flex;
+  gap: var(--w-space-2);
+  align-self: flex-end;
+}
+/* On a phone the sheet's bar holds Cancel and Save (`phone` on the window). */
+.phone-window--name-version .sw-acts {
+  display: none;
+}
+
 /* New project: a list of kinds and a Language, About's content-sized shape a little wider
    for the pop-up and the two buttons at its foot. */
 .sw-panel--new-project {

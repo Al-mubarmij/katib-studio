@@ -356,7 +356,7 @@ for (const size of PHONE_SIZES) {
       }
       // The desk-only families stay on the desk; Preferences is the Library's, Back up now has
       // no folder on a phone, and a draft is named in Version history (§1.6, Part 2 decision 13).
-      for (const row of ['Show navigator', 'Default layout', 'Hide panels', 'Close', 'Preferences…', 'Back up now', 'Name this draft…']) {
+      for (const row of ['Show navigator', 'Default layout', 'Hide panels', 'Close', 'Preferences…', 'Back up now', 'Name current version…']) {
         await expect(menu.getByRole('menuitem', { name: row, exact: true })).toHaveCount(0)
       }
       await expect(menu.getByText(/Ctrl|⌘/)).toHaveCount(0)

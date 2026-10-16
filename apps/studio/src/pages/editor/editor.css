@@ -2074,3 +2074,12 @@ label.ed-chip:active,
 .ed-resizer:active::after {
   background-color: var(--w-press-line);
 }
+
+/* Last edit (S-14, `LastEditButton.tsx`): the corner's Share button form (`.ed-control`), holding
+   only its clock. Here with the editor's styles, so the clock's own chunk carries no stylesheet. */
+.last-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--w-space-2);
+}

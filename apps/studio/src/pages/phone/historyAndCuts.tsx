@@ -3,14 +3,14 @@
  * 34, 35, 67 and 67b). Two places a writer goes back through the work, each the desk's own in
  * the phone's form, fetched the first time one opens:
  *
- *  · VERSION HISTORY, from the document's More: a screen over the page with "Name this draft"
- *    as a field (Return names it), "Only show named versions" as a switch, then the named
- *    versions and every other version by day. A row is the version's name, or its time under
- *    its day; under it the date with the word count, or in a shared project the editors, a dot
- *    in each one's colour; then the writer's note of what changed. A tap shows that version.
+ *  · VERSION HISTORY, from the document's More: a screen over the page with "Name current
+ *    version" as a field (Return names it), "Only show named versions" as a switch, then one
+ *    list of versions by time, newest first (S-14). A row is the version's name over its time,
+ *    or its time; under it the word count in an own project, the editors in a shared one, a
+ *    dot in each one's colour; then the writer's note of what changed. A tap shows that version.
  *  · A VERSION: the page as it was, read-only, the changes drawn on as the desk draws them. The
  *    bar holds the version's name or time, More ("Name this version" or "Rename this version",
- *    "Say what changed") and Restore last, which asks in an alert; "Older" and "Newer" at the
+ *    and "Say what changed" in an own project) and Restore last, which asks in an alert; "Older" and "Newer" at the
  *    foot step through the versions. Back returns to the list.
  *  · CUTS, a row of the project's screen: the removed sections, searched by their words, each
  *    row its title, the start of its text and when it was cut, with Restore on a swipe, on a
@@ -41,14 +41,13 @@ import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { relativeTime, takeSectionLabel } from '@/pages/editor/CutsTab'
 import { DocumentNameField } from '@/pages/editor/DocumentNameField'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
-import { DEFAULT_DRAFT_NAME, useVersionHistory, type VersionHistory } from '@/pages/editor/VersionHistoryPanel'
+import { useVersionHistory, type VersionHistory } from '@/pages/editor/VersionHistoryPanel'
 import { PageView, labelOf, useVersionPage, type VersionView } from '@/pages/editor/VersionLens'
 import {
   colorIndex,
-  groupHistory,
+  historyList,
   personName,
   savedBefore,
-  timeLabel,
   whenLabel,
   type HistoryEntry,
 } from '@/pages/editor/versionHistoryModel'
@@ -109,9 +108,7 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
   useHistoryLayer(view !== null, toList)
   const pick = (entry: HistoryEntry) =>
     show('comparison', { entry, base: entry.kind === 'saved' ? savedBefore(entry, history.entries) : null })
-  const groups = groupHistory(history.entries, new Date(), namedOnly)
-  const empty = groups.named.length === 0 && groups.days.length === 0
-  const row = (entry: HistoryEntry, underDay: boolean) => <VersionRow key={entry.key} entry={entry} underDay={underDay} onPick={() => pick(entry)} />
+  const list = historyList(history.entries, namedOnly)
   return (
     <FullScreen label={VERSION_HISTORY} onLeave={leave} onEscape={view ? toList : undefined} className="phone-full-screen--plain phone-history">
       {view && activeDocument ? (
@@ -130,15 +127,18 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
           {history.limit === null ? (
             <div className="phone-history__name">
               <PhoneField
-                label="Name this draft"
+                label="Name current version"
                 labelHidden
-                placeholder="Name this draft"
+                placeholder="Name current version"
                 value={draft}
                 onChange={setDraft}
                 enterKeyHint="done"
                 onReturn={() => {
-                  history.lockDraft(draft.trim() || DEFAULT_DRAFT_NAME)
-                  setDraft('')
+                  const name = draft.trim()
+                  if (name === '') return
+                  void history.nameCurrent(name).then((failed) => {
+                    if (failed === null) setDraft('')
+                  })
                 }}
               />
             </div>
@@ -155,14 +155,15 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
               </PlainList>
             </>
           ) : null}
-          {groups.named.length > 0 ? <ListGroup heading="Named versions">{groups.named.map((entry) => row(entry, false))}</ListGroup> : null}
-          {groups.days.map((day) => (
-            <ListGroup key={day.key} heading={day.label}>
-              {day.entries.map((entry) => row(entry, true))}
+          {list.length > 0 ? (
+            <ListGroup>
+              {list.map((entry) => (
+                <VersionRow key={entry.key} entry={entry} shared={history.shared} onPick={() => pick(entry)} />
+              ))}
             </ListGroup>
-          ))}
+          ) : null}
           {history.loading ? <p className="phone-history__note">Opening…</p> : null}
-          {!history.loading && !history.failed && empty ? (
+          {!history.loading && !history.failed && !history.shared && list.length === 0 ? (
             <p className="w-empty phone-history__empty">{namedOnly ? 'No named versions yet.' : 'No saved versions yet.'}</p>
           ) : null}
           {history.older && !namedOnly ? (
@@ -176,20 +177,25 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
   )
 }
 
-/** A version's row: its name, or its time under its day; the date and what is known of it. */
-function VersionRow({ entry, underDay, onPick }: { entry: HistoryEntry; underDay: boolean; onPick: () => void }) {
-  const note = entry.kind === 'saved' ? (entry.version.note ?? '') : ''
-  const title = entry.name ?? (underDay ? timeLabel(entry.at) : whenLabel(entry.at))
+/** A version's row: its name over its time, or its time; and what is known of it. */
+function VersionRow({ entry, shared, onPick }: { entry: HistoryEntry; shared: boolean; onPick: () => void }) {
+  const note = entry.kind === 'saved' && !shared ? (entry.version.note ?? '') : ''
+  const title = entry.name ?? whenLabel(entry.at)
+  const when = entry.name === null ? '' : whenLabel(entry.at)
   return (
     <ListRow
       className="phone-history__row"
       title={title}
       detail={
         entry.kind === 'saved' ? (
-          `${whenLabel(entry.at)} · ${chromeCount(entry.version.wordCount)} words`
+          shared ? (
+            when || undefined
+          ) : (
+            [when, `${chromeCount(entry.version.wordCount)} words`].filter(Boolean).join(' · ')
+          )
         ) : (
           <>
-            {whenLabel(entry.at)}
+            {when}
             {entry.editors.map((person) => (
               <span className="phone-history__editor" key={person.userId}>
                 <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
@@ -247,7 +253,7 @@ function VersionScreen({
       run: () => setNaming(true),
       ...limited(limit),
     },
-    ...(entry.kind === 'saved'
+    ...(entry.kind === 'saved' && !history.shared
       ? ([
           {
             kind: 'action',
@@ -326,7 +332,8 @@ function VersionScreen({
       <Alert
         open={asking}
         title="Restore this version?"
-        message={entry.kind === 'saved' ? 'Your current draft stays one Undo away.' : 'The page as it is now stays in the history.'}
+        // The desk's one sentence (`restoreSentence`), less the key a phone has none of.
+        message={history.shared ? 'The page as it is now stays in the history.' : 'Your current draft stays one Undo away.'}
         buttons={[
           { label: CANCEL_LABEL, cancel: true, onPress: () => setAsking(false) },
           {

@@ -1197,18 +1197,16 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_LIBRARY_VIEW,
     run: (c) => c.openBackCatalogueImport(),
   },
-  // The occasional actions on THIS document's history. Task 1 also recommended nesting
-  // these under a submenu, because each is a second, thinner entrance to the Properties
-  // dock's own Version history tab. Not taken here: nesting them is a navigation decision
-  // about whether that second entrance should exist at all, and this phase's brief is the
-  // grouping. They keep their own separator run, which is what stops them reading as
-  // peers of Save and Export. "Compare selected versions" left with S-7: its two ticked
-  // saves became picking a version in Version history, whose page shows what changed since
-  // the version before (Google Docs' own shape).
+  // VERSION HISTORY (S-14, `version-history-in-a-document.md` rows 2 to 4): Google Docs' File ▸
+  // Version history submenu, "See version history" and "Name current version". The list opens
+  // in the Properties dock's place with the newest version on the page; naming the document as
+  // it is now opens its window. The ellipsis is the menus' own rule for a row that asks for
+  // more before it acts (`menu-ordering-and-command-names.md`). LABEL-ONLY (ADR 0039): the ids
+  // and the `lockDraft` fields never moved.
   {
     id: 'file.versionHistory',
-    label: 'Version history',
-    menu: ['File'],
+    label: 'See version history',
+    menu: ['File', 'Version history'],
     group: 'history',
     // A visitor with no account does not see the history, as FigJam's may not "View the
     // file's version history" (`a-link-visitor-without-an-account.md` step 6); the server
@@ -1220,21 +1218,12 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'file.lockDraft',
     needs: 'edit',
-    // "Name this draft…" — Google Docs' own "Name current version" family (owner register
-    // issue 14, ADR 0134; `menu-ordering-and-command-names.md` second pass §c). It was
-    // "Lock draft…", and no surveyed precedent for this act uses "Lock" — Docs names a
-    // version, Scrivener takes a snapshot, and NEITHER locks anything, exactly like this
-    // feature (the document stays fully editable). The word promised a protection that
-    // was never built, failing ADR 0047's name-must-be-true test; the field this row
-    // focuses was already labelled "Name this draft", so the menu now matches its own
-    // form. The "…" is the promise every menu makes: this row settles nothing on the
-    // spot, it opens Version history with the cursor in the name field (non-modal).
-    // LABEL-ONLY (ADR 0039): the id, `lockDraft` fields and `.ed-versions-lock-*`
-    // classes never move.
-    label: 'Name this draft…',
-    menu: ['File'],
+    label: 'Name current version…',
+    menu: ['File', 'Version history'],
     group: 'history',
-    ...NEEDS_PROJECT,
+    // A visitor with no account has no version history to name into (S-13), so the row is
+    // greyed with its submenu's reason.
+    ...NEEDS_DECLARED_VIEW((c) => c.projectWithoutAccount !== true, 'Sign in to see version history.'),
     run: (c) => c.editor?.lockDraft(),
   },
   // THE PROJECT'S DELETED DOCUMENTS (S-12, `restoring-a-deleted-page-inside-a-shared-item.md`

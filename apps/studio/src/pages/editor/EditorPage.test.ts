@@ -31,7 +31,9 @@ describe('saved workspace compatibility', () => {
       shelfHeight: 220,
       navigatorPanels: [],
       navigatorCollapsed: [],
-      propertiesTab: 'history',
+      // Version history is no tab of the dock and is not kept with the layout (S-14): a layout
+      // that saved it open reads forward to the Inspector, so a project opens on the dock.
+      propertiesTab: 'inspector',
       shelfTab: 'rhythm',
       // A layout saved before View ▸ Editor width existed simply has no width in it, so
       // it reads as the studied default rather than being thrown away (N1) — the same

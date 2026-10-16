@@ -66,7 +66,8 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.settle()
     harness.now += 60_000
     await harness.drop(ana)
-    await harness.drop(ben) // the last person leaves: the history is written
+    await harness.drop(ben)
+    await harness.historyDue() // two minutes after the last change: the history is written
 
     const d1 = harness.core.listHistory('d1', null, 50)
     expect(d1.versions.map((version) => version.editors)).toEqual([['ana', 'ben'], ['owner']])
@@ -95,6 +96,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     ana.client.changeRecords([{ op: 'set', collection: 'project', id: PROJECT, properties: { title: 'Episode 13' } }])
     await harness.settle()
     await harness.drop(ana)
+    await harness.historyDue()
     expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(1)
     expect(harness.core.listHistory('d2', null, 50).versions).toHaveLength(1)
   })
@@ -108,12 +110,12 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.settle()
     ben.client.moveSection('d1', 's2', 's1')
     await harness.settle()
-    await harness.core.onAlarm()
+    await harness.historyDue()
     const [latest, first] = harness.core.listHistory('d1', null, 50).versions
     // Later changes do not reach back into it.
     type(ana, 'd1', 's1', 'z')
     await harness.settle()
-    await harness.core.onAlarm()
+    await harness.historyDue()
 
     const reading = (await harness.core.historyVersion('d1', latest!.id))!
     expect(text(reading.doc, 's1')).toBe('Onea')
@@ -141,7 +143,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     const ana = await join(harness, 'ana', 'editor')
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
-    await harness.core.onAlarm()
+    await harness.historyDue()
     const [latest] = harness.core.listHistory('d1', null, 50).versions
     harness.sql.exec('DELETE FROM step_batch')
     const reading = (await harness.core.historyVersion('d1', latest!.id))!
@@ -164,9 +166,54 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     const ana = await join(harness, 'ana', 'editor')
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
-    await harness.core.onAlarm()
+    await harness.historyDue()
     const [typed] = harness.core.listHistory('d1', null, 50).versions
     expect(harness.core.nameVersion('d2', typed!.id, 'Not this document\'s')).toBe(false)
+  })
+
+  // "Name current version" (S-14; `version-history-in-a-document.md` row 4): the document as it
+  // is now, kept as a version and named, without waiting for the history's time.
+  it('keeps the document as it is now as a version and names it, or keeps it as it is', async () => {
+    const harness = await setup()
+    const ana = await join(harness, 'ana', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(1)
+    const id = await harness.core.keepCurrentVersion('d1', 'Second pass')
+    const listing = harness.core.listHistory('d1', null, 50)
+    expect(listing.versions).toHaveLength(2)
+    expect(listing.versions[0]).toMatchObject({ id, name: 'Second pass', editors: ['ana'] })
+    expect(text((await harness.core.historyVersion('d1', id!))!.doc, 's1')).toBe('Onea')
+    // Nothing changed since: the same version, named again; no name keeps the one it has.
+    expect(await harness.core.keepCurrentVersion('d1', 'Second draft')).toBe(id)
+    expect(await harness.core.keepCurrentVersion('d1', null)).toBe(id)
+    expect(harness.core.listHistory('d1', null, 50).versions[0]).toMatchObject({ id, name: 'Second draft' })
+    expect(await harness.core.keepCurrentVersion('no-such-document', 'x')).toBeNull()
+  })
+
+  // One colour per person (S-14, the audit's finding 12): the colour of their caret is the
+  // colour of their changes in every version, given the first time they join.
+  it('gives each person one colour, their caret\'s and their changes\'', async () => {
+    const harness = await setup()
+    const ana = await join(harness, 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'editor')
+    const cy = await join(harness, 'cy', 'editor')
+    // Ben and Cy change it; Ana never does.
+    type(cy, 'd1', 's1', 'c')
+    await harness.settle()
+    type(ben, 'd1', 's2', 'b')
+    await harness.settle()
+    await harness.historyDue()
+    const carets = new Map(ana.client.people().map((person) => [person.userId, person.color]))
+    expect(Object.fromEntries(carets)).toEqual({ ana: 1, ben: 2, cy: 3 })
+    const { colors } = harness.core.listHistory('d1', null, 50)
+    expect(colors).toEqual({ owner: 0, ben: 2, cy: 3 })
+    // The same after the object is thrown away and Cy comes back.
+    harness.rebuildCore()
+    await harness.drop(cy)
+    harness.reopen(cy, 'editor')
+    await harness.settle()
+    expect(ana.client.people().find((person) => person.userId === 'cy')?.color).toBe(3)
   })
 
   it('restoring adds a version on top, keeps the page as it was, deletes nothing, and everyone converges', async () => {
@@ -179,7 +226,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     ben.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'd1:c0' }])
     await harness.settle()
     harness.now += 60_000
-    await harness.core.onAlarm()
+    await harness.historyDue()
     // Typed since the last snapshot: not yet in any version.
     type(ana, 'd1', 's1', 'z')
     await harness.settle()
@@ -221,7 +268,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     const ana = await join(harness, 'ana', 'editor')
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
-    await harness.core.onAlarm()
+    await harness.historyDue()
     const [, shared] = harness.core.listHistory('d1', null, 50).versions
     for (const role of ['viewer', 'commenter'] as const) {
       expect(await harness.core.restoreVersion('d1', shared!.id, { userId: 'vic', role }, 'Restored')).toEqual({ ok: false, reason: 'not-allowed' })

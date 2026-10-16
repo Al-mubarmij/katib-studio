@@ -12,6 +12,10 @@
  *    were), the version before it, and the steps between with whose each is while the step
  *    log still holds them, for the page to colour each person's changes.
  *  - `PUT  …/versions/:versionId/name`: names a version, or takes its name away (`""`).
+ *  - `PUT  …/versions/current/name` (S-14): "Name current version", Google Docs' File menu
+ *    row: keeps the document as it is now as a version and names it; `""` keeps it with the
+ *    name it has (the studio's restore of a version it keeps itself, which first keeps the page
+ *    as it is). The answer gives the version's id (`ProjectRoomCore.keepCurrentVersion`).
  *  - `POST …/versions/:versionId/restore`: restores it; the answer names the new version it
  *    made (`ProjectRoomCore.restoreVersion`).
  *
@@ -52,7 +56,7 @@ export interface HistoryRouteDeps {
 const BASE = String.raw`^\/api\/projects\/([^/]+)\/documents\/([^/]+)\/versions`
 const VERSIONS = new RegExp(`${BASE}$`)
 const VERSION = new RegExp(`${BASE}\\/(\\d+)$`)
-const NAME = new RegExp(`${BASE}\\/(\\d+)\\/name$`)
+const NAME = new RegExp(`${BASE}\\/(\\d+|current)\\/name$`)
 const RESTORE = new RegExp(`${BASE}\\/(\\d+)\\/restore$`)
 
 type Route = { kind: 'list' | 'version' | 'name' | 'restore'; method: string; params: string[] }
@@ -65,6 +69,9 @@ function match(path: string): Route | null {
   if ((found = RESTORE.exec(path))) return { kind: 'restore', method: 'POST', params: [found[1]!, found[2]!, found[3]!] }
   return null
 }
+
+/** The document as it is now, in place of a version's id (`…/versions/current/name`). */
+const CURRENT = 'current'
 
 /** A version's id from the path, or `null`. */
 function readVersionId(text: string | undefined): number | null {
@@ -116,8 +123,9 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
   } catch {
     return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
   }
-  const versionId = route.kind === 'list' ? null : readVersionId(route.params[2])
-  if (!isId(projectId) || !isId(documentId) || (route.kind !== 'list' && versionId === null)) {
+  const current = route.kind === 'name' && route.params[2] === CURRENT
+  const versionId = route.kind === 'list' || current ? null : readVersionId(route.params[2])
+  if (!isId(projectId) || !isId(documentId) || (route.kind !== 'list' && !current && versionId === null)) {
     return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
   }
   if (!(await deps.store.project(projectId))) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
@@ -169,6 +177,11 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
     case 'name': {
       const name = readName(await readJsonBody(request), true)
       if (name === null) return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
+      if (current) {
+        const kept = await ask('/current', { method: 'POST', body: { documentId, name: name === '' ? null : name } })
+        if (kept.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
+        return kept.status === 200 && kept.json ? jsonResponse({ ok: true, id: kept.json.id ?? null }, 200, corsHeaders) : jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
+      }
       const answer = await ask('/name', { method: 'POST', body: { documentId, id: versionId, name: name === '' ? null : name } })
       if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
       return answer.status === 200 ? jsonResponse({ ok: true }, 200, corsHeaders) : jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
@@ -263,6 +276,14 @@ export async function handleRoomHistoryRequest(core: ProjectRoomCore, request: R
     if (!isId(documentId) || id === null) return answer({ error: 'bad-request' }, 400)
     const reading = await core.historyVersion(documentId, id)
     return reading ? answer(reading, 200) : answer({ error: 'not-found' }, 404)
+  }
+  if (request.method === 'POST' && url.pathname === '/history/current') {
+    const body = (await readJsonBody(request)) as Record<string, unknown> | null
+    const documentId = body?.documentId
+    const name = body?.name
+    if (!isId(documentId) || (name !== null && typeof name !== 'string')) return answer({ error: 'bad-request' }, 400)
+    const id = await core.keepCurrentVersion(documentId, name)
+    return id === null ? answer({ error: 'not-found' }, 404) : answer({ ok: true, id }, 200)
   }
   if (request.method === 'POST' && (url.pathname === '/history/name' || url.pathname === '/history/restore')) {
     const body = (await readJsonBody(request)) as Record<string, unknown> | null

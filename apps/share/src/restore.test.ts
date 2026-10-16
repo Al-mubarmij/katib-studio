@@ -16,6 +16,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { canvasSchema } from '@katib/core/canvasSchema'
+import { HISTORY_QUIET_MS } from '@katib/core/sharedProject'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import { D1CopyDeletions, filesWithCopy, historyWithCopy, type CopyDeletions } from './backupCopy'
 import { bringBackProject, handleRestoreRequest, handleRoomRestoreRequest, type PointInTimeStorage } from './restoreRoutes'
@@ -177,13 +178,16 @@ function setup(withCopies = true) {
   return { object, restore, rows }
 }
 
-/** A person opens the project, types `text` at the end of the section, and leaves: a version. */
+/** A person opens the project, types `text` at the end of the section, and leaves; the version is
+ *  kept two minutes after the change, by the history's alarm (S-14, `HISTORY_QUIET_MS`). */
 async function typeAndLeave(harness: Harness, name: string, text: string): Promise<void> {
   const pipe: Pipe = harness.open(name, name, 'editor')
   await harness.settle()
   type(pipe, 'd1', 's1', text)
   await harness.settle()
-  harness.now += 60_000
+  harness.now += HISTORY_QUIET_MS
+  harness.alarms.at = null
+  await harness.core.onAlarm()
   await harness.drop(pipe)
 }
 

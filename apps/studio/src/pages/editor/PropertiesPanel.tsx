@@ -1,4 +1,4 @@
-import { lazy, Suspense, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
   type DocStatus,
   type Format,
@@ -11,7 +11,6 @@ import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
-import type { HistoryEntry } from './versionHistoryModel'
 import './properties.css'
 
 // Craft, fetched when the writer opens the Craft tab (ADR 0188). The dock opens on the
@@ -20,10 +19,6 @@ import './properties.css'
 // shape the app shell already ships (research/code-splitting-and-bundle-budgets.md §2).
 const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
 
-// Version history, fetched when the writer opens its tab (S-7), the same way: the dock opens
-// on the Inspector, and a writer who never looks back through their versions never downloads
-// the list.
-const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
 const CommentsTab = lazy(() => import('./comments/CommentsTab').then((m) => ({ default: m.CommentsTab })))
 
 /**
@@ -50,15 +45,16 @@ export type PropertiesTab = 'inspector' | 'comments' | 'history' | 'craft'
 /**
  * The strip: Inspector, Comments, Craft (ADR 0237 C-4; the comments record's Differences
  * row 1). Version history is not a tab of the dock (`version-history-in-a-document.md`,
- * Differences row 6: a panel in the dock's place, its own unit's build): until that lands,
- * File ▸ Version history shows it under the strip with no tab lit, and any tab leaves it.
+ * Differences row 6): while it is open it takes the dock's place (`replacedBy`), and Back on
+ * the page brings the dock back. It is not kept with the layout, so a project opens on the
+ * dock.
  */
 const TABS: TabSpec<PropertiesTab>[] = [
   { id: 'inspector', label: 'Inspector' },
   { id: 'comments', label: 'Comments' },
   { id: 'craft', label: 'Craft' },
 ]
-const ALL_TABS: readonly PropertiesTab[] = ['inspector', 'comments', 'history', 'craft']
+const ALL_TABS: readonly PropertiesTab[] = ['inspector', 'comments', 'craft']
 
 /** Is this a tab this dock actually has? Guards what comes back out of a saved layout. */
 export function isPropertiesTab(value: unknown): value is PropertiesTab {
@@ -127,14 +123,12 @@ interface PropertiesPanelProps {
   /** The per-section note this project's hand-off recipe declares, if it declares one. */
   sectionNote?: { label: string; blurb: string; hint: string }
 
-  // Version history (S-7): the panel reads the versions and their acts off `useStudio()`, as
-  // Craft does; the page owns which version is showing in the centre.
-  pickedVersion: string | null
-  onPickVersion: (entry: HistoryEntry, entries: readonly HistoryEntry[]) => void
-  onVersionRestored: () => void
-  /** File ▸ Name this draft… asked for the name field. */
-  revealLockDraft?: { token: number } | null
-  onLockDraftRevealed?: () => void
+  /**
+   * What stands in the dock's place while it is open, under its own title: Version history
+   * (S-14, `version-history-in-a-document.md` Differences row 6). The frame, its width and
+   * its divider stay the dock's.
+   */
+  replacedBy?: { title: string; body: ReactNode }
 
   // The Comments tab (ADR 0237 C-4): the document's comments, the picked one, and the way
   // to its words; the page owns the pick, as it owns the margin's.
@@ -184,11 +178,6 @@ export function PropertiesPanel({
   revealSourceLink,
   onSourceLinkRevealed,
   sectionNote,
-  pickedVersion,
-  onPickVersion,
-  onVersionRestored,
-  revealLockDraft,
-  onLockDraftRevealed,
   comments,
   pickedCommentId,
   onPickComment,
@@ -197,8 +186,33 @@ export function PropertiesPanel({
   commentLinkTo,
   withComments = true,
   activeTab: chosenTab,
+  replacedBy,
 }: PropertiesPanelProps) {
   const activeTab = !withComments && chosenTab === 'comments' ? 'inspector' : chosenTab
+  const resizer = (
+    <Resizer
+      edge="start"
+      label="Resize properties"
+      value={resizerValue}
+      min={resizerMin}
+      max={resizerMax}
+      defaultValue={resizerDefault}
+      controls={PROPERTIES_ID}
+      onChange={onResizerChange}
+      onResizeStart={onResizeStart}
+    />
+  )
+  if (replacedBy) {
+    return (
+      <aside id={PROPERTIES_ID} className="ed-dock ed-dock--right" aria-label={replacedBy.title}>
+        <header className="ed-dock-head">
+          <span className="w-card-title ed-dock-title">{replacedBy.title}</span>
+        </header>
+        {replacedBy.body}
+        {resizer}
+      </aside>
+    )
+  }
   return (
     <aside id={PROPERTIES_ID} className="ed-dock ed-dock--right" aria-label="Properties">
       <header className="ed-dock-head">
@@ -215,20 +229,6 @@ export function PropertiesPanel({
 
       <TabStrip container="Properties" tabs={withComments ? TABS : TABS.filter((tab) => tab.id !== 'comments')} active={activeTab} onChange={onTabChange} />
 
-      {activeTab === 'history' ? (
-        // Not one of the strip's tabs (see `TABS`): its own region, under the strip.
-        <section className="ed-tabpanel" aria-label="Version history">
-          <Suspense fallback={null}>
-            <VersionHistoryPanel
-              picked={pickedVersion}
-              onPick={onPickVersion}
-              onRestored={onVersionRestored}
-              revealLockDraft={revealLockDraft}
-              onLockDraftRevealed={onLockDraftRevealed}
-            />
-          </Suspense>
-        </section>
-      ) : (
       <TabPanel container="Properties" active={activeTab}>
         {activeTab === 'inspector' && (
           <InspectorTab
@@ -277,19 +277,8 @@ export function PropertiesPanel({
           </Suspense>
         )}
       </TabPanel>
-      )}
 
-      <Resizer
-        edge="start"
-        label="Resize properties"
-        value={resizerValue}
-        min={resizerMin}
-        max={resizerMax}
-        defaultValue={resizerDefault}
-        controls={PROPERTIES_ID}
-        onChange={onResizerChange}
-        onResizeStart={onResizeStart}
-      />
+      {resizer}
     </aside>
   )
 }

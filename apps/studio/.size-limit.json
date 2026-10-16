@@ -208,6 +208,18 @@
     "gzip": true
   },
   {
+    "name": "Name current version window chunk (gzip, on demand)",
+    "path": "dist/assets/NameCurrentVersionWindow-*.js",
+    "limit": "0.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Last edit button chunk (gzip, on demand)",
+    "path": "dist/assets/LastEditButton-*.js",
+    "limit": "0.57 kB",
+    "gzip": true
+  },
+  {
     "name": "Comment card and box chunks (gzip, on demand)",
     "path": [
       "dist/assets/commentParts-*.js",

@@ -103,7 +103,13 @@ for (const language of ['en', 'ar'] as const) {
       await shot(owner.page, `${language}-editor-link-owner`, browserName)
       await shot(visitor.page, `${language}-editor-link-visitor`, browserName)
 
-      // A comment asks them to sign in first, and Version history is not theirs.
+      // A comment asks them to sign in first, and Version history is not theirs: no Last edit
+      // clock, and File ▸ Version history greyed, every row in it being greyed (S-14).
+      await expect(visitor.page.getByRole('button', { name: 'Last edit', exact: true })).toHaveCount(0)
+      await visitor.page.getByRole('menuitem', { name: 'File', exact: true }).click()
+      await expect(visitor.page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Version history' })).toHaveAttribute('aria-disabled', 'true')
+      await visitor.page.keyboard.press('Escape')
+      await expect(visitor.page.getByRole('menu')).toHaveCount(0)
       await askToComment(visitor.page)
       const signInToComment = visitor.page.getByRole('button', { name: 'Sign in to comment' })
       await expect(signInToComment).toBeVisible()

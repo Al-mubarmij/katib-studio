@@ -266,6 +266,13 @@ const TABLE: StandingNoteRow[] = [
       'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:433), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
   },
   {
+    file: 'apps/studio/src/pages/editor/VersionHistoryPanel.tsx',
+    line: 330,
+    classes: 'w-note ed-versions-restore-note',
+    reason:
+      'The one restore sentence (ADR 0236 S-14), inside `RestoreConfirm`, which its two callers mount only while a restore is being asked (`confirm.isConfirming`): the class-(a) limit this guard’s doc comment names for a component conditionally mounted by its caller. It says the true way back before the act (C-026).',
+  },
+  {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
     line: 1817,
     classes: 'w-note ed-insp-note',

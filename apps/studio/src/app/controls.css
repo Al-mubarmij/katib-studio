@@ -61,7 +61,7 @@
   cursor: pointer;
 }
 /* The accent variant is the card's OWN action ("Add material", "Mark as setup",
-   "Name this draft", "Run") — the one thing that card is for, as against a control that
+   "Save" under a version's note, "Run") — the one thing that card is for, as against a control that
    only changes a value. Same shape and size; the accent is the only difference. */
 .ed-control--accent {
   color: var(--w-accent-nile);

@@ -1,35 +1,40 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { StudioDocument } from '@katib/core'
 import type { HistoryPerson } from '@katib/core/sharedProject'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
 import { Bidi, autoDir } from '@katib/ui'
+import { BackControl } from '@/shared/BackControl'
 import { canvasSchema } from '@/shared/canvas/schema'
+import { Tooltip } from '@/shared/Tooltip'
+import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { passageLanguagePlugin } from './canvas/passageLanguage'
 import { titleOffPagePlugin } from './canvas/titleOffPage'
 import { docToProse } from './canvas/sync'
 import { NO_CHANGES, versionChanges, type VersionChanges } from './versionChanges'
+import { RestoreConfirm, useShowChanges, useVersionActs } from './VersionHistoryPanel'
 import { colorIndex, personName, whenLabel, type HistoryEntry, type SavedEntry } from './versionHistoryModel'
 import './versionHistory.css'
 
 /**
- * THE PAGE AS IT WAS (S-7; ADR 0236 §1 point 7, the checkpoint's screen 11) — a temporary
- * centre read lens, the same seam every other read lens opens through, so no route can leave
- * it behind. Picking a version in Version history shows its page here, read-only, with what
- * changed since the version before highlighted: in each person's colour where the steps and
- * their authors are known (a shared document's version, `versionChanges.ts`), in the one
- * neutral highlight where they are not (a saved version, or a shared one whose steps the
- * server no longer keeps, which one line says). "Return to manuscript" is the way back.
- * It receives versions and never a write callback: restoring and naming live in the panel.
- * A phone draws the same page in its own screen (`pages/phone/historyAndCuts.tsx`), from
- * `useVersionPage` and `PageView`.
+ * THE PAGE AS IT WAS (S-7, S-14; ADR 0236 §1 point 7) — the centre while Version history is
+ * open, through the same seam every other read lens opens through, so no route can leave it
+ * behind. The picked version's page, read-only, with what changed since the version before
+ * highlighted: in each person's colour where the steps and their authors are known (a shared
+ * document's version, `versionChanges.ts`), in the one neutral highlight where they are not
+ * (a saved version, or a shared one whose steps the server no longer keeps, which one line
+ * says); "Show changes" off in the panel draws it plain. Back at the top left closes Version
+ * history and gives the editable page back; "Restore this version" at the top asks once, in
+ * place, then makes the picked version the document. A phone draws the same page in its own
+ * screen (`pages/phone/historyAndCuts.tsx`), from `useVersionPage` and `PageView`.
  *
- * Precedent: Google Docs' version history, which shows the picked version in place of the
- * document with each editor's changes in their colour, and Figma's, which previews a version
- * in the viewport rather than a separate diff screen (reference/shared-projects-grounding-2026-09-23.md
- * part A §7). The highlight and strike of the neutral case are the HTML `<ins>`/`<del>`
- * convention the comparison it replaces used (research/trash-and-version-history-patterns.md).
+ * Precedent: Google Docs' version history, copied from
+ * `docs/studio/reference/patterns/version-history-in-a-document.md` (ADR 0237), rows 21 and 25
+ * to 27: the picked version in place of the document, each editor's changes in their colour,
+ * "Restore this version" at the top, then "Restore", and "Back" at the top left. The highlight
+ * and strike of the neutral case are the HTML `<ins>`/`<del>` convention the comparison it
+ * replaces used (research/trash-and-version-history-patterns.md).
  */
 
 /** What a picked version is compared with (see `VersionView`). */
@@ -44,13 +49,17 @@ export interface VersionView {
 }
 
 interface VersionLensProps {
-  view: VersionView
+  /** The picked version, or none yet (the list is on its way). */
+  view: VersionView | null
   documentId: string
   /** The shared project's id on the server, for a server version. */
   sharedId: string | null
-  /** The page as it is now, for `base: 'page'`. */
-  page: StudioDocument | null
+  /** The page as it is now, for `base: 'page'`, and its name for Back. */
+  page: StudioDocument
+  /** Back: Version history closes. */
   onReturn: () => void
+  /** The picked version is the document now. */
+  onRestored: () => void
 }
 
 /** What the highlights are measured from: the page as it is now, or a version (its name or
@@ -131,8 +140,9 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
   return loading
 }
 
-/** The version's page: the canvas's own schema and look, read-only, with the changes drawn on. */
-export function PageView({ doc, changes, people }: Loaded) {
+/** The version's page: the canvas's own schema and look, read-only, with the changes drawn on
+ *  unless `plain` ("Show changes" off). */
+export function PageView({ doc, changes, people, plain = false }: Loaded & { plain?: boolean }) {
   const mountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const mount = mountRef.current
@@ -141,7 +151,7 @@ export function PageView({ doc, changes, people }: Loaded) {
       const person = author === null ? undefined : people.get(author)
       return person ? { 'data-color-index': String(colorIndex(person.color)) } : {}
     }
-    const decorations = DecorationSet.create(doc, [
+    const decorations = plain ? DecorationSet.empty : DecorationSet.create(doc, [
       ...changes.added.map((range) => Decoration.inline(range.from, range.to, { class: 'vh-added', ...colorOf(range.author) })),
       ...changes.removed.map((removed, index) =>
         Decoration.widget(
@@ -166,26 +176,53 @@ export function PageView({ doc, changes, people }: Loaded) {
       attributes: { class: 'pc-editor vh-page' },
     })
     return () => view.destroy()
-  }, [doc, changes, people])
+  }, [doc, changes, people, plain])
   return <div ref={mountRef} />
 }
 
-export function VersionLens({ view, documentId, sharedId, page, onReturn }: VersionLensProps) {
-  const loading = useVersionPage(view, documentId, sharedId, page)
+export function VersionLens({ view, documentId, sharedId, page, onReturn, onRestored }: VersionLensProps) {
+  const back = (
+    <BackControl className="ed-back vh-back" accessibleName={`Back to ${page.title.trim() || 'Untitled'}`} onBack={onReturn}>
+      <span>Back</span>
+    </BackControl>
+  )
+  return (
+    <section className="ed-version-compare vh-lens" aria-label="Version history">
+      {view ? (
+        <PickedVersion key={view.entry.key} view={view} documentId={documentId} sharedId={sharedId} page={page} back={back} onRestored={onRestored} />
+      ) : (
+        <header className="ed-version-compare-header">{back}</header>
+      )}
+    </section>
+  )
+}
+
+function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: Omit<VersionLensProps, 'view' | 'onReturn'> & { view: VersionView; back: ReactNode }) {
   const { entry } = view
+  const loading = useVersionPage(view, documentId, sharedId, page)
+  const { shared, limit, problem, restoreEntry } = useVersionActs()
+  const confirm = useInlineConfirm(() => restoreEntry(entry, onRestored))
+  const [changesShown] = useShowChanges()
   const editors = entry.kind === 'server' ? entry.editors : []
   return (
-    <section className="ed-version-compare vh-lens" aria-label="Past version">
-      <header className="ed-version-compare-header">
-        <div>
-          <p className="ed-version-compare-kicker">Read-only</p>
+    <>
+      <header className="ed-version-compare-header" ref={confirm.ref}>
+        {back}
+        <div className="vh-lens-title">
           <h2 {...autoDir(labelOf(entry))}>{labelOf(entry)}</h2>
           {entry.name !== null && <time className="vh-lens-when" dateTime={new Date(entry.at).toISOString()}>{whenLabel(entry.at)}</time>}
         </div>
-        <button type="button" className="ed-version-compare-return" onClick={onReturn}>
-          Return to manuscript
-        </button>
+        {confirm.isConfirming ? (
+          <RestoreConfirm shared={shared} onRestore={confirm.confirm} onCancel={confirm.cancel} />
+        ) : (
+          <Tooltip label={limit ?? undefined}>
+            <button type="button" className="ed-control ed-control--accent vh-restore" aria-disabled={limit !== null || undefined} onClick={limit === null ? confirm.request : undefined}>
+              Restore this version
+            </button>
+          </Tooltip>
+        )}
       </header>
+      {problem !== null && <p className="w-note vh-lens-note">{problem}</p>}
       {editors.length > 0 && (
         <ul className="w-meta vh-editors">
           {editors.map((person) => (
@@ -215,10 +252,10 @@ export function VersionLens({ view, documentId, sharedId, page, onReturn }: Vers
             <p className="w-meta vh-lens-note">Who made each change is no longer kept for this version.</p>
           )}
           <div className="vh-lens-page">
-            <PageView doc={loading.doc} changes={loading.changes} people={loading.people} since={loading.since} />
+            <PageView doc={loading.doc} changes={loading.changes} people={loading.people} since={loading.since} plain={!changesShown} />
           </div>
         </>
       )}
-    </section>
+    </>
   )
 }

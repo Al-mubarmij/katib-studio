@@ -9,8 +9,8 @@
  *  - `document`: each manuscript's current version, a CHECKPOINT of it (ProseMirror JSON at
  *    `checkpoint_version`), and the version last written to history. The document itself is
  *    the checkpoint with the steps since it applied, so a batch of typing writes one small
- *    row, not the whole document; a checkpoint is written every `CHECKPOINT_EVERY` steps, at
- *    each history snapshot and when the last person leaves.
+ *    row, not the whole document; a checkpoint is written every `CHECKPOINT_EVERY` steps and at
+ *    each history snapshot.
  *  - `step_batch`: one step log per document, a row for each batch a studio sends (COST-1;
  *    ADR 0249 point 2): its first version, how many steps, the steps as one JSON array, and
  *    whose they are. The reference server caps its history at 10,000 steps
@@ -28,7 +28,7 @@
  *    recent rows, the step log's own floor, so a version's steps are never trimmed here
  *    before they are trimmed from `step` itself (`trimChanges`, called wherever a change is
  *    appended). Whose colours a kept version still needs does not depend on this table at
- *    all — see `first_change` below.
+ *    all — see `person_color` below.
  *  - `client`: the last change frame (`ref`) accepted from each client, so a frame sent
  *    again after a dropped connection is never applied twice, and when that was (`at`), so a
  *    client not seen for `CLIENT_STALE_MS` (comfortably longer than any real reconnect: the
@@ -36,11 +36,14 @@
  *    forgotten at the next history write (`trimStaleClients`).
  *  - `first_change`: the earliest `change.seq` at which each person's name was ever seen —
  *    written once per person, on their first accepted change, and never trimmed or updated
- *    again. `change` itself is trimmed for size, but a kept history version's colour is the
- *    PLACE its editors first appear (`colorsFor`), which must stay the same for as long as
- *    the version does (the project keeps every version, ADR 0236 §1 point 7); keeping this
- *    one small row per person, forever, is what lets `change` be trimmed at all without an
- *    old version's colours drifting once the row that first proved someone's order is gone.
+ *    again. `change` itself is trimmed for size; this one small row per person, kept for
+ *    good, is the order the history gave out its colours in before `person_color`, which a
+ *    project made before it still reads once (`personColors`).
+ *  - `person_color` (S-14): each person's colour in this project, given once, the first time
+ *    they join it or their changes are shown, and never changed: their caret's colour and the
+ *    colour of their changes in every version, one colour per person (ADR 0236 S-14, the audit's
+ *    finding 12). The first time a project made before it is read, the people in `first_change`
+ *    take their old places first, so a kept version keeps the colours it always showed.
  *  - `meta`: the project's id, when it was created, how far the history has been written,
  *    how far it has read the change log for each document, and the name a restore asked for
  *    until its version is written (S-7).
@@ -112,6 +115,7 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
   )`,
   `CREATE TABLE IF NOT EXISTS client (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_ref INTEGER NOT NULL, at INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS first_change (user_id TEXT PRIMARY KEY, seq INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS person_color (user_id TEXT PRIMARY KEY, color INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS history (
     document_id TEXT NOT NULL,
     seq INTEGER NOT NULL,
@@ -132,7 +136,7 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
 ]
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'history', 'notice'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -175,9 +179,11 @@ export const PROJECT_ROOM_SQL = {
   // remains brief): `keepFrom` is the smaller of the two, worked out in `projectRoom.ts`.
   trimChanges: `DELETE FROM change WHERE seq < ?`,
   // Written once per person, on their first accepted change, and never touched again: the
-  // order a kept version's colours read (`peopleInOrder`) outlives `change` being trimmed.
+  // order the colours of a project made before S-14 are first given in (`personColors`).
   insertFirstChange: `INSERT INTO first_change (user_id, seq) VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING`,
   listFirstChange: `SELECT user_id FROM first_change ORDER BY seq, user_id`,
+  listPersonColors: `SELECT user_id, color FROM person_color`,
+  insertPersonColor: `INSERT INTO person_color (user_id, color) VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING`,
   insertHistory: `INSERT INTO history (document_id, seq, at, version, records_seq, editors, name) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   listHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
     WHERE document_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?`,
@@ -462,11 +468,27 @@ export class ProjectRoomStore {
     return this.sql.exec<ChangeRow>(PROJECT_ROOM_SQL.listChangesAfter, after, through)
   }
 
-  /** Everyone who ever changed the project, in the order of their first change: the order the
-   *  history gives out its colours in, the same for every version and every page — from
+  /** Everyone who ever changed the project, in the order of their first change, from
    *  `first_change`, which `change` being trimmed never touches (see the file header). */
   peopleInOrder(): string[] {
     return this.sql.exec<{ user_id: string }>(PROJECT_ROOM_SQL.listFirstChange).map((row) => row.user_id)
+  }
+
+  /**
+   * Each person's colour (`person_color`), with one given now to each of `people` who has none:
+   * the people of `first_change` first, in its order, as the history gave colours before S-14,
+   * then the others, each the next colour after every colour given.
+   */
+  personColors(people: Iterable<string>): Map<string, number> {
+    const colors = new Map(this.sql.exec<{ user_id: string; color: number }>(PROJECT_ROOM_SQL.listPersonColors).map((row) => [row.user_id, row.color]))
+    let next = Math.max(-1, ...colors.values()) + 1
+    for (const userId of [...this.peopleInOrder(), ...people]) {
+      if (colors.has(userId)) continue
+      this.sql.exec(PROJECT_ROOM_SQL.insertPersonColor, userId, next)
+      colors.set(userId, next)
+      next += 1
+    }
+    return colors
   }
 
   insertHistory(row: HistoryRow): void {

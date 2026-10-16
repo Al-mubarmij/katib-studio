@@ -73,7 +73,7 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Craft tab chunk (gzip, on demand)',
   },
   {
-    // Version history (S-7): the tab's list, and the page as it was with
+    // Version history (S-7, S-14): the list in the dock's place, and the page as it was with
     // `prosemirror-changeset` inside it, each fetched when it is first shown.
     surface: 'the Version history panel (S-7, ADR 0236)',
     module: 'apps/studio/src/pages/editor/VersionHistoryPanel.tsx',
@@ -83,6 +83,18 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     surface: "Version history's page as it was (S-7, ADR 0236)",
     module: 'apps/studio/src/pages/editor/VersionLens.tsx',
     row: 'Version history page chunk (gzip, on demand)',
+  },
+  {
+    // S-14: File ▸ Version history ▸ Name current version's window, fetched when it opens.
+    surface: 'the Name current version window (S-14, ADR 0236)',
+    module: 'apps/studio/src/pages/editor/NameCurrentVersionWindow.tsx',
+    row: 'Name current version window chunk (gzip, on demand)',
+  },
+  {
+    // S-14: Last edit's clock in the editor's corner, fetched with the editor.
+    surface: 'the Last edit button (S-14, ADR 0236)',
+    module: 'apps/studio/src/pages/editor/LastEditButton.tsx',
+    row: 'Last edit button chunk (gzip, on demand)',
   },
   {
     // C-4 (ADR 0237): a comment's card and the box for a new one, fetched the first time the

@@ -184,6 +184,7 @@ async function build() {
     await room.settle()
     room.now += 60_000
     await room.drop(pipe)
+    await room.historyDue()
     return { owner, ...people, projectId, room, versions: `/api/projects/${projectId}/documents/d1/versions` }
   }
 
@@ -243,15 +244,17 @@ describe.skipIf(!DatabaseSync)('version history, over the routes', () => {
       await room.settle()
       type(pipe, 'd1', 's1', 'b')
       await room.settle()
-      room.now += 60_000
       await room.drop(pipe)
     }
+    // The version is kept two minutes after the last change (S-14).
+    await room.historyDue()
     const page = (await call('GET', versions, { as: view })).json as { versions: { id: number; editors: string[] }[]; people: { userId: string; name: string }[] }
     expect(page.versions[0]!.editors).toEqual(['visitor-all'])
     expect(JSON.stringify(page)).not.toContain(visitors[0]!)
     expect(page.people.find((person) => person.userId === 'visitor-all')?.name).toBe(ALL_ANONYMOUS_USERS)
     const content = (await call('GET', `${versions}/${page.versions[0]!.id}`, { as: view })).json as { steps: { authors: string[] }; people: { userId: string }[] }
-    expect(content.steps.authors).toEqual(['visitor-all'])
+    // Both visitors' changes are in the one version, each one "All anonymous users".
+    expect(content.steps.authors).toEqual(['visitor-all', 'visitor-all'])
     expect(content.people.map((person) => person.userId)).toEqual(['visitor-all'])
   })
 
@@ -278,6 +281,27 @@ describe.skipIf(!DatabaseSync)('version history, over the routes', () => {
     // An empty name takes it away.
     expect(await call('PUT', `${versions}/${id}/name`, { as: ed, body: { name: '' } })).toMatchObject({ status: 200 })
     expect(((await call('GET', versions, { as: view })).json as { named: unknown[] }).named).toEqual([])
+  })
+
+  it('lets an editor name the current version, and neither a viewer nor a commenter (S-14)', async () => {
+    const { call, shared } = await build()
+    const { ed, com, view, versions, room, projectId } = await shared()
+    const current = `${versions}/current/name`
+    expect(await call('PUT', current, { as: view, body: { name: 'Before the edit' } })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('PUT', current, { as: com, body: { name: 'Before the edit' } })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    const pipe = room.open('ed', ed.userId, 'editor')
+    await room.settle()
+    type(pipe, 'd1', 's1', 'b')
+    await room.settle()
+    const kept = await call('PUT', current, { as: ed, body: { name: 'Before the edit' } })
+    expect(kept).toMatchObject({ status: 200, json: { ok: true } })
+    const page = (await call('GET', versions, { as: view })).json as { versions: { id: number; name: string | null }[] }
+    expect(page.versions).toHaveLength(3)
+    expect(page.versions[0]).toMatchObject({ id: (kept.json as { id: number }).id, name: 'Before the edit' })
+    // An empty name keeps the version as it is, with the name it has.
+    expect(await call('PUT', current, { as: ed, body: { name: '' } })).toMatchObject({ status: 200, json: { id: page.versions[0]!.id } })
+    expect(((await call('GET', versions, { as: view })).json as { versions: { name: string | null }[] }).versions[0]!.name).toBe('Before the edit')
+    expect(await call('PUT', `/api/projects/${projectId}/documents/no-such/versions/current/name`, { as: ed, body: { name: 'x' } })).toMatchObject({ status: 404 })
   })
 
   it('lets an editor restore a version, which adds a version and deletes none; a viewer and a commenter cannot', async () => {

@@ -1,6 +1,6 @@
 # ADR 0134 — The File menu speaks the standard words: Download, and Name this draft
 
-- **Status:** Accepted
+- **Status:** Accepted. Relabel 2 superseded by ADR 0236 S-14 (2026-10-16): the row is Google Docs' own "Name current version…", under File ▸ Version history.
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27
   ([`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),
@@ -27,8 +27,7 @@ standard and are settled here so they cannot be re-litigated.
 ## Decision — the two relabels
 
 Both are **label-only** (ADR 0039): ids (`file.exportProject`, `file.lockDraft`), fields
-(`exportProject`, `lockDraft`, `onLock`), classes (`.ed-versions-lock-input`,
-`.ed-versions-lock-btn`, `.ed-versions-lockbar`) and stored data never move.
+(`exportProject`, `lockDraft`) and stored data never move.
 
 1. **"Copy this project to a file (.ktb)…" → "Download a copy (.ktb)…"**
    (`commands.ts`, `file.exportProject`). The trade's own working rule (Twilio Paste #990;
@@ -46,23 +45,18 @@ Both are **label-only** (ADR 0039): ids (`file.exportProject`, `file.lockDraft`)
    (`backupFolderStore.ts`), Help (`helpContent.ts`, three places) and the long-video
    publish recipe's prose (`publishRecipes.ts`).
 
-2. **"Lock draft…" → "Name this draft…"** (`commands.ts`, `file.lockDraft`), and the
-   whole feature's wording with it. The survey found three real precedents for the act —
-   Google Docs' **"Name current version"**, Scrivener's **"Take Snapshot"**, Word's
-   timestamp-only version list — and **none uses "Lock", and none locks anything**: the
-   document stays fully editable everywhere, exactly as this studio's feature always
-   behaved. The word promised a protection the feature was never built to have — an
-   ADR 0047 name-must-be-true failure — and this settles the owner's "why is it not
-   really locking": it is not supposed to. The wording chosen is Docs' family fitted to
-   the studio's own form: the field was already labelled and placeholdered "Name this
-   draft" (`VersionsTab.tsx`), so the menu row, the submit button, the empty-state line
-   ("— or name this draft above") and the confirmation notice ("Named {name}. It is in
-   History, at the end." — same sentence shape as before) now all match it. The blank-
-   submit fallback name moves from "Locked draft" to **"Untitled draft"**, the studio's
-   own Untitled-project/Untitled-material fallback family — old milestones named "Locked
-   draft" keep their stored labels untouched. The mechanism is unchanged and was proven
-   working the day before (ADR 0126, real Enter in three engines); the lock glyph on
-   milestone rows is form, not wording, and stays for now.
+2. **"Lock draft…" → "Name current version…"** (`commands.ts`, `file.lockDraft`), under
+   File ▸ Version history beside "See version history" (ADR 0236 S-14, from
+   `reference/patterns/version-history-in-a-document.md` rows 2 to 5). The survey found three
+   real precedents for the act — Google Docs' **"Name current version"**, Scrivener's
+   **"Take Snapshot"**, Word's timestamp-only version list — and **none uses "Lock", and none
+   locks anything**: the document stays fully editable, exactly as this studio's feature
+   always behaved, so "Lock" failed ADR 0047's name-must-be-true test. From 2026-08-27 to
+   S-14 the row read "Name this draft…" and focused a field at the top of the versions list;
+   S-14 took Docs' words whole: the row opens a window whose box takes the name, with Cancel
+   and Save, Save greyed until a name is typed, and the passing notice "Named [name].". The
+   bar, its button and the blank-submit fallback name went with it; milestones already named
+   keep their stored labels. The mechanism is unchanged (ADR 0126).
 
 ## Decision — the three survey-settled keeps
 

@@ -482,7 +482,7 @@
   gap: var(--w-space-4);
 }
 
-/* Flat, in-place search — no bordered box (mirrors Version history's .ed-versions-lock-input). The
+/* Flat, in-place search — no bordered box (the studio's flat field, R-D4). The
    placeholder and the type=search clear affordance read it as an input; the
    focus-visible ring marks it while typing. */
 /* Type, flatness, placeholder ink and focus from `.ed-input` (app/controls.css). */

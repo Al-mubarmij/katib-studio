@@ -105,6 +105,8 @@ const DeletedDocumentsWindow = lazy(() =>
 const NoAccessWindow = lazy(() =>
   import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
 )
+/** Last edit's clock (S-14), fetched with the editor. */
+const LastEditButton = lazy(() => import('@/pages/editor/LastEditButton').then((m) => ({ default: m.LastEditButton })))
 /** File ▸ Move to trash's confirmation (S-12b), the owner's, from the open shared project. */
 const MoveToTrashWindow = lazy(() =>
   import('@/pages/share/MoveToTrashWindow').then((m) => ({ default: m.MoveToTrashWindow })),
@@ -966,6 +968,9 @@ function AppShellInner() {
             corner={
               <>
                 <Suspense fallback={null}>{studio.liveRole === 'viewer' || studio.liveRole === 'commenter' ? <RolePill /> : null}</Suspense>
+                <Suspense fallback={null}>
+                  <LastEditButton onOpen={() => ctx.editor?.versionHistory()} />
+                </Suspense>
                 <Suspense fallback={null}>{studio.livePeople.length > 0 ? <PeopleHere /> : null}</Suspense>
                 <ShareButton onShare={requestShare} />
                 <AccountCorner />

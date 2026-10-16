@@ -84,7 +84,7 @@ export type TreeAction =
    * writer made, so its id can never be a closed union.
    */
   | { kind: 'open-material'; materialId: string }
-  /** Reveal a list in the container that already owns it (Versions → Properties ▸ Version history). */
+  /** Reveal a list in the container that already owns it (Versions → Version history). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
   | { kind: 'locate-section'; sectionId: string }
@@ -711,7 +711,7 @@ function pushDocumentGroups(
     count: countOf(input.cuts.length),
   })
 
-  // Versions live in Properties ▸ Version history (ADR 0013, S-7). The tree reveals that
+  // Versions live in Version history (S-7, S-14). The tree reveals that
   // home; it does not grow a second copy of the list.
   push({
     id: groupId(docId, 'versions'),

@@ -69,11 +69,12 @@ function mount(repository: CountingDocuments) {
 }
 
 /**
- * VERSION HISTORY'S PAGE AS IT WAS, ACCEPTED (S-7). It replaced the History comparison, and
- * what that comparison's acceptance proved holds for it: showing a past version touches
+ * VERSION HISTORY'S PAGE AS IT WAS, ACCEPTED (S-7, S-14). It replaced the History comparison,
+ * and what that comparison's acceptance proved holds for it: showing a past version touches
  * neither the live manuscript nor its stores, every other read lens closes it through the one
- * transition seam, a comment jump reveals the live page, "Return to manuscript" is the way
- * back, and naming a draft leaves the version on screen alone.
+ * transition seam, Back at the top left is the way back and brings the dock back, and naming a
+ * draft leaves the version on screen alone. While it is open the list stands in the dock's
+ * place, and the newest version is on the page as it opens.
  */
 describe('Version history acceptance', () => {
   it('shows an older version\'s page without touching the live manuscript or its stores', async () => {
@@ -101,6 +102,13 @@ describe('Version history acceptance', () => {
     await lazyViewReady(() => host, '.vh-pick')
     const picks = () => [...(host?.querySelectorAll<HTMLButtonElement>('.vh-pick') ?? [])]
     expect(picks()).toHaveLength(3)
+    // The list in the dock's place, with no tab strip, and the newest version on the page.
+    expect(host?.querySelector('aside[aria-label="Version history"]')).not.toBeNull()
+    expect(host?.querySelector('aside[aria-label="Properties"]')).toBeNull()
+    expect(host?.querySelector('[role="tab"]')).toBeNull()
+    await lazyViewReady(() => host, '.vh-lens .pc-editor')
+    expect(host?.querySelector('.vh-lens .pc-editor')?.textContent).toContain('other branch')
+    expect(picks()[0]!.getAttribute('aria-pressed')).toBe('true')
 
     const liveBefore = structuredClone(studio().activeDocument)
     const dirtyBefore = studio().dirty
@@ -110,11 +118,11 @@ describe('Version history acceptance', () => {
     const versionsBefore = JSON.stringify(studio().versions(liveBefore!.id))
     const showOldest = async () => {
       act(() => picks()[2]!.click())
-      await lazyViewReady(() => host, '[aria-label="Past version"] .pc-editor')
+      await lazyViewReady(() => host, '.vh-lens .pc-editor')
     }
     await showOldest()
 
-    const lens = host!.querySelector('[aria-label="Past version"]')!
+    const lens = host!.querySelector('.vh-lens')!
     expect(lens.querySelector('.pc-editor')?.textContent).toContain('root')
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     expect(host?.querySelector('[contenteditable="true"]')?.closest('[hidden]')).not.toBeNull()
@@ -125,33 +133,22 @@ describe('Version history acceptance', () => {
     expect(repository.save).toHaveBeenCalledTimes(saveCallsBefore)
     expect(JSON.stringify(studio().versions(liveBefore!.id))).toBe(versionsBefore)
 
-    // Any ordinary read lens closes it through the same transition seam.
+    // Any ordinary read lens closes it through the same transition seam, the list with it.
     act(() => bridge?.toggleReelsLens())
-    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
+    expect(host?.querySelector('.vh-lens')).toBeNull()
+    expect(host?.querySelector('aside[aria-label="Properties"]')).not.toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     act(() => bridge?.toggleReelsLens())
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
 
-    // Open it again, then a row of the Comments tab must reveal the live manuscript and pick
-    // the comment's words on it (ADR 0237 C-4; the comments record's row 35).
-    await showOldest()
-    const commentsTab = [...(host?.querySelectorAll<HTMLButtonElement>('[aria-label="Properties"] [role="tab"]') ?? [])]
-      .find((button) => button.textContent === 'Comments')
-    act(() => commentsTab?.click())
-    await lazyViewReady(() => host, '.ed-comments-rows')
-    const commentRow = [...(host?.querySelectorAll<HTMLElement>('.ed-comments-rows .ed-comment') ?? [])]
-      .find((card) => card.textContent?.includes('Review this exact line'))
-    act(() => commentRow?.focus())
-    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
-    expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
-    expect(commentRow?.classList.contains('is-picked')).toBe(true)
-    expect(host?.querySelector('.pc-mount .pc-comment.is-picked')).not.toBeNull()
-
-    // Return to manuscript uses that same transition seam.
+    // Back, at the top left, uses that same seam: the page is the live one, the dock is back.
     act(() => bridge?.versionHistory())
+    await lazyViewReady(() => host, '.vh-pick')
     await showOldest()
-    act(() => host?.querySelector<HTMLButtonElement>('.ed-version-compare-return')?.click())
-    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
+    act(() => host?.querySelector<HTMLButtonElement>('.vh-back')?.click())
+    expect(host?.querySelector('.vh-lens')).toBeNull()
+    expect(host?.querySelector('aside[aria-label="Version history"]')).toBeNull()
+    expect(host?.querySelector('aside[aria-label="Properties"]')).not.toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
     expect(studio().activeDocument).toEqual(liveBefore)
     expect(studio().dirty).toBe(dirtyBefore)
@@ -162,31 +159,34 @@ describe('Version history acceptance', () => {
      * not lose its state because a neighbour was used. Naming a draft adds a version; the one
      * being shown stays shown and picked, and the naming says so.
      */
+    act(() => bridge?.versionHistory())
+    await lazyViewReady(() => host, '.vh-pick')
     await showOldest()
     act(() => studio().lockDraft('A new History node'))
-    expect(host?.querySelector('[aria-label="Past version"]')).not.toBeNull()
+    expect(host?.querySelector('.vh-lens')).not.toBeNull()
     expect(host?.querySelector('.vh-pick[aria-pressed="true"]')?.textContent).not.toContain('A new History node')
     expect(document.querySelector('.toast__text')?.textContent).toBe('Named \u2068A new History node\u2069.')
   })
 
-  it('opens Version history with the caret in "Name this draft" for File ▸ Name this draft…', async () => {
+  it('opens Name current version as a window with the caret in its field, without opening the list', async () => {
     const repository = new CountingDocuments()
     mount(repository)
     const format = listFormats()[0]
     if (!format) throw new Error('A format is required')
     await act(async () => { await studio().createDocument(format.id, DEFAULT_PROJECT_ID) })
     act(() => bridge?.lockDraft())
-    // The panel is fetched on demand: it takes the caret itself once it is there.
-    await lazyViewReady(() => host, '.ed-versions-lock-input')
+    // The window is fetched on demand; its field takes the caret once it is there.
+    const field = () => document.querySelector<HTMLInputElement>('input[aria-label="Name current version"]')
+    await lazyViewReady(() => document.body, 'input[aria-label="Name current version"]')
+    expect(document.querySelectorAll('input[aria-label="Name current version"]')).toHaveLength(1)
     const deadline = Date.now() + WAIT_MS
-    while (document.activeElement !== host?.querySelector('.ed-versions-lock-input') && Date.now() < deadline) {
+    while (document.activeElement !== field() && Date.now() < deadline) {
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)) })
     }
-    expect(document.activeElement).toBe(host?.querySelector('.ed-versions-lock-input'))
-    // Version history is not a tab of the dock (ADR 0237 C-4; its record's Differences
-    // row 6): it shows under the strip with no tab lit.
-    expect(host?.querySelector('[role="tab"][aria-selected="true"]')).toBeNull()
-    expect(host?.querySelector('[aria-label="Version history"] .ed-versions-lock-input')).not.toBeNull()
+    expect(document.activeElement).toBe(field())
+    // Row 4: the document is named without the list being opened.
+    expect(host?.querySelector('.vh-pick')).toBeNull()
+    expect(host?.querySelector('aside[aria-label="Properties"]')).not.toBeNull()
   })
 
   it('leaves the Outline and picks the comment when a row of the Comments tab is opened, its words deleted', async () => {

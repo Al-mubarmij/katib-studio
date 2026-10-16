@@ -5,7 +5,10 @@ import { Transform } from 'prosemirror-transform'
 import { makeVersion, type StudioDocument } from '@katib/core'
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { canvasSchema } from '@/shared/canvas/schema'
+import { StudioProvider } from '@/features/session/StudioProvider'
+import { createMemoryStorage } from '@/shared/persistence/studioStorage'
 import { docToProse } from './canvas/sync'
+import { useShowChanges } from './VersionHistoryPanel'
 import { VersionLens, type VersionView } from './VersionLens'
 import { savedEntry, whenLabel, type ServerEntry } from './versionHistoryModel'
 import { expectAxeClean } from '@/testA11y'
@@ -55,9 +58,27 @@ function document_(title: string, body: string): StudioDocument {
   }
 }
 
-function render(view: VersionView, options: { page?: StudioDocument | null; sharedId?: string | null } = {}) {
+let setShowChanges: ((on: boolean) => void) | null = null
+function ShowChanges() {
+  setShowChanges = useShowChanges()[1]
+  return null
+}
+
+function render(view: VersionView, options: { page?: StudioDocument; sharedId?: string | null } = {}) {
   act(() => {
-    root!.render(<VersionLens view={view} documentId="d1" sharedId={options.sharedId ?? null} page={options.page ?? null} onReturn={() => undefined} />)
+    root!.render(
+      <StudioProvider storage={createMemoryStorage()}>
+        <ShowChanges />
+        <VersionLens
+          view={view}
+          documentId="d1"
+          sharedId={options.sharedId ?? null}
+          page={options.page ?? document_('Now', 'The page as it is now.')}
+          onReturn={() => undefined}
+          onRestored={() => undefined}
+        />
+      </StudioProvider>,
+    )
   })
 }
 
@@ -83,9 +104,29 @@ describe('a saved version, compared with the one before it', () => {
     // A saved version has no authors: nothing is drawn in a person's colour, and nothing says so.
     expect(host.querySelector('[data-color-index]')).toBeNull()
     expect(host.textContent).not.toContain('no longer kept')
-    // The one control is the way back.
-    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Return to manuscript'])
+    // Back at the top left, then the version's one act (rows 27 and 25).
+    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['←Back', 'Restore this version'])
+    expect(host.querySelector('.vh-back')?.getAttribute('aria-label')).toBe('Back to Episode')
     await expectAxeClean(host)
+  })
+
+  it('shows the version plain while Show changes is off (row 22)', async () => {
+    render({ entry: savedEntry(after), base: savedEntry(before) })
+    await settle()
+    expect(added().length).toBeGreaterThan(0)
+    act(() => setShowChanges!(false))
+    await waitUntil(() => added().length === 0 && removed().length === 0, 'the page drawn plain')
+    expect(host.querySelector('.pc-editor')!.textContent).toContain('بعد ٤٢ and the rest')
+    act(() => setShowChanges!(true))
+    await waitUntil(() => added().length > 0, 'the changes drawn again')
+  })
+
+  it('asks once, in place, before it restores', async () => {
+    render({ entry: savedEntry(after), base: savedEntry(before) })
+    await settle()
+    act(() => [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Restore this version')!.click())
+    expect(host.textContent).toContain('Restore this version? Your current draft stays one Undo (⌘Z) away.')
+    expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['←Back', 'Restore', 'Cancel'])
   })
 
   it('never splits a letter: an emoji changed is one whole change', async () => {

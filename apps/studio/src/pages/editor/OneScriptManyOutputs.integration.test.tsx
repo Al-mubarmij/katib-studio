@@ -331,12 +331,12 @@ describe('the line a derived document draws (ADR 0038)', () => {
       button('See what changed there').click()
     })
     // Version history's page as it was (S-7) is fetched on demand: wait for it to mount.
-    await lazyViewReady(() => host, '[aria-label="Past version"] .pc-editor')
+    await lazyViewReady(() => host, '.vh-lens .pc-editor')
 
     // The script's newer save is up, on the SCRIPT, with what changed since the save the
     // newsletter was made from.
     expect(studio().activeDocument?.id).toBe(scriptId)
-    const lens = host!.querySelector('[aria-label="Past version"]')!
+    const lens = host!.querySelector('.vh-lens')!
     const text = (selector: string) => [...lens.querySelectorAll(selector)].map((element) => element.textContent).join(' ')
     expect(text('.vh-added')).toContain('test')
     expect(text('del.vh-removed')).toContain('reactor')

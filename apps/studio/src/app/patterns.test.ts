@@ -418,13 +418,15 @@ const PATTERNS: SharedPattern[] = [
     // nobody could see coming). `shared/icons.tsx` is now the one set a glyph is drawn
     // in; every consumer imports a named component instead. The set has a second file
     // for the glyphs only a phone draws (`shared/phone/icons.tsx`, in the same form):
-    // a module rides in one chunk, and the desk's entry should not carry them.
+    // a module rides in one chunk, and the desk's entry should not carry them. Another,
+    // `shared/onDemand/icons.tsx`, holds the glyphs only a surface fetched on demand draws
+    // (S-14's Last edit clock), for the same reason.
     roles: [],
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, and the animal a link visitor shows as in shared/animalIcons.tsx, in the same form',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, and one only a surface fetched on demand draws in shared/onDemand/icons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

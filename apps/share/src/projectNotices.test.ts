@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { HISTORY_EVERY_MS, commentToRecord } from '@katib/core/sharedProject'
+import { HISTORY_QUIET_MS, commentToRecord } from '@katib/core/sharedProject'
 import { NOTICE_WAIT_MS } from './commentNotices'
 import { readProjectSeed } from './projectRoom'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
@@ -68,9 +68,10 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
     await harness.settle()
     expect((db.prepare('SELECT COUNT(*) AS n FROM notice').get() as { n: number }).n).toBe(1)
     const start = harness.now
-    // The history comes first, and sends nothing; then the alarm is the notice's.
-    expect(harness.alarms.at).toBe(start + HISTORY_EVERY_MS)
-    harness.now = start + HISTORY_EVERY_MS
+    // The history comes first, two minutes after the change, and sends nothing; then the alarm
+    // is the notice's.
+    expect(harness.alarms.at).toBe(start + HISTORY_QUIET_MS)
+    harness.now = start + HISTORY_QUIET_MS
     await fire(harness)
     expect(harness.noticesSent).toEqual([])
     expect(harness.alarms.at).toBe(start + NOTICE_WAIT_MS)
@@ -101,14 +102,19 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
     newComment(camPipe, 'c2', 'Second')
     newComment(anaPipe, 'c3', 'Mine', ana)
     await harness.settle()
-    const versions = harness.core.listHistory('d1', null, 50).versions.length
 
-    // The history when its time comes, sending nothing.
-    expect(harness.alarms.at).toBe(start + HISTORY_EVERY_MS)
-    harness.now = start + HISTORY_EVERY_MS
+    // The history first, at its own time, two minutes after the last change: no notice is due.
+    // The alarm set for the first change finds it not yet due, and waits again.
+    const versions = harness.core.listHistory('d1', null, 50).versions.length
+    expect(harness.alarms.at).toBe(start + HISTORY_QUIET_MS)
+    harness.now = start + HISTORY_QUIET_MS
     await fire(harness)
-    expect(harness.noticesSent).toEqual([])
+    expect(harness.core.listHistory('d1', null, 50).versions.length).toBe(versions)
+    expect(harness.alarms.at).toBe(start + 60_000 + HISTORY_QUIET_MS)
+    harness.now = start + 60_000 + HISTORY_QUIET_MS
+    await fire(harness)
     expect(harness.core.listHistory('d1', null, 50).versions.length).toBeGreaterThan(versions)
+    expect(harness.noticesSent).toEqual([])
 
     // All three are due together, at the first one's time: Figma's "every 30 minutes".
     expect(harness.alarms.at).toBe(start + NOTICE_WAIT_MS)

@@ -397,7 +397,7 @@ describe("the document's More (§6.9)", () => {
     for (const id of ['document.useInHandoff', 'document.setAside', 'document.bringBack']) expect(ids).not.toContain(id)
   })
 
-  it('leaves out what §1.6 sends elsewhere: Back up now, Preferences, Name this draft, the Shelf', () => {
+  it('leaves out what §1.6 sends elsewhere: Back up now, Preferences, Name current version, the Shelf', () => {
     const ids = actions(buildPhoneMore('document', script(), LOCALS)).map(({ row }) => row.id)
     for (const id of ['file.backupNow', 'file.preferences', 'file.lockDraft', 'view.toggleShelf']) expect(ids).not.toContain(id)
   })

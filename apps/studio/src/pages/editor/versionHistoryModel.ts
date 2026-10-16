@@ -1,17 +1,18 @@
 /**
- * VERSION HISTORY'S LIST, AS DATA (S-7; ADR 0236 §1 point 7) — one list for every project.
+ * VERSION HISTORY'S LIST, AS DATA (S-7, S-14; ADR 0236 §1 point 7) — one list for every project.
  *
- * Two kinds of version stand in it side by side:
+ * Two kinds of version stand in it:
  *  - a SAVED version, one the studio keeps itself (`DocumentVersion`): made on Save and by
- *    "Name this draft" in a writer's own project, as it always was, and, in a shared project,
- *    the one a device keeps of offline work that did not merge ("Offline changes, [time]",
- *    S-6b) or a draft named there. Its name is its label when it has one (core's `isNamedVersion`).
+ *    "Name current version" in a writer's own project, and, in a shared project, kept in the
+ *    project's records: the one a device keeps of offline work that did not merge ("Offline
+ *    changes, [time]", S-6b), and the versions a project had before it was shared. Its name is
+ *    its label when it has one (core's `isNamedVersion`).
  *  - a SERVER version, one of the history snapshots the project server writes (S-3, S-7):
  *    with the people whose changes it holds, each in their colour.
  *
- * Google Docs' version history is the list's shape (grounding part A §7), as the owner passed
- * it on 2026-09-23: named versions first, then every other version grouped by day (Today,
- * Yesterday, then dates), newest first, and "Only show named versions".
+ * Google Docs' version history is the list's shape (`reference/patterns/version-history-in-a-document.md`,
+ * rows 7 to 11; the audit's finding 10): one list by time, newest first, a name above its
+ * version's time, and "Only show named versions".
  */
 import { isNamedVersion, type DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
@@ -68,31 +69,7 @@ function newestFirst(a: HistoryEntry, b: HistoryEntry): number {
   return b.at - a.at || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
 }
 
-function dayKey(at: number): string {
-  const date = new Date(at)
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
-}
-
-/** Today, Yesterday, or the date: the heading of a day's versions. */
-export function dayLabel(at: number, now: Date): string {
-  if (dayKey(at) === dayKey(now.getTime())) return 'Today'
-  const yesterday = new Date(now.getTime())
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (dayKey(at) === dayKey(yesterday.getTime())) return 'Yesterday'
-  const date = new Date(at)
-  return date.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'long',
-    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-  })
-}
-
-/** The time of day, under its day's heading. */
-export function timeLabel(at: number): string {
-  return new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-}
-
-/** The date and the time, where there is no day's heading above it. */
+/** A version's date and time. */
 export function whenLabel(at: number): string {
   return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 }
@@ -102,32 +79,10 @@ export function restoredName(at: number): string {
   return `Restored from ${whenLabel(at)}`
 }
 
-export interface HistoryDay {
-  readonly key: string
-  readonly label: string
-  readonly entries: readonly HistoryEntry[]
-}
-
-export interface HistoryGroups {
-  readonly named: readonly HistoryEntry[]
-  readonly days: readonly HistoryDay[]
-}
-
-/** Named versions first, then the others by day, each newest first; only the named ones when
- *  `namedOnly` ("Only show named versions"). */
-export function groupHistory(entries: readonly HistoryEntry[], now: Date, namedOnly: boolean): HistoryGroups {
-  const sorted = [...entries].sort(newestFirst)
-  const named = sorted.filter((entry) => entry.name !== null)
-  if (namedOnly) return { named, days: [] }
-  const days: { key: string; label: string; entries: HistoryEntry[] }[] = []
-  for (const entry of sorted) {
-    if (entry.name !== null) continue
-    const key = dayKey(entry.at)
-    const last = days[days.length - 1]
-    if (last && last.key === key) last.entries.push(entry)
-    else days.push({ key, label: dayLabel(entry.at, now), entries: [entry] })
-  }
-  return { named, days }
+/** Every version by time, newest first; only the named ones when `namedOnly` ("Only show
+ *  named versions"). */
+export function historyList(entries: readonly HistoryEntry[], namedOnly: boolean): HistoryEntry[] {
+  return [...entries].filter((entry) => !namedOnly || entry.name !== null).sort(newestFirst)
 }
 
 /**

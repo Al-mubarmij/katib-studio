@@ -1,8 +1,8 @@
 /*
- * VERSION HISTORY (S-7) — the panel in the Properties dock (`VersionHistoryPanel.tsx`) and the
- * page as it was, the centre read lens (`VersionLens.tsx`). Loaded with them, on demand. The
- * `.ed-versions-*` and `.ed-version-compare-*` rules came here unchanged from the Versions tab
- * (`properties.css`) and the History comparison (`editor.css`) this replaces.
+ * VERSION HISTORY (S-7, S-14) — the panel in the Properties dock's place (`VersionHistoryPanel.tsx`)
+ * and the page as it was, the centre read lens (`VersionLens.tsx`). Loaded with them, on demand.
+ * The `.ed-versions-*` and `.ed-version-compare-*` rules came here from the Versions tab
+ * (`properties.css`) and the History comparison (`editor.css`) this replaced.
  *
  * Every colour is a token: each person's changes, and their dot, take one of the five
  * highlight tokens the carets and the faces already use (`features/sharing/sharing.css`);
@@ -17,44 +17,14 @@
   gap: var(--w-space-4);
 }
 
-/* Name this draft — a non-modal inline field + button to name the current state. Same
-   affordance weight as any other flat `.ed-control` action; the field stays flat. */
-.ed-versions-lockbar {
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-2);
-}
-/* Type, flatness, placeholder ink and focus from `.ed-input` (app/controls.css). */
-.ed-versions-lock-input {
-  flex: 1;
-  background: transparent;
-  padding-block: var(--w-space-1);
-  padding-inline: 0;
-}
-.ed-versions-lock-input:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
-/* Shape, size, hover and focus from `.ed-control` (see app/controls.css). */
-.ed-versions-lock-btn {
-  flex: none;
-}
-
-/* "Only show named versions": a label around a checkbox, not a control. */
+/* "Only show named versions" at the top, "Show changes" at the foot: a label around a
+   checkbox, not a control. */
 .vh-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--w-space-1);
   align-self: flex-start;
   font-family: inherit;
-}
-
-.vh-group {
-  display: grid;
-  gap: var(--w-space-2);
-}
-.vh-group-title {
-  margin: 0;
 }
 
 .ed-versions-list {
@@ -72,8 +42,16 @@
   background: var(--w-surface-sunken);
 }
 
+/* A version's line: the version, pressed to show its page, then its More. */
+.vh-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+}
 /* A version, pressed to show its page: its name over its time, or its time alone. */
 .vh-pick {
+  flex: 1;
+  min-inline-size: 0;
   display: grid;
   gap: var(--w-space-1);
   inline-size: 100%;
@@ -95,6 +73,10 @@
   border-radius: var(--w-radius-control);
 }
 .vh-pick-name {
+  /* A name in Arabic reads right to left from the row's start, as the Navigator's rows do:
+     its box is its words' width, at the start of the chrome's line. */
+  justify-self: start;
+  max-inline-size: 100%;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -154,18 +136,10 @@
   background: var(--w-mark-purple);
 }
 
-/* The picked version's own actions, under it. */
-.vh-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--w-space-2);
-  margin-block-start: var(--w-space-2);
-}
-
-/* The inline danger-confirm step (C-026): replaces the Restore button in place, with the
-   one honest sentence naming the way back — never a modal. */
+/* The inline danger-confirm step (C-026): under the version, or in place of the page's
+   "Restore this version", with the one sentence naming the way back — never a modal. */
 .ed-versions-restore-confirm {
+  margin-block-start: var(--w-space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -206,38 +180,43 @@
 .vh-more {
   align-self: flex-start;
 }
+/* Show changes, at the foot of the panel under the list (Google; OpenStax; Baz Roberts). */
+.vh-foot {
+  flex: none;
+  display: flex;
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-4);
+  border-block-start: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-card);
+}
 
 /* ---- the page as it was (the centre read lens) ------------------------------------------ */
 .ed-version-compare {
   padding: var(--w-space-6);
   color: var(--w-ink-primary);
 }
+/* Back at the start, the version's name or time, then "Restore this version" at the end. */
 .ed-version-compare-header {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--w-space-3);
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   border-block-end: 1px solid var(--w-line-hairline);
   padding-block-end: var(--w-space-4);
 }
-.ed-version-compare-kicker {
-  margin: 0;
-  font-size: var(--w-text-meta);
-  color: var(--w-ink-secondary);
+.vh-lens-title {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  justify-items: start;
 }
 .ed-version-compare-header h2 {
-  margin: var(--w-space-1) 0 0;
+  margin: 0;
   font-family: inherit;
   font-size: var(--w-text-subtitle);
 }
-.ed-version-compare-return {
-  font-family: inherit;
-  font-size: var(--w-text-body-sm);
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-  background: transparent;
-  padding: var(--w-space-1) var(--w-space-2);
-  cursor: pointer;
+.ed-version-compare-header .ed-versions-restore-confirm {
+  margin: 0;
 }
 .vh-lens-when {
   display: block;

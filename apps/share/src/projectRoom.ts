@@ -39,8 +39,9 @@
  * Every accepted change is written to storage, and to the change log with who made it and
  * when, BEFORE its confirmation goes out: the write is one transaction, and the sends come
  * after it (the platform also holds outgoing messages until the writes before them are
- * durable). History snapshots go to R2 every so often, from an alarm, and when the last
- * person leaves (`writeHistory`).
+ * durable). History snapshots go to R2 from an alarm, by Notion's rule (`armHistory`): every
+ * ten minutes while someone keeps changing the project, and two minutes after the last change
+ * (`writeHistory`).
  *
  * Comment emails (S-9, S-15): a change that adds a comment or a reply keeps a notice for it in the
  * same transaction (`commentNotices.ts`), due `NOTICE_WAIT_MS` later, or with the notices already
@@ -64,6 +65,7 @@ import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/c
 import {
   ACCESS_ENDED_CLOSE_CODE,
   HISTORY_EVERY_MS,
+  HISTORY_QUIET_MS,
   decodeClientFrame,
   effectiveRole,
   collectionsView,
@@ -130,6 +132,8 @@ export const CLIENT_STALE_MS = 30 * 24 * 60 * 60 * 1000
 
 /** When the history is next to be written (`meta`), so an alarm set for comment emails leaves it be. */
 const HISTORY_DUE = 'history_due'
+/** When the first change since the last history write came (`meta`): the ten minutes count from it. */
+const HISTORY_SINCE = 'history_since'
 
 /** The canvas schema the stored checkpoints and steps are in (`meta`, G-1); none is 1. */
 const SCHEMA_VERSION = 'schema_version'
@@ -625,7 +629,8 @@ export class ProjectRoomCore {
       if (loaded) documents.push({ documentId, version: loaded.version, doc: loaded.doc.toJSON() })
     }
 
-    const color = connection.color ?? this.freeColor(connection.socketId)
+    // One colour per person, the one their changes have in the history (`colorsFor`).
+    const color = connection.color ?? this.store.personColors([connection.userId]).get(connection.userId) ?? 0
     const updated: Connection = { ...connection, clientId: frame.clientId, color }
     socket.setAttachment(updated)
     this.deliver(socket, {
@@ -655,13 +660,6 @@ export class ProjectRoomCore {
     if (version === current) return true
     const oldest = this.store.oldestStep(documentId)
     return oldest !== null && oldest <= version
-  }
-
-  private freeColor(socketId: string): number {
-    const used = new Set(this.joined(socketId).map(({ connection }) => connection.color))
-    let color = 0
-    while (used.has(color)) color += 1
-    return color
   }
 
   // ---- the text ----------------------------------------------------------------------------
@@ -1184,16 +1182,9 @@ export class ProjectRoomCore {
     const connection = this.connectionOf(socket)
     if (!connection) return
     this.joiners.delete(connection.socketId)
-    if (this.joined(connection.socketId).length > 0) {
-      this.broadcastPresence(connection.socketId)
-      return
-    }
-    // The last person left: write the history now rather than wait for the alarm.
-    try {
-      await this.writeHistory()
-    } catch {
-      await this.armHistoryAt(this.deps.nowMs() + HISTORY_RETRY_MS)
-    }
+    // The history is the alarm's, two minutes after the last change (`armHistory`), whoever
+    // is still here.
+    if (this.joined(connection.socketId).length > 0) this.broadcastPresence(connection.socketId)
   }
 
   async onAlarm(): Promise<void> {
@@ -1201,7 +1192,8 @@ export class ProjectRoomCore {
     // The comment emails due (S-9). An alarm with no notice due is the history's.
     const noticesWereDue = await this.sendDueNotices(now)
     const historyDue = this.store.meta(HISTORY_DUE)
-    if (!noticesWereDue || (historyDue !== null && Number(historyDue) <= now)) {
+    // A history whose time moved on since the alarm was set (a later change) waits for it.
+    if (historyDue === null ? !noticesWereDue : Number(historyDue) <= now) {
       this.store.deleteMeta(HISTORY_DUE)
       try {
         await this.writeHistory()
@@ -1243,7 +1235,7 @@ export class ProjectRoomCore {
    * most recent rows — the step log's own floor, so a still-legible version (S-7 already
    * shows one without colours once its OWN steps are gone, `stepsBetween`) never loses a
    * `move`'s or a `restore`'s author here first. A kept version's colours do not depend on
-   * this table surviving at all (`peopleInOrder`, `first_change`).
+   * this table surviving at all (`person_color`).
    */
   private trimChangeLog(): void {
     const seq = this.store.lastChangeSeq()
@@ -1251,12 +1243,19 @@ export class ProjectRoomCore {
   }
 
   /**
-   * The history is written `HISTORY_EVERY_MS` after a change, unless it is already due: the
-   * figure a phone's own saves keep versions by too (`@katib/core`'s `historyCadence.ts`).
+   * When a change's version is written, by Notion's rule, which the version history record
+   * follows (`reference/patterns/version-history-in-a-document.md`, step 3; ADR 0236 S-14;
+   * `@katib/core`'s `historyCadence.ts`): `HISTORY_QUIET_MS` after the last change, and never
+   * later than `HISTORY_EVERY_MS` after the first change since the last version, so a long
+   * run of changes keeps one every ten minutes. Each change moves the time on; the alarm set
+   * for an earlier time finds the history not yet due and waits again (`onAlarm`).
    */
   private async armHistory(): Promise<void> {
-    if (this.store.meta(HISTORY_DUE) !== null) return
-    await this.armHistoryAt(this.deps.nowMs() + HISTORY_EVERY_MS)
+    const now = this.deps.nowMs()
+    const held = this.store.meta(HISTORY_SINCE)
+    const since = held === null ? now : Number(held)
+    if (held === null) this.store.setMeta(HISTORY_SINCE, String(now))
+    await this.armHistoryAt(Math.min(since + HISTORY_EVERY_MS, now + HISTORY_QUIET_MS))
   }
 
   private async armHistoryAt(time: number): Promise<void> {
@@ -1283,6 +1282,8 @@ export class ProjectRoomCore {
     // brief): the same periodic housekeeping moment as the history itself.
     this.store.trimStaleClients(at - CLIENT_STALE_MS)
     const iso = new Date(at).toISOString()
+    // What is read below is this version; the next change starts the next one's ten minutes.
+    this.store.deleteMeta(HISTORY_SINCE)
     // Each snapshot says the schema it is in (G-1), so it is upgraded as it is read back.
     const schemaVersion = this.canvas.version
     const seq = this.store.lastChangeSeq()
@@ -1353,8 +1354,8 @@ export class ProjectRoomCore {
             if (cached && cached.checkpointVersion < version) cached.checkpointVersion = version
           }
         }
-        // Two writes of the history can overlap (the alarm, and the last person leaving):
-        // the one that lands second finds its version already there.
+        // Two writes of the history can overlap (the alarm, and Name current version or a
+        // restore): the one that lands second finds its version already there.
         if ((this.store.lastHistory(documentId)?.seq ?? -1) >= seq) continue
         this.store.insertHistory({
           document_id: documentId,
@@ -1515,8 +1516,8 @@ export class ProjectRoomCore {
   /**
    * A document's versions, newest first, `limit` at a time: those older than `before` (the
    * `next` of the page before), and on the first page every named one too. `colors` gives
-   * each person in them their colour: the order of their first change to the project, so a
-   * person keeps one colour on every version and every page.
+   * each person in them their colour, the one their caret has, so a person keeps one colour on
+   * every version, every page and the page as it is now.
    */
   listHistory(documentId: string, before: number | null, limit: number): HistoryListing {
     const rows = this.store.history(documentId, before ?? Number.MAX_SAFE_INTEGER, limit + 1)
@@ -1559,6 +1560,23 @@ export class ProjectRoomCore {
     if (!this.store.historyRow(documentId, id)) return false
     this.store.setHistoryName(documentId, id, name)
     return true
+  }
+
+  /**
+   * The document as it is now, kept as a version (S-14): "Name current version" in Google
+   * Docs' File menu, which names the document as it is without opening the list
+   * (`version-history-in-a-document.md`, row 4). The history is written first, so the newest
+   * version is the document as it stands; then it takes `name`, or keeps the name it has when
+   * `name` is `null` (the studio keeps the page as it is before a restore of its own). The
+   * version's id, or `null` when the document has none.
+   */
+  async keepCurrentVersion(documentId: string, name: string | null): Promise<number | null> {
+    if (this.store.meta('project_id') === null || !this.store.document(documentId)) return null
+    await this.writeHistory()
+    const latest = this.store.lastHistory(documentId)
+    if (!latest) return null
+    if (name !== null) this.store.setHistoryName(documentId, latest.seq, name)
+    return latest.seq
   }
 
   /**
@@ -1679,13 +1697,11 @@ export class ProjectRoomCore {
     }
   }
 
-  /** Each of these people's colour: their place in the order of first changes. */
+  /** Each of these people's colour: the one their caret has (`personColors`). */
   private colorsFor(people: ReadonlySet<string>): Record<string, number> {
     const colors: Record<string, number> = {}
     if (people.size === 0) return colors
-    this.store.peopleInOrder().forEach((userId, index) => {
-      if (people.has(userId)) colors[userId] = index
-    })
+    for (const [userId, color] of this.store.personColors(people)) if (people.has(userId)) colors[userId] = color
     return colors
   }
 }

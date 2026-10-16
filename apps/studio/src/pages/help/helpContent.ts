@@ -704,7 +704,7 @@ const KEYWORDS: HelpPage = {
         },
         {
           term: 'What Undo reaches',
-          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and Properties ▸ Version history is the way back to those.',
+          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and File ▸ Version history is the way back to those.',
         },
         {
           term: 'Taking a keyword off',
@@ -1142,7 +1142,7 @@ const SAVING: HelpPage = {
       items: [
         {
           term: 'Version history',
-          note: 'Properties > Version history lists every saved version, the named ones first. Pick one to see its page as it was, with what changed since the version before, then name it or restore it.',
+          note: 'File > Version history > See version history lists every saved version, newest first, a name above its time. Pick one to see its page as it was, with what changed since the version before; its More names it or restores it. File > Version history > Name current version names the draft as it is now.',
         },
         {
           term: 'The recovery banner',
@@ -1584,7 +1584,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Version history',
-          note: 'Properties > Version history lists the project’s versions by day, the named ones first, with a dot for each person who changed something. Versions are kept for 30 days. Name a version to keep it. Restoring a version adds a new one and deletes nothing.',
+          note: 'File > Version history > See version history lists the project’s versions, newest first, with a dot for each person who changed something, in the colour of their cursor. Versions are kept for 30 days. Name a version to keep it. Restoring a version adds a new one and deletes nothing.',
         },
         {
           term: 'Leave',

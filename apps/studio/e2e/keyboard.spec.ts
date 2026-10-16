@@ -56,21 +56,26 @@ test('menus: arrows rove, Escape returns focus to the menubar trigger', async ({
   expect((await activeInfo(page)).label).toContain('File')
 })
 
-test('Name this draft commits on a real Enter — implicit form submission (closes OPEN-QUESTIONS B3)', async ({
+test('Name current version commits on a real Enter — implicit form submission (closes OPEN-QUESTIONS B3)', async ({
   page,
 }) => {
   await newProject(page)
-  // Version history is no longer a tab of the Properties dock (ADR 0237 C-4): it
-  // opens from File ▸ Version history.
+  // File ▸ Version history ▸ Name current version… opens its window (ADR 0236 S-14).
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Version history' }).click()
-  const lockField = page.locator('form:has(button[type="submit"]) input').first()
-  await lockField.click()
-  await lockField.fill('Enter-key acceptance draft')
+  await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Version history' }).click()
+  await page.getByRole('menu', { name: 'Version history' }).getByRole('menuitem', { name: 'Name current version…' }).click()
+  const window = page.getByRole('dialog', { name: 'Name current version' })
+  const field = window.getByRole('textbox', { name: 'Name current version' })
+  await expect(field).toBeFocused()
+  await field.fill('Enter-key acceptance draft')
   await page.keyboard.press('Enter')
-  // The named draft appears as its own named row — HTML's implicit submission, the one
-  // behaviour B3 said "wants a human / a real keyboard, once". This is that press.
-  await expect(page.getByRole('button', { name: 'Enter-key acceptance draft' })).toBeVisible()
+  // HTML's implicit submission, the one behaviour B3 said "wants a human / a real keyboard,
+  // once": the window closes, and the version is named in the list.
+  await expect(window).toBeHidden()
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Version history' }).click()
+  await page.getByRole('menu', { name: 'Version history' }).getByRole('menuitem', { name: 'See version history' }).click()
+  await expect(page.locator('.vh-pick-name', { hasText: 'Enter-key acceptance draft' })).toBeVisible()
 })
 
 test('focus is visible on every chrome control a keyboard walk reaches', async ({ page }) => {

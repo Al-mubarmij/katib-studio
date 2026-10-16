@@ -98,17 +98,25 @@ export class FakeProjectServer {
    */
   async history(request: Request, me: string, people: Readonly<Record<string, { name: string; role: ProjectRole }>>): Promise<Response | null> {
     const url = new URL(request.url)
-    const found = /^\/api\/projects\/([^/]+)\/documents\/([^/]+)\/versions(?:\/(\d+))?(?:\/(name|restore))?$/.exec(url.pathname)
+    const found = /^\/api\/projects\/([^/]+)\/documents\/([^/]+)\/versions(?:\/(\d+|current))?(?:\/(name|restore))?$/.exec(url.pathname)
     if (!found) return null
     const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
     const role = people[me]?.role ?? null
     if (decodeURIComponent(found[1]!) !== this.projectId || !role) return answer({ error: 'no-access' }, 403)
     const documentId = decodeURIComponent(found[2]!)
-    const id = found[3] === undefined ? null : Number(found[3])
+    // `current` (S-14's Name current version): the page as it is now, kept as a version first.
+    const current = found[3] === 'current'
+    const id = found[3] === undefined || current ? null : Number(found[3])
     const named = (colors: Record<string, number>) =>
       Object.entries(colors)
         .map(([userId, color]) => ({ userId, name: people[userId]?.name ?? '', color }))
         .sort((a, b) => a.color - b.color)
+    if (current) {
+      if (request.method !== 'PUT' || found[4] !== 'name' || !may(role, 'edit')) return answer({ error: 'not-allowed' }, 403)
+      const body = (await request.json()) as { name?: string }
+      const kept = await this.core.keepCurrentVersion(documentId, body.name?.trim() || null)
+      return kept === null ? answer({ error: 'not-found' }, 404) : answer({ ok: true, id: kept })
+    }
     if (request.method === 'GET' && id === null) {
       const before = url.searchParams.get('before')
       const { colors, ...page } = this.core.listHistory(documentId, before === null ? null : Number(before), 50)

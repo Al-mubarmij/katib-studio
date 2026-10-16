@@ -106,6 +106,7 @@ export interface StudioWindowProps {
     | 'move-to-trash'
     | 'offline-changes'
     | 'new-project'
+    | 'name-version'
   /** What stands before the title (the head comment's window that ends in an act). */
   headerStart?: ReactNode
   /** What stands in Close's place; `null` for nothing. Left out, Close. */

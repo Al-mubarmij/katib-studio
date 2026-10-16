@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { createDocument, makeVersion } from '@katib/core'
 import { listFormats } from '@katib/packs'
-import { dayLabel, groupHistory, personName, restoredName, savedBefore, savedEntry, serverEntry, whenLabel, type HistoryEntry } from './versionHistoryModel'
+import { historyList, personName, restoredName, savedBefore, savedEntry, serverEntry, whenLabel, type HistoryEntry } from './versionHistoryModel'
 
 /**
- * Version history's list as data (S-7): named versions first, then every other version by
- * day (Today, Yesterday, then dates), newest first; "Only show named versions"; a saved
- * version compared with the saved one before it. Google Docs' version history is the shape.
+ * Version history's list as data (S-7, S-14): one list by time, newest first, the named ones
+ * among the rest; "Only show named versions"; a saved version compared with the saved one
+ * before it. Google Docs' version history is the shape (`version-history-in-a-document.md`).
  */
 
 const doc = createDocument(listFormats()[0]!, { now: '2026-09-20T09:00:00.000Z' })
-const NOW = new Date(2026, 8, 24, 15, 0)
 const at = (day: number, hour: number) => new Date(2026, 8, day, hour, 0).toISOString()
 
 describe('Version history, as a list', () => {
@@ -24,18 +23,15 @@ describe('Version history, as a list', () => {
   const server = serverEntry({ id: 7, at: new Date(2026, 8, 24, 12, 0).getTime(), name: null, editors: ['ben', 'gone'] }, new Map([['ben', { userId: 'ben', name: 'Ben', color: 6 }]]))
   const entries: HistoryEntry[] = [...saves.map(savedEntry), server]
 
-  it('puts the named versions first, then the rest by day, newest first', () => {
-    const groups = groupHistory(entries, NOW, false)
-    expect(groups.named.map((entry) => entry.name)).toEqual(['Offline changes, 09:00'])
-    expect(groups.days.map((day) => day.label)).toEqual(['Today', 'Yesterday', dayLabel(new Date(2026, 8, 20).getTime(), NOW)])
-    expect(groups.days[0]!.entries.map((entry) => entry.at)).toEqual([Date.parse(at(24, 14)), server.at, Date.parse(at(24, 11))])
-    expect(groups.days[2]!.label).not.toBe('Today')
+  it('lists every version by time, newest first, a named one in its place among the rest', () => {
+    expect(historyList(entries, false).map((entry) => entry.at)).toEqual(
+      [at(24, 14), at(24, 12), at(24, 11), at(23, 16), at(22, 9), at(20, 10)].map((time) => Date.parse(time)),
+    )
+    expect(historyList(entries, false)[4]!.name).toBe('Offline changes, 09:00')
   })
 
   it('shows only the named versions when asked', () => {
-    const groups = groupHistory(entries, NOW, true)
-    expect(groups.named).toHaveLength(1)
-    expect(groups.days).toEqual([])
+    expect(historyList(entries, true).map((entry) => entry.name)).toEqual(['Offline changes, 09:00'])
   })
 
   it('names a server version\'s editors, each with their colour, one a deleted account', () => {

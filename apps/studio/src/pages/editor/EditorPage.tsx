@@ -254,6 +254,10 @@ const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 /** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
  *  with `prosemirror-changeset` inside it. */
 const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m.VersionLens })))
+/** Version history's list (S-14), in the Properties dock's place while it is open, and File ▸
+ *  Version history ▸ Name current version's window: each fetched when it is first opened. */
+const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
+const NameCurrentVersionWindow = lazy(() => import('./NameCurrentVersionWindow').then((m) => ({ default: m.NameCurrentVersionWindow })))
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
 const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
@@ -341,7 +345,7 @@ import type { CanvasMatch } from './canvas/find'
 import type { PhoneReviewRound } from './findingsModel'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
-import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
+import { savedEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
@@ -361,7 +365,6 @@ import './editor.css'
  */
 type PropertiesRevealTarget =
   | { kind: 'role'; sectionId: string }
-  | { kind: 'lock-draft' }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
   | { kind: 'source-link'; id: string; sectionId: string }
@@ -874,8 +877,9 @@ export interface EditorCommandBridge {
   parkWorry?: () => void
   /** Open the shelf on Findings and run the writing checks (Tools ▸ Review writing). */
   review: () => void
-  /** Open the Properties dock on Version history (File ▸ Version history). */
+  /** Open Version history in the Properties dock's place (File ▸ Version history ▸ See version history). */
   versionHistory: () => void
+  /** File ▸ Version history ▸ Name current version: its window. */
   lockDraft: () => void
   findReplace: () => void
   /** Whether this Format declares the Held Beats lane. */
@@ -2187,7 +2191,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
     setVersionView(target === 'comparison' ? comparison : null)
-  }, [])
+    // On the desk the page in the centre IS Version history's (S-14): any other lens closes
+    // it, and the dock comes back. A phone's list is a screen of its own, left by its Back.
+    if (target !== 'comparison' && !isCompact) setPropertiesTab((tab) => (tab === 'history' ? 'inspector' : tab))
+  }, [isCompact])
   const showOutline = useCallback((on: boolean) => transitionReadLens(on ? 'outline' : 'manuscript'), [transitionReadLens])
   const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
   const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
@@ -2861,8 +2868,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
-   * ONE REVEAL, FOUR CALLERS (ADR 0054, closing B7f). `editSectionRole`, `openLockDraft`
-   * and `showRuntimeTarget` were three hand-copies of the same move — open the
+   * ONE REVEAL, FOUR CALLERS (ADR 0054, closing B7f). `editSectionRole`, the old Name this
+   * draft (a window since S-14) and `showRuntimeTarget` were three hand-copies of the same move — open the
    * Properties dock, pick the tab, then reach a control once the tab has rendered —
    * and B7f's own trigger said the extraction is owed "the moment a fourth copy
    * appears". The fourth is here: a click on a marked range reveals that comment's
@@ -2895,9 +2902,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setPickedSectionId(target.sectionId)
     }
     setShowProperties(true)
-    setPropertiesTab(
-      target.kind === 'lock-draft' ? 'history' : target.kind === 'worries' ? 'craft' : 'inspector',
-    )
+    setPropertiesTab(target.kind === 'worries' ? 'craft' : 'inspector')
     revealToken.current += 1
     setPropertiesReveal({ target, token: revealToken.current })
   }, [setShowProperties])
@@ -2912,8 +2917,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     if (
       target.kind === 'source-link' ||
       target.kind === 'held-beats' ||
-      target.kind === 'worries' ||
-      target.kind === 'lock-draft'
+      target.kind === 'worries'
     )
       return
     // The control exists only after the dock and tab have rendered — which is exactly
@@ -2961,16 +2965,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /** The Craft drawer's worry-capture field, asked for by Edit ▸ Park a worry. */
   const revealWorries =
     propertiesReveal?.target.kind === 'worries' ? { token: propertiesReveal.token } : null
-  /** Version history's "Name this draft" field, asked for by File ▸ Name this draft… — the
-   *  panel is fetched on demand, so it takes the caret itself once it is there, as Craft does. */
-  const revealLockDraft =
-    propertiesReveal?.target.kind === 'lock-draft' ? { token: propertiesReveal.token } : null
   /** The same reveals on a phone, where Properties is its own sheet and finds its own place
-   *  for each (§6.12). Naming a draft is History's (§6.20), not this sheet's. */
+   *  for each (§6.12). */
   const phonePropertiesReveal = useMemo((): PhonePropertiesReveal | null => {
     if (!propertiesReveal || !isCompact) return null
     const { target, token } = propertiesReveal
-    if (target.kind === 'lock-draft') return null
     return target.kind === 'source-link' ? { kind: 'source-link', id: target.id, token } : { kind: target.kind, token }
   }, [propertiesReveal, isCompact])
   const parkAWorry = useCallback(
@@ -3388,11 +3387,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runChecksNow()
   }, [runChecksNow, setShowShelf])
 
-  // File ▸ Version history: open the Properties dock on Version history.
+  // File ▸ Version history ▸ See version history: the list in the Properties dock's place, and
+  // the newest version on the page (`version-history-in-a-document.md`, step 1).
   const openVersions = useCallback(() => {
     setShowProperties(true)
     setPropertiesTab('history')
-  }, [setShowProperties])
+    // Every other lens closes; the list then puts the newest version on the page.
+    if (!isCompact) transitionReadLens('comparison', null)
+  }, [setShowProperties, isCompact, transitionReadLens])
+  // Back, at the top left of the page (step 7): the list closes, the dock and the editable
+  // page come back.
+  // Open on the desk: the list stands in the dock's place and the page shows a version.
+  const versionsOpen = propertiesShown && propertiesTab === 'history' && !isCompact
+  const closeVersions = useCallback(() => {
+    setPropertiesTab('inspector')
+    transitionReadLens('manuscript')
+  }, [transitionReadLens])
 
   // The localStorage reader returns a fresh array on every call. Memoize it by the
   // document/version-store identities so an unrelated render (such as opening Rhythm)
@@ -3758,10 +3768,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           openMaterial(action.materialId)
           break
         case 'reveal':
-          // Versions already have a home — Properties ▸ Version history (ADR 0013, S-7). The
-          // tree reveals that home rather than growing a second copy of the list.
-          setShowProperties(true)
-          setPropertiesTab('history')
+          // Versions already have a home — Version history (S-7, S-14). The tree reveals that
+          // home rather than growing a second copy of the list.
+          openVersions()
           break
         case 'locate-section':
           locateSection(action.sectionId)
@@ -3782,7 +3791,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openMaterial,
       locateSection,
       restoreCutAndShow,
-      setShowProperties,
+      openVersions,
     ],
   )
 
@@ -3791,19 +3800,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     transitionReadLens('manuscript')
   }, [activeDocId, transitionReadLens])
 
-  /**
-   * A VERSION PICKED IN VERSION HISTORY (S-7): its page in the centre, compared with the
-   * version before it. A server version's page and the one before it come from the server,
-   * with the lens; a saved version's are both held here.
-   */
-  const pickVersion = useCallback(
-    (entry: HistoryEntry, entries: readonly HistoryEntry[]) => {
-      transitionReadLens('comparison', { entry, base: entry.kind === 'saved' ? savedBefore(entry, entries) : null })
-    },
-    [transitionReadLens],
-  )
-  // Restored: the page holds that version now, and it is the page that shows.
-  const versionRestored = useCallback(() => transitionReadLens('manuscript'), [transitionReadLens])
+  /** A version picked in Version history (S-7, S-14): its page in the centre, read-only. */
+  const pickVersion = useCallback((view: VersionView) => transitionReadLens('comparison', view), [transitionReadLens])
 
   /**
    * THE JUMPS INTO VERSION HISTORY, ARRIVING (N9, ADR 0038; S-6b). A derived document's stale
@@ -4069,14 +4067,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     goToComment(comment, { reply: pendingComment.reply })
   }, [pendingComment, clearPendingComment, activeDocId, activeDocument, goToComment])
 
-  // File ▸ Name this draft… — the same Version history tab, but the menu item must actually START
-  // the thing it names, so it also drops the cursor into the "Name this draft" field.
-  // One of the four callers of `revealInProperties` (ADR 0054, B7f) — the reach itself
-  // is in the shared effect above.
-  const openLockDraft = useCallback(
-    () => revealInProperties({ kind: 'lock-draft' }),
-    [revealInProperties],
-  )
+  // File ▸ Version history ▸ Name current version: its window, with the field taking the caret
+  // (`version-history-in-a-document.md` rows 4 and 5).
+  const [namingVersion, setNamingVersion] = useState(false)
+  const openLockDraft = useCallback(() => setNamingVersion(true), [])
 
   /**
    * The runtime target's pointers, from Packaging and the Brief (F6, C-051; ADR 0050
@@ -6761,17 +6755,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}
-          comparisonLens={versionView && !isCompact && activeDocument && (
+          // `null` when closed, never `false`: the page counts any other value as a lens up.
+          comparisonLens={(versionView !== null || versionsOpen) && !isCompact && activeDocument ? (
             <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
               <VersionLens
                 view={versionView}
                 documentId={activeDocument.id}
                 sharedId={liveRole !== null ? (activeProject?.sharedId ?? null) : null}
                 page={activeDocument}
-                onReturn={() => transitionReadLens('manuscript')}
+                onReturn={closeVersions}
+                onRestored={closeVersions}
               />
             </Suspense>
-          )}
+          ) : null}
           banner={crashBanner}
           findBar={findBar}
           // The page on a phone (the phone design's §6.2 and §6.3): each heading's small line
@@ -7268,11 +7264,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // Undefined for a production kind that declares none, and the dock then
             // shows no such card — availability follows the pack, not this file.
             sectionNote={publishRecipe?.sectionNote}
-            pickedVersion={versionView?.entry.key ?? null}
-            onPickVersion={pickVersion}
-            onVersionRestored={versionRestored}
-            revealLockDraft={revealLockDraft}
-            onLockDraftRevealed={clearPropertiesReveal}
+            replacedBy={
+              versionsOpen
+                ? {
+                    title: 'Version history',
+                    body: (
+                      <Suspense fallback={null}>
+                        <VersionHistoryPanel picked={versionView?.entry.key ?? null} onPick={pickVersion} onRestored={closeVersions} />
+                      </Suspense>
+                    ),
+                  }
+                : undefined
+            }
           />
           </PanelFrame>
         )}
@@ -7333,6 +7336,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // window (`the-text-context-menu.md`, Steps 2), whichever surface it opened on.
           opensAtPointer
         />
+      ) : null}
+
+      {/* File ▸ Version history ▸ Name current version (S-14): its window, once asked for. */}
+      {namingVersion ? (
+        <Suspense fallback={null}>
+          <NameCurrentVersionWindow open onClose={() => setNamingVersion(false)} />
+        </Suspense>
       ) : null}
 
       {/* The Outline's header menu (ADR 0250), at the pointer like every right-click menu. */}

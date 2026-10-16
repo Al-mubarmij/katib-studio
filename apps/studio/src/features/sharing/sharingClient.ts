@@ -475,8 +475,9 @@ export async function fetchVersion(projectId: string, documentId: string, versio
   }
 }
 
-/** `PUT …/versions/:id/name`. */
-export function nameVersion(projectId: string, documentId: string, versionId: number, name: string): Promise<Outcome> {
+/** `PUT …/versions/:id/name`; `current`, the document as it is now, kept as a version and named
+ *  (S-14), or kept with the name it has when `name` is empty. */
+export function nameVersion(projectId: string, documentId: string, versionId: number | 'current', name: string): Promise<Outcome> {
   return change('PUT', versionsPath(projectId, documentId, `/${versionId}/name`), { name }, 'The version could not be named. Try again.')
 }
 

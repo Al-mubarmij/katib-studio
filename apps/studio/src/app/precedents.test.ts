@@ -226,15 +226,6 @@ const CENSUS: readonly string[] = [
   // was not seen marked there and in each frame's source sentence. All three citations
   // are in the file head.
   'pages/editor/AdCardLens.tsx',
-  // Version history (S-7) — Google Docs' version history panel, with Figma's and Notion's
-  // restore that keeps what it replaces, in the Properties dock beside the Inspector; it
-  // replaced the Versions tab and the History comparison. The file head cites the
-  // grounding's part A §7 and the dock's own corpus entry.
-  'pages/editor/VersionHistoryPanel.tsx',
-  // The page as it was — Google Docs' picked version shown in place of the document with
-  // each editor's changes in their colour, Figma's preview in the viewport, and the HTML
-  // `<ins>`/`<del>` convention for a change whose author is not known.
-  'pages/editor/VersionLens.tsx',
   // ADR 0026's pack-declared optional-fields brief form:
   'pages/editor/brief/BriefView.tsx',
   // Kit's linear Sequences list — the per-email "days between this email and the one
@@ -327,6 +318,13 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/ContextMenu.tsx',
   // S-12b: the owner's Move to trash from the open project, File ▸ Move to trash.
   'pages/share/MoveToTrashWindow.tsx',
+  // S-14: Version history in Google Docs' shape, from `version-history-in-a-document.md`: the
+  // list in the dock's place, the picked version's page, File ▸ Version history ▸ Name current
+  // version's window, and Last edit's clock in the corner, outside the suffix net.
+  'pages/editor/VersionHistoryPanel.tsx',
+  'pages/editor/VersionLens.tsx',
+  'pages/editor/NameCurrentVersionWindow.tsx',
+  'pages/editor/LastEditButton.tsx',
   // S-12b: offline changes, the question on signing out with them and their list; and the
   // library's banner for them, outside the suffix net.
   'pages/share/OfflineChangesWindow.tsx',
@@ -450,9 +448,6 @@ const LEGACY: readonly LegacyRow[] = [
   // project, the imports, search, the way back, the empty state) is not yet recorded.
   { file: 'pages/library/LibraryPage.tsx', unit: NOT_YET },
   { file: 'pages/library/TrashPage.tsx', unit: NOT_YET },
-  // Version history in Docs' shape.
-  { file: 'pages/editor/VersionHistoryPanel.tsx', unit: 'ADR 0236 S-14' },
-  { file: 'pages/editor/VersionLens.tsx', unit: 'ADR 0236 S-14' },
   // The faces and carets: anonymous link visitors, following a person, the dot on Share.
   { file: 'pages/editor/EditorPage.tsx', unit: 'ADR 0236 S-13 and S-16' },
   // Every other surface in the census on 2026-09-24.
@@ -493,12 +488,13 @@ const LEGACY: readonly LegacyRow[] = [
  * account corner); 40 once S-12 rebuilt "You need access" from `access-ended.md`; 38 after
  * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records; 35 once
  * ADR 0250 put the Skim and Coverage lenses into one Outline, recorded in
- * `an-outline-with-columns.md`. It is lowered by one for each row a commit takes out, and
+ * `an-outline-with-columns.md`; 33 once ADR 0236 S-14 rebuilt Version history and its page from
+ * `version-history-in-a-document.md`. It is lowered by one for each row a commit takes out, and
  * never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 35
+const LEGACY_CEILING = 33
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

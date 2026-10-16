@@ -10,7 +10,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Node as PMNode } from 'prosemirror-model'
 import { canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
-import { SHARED_PROJECT_PROTOCOL, SharedProjectClient, type ProjectRole, type ProjectStanding } from '@katib/core/sharedProject'
+import { HISTORY_QUIET_MS, SHARED_PROJECT_PROTOCOL, SharedProjectClient, type ProjectRole, type ProjectStanding } from '@katib/core/sharedProject'
 import {
   ProjectRoomCore,
   type HistoryBucket,
@@ -259,6 +259,15 @@ export class Harness {
     this.pipes.push(pipe)
     studio.connect((text) => pipe.toServer.push(text))
     return pipe
+  }
+
+  /** The history's time comes, two minutes after the last change (`HISTORY_QUIET_MS`), and its
+   *  alarm runs, as the platform's would: the alarm that fired is gone, and the object sets
+   *  the next one itself. */
+  async historyDue(): Promise<void> {
+    this.now += HISTORY_QUIET_MS
+    this.alarms.at = null
+    await this.core.onAlarm()
   }
 
   /** The connection drops: whatever was still in flight is lost. */

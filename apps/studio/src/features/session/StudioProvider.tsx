@@ -1313,7 +1313,7 @@ export interface StudioValue {
   versions: (docId: string) => DocumentVersion[]
   /** Load a past version's snapshot as the working doc (dirty until saved). */
   restoreVersion: (versionId: string) => void
-  /** Snapshot the current state as a NAMED milestone ("Name this draft") — no save needed. */
+  /** Snapshot the current state as a NAMED milestone (File ▸ Version history ▸ Name current version) — no save needed. */
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
@@ -2523,7 +2523,7 @@ export function StudioProvider({
   // BRANCHES from that node instead of continuing the old line (the version graph).
   const currentVersionIdRef = useRef<string | null>(null)
   // A plain counter bumped when the versions store changes WITHOUT a document-state
-  // change (Name this draft, rename). Feeding it into the context value forces the Versions
+  // change (Name current version, rename). Feeding it into the context value forces the Versions
   // tab to re-read the store; ordinary saves already re-render via document state.
   const [versionsRev, setVersionsRev] = useState(0)
   const bumpVersions = useCallback(() => setVersionsRev((n) => n + 1), [])
@@ -6503,7 +6503,7 @@ export function StudioProvider({
     onRestore()
   }, [savesOnItsOwn, backup, listVersions, keepPhoneVersion, onRestore])
 
-  // `versionsRev` is a deliberate memo key, not used inside the reader: Name this draft and
+  // `versionsRev` is a deliberate memo key, not used inside the reader: Name current version and
   // rename write to the store WITHOUT changing document state, so they bump it to rebind
   // this reader (and thus the context value) and re-render the Versions tab. Ordinary
   // saves already re-render through document state.
@@ -6533,7 +6533,7 @@ export function StudioProvider({
     [reportHeldBeatIntegrity, restoreDocumentWithCuts, getVersion],
   )
 
-  // Name this draft — snapshot the current state as a NAMED milestone in the graph, without
+  // Name current version — snapshot the current state as a NAMED milestone in the graph, without
   // changing dirty/save state. It chains from the current node and becomes current, so
   // the next save continues from the milestone.
   /**
@@ -6543,8 +6543,8 @@ export function StudioProvider({
    * notice, no sound, and the bar it was typed into simply emptied itself, which is
    * indistinguishable from the field having been cleared by mistake. Naming the draft
    * back is the answer, and it is the studio's ordinary one-line notice, not a new
-   * mechanism. Since S-7 the named version stands at the top of Version history, with the
-   * other named versions, and the notice says where.
+   * mechanism. Since S-14 the named version is the newest in Version history's one list, its
+   * name above its time, and the notice names it.
    */
   const lockDraft = useCallback(
     (label: string) => {

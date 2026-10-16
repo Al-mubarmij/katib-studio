@@ -6,12 +6,13 @@
  * routes are answered from the same object (`FakeProjectServer.history`), the account and
  * sharing routes faked at `fetch` as before.
  *
- *  - The panel lists the server's versions, each with a dot in each editor's colour and their
- *    name; picking one shows its page, read-only, with each person's changes in their colour.
+ *  - The panel lists the server's versions in one list by time, each with a dot in each
+ *    editor's colour, their caret's, and their name; picking one shows its page, read-only, with
+ *    each person's changes in that colour (S-14, the audit's findings 4 and 12).
  *  - Restoring adds a version named "Restored from [time]" and deletes none; every page follows.
  *  - A viewer reads the history; restoring and naming stay, unavailable, with the reason.
- *  - Offline work kept as "Offline changes, [time]" stands with the named versions, and the
- *    offline notice's Compare opens the panel on it.
+ *  - Offline work kept as "Offline changes, [time]" stands in the same list, and the offline
+ *    notice's Compare opens the panel on it.
  *
  * Skips itself where this Node has no `node:sqlite`.
  */
@@ -195,17 +196,32 @@ function serverText(server: FakeProjectServer): string {
   return server.core.currentDocument('d1')!.doc.textContent
 }
 
-/** Opens File ▸ Version history and waits for its list: history is no tab of the dock
- *  (ADR 0237 C-4; the version-history record's Differences row 6). */
+/** Opens File ▸ Version history ▸ See version history and waits for its list: the list takes
+ *  the dock's place (the version-history record's rows 2 and 3, Differences row 6). */
 async function openHistory(studio: Studio) {
   caller = studio.userId
   const file = [...studio.host.querySelectorAll<HTMLButtonElement>('[role="menubar"] [role="menuitem"]')].find((candidate) => candidate.textContent === 'File')
   if (!file) throw new Error('no File menu')
   act(() => file.click())
-  const row = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((candidate) => candidate.textContent?.includes('Version history'))
-  if (!row) throw new Error('no Version history row')
+  const submenu = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((candidate) => candidate.textContent?.trim().startsWith('Version history'))
+  if (!submenu) throw new Error('no Version history row')
+  act(() => submenu.click())
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((candidate) => candidate.textContent?.includes('See version history'))
+  if (!row) throw new Error('no See version history row')
   act(() => row.click())
   await lazyViewReady(() => studio.host, '.vh-pick')
+}
+
+/** Opens a version's More and finds `label` in it. */
+function moreRow(item: HTMLElement, label: string): HTMLElement {
+  const kebab = item.querySelector<HTMLButtonElement>('button[aria-label="More"]')!
+  act(() => {
+    kebab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    kebab.click()
+  })
+  const row = [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].find((candidate) => candidate.textContent?.trim() === label)
+  if (!row) throw new Error(`no “${label}” in More`)
+  return row
 }
 
 function rows(studio: Studio) {
@@ -222,7 +238,7 @@ function button(studio: Studio, name: string): HTMLButtonElement {
   return found
 }
 
-const lens = (studio: Studio) => studio.host.querySelector('[aria-label="Past version"]')
+const lens = (studio: Studio) => studio.host.querySelector('.vh-lens')
 
 const hasSqlite = await import('node:sqlite').then(
   () => true,
@@ -244,20 +260,24 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     await openHistory(ana)
     await until(() => rows(ana).length === 2, 'the two versions')
     const [latest, shared] = rows(ana)
-    expect(latest!.editors).toEqual([
-      ['Ana', '0'],
-      ['Ben', '1'],
-    ])
-    expect(shared!.editors).toEqual([['Ana', '0']])
-    expect(ana.host.querySelector('.vh-group h3')?.textContent).toBe('Today')
+    // One list by time, no groups; each person keeps one colour (the audit's finding 12).
+    expect(ana.host.querySelector('.vh-group')).toBeNull()
+    expect(latest!.editors.map(([name]) => name)).toEqual(['Ana', 'Ben'])
+    const anaColour = latest!.editors[0]![1]!
+    const benColour = latest!.editors[1]![1]!
+    expect(anaColour).not.toBe(benColour)
+    expect(shared!.editors).toEqual([['Ana', anaColour]])
+    // The same colour as each one's face and caret where the other one is.
+    await until(() => ben.host.querySelector('.people-face') !== null, "Ana's face on Ben's page")
+    expect(ben.host.querySelector('.people-face')!.getAttribute('data-color-index')).toBe(anaColour)
 
     act(() => latest!.pick.click())
     await until(() => lens(ana)?.querySelector('.vh-page') != null, 'the page as it was')
     await until(() => lens(ana)!.querySelectorAll('.vh-added').length > 0, 'the changes drawn')
     const inColour = (index: string) =>
       [...lens(ana)!.querySelectorAll<HTMLElement>(`.vh-added[data-color-index="${index}"]`)].map((element) => element.textContent).join('')
-    expect(inColour('0')).toContain('Ana wrote this.')
-    expect(inColour('1')).toContain('Ben wrote this.')
+    expect(inColour(anaColour)).toContain('Ana wrote this.')
+    expect(inColour(benColour)).toContain('Ben wrote this.')
     expect(lens(ana)!.querySelector('.vh-page')!.getAttribute('contenteditable')).toBe('false')
     expect(lens(ana)!.textContent).not.toContain('no longer kept')
   }, 60_000)
@@ -276,6 +296,7 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     await until(() => rows(ana).length === 2, 'the two versions')
     const before = server.core.listHistory('d1', null, 50).versions.map((version) => version.id)
     act(() => rows(ana)[1]!.pick.click())
+    await until(() => lens(ana)?.querySelector('.vh-restore') != null, 'the picked version')
     act(() => button(ana, 'Restore this version').click())
     expect(ana.host.textContent).toContain('Restore this version? The page as it is now stays in the history.')
     act(() => button(ana, 'Restore').click())
@@ -287,10 +308,10 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     expect(after.versions.slice(1).map((version) => version.id)).toEqual(before)
     expect(after.versions[0]!.name).toMatch(/^Restored from /)
     expect(after.versions[0]!.editors).toEqual(['ana'])
-    // The panel shows it with the named versions, and Ana is back on the page.
-    await until(() => ana.host.querySelector('.vh-group h3')?.textContent === 'Named versions', 'the restored version, named')
-    expect(ana.host.querySelector('.vh-pick-name')?.textContent).toMatch(/^Restored from /)
-    expect(lens(ana)).toBeNull()
+    // Back on the page: the history closes, and opened again its newest version is the restore.
+    await until(() => lens(ana) === null, 'the history closed')
+    await openHistory(ana)
+    await until(() => /^Restored from /.test(ana.host.querySelector('.ed-versions-item .vh-pick-name')?.textContent ?? ''), 'the restored version, named, on top')
   }, 60_000)
 
   it('lets a viewer read the history, and keeps restoring and naming from them, with the reason', async () => {
@@ -301,16 +322,17 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     await until(() => lens(vic)?.querySelector('.vh-page') != null, 'the page as it was')
     const restore = button(vic, 'Restore this version')
     expect(restore.getAttribute('aria-disabled')).toBe('true')
-    expect(button(vic, 'Name this version').getAttribute('aria-disabled')).toBe('true')
+    expect(moreRow(rows(vic)[0]!.item, 'Name this version').getAttribute('aria-disabled')).toBe('true')
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
     act(() => restore.focus())
     await until(() => document.querySelector('[role="tooltip"]')?.textContent === 'You can view this project but not change it.', 'the reason')
     act(() => restore.click())
     expect(vic.host.textContent).not.toContain('Restore this version? ')
-    // A viewer names no draft either: the field is not offered.
-    expect(vic.host.querySelector('.ed-versions-lock-input')).toBeNull()
   }, 60_000)
 
-  it('shows offline work kept as a version with the named ones, and Review opens the panel on it', async () => {
+  it('shows offline work kept as a version in the same list, and Review opens the panel on it', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'ana')
     const ben = await openStudio(server, 'ben')
@@ -334,7 +356,6 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     act(() => compare.click())
     await lazyViewReady(() => ana.host, '.vh-pick[aria-pressed="true"]')
     const picked = ana.host.querySelector('.vh-pick[aria-pressed="true"]')!
-    expect(picked.closest('.vh-group')!.querySelector('h3')!.textContent).toBe('Named versions')
     expect(picked.textContent).toMatch(/^Offline changes, /)
     await until(() => lens(ana)?.querySelector('.vh-page') != null, 'the kept version')
     expect(lens(ana)!.textContent).toContain('Compared with the page as it is now.')

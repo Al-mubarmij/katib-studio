@@ -146,7 +146,8 @@ for (const language of ['en', 'ar'] as const) {
       await card(page, ten[7]!.title).click()
       await expect(page.locator('.ProseMirror').first()).toContainText(ten[7]!.documents[0]!.body)
       await page.getByRole('menuitem', { name: 'File', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'Version history' }).click()
+      await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Version history' }).click()
+      await page.getByRole('menu', { name: 'Version history' }).getByRole('menuitem', { name: 'See version history' }).click()
       await expect(page.getByText(ten[7]!.named!, { exact: true }).first()).toBeVisible()
       await shot(page, `${language}-version-history`, browserName)
 
