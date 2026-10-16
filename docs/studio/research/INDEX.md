@@ -211,3 +211,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Arabic typing in Firefox](arabic-typing-firefox-late-echo.md) — D-B12: our late echo, not Firefox; 2026-10-09
 - [Apple Pencil and hardware gestures in Safari](apple-pencil-and-hardware-gestures.md) — 2026-10-09
 - [Placing a floating surface](placing-a-floating-surface.md) — Floating UI's steps, VS Code's layout; 2026-10-09
+- [Suggesting mode](../reference/suggesting-mode-grounding-2026-10-16.md) — Docs' journey, and tracked changes in ProseMirror; S-17; 2026-10-16

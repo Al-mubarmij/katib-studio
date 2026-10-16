@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (68)
+## Grounding (69)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -36,6 +36,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-brief-s-9-2026-09-24.md](shared-projects-brief-s-9-2026-09-24.md) | S-9 0236 | 2026-09-24 |
 | [shared-projects-brief-s-10-2026-09-24.md](shared-projects-brief-s-10-2026-09-24.md) | S-10 0236 | 2026-09-24 |
 | [shared-projects-brief-s-12-2026-09-25.md](shared-projects-brief-s-12-2026-09-25.md) | S-12 0236 0237 | 2026-09-25 |
+| [suggesting-mode-grounding-2026-10-16.md](suggesting-mode-grounding-2026-10-16.md) | S-17 0236 | 2026-10-16 |
 | [shared-projects-brief-remains-2026-09-24.md](shared-projects-brief-remains-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-windows-fix-2026-09-24.md](shared-projects-brief-windows-fix-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-invention-audit-2026-09-24.md](shared-projects-invention-audit-2026-09-24.md) | T1 0236 | 2026-09-24 |
