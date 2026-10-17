@@ -230,8 +230,11 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
     expect(current[0]?.querySelector('.pt-label')?.textContent).toBe('Packaging')
   })
 
-  it('keeps Deliverables’ children reachable without a chevron press', async () => {
+  it('opens Deliverables’ children from its chevron', async () => {
     await openProject()
+    // The group starts closed (the tablet navigation design, §4); its chevron opens it.
+    expect(labelsAtLevel('4')).not.toContain('Shot list')
+    act(() => treeRow('Deliverables').querySelector<HTMLElement>('.pt-twisty-hit')?.click())
     expect(labelsAtLevel('4')).toContain('Shot list')
     act(() => treeRow('Shot list').click())
     // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.

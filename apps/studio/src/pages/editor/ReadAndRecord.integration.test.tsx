@@ -534,6 +534,8 @@ describe('a delivery mark, beside the prose (FR-U264; on the row per ADR 0058)',
     })
     if (!rowId) throw new Error('the provider refused the shot row')
     act(() => treeRow('Deliverables').click())
+    // The group starts closed (the tablet navigation design, §4); its chevron opens it.
+    act(() => treeRow('Deliverables').querySelector<HTMLElement>('.pt-twisty-hit')?.click())
     act(() => treeRow('Shot list').click())
     // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')

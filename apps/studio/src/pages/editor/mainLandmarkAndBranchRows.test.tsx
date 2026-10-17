@@ -220,6 +220,8 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
     // a step behind once a child is open, since the child has no `ProjectViewId` of
     // its own for `projectViewTitle` to look up.
     await openProject()
+    // The group starts closed (the tablet navigation design, §4); its chevron opens it.
+    act(() => treeRow('Deliverables').querySelector<HTMLElement>('.pt-twisty-hit')?.click())
     act(() => treeRow('Shot list').click())
     const exposed = exposedMainLandmarks()
     expect(exposed).toHaveLength(1)
