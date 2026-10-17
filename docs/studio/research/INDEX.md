@@ -14,12 +14,12 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Copywriting in Arabic and the MENA market, in practice and in tooling](copywriting-discovery-arabic-and-mena-market.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [What clients ask for, what sits past the line, and what nobody has built](copywriting-discovery-client-side-edges-and-unbuilt.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Applying a fix from a findings list](fix-from-a-findings-list.md) — what a real tool does when a findings list offers to fix something, and what it refuses to fix (grounds ADR 0176)
-- [What happens to a dismissed finding, after the dismissal](dismissed-findings-after-the-dismissal.md) — a DISCOVERY pass on the life of an "ignore"/"dismiss" decision afterwards, across GitHub, SonarQube, Snyk, ESLint and the writing tools; four converging axes. Checked 2026-09-04
+- [What happens to a dismissed finding, after the dismissal](dismissed-findings-after-the-dismissal.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Arabic operations a writer INVOKES on purpose](arabic-invocable-operations.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [The Deck of Brilliance, and the wider landscape of named idea-generation techniques](idea-generation-methods.md) — the owner pointed at deckofbrilliance.com, so this pass asked what it is and what older techniques its tools correspond to.
 - [Handing finished work to a second person who does not use the tool](handing-work-to-a-second-person.md) — a DISCOVERY pass on review links, share objects and what a recipient can actually do.
 - [Local-first software and the second person — what actually leaves the machine](local-first-and-the-second-person.md) — collaboration is ideal 4 of the seven that define local-first; six shapes of what leaves the machine. Checked 2026-09-03
-- [Holding someone else's unpublished work — what breaks, and what it obliges](holding-someone-elses-unpublished-work.md) — the failure modes of link-sharing are a small closed set, and the review rounds, not the file, are what vanish when a service dies. Checked 2026-09-03
+- [Holding someone else's unpublished work — what breaks, and what it obliges](holding-someone-elses-unpublished-work.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [What a writer's ideation and thinking surface holds](ideation-and-thinking-tools.md) — a DISCOVERY pass over 18 areas of idea work before writing; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [The software people actually write Arabic in](arabic-writing-software.md) — what Word, Docs, InDesign, Shamela and the keyboards give an Arabic writer, and what Scrivener and Obsidian get wrong. Checked 2026-09-03
 - [The standards and the craft of Arabic text itself](arabic-script-standards-and-typography.md) — a DISCOVERY pass on what a text tool can act on in Arabic; the full row is in [the archive](../reference/research-index-archive-2026-09.md).
@@ -59,13 +59,13 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Shot lists, AV scripts, and paper edits](shot-lists-av-scripts-and-paper-edits.md) — checked ADR 0025's own granularity claim against its own cited sources and refuted it
 - [Seeded section templates at creation, and per-section "roles"](seeded-section-templates-and-roles.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Derived-content sync models — how real systems keep a copy related to its source](derived-content-sync-models.md) — a DISCOVERY pass on the owner's "it's just a blank newsletter with the script copied to it..
-- [Research materials and reference readers](research-materials-and-reference-readers.md) — the owner's eleven-point report on the Materials pane and full material reader (ADR 0031, ADR 0040), checked against Scrivener's Research folder/Copyholder, Notion, Obsidian, Ulysses and Zotero
+- [Research materials and reference readers](research-materials-and-reference-readers.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Transcripts, captions, and translation](transcripts-captions-and-translation.md) — weighed the owner's "the script IS the transcript" against the trade and found it **MIXED, not simply true**
 - [Editor zoom and type size](editor-zoom-and-type-size.md) — the owner's "no way to increase the reading/writing text size anywhere..
 - [Clicking, hovering, and stacking on annotated text](annotated-text-interaction.md) — what happens when a writer clicks, hovers or stacks records on annotated text, against the owner's "click does nothing / show icons on hover" report
 - [Tracking position in long documents](tracking-position-in-long-documents.md) — on the owner's "when you scroll past a section nothing happens
 
-- [View headers and standing explainers](view-headers-and-standing-explainers.md) — every deliverables page prints title + "For {document}" + a "How this works" link + a permanent blurb paragraph, flagged as noise by the owner's test pass ("For Start here", "this bullshit")
+- [View headers and standing explainers](view-headers-and-standing-explainers.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Pronunciation guides](pronunciation-guides.md) — the owner's unspecific "not a genius design either" on the Pronunciation deliverable, audited against the trade's own form
 - [Transliteration and romanization](transliteration-and-romanization.md) — checked for LEX-016 whether a "transliteration" field on a pronunciation entry is a real, standard, distinct thing
 - [Register and language variety (Arabic), and the add-a-language control](register-and-language-variety.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
@@ -127,9 +127,9 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [How phone writing apps lay out the writing screen](phone-writing-screen-precedents.md) — Pages' reading view and opt-in word count, Ulysses' iPhone dashboard, Docs' comments on iPhone, iA's keyboard bar and hiding toolbars, HIG Toolbars; 2026-09-26
 - [A project's instruments on a phone](phone-instrument-screens.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md); 2026-09-26
 
-- [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — grounds the deployment assessment's own top unknown-unknown (`../reference/deployment-and-potential-assessment-2026-08-23.md` §8/§11)
+- [Local-first data safety — persistence, PWA installability, automatic backup, storage status, quota resilience](local-first-data-safety.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [A failed or dropped IndexedDB connection](a-failed-or-dropped-indexeddb-connection.md) — how idb, idb-keyval, Dexie, tldraw, Excalidraw and Firestore treat a failed open, a lost connection, `versionchange` and retry; grounds L13. Checked 2026-10-09
-- [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — a DISCOVERY survey of the real licensing landscape for a repo that stays visible for evaluators/hosts while the owner keeps all commercial rights and accepts no obligation to take contributions
+- [Source-available / "closed-but-showable" licensing](source-available-licensing.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Font license compliance — SIL OFL self-hosting](font-license-compliance.md) — the OFL 1.1's redistribution rules for self-hosted webfonts, and the four per-family OFL.txt files the studio ships
 - [Static hosting a Vite + vite-plugin-pwa app](static-hosting-vite-pwa.md) — vite-plugin-pwa's own Deployment docs transcribed per static host: the Cache-Control split, the SPA fallback, and the `_headers`/`_redirects` convention. Checked 2026-08-26
 - [Code-splitting, bundle budgets, and loading states for a router-less Vite + React SPA](code-splitting-and-bundle-budgets.md) — grounds the PERFORMANCE & RESILIENCE phase's Unit 1/4
@@ -143,7 +143,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 ### Owner live-review pass, 2026-08-27 (`reference/owner-feedback-2026-08-27.md`)
 
 - [Keyword and tag systems in writing tools](keyword-and-tag-systems-in-writing-tools.md) — a DISCOVERY pass on the owner's "what are they actually..
-- [Alternate versions and takes across tools](alternate-versions-and-takes-across-tools.md) — DISCOVERY + GROUNDING on Takes' four named defects (grows-forever list, full-text labels, section-only grain, focus loss on switch — the owner's own "why not more, why not whole?")
+- [Alternate versions and takes across tools](alternate-versions-and-takes-across-tools.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Comment review surfaces and the add flow](comment-review-surfaces-and-add-flow.md) — GROUNDING on the Inspector's Comments card (cannot start a comment; no whole-document view)
 - [Promises, open loops, and story craft](promises-open-loops-and-story-craft.md) — DISCOVERY grounding ADR 0015's setup/payoff model, which its own text confirms was decided as an engineering shape with no craft citation
 
@@ -156,10 +156,10 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Colour palettes for professional creative tools](color-palettes-for-professional-creative-tools.md) — a DISCOVERY pass on the owner's "the whole studio reads pale or dull" verdict, every earlier design lock revoked
 - [Deriving Katib's accent colour — not a preference, a survey against constraints](accent-derivation-for-katib.md) — answers the open question this file's own colour-palettes entry left unresolved
 - [Professional .docx typography — English and Arabic, and what this studio ships today](docx-export-typography-standards.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [Creator vocabulary for a video's promise](creator-vocabulary-video-promise.md) — a DISCOVERY survey of what the trade calls the title/thumbnail/hook commitment to the viewer (ADR 0024's promise strip, and its naming collision with the setup/payoff feature, OPEN-QUESTIONS §A17)
+- [Creator vocabulary for a video's promise](creator-vocabulary-video-promise.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Keyword-filtering presentation — how real tools show "only the parts about X"](keyword-filtering-presentation.md) — a DISCOVERY pass on the FORM of in-document filtering (extends, does not duplicate, `keyword-and-tag-systems-in-writing-tools.md`'s WHAT/WHERE findings)
 - [Inline syntax and ghosted markers](inline-syntax-and-ghosted-markers.md) — the precedents under register row 67's inline-layer design (companion: `../reference/inline-syntax-design-2026-08-28.md`), all first-party, fetched 2026-08-28
-- [Newsletter and thread tools — what a writer plainly needs](newsletter-and-thread-tools.md) — per-format landscape for the studio's linked-repurposing feature (script → Newsletter / Thread, each format's instrument set declared as DATA, per owner ruling, register row 55)
+- [Newsletter and thread tools — what a writer plainly needs](newsletter-and-thread-tools.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Email sequence planning surfaces](email-sequence-surfaces.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [In-app identity placement](in-app-identity-placement.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Splitting one text unit into two, and joining two back into one](splitting-and-joining-text-units.md) — a DISCOVERY pass on how real writing/document tools divide a unit of text at a position and put two back together.
@@ -168,15 +168,20 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Importing a foreign .docx — what actually happens](docx-import-what-comes-across.md) — a DISCOVERY pass on real importers (mammoth.js, Pandoc, Google Docs, SuperDoc): what a continuous canvas can honestly take from a page-bound file. Grounds ADR 0179. Checked 2026-09-04.
 - [When one research item rests on more than one source](many-sources-on-one-research-item.md) — how real tools model several sources on one reference item, where a citation sits relative to a long body (below), and what WCAG 1.4.8 adds on reading width. Grounds ADR 0170
 - [Spark, Worry Ledger, constraint family, and the Obvious List](craft-instruments-spark-worry-constraint-obvious.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
-- [Mechanical source/target pair checks — the whole landscape](source-target-pair-checks.md) — what shipped software checks across a piece written in two languages, non-scored and mechanical; Weblate read first-party, the rest search-summary only. Grounds ADR 0203. Checked 2026-09-05.
+- [Mechanical source/target pair checks — the whole landscape](source-target-pair-checks.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Creative brief field names, and document-to-form import](brief-fields-and-document-to-form-import.md) — the canon’s own names for a brief’s fields in both languages, and what real importers do with a passage matching no field. Grounds ADR 0182. Checked 2026-09-04.
-- [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the inventory and heuristic method, and published spacing, chrome, line length and target size; no manuscript tool marks a heading with a dash; 2026-09-26
+- [How to audit a product's interface, and the published numbers to measure it against](ui-audit-method-and-published-measures.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [How Arabic video creators divide a script, and what they call each part](arabic-video-script-structure.md) — Thmanyah's 28 feeds, 13,736 chapters: «البداية» opens, the middle is titled by content; the owner's structure for ADR 0243; 2026-09-26
 - [Arabic words for the studio's on-page strings, a first pass](arabic-on-page-words-first-pass.md) — translated role words, turned down by the owner for Arabic's own structure (ADR 0243); 2026-09-26
 - [iPad: platform rules and window widths](ipad-platform-rules-and-window-widths.md) — every window width, the HIG, pointer and keyboard in Safari; 2026-10-09
 - [iPad: document apps, screen by screen](ipad-document-apps-real-screens.md) — Pages, Notes, Docs, Word; 2026-10-09
 - [iPad: studio apps, screen by screen](ipad-studio-apps-real-screens.md) — Ulysses, Scrivener, Final Cut, Logic, Obsidian; 2026-10-09
 - [iPad: how apps reach every screen](../reference/tablet-navigation-grounding-2026-10-16.md) — the HIG's sidebar, tab bar and split view pages word for word, thirteen apps' navigators, and our tablet walked at twelve widths; 2026-10-16
+- [Dubbing scripts in DAPT, and a translation that is signed for](dubbing-script-dapt-and-attested-translation.md) — W3C DAPT first-hand, Weblate's states; P34-dub, P34-attest; 2026-10-17
+- [Hearing the script read, and timing a rehearsal](read-aloud-and-rehearsed-timings.md) — Word's Read Aloud, PowerPoint's Rehearse Timings, Web Speech, PLS alias, YouTube's 30 s; P34-read; 2026-10-17
+- [A page per name, its mentions, merging, spelling variants](names-mentions-merges-and-spelling-variants.md) — Obsidian, Logseq, PerfectIt; P34-names, P34-ledger; 2026-10-17
+- [Writer-set word rules, citation needed, echoes, reports](writer-set-rules-claim-marks-and-reports.md) — Vale, Wikipedia, ProWritingAid, Zotero; P34-voice, -source, -motif, -brief; 2026-10-17
+- [Face and size per script, digits, Hijri, proofing language](arabic-display-and-proofing-profiles.md) — Word, Firefox, Pages, the W3C gap analysis; AR5, P34-digits, -dialect, -typing; 2026-10-17
 
 ## Research kept outside the corpus (listed so it is not re-bought)
 

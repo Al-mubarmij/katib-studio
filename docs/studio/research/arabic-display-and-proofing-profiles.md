@@ -1,0 +1,56 @@
+# A face and size per script, digit shapes, Hijri dates, the proofing language of a passage, and a locked range
+
+**Provenance:** Opus 5.5 · subagent · 2026-10-17
+
+Grounds roadmap rows AR5, P34-digits, P34-dialect, P34-quote and P34-typing (`../reference/video-depth-phase-grounding-2026-10-17.md`). The corpus already holds ALReq's numeral terms and the Unicode digit blocks ([`arabic-script-standards-and-typography.md`](arabic-script-standards-and-typography.md) "Numerals"), digit families across a translation pair ([`source-target-pair-checks.md`](source-target-pair-checks.md) §1), BCP 47 variety subtags for Arabic ([`register-and-language-variety.md`](register-and-language-variety.md)), Autocue QMaster's Format ▸ Font and its refusal of complex scripts ([`arabic-read-aloud-and-handoff.md`](arabic-read-aloud-and-handoff.md)), and the prompter's controls ([`teleprompter-apps-and-view-controls.md`](teleprompter-apps-and-view-controls.md)).
+
+## 1. A face and a size for each script
+
+- **Word keeps two of each.** OOXML run properties carry a separate complex-script face (`w:rFonts w:cs`) and size (`w:szCs`) beside the Latin ones; the studio's own Word export already writes `sizeComplexScript` (`apps/studio/src/shared/exportDocx.ts`). Office's Font tab shows a "Complex scripts" group with its own font and size when a complex-script language is on, and renames the Latin row "Latin text" (Microsoft Support, "Text dialog box – Font tab", search summary, 2026-10-17; Microsoft Learn, `ComplexScriptSize`, search summary).
+- **Firefox keeps one set per language group.** Settings ▸ Fonts ▸ Advanced: "Fonts for" picks a language group or script, then Proportional (serif or sans-serif) with its size, Serif, Sans-serif, Monospace, and a minimum font size (Mozilla Support, "Change the fonts and colors websites use", https://support.mozilla.org/en-US/kb/change-fonts-and-colors-websites-use, search summary, 2026-10-17; the page itself did not load this pass).
+- **Pages' Presenter Mode** offers background colour, font size and line spacing, and no font choice (Apple, Pages for iPhone, "Use presenter mode", https://support.apple.com/guide/pages-iphone/use-presenter-mode-tan9564fba6b/ios, read 2026-10-17).
+
+Verdict: CONFIRMED that mature software holds a face and a size per script and per language group; no prompter found does so per language.
+
+## 2. The shape of digits in Arabic text
+
+Source: Microsoft Learn, "WdArabicNumeral enumeration (Word)", https://learn.microsoft.com/en-us/office/vba/api/word.wdarabicnumeral, read 2026-10-17.
+
+| Name | Value | Description |
+|---|---|---|
+| wdNumeralArabic | 0 | Arabic shape is used for numerals. |
+| wdNumeralHindi | 1 | Hindi shape is used for numerals. |
+| wdNumeralContext | 2 | Numeral shape depends on text surrounding it. |
+| wdNumeralSystem | 3 | Numeral shape is determined by system settings. |
+
+Word names "Arabic" for 0-9 and "Hindi" for ٠-٩ (ALReq's own ruling on these names is in the corpus). User reports (Microsoft Q&A, ProZ, search summary 2026-10-17) say the setting is Word's display and does not travel with the file: the same document shows Latin digits on another machine. The studio's `toNumerals` is the same kind of thing, a display map over stored ASCII digits.
+
+## 3. Hijri dates
+
+- Word's DATE field takes a `\h` switch, "use of the Hijri/Lunar calendar" (Microsoft Support, "Field codes: Date field", search summary, 2026-10-17). SoftMaker TextMaker shows the same choice as a Gregorian or Islamic calendar setting in its Date/Time dialog (help.softmaker.com, search summary).
+- JavaScript's `Intl` names the calendars; MDN's `Intl.Locale.prototype.getCalendars()` example gives `ar-EG` as `["gregory", "coptic", "islamic", "islamic-civil", "islamic-tbla"]` (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale/getCalendars, read 2026-10-17). Whether `islamic-umalqura` is supported in each engine is not verified; `Intl.supportedValuesOf('calendar')` answers it in one check.
+
+## 4. The proofing language of a passage
+
+Source: Microsoft Support, "Turn spell check on or off in Word for the web" and "Set up or change the languages used to check spelling and grammar", search summary, 2026-10-17.
+
+- Review ▸ Language ▸ Set Proofing Language (desk) or Review ▸ Editor ▸ Set Proofing Language (web) sets the language of the selected text or of the whole document.
+- The same dialog has "Do not check spelling or grammar" for the selection.
+- Office Watch (search summary) says Word's checkers do not tell dialects apart. Arabic varieties appear in Word's language list; that their proofing differs was not verified.
+
+## 5. A range whose words cannot be edited
+
+Source: Microsoft Learn, `ContentControl.LockContents` and `LockContentControl`, and the Word JavaScript API's `lockContents` ("true means the user can't edit the contents"), search summary, 2026-10-17.
+
+Word locks a range two ways: its contents cannot be edited, or the control cannot be deleted. The Word UI labels were not read first-hand this pass.
+
+## 6. Selection in Arabic, per the W3C gap analysis
+
+Source: W3C, "Arabic Script Gap Analysis", https://w3c.github.io/alreq/gap-analysis/, read 2026-10-17.
+
+- Its section "Grapheme/word segmentation & selection" says word boundaries are white space and some punctuation, that ZWNJ (U+200C) stops letters joining, and that "All major desktop browsers select a whole word when you double-click on it."
+- It has no section on caret movement or copy and paste; the priority colours did not come through.
+
+So an Arabic typing check has no published test list to copy. The honest reference is the browser's own text field in the same engine: the page should do what a plain `<textarea>` does with the same keys.
+</content>
+</invoke>
