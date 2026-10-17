@@ -185,8 +185,7 @@ const CENSUS: readonly string[] = [
   // grounding pass (reference/p11-grounding-2026-08-23.md) re-counted every file the
   // 2026-08-22 pass had already researched, confirmed each corpus entry still exists on
   // disk, and this build added the `Precedent:` line each row below cites in its own
-  // file head. Marker panel (Premiere Markers / Final Cut Keyword Collections):
-  'pages/editor/ClipsTab.tsx',
+  // file head.
   // Sudowrite's Brainstorm/Story Bible for Method/Ideate — MIXED: Memory's own bookmarks/
   // reading-list precedent (Safari Reading List, Pocket) is named in the corpus entry but
   // not yet independently checked, and the file's own head comment says so honestly.
@@ -478,7 +477,6 @@ const LEGACY: readonly LegacyRow[] = [
   { file: 'pages/editor/packaging/PackagingView.tsx', unit: NOT_YET },
   { file: 'pages/editor/publish/PublishView.tsx', unit: NOT_YET },
   { file: 'pages/editor/RhythmTab.tsx', unit: NOT_YET },
-  { file: 'pages/editor/ClipsTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/CraftTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/CutsTab.tsx', unit: NOT_YET },
   { file: 'pages/editor/FindingsPanel.tsx', unit: NOT_YET },
@@ -508,12 +506,12 @@ const LEGACY: readonly LegacyRow[] = [
  * C-4's comments; 37 once ADR 0244 MB-1 rebuilt the material reader from its records; 35 once
  * ADR 0250 put the Skim and Coverage lenses into one Outline, recorded in
  * `an-outline-with-columns.md`; 33 once ADR 0236 S-14 rebuilt Version history and its page from
- * `version-history-in-a-document.md`; 32 once S-16 rebuilt Share from `the-share-dialog.md`. It is lowered by one for each row a commit takes out, and
+ * `version-history-in-a-document.md`; 32 once S-16 rebuilt Share from `the-share-dialog.md`; 31 once ClipsTab, a surface nothing opened, was deleted. It is lowered by one for each row a commit takes out, and
  * never raised.
  * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
  * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 32
+const LEGACY_CEILING = 31
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

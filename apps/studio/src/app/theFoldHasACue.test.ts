@@ -106,12 +106,6 @@ const SCROLLPORTS: Scrollport[] = [
     gapRule: '.ed-insp',
   },
   {
-    listed: '.ed-binder-list',
-    own: '.ed-binder-list',
-    sheet: 'src/pages/editor/editor.css',
-    gapRule: '.ed-binder-list',
-  },
-  {
     listed: '.ed-nav-section__body',
     own: '.ed-nav-section__body',
     sheet: 'src/pages/editor/projectTree.css',

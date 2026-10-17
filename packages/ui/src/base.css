@@ -210,33 +210,15 @@
   --w-surface-ground: #DFD7C6;
 
   /*
-   * SHADOW TINT — a shadow on this paper is WARM, not grey.
-   *
-   * The existing `--w-shadow-overlay` / `--w-shadow-popover` are cast in
-   * `rgb(28 27 26)`, the ink colour: 4% saturation, effectively neutral. That is fine
-   * on the small floating menus they were written for and wrong for a large panel,
-   * because a neutral-grey shadow over a warm cream ground reads as dirt on the paper
-   * rather than as an absence of light. Measured: ours 4% saturation, the endorsed
-   * mockup's shadow (`reference/final-feel-mockup.html`, `rgba(53,38,20,…)`) 45% — and
-   * the mockup is the agreed feel target. This is that brown, named once.
-   *
-   * §B gave starting numbers for the panel shadow below and said in the same breath
-   * that they were "a starting point… not a pixel-perfect spec; tune against the ground
-   * color chosen in step 1, not in isolation." This is that tuning, and the colour was
-   * the part that most needed it.
-   */
-  --w-shadow-tint: 53 38 20;
-
-  /*
    * THE RAISED-PANEL PAIR IS GONE (ADR 0045). `--w-shadow-panel` (a contact shadow plus
    * an ambient one) and `--w-edge-top-light` (a lit top edge on the dock header) existed
    * to make a persistent dock read as an OBJECT lying on the window. The studio no
    * longer says that: a dock is part of the window's frame and separates the way the
    * bars do, with material and a line (`--w-surface-panel` above). Both tokens were
    * removed rather than left declared and unused — a token that names a treatment
-   * nothing uses is a false lead for whoever reads this file next. `--w-shadow-tint`
-   * below stays, because the overlay and popover shadows are cast in it, and those are
-   * exactly the floating things a shadow now means.
+   * nothing uses is a false lead for whoever reads this file next. The same went for
+   * `--w-shadow-tint`: the overlay and popover shadows are cast in the generated token
+   * file's own colours, and nothing ever read the tint.
    */
 
   /*
@@ -352,13 +334,6 @@
    * reads as "lit from above" on paper reads as a drawn stroke on ink.
    */
   --w-surface-ground: #08090B;
-  /* On ink there is no warm paper for a shadow to sit on, so the tint goes to true
-     black — the same re-tune the generated token file already makes for
-     `--w-shadow-overlay` / `--w-shadow-popover` per theme. The raised-panel pair that
-     used to sit here went with its paper-theme twin (ADR 0045); the dark theme is the
-     clearest case for the change, since a shadow needs light to fall on and Ink has
-     almost none to give it. */
-  --w-shadow-tint: 0 0 0;
   /* The panel surface re-declares because Ink needs its OWN flat colour, not Paper's —
      a value written only at `:root` would keep the paper theme's tone on a dark window.
      Ink steps LIGHTER than its canvas, not darker: the minority direction across the

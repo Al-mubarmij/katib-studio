@@ -546,10 +546,7 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-/* A note is the studio's words ABOUT the writer's, so it takes the note role: 12px,
-   ink-faint (see the panel type scale in editor.css). An ERROR keeps the reading ink,
-   because it has to be read. */
-.ed-held-note,
+/* An ERROR keeps the reading ink, because it has to be read. */
 .ed-held-error {
   margin: var(--w-space-2) 0;
 }

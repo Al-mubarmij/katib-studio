@@ -216,9 +216,6 @@
   inline-size: 2.5rem;
   font-variant-numeric: tabular-nums;
 }
-.dl-table__section {
-  inline-size: 10rem;
-}
 /* The shot list's estimated Start/End columns (ADR 0089) — a `~mm:ss` stamp, wider than
    the plain ordinal so it never wraps. */
 .dl-table__time {

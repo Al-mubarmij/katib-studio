@@ -108,17 +108,16 @@
  *    panel items, and its end is the writer's own last line with the caret in it.
  *  · The horizontal scrollers (`.ed-tabs`, `.ed-menubar`, `.ed-timeline-track`,
  *    `.ed-tension-row`, `.dl-table-scroll`) — there is no fold below them.
- *  · The menus and pickers (`.cmdk-list`, `.ed-lanes-menu`, `.doc-move__menu`) — a
+ *  · The menus and pickers (`.cmdk-list`, `.ed-lanes-menu`) — a
  *    popover is dismissed and re-opened, not read to the end, and its own edge is
  *    already drawn against the page rather than against a dock.
- *  · `.ed-node-view`, `.mr-pane__body`, `.ed-material-body`, `.ed-rhythm` — see the exception
+ *  · `.ed-node-view`, `.mr-pane__body`, `.ed-rhythm` — see the exception
  *    table in `theFoldHasACue.test.ts`, which carries the reason for each.
  *
  * `.ed-tabpanel` is listed as `:not(.is-flush)` because the flush variant is NOT a
- * scrollport: it sets `overflow: hidden` and hands the scrolling to the binder inside
- * it, which is why `.ed-binder-list` is on the list in its own right. Two nested
- * scrollers is the bug that variant exists to prevent, and a trailing space on the
- * outer one would push against a boundary that never moves.
+ * scrollport: it sets `overflow: hidden` and hands the scrolling to the content inside
+ * it. Two nested scrollers is the bug that variant exists to prevent, and a trailing
+ * space on the outer one would push against a boundary that never moves.
  */
 
 /*
@@ -130,7 +129,6 @@
  */
 :is(
     .ed-tabpanel:not(.is-flush),
-    .ed-binder-list,
     .ed-nav-section__body,
     .br-view,
     .tm-view,
@@ -155,7 +153,6 @@
  */
 :is(
     .ed-tabpanel:not(.is-flush),
-    .ed-binder-list,
     .ed-nav-section__body,
     .br-view,
     .tm-view,

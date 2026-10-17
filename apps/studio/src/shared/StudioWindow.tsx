@@ -99,7 +99,6 @@ export interface StudioWindowProps {
     | 'about'
     | 'sign-in'
     | 'account'
-    | 'notifications'
     | 'share'
     | 'no-access'
     | 'deleted-documents'

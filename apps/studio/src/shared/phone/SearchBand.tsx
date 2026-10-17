@@ -12,7 +12,7 @@
  * Precedent: `reference/patterns/search-on-a-phone.md` (Apple HIG Search fields; Notes), laid
  * out by the phone design's §3.7 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { SearchIcon } from '@/shared/icons'
 import { CANCEL_LABEL } from './phoneWords'
@@ -26,13 +26,9 @@ export interface SearchBandProps {
   onChange: (value: string) => void
   /** Cancel: the search is cleared and the keyboard goes. */
   onCancel?: () => void
-  /** Return on the search keyboard. */
-  onSubmit?: () => void
-  inputRef?: Ref<HTMLInputElement>
   /** Whether the search is on (focused, or holding words): a list screen hides its create
    *  button while it is (§4.1). */
   onActiveChange?: (active: boolean) => void
-  className?: string
 }
 
 export function SearchBand({
@@ -41,10 +37,7 @@ export function SearchBand({
   value,
   onChange,
   onCancel,
-  onSubmit,
-  inputRef,
   onActiveChange,
-  className,
 }: SearchBandProps) {
   const [focused, setFocused] = useState(false)
   const own = useRef<HTMLInputElement | null>(null)
@@ -57,21 +50,16 @@ export function SearchBand({
     setFocused(false)
   }
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') onSubmit?.()
     if (event.key === 'Escape' && value === '') cancel()
   }
   return (
-    <div className={cn('phone-search', active && 'is-active', className)} role="search">
+    <div className={cn('phone-search', active && 'is-active')} role="search">
       <div className="phone-search__field">
         <span className="phone-search__glyph" aria-hidden="true">
           <SearchIcon size={17} />
         </span>
         <input
-          ref={(element) => {
-            own.current = element
-            if (typeof inputRef === 'function') inputRef(element)
-            else if (inputRef) (inputRef as { current: HTMLInputElement | null }).current = element
-          }}
+          ref={own}
           className="phone-search__input"
           type="search"
           {...autoDir(value)}

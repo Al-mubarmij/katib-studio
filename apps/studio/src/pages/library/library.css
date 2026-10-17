@@ -49,14 +49,6 @@
   color: var(--w-accent);
 }
 
-/* The one sentence that says what this is, shown only when there is nothing else on
-   the screen to say it (NN/g's first-run rule: orient before you ask). */
-.library__lead {
-  margin: var(--w-space-2) 0 0;
-  max-inline-size: 46ch;
-  font-family: var(--w-font-ui);
-}
-
 .library__section {
   margin-block-end: var(--w-space-12);
 }
@@ -402,7 +394,7 @@
 }
 
 /* Quiet by default (progressive disclosure), revealed on row hover/focus-within —
-   mirrors the editor's .ed-row-actions. Opacity, not display: the actions stay in
+   mirrors the project tree's `.pt-move`. Opacity, not display: the actions stay in
    the a11y tree and Tab-reachable even while faded.
 
    AND `pointer-events` MOVES WITH THE OPACITY. Opacity alone leaves a fully clickable

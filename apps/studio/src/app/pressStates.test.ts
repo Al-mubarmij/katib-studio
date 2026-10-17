@@ -73,7 +73,6 @@ const PRESSED_FILES = [
   'apps/studio/src/app/controls.css',
   'apps/studio/src/app/styles.css',
   'apps/studio/src/pages/editor/canvas/canvas.css',
-  'apps/studio/src/pages/editor/clips.css',
   'apps/studio/src/pages/editor/craft.css',
   'apps/studio/src/pages/editor/deliverables/deliverables.css',
   'apps/studio/src/pages/editor/editor.css',
@@ -151,16 +150,14 @@ describe('drag cursors (ADR 0146) — the stylesheet-level half of the claim', (
   const rule = (file: { css: string } | undefined, selector: string): string =>
     rules(file?.css ?? '').find((r) => r.selector === selector)?.body ?? ''
 
-  it('a reorderable tree row wears grab at rest; the binder grip keeps its own', () => {
+  it('a reorderable tree row wears grab at rest', () => {
     expect(rule(projectTree, ".pt-row[draggable='true']")).toContain('cursor: grab')
-    expect(rule(editor, '.ed-grip')).toContain('cursor: grab')
   })
 
-  it('both dragging rules declare grabbing — a best-effort claim the comment beside each records honestly', () => {
+  it('the dragging rule declares grabbing — a best-effort claim the comment beside it records honestly', () => {
     // Browsers largely ignore this mid-drag (native HTML5 DnD); asserted here as a
     // stylesheet fact, never as a computed style during a simulated drag, which
     // could pass in a harness while showing something else on a real screen.
     expect(rule(projectTree, '.pt-row.is-dragging')).toContain('cursor: grabbing')
-    expect(rule(editor, '.ed-row.is-dragging')).toContain('cursor: grabbing')
   })
 })

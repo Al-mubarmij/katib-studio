@@ -311,8 +311,7 @@
     position: static;
   }
 }
-.pk-preview__blurb,
-.pk-preview__note {
+.pk-preview__blurb {
   margin: 0;
 }
 

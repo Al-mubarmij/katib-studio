@@ -39,7 +39,6 @@
 .pb-head__meta {
   margin: var(--w-space-1) 0 0;
 }
-.pb-head__names,
 .pb-head__note {
   margin: var(--w-space-3) 0 0;
   max-inline-size: 46rem;

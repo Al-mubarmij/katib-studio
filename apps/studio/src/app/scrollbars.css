@@ -88,11 +88,9 @@
 :is(
     .ed-ms-scroll,
     .ed-nav-section__body,
-    .ed-binder-list,
     .ed-node-view,
     .ed-tabs,
     .ed-tabpanel,
-    .ed-material-body,
     .ed-rhythm,
     .ed-timeline-track,
     .ed-tension-row,
@@ -111,8 +109,7 @@
        comment, on purpose — `menubar.test.ts` and `theFoldHasACue.test.ts` both read
        these two lists with a non-greedy match that ends at the first closing bracket
        after `.ed-ms-scroll,`, so one here would silently truncate what they check. */
-    .cmdk-list,
-    .doc-move__menu
+    .cmdk-list
   ) {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -128,11 +125,9 @@
 :is(
     .ed-ms-scroll,
     .ed-nav-section__body,
-    .ed-binder-list,
     .ed-node-view,
     .ed-tabs,
     .ed-tabpanel,
-    .ed-material-body,
     .ed-rhythm,
     .ed-timeline-track,
     .ed-tension-row,
@@ -151,8 +146,7 @@
        comment, on purpose — `menubar.test.ts` and `theFoldHasACue.test.ts` both read
        these two lists with a non-greedy match that ends at the first closing bracket
        after `.ed-ms-scroll,`, so one here would silently truncate what they check. */
-    .cmdk-list,
-    .doc-move__menu
+    .cmdk-list
   ):is(:hover, :has(:focus-visible), .is-scrolling) {
   /* The one colour, and it already carries its own dark-theme value. */
   scrollbar-color: var(--w-line-strong) transparent;

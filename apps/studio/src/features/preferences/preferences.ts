@@ -192,11 +192,11 @@ export const TEXT_SIZES: readonly {
  * beside their paper ones. What was missing was only the switch: `index.html` hardcodes
  * `data-theme="paper"`, so a maintained half of the design system was unreachable.
  *
- * `system` is resolved to a real theme at runtime rather than handed to the token
- * file's own `data-theme='auto'` block, which defines the dark palette only and would
- * therefore drop the studio's terracotta accent and its depth tokens in light mode.
- * Resolving it here means `data-theme` on the root is always a theme that is fully
- * defined, which is the difference between following the system and half-following it.
+ * `system` is resolved to a real theme at runtime, never handed to the token file as a
+ * theme of its own: a dark-only block would drop the studio's terracotta accent and its
+ * depth tokens in light mode. Resolving it here means `data-theme` on the root is always
+ * a theme that is fully defined, which is the difference between following the system and
+ * half-following it.
  */
 
 /** The paces alone, in the shape core takes (`@katib/core`'s `PaceDefaults`). */

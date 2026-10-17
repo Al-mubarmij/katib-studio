@@ -349,14 +349,13 @@
 
 /* Drag-reorder, carried over from the binder: the dragged row fades, and a hairline
    shows exactly where it will land. */
-/* The drag affordance at REST (ADR 0146). The whole row is the drag handle here —
-   unlike the binder, where a dedicated `.ed-grip` carries `cursor: grab` and the row
-   keeps `pointer` — so the cursor sits on the row itself, scoped to the rows that
-   really reorder; every other row keeps the tree's own click affordance, which makes
-   the cursor say something it never said before (this row can be picked up). A
-   visible grip element was weighed and not taken: it would be new row furniture on a
-   shipped surface, needing its own precedent pass, where the cursor states the same
-   fact with what the row already has. */
+/* The drag affordance at REST (ADR 0146). The whole row is the drag handle here, so
+   the cursor sits on the row itself, scoped to the rows that really reorder; every
+   other row keeps the tree's own click affordance, which makes the cursor say
+   something it never said before (this row can be picked up). A visible grip element
+   was weighed and not taken: it would be new row furniture on a shipped surface,
+   needing its own precedent pass, where the cursor states the same fact with what
+   the row already has. */
 .pt-row[draggable='true'] {
   cursor: grab;
 }

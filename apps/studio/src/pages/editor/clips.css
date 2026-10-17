@@ -1,8 +1,8 @@
 /*
- * Short markers + Clips + the Shorts lens (surface brief 002) — one instrument, one
- * sheet, four homes: the "Short" row in the Inspector's Section card, the small mark in
- * the manuscript's section hover-tools row, the Clips list in the Navigator, and the
- * Shorts lens that reads the marked material end to end. The class names keep the
+ * Short markers + the Shorts lens (surface brief 002) — one instrument, one sheet,
+ * three homes: the "Short" row in the Inspector's Section card, the small mark in the
+ * manuscript's section hover-tools row, and the Shorts lens that reads the marked
+ * material end to end. The class names keep the
  * `reel` id; only the words a writer reads changed (ADR 0030).
  *
  * Kept out of editor.css / properties.css for the same reason takes.css is: the whole
@@ -36,79 +36,6 @@
 /* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the mark beside it. */
 .ed-reel-chip {
   flex: none;
-}
-
-/* ---- the Clips tab (Navigator) ------------------------------------------ */
-/* One row per marked section — title · first line · words — in document order. The
-   whole row is a button that jumps to it, the way a binder row does. */
-.ed-clips {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-3);
-}
-.ed-clips-count {
-  margin: 0;
-}
-.ed-clips-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.ed-clips-item {
-  border-block-end: 1px solid var(--w-line-hairline);
-}
-.ed-clips-item:last-child {
-  border-block-end: none;
-}
-.ed-clips-row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-1);
-  inline-size: 100%;
-  margin: 0;
-  padding-block: var(--w-space-3);
-  padding-inline: var(--w-space-1);
-  text-align: start;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: background-color var(--w-motion-overlay) var(--w-motion-easing);
-}
-.ed-clips-row:hover {
-  background-color: var(--w-surface-sunken);
-}
-.ed-clips-row:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-.ed-clips-title {
-  font-family: var(--w-font-reading);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ed-clips-line {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ed-clips-line.is-empty {
-  font-style: italic;
-  color: var(--w-ink-faint);
-}
-.ed-clips-words {
-  font-family: var(--w-font-mono);
-  display: flex;
-  gap: var(--w-space-2);
-}
-/* This Short's own estimated length, beside its word count. A clock is a number and
-   reads left-to-right even in an Arabic list (ADR 0030). */
-.ed-clips-clock {
-  direction: ltr;
-}
-.ed-clips-empty {
-  margin: 0;
 }
 
 /* ---- the Shorts lens (module and classes keep the `reel` id) ------------- */
@@ -204,14 +131,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ed-clips-row,
   .ed-reels-open {
     transition: none;
   }
-}
-
-/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
- * `.ed-reels-open` is an `.ed-control`, pressed in app/controls.css. */
-.ed-clips-row:active {
-  background-color: var(--w-press-surface);
 }
