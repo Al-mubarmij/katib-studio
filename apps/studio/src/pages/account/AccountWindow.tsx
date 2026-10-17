@@ -41,8 +41,9 @@
  * A failure that is the service's, not the person's (a name, a new address, a notification
  * choice or an export the server could not take, the list of the person's projects, and the
  * account itself when its deletion fails) shows
- * `a-problem-with-the-service.md`'s two elements where the failed action is, `aria-describedby`
- * linking it to the control the way every other error here is. The person's own mistakes keep
+ * `a-problem-with-the-service.md`'s two elements where the failed action is (`ServiceProblem`,
+ * `FailedLine`'s pair, in `shared/NoticeToast.tsx`), `aria-describedby` linking it to the control
+ * the way every other error here is. The person's own mistakes keep
  * their own records' words (an empty field, an address already in use).
  *
  * Focus follows each form: the field takes the caret when its form opens, and the control that
@@ -79,6 +80,7 @@ import type { StorageOnTheAccount } from '@katib/core/sharedProject/limits'
 import type { SharedProjectListing } from '@/features/sharing/sharingClient'
 import { approxGB } from '@/shared/persistence/storagePersistence'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { ServiceProblem } from '@/shared/NoticeToast'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
 
@@ -114,7 +116,7 @@ export function storageUsedWords({ usage, limit }: StorageOnTheAccount): string 
   return `${approxGB(usage)} of ${approxGB(limit)}`
 }
 
-export function useAccountSettings({ open, onClose, section = null }: AccountWindowProps) {
+export function useAccountSettings({ open, onClose, section = null }: AccountWindowProps, failedClass = 'is-error') {
   const account = useAccountContext()
   const { showNotice } = useStudio()
   const { materialFiles } = useStudioStorage()
@@ -398,6 +400,8 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
   }
 
   return {
+    /** The class a failed act's line takes: a window's `is-error`, a phone screen's `phone-failed`. */
+    failedClass,
     person,
     editingProfile,
     setEditingProfile,
@@ -454,16 +458,6 @@ export function useAccountSettings({ open, onClose, section = null }: AccountWin
 export type AccountSettings = NonNullable<ReturnType<typeof useAccountSettings>>
 
 
-/** `a-problem-with-the-service.md`'s two elements, where the failed action is. */
-function ServiceProblem({ id }: { id?: string }) {
-  return (
-    <div id={id} className="acct-group" role="alert">
-      <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-      <p className="w-note is-error">Try again later.</p>
-    </div>
-  )
-}
-
 /** The profile form's field ("Full name") and its errors. */
 export function NameField({ a }: { a: AccountSettings }) {
   const { draftName, setDraftName, nameMissing, nameFailed, ids, refs } = a
@@ -485,7 +479,7 @@ export function NameField({ a }: { a: AccountSettings }) {
         onKeyDown={submitOnEnter}
       />
       {nameFailed ? (
-        <ServiceProblem id={ids.nameErrorId} />
+        <ServiceProblem id={ids.nameErrorId} className={a.failedClass} />
       ) : (
         nameMissing && (
           <p id={ids.nameErrorId} className="w-note w-note--loud is-error" role="alert">
@@ -520,7 +514,7 @@ export function EmailChange({ a }: { a: AccountSettings }) {
             onKeyDown={submitOnEnter}
           />
           {newEmailError === 'service' ? (
-            <ServiceProblem id={ids.newEmailErrorId} />
+            <ServiceProblem id={ids.newEmailErrorId} className={a.failedClass} />
           ) : (
             newEmailError && (
               <p id={ids.newEmailErrorId} className="w-note w-note--loud is-error" role="alert">
@@ -571,10 +565,10 @@ export const NOTIFICATION_CHOICES = [
 
 /** A notification choice or an export the service could not take. */
 export function NotificationsProblem({ a }: { a: AccountSettings }) {
-  return a.notificationsFailed ? <ServiceProblem id={a.ids.notificationsErrorId} /> : null
+  return a.notificationsFailed ? <ServiceProblem id={a.ids.notificationsErrorId} className={a.failedClass} /> : null
 }
 export function ExportProblem({ a }: { a: AccountSettings }) {
-  return a.exportFailed ? <ServiceProblem id={a.ids.exportErrorId} /> : null
+  return a.exportFailed ? <ServiceProblem id={a.ids.exportErrorId} className={a.failedClass} /> : null
 }
 
 /**
@@ -600,7 +594,7 @@ export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCanc
         aria-describedby={problemShown ? ids.deleteErrorId : undefined}
         onChange={(event) => setConfirmation(event.target.value)}
       />
-      {problemShown && <ServiceProblem id={ids.deleteErrorId} />}
+      {problemShown && <ServiceProblem id={ids.deleteErrorId} className={a.failedClass} />}
     </div>
   )
   const cancel = onCancel ? (

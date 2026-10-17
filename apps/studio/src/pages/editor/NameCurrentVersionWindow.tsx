@@ -13,8 +13,9 @@
  */
 import { useId, useState, type FormEvent } from 'react'
 import { autoDir } from '@katib/ui'
+import { FailedLine } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
-import { useVersionActs } from './VersionHistoryPanel'
+import { useVersionActs } from './versionHistoryActs'
 
 const TITLE = 'Name current version'
 
@@ -71,11 +72,12 @@ export function NameCurrentVersionWindow({ open, onClose }: NameCurrentVersionWi
             setProblem(null)
           }}
         />
-        {note !== null && (
+        {problem === null && limit !== null && (
           <p id={noteId} className="w-note">
-            {note}
+            {limit}
           </p>
         )}
+        <FailedLine why={problem} id={noteId} className="is-error" />
         <div className="sw-acts">
           <button type="button" className="ed-control sw-cancel" onClick={close}>
             Cancel

@@ -610,7 +610,8 @@
  * about, in the studio's error ink (`--w-status-block`, the colour an error toast and an
  * over-limit count already wear). The words say what went wrong; the colour is the
  * second signal, never the only one (ADR 0004). */
-.sw-body .w-note.is-error {
+.sw-body .w-note.is-error,
+.sw-body .failed-line-pair.is-error > .w-note {
   color: var(--w-status-block);
 }
 

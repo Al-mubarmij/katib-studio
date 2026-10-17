@@ -354,8 +354,7 @@
   border-color: var(--w-line-strong);
 }
 
-.doc-main,
-.project-main {
+.doc-main {
   flex: 1;
   min-inline-size: 0;
   display: flex;
@@ -398,7 +397,6 @@
 /* Status is a plain-text label, never a coloured dot or a score (ADR 0004) — and so
    are the two facts beside it that tell two same-named trashed documents apart. */
 .doc-status,
-.doc-project,
 .doc-trashed {
   color: var(--w-ink-secondary);
 }
@@ -786,10 +784,6 @@
 /* GREYED, NEVER HIDDEN (ADR 0047) moved into the ⋯ menu WITH the act (ADR 0138): the
    Delete… row stays in the menu, `aria-disabled`, carrying its reason in `title` —
    menubar.css's own greyed-row rules cover it, and no card control greys any more. */
-.project-confirm-text {
-  white-space: nowrap;
-  font-family: var(--w-font-ui);
-}
 
 /* ---- The Trash: one fixed way in, and the page it opens (ADR 0141) ----
    Precedent: research/trash-and-version-history-patterns.md Part C — Notion, Figma and

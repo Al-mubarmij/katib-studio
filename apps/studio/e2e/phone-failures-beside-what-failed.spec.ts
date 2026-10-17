@@ -11,7 +11,10 @@
  *  · Names and terms' and Keywords' Rename in every document, on the word's own page;
  *  · Send a page's Create link, in the sheet's form;
  *  · Share's calls: Send under the address field, General access under its section, Copy link
- *    under the sheet's buttons.
+ *    under the sheet's buttons;
+ *  · the failures on the service's side, said with `FailedLine`'s pair of lines where the act was
+ *    made: Sign in's Google, address and code, the Account sheet's name, notification choice,
+ *    export and deletion, Share's list of people, and a request for access.
  *
  * Runs in the phone profiles (an iPhone in WebKit, a Pixel in Chromium) at 375×812 and 430×932,
  * in English (the tutorial where it has what the check needs) and Arabic (a new Arabic project).
@@ -22,7 +25,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { refuseClipboard, refuseCutWrites, refuseDatabase, writeTwoDocumentProject } from './failingStorage'
 import { documentBar, openArabicProject, openDocumentMore, openTutorialScript, writing } from './phoneDocument'
-import { bar, expectNoSidewaysScroll, openInstrument, openProjectByTouch, PHONE_SIZES, runPaletteCommand, swipeRow, toProjectScreen } from './phoneHelpers'
+import { bar, expectNoSidewaysScroll, openInstrument, openProjectByTouch, PHONE_SIZES, runPaletteCommand, swipeRow, toProjectScreen, topBarOf } from './phoneHelpers'
 import { PagesStandIn, SERVER as PAGES_SERVER } from './pagesStandIn'
 import { projectSeed, SERVER, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 
@@ -78,12 +81,18 @@ async function settled(page: Page): Promise<void> {
   await page.waitForTimeout(250)
 }
 
-/** The failure is said where it was made, and no notice says it too. */
-async function expectSaidHere(page: Page, line: Locator, words: string, where: string): Promise<void> {
-  await expect(line).toHaveText(words)
+const SERVICE_PROBLEM = ['Sorry, there is a problem with the service', 'Try again later.']
+
+/** The failure is said where it was made, and no notice says it too. `words` is one sentence, or
+ *  the service problem's two lines. */
+async function expectSaidHere(page: Page, line: Locator, words: string | string[], where: string): Promise<void> {
+  const first = typeof words === 'string' ? words : words[0]!
+  if (typeof words === 'string') await expect(line).toHaveText(words)
+  else await expect(line.locator('p')).toHaveText(words)
+  await expect(line).toHaveAttribute('role', 'alert')
   await expect(line).toBeVisible()
-  await expect(page.locator('.toast__text', { hasText: words })).toHaveCount(0)
-  await expect(page.locator('.notice-banner__text', { hasText: words })).toHaveCount(0)
+  await expect(page.locator('.toast__text', { hasText: first })).toHaveCount(0)
+  await expect(page.locator('.notice-banner__text', { hasText: first })).toHaveCount(0)
   const box = (await line.boundingBox())!
   const size = page.viewportSize()!
   expect(box.x).toBeGreaterThanOrEqual(0)
@@ -375,6 +384,193 @@ for (const language of ['en', 'ar'] as const) {
           await settled(page)
           await shot(page, `share-send-${language}`)
           await context.close()
+        } finally {
+          server.close()
+        }
+      })
+
+      test('Sign in: Google, the address and the code that the service could not take say so under each', async ({ browser, baseURL }, testInfo) => {
+        const server = new ShareStandIn(baseURL)
+        try {
+          const context = await browser.newContext({ ...testInfo.project.use, viewport: size, locale: words.locale, ...STAND_IN_BROWSER })
+          await server.attach(context)
+          const page = await context.newPage()
+          const refuse = (path: RegExp, method: string) =>
+            page.route(
+              (url) => url.origin === SERVER && path.test(url.pathname),
+              (route) => (route.request().method() === method ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+            )
+          await page.route(`${SERVER}/api/switch`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ signIn: 'open', google: true }) }))
+          await refuse(/\/api\/auth\/sign-in\/social$/, 'POST')
+          await refuse(/\/api\/auth\/email-otp\/send-verification-otp$/, 'POST')
+          await page.goto('/')
+          await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+          await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Sign in…' }).tap()
+          const sheet = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
+          await expect(sheet).toBeVisible()
+          await settled(page)
+
+          const google = sheet.getByRole('button', { name: 'Continue with Google' })
+          await google.tap()
+          const googleLine = sheet.locator('.acct-form > [role="alert"]')
+          await expectSaidHere(page, googleLine, SERVICE_PROBLEM, 'Sign in, Google not reached')
+          const googleBox = (await google.boundingBox())!
+          expect((await googleLine.boundingBox())!.y).toBeGreaterThanOrEqual(googleBox.y + googleBox.height - 1)
+          await shot(page, `sign-in-google-${language}`)
+
+          await sheet.getByLabel('Email address').fill('ana@example.com')
+          await sheet.getByRole('button', { name: 'Continue', exact: true }).tap()
+          const addressLine = sheet.locator('form [role="alert"]')
+          await expectSaidHere(page, addressLine, SERVICE_PROBLEM, 'Sign in, the address not sent a code')
+          await expect(addressLine).toHaveClass(/failed-line-pair/)
+          await shot(page, `sign-in-address-${language}`)
+
+          await page.unrouteAll()
+          await refuse(/\/api\/auth\/sign-in\/email-otp$/, 'POST')
+          await sheet.getByRole('button', { name: 'Continue', exact: true }).tap()
+          const code = sheet.getByLabel('Enter the code')
+          await expect(code).toBeVisible()
+          await code.fill('424242')
+          await sheet.getByRole('button', { name: 'Continue', exact: true }).tap()
+          await expectSaidHere(page, sheet.locator('form [role="alert"]'), SERVICE_PROBLEM, 'Sign in, the code not checked')
+          await settled(page)
+          await shot(page, `sign-in-code-${language}`)
+          await context.close()
+        } finally {
+          server.close()
+        }
+      })
+
+      test('the Account sheet: a name, a notification choice, an export and a deletion the service could not take say so on their page and under their row', async ({ browser, baseURL }, testInfo) => {
+        const server = new ShareStandIn(baseURL)
+        try {
+          const ana = server.person('ana')
+          const context = await browser.newContext({ ...testInfo.project.use, viewport: size, locale: words.locale, ...STAND_IN_BROWSER })
+          server.signIn(context, ana)
+          await server.attach(context)
+          const page = await context.newPage()
+          const refuse = (path: RegExp, method: string) =>
+            page.route(
+              (url) => url.origin === SERVER && path.test(url.pathname),
+              (route) => (route.request().method() === method ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+            )
+          await page.goto('/')
+          await topBarOf(page).getByRole('button', { name: 'Open user menu' }).tap()
+          await page.getByRole('menuitem', { name: 'Manage account' }).tap()
+          await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible()
+          // Its name is its page's title once a page is pushed, so the sheet is found by its class.
+          const sheet = page.locator('.phone-window--account')
+          await settled(page)
+          const back = () => sheet.getByRole('button', { name: /^Back to Account/ }).tap()
+
+          // The name: on its own page, the words at the form's own edge once, not twice.
+          await refuse(/\/api\/auth\/update-user$/, 'POST')
+          await sheet.getByRole('button', { name: /^Full name/ }).tap()
+          await sheet.getByLabel('Full name').fill(words.reader)
+          await sheet.getByRole('button', { name: 'Save', exact: true }).tap()
+          const nameLine = sheet.locator('[role="alert"]')
+          await expectSaidHere(page, nameLine, SERVICE_PROBLEM, 'Account, the name not saved')
+          await expect(nameLine).toHaveClass(/phone-failed/)
+          const inset = await wordsInset(nameLine.locator('p').first())
+          expect(inset).toBeGreaterThan(8)
+          expect(inset).toBeLessThan(40)
+          await settled(page)
+          await shot(page, `account-name-${language}`)
+          await back()
+
+          // The notification choice: on the Notifications page.
+          await refuse(/\/api\/account\/notifications$/, 'PUT')
+          await sheet.getByRole('button', { name: /^Notifications/ }).tap()
+          await sheet.getByText('None', { exact: true }).tap()
+          await expectSaidHere(page, sheet.locator('[role="alert"]'), SERVICE_PROBLEM, 'Account, the choice not saved')
+          await settled(page)
+          await shot(page, `account-notifications-${language}`)
+          await back()
+
+          // The export: under its row.
+          await refuse(/\/api\/account\/export$/, 'GET')
+          const exportRow = sheet.getByRole('button', { name: 'Export account data' })
+          await exportRow.tap()
+          const exportLine = sheet.locator('[role="alert"]')
+          await expectSaidHere(page, exportLine, SERVICE_PROBLEM, 'Account, the export not made')
+          await expect(exportLine).toHaveClass(/phone-failed/)
+          const rowBox = (await exportRow.boundingBox())!
+          expect((await exportLine.boundingBox())!.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height - 1)
+          await settled(page)
+          await shot(page, `account-export-${language}`)
+
+          // The deletion: on its own page, under the field.
+          await refuse(/\/api\/auth\/delete-user$/, 'POST')
+          await sheet.getByRole('button', { name: 'Delete account' }).tap()
+          await sheet.getByLabel('Confirmation').fill('Delete account')
+          await sheet.getByRole('button', { name: 'Delete account' }).last().tap()
+          await expectSaidHere(page, sheet.locator('.phone-window__form [role="alert"]'), SERVICE_PROBLEM, 'Account, the account not deleted')
+          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+          await settled(page)
+          await shot(page, `account-delete-${language}`)
+          await context.close()
+        } finally {
+          server.close()
+        }
+      })
+
+      test('Share and Request access: a list of people and a request the service could not take say so in their place and under the note', async ({ browser, baseURL }, testInfo) => {
+        const server = new ShareStandIn(baseURL)
+        try {
+          const ana = server.person('ana')
+          const ben = server.person('ben')
+          const id = await server.createProject(ana, projectSeed(words.seed))
+
+          // Ana's Share: the list of people, in its place.
+          const owner = await browser.newContext({ ...testInfo.project.use, viewport: size, locale: words.locale, ...STAND_IN_BROWSER })
+          server.signIn(owner, ana)
+          await server.attach(owner)
+          const page = await owner.newPage()
+          await page.route(
+            (url) => url.origin === SERVER && /\/people$/.test(url.pathname),
+            (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+          )
+          await page.goto(`/?project=${id}`)
+          await page.locator('.phone-project-screen .phone-item.is-current .phone-item__main').tap()
+          await expect(writing(page)).toContainText(words.seed.body)
+          await expect(documentBar(page)).toBeVisible()
+          const more = await openDocumentMore(page)
+          await more.getByRole('menuitem', { name: 'Command palette' }).tap()
+          await page.getByRole('searchbox', { name: 'Command palette' }).fill('share')
+          await page.locator('.phone-window--palette .phone-item__main').filter({ hasText: /^Share/ }).first().tap()
+          const sheet = page.getByRole('dialog', { name: `Share “${words.seed.project}”` })
+          await expect(sheet).toBeVisible()
+          await settled(page)
+          const section = sheet.locator('.share-section').filter({ has: page.getByRole('heading', { name: 'People with access' }) })
+          await expectSaidHere(page, section.locator('.failed-line-pair'), SERVICE_PROBLEM, 'Share, the people not listed')
+          await settled(page)
+          await shot(page, `share-people-${language}`)
+          await owner.close()
+
+          // Ben, with no access: the request, under the note.
+          const visitor = await browser.newContext({ ...testInfo.project.use, viewport: size, locale: words.locale, ...STAND_IN_BROWSER })
+          server.signIn(visitor, ben)
+          await server.attach(visitor)
+          const second = await visitor.newPage()
+          await second.route(
+            (url) => url.origin === SERVER && /\/requests$/.test(url.pathname),
+            (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+          )
+          await second.goto(`/?project=${id}`)
+          const window = second.getByRole('dialog', { name: 'You need access' })
+          await expect(window).toBeVisible()
+          await settled(second)
+          await window.getByRole('button', { name: 'Request access' }).tap()
+          await window.getByRole('textbox').fill(words.reader)
+          await window.getByRole('button', { name: 'Send request' }).tap()
+          const line = window.locator('.failed-line-pair')
+          await expectSaidHere(second, line, SERVICE_PROBLEM, 'Request access, the request not sent')
+          const note = (await window.getByRole('textbox').boundingBox())!
+          expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(note.y + note.height - 1)
+          await second.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+          await settled(second)
+          await shot(second, `request-access-${language}`)
+          await visitor.close()
         } finally {
           server.close()
         }

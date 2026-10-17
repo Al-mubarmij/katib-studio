@@ -734,6 +734,14 @@ label.phone-item__main:active {
   font-size: var(--w-text-body-sm);
   line-height: 20px;
 }
+.phone-failed > .w-note {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* Inside a form that already stands in at the gutter, the line takes the form's own edge. */
+.phone-window__form .phone-failed {
+  padding-inline: 0;
+}
 
 /* A switch: 51×31, on in the accent. */
 .phone-switch {

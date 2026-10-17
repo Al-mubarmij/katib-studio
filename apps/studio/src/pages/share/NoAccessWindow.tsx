@@ -31,6 +31,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'
+import { ServiceProblem } from '@/shared/NoticeToast'
 
 export interface NoAccessWindowProps {
   open: boolean
@@ -115,10 +116,7 @@ export function NoAccessWindow({ open, onClose, projectId, mode = 'no-access', o
               onChange={(event) => setNote(event.target.value)}
             />
             {failed && (
-              <div id={errorId} className="acct-group" role="alert">
-                <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                <p className="w-note is-error">Try again later.</p>
-              </div>
+              <ServiceProblem id={errorId} className="is-error" />
             )}
             <button ref={sendRef} type="button" className="ed-control acct-wide" disabled={sending} onClick={() => void send()}>
               Send request

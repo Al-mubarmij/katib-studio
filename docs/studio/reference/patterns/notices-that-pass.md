@@ -217,6 +217,6 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | The project could not be moved to the Trash. Try again. | stays | Move to trash, for a shared project | `sharingClient.ts`, `trashSharedProject` |
 | The project could not be restored. Try again. | stays | Restore, for a shared project | `sharingClient.ts`, `restoreSharedProject` |
 | The project could not be deleted. Try again. | stays | Delete forever, for a shared project | `sharingClient.ts`, `deleteSharedProject` |
-| The version could not be named. Try again. | stays | Naming a version of a shared document | `sharingClient.ts`, `nameVersion` |
-| The version could not be restored. Try again. | stays | Restoring a version of a shared document | `sharingClient.ts`, `restoreVersion` |
+| The version could not be named. Try again. | inline, above the list in Version history (on a phone, under the Only show named versions switch), and under the field in Name current version | Naming a version of a shared document | `sharingClient.ts`, `nameVersion`; `VersionHistoryPanel.tsx`, `historyAndCuts.tsx`, `NameCurrentVersionWindow.tsx` |
+| The version could not be restored. Try again. | inline, above the list in Version history (on a phone, under the Only show named versions switch) | Restoring a version of a shared document | `sharingClient.ts`, `restoreVersion`; `VersionHistoryPanel.tsx`, `historyAndCuts.tsx` |
 | That file could not be shared. Try again. | stays | Adding or replacing a material's file, in a shared project (MB-3) | `sharingClient.ts`, `uploadMaterialFile`; `materialFileActs.ts` |

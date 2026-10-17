@@ -27,6 +27,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import type { ActionOutcome } from '@/features/account/accountClient'
 import { submitOnEnter } from './submitOnEnter'
+import { ServiceProblem } from '@/shared/NoticeToast'
 
 /** The code the server's email carries: six digits (`otpLength: 6`, `apps/share/src/auth.ts`). */
 const CODE_LENGTH = 6
@@ -161,10 +162,7 @@ export function EmailCodeStep({ email, check, resend, onEdit, fieldRef: callerFi
           onKeyDown={submitOnEnter}
         />
         {error === 'service' ? (
-          <div id={errorId} className="acct-group" role="alert">
-            <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-            <p className="w-note is-error">Try again later.</p>
-          </div>
+          <ServiceProblem id={errorId} className="is-error" />
         ) : (
           error && (
             <p id={errorId} className="w-note w-note--loud is-error" role="alert">

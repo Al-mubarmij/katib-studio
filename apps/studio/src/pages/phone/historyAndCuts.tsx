@@ -41,7 +41,7 @@ import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { relativeTime, takeSectionLabel } from '@/pages/editor/CutsTab'
 import { DocumentNameField } from '@/pages/editor/DocumentNameField'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
-import { useVersionHistory, type VersionHistory } from '@/pages/editor/VersionHistoryPanel'
+import { useVersionHistory, type VersionHistory } from '@/pages/editor/versionHistoryActs'
 import { PageView, labelOf, useVersionPage, type VersionView } from '@/pages/editor/VersionLens'
 import {
   colorIndex,

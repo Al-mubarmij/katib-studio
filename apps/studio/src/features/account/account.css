@@ -235,15 +235,6 @@
   margin: 0;
   padding-inline-start: var(--w-space-6);
 }
-/* The secondary actions, quiet `.ed-link` text on one line under the primary button. */
-.acct-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--w-space-2) var(--w-space-4);
-  align-self: stretch;
-  margin: 0;
-}
 .acct-delete-block {
   display: flex;
   flex-direction: column;

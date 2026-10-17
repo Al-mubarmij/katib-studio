@@ -304,23 +304,15 @@ const PATTERNS: SharedPattern[] = [
     exceptions: [
       {
         path: /^apps\/studio\/src\/pages\/account\/AccountWindow\.tsx$/,
-        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+        why: "a field's own message about what was typed in it (role=\"alert\"): a missing entry, a wrong format, a code that does not match. It belongs to its field and goes when the field is put right. The service's own failures in this file are said with FailedLine.",
       },
       {
         path: /^apps\/studio\/src\/pages\/account\/EmailCodeStep\.tsx$/,
-        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+        why: "a field's own message about what was typed in it (role=\"alert\"): a missing entry, a wrong format, a code that does not match. It belongs to its field and goes when the field is put right. The service's own failures in this file are said with FailedLine.",
       },
       {
         path: /^apps\/studio\/src\/pages\/account\/SignInWindow\.tsx$/,
-        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
-      },
-      {
-        path: /^apps\/studio\/src\/pages\/share\/NoAccessWindow\.tsx$/,
-        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
-      },
-      {
-        path: /^apps\/studio\/src\/pages\/share\/ShareWindow\.tsx$/,
-        why: "a form's own error, written where it happened and said as it appears (role=\"alert\"). It belongs to its field or its form and goes when that is put right; a notice is the app's, and leaves on its own.",
+        why: "a field's own message about what was typed in it (role=\"alert\"): a missing entry, a wrong format, a code that does not match. It belongs to its field and goes when the field is put right. The service's own failures in this file are said with FailedLine.",
       },
       {
         path: /^apps\/studio\/src\/pages\/editor\/InspectorTab\.tsx$/,

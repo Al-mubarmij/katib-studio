@@ -60,6 +60,7 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { PhoneField } from '@/shared/phone/controls'
 import { EmailCodeStep } from './EmailCodeStep'
 import { submitOnEnter } from './submitOnEnter'
+import { ServiceProblem } from '@/shared/NoticeToast'
 
 export interface SignInWindowProps {
   open: boolean
@@ -226,12 +227,7 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
                 <GoogleGIcon />
                 Continue with Google
               </button>
-              {googleFailed && (
-                <div id={googleErrorId} className="acct-group" role="alert">
-                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                  <p className="w-note is-error">Try again later.</p>
-                </div>
-              )}
+              {googleFailed && <ServiceProblem id={googleErrorId} className="is-error" />}
               <p className="w-meta acct-divider" aria-hidden="true">
                 or
               </p>
@@ -271,10 +267,7 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
                 </>
               )}
               {emailError === 'service' ? (
-                <div id={errorId} className="acct-group" role="alert">
-                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                  <p className="w-note is-error">Try again later.</p>
-                </div>
+                <ServiceProblem id={errorId} className="is-error" />
               ) : (
                 emailError && (
                   <p id={errorId} className="w-note w-note--loud is-error" role="alert">

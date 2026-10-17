@@ -43,7 +43,7 @@ const PAGES = { name: 'Full name', email: 'Email address', notifications: 'Notif
 type PageId = keyof typeof PAGES
 
 export default function PhoneAccountWindow({ onClose, section }: { onClose: () => void; section: 'notifications' | null }) {
-  const a = useAccountSettings({ open: true, onClose, section })
+  const a = useAccountSettings({ open: true, onClose, section }, 'phone-failed')
   const { page, push, pop } = usePushedPage<PageId>()
   const rows = useRef(new Map<PageId, HTMLLIElement>())
   const nameForm = useRef<HTMLFormElement>(null)
@@ -124,9 +124,10 @@ export default function PhoneAccountWindow({ onClose, section }: { onClose: () =
               <ListRow title="Storage used" value={a.storageUsed} />
             </ListGroup>
           ) : null}
-          <ListGroup footer={a.exportFailed ? <ExportProblem a={a} /> : undefined}>
+          <ListGroup>
             <ListRow title="Export account data" tone="act" onPress={() => void a.startExport()} />
           </ListGroup>
+          <ExportProblem a={a} />
           <ListGroup>
             <ListRow
               title="Delete account"

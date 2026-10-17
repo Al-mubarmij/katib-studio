@@ -58,7 +58,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
 import { autoDir } from '@katib/ui'
-import { FailedLine } from '@/shared/NoticeToast'
+import { FailedLine, ServiceProblem } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -563,10 +563,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 People with access
               </h3>
               {loadFailed ? (
-                <div role="alert">
-                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
-                  <p className="w-note is-error">Try again later.</p>
-                </div>
+                <ServiceProblem className="is-error" />
               ) : !view ? null : (
                 <ul className="share-list">
                   {view.people.map((row) => (

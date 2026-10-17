@@ -140,6 +140,19 @@
   transform: translateY(var(--w-press-shift));
 }
 
+/* A failure on the service's side, said where the act was made (`FailedLine` with a hint;
+   `a-problem-with-the-service.md`): its two lines are one announcement and sit together. */
+.failed-line-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  align-self: stretch;
+  margin: 0;
+}
+.failed-line-pair > .w-note {
+  margin: 0;
+}
+
 /* ---- the banner (record step 6) ------------------------------------------
    A row across the window under the menu bar, in the shell's column (`.app-shell`), so it
    pushes the page down rather than covering it. It takes the tokens of the editor's

@@ -225,14 +225,32 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
  * THE LINE BESIDE WHAT FAILED (record step 6; ADR 0237 C-4): why an act did not go through,
  * under the control it was made with, in the loud note, announced as it appears. Its caller
  * clears it when the control is used again. Desk and phone both draw it here; a window adds
- * `is-error`, a phone screen `phone-failed`.
+ * `is-error`, a phone screen `phone-failed`. `id` is for the control's `aria-describedby`.
+ *
+ * `hint` is the second element of `a-problem-with-the-service.md` ("Try again later."), for a
+ * failure on the service's side: the two lines share one announcement and one class, which
+ * sits on the pair, not on each line.
  */
-export function FailedLine({ why, className }: { why: string | false | null | undefined; className?: string }) {
-  return why ? (
-    <p className={cn('w-note w-note--loud', className)} role="alert">
-      {why}
-    </p>
-  ) : null
+export function FailedLine({ why, hint, id, className }: { why: string | false | null | undefined; hint?: string; id?: string; className?: string }) {
+  if (!why) return null
+  if (hint === undefined) {
+    return (
+      <p id={id} className={cn('w-note w-note--loud', className)} role="alert">
+        {why}
+      </p>
+    )
+  }
+  return (
+    <div id={id} className={cn('failed-line-pair', className)} role="alert">
+      <p className="w-note w-note--loud">{why}</p>
+      <p className="w-note">{hint}</p>
+    </div>
+  )
+}
+
+/** The two lines of `a-problem-with-the-service.md`, said where the failed act was made. */
+export function ServiceProblem({ id, className }: { id?: string; className?: string }) {
+  return <FailedLine why="Sorry, there is a problem with the service" hint="Try again later." id={id} className={className} />
 }
 
 export interface NoticeBannerProps {

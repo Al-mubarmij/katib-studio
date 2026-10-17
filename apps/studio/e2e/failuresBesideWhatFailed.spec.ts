@@ -15,7 +15,11 @@
  *  · Share's calls: Send under the address field, a person's role and a waiting address's under
  *    their rows, a request's Approve under the request, General access under its section, Copy
  *    link under the dialog's buttons, the first share that moves the project to the account
- *    under the control pressed, and Accept ownership's answer under the offer.
+ *    under the control pressed, and Accept ownership's answer under the offer;
+ *  · the failures on the service's side, said with `FailedLine`'s pair of lines where the act was
+ *    made: Sign in's Google, address and code, the Account window's name, new address,
+ *    notification choice, export and deletion, Share's list of people, and a request for access;
+ *  · Name current version's naming that the server refused, under the field.
  *
  * Runs in the desk's three engines at 1280×720, with a project in English and one in Arabic (the
  * chrome stays English, ADR 0183 D11). The failures are the browser's own storage refusing
@@ -84,12 +88,18 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/desk-${test.info().project.name}-${name}.png` })
 }
 
-/** The failure is said where it was made, and no notice says it too. */
-async function expectSaidHere(page: Page, line: Locator, words: string): Promise<void> {
-  await expect(line).toHaveText(words)
+const SERVICE_PROBLEM = ['Sorry, there is a problem with the service', 'Try again later.']
+
+/** The failure is said where it was made, and no notice says it too. `words` is one sentence, or
+ *  the service problem's two lines. */
+async function expectSaidHere(page: Page, line: Locator, words: string | string[]): Promise<void> {
+  const first = typeof words === 'string' ? words : words[0]!
+  if (typeof words === 'string') await expect(line).toHaveText(words)
+  else await expect(line.locator('p')).toHaveText(words)
+  await expect(line).toHaveAttribute('role', 'alert')
   await expect(line).toBeVisible()
-  await expect(page.locator('.toast__text', { hasText: words })).toHaveCount(0)
-  await expect(page.locator('.notice-banner__text', { hasText: words })).toHaveCount(0)
+  await expect(page.locator('.toast__text', { hasText: first })).toHaveCount(0)
+  await expect(page.locator('.notice-banner__text', { hasText: first })).toHaveCount(0)
   // Inside the window, and nothing scrolls sideways.
   const box = (await line.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
@@ -454,6 +464,225 @@ for (const language of ['en', 'ar'] as const) {
       await dialog.getByRole('button', { name: 'Copy link' }).click()
       await expectSaidHere(page, dialog.locator('.share-footer + [role="alert"]'), 'The project could not be shared. Try again.')
       await shot(page, `share-move-${language}`)
+      await context.close()
+    })
+
+    test("a list of people the server could not give says so in the list's place, in the service's two lines", async ({ browser }) => {
+      const ana = person('ana')
+      const id = await server.createProject(ana, projectSeed(words.seed))
+      const { context, page } = await signedInDesk(browser, ana)
+      await page.route(
+        (url) => url.origin === SERVER && /\/people$/.test(url.pathname),
+        (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+      )
+      await page.goto(`/?project=${id}`)
+      await expect(page.locator('.ProseMirror').first()).toContainText(words.seed.body)
+      await page.locator('.share-button', { hasText: 'Share' }).click()
+      const dialog = dialogOf(page)
+      await expect(dialog).toBeVisible()
+      const section = dialog.locator('.share-section').filter({ has: page.getByRole('heading', { name: 'People with access' }) })
+      const line = section.locator('.failed-line-pair')
+      await expectSaidHere(page, line, SERVICE_PROBLEM)
+      await expect(line).toHaveClass(/is-error/)
+      await expect(section.locator('.share-list')).toHaveCount(0)
+      await shot(page, `share-people-${language}`)
+      await context.close()
+    })
+
+    test('Name current version: a name the server refused says so under the field and keeps the window', async ({ browser }) => {
+      const ana = person('ana')
+      const id = await server.createProject(ana, projectSeed(words.seed))
+      const { context, page } = await signedInDesk(browser, ana)
+      await page.route(
+        (url) => url.origin === SERVER && /\/versions\/current\/name$/.test(url.pathname),
+        (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+      )
+      await page.goto(`/?project=${id}`)
+      await expect(page.locator('.ProseMirror').first()).toContainText(words.seed.body)
+      await versionMenu(page, 'Name current version…')
+      const window = page.getByRole('dialog', { name: 'Name current version' })
+      const field = window.getByRole('textbox', { name: 'Name current version' })
+      await field.fill(words.named)
+      await window.getByRole('button', { name: 'Save', exact: true }).click()
+      const line = window.locator('[role="alert"]')
+      await expectSaidHere(page, line, 'The version could not be named. Try again.')
+      await expect(line).toHaveClass(/w-note--loud/)
+      await expect(field).toHaveAttribute('aria-describedby', (await line.getAttribute('id'))!)
+      expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual((await field.boundingBox())!.y + (await field.boundingBox())!.height - 1)
+      await expect(window).toBeVisible()
+      await shot(page, `name-version-${language}`)
+      // Typing again takes the line away.
+      await field.fill(`${words.named} 2`)
+      await expect(line).toHaveCount(0)
+      await context.close()
+    })
+
+    test('Request access: a request the server could not take says so under the note, in the service\'s two lines', async ({ browser }) => {
+      const ana = person('ana')
+      const ben = person('ben')
+      const id = await server.createProject(ana, projectSeed(words.seed))
+      const { context, page } = await signedInDesk(browser, ben)
+      await page.route(
+        (url) => url.origin === SERVER && /\/requests$/.test(url.pathname),
+        (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+      )
+      await page.goto(`/?project=${id}`)
+      const window = page.getByRole('dialog', { name: 'You need access' })
+      await expect(window).toBeVisible()
+      await window.getByRole('button', { name: 'Request access' }).click()
+      const note = window.getByRole('textbox')
+      await note.fill(words.reader)
+      await window.getByRole('button', { name: 'Send request' }).click()
+      const line = window.locator('.failed-line-pair')
+      await expectSaidHere(page, line, SERVICE_PROBLEM)
+      await expect(note).toHaveAttribute('aria-describedby', (await line.getAttribute('id'))!)
+      const noteBox = (await note.boundingBox())!
+      const send = (await window.getByRole('button', { name: 'Send request' }).boundingBox())!
+      const lineBox = (await line.boundingBox())!
+      expect(lineBox.y).toBeGreaterThanOrEqual(noteBox.y + noteBox.height - 1)
+      expect(lineBox.y + lineBox.height).toBeLessThanOrEqual(send.y + 1)
+      await shot(page, `request-access-${language}`)
+      await context.close()
+    })
+  })
+
+  test.describe(`a failure on the service's side said beside what failed, desk, ${named}`, () => {
+    test.use({ viewport: DESK, serviceWorkers: 'block' })
+    let server: ShareStandIn
+    test.beforeEach(({ baseURL }) => {
+      server = new ShareStandIn(baseURL)
+    })
+    test.afterEach(() => {
+      server.close()
+    })
+
+    const refuse = (page: Page, path: RegExp, method: string) =>
+      page.route(
+        (url) => url.origin === SERVER && path.test(url.pathname),
+        (route) => (route.request().method() === method ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
+      )
+
+    /** The line the control names as its description: the one place it is said. */
+    const describedBy = async (control: Locator): Promise<Locator> => {
+      await expect(control).toHaveAttribute('aria-describedby', /.+/)
+      const id = await control.getAttribute('aria-describedby')
+      return control.page().locator(`[id="${id}"]`)
+    }
+
+    test("Sign in: Google, the address and the code that the service could not take say so under each", async ({ browser }) => {
+      const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: DESK, locale: words.locale })
+      await server.attach(context)
+      const page = await context.newPage()
+      await page.route(`${SERVER}/api/switch`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ signIn: 'open', google: true }) }))
+      await refuse(page, /\/api\/auth\/sign-in\/social$/, 'POST')
+      await refuse(page, /\/api\/auth\/email-otp\/send-verification-otp$/, 'POST')
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+      const window = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
+      await expect(window).toBeVisible()
+
+      // Google: under its button.
+      const google = window.getByRole('button', { name: 'Continue with Google' })
+      await google.click()
+      const googleLine = await describedBy(google)
+      await expectSaidHere(page, googleLine, SERVICE_PROBLEM)
+      await expect(googleLine).toHaveClass(/failed-line-pair/)
+      const googleBox = (await google.boundingBox())!
+      expect((await googleLine.boundingBox())!.y).toBeGreaterThanOrEqual(googleBox.y + googleBox.height - 1)
+      await shot(page, `sign-in-google-${language}`)
+
+      // The address: under its field.
+      const email = window.getByLabel('Email address')
+      await email.fill('ana@example.com')
+      await window.getByRole('button', { name: 'Continue', exact: true }).click()
+      const emailLine = await describedBy(email)
+      await expectSaidHere(page, emailLine, SERVICE_PROBLEM)
+      const emailBox = (await email.boundingBox())!
+      expect((await emailLine.boundingBox())!.y).toBeGreaterThanOrEqual(emailBox.y + emailBox.height - 1)
+      await shot(page, `sign-in-address-${language}`)
+
+      // The code: under its field.
+      await page.unrouteAll()
+      await refuse(page, /\/api\/auth\/sign-in\/email-otp$/, 'POST')
+      await window.getByRole('button', { name: 'Continue', exact: true }).click()
+      const code = window.getByLabel('Enter the code')
+      await expect(code).toBeVisible()
+      await code.fill('424242')
+      await window.getByRole('button', { name: 'Continue', exact: true }).click()
+      const codeLine = await describedBy(code)
+      await expectSaidHere(page, codeLine, SERVICE_PROBLEM)
+      await expect(codeLine).toHaveClass(/is-error/)
+      await shot(page, `sign-in-code-${language}`)
+      await context.close()
+    })
+
+    test('the Account window: a name, a new address, a notification choice, an export and a deletion the service could not take say so under each', async ({ browser }) => {
+      const ana = server.person('ana')
+      const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: DESK, locale: words.locale })
+      server.signIn(context, ana)
+      await server.attach(context)
+      const page = await context.newPage()
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Open user menu' }).click()
+      await page.getByRole('menuitem', { name: 'Manage account' }).click()
+      const account = page.getByRole('dialog', { name: 'Account' })
+      await expect(account).toBeVisible()
+      const below = async (line: Locator, control: Locator) => {
+        const box = (await control.boundingBox())!
+        expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height - 1)
+      }
+
+      // Profile: Save, under the name field.
+      await refuse(page, /\/api\/auth\/update-user$/, 'POST')
+      await account.getByRole('button', { name: 'Update profile' }).click()
+      const name = account.getByLabel('Full name')
+      await name.fill(words.reader)
+      await account.getByRole('button', { name: 'Save', exact: true }).click()
+      const nameLine = await describedBy(name)
+      await expectSaidHere(page, nameLine, SERVICE_PROBLEM)
+      await below(nameLine, name)
+      await shot(page, `account-name-${language}`)
+      await account.getByRole('button', { name: 'Cancel' }).click()
+
+      // A new address: Continue, under the address field.
+      await refuse(page, /\/api\/auth\/email-otp\/request-email-change$/, 'POST')
+      await account.getByRole('button', { name: 'Change email address' }).click()
+      const address = account.getByLabel('Email address')
+      await address.fill('new@example.com')
+      await account.getByRole('button', { name: 'Continue', exact: true }).click()
+      const addressLine = await describedBy(address)
+      await expectSaidHere(page, addressLine, SERVICE_PROBLEM)
+      await below(addressLine, address)
+      await shot(page, `account-address-${language}`)
+
+      // A notification choice: under the choices.
+      await refuse(page, /\/api\/account\/notifications$/, 'PUT')
+      const choices = account.getByRole('radiogroup', { name: 'Comments' })
+      await choices.getByRole('radio', { name: /None/ }).check()
+      const choicesLine = await describedBy(choices)
+      await expectSaidHere(page, choicesLine, SERVICE_PROBLEM)
+      await below(choicesLine, choices)
+      await shot(page, `account-notifications-${language}`)
+
+      // The export: under Start export.
+      await refuse(page, /\/api\/account\/export$/, 'GET')
+      const start = account.getByRole('button', { name: 'Start export' })
+      await start.click()
+      const exportLine = await describedBy(start)
+      await expectSaidHere(page, exportLine, SERVICE_PROBLEM)
+      await below(exportLine, start)
+      await shot(page, `account-export-${language}`)
+
+      // The deletion: under its confirmation field.
+      await refuse(page, /\/api\/auth\/delete-user$/, 'POST')
+      await account.getByRole('button', { name: 'Delete account' }).click()
+      const confirmation = account.getByLabel('Confirmation')
+      await confirmation.fill('Delete account')
+      await account.getByRole('button', { name: 'Delete account' }).click()
+      const deleteLine = await describedBy(confirmation)
+      await expectSaidHere(page, deleteLine, SERVICE_PROBLEM)
+      await below(deleteLine, confirmation)
+      await shot(page, `account-delete-${language}`)
       await context.close()
     })
   })
