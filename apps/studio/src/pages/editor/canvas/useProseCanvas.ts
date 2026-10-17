@@ -63,6 +63,7 @@ import {
   type AtMenuBox,
 } from './atTrigger'
 import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
+import { keepCaretSide } from './caretSide'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
 import { bodyPointPosition, matchRanges } from './find'
@@ -986,6 +987,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       },
     })
 
+    // The caret keeps its side of a seam between Arabic and English (`caretSide.ts`).
+    keepCaretSide(view)
     viewRef.current = view
     // What the page holds as it opens, so the patch effect's first run finds the
     // document it was built from and leaves it alone.

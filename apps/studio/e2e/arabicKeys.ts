@@ -17,7 +17,7 @@
  *
  * The table is Microsoft's Arabic (101) layout, `KBDA1.DLL`
  * (https://kbdlayout.info/kbda1): the physical key and whether Shift is held, for each
- * character the three samples use.
+ * character the samples use (`arabicTyping.spec.ts`, `typingQualification.ts`).
  */
 import type { Page } from '@playwright/test'
 
@@ -73,6 +73,9 @@ export const ARABIC_101: Readonly<Record<string, LayoutKey>> = {
   آ: letter('N', true),
   'ّ': ['Backquote', 192, true], // shadda
   '،': letter('K', true),
+  // The semicolon and the tatweel (VD-1's lines), from the same table.
+  '؛': letter('P', true),
+  ـ: letter('J', true),
   '؟': ['Slash', 191, true],
   '.': ['Period', 190, true],
 }

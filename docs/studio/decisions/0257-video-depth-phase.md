@@ -27,7 +27,7 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 
 | Unit | Row | What the writer does | State |
 |---|---|---|---|
-| VD-1 | P34-typing | The Arabic typing qualification: every Arabic input case in Chromium, Firefox, WebKit and the Pixel 7 profile, each beside a plain textarea as the control | planned |
+| VD-1 | P34-typing | The Arabic typing qualification: every Arabic input case in Chromium, Firefox, WebKit and the Pixel 7 profile, each beside a plain textarea as the control | landed 2026-10-17 at the desk: the page matched the textarea step by step in all 39 cases in Chromium, 36 of 38 in Firefox and 35 of 38 in WebKit (the composition in bold runs in Chromium alone), and the caret now keeps its side of an Arabic and English seam in Firefox (`caretSide.ts`); five desk cases and the phone half remain |
 | VD-2 | P34-names | A page per name: its other spellings ("Also written") and every mention across the job, with context and a jump to the place, on desk and phone | planned |
 | VD-3 | P34-names | Merge: a rename onto a name that exists keeps both notes and the old spelling; an alias can be split back out | planned |
 | VD-4 | P34-ledger | The consistency check in PerfectIt's form, Change and Change all, over forms equal under the shipped Arabic fold or listed as aliases | planned |
