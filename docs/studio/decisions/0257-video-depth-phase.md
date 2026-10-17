@@ -1,0 +1,61 @@
+# ADR 0257 — The video type's depth phase
+
+- **Status:** Accepted (2026-10-17). Absorbs AR12's remainder into P34-names and P34-ledger. Gives AR5 its own ADR in place of ADR 0163, which never named a face or size. Narrows FR-U121's owner gate to planting a deliberate echo.
+- **Date:** 2026-10-17
+- **Numbering:** 0257, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
+- **Authority:** the owner's standing order of 2026-10-17: "i need everything done, everything possible to add added ... set the goals ... go with what you recommend by default and don't recommend humble things". Inside the scope ruling: the video type on desk and phone, and the account; no new project types.
+- **Evidence:** `reference/video-depth-phase-grounding-2026-10-17.md` (one section per row: the job, the precedents read first-hand, the seams, the surfaces, the checks, the bytes). Five research notes: `research/read-aloud-and-rehearsed-timings.md`, `names-mentions-merges-and-spelling-variants.md`, `writer-set-rules-claim-marks-and-reports.md`, `arabic-display-and-proofing-profiles.md` and `dubbing-script-dapt-and-attested-translation.md`.
+
+## Context
+
+The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5 and AR12, were planned or deviated with no build order and, for most, no ADR. Several were "reclaimed" register entries whose texts had gone stale: FR-U184's mention list said it needed every document loaded, which ADR 0225 and 0229 now provide. FR-U248 said the tashkeel overlay needed a model, which holds only for the automatic overlay. One pass grounded the whole phase on named products (Word's Read Aloud, PowerPoint's Rehearse Timings, PerfectIt's consistency check, Logseq's merge, Zotero's report, Netflix's dubbing script and the W3C's DAPT, Wikipedia's citation-needed mark, YouTube Studio's Test & compare) and on what the studio already ships.
+
+## Decision
+
+1. **The phase is built as 21 units, in the grounding's order (§18), one unit per commit on `main`.** Units that share files run one after another (VD-2 to VD-4, VD-5 and VD-6, VD-7 to VD-11, VD-13 and VD-14). The pairs the grounding names run side by side, two agents at most (HANDOFF 10a).
+2. **Everything is mechanical.** A unit holds what the writer wrote, counts, matches, times and speaks it with the platform's own voice. No unit generates text, scores the writing or detects a dialect. Machine translation, automatic diacritisation and dialect detection stay held as AI (the Charter; AR7).
+3. **Every capability is declared at a pack seam**, never hardcoded: `Format.checks` for each new Findings check, `ProjectType` nodes for a page, `DeliverablesProfile` for the dub, the speakers, digits and varieties, `PackagingProfile` for the hook, `BriefProfile` for the prep sheet, the publish recipes for the hand-off (grounding §0).
+4. **Bytes.** A new Findings check loads when Review writing runs, not at the start. Every new phone part is an on-demand chunk with its own row by ADR 0129's ten-per-cent method, and the phone family row is re-measured in an ADR 0129 addendum in the same commit. The grounding estimates 14 to 22 kB across the phase.
+5. **Defaults the owner can overturn by a line here:**
+   - P34-dialect's "validation gate" means the MSA checks stay off a passage marked as a dialect. It never blocks writing or the hand-off.
+   - A recorded read (VD-9) stays on the device, the latest one only, about 2.4 MB for ten minutes. Syncing it would cost about $18 a month at 10,000 writers with 50 reads each on R2, and is not built.
+   - An exact quote is protected by a drift finding with "Restore the source's words" and by the tools that leave it alone, never by a lock (ADR 0003).
+   - FR-U121's owner gate covers only planting a deliberate echo; VD-16 builds the tracking.
+6. **Every new on-screen word gets its record before it ships** (ADR 0237, grounding §21), and every Arabic string joins the owner's native-speaker pass (A12).
+
+## Units
+
+| Unit | Row | What the writer does | State |
+|---|---|---|---|
+| VD-1 | P34-typing | The Arabic typing qualification: every Arabic input case in Chromium, Firefox, WebKit and the Pixel 7 profile, each beside a plain textarea as the control | planned |
+| VD-2 | P34-names | A page per name: its other spellings ("Also written") and every mention across the job, with context and a jump to the place, on desk and phone | planned |
+| VD-3 | P34-names | Merge: a rename onto a name that exists keeps both notes and the old spelling; an alias can be split back out | planned |
+| VD-4 | P34-ledger | The consistency check in PerfectIt's form, Change and Change all, over forms equal under the shipped Arabic fold or listed as aliases | planned |
+| VD-5 | P34-quote | Exact quotes: a drift finding with "Restore the source's words"; Replace all, the Arabic tools and Hide diacritics leave a quote alone | planned |
+| VD-6 | P34-attest | A translation on a quote, Draft or Attested with name and date, carried to quote cards, captions and the hand-off; an edit returns it to Draft | planned |
+| VD-7 | P34-read | Read Aloud in Word's form: play, pause, previous and next by section, speed and voice, from the caret, the spoken word marked | planned |
+| VD-8 | P34-read | Rehearse timings in the prompter, PowerPoint's "Keep these timings?"; a third clock, "Your read", and "Use as my pace" | planned |
+| VD-9 | P34-read | Record the read: the rehearsal with the microphone, the latest recording kept on the device | planned |
+| VD-10 | AR5 | Font and size for Arabic and for English in the prompter, applied per line and remembered per device | planned |
+| VD-11 | P34-tashkeel | The pronunciation guide's vocalised forms shown in the prompter and spoken by Read Aloud, display only | planned |
+| VD-12 | P34-title | A Hook group in Packaging: the hook's takes, a meter against YouTube's 30-second intro, and Test marks carried into the hand-off | planned |
+| VD-13 | P34-dub | A speaker per shot row, and the job's list of speakers | planned |
+| VD-14 | P34-dub | The dubbing script: a table, CSV, Word and one DAPT file per target language, times stated as estimates | planned |
+| VD-15 | P34-source | "Needs a source", cleared by linking one; what each line rests on; a sources table in the hand-off; never a verdict | planned |
+| VD-16 | P34-motif | Mark as motif: its uses with times and gaps, the writer's own rest rules in Findings, exempt from Echo, a Timeline lane | planned |
+| VD-17 | P34-voice | A "Check before air" review list beside the shipped wording rules, and copying rules from another project | planned |
+| VD-18 | P34-dialect | An Arabic variety per script and per passage, "Do not check", and the variety as `lang` in every output | planned |
+| VD-19 | P34-digits | The script's digit profile, with timecodes, chapter stamps and IDs never changed; hand-off dates Gregorian, Hijri or both | planned |
+| VD-20 | P34-brief | A prep sheet in Zotero's report form: the brief, materials, marked passages, names, keywords and back-catalogue hits, printable | planned |
+| VD-21 | P34-docx | Drag a selection from the material reader onto the page, landing as Insert passage does; drag a material onto a section to link it (ADR 0239's I-11 is the same drag) | planned |
+
+## Stated limits
+
+- The grounding could not confirm six things first-hand: Word's per-word highlight, PowerPoint's Record controls, Logseq's merge (forum only), which Arabic voices each platform ships, `islamic-umalqura` in each engine, and whether YouTube's chapter stamps need ASCII digits. Each is its builder's first check.
+- Read Aloud speaks with the platform's voices. Which Arabic voices a writer has depends on their device.
+
+## Consequences
+
+- The roadmap's P34 rows and AR5 point here; AR12 is absorbed into P34-names and P34-ledger.
+- FR-U184, FR-U185, FR-U192 and FR-U248 are rewritten in the register as their units land.
+- The phone family and the start budget are re-measured unit by unit, never raised to fit.

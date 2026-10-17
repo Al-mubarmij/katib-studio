@@ -79,29 +79,29 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
 | 70 | AR3 | arabic | The Arabic sentence abbreviation list | deviated | The caption draft reads the list; the teleprompter, Rhythm, the sentence constraints and the opening line wait on room in the start's 345 kB | 0163 0251 | 2026-10-09 |
 | 71 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |
-| 72 | AR5 | arabic | A prompter reading face and size per language | planned | — | 0163 | — |
+| 72 | AR5 | arabic | A prompter reading face and size per language | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-10 (ADR 0257) | 0257 | — |
 | 73 | AR6 AR8 AR9 | arabic | Lexical orthography help, the Arabic tools a writer runs, paragraph direction | landed | — | 0173 0174 0175 | 2026-09-04 |
 | 74 | AR7 | arabic | Automatic diacritization, blocked until a bundled model is acceptable | planned | — | 0163 | — |
 | 75 | AR10 | arabic | The findings offer their fix | landed | — | 0176 | 2026-09-04 |
 | 76 | AR11 | arabic | A finding you have judged stays judged | landed | — | 0177 | 2026-09-04 |
-| 77 | AR12 | arabic | The words this project spells its own way | deviated | The mention index and the term-consistency check, FR-U184 and FR-U185 | 0186 | 2026-09-04 |
-| 78 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | planned | — | — | — |
-| 79 | P34-docx | phase-3/4 | DOCX round-trip, export and import | deviated | Cross-panel drag-to-link, the open half of where each fact came from | 0143 0179 | 2026-09-04 |
-| 80 | P34-brief | phase-3/4 | Reclaimed: a piece-prep brief | planned | — | 0009 | — |
-| 81 | P34-title | phase-3/4 | Reclaimed: a title and hook pack with thumbnail text and a length meter | planned | — | 0009 | — |
-| 82 | P34-voice | phase-3/4 | Reclaimed: a sensitivity and voice-guide check against your own list | planned | — | 0009 | — |
-| 83 | P34-motif | phase-3/4 | Reclaimed: a motif and callback tracker with rest rules | planned | — | 0009 | — |
-| 84 | P34-source | phase-3/4 | Reclaimed: light sourcing-status labels, provenance and never a verdict | planned | — | 0009 | — |
-| 85 | P34-names | phase-3/4 | Names and terms: the mention index and the curation half | deviated | One page per name with its mentions, and merging entries; FR-U184, FR-U185 | 0186 | 2026-09-04 |
+| 77 | AR12 | arabic | The words this project spells its own way | absorbed | Into P34-names (VD-2, VD-3) and P34-ledger (VD-4) by ADR 0257 | 0186 0257 | 2026-09-04 |
+| 78 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-7 to VD-9 (ADR 0257) | 0257 | — |
+| 79 | P34-docx | phase-3/4 | DOCX round-trip, export and import | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-21 (the open half) (ADR 0257) | 0143 0179 0257 | 2026-09-04 |
+| 80 | P34-brief | phase-3/4 | Reclaimed: a piece-prep brief | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-20 (ADR 0257) | 0257 | — |
+| 81 | P34-title | phase-3/4 | Reclaimed: a title and hook pack with thumbnail text and a length meter | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-12 (ADR 0257) | 0257 | — |
+| 82 | P34-voice | phase-3/4 | Reclaimed: a sensitivity and voice-guide check against your own list | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-17 (ADR 0257) | 0257 | — |
+| 83 | P34-motif | phase-3/4 | Reclaimed: a motif and callback tracker with rest rules | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-16 (ADR 0257) | 0257 | — |
+| 84 | P34-source | phase-3/4 | Reclaimed: light sourcing-status labels, provenance and never a verdict | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-15 (ADR 0257) | 0257 | — |
+| 85 | P34-names | phase-3/4 | Names and terms: the mention index and the curation half | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-2, VD-3 (ADR 0257) | 0186 0257 | 2026-09-04 |
 | 86 | P34-craft | phase-3/4 | The remaining craft instruments | landed | — | 0187 | 2026-09-04 |
-| 87 | P34-quote | phase-3/4 | Arabic depth: exact-quote protection | planned | — | — | — |
-| 88 | P34-ledger | phase-3/4 | Arabic depth: the lexicon's consistency ledger | planned | — | 0186 | — |
-| 89 | P34-dialect | phase-3/4 | Arabic depth: dialect and register profiles with a validation gate | planned | — | 0067 | — |
-| 90 | P34-typing | phase-3/4 | Arabic depth: the Arabic-typing qualification check | planned | — | — | — |
-| 91 | P34-tashkeel | phase-3/4 | Arabic depth: the tashkeel overlay, FR-U248 | planned | — | — | — |
-| 92 | P34-digits | phase-3/4 | Arabic depth: digit profiles, FR-U271 | planned | — | — | — |
-| 93 | P34-dub | phase-3/4 | Dubbing-script export: a timed speaker, source and translation table toward DAPT | planned | — | — | — |
-| 94 | P34-attest | phase-3/4 | A protected original with an attested translation | planned | — | — | — |
+| 87 | P34-quote | phase-3/4 | Arabic depth: exact-quote protection | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-5 (ADR 0257) | 0257 | — |
+| 88 | P34-ledger | phase-3/4 | Arabic depth: the lexicon's consistency ledger | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-4 (ADR 0257) | 0186 0257 | — |
+| 89 | P34-dialect | phase-3/4 | Arabic depth: dialect and register profiles with a validation gate | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-18 (ADR 0257) | 0067 0257 | — |
+| 90 | P34-typing | phase-3/4 | Arabic depth: the Arabic-typing qualification check | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-1 (ADR 0257) | 0257 | — |
+| 91 | P34-tashkeel | phase-3/4 | Arabic depth: the tashkeel overlay, FR-U248 | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-11 (ADR 0257) | 0257 | — |
+| 92 | P34-digits | phase-3/4 | Arabic depth: digit profiles, FR-U271 | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-19 (ADR 0257) | 0257 | — |
+| 93 | P34-dub | phase-3/4 | Dubbing-script export: a timed speaker, source and translation table toward DAPT | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-13, VD-14 (ADR 0257) | 0257 | — |
+| 94 | P34-attest | phase-3/4 | A protected original with an attested translation | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-6 (ADR 0257) | 0257 | — |
 | 95 | L1 | later | The script as linked material beside a derived document | planned | — | 0020 | — |
 | 96 | L2 | later | Series and episode management across projects | planned | — | — | — |
 | 97 | L3 | later | Sponsor-version diffs on the shipped compare engine | planned | — | — | — |

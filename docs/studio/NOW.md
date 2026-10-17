@@ -60,6 +60,8 @@ never from here.
 
 ## 3. The active unit
 
+**`VD`, the video type's depth phase (ADR 0257), set 2026-10-17 on the owner's standing order** ("everything possible to add added ... set the goals ... don't prompt me"): 21 mechanical units in `reference/video-depth-phase-grounding-2026-10-17.md` §18's order, from VD-1 (the Arabic typing qualification) to VD-21 (dragging a source onto the page), each one commit on `main`, two agents at most (HANDOFF 10a). Stop line for the phase: every unit's checks green in English and Arabic on desk and phone, deployed, each row of ADR 0257's Units table landed. T1 below stays active behind the owner's two-account walk and the restore rehearsal, which only the owner can run.
+
 **`T1`, shared projects (roadmap rank 8, ADR 0236), ruled by the owner on 2026-09-23:** "i want
 the full thing, no basic or generic or custom, people work together as a team in a lot of softwares".
 A writer signs in to share and, since ADR 0248, to keep every project on their account; a shared project moves to the studio's server and a team works in
