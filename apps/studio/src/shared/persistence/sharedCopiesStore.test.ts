@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ClientSnapshot } from '@katib/core/sharedProject'
 import { createBrowserSharedCopies, createMemorySharedCopies, type SharedCopies, type SharedCopyListing } from './sharedCopiesStore'
+import { storeChanges } from './storeChanges'
 
 /**
  * Each device's copy of a shared project (S-12): one row per person and project, kept apart
@@ -53,7 +54,10 @@ describe.skipIf(typeof BroadcastChannel === 'undefined')("the device copies, in 
 })
 
 const stores: [string, () => SharedCopies][] = [
-  ['in IndexedDB', createBrowserSharedCopies],
+  // This tab's feed only: a store made by an earlier test still tells the channel after that
+  // test ends, and a late message would read here as another tab's change. Across tabs is the
+  // test above's.
+  ['in IndexedDB', () => createBrowserSharedCopies(storeChanges(false))],
   ['in memory', createMemorySharedCopies],
 ]
 
