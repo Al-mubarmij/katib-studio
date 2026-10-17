@@ -42,6 +42,14 @@ export const topBar = (page: Page): Locator => page.locator('.phone-bar--editor:
 export const tree = (page: Page): Locator => page.getByRole('tree', { name: 'Project' })
 export const writing = (page: Page): Locator => page.locator('.ProseMirror').first()
 export const sidebarHead = (page: Page): Locator => page.locator('.tablet-sidebar-head')
+/** The sidebar, docked or over the page (`NavigatorDock.tsx`). */
+export const sidebar = (page: Page): Locator => page.locator('aside#ed-navigator')
+/** The dim over the page while the sidebar is over it. */
+export const sidebarDim = (page: Page): Locator => page.locator('.ed-nav-scrim')
+/** The Inspector docked at the trailing edge. */
+export const dockedInspector = (page: Page): Locator => page.locator('aside.ed-dock--right')
+/** The bar's sidebar button, whichever name it has now. */
+export const sidebarButton = (page: Page): Locator => topBar(page).getByRole('button', { name: /^(Show|Hide) navigator$/ })
 
 /** A new project, open on its script, with a line of the language's words in it. */
 export async function openProject(page: Page, language: 'en' | 'ar' = 'en'): Promise<void> {

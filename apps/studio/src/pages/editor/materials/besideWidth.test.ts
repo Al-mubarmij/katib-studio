@@ -138,6 +138,21 @@ describe("a tablet's panels (ADR 0247 point 8; the tablet design, Part 3.2)", ()
     expect(tabletPanelsGivingWay(834, nav(), props(false), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
   })
 
+  it('where the writer opened the Inspector and the page cannot keep both, the sidebar floats over the page', () => {
+    // The page passes the sidebar as shown: `navigator: true` is the sidebar over the page.
+    for (const width of [707, 744, 820, 834, 938]) {
+      expect(tabletPanelsGivingWay(width, nav(), props(), FLOOR, 'properties')).toEqual({ navigator: true, properties: false })
+    }
+    // An Inspector the studio opened by itself waits, and the sidebar docks.
+    expect(tabletPanelsGivingWay(820, nav(), props(), FLOOR, 'navigator')).toEqual({ navigator: false, properties: true })
+    // From 939 both dock, and the Inspector closed leaves the sidebar docked.
+    expect(tabletPanelsGivingWay(939, nav(), props(), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+    expect(tabletPanelsGivingWay(820, nav(), props(false), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+    // A sidebar the writer narrowed to 200 docks beside the Inspector sooner: 200 + 322 + 385.
+    expect(tabletPanelsGivingWay(907, nav(true, 200), props(), FLOOR, 'properties')).toEqual({ navigator: false, properties: false })
+    expect(tabletPanelsGivingWay(906, nav(true, 200), props(), FLOOR, 'properties')).toEqual({ navigator: true, properties: false })
+  })
+
   it("the widths move with the writer's own", () => {
     // Narrower panels fit sooner: 200 + 240 + 385 = 825.
     expect(tabletPanelsGivingWay(834, nav(true, 200), props(true, 240), FLOOR, 'navigator')).toEqual({ navigator: false, properties: false })

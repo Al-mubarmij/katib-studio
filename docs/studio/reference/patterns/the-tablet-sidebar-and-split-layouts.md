@@ -35,7 +35,7 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 
 1. The person opens a project on an iPad mini or an 11-inch iPad, in any window between 600 and 839 wide (a portrait screen, half of a tiled screen). The sidebar shows the tree beside the page.
 2. The person taps Hide navigator (2). The sidebar slides away and the page takes the width.
-3. The person taps the Inspector button (4). On an upright 11-inch iPad (834 wide) the Inspector opens as a column at the trailing edge and the sidebar gives way to it; closing it brings the sidebar back. On its side (1194 wide) both stay. In half of a 13-inch screen (678 wide) the Inspector rises as a sheet over the page.
+3. The person taps the Inspector button (4). On an upright 11-inch iPad (834 wide) the Inspector opens as a column at the trailing edge and stays; the sidebar's button then lays the sidebar over the page with a dim, and a pick, a tap on the dim or Escape closes it. On its side (1194 wide) both stay. In half of a 13-inch screen (678 wide) the Inspector rises as a sheet over the page.
 4. The person narrows the window below 600 (tiling, Slide Over, a resized window). The layout becomes the phone's: the page alone, Back to the project's list, the panels as sheets. Widening it restores the sidebar and what was open.
 
 ## Sizes, states and gestures
@@ -44,7 +44,7 @@ _A pattern record (ADR 0237). Pass A of the mobile grounding, 2026-09-25. Proven
 |---|---|---|---|---|
 | under 600 (M3 compact) | the phone's stack | its own screen | sheets | a More per screen |
 | 600-706 | sidebar and page | sidebar, shown by default, hides from its button | the Inspector a sheet; the Shelf docked under the page | the top bar's More; the project's More in the sidebar's head |
-| 707-938 | sidebar or Inspector beside the page | gives way while the Inspector is open | docked; the Shelf under the page | the same |
+| 707-938 | sidebar or Inspector beside the page | over the page from its button while the Inspector is open | docked; the Shelf under the page | the same |
 | 939 and up, a finger first | sidebar, page and Inspector | docked | docked | the same |
 | 840 and up, a mouse first | the desk, exactly as today | the desk's left dock | the desk's right dock and Shelf | the desk's menu bar and status bar |
 

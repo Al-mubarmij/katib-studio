@@ -71,6 +71,13 @@ interface NavigatorDockProps {
   touch?: boolean
   /** A tablet's sidebar head: the project's name and its More (the tablet design's Part 4.3). */
   head?: ReactNode
+  /**
+   * A tablet's sidebar opened over the page, where the Inspector stands and the page cannot
+   * keep its line beside both (`reference/tablet-navigation-design-2026-10-16.md`): the same
+   * sidebar, laid over the page's leading edge with the overlay's shadow, and no divider, since
+   * it is there for one pick. The page owns the dim, the inert page behind and Escape.
+   */
+  overPage?: boolean
   /** Whether the divider is drawn: on the desk and on a tablet, never on a phone's screen. */
   resizes?: boolean
   /** A tablet's tree takes a held finger through this ref (the tablet design's Part 4.3). */
@@ -208,11 +215,12 @@ function DockSection({ id, expanded, onToggle, onClose, variant, children }: Doc
 }
 
 /** The dock's own id, which its divider names as the pane it sizes (`aria-controls`). */
-const NAVIGATOR_ID = 'ed-navigator'
+export const NAVIGATOR_ID = 'ed-navigator'
 
 export function NavigatorDock({
   touch = false,
   head,
+  overPage = false,
   resizes = !touch,
   treeHold,
   onCollapse,
@@ -257,7 +265,7 @@ export function NavigatorDock({
     />
   )
   return (
-    <aside id={NAVIGATOR_ID} className="ed-dock ed-dock--left" aria-label="Navigator">
+    <aside id={NAVIGATOR_ID} className={overPage ? 'ed-dock ed-dock--left ed-dock--over-page' : 'ed-dock ed-dock--left'} aria-label="Navigator">
       {touch ? head : (
         <header className="ed-dock-head">
           <span className="w-card-title ed-dock-title">Navigator</span>

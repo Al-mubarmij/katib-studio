@@ -86,6 +86,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [sync-mechanisms-grounding-2026-09-28.md](sync-mechanisms-grounding-2026-09-28.md) | 0248 0249 | 2026-09-28 |
 | [same-project-open-twice-grounding-2026-10-16.md](same-project-open-twice-grounding-2026-10-16.md) | T0 0256 | 2026-10-16 |
 | [tablet-navigation-grounding-2026-10-16.md](tablet-navigation-grounding-2026-10-16.md) | 0247 | 2026-10-16 |
+| [tablet-navigation-design-2026-10-16.md](tablet-navigation-design-2026-10-16.md) | 0247 | 2026-10-16 |
 
 ## Pattern (1)
 
@@ -139,7 +140,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (48)
+## Assessment (47)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -182,7 +183,6 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [shared-projects-s-12-left-out-2026-09-25.md](shared-projects-s-12-left-out-2026-09-25.md) | S-12b 0236 | 2026-09-25 |
 | [notices-audit-2026-09-25.md](notices-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [contrast-audit-2026-09-25.md](contrast-audit-2026-09-25.md) | 0046 0087 | 2026-09-25 |
-| [other-menus-audit-2026-09-25.md](other-menus-audit-2026-09-25.md) | C-3 C-4 0237 | 2026-09-25 |
 | [materials-audit-2026-09-25.md](materials-audit-2026-09-25.md) | 0237 0040 | 2026-09-25 |
 | [arabic-audit-2026-09-25.md](arabic-audit-2026-09-25.md) | 0237 0183 | 2026-09-25 |
 | [sections-audit-2026-09-25.md](sections-audit-2026-09-25.md) | 0237 0242 | 2026-09-25 |

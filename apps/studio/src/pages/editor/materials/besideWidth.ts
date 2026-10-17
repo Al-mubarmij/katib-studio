@@ -146,13 +146,14 @@ export interface TabletPanelRoom {
  * width a material read beside the writing needs (0: none).
  *
  *  · The page keeps its line beside both: nothing gives way.
- *  · It cannot: one side panel at a time, the one opened last. The other gives way, and
- *    returns when the first is closed or the window grows. Logic Pro for iPad: "If the
- *    Browser is open and you tap the Inspector button, the Browser closes, and the inspector
- *    opens in the space"; Scrivener for iPad swaps Binder and Inspector through one sidebar
- *    (`research/ipad-studio-apps-real-screens.md`). The room is counted with both panels'
- *    widths whether or not each is shown, so hiding the sidebar gives the page the width and
- *    never opens an Inspector the writer did not ask for.
+ *  · It cannot: an Inspector the writer did not open (`last` is the navigator) gives way and
+ *    the sidebar docks ("Avoid hiding the sidebar by default", HIG). Once the writer opens the
+ *    Inspector it stays, and `navigator: true` then means the sidebar FLOATS: its button lays it
+ *    over the page for one pick (UIKit's `oneOverSecondary`; `reference/tablet-navigation-
+ *    design-2026-10-16.md`), where until 2026-10-16 it gave way (Logic Pro's swap). The page
+ *    passes the sidebar as shown, so a sidebar the writer hid still opens over the page. The
+ *    room is counted with both panels' widths, so hiding the sidebar gives the page the width
+ *    and never opens an Inspector the writer did not ask for.
  *  · Beside a material the order is the desk's (`docksGivingWay`): the Navigator first,
  *    then the Inspector.
  */

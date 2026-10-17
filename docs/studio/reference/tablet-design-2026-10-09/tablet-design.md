@@ -98,12 +98,12 @@ default widths (tree 232, Inspector 322):
 |---|---|---|---|---|
 | under 600 | 320, 375, 438, 507, 551, 592 | phone | phone | phone |
 | 600–706 | 639, 678 (13-inch half), 694 | docked | bottom sheet | docked under the page |
-| 707–938 | 744, 768, 782, 820, 834, 864 | docked; gives way while the Inspector is open | docked | docked |
+| 707–938 | 744, 768, 782, 820, 834, 864 | docked; over the page from its button while the Inspector is open (T5) | docked | docked |
 | 939 and wider | 981, 1024, 1032, 1133, 1180, 1194, 1210, 1366, 1376 | docked | docked, both at once | docked |
 
 - The numbers move with the writer's own panel widths and with View ▸ Text size. The rule is
   the floor; the table is the floor at the defaults.
-- **One panel gives way to the other.** Between 707 and 938 the page cannot keep its line with
+- **One panel gave way to the other (T2; replaced by T5, 2026-10-17: the Inspector stays and the sidebar opens over the page, `../tablet-navigation-design-2026-10-16.md`).** Between 707 and 938 the page cannot keep its line with
   both, so one side panel shows at a time: the sidebar until the writer opens the Inspector,
   then the Inspector, and the sidebar again when the Inspector closes or the window grows.
   Hiding the sidebar gives the page the width; it never opens the Inspector (built so in T2). Logic Pro for iPad: "If the Browser is open and you tap the Inspector
@@ -344,7 +344,7 @@ Sizes every unit runs at:
 | Unit | What | Proved by |
 |---|---|---|
 | T1 | The arrangement and the bars: a touch window from 840 is a tablet; Hand off on the bar; Redo folds; the sidebar's head and the project's More; the counter by choice; the Library's More | `e2e/tablet-arrangement.spec.ts`: bars' heights, every control's place and 44-point target, each menu's rows, no desk menu bar on touch at any size, the desk untouched with a mouse at 1315 |
-| T2 | The docks: the Inspector and the Shelf docked by the floor; one panel gives way; the sheet under the floor; resizing by touch; the material beside | `e2e/tablet-docks.spec.ts`: at each size which panels are columns; the page's width never under the floor with a panel docked; a walk of the width from 600 to 1400 in steps |
+| T2 | The docks: the Inspector and the Shelf docked by the floor; one panel gives way (T5 since: the sidebar over the page); the sheet under the floor; resizing by touch; the material beside | `e2e/tablet-docks.spec.ts`: at each size which panels are columns; the page's width never under the floor with a panel docked; a walk of the width from 600 to 1400 in steps |
 | T3 | Typing: the frame follows the visual viewport from 600; the Shelf steps down; the caret stays in view; the desk's shortcuts with a hardware keyboard | `e2e/tablet-typing.spec.ts`: a visual viewport shortened by script, the bars at the top, the page's foot at the viewport's, ⌘S and ⌘F by key |
 | T4 | Touch on the tree: touch and hold for a row's menu; order by drag with a finger | `e2e/tablet-tree.spec.ts` |
 

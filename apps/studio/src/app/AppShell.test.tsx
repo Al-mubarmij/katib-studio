@@ -215,7 +215,8 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     mount()
     await act(async () => { await studio().createProjectOfType('project.long-video') })
 
-    // The children are visible without hunting for a chevron.
+    // The group starts closed (the tablet navigation design, §4); its chevron opens it.
+    act(() => treeRow('Deliverables').querySelector<HTMLElement>('.pt-twisty-hit')?.click())
     act(() => treeRow('Shot list').click())
     // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')

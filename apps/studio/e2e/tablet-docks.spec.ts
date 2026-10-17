@@ -8,7 +8,9 @@
  *
  * A panel docks while the page keeps a 45-character line (385px at the page's 18px text).
  * With the default widths: the Inspector from 707, the sidebar and the Inspector together
- * from 939. Between those the panel opened last stays; under 707 the Inspector is a sheet.
+ * from 939. Between those the Inspector the writer opens stays and the sidebar opens over the
+ * page from its button (`tablet-sidebar-over-page.spec.ts`, the tablet navigation design of
+ * 2026-10-16); under 707 the Inspector is a sheet.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { boxOf, expectInsideWindow } from './phoneHelpers'
@@ -53,7 +55,8 @@ for (const name of TABLET_NAMES) {
           await expect(inspector(page)).toHaveCount(0)
           await expect(tree(page)).toBeVisible()
         } else if (size.width >= INSPECTOR_DOCKS_FROM) {
-          // Room for one: the sidebar first; the Inspector, once opened, takes its place.
+          // Room for one beside the page: the sidebar first; the Inspector, once opened, docks
+          // and the sidebar leaves the layout.
           await expect(tree(page)).toBeVisible()
           await expect(inspector(page)).toHaveCount(0)
           await show.tap()
@@ -64,12 +67,14 @@ for (const name of TABLET_NAMES) {
           await hide.tap()
           await expect(inspector(page)).toHaveCount(0)
           await expect(tree(page)).toBeVisible()
-          // And the sidebar's own button, pressed while the Inspector is open, swaps them back.
+          // The sidebar's own button, pressed while the Inspector is open, lays the sidebar over
+          // the page and the Inspector stays docked (it no longer swaps them).
           await show.tap()
           await expectDocked(page, size.width)
           await topBar(page).getByRole('button', { name: 'Show navigator' }).tap()
           await expect(tree(page)).toBeVisible()
-          await expect(inspector(page)).toHaveCount(0)
+          await expect(page.locator('aside#ed-navigator')).toHaveClass(/ed-dock--over-page/)
+          await expect(inspector(page)).toBeVisible()
         } else {
           // Under the floor: a sheet over the page, the sidebar where it was.
           await show.tap()

@@ -474,6 +474,49 @@
 .ed-dock--left {
   grid-area: nav;
 }
+/* A TABLET'S SIDEBAR OVER THE PAGE (ADR 0247 point 8; `reference/tablet-navigation-design-
+   2026-10-16.md`). Where the Inspector stands and the page cannot keep its line beside both,
+   the sidebar's button lays the same sidebar over the page's leading edge and dims the rest of
+   the body: UIKit's `oneOverSecondary`, "One sidebar is layered on top of the secondary view
+   controller … The secondary view controller is dimmed out". It slides in from the leading
+   edge (UIKit's `primaryEdge`, leading), so it comes from the right in a right-to-left frame,
+   on the studio's drawer timing, which is 0 under reduced motion (`warraq.css`). The dim is
+   the one scrim colour every window and sheet uses; the edge is the overlay's shadow. */
+.ed-root--touch:not(.ed-root--compact) .ed-body {
+  position: relative;
+}
+.ed-dock--left.ed-dock--over-page {
+  grid-area: auto;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--ed-left-w, 232px);
+  z-index: var(--w-z-drawer);
+  border-inline-end: 0;
+  box-shadow: var(--w-shadow-overlay);
+  animation: ed-sidebar-over-page var(--w-motion-drawer) var(--w-motion-easing);
+}
+@keyframes ed-sidebar-over-page {
+  from {
+    inset-inline-start: calc(-1 * var(--ed-left-w, 232px));
+  }
+}
+.ed-nav-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--w-z-drawer);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--w-surface-scrim);
+  cursor: default;
+  animation: ed-nav-scrim-in var(--w-motion-overlay) var(--w-motion-easing);
+}
+@keyframes ed-nav-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
 /* The centre slot. The manuscript keeps its own grid area through this wrapper, which
    exists only so the live editor can be HIDDEN rather than unmounted while a project
    view is showing (ADR 0023) — the same rule that keeps the caret, the lens and the

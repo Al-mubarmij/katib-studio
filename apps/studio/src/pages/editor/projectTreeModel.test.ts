@@ -372,8 +372,11 @@ describe('the project tree model', () => {
 })
 
 describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () => {
+  // The group starts closed (below); these read its children once the writer opens it.
+  const deliverablesOpen = new Set([...defaultExpanded(DOC_ID), `doc:${DOC_ID}/deliverables`])
+
   it('shows one child row per output the project type declares, in order', () => {
-    const rows = buildProjectTree(input())
+    const rows = buildProjectTree(input({ expanded: deliverablesOpen }))
     const children = rows.filter((row) => row.action.kind === 'open-deliverable')
     expect(children.map((row) => row.label)).toEqual(['Shot list', 'Captions'])
     // Depth 3, not 1: they are under the DOCUMENT's Deliverables node (ADR 0037 §2), and
@@ -398,8 +401,11 @@ describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () =>
     expect(parent?.depth).toBe(2)
   })
 
-  it('opens by default, so its children are not hidden behind a chevron', () => {
-    expect(defaultExpanded(DOC_ID).has(`doc:${DOC_ID}/deliverables`)).toBe(true)
+  it("starts closed, so the project's own screens stay above the fold (tablet navigation design §4)", () => {
+    expect(defaultExpanded(DOC_ID).has(`doc:${DOC_ID}/deliverables`)).toBe(false)
+    // The path to the page and its outline stay open.
+    expect(defaultExpanded(DOC_ID).has(`doc:${DOC_ID}`)).toBe(true)
+    expect(defaultExpanded(DOC_ID).has(`doc:${DOC_ID}/sections`)).toBe(true)
   })
 
   it('does not expand for a type that declares no deliverables', () => {
@@ -422,6 +428,7 @@ describe('Deliverables and its children (ADR 0025, re-homed by ADR 0037)', () =>
         activeView: 'deliverables',
         activeDocumentNodeId: DOC_ID,
         activeDeliverableId: 'deliverable.captions',
+        expanded: deliverablesOpen,
       }),
     )
     expect(onChild.filter((row) => row.current)).toHaveLength(1)

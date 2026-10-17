@@ -312,6 +312,8 @@ describe('a way back from every swapped surface (C-045)', () => {
   it('goes up ONE level from a deliverable’s own page: its overview, then the script', async () => {
     await openProject()
     click(treeRow('Deliverables'))
+    // The group starts closed (the tablet navigation design, §4); its chevron opens it.
+    click(treeRow('Deliverables').querySelector<HTMLElement>('.pt-twisty-hit')!)
     click(treeRow('Shot list'))
     // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')

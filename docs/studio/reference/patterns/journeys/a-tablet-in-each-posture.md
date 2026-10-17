@@ -18,7 +18,7 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile
 | # | Where | The person does | Meets | Record | Words |
 |---|---|---|---|---|---|
 | 1 | tablet | opens a project full screen in landscape | the tablet's workspace: one top bar and the toolbar, the sidebar, the page, and the Inspector beside it when opened | `../the-tablet-sidebar-and-split-layouts.md` | HIG: "Determine layout based on size classes, not device type or orientation." |
-| 2 | tablet | turns to portrait, or tiles the studio beside another app | the same workspace; where the page cannot keep its line beside both, the panel just opened stays and the other gives way; under 707 the Inspector is a sheet | same record | HIG: "Account for narrow, compact, and intermediate window widths." |
+| 2 | tablet | turns to portrait, or tiles the studio beside another app | the same workspace; where the page cannot keep its line beside both, the Inspector the writer opened stays and the sidebar opens over the page from its button; under 707 the Inspector is a sheet | same record | HIG: "Account for narrow, compact, and intermediate window widths." |
 | 3 | tablet | taps "Hide navigator" | the page takes the width | same record | HIG: "in Keynote, people can hide the navigator" |
 | 4 | tablet | narrows the window below 600, or puts it in Slide Over | the phone's stack, with what was open still open | `../the-navigation-stack.md` | HIG: "reducing the size of a Mail viewer window can automatically collapse its sidebar" |
 | 5 | tablet | widens it again | the sidebar from 600, then each panel beside the page as the room returns | same record | iPad: "Drag the resize handle" |

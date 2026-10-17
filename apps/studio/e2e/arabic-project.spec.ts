@@ -342,6 +342,8 @@ for (const size of SIZES) {
       await page.keyboard.press('Meta+a')
       await page.getByRole('menuitem', { name: 'Insert', exact: true }).click()
       await page.getByRole('menu', { name: 'Insert' }).getByRole('menuitem', { name: 'Add to shot list' }).click()
+      // Deliverables starts closed (the tablet navigation design of 2026-10-16, §4).
+      await page.getByRole('treeitem', { name: 'Deliverables' }).locator('.pt-twisty-hit').click()
       await page.getByRole('treeitem', { name: 'Shot list' }).click()
       // The column heads only: a row's own header holds the writer's passage.
       const heads = page.getByRole('main').locator('table thead th')

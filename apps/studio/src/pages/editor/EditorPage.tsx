@@ -22,6 +22,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -183,7 +184,7 @@ import {
 } from '@/features/preferences/preferences'
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { DocumentNameField } from './DocumentNameField'
-import { NavigatorDock } from './NavigatorDock'
+import { NAVIGATOR_ID, NavigatorDock } from './NavigatorDock'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import {
   buildPhoneProjectScreen,
@@ -1797,6 +1798,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // On a tablet, the side panel the writer opened last (`tabletPanelsGivingWay`): the sidebar
   // until they open the Inspector ("Avoid hiding the sidebar by default", HIG).
   const [tabletLast, setTabletLast] = useState<TabletPanel>('navigator')
+  /**
+   * A TABLET'S SIDEBAR OVER THE PAGE (ADR 0247 point 8; `reference/tablet-navigation-design-
+   * 2026-10-16.md`). Where the Inspector stands and the page cannot keep its line beside both,
+   * the sidebar no longer gives way: its button opens it over the page, and a pick, a tap on
+   * the dimmed page or Escape closes it. UIKit's split view, `oneOverSecondary`: "One sidebar
+   * is layered on top of the secondary view controller … The secondary view controller is
+   * dimmed out, preventing interaction with its view. Touching the dimmed view dismisses the
+   * overlay". `navigatorFloatsRef` says whether this window is such a one; the open state is
+   * the moment's, never saved.
+   */
+  const [navigatorOverPageOpen, setNavigatorOverPageOpen] = useState(false)
+  const navigatorFloatsRef = useRef(false)
   /** Whether the Inspector is a sheet in this window: a phone's, or a tablet's under the floor. */
   const inspectorIsSheetRef = useRef(false)
   const [propertiesKept, setPropertiesKept] = useState(false)
@@ -1806,6 +1819,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // hiding it goes back to the page. The desk's choice waits as the writer left it.
     if (isCompactRef.current) {
       setPhoneScreen(show ? 'project' : 'document')
+      return
+    }
+    // Where the sidebar floats, showing it opens it over the page and keeps the Inspector;
+    // the writer has asked for the sidebar, so it docks when the room comes back.
+    if (navigatorFloatsRef.current) {
+      setNavigatorOverPageOpen(show)
+      if (show) setShowNavigatorChoice(true)
       return
     }
     if (show) setTabletLast('navigator')
@@ -2313,9 +2333,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         )
       : NO_DOCK_GIVES_WAY
   givingWayRef.current = docksGive
-  // A TABLET'S PANELS (the tablet design's Part 3.2): the Inspector docks while the page keeps
-  // its 45-character line beside it, and is a sheet under that; where the page cannot keep
-  // the line beside both side panels, the one opened last stays.
+  // A TABLET'S PANELS (the tablet design's Part 3.2; `reference/tablet-navigation-design-
+  // 2026-10-16.md`): the Inspector docks while the page keeps its 45-character line beside
+  // it, and is a sheet under that. Where the page cannot keep the line beside both side
+  // panels, the Inspector the writer opened stays and the sidebar floats over the page,
+  // opened from its button; an Inspector the writer did not open waits, and the sidebar
+  // docks. The sidebar is counted as shown here, so a sidebar the writer hid still opens
+  // over the page and never takes the Inspector's place.
   const tablet = touchShell && !isCompact
   const pageFloor = readingFloorPx(bodyRoom.readingPx)
   const inspectorDocks = tablet && inspectorDocksOnTablet(bodyRoom.width, rightWidth, pageFloor)
@@ -2324,15 +2348,73 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const tabletGive = inspectorDocks
     ? tabletPanelsGivingWay(
         bodyRoom.width,
-        { width: leftWidth, shown: showNavigator },
+        { width: leftWidth, shown: true },
         { width: rightWidth, shown: showProperties },
         pageFloor,
         tabletLast,
         besideShowing ? paneFloor : 0,
       )
     : NO_DOCK_GIVES_WAY
-  /** What is drawn: the writer's choice, less a dock that has given way. */
-  const navigatorShown = showNavigator && !docksGive.navigator && !tabletGive.navigator
+  const navigatorFloats = tabletGive.navigator
+  navigatorFloatsRef.current = navigatorFloats
+  // Out of the squeeze (the window grew, the Inspector closed, or it became a sheet) the
+  // sidebar is not over the page any more: it docks, as the writer asked for it.
+  useEffect(() => {
+    if (!navigatorFloats) setNavigatorOverPageOpen(false)
+  }, [navigatorFloats])
+  /** The sidebar beside the page: the writer's choice, less a dock that gave way or floats. */
+  const navigatorDocked = showNavigator && !docksGive.navigator && !navigatorFloats
+  /** The sidebar over the page, for the moment the writer picks a screen. */
+  const navigatorOverPage = navigatorFloats && navigatorOverPageOpen
+  /** What is drawn: docked beside the page, or over it. */
+  const navigatorShown = navigatorDocked || navigatorOverPage
+  /** Close the sidebar over the page, the keyboard back on its button (APG Dialog's return). */
+  const closeNavigatorOverPage = useCallback(() => {
+    setNavigatorOverPageOpen(false)
+    requestAnimationFrame(() => {
+      const active = document.activeElement
+      // The tablet bar's sidebar button (`editorScreens.tsx`), found by its name so the phone's
+      // screens carry nothing more for it.
+      if (active === null || active === document.body)
+        document.querySelector<HTMLElement>('.phone-bar--editor [aria-label="Show navigator"]')?.focus({ preventScroll: true })
+    })
+  }, [])
+  /**
+   * While the sidebar is over the page, the page, the toolbar and the Inspector behind the dim
+   * take no touch, no keyboard and no VoiceOver (UIKit: "preventing interaction with its
+   * view"), the way a modal sheet makes the page behind it inert (`Sheet.tsx`); the top bar
+   * stays live. The keyboard lands on the tree's current row, and Escape closes it.
+   */
+  useLayoutEffect(() => {
+    if (!navigatorOverPage) return
+    const sidebar = document.getElementById(NAVIGATOR_ID)
+    const body = sidebar?.parentElement
+    if (!sidebar || !body) return
+    const behind = [...body.children].filter(
+      (element): element is HTMLElement =>
+        element instanceof HTMLElement && element !== sidebar && !element.classList.contains('ed-nav-scrim') && !element.inert,
+    )
+    for (const element of behind) element.inert = true
+    const frame = requestAnimationFrame(() => {
+      if (sidebar.contains(document.activeElement)) return
+      const row =
+        sidebar.querySelector<HTMLElement>('[role="tree"] [tabindex="0"]') ?? sidebar.querySelector<HTMLElement>('[role="treeitem"]')
+      row?.focus({ preventScroll: true })
+    })
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const active = document.activeElement
+      if (active !== null && active !== document.body && !sidebar.contains(active)) return
+      event.preventDefault()
+      closeNavigatorOverPage()
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('keydown', onEscape)
+      for (const element of behind) element.inert = false
+    }
+  }, [navigatorOverPage, closeNavigatorOverPage])
   const propertiesShown = inspectorIsSheet
     ? touchSheet === 'properties'
     : showProperties && !docksGive.properties && !tabletGive.properties
@@ -2364,9 +2446,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     bodyRoom.width > 0
       ? bodyRoom.width -
         (docksAreColumns
-          ? (navigatorShown ? leftWidth : 0) + (propertiesShown ? rightWidth : 0)
+          ? (navigatorDocked ? leftWidth : 0) + (propertiesShown ? rightWidth : 0)
           : !isCompact
-            ? (navigatorShown ? leftWidth : 0) + (inspectorDocks && propertiesShown ? rightWidth : 0)
+            ? (navigatorDocked ? leftWidth : 0) + (inspectorDocks && propertiesShown ? rightWidth : 0)
             : 0)
       : 0
   const besideMax = besideMaxOnStage(stageWidth, bodyRoom.remPx)
@@ -6543,7 +6625,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ref={bodyRef}
         className={cn(
           'ed-body',
-          !navigatorShown && 'no-navigator',
+          !navigatorDocked && 'no-navigator',
           (inspectorIsSheet || !propertiesShown) && 'no-properties',
           (isCompact || !shelfOnScreen) && 'no-shelf',
         )}
@@ -6606,10 +6688,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             />
           </Suspense>
         ) : null}
+        {navigatorOverPage ? (
+          // The dim over the page and the Inspector: a tap on it closes the sidebar and does
+          // nothing else (UIKit: "Touching the dimmed view dismisses the overlay"). Reached by
+          // touch; the keyboard closes the sidebar with Escape or its button.
+          <button
+            type="button"
+            className="ed-nav-scrim"
+            aria-label="Hide navigator"
+            tabIndex={-1}
+            onClick={closeNavigatorOverPage}
+          />
+        ) : null}
         {!isCompact && navigatorShown && (
           <NavigatorDock
             touch={touchShell}
-            resizes={!isCompact}
+            overPage={navigatorOverPage}
+            resizes={!isCompact && !navigatorOverPage}
             treeHold={tablet ? treeHold : undefined}
             head={
               touchShell && !isCompact ? (
@@ -6631,7 +6726,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             treeSelectedId={treeSelectedId}
             expanded={expandedNodes}
             onToggleNode={toggleNode}
-            onActivateNode={activateTreeRow}
+            onActivateNode={
+              navigatorOverPage
+                ? (row, moveFocus) => {
+                    activateTreeRow(row, moveFocus)
+                    // A pick closes the sidebar over the page (Obsidian on a tablet: "the
+                    // sidebar collapses after opening a file"); a row that opens a list in
+                    // the sidebar itself (Cuts) keeps it.
+                    if (row.action.kind !== 'open-panel') closeNavigatorOverPage()
+                  }
+                : activateTreeRow
+            }
             onReorderNode={moveSectionAndShow}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}

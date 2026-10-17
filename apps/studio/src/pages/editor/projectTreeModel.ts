@@ -737,18 +737,20 @@ export function defaultExpanded(activeDocumentId: string | null): Set<string> {
   if (activeDocumentId) {
     ids.add(documentNodeId(activeDocumentId))
     ids.add(groupId(activeDocumentId, 'sections'))
-    // Deliverables opens by default: its children are the whole point of the node, and a
-    // collapsed parent labelled "Deliverables" is exactly the discoverability failure the
-    // comment entry point already taught us to avoid (NOW, 2026-08-15). It now opens for
-    // the document it belongs to rather than for the project (ADR 0037 §2).
-    ids.add(deliverablesNodeId(activeDocumentId))
+    // Deliverables starts closed (`reference/tablet-navigation-design-2026-10-16.md` §4): its
+    // eight rows pushed Brief's siblings, Materials, Names and terms and Keywords, under the
+    // fold on every upright iPad. The tree opens the path to what is on the page and leaves
+    // its siblings closed, as VS Code's Explorer and Scrivener's binder do; the HIG: "Group
+    // hierarchy with disclosure controls if your app has a lot of content". Opening a
+    // deliverable from the page still opens its group (`EditorPage.tsx`).
   }
   return ids
 }
 
-/** The row ids for one document's subtree — used to open it when it becomes active. */
+/** The row ids for one document's subtree — used to open it when it becomes active: the path
+ *  to its page and its Sections, never its Deliverables (`defaultExpanded`). */
 export function documentBranchIds(docId: string): string[] {
-  return [documentNodeId(docId), groupId(docId, 'sections'), deliverablesNodeId(docId)]
+  return [documentNodeId(docId), groupId(docId, 'sections')]
 }
 
 /* ---- The project's own screen on a phone (ADR 0247; the phone design's Part 5) ---------- */
