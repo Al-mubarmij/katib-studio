@@ -39,17 +39,17 @@
     "astro": "^5.14.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.4",
+    "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.4",
-    "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.62.1",
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.13.1",
-    "axe-core": "^4.13.0",
+    "axe-core": "^4.14.0",
     "bidi-js": "^1.1.0",
     "fontaine": "^0.8.1",
-    "satori": "^0.33.4",
-    "sharp": "^0.35.4",
+    "satori": "^0.63.2",
+    "sharp": "^0.35.5",
     "stylelint": "^17.14.1",
     "typescript": "^5.7.3",
     "wawoff2": "^2.0.1"
