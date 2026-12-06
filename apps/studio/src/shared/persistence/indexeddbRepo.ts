@@ -1,5 +1,5 @@
 import { type DocumentRepository } from '@katib/core'
-import { DOCUMENTS_STORE, withDb } from './db'
+import { DOCUMENTS_STORE, readEachRecord, withDb } from './db'
 import { readableSummaries } from './librarySummaries'
 
 /**
@@ -18,7 +18,7 @@ import { readableSummaries } from './librarySummaries'
 export function createIndexedDbRepository(): DocumentRepository {
   return {
     async list() {
-      return readableSummaries(await withDb((db) => db.getAll(DOCUMENTS_STORE)))
+      return readableSummaries(await readEachRecord(DOCUMENTS_STORE))
     },
     get(id) {
       return withDb((db) => db.get(DOCUMENTS_STORE, id))

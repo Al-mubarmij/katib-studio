@@ -21,7 +21,7 @@
  *     document can never end up filed in two places or in none.
  */
 import { type Project, type ProjectRepository } from '@katib/core'
-import { PROJECTS_STORE, withDb } from './db'
+import { PROJECTS_STORE, readEachRecord, withDb } from './db'
 import { readableProjects } from './librarySummaries'
 
 /** The fallback's single localStorage key — mirrors `katib.documents.v1`'s shape. */
@@ -31,7 +31,7 @@ export function createIndexedDbProjectRepository(): ProjectRepository {
   return {
     async list() {
       // Without a record the list cannot read (`librarySummaries.ts`; L13).
-      return readableProjects(await withDb((db) => db.getAll(PROJECTS_STORE)))
+      return readableProjects(await readEachRecord(PROJECTS_STORE))
     },
     async save(project) {
       await withDb((db) => db.put(PROJECTS_STORE, project))

@@ -117,3 +117,33 @@ export function getDb(): Promise<IDBPDatabase<KatibStudioDB>> {
 export function withDb<Result>(work: (db: IDBPDatabase<KatibStudioDB>) => Promise<Result>): Promise<Result> {
   return connection.run(work)
 }
+
+/**
+ * Every record a store holds, without the ones the browser cannot read back. One `getAll`
+ * fails whole when a single value cannot be read (Chrome's "Failed to read large IndexedDB
+ * value", when the file behind a large record is gone), while the other records still open
+ * one by one. So when the whole read fails, the store is read again key by key, and a record
+ * that fails is left out and left where it is; the console names it. A failure the keys
+ * themselves meet (the database blocked or refused) still fails the read, as before.
+ */
+export async function readEachRecord<Store extends typeof DOCUMENTS_STORE | typeof PROJECTS_STORE>(
+  store: Store,
+): Promise<KatibStudioDB[Store]['value'][]> {
+  try {
+    return await withDb((db) => db.getAll(store))
+  } catch (whole) {
+    const keys = await withDb((db) => db.getAllKeys(store))
+    const records: KatibStudioDB[Store]['value'][] = []
+    const unreadable: string[] = []
+    for (const key of keys) {
+      try {
+        const record = await withDb((db) => db.get(store, key))
+        if (record !== undefined) records.push(record)
+      } catch {
+        unreadable.push(String(key))
+      }
+    }
+    console.error(`Records in "${store}" the browser could not read were left out`, unreadable, whole)
+    return records
+  }
+}

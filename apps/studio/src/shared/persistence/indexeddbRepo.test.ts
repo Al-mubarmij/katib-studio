@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { type StudioDocument } from '@katib/core'
 import { createIndexedDbRepository } from './indexeddbRepo'
 
@@ -82,5 +82,31 @@ describe('createIndexedDbRepository', () => {
     await repo.delete(doc.id)
     expect(await repo.get(doc.id)).toBeUndefined()
     expect(await repo.list()).toHaveLength(0)
+  })
+})
+
+describe('a record the browser cannot read back', () => {
+  it('leaves that record out and lists the rest, when the whole read fails', async () => {
+    await repo.save(makeDoc({ id: 'good' }))
+    await repo.save(makeDoc({ id: 'broken' }))
+    // The shape Chrome gives when the file behind one large record is gone.
+    const unreadable = () => {
+      throw new DOMException('Failed to read large IndexedDB value', 'UnknownError')
+    }
+    const realGet: IDBObjectStore['get'] = Reflect.get(IDBObjectStore.prototype, 'get')
+    const getAll = vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(unreadable)
+    const get = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+      return key === 'broken' ? unreadable() : realGet.call(this, key)
+    })
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect((await repo.list()).map((row) => row.id)).toEqual(['good'])
+      expect(quiet).toHaveBeenCalled()
+    } finally {
+      quiet.mockRestore()
+      getAll.mockRestore()
+      get.mockRestore()
+    }
+    expect((await repo.list()).map((row) => row.id).sort()).toEqual(['broken', 'good'])
   })
 })
