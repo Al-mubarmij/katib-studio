@@ -7,8 +7,25 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 import { studioWebManifest } from './src/app/webManifest'
 
+// Under Vitest only. Vitest 4 runs the jsdom tests in Vite's browser environment and
+// marks as external only the modules Node lists in `builtinModules`, a list that leaves out
+// the modules that exist only under `node:`. The shared-project tests load `node:sqlite`
+// (through `apps/share`'s room), so it is named here once the config is resolved, after
+// Vitest has written its list. The app's build never reaches this.
+const nodeOnlyModules = {
+  name: 'katib:test-node-only-modules',
+  apply: () => Boolean(process.env.VITEST),
+  configResolved(config: { environments: Record<string, { resolve: { external: string[] | true } }> }) {
+    for (const environment of Object.values(config.environments)) {
+      const { external } = environment.resolve
+      if (Array.isArray(external) && !external.includes('node:sqlite')) external.push('node:sqlite')
+    }
+  },
+}
+
 export default defineConfig({
   plugins: [
+    nodeOnlyModules,
     react(),
     tailwindcss(),
     // PWA installability (ADR 0113, spec §2): `generateSW` (the least code — one

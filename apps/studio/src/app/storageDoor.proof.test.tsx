@@ -17,7 +17,7 @@
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { App } from './App'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -31,8 +31,8 @@ declare global {
 
 let container: HTMLDivElement
 let root: Root | null = null
-let localStorageSpy: ReturnType<typeof vi.spyOn>
-let sessionStorageSpy: ReturnType<typeof vi.spyOn>
+let localStorageSpy: MockInstance<Storage['setItem']>
+let sessionStorageSpy: MockInstance<Storage['setItem']>
 let indexedDbOpen: ReturnType<typeof vi.fn>
 let persistentStoragePersist: ReturnType<typeof vi.fn>
 

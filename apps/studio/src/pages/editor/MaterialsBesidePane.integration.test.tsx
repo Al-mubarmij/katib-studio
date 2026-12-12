@@ -462,13 +462,15 @@ describe('a material that keeps its file, from the pane (ADR 0244 §1)', () => {
     })
     await openBeside(id!)
     const made: Blob[] = []
-    vi.stubGlobal('URL', Object.assign(Object.create(URL) as typeof URL, {
-      createObjectURL: (blob: Blob) => {
+    // A subclass, so `new URL(...)` still works wherever the stub is seen: under Vitest 4 a
+    // stubbed global can outlive its test in this file.
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL(blob: Blob) {
         made.push(blob)
         return `blob:studio/${made.length}`
-      },
-      revokeObjectURL: () => undefined,
-    }))
+      }
+      static override revokeObjectURL() {}
+    })
     const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
     const names: string[] = []

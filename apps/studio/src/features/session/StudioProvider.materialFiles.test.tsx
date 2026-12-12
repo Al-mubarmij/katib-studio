@@ -281,13 +281,15 @@ describe('replacing a kept file with a new version (ADR 0244 §1)', () => {
 describe('opening and downloading a kept file (ADR 0244 §1)', () => {
   function stubBlobUrls() {
     const made: Blob[] = []
-    vi.stubGlobal('URL', Object.assign(Object.create(URL) as typeof URL, {
-      createObjectURL: (blob: Blob) => {
+    // A subclass, so `new URL(...)` still works wherever the stub is seen: under Vitest 4 a
+    // stubbed global can outlive its test in this file.
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL(blob: Blob) {
         made.push(blob)
         return `blob:studio/${made.length}`
-      },
-      revokeObjectURL: () => undefined,
-    }))
+      }
+      static override revokeObjectURL() {}
+    })
     return made
   }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { addMaterial, createDocument, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import type { Cut } from '@/shared/persistence/cutsStore'
@@ -16,13 +16,13 @@ function documentWithAMaterial(): StudioDocument {
   return addMaterial(doc, { id: 'm1', title: 'A note', sources: [], body: 'Coffee came by way of Dutch.' })
 }
 
-function seamOf(doc: StudioDocument | null, cuts: readonly Cut[] = [], cutsWritten = true): MaterialRemovalSeam & { apply: ReturnType<typeof vi.fn>; say: ReturnType<typeof vi.fn> } {
+function seamOf(doc: StudioDocument | null, cuts: readonly Cut[] = [], cutsWritten = true): MaterialRemovalSeam & { apply: Mock<MaterialRemovalSeam['apply']>; say: Mock<MaterialRemovalSeam['say']> } {
   return {
     current: () => doc,
     cuts: () => cuts,
-    apply: vi.fn(),
+    apply: vi.fn<MaterialRemovalSeam['apply']>(),
     commitWithCuts: () => cutsWritten,
-    say: vi.fn(),
+    say: vi.fn<MaterialRemovalSeam['say']>(),
   }
 }
 

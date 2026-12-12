@@ -29,3 +29,13 @@ onlyBuiltDependencies:
   # workerd is the Workers runtime wrangler runs locally (apps/share, ADR 0235). Its
   # install script checks the platform binary; blocked, `wrangler dev` cannot start.
   - workerd
+
+# Security floors for transitive packages whose parents have no release that lifts them
+# (Dependabot, 2026-12-12). Each names its one parent; drop a line once that parent moves.
+#   workbox-build 7.4.1 (vite-plugin-pwa) still asks for glob ^11; 14.0.6 is the patched line.
+#   svgo 4.1.0 (astro) and its css-select 6 still ask for css-what ^7; 8.1.0 is patched.
+#   satori 0.33 and its @shuding/opentype.js pin fflate 0.7.3; 0.7.5 is the patch.
+overrides:
+  workbox-build>glob: ^14.0.6
+  css-what@<8.1.0: ^8.1.0
+  fflate@<0.7.5: 0.7.5

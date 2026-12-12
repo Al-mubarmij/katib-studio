@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type StudioDocument } from '@katib/core'
 import { DOCUMENTS_STORE, PROJECTS_STORE, getDb } from './db'
 import { createIndexedDbRepository } from './indexeddbRepo'
@@ -36,6 +36,11 @@ const UNREADABLE: Record<string, unknown>[] = [
 beforeEach(() => {
   localStorage.clear()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+// Vitest 4 hands back the same spy when a method is spied again, so each test restores it.
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 describe('the rows of what a store holds', () => {

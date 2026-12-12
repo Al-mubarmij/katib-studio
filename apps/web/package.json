@@ -36,11 +36,11 @@
     "sample": "node scripts/build-sample.mjs"
   },
   "dependencies": {
-    "astro": "^5.14.1"
+    "astro": "~7.3.8"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.4",
-    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "@resvg/resvg-js": "^2.6.2",
@@ -48,8 +48,8 @@
     "axe-core": "^4.13.0",
     "bidi-js": "^1.1.0",
     "fontaine": "^0.8.1",
-    "satori": "^0.33.4",
-    "sharp": "^0.35.4",
+    "satori": "^0.33.5",
+    "sharp": "^0.35.6",
     "stylelint": "^17.14.1",
     "typescript": "^5.7.3",
     "wawoff2": "^2.0.1"
