@@ -259,6 +259,11 @@ export function HandoffView(props: HandoffViewProps) {
               <li key={entry.id} {...autoDir(`${entry.word} ${entry.note ?? ''}`)}>
                 <strong>{entry.word}</strong>
                 {entry.note ? ` — ${entry.note}` : ''}
+                {entry.aliases ? (
+                  <div dir="ltr">
+                    Also written: <Bidi>{entry.aliases.join(' · ')}</Bidi>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

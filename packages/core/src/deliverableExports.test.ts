@@ -1019,6 +1019,17 @@ describe('names and terms on the handed-off page', () => {
     expect(html.indexOf('<h2>Names and terms</h2>')).toBeLessThan(html.indexOf('<h2>Pronunciation</h2>'))
   })
 
+  it('says a name’s other spellings under its note, and nothing of the kind for a name with none', () => {
+    const page = (chrome?: typeof RTL_CHROME) =>
+      editorHandoffHtml(doc(), LABELS, null, chrome ? RTL_LANGUAGE : undefined, chrome, undefined, undefined, [
+        { ...KHARTOUM, aliases: ['Al-Khartum', 'كرتوم'] },
+        KHADIJA,
+      ]).content
+    expect(page()).toContain('Also written: <bdi dir="auto">Al-Khartum</bdi> · <bdi dir="auto" lang="ar">كرتوم</bdi></div></td></tr>')
+    expect(page().split('Also written:')).toHaveLength(2)
+    expect(page(RTL_CHROME)).toContain(RTL_CHROME.editorHandoff.alsoWrittenLabel)
+  })
+
   it('leaves the page byte-identical when the project has no words of its own', () => {
     expect(editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, undefined, []).content).toBe(
       editorHandoffHtml(doc(), LABELS).content,

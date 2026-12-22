@@ -40,8 +40,7 @@ import {
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { HANDOFF_NO_RECIPE_WHY } from '@/shared/commandFacts'
-import { PROJECT_VIEW_IDS } from '@/pages/editor/ProjectNodeView'
-import { type ProjectViewId } from '@/pages/editor/projectTreeModel'
+import { PROJECT_VIEW_IDS, type ProjectViewId } from '@/pages/editor/projectTreeModel'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 

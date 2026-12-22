@@ -112,6 +112,35 @@ export type ProjectViewId =
   | 'keywords'
 
 /**
+ * The writer-facing name of each view, in one place: the tree's rows apart, it is the `main`
+ * landmark's name (`EditorPage`) and the title of the card a view with no data shows
+ * (`ProjectNodeView`). `sequence` is last on purpose: the two integration walks that open every
+ * view in turn read this object's key order, and it is the one view of another kind of project.
+ */
+const VIEW_TITLES: Record<ProjectViewId, string> = {
+  terms: 'Names and terms',
+  keywords: 'Keywords',
+  brief: 'Brief',
+  packaging: 'Packaging',
+  deliverables: 'Deliverables',
+  material: 'Source',
+  publish: 'Hand off',
+  sequence: 'Sequence',
+}
+
+/** What this view is called. */
+export function projectViewTitle(view: ProjectViewId): string {
+  return VIEW_TITLES[view]
+}
+
+/**
+ * Every view that can fill the middle, as a runtime list. A union cannot be walked, and the
+ * way-back rule (C-045) has to hold for every view: a new one cannot join the union without a
+ * title here, and `app/wayBackAndMarking.integration.test.tsx` walks this list.
+ */
+export const PROJECT_VIEW_IDS = Object.keys(VIEW_TITLES) as ProjectViewId[]
+
+/**
  * The one list that still keeps a rich Navigator section of its own. Materials left this
  * union in ADR 0040's second addendum: the tree's own Materials branch is the one list
  * now, and a saved layout naming `'materials'` here simply reads forward as absent (see

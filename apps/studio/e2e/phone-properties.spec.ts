@@ -203,7 +203,7 @@ for (const size of PHONE_SIZES) {
       await caretIn(page, 2)
       let sheet = await openProperties(page)
       await large(page, sheet)
-      const keywords = sheet.locator('.phone-properties__keywords')
+      const keywords = sheet.locator('.phone-keywords')
       await keywords.getByRole('button', { name: `Add a keyword to ${SECTION}` }).tap()
       await keywords.getByRole('combobox', { name: `Add a keyword to ${SECTION}` }).or(keywords.getByRole('textbox', { name: `Add a keyword to ${SECTION}` })).fill('origins')
       await page.keyboard.press('Enter')
@@ -238,7 +238,7 @@ for (const size of PHONE_SIZES) {
       sheet = await openProperties(page)
       await large(page, sheet)
       await sheet.getByRole('button', { name: `Remove keyword origins from ${SECTION}` }).tap()
-      await expect(sheet.locator('.phone-properties__keywords').getByRole('button', { name: 'origins', exact: true })).toHaveCount(0)
+      await expect(sheet.locator('.phone-keywords').getByRole('button', { name: 'origins', exact: true })).toHaveCount(0)
     })
 
     test('Sources: a row a link; a tap pushes both quotes and the link’s acts, Unlink in red (mock 23b)', async ({ page }) => {
@@ -480,7 +480,7 @@ for (const size of PHONE_SIZES) {
       await shoot(page, '23-inspector-ar', size.width)
       // An Arabic keyword and an Arabic intention read in their own direction.
       await large(page, sheet)
-      const keywords = sheet.locator('.phone-properties__keywords')
+      const keywords = sheet.locator('.phone-keywords')
       await keywords.getByRole('button', { name: /^Add a keyword to / }).tap()
       await keywords.locator('input').fill('أصول')
       await page.keyboard.press('Enter')

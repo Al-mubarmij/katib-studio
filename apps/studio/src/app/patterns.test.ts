@@ -359,8 +359,8 @@ const PATTERNS: SharedPattern[] = [
         why: "what a renamed keyword changed, on the keyword's own page on a phone. It is read where it stands and changes in place, as the desk's is (KeywordBoardView); a notice would say it somewhere else and take it away.",
       },
       {
-        path: /^apps\/studio\/src\/pages\/editor\/terms\/TermsView\.tsx$/,
-        why: 'what a replaced name changed, document by document, under the row it was run from. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
+        path: /^apps\/studio\/src\/pages\/editor\/terms\/TermRenameResult\.tsx$/,
+        why: "what a replaced name changed, document by document, under the row it was run from or on the name's own page. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },
       {
         path: /^apps\/studio\/src\/pages\/editor\/keywords\/KeywordBoardView\.tsx$/,

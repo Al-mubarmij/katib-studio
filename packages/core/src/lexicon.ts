@@ -40,10 +40,11 @@ export const PROJECT_LEXICON_KEY = 'lexicon'
 /**
  * One word this project spells its own way.
  *
- * TWO FIELDS, and the shortness is the decision. A row a writer will not fill in is a row
+ * THREE FIELDS, and the shortness is the decision. A row a writer will not fill in is a row
  * that ships empty, and every field beyond the word itself has to earn the typing: the
- * word is what the checks need, and one line of plain description is what the person
- * receiving the script needs. Everything else a studio could ask for here already has a
+ * word is what the checks need, one line of plain description is what the person
+ * receiving the script needs, and the other spellings are how its places are found
+ * (ADR 0257 VD-2). Everything else a studio could ask for here already has a
  * home — how to SAY it is the Pronunciation list (ADR 0073), what must not be translated
  * is the translator's own mark (ADR 0100), and neither is duplicated here.
  *
@@ -59,6 +60,19 @@ export interface LexiconEntry {
   word: string
   /** One plain line: who they are, what it means, how it is to be handled. Optional. */
   note?: string
+  /**
+   * Its other spellings, "Also written" on screen: how else the work writes this same name,
+   * each as it is written, with no blank and no repeat (`otherSpellings`). Absent rather
+   * than empty, so a list written before the field existed is the same list.
+   */
+  aliases?: readonly string[]
+}
+
+/** These spellings as an entry keeps them: trimmed, with no blank and no repeat. */
+function otherSpellings(spellings: unknown): string[] {
+  if (!Array.isArray(spellings)) return []
+  const trimmed = spellings.map((value: unknown) => (typeof value === 'string' ? value.trim() : ''))
+  return trimmed.filter((spelling, index) => spelling.length > 0 && trimmed.indexOf(spelling) === index)
 }
 
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
@@ -68,7 +82,7 @@ export interface LexiconCarrier {
 
 /** Is there nothing in this row a reader could use? */
 export function isBlankLexiconEntry(entry: LexiconEntry): boolean {
-  return entry.word.trim().length === 0 && (entry.note ?? '').trim().length === 0
+  return `${entry.word}${entry.note ?? ''}${(entry.aliases ?? []).join('')}`.trim().length === 0
 }
 
 /** Read one stored row, dropping anything that is not the shape above. */
@@ -78,6 +92,8 @@ function readEntry(value: unknown): LexiconEntry | null {
   if (typeof raw.id !== 'string' || typeof raw.word !== 'string') return null
   const entry: LexiconEntry = { id: raw.id, word: raw.word }
   if (typeof raw.note === 'string' && raw.note.length > 0) entry.note = raw.note
+  const aliases = otherSpellings(raw.aliases)
+  if (aliases.length > 0) entry.aliases = aliases
   return entry
 }
 
@@ -121,13 +137,18 @@ function sameLexicon(left: readonly LexiconEntry[], right: readonly LexiconEntry
   if (left.length !== right.length) return false
   return left.every((entry, index) => {
     const other = right[index]
-    return (
-      other !== undefined &&
-      entry.id === other.id &&
-      entry.word === other.word &&
-      (entry.note ?? '') === (other.note ?? '')
-    )
+    return other !== undefined && entry.id === other.id && sameFields(entry, other)
   })
+}
+
+/** Do two entries say the same thing? One place for both no-op tests, so a field is added once. */
+function sameFields(left: LexiconEntry, right: LexiconEntry): boolean {
+  return (
+    left.word === right.word &&
+    (left.note ?? '') === (right.note ?? '') &&
+    // No spelling holds a line break: a field of one line is where each is typed.
+    (left.aliases ?? []).join('\n') === (right.aliases ?? []).join('\n')
+  )
 }
 
 /** Add an empty row at the end, for the writer to type into. */
@@ -153,7 +174,14 @@ export function updateLexiconEntry(
   if (current === undefined) return entries
   const next: LexiconEntry = { ...current, ...patch }
   if (next.note !== undefined && next.note.length === 0) delete next.note
-  if (next.word === current.word && (next.note ?? '') === (current.note ?? '')) return entries
+  if (patch.aliases) {
+    // The word is not another spelling of itself. Asked only as a spelling is put on or taken
+    // off: a word being typed passes through other words, and must not take a spelling with it.
+    const aliases = otherSpellings(patch.aliases).filter((spelling) => spelling !== next.word.trim())
+    if (aliases.length > 0) next.aliases = aliases
+    else delete next.aliases
+  }
+  if (sameFields(next, current)) return entries
   const out = [...entries]
   out[index] = next
   return out
@@ -174,24 +202,27 @@ export function removeLexiconEntry(
  * Compared on the trimmed, case-folded word, because "Khartoum" and "khartoum" are one
  * entry to a writer and offering to add the second is offering to add a duplicate. Arabic
  * has no case, so `toLowerCase` leaves it exactly as written — which is why this needs no
- * second branch.
+ * second branch. Another spelling of an entry is one of the project's own words too.
  */
 export function lexiconHasWord(entries: readonly LexiconEntry[], word: string): boolean {
   const key = word.trim().toLowerCase()
   if (key.length === 0) return false
-  return entries.some((entry) => entry.word.trim().toLowerCase() === key)
+  return lexiconWords(entries).some((own) => own.toLowerCase() === key)
 }
 
 /**
  * The words themselves, for a check to be told about. Blank rows are left out: a row the
  * writer has opened and not filled in is not a word, and passing "" to a matcher that
- * compares on equality would silence every empty token it ever sees.
+ * compares on equality would silence every empty token it ever sees. Each entry's other
+ * spellings follow its word: the writer has said they are how this work writes the name.
  */
 export function lexiconWords(entries: readonly LexiconEntry[]): string[] {
   const out: string[] = []
   for (const entry of entries) {
-    const word = entry.word.trim()
-    if (word.length > 0) out.push(word)
+    for (const spelling of [entry.word, ...(entry.aliases ?? [])]) {
+      const word = spelling.trim()
+      if (word.length > 0) out.push(word)
+    }
   }
   return out
 }

@@ -38,8 +38,7 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
-import { PROJECT_VIEW_IDS } from '@/pages/editor/ProjectNodeView'
-import { type ProjectViewId } from '@/pages/editor/projectTreeModel'
+import { PROJECT_VIEW_IDS, type ProjectViewId } from '@/pages/editor/projectTreeModel'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined

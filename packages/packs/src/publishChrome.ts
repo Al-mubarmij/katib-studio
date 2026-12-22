@@ -89,6 +89,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     titleSuffix: ' — تسليم لمحرر الفيديو',
     readOnlyNotice: 'النص وكل ما يُشتق منه، للقراءة فقط. لم يُتحقق من صحة أي شيء فيه.',
     namesAndTermsHeading: 'الأسماء والمصطلحات',
+    alsoWrittenLabel: 'يُكتب أيضًا:',
     pronunciationHeading: 'النطق',
     shortsHeading: 'مقاطع قصيرة للقص',
     captionsHeading: 'الترجمة النصية',

@@ -4,16 +4,17 @@ import {
   removeLexiconEntry,
   updateLexiconEntry,
   type LexiconEntry,
-  type TermRenamePlace,
 } from '@katib/core'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
-import { Bidi, autoDir } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
-import { FailedLine } from '@/shared/NoticeToast'
-import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneTermsSeam } from './PhoneTerms'
+import { TermPage } from './TermPage'
+import { TermRenameResult, type RenameOutcome } from './TermRenameResult'
+import type { OpenTerm, TermJob } from './termPlaces'
 
+const PhoneTermPlaces = lazy(() => import('./PhoneTermPlaces').then((m) => ({ default: m.PhoneTermPlaces })))
 const PhoneTerms = lazy(() => import('./PhoneTerms').then((m) => ({ default: m.PhoneTerms })))
 
 /**
@@ -60,6 +61,10 @@ const PhoneTerms = lazy(() => import('./PhoneTerms').then((m) => ({ default: m.P
  * act on the row changes the word in every document of the job at once, and answers with
  * the places it changed.
  *
+ * A ROW OPENS AS A PAGE (ADR 0257 VD-2). The cells stay fields; Open beside the word shows the
+ * name's own page in the list's place, with its other spellings and every place the job writes
+ * it (`TermPage.tsx`).
+ *
  * Precedent: research/writers-own-words-dictionaries-and-glossaries.md — §1 for the
  * list-with-a-remove page and the add-from-the-flag route, §2 for the style sheet's
  * word-plus-decision row and its scope of one work, §3 for the termbase richness this
@@ -93,19 +98,16 @@ export interface TermsViewProps {
   onOpenDocument?: (id: string) => void
   /** The document the writer has open, which is the one Undo can still reach. */
   openDocumentId?: string
+  /**
+   * The name whose own page shows, held by the shell because the bar's Back reads it too.
+   * Absent, no row offers Open.
+   */
+  open?: OpenTerm | null
+  onOpen?: (open: OpenTerm | null) => void
+  /** The job's documents, for a name's places. */
+  job?: TermJob
   /** The phone's own screen (ADR 0247 P3F), the Brief's own seam. */
   phone?: PhoneTermsSeam
-}
-
-/** What one press changed, held only until the writer leaves this page. */
-interface RenameOutcome {
-  /** The row it came from, so the list sits under the word it is about. */
-  entryId: string
-  /** The word as the documents spelled it, for the sentence when nothing was found. */
-  from: string
-  changed: readonly TermRenamePlace[]
-  /** What could not be done, said first under the row; null when it all went through. */
-  failure: string | null
 }
 
 export function TermsView(props: TermsViewProps) {
@@ -113,21 +115,15 @@ export function TermsView(props: TermsViewProps) {
   if (compact && props.phone) {
     return (
       <Suspense fallback={null}>
-        <PhoneTerms {...props} phone={props.phone} />
+        <PhoneTerms {...props} phone={props.phone} Places={PhoneTermPlaces} />
       </Suspense>
     )
   }
   return <DeskTermsView {...props} />
 }
 
-function DeskTermsView({
-  entries,
-  onEdit,
-  mintId,
-  onRenameEverywhere,
-  onOpenDocument,
-  openDocumentId,
-}: TermsViewProps) {
+function DeskTermsView(props: TermsViewProps) {
+  const { entries, onEdit, mintId, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen } = props
   /**
    * The word each row held when this page first drew it — which is what the documents
    * still spell, because the list is written through as the writer types. The rename
@@ -139,7 +135,7 @@ function DeskTermsView({
    * Found by the walkthrough of 2026-09-11: without this, a word added and then corrected
    * in one visit could never be renamed, and the control stayed grey with no reason.
    */
-  const spelledInDocuments = useRef(new Map<string, string>())
+  const spelledInDocuments = useRef(new Map<string, string>(open?.was ? [[open.id, open.was]] : []))
   const wordInDocuments = (entry: LexiconEntry): string => {
     const known = spelledInDocuments.current.get(entry.id)
     if (known !== undefined) return known
@@ -162,6 +158,30 @@ function DeskTermsView({
         setRunning(null)
       },
       () => setRunning(null),
+    )
+  }
+  const commitWord = (id: string, word: string) => {
+    if (word && !spelledInDocuments.current.get(id)) spelledInDocuments.current.set(id, word)
+  }
+  // Nothing to rename until the writer has changed the word, and never TO a blank: emptying the
+  // field here would take the name out of the prose, which is a deletion nobody asked for.
+  const canRename = (was: string, now: string) => was.length > 0 && now.length > 0 && was !== now
+
+  const opened = entries.find((entry) => entry.id === open?.id)
+  if (opened) {
+    const was = wordInDocuments(opened).trim()
+    const now = opened.word.trim()
+    return (
+      <TermPage
+        {...props}
+        key={opened.id}
+        entry={opened}
+        was={was}
+        onCommitWord={(word) => commitWord(opened.id, word)}
+        onRename={onRenameEverywhere && (() => rename(opened, was, now))}
+        canRename={canRename(was, now) && running !== opened.id}
+        outcome={outcome?.entryId === opened.id ? outcome : null}
+      />
     )
   }
 
@@ -194,11 +214,6 @@ function DeskTermsView({
           {entries.map((entry) => {
             const was = wordInDocuments(entry).trim()
             const now = entry.word.trim()
-            // Nothing to rename until the writer has changed the word, and never TO a
-            // blank: emptying the field here would take the name out of the prose, which
-            // is a deletion nobody asked for.
-            const canRename = was.length > 0 && now.length > 0 && was !== now
-            const shown = outcome?.entryId === entry.id ? outcome : null
             return (
               <li className="tm-row" key={entry.id}>
                 {/* `dir="auto"` on every field, never a language select: the letters
@@ -216,13 +231,18 @@ function DeskTermsView({
                       `lexicon:${entry.id}:word`,
                     )
                   }
-                  onBlur={(event) => {
-                    const committed = event.target.value.trim()
-                    if (committed && !spelledInDocuments.current.get(entry.id)) {
-                      spelledInDocuments.current.set(entry.id, committed)
-                    }
-                  }}
+                  onBlur={(event) => commitWord(entry.id, event.target.value.trim())}
                 />
+                {onOpen ? (
+                  <button
+                    type="button"
+                    className="ed-control tm-btn"
+                    aria-label={`Open ${now || 'this word'}`}
+                    onClick={() => onOpen({ id: entry.id })}
+                  >
+                    Open
+                  </button>
+                ) : null}
                 <input
                   className="ed-input ed-input--well tm-input"
                   {...autoDir(entry.note ?? '')}
@@ -247,7 +267,7 @@ function DeskTermsView({
                     type="button"
                     className="ed-control tm-btn"
                     aria-label={`Rename in every document: ${now || was || 'this word'}`}
-                    disabled={!canRename || running === entry.id}
+                    disabled={!canRename(was, now) || running === entry.id}
                     onClick={() => rename(entry, was, now)}
                   >
                     Rename in every document
@@ -261,45 +281,11 @@ function DeskTermsView({
                 >
                   Remove
                 </button>
-                {/* What could not be done, beside the row it was run from (ADR 0237 C-4;
-                    `notices-that-pass.md` step 6), above what did change. */}
-                <FailedLine why={shown?.failure} className="tm-result tm-result__note" />
-                {shown && (shown.failure === null || shown.changed.length > 0) ? (
-                  <div className="tm-result" role="status">
-                    {shown.changed.length === 0 ? (
-                      <p className="w-note tm-result__note">
-                        <Bidi>{`“${shown.from}” is not in any document.`}</Bidi>
-                      </p>
-                    ) : (
-                      <>
-                        <p className="w-note tm-result__note">
-                          {changedInTheJob(shown.changed, openDocumentId)}
-                        </p>
-                        {/* One row per document, the count on it, each one opening the
-                            document it names — the Findings row, which is this studio's
-                            form for a list of places. */}
-                        <ul className="ed-findings-list ed-findings-list--places tm-result__list">
-                          {shown.changed.map((place) => (
-                            <li key={place.id}>
-                              <button
-                                type="button"
-                                className="ed-findings-row"
-                                onClick={() => onOpenDocument?.(place.id)}
-                              >
-                                <span className="w-stamp w-stamp--accent ed-findings-kind">
-                                  {placesChanged(place.count)}
-                                </span>
-                                <Bidi className="w-value ed-findings-msg">
-                                  {place.title || 'Untitled'}
-                                </Bidi>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </div>
-                ) : null}
+                <TermRenameResult
+                  outcome={outcome?.entryId === entry.id ? outcome : null}
+                  onOpenDocument={onOpenDocument}
+                  openDocumentId={openDocumentId}
+                />
               </li>
             )
           })}

@@ -1190,10 +1190,14 @@ export function editorHandoffHtml(
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.namesAndTermsHeading)}</h2>`,
       `<table class="facts">${named
-        .map(
-          (entry) =>
-            `<tr><th scope="row"${autoDirAttrs(entry.word, language)}>${escapeHtml(entry.word)}</th><td${autoDirAttrs(entry.note ?? '', language)}>${escapeHtml(entry.note ?? '')}</td></tr>`,
-        )
+        .map((entry) => {
+          // The other spellings under the note, each in its own direction (ADR 0257 VD-2): a
+          // reader who meets one in the script knows whose name it is.
+          const also = entry.aliases?.map((spelling) => `<bdi${autoDirAttrs(spelling, language)}>${escapeHtml(spelling)}</bdi>`)
+          return `<tr><th scope="row"${autoDirAttrs(entry.word, language)}>${escapeHtml(entry.word)}</th><td${autoDirAttrs(entry.note ?? '', language)}>${escapeHtml(entry.note ?? '')}${
+            also ? `<div dir="auto">${escapeHtml(chrome.editorHandoff.alsoWrittenLabel)} ${also.join(' · ')}</div>` : ''
+          }</td></tr>`
+        })
         .join('')}</table>`,
     )
   }

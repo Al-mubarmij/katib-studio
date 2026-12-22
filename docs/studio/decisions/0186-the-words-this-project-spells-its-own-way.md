@@ -146,6 +146,9 @@ build.
     and write now ship, and the list's first act over them is renaming a word in every
     document of the job. The mention index itself is still not built, so `FR-U184` and
     `FR-U185` stay open.
+  - **2026-12-23:** the index is built, as ADR 0257's VD-2: each name has a page with its
+    other spellings (`aliases`, a third field on the entry) and every place the job writes it.
+    Merging two names and splitting one out are VD-3.
 - **A term-consistency check is not built.** Three independent domains ship the opposite
   direction — flag a place where the writing spells a listed name differently (Trados and
   memoQ's QA, subtitling QA tools' "glossary check", Grammarly Business's preferred/rejected

@@ -73,14 +73,16 @@ const current = {
   // ADR 0080 (2026-08-23, Phase 5's remaining items) added FR-U250 back, re-scoped into
   // three named fields; ADR 0170 (2026-09-03) cut it again on the owner's report and it
   // has moved to the `cut` set above.
+  // ADR 0257's VD-2 (2026-12-23) moves FR-U184 here from `sequenced`: the canonical spelling
+  // shipped in ADR 0186, and each name's own page now lists every place the job writes it.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179',
     'FR-U008', 'FR-U066', 'FR-U229',
-    'FR-U059', 'FR-U264',
+    'FR-U059', 'FR-U264', 'FR-U184',
   ]),
   next: new Set(),
-  sequenced: new Set(['FR-U184', 'FR-U185']),
+  sequenced: new Set(['FR-U185']),
   'cut/out-of-scope': cut,
 };
 const reviewedIdentityDigest = 'af1d6c4395df7d9bf3e17aecc259bd8545e1ddbf94738a24c89c575072c094f4';

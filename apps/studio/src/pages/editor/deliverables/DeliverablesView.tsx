@@ -165,6 +165,8 @@ export interface PhoneDeliverablesSeam {
   back: TopBarBack
   /** Closes the open deliverable's screen: the Deliverables list shows. */
   onClose: () => void
+  /** Where a deliverable's Back goes when a name's record opened it (ADR 0257 VD-2), not the list. */
+  from?: TopBarBack
   /** Opens Packaging. */
   openPackaging: () => void
 }

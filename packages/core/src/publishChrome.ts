@@ -107,6 +107,8 @@ export interface PublishChrome {
     readOnlyNotice: string
     /** The heading over the project's own names and terms (ADR 0186). */
     namesAndTermsHeading: string
+    /** Before a name's other spellings, under its note (ADR 0257 VD-2). */
+    alsoWrittenLabel: string
     pronunciationHeading: string
     shortsHeading: string
     captionsHeading: string
@@ -244,6 +246,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     readOnlyNotice:
       'The script and everything derived from it, read-only. Nothing in it has been fact checked.',
     namesAndTermsHeading: 'Names and terms',
+    alsoWrittenLabel: 'Also written:',
     pronunciationHeading: 'Pronunciation',
     shortsHeading: 'Shorts to cut',
     captionsHeading: 'Captions',

@@ -1242,7 +1242,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // `quiet`: move the selection and nothing else — no scroll, no focus. For a caret
     // advanced behind a project view, where the writer is looking at a source and must
     // keep their place in it; the manuscript's caret still waits after the words.
-    options?: { quiet?: boolean },
+    // `title`: the offsets are the section's title's, not its body's (a name's place, VD-2).
+    options?: { quiet?: boolean; title?: boolean },
   ) => {
     const view = viewRef.current
     if (!view) return
@@ -1260,7 +1261,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       land(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)))
       return
     }
-    const ranges = matchRanges(view.state.doc, { sectionId, field: 'body', start, end })
+    const ranges = matchRanges(view.state.doc, { sectionId, field: options?.title ? 'title' : 'body', start, end })
     const first = ranges[0]
     const last = ranges.at(-1)
     if (!first || !last) return

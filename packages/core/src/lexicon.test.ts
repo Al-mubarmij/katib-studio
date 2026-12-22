@@ -103,4 +103,48 @@ describe('the words this project spells its own way (ADR 0186)', () => {
     expect(isBlankLexiconEntry(entry('a', 'Khartoum'))).toBe(false)
     expect(isBlankLexiconEntry(entry('a', '', 'a note with no word'))).toBe(false)
   })
+
+  /** Its other spellings, "Also written" (ADR 0257 VD-2): one optional field, no migration. */
+  it('keeps a name’s other spellings through a store and a read, and a list without them is unchanged', () => {
+    const named: LexiconEntry = { ...entry('a', 'Khartoum'), aliases: ['Al-Khartum', 'كرتوم'] }
+    const project = withProjectLexicon({}, [named, entry('b', 'Omdurman')])
+    expect(projectLexiconOf(project)).toEqual([named, entry('b', 'Omdurman')])
+    // The same list again is no write; the same words with one spelling fewer is one.
+    expect(withProjectLexicon(project, [{ ...named }, entry('b', 'Omdurman')])).toBe(project)
+    expect(withProjectLexicon(project, [{ ...named, aliases: ['Al-Khartum'] }, entry('b', 'Omdurman')])).not.toBe(project)
+    expect(withProjectLexicon(project, [entry('a', 'Khartoum'), entry('b', 'Omdurman')])).not.toBe(project)
+  })
+
+  it('reads only spellings out of a stored list, and no key where there are none', () => {
+    const stored = (aliases: unknown) => projectLexiconOf({ metadata: { [PROJECT_LEXICON_KEY]: [{ id: 'a', word: 'Khartoum', aliases }] } })
+    expect(stored([' Al-Khartum ', '', 7, null, 'Al-Khartum'])).toEqual([{ ...entry('a', 'Khartoum'), aliases: ['Al-Khartum'] }])
+    expect(stored('Al-Khartum')).toEqual([entry('a', 'Khartoum')])
+    expect(stored([])).toEqual([entry('a', 'Khartoum')])
+  })
+
+  it('puts a spelling on and takes it off, and knows when nothing changed', () => {
+    const rows: readonly LexiconEntry[] = [entry('a', 'Khartoum')]
+    const one = updateLexiconEntry(rows, 'a', { aliases: ['Al-Khartum'] })
+    expect(one).toEqual([{ ...entry('a', 'Khartoum'), aliases: ['Al-Khartum'] }])
+    expect(updateLexiconEntry(one, 'a', { aliases: ['Al-Khartum'] })).toBe(one)
+    // The word is not another spelling of itself, and a repeat is one spelling.
+    expect(updateLexiconEntry(one, 'a', { aliases: ['Al-Khartum', 'Khartoum', ' Al-Khartum'] })).toBe(one)
+    expect(updateLexiconEntry(rows, 'a', { aliases: ['Khartoum'] })).toBe(rows)
+    // The last one off leaves no key behind.
+    expect(updateLexiconEntry(one, 'a', { aliases: [] })).toEqual(rows)
+    // Every other edit carries them.
+    expect(updateLexiconEntry(one, 'a', { note: 'the capital' })[0]?.aliases).toEqual(['Al-Khartum'])
+    // A word typed letter by letter passes through a spelling, which stays.
+    expect(updateLexiconEntry(one, 'a', { word: 'Al-Khartum' })[0]?.aliases).toEqual(['Al-Khartum'])
+    expect(projectLexiconOf(withProjectLexicon({}, updateLexiconEntry(one, 'a', { word: 'Al-Khartum' })))[0]?.aliases).toEqual(['Al-Khartum'])
+  })
+
+  it('counts another spelling as one of the project’s own words', () => {
+    const rows: LexiconEntry[] = [{ ...entry('a', 'الخرطوم'), aliases: ['كرتوم', 'Khartum'] }, entry('b', 'خديجة')]
+    expect(lexiconWords(rows)).toEqual(['الخرطوم', 'كرتوم', 'Khartum', 'خديجة'])
+    expect(lexiconHasWord(rows, 'كرتوم')).toBe(true)
+    expect(lexiconHasWord(rows, 'khartum')).toBe(true)
+    expect(lexiconHasWord(rows, 'كرتون')).toBe(false)
+    expect(isBlankLexiconEntry({ ...entry('a', ''), aliases: ['كرتوم'] })).toBe(false)
+  })
 })

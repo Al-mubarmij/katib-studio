@@ -15,8 +15,12 @@
  * not a phrase: "Nimbus" and "nimbus" are two spellings, and deciding the second one
  * meant the first is a near-match judgement. ADR 0186's Limits refused near-match for the
  * term-consistency check it did not build, because this studio has not measured one
- * (ADR 0173), and that refusal holds here too. So `caseSensitive: true`, and a spelling
- * the writer did not list is left exactly where it is.
+ * (ADR 0173), and that refusal holds here too. So `caseSensitive: true`.
+ *
+ * TWO THINGS THE MATCHER STILL READS AS THE SAME, whatever the case: Arabic letters that differ
+ * only in alef form, diacritics or tatweel («احمد» changes with «أحمد»), and the word inside a
+ * longer one ("Ali" in "Alignment"). Both are `findReplace.ts`'s own, so a name's page shows
+ * them as places before the act is pressed (`termPlaces.ts`, ADR 0257 VD-2).
  *
  * A DOCUMENT WITH NO MATCH IS LEFT OUT rather than returned with a count of 0. The caller
  * shows this list to the writer as the places the word changed, and a document where

@@ -22,6 +22,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { PhoneVersions } from './phoneSaving'
+import type * as JobWideActs from './jobWideActs'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
@@ -100,9 +101,6 @@ import {
   projectBriefOf,
   projectLexiconOf,
   readBackConfirmation,
-  jobKeywordPlaces,
-  renameKeywordInDocuments,
-  renameTermInDocuments,
   resolveProjectBrief,
   liveDocumentRecordOf,
   resolveLiveDocument,
@@ -918,6 +916,12 @@ export interface StudioValue {
    * an empty list rather than rejecting when nothing can be read.
    */
   readJobKeywords: () => Promise<JobKeywordRow[]>
+  /**
+   * Every document of the job, whole, the open one as it stands: what a name's own page
+   * finds its places in (ADR 0257 VD-2), the same load the rename makes. It changes when
+   * the job's list of documents does, which is when the page reads again.
+   */
+  loadTheJob: () => Promise<TermRenameInput[]>
   /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
@@ -4566,7 +4570,7 @@ export function StudioProvider({
   /** What one job-wide act has to say for itself: its change, and its two sentences. */
   interface JobWideChange {
     /** The pure per-document transform — the one line that differs between the acts. */
-    change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
+    change: (acts: typeof JobWideActs, documents: readonly TermRenameInput[]) => TermRenameResult[]
     /** Said under the row when the read itself failed, so nothing was attempted. */
     whenTheRunFails: string
     /** Said under the row when this many documents changed but could not be saved. */
@@ -4574,11 +4578,15 @@ export function StudioProvider({
   }
 
   const changeEveryDocumentInTheJob = useCallback(
-    async ({ change, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
-      const active = activeDocRef.current
+    async ({ change: changeWith, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
+      let active = activeDocRef.current
       if (!active) return { changed: [], failure: null }
+      let change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
       let places: TermRenameResult[] = []
       try {
+        const acts = await import('./jobWideActs')
+        active = activeDocRef.current ?? active
+        change = (documents) => changeWith(acts, documents)
         places = change(await loadTheJob())
       } catch {
         return { changed: [], failure: whenTheRunFails }
@@ -4626,7 +4634,7 @@ export function StudioProvider({
       const after = to.trim()
       if (before.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
-        change: (documents) => renameTermInDocuments(documents, before, after),
+        change: (acts, documents) => acts.renameTermInDocuments(documents, before, after),
         whenTheRunFails: 'Sorry, that word could not be changed.',
         whenSavesFail: (failed) =>
           failed === 1
@@ -4651,7 +4659,7 @@ export function StudioProvider({
       const after = to.trim()
       if (before.length === 0 || after.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
-        change: (documents) => renameKeywordInDocuments(documents, before, after),
+        change: (acts, documents) => acts.renameKeywordInDocuments(documents, before, after),
         whenTheRunFails: 'Sorry, that keyword could not be changed.',
         whenSavesFail: (failed) =>
           failed === 1
@@ -4672,6 +4680,7 @@ export function StudioProvider({
    */
   const readJobKeywords = useCallback(async (): Promise<JobKeywordRow[]> => {
     try {
+      const { jobKeywordPlaces } = await import('./jobWideActs')
       return jobKeywordPlaces(await loadTheJob())
     } catch {
       return []
@@ -6838,6 +6847,7 @@ export function StudioProvider({
       renameTermEverywhere,
       renameKeywordEverywhere,
       readJobKeywords,
+      loadTheJob,
       projectTerms,
       jobConstraints,
       setJobConstraint,
@@ -7069,6 +7079,7 @@ export function StudioProvider({
       renameTermEverywhere,
       renameKeywordEverywhere,
       readJobKeywords,
+      loadTheJob,
       projectTerms,
       jobConstraints,
       setJobConstraint,

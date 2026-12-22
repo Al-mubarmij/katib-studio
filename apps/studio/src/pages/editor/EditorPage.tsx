@@ -81,6 +81,7 @@ import {
   lexiconHasWord,
   lexiconWords,
   type LexiconEntry,
+  type TermPlace,
   sourceRoleLabelFor,
   applyFindingFix,
   dismissFinding,
@@ -195,6 +196,7 @@ import {
   DOCUMENTS_ID,
   MATERIALS_ID,
   NAVIGATOR_PANELS,
+  projectViewTitle,
   type NavigatorPanelId,
   type NavigatorSectionId,
   type ProjectTreeInput,
@@ -202,7 +204,6 @@ import {
   type TreeRow,
 } from './projectTreeModel'
 import { spyTopmost, spyUpdate } from './scrollSpy'
-import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import {
   BESIDE_DEFAULT,
   BESIDE_MAX,
@@ -243,9 +244,13 @@ import { phoneDeliverableDrawsBar } from './deliverables/phoneScreens'
 const PublishView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
 )
-/** Names and terms, Keywords, the Brief and the Sequence: the project rows that replace the
- *  page, one fetch on the first open (`projectViews.ts`, ADR 0129's budget). */
-const TermsView = lazy(() => import('./projectViews').then((m) => ({ default: m.TermsView })))
+/** Names and terms with a name's own page, and then Keywords, the Brief and the Sequence: the
+ *  project rows that replace the page, fetched on the first open (`projectViews.ts`, ADR 0129's
+ *  budget). */
+const TermsView = lazy(() => import('./terms/TermsView').then((m) => ({ default: m.TermsView })))
+const ProjectNodeView = lazy(() =>
+  import('./projectViews').then((m) => ({ default: m.ProjectNodeView })),
+)
 const KeywordBoardView = lazy(() =>
   import('./projectViews').then((m) => ({ default: m.KeywordBoardView })),
 )
@@ -344,6 +349,7 @@ import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
 import type { PhonePropertiesReveal } from '@/pages/phone/propertiesSheet'
 import type { CanvasMatch } from './canvas/find'
+import type { OpenTerm } from './terms/termPlaces'
 import type { PhoneReviewRound } from './findingsModel'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
@@ -401,6 +407,10 @@ interface PendingReveal {
   least?: boolean
   /** A body offset for the caret instead of the heading: where a join's two parts met. */
   at?: number
+  /** Where the words that start at `at` end: they are selected, not only reached. */
+  to?: number
+  /** `at` and `to` are in the section's title (a name's place, ADR 0257 VD-2). */
+  title?: boolean
   /** Pulse it once (ADR 0054). A join does not: nothing new appeared. */
   pulse?: boolean
   /** The document the act replaced, for a section that was on the page before it. */
@@ -1251,6 +1261,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     renameKeywordEverywhere,
     renameDocument,
     readJobKeywords,
+    loadTheJob,
     projectTerms,
     jobConstraints,
     readDocument,
@@ -1593,7 +1604,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean; title?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -1910,6 +1921,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+  /**
+   * The name whose own page Names and terms shows (ADR 0257 VD-2), and the place last gone to
+   * from it. Null is the list. Kept while the writer is at that place, so Names and terms
+   * opens where they left it; on a phone, the document's Back returns to it.
+   */
+  const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null)
+  const openTermEntry = openTerm && projectTerms.find((entry) => entry.id === openTerm.id)
+  useEffect(() => {
+    if (phoneScreen !== 'project') return
+    setOpenTerm(null)
+    setPhonePlace(null)
+  }, [phoneScreen])
 
   /** The phone is showing the writing: its page scrolls the window (the phone design's §1.7). */
   const phonePage = isCompact && phoneScreen === 'document' && projectView === null
@@ -2807,6 +2830,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * anything to scroll to or put a caret in.
    */
   const [pendingReveal, setPendingReveal] = useState<PendingReveal | null>(null)
+  /** The words a phone went to, marked until the page's sections change under their offsets. */
+  const [phonePlace, setPhonePlace] = useState<{ match: CanvasMatch; sections: StudioDocument['sections'] } | null>(null)
   const revealSection = useCallback(
     (id: string, options: Omit<PendingReveal, 'id'> = {}) => {
       transitionReadLens('manuscript')
@@ -2818,7 +2843,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   useEffect(() => {
     if (!pendingReveal) return
-    const { id, least, at, pulse, from, enter, keep, fromIndex } = pendingReveal
+    const { id, least, at, to, title, pulse, from, enter, keep, fromIndex } = pendingReveal
     // Wait for the section to really be there. It is asked for through the provider, so
     // it exists on the page one render later — and the canvas patches it into the
     // editor in its OWN effect, which runs before this one because it is below it. A
@@ -2841,11 +2866,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       if (keep instanceof HTMLElement && keep.isConnected && document.activeElement !== keep) {
         keep.focus({ preventScroll: true })
       }
-    } else if (at !== undefined) rangeActions.current?.focus(id, at, at)
+    } else if (at !== undefined && to !== undefined && isCompact && activeDocument) {
+      // A phone marks the words as Find does: a selection is not drawn on a page that is only
+      // read, and taking the focus would call the keyboard up over what the writer came to see.
+      setPhonePlace({ match: { sectionId: id, field: title ? 'title' : 'body', start: at, end: to }, sections: activeDocument.sections })
+    } else if (at !== undefined) rangeActions.current?.focus(id, at, to ?? at, { title })
     else if (least) rangeActions.current?.focusSection(id, { least })
     else rangeActions.current?.focusSection(id)
     if (pulse !== false) pulseSection(id)
-  }, [pendingReveal, activeDocument, pulseSection])
+  }, [pendingReveal, activeDocument, pulseSection, isCompact])
 
   /** Add a section, then reveal it — the one route every "+" in the studio takes. */
   const addSectionAndReveal = useCallback(
@@ -2915,6 +2944,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       void openDocument(documentId).then(() => revealSection(sectionId))
     },
     [activeDocId, locateSection, openDocument, revealSection],
+  )
+
+  /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
+  const goToTermPlace = useCallback(
+    ({ documentId, sectionId, field, start, end }: TermPlace) => {
+      const reveal = () => revealSection(sectionId, { at: start, to: end, title: field === 'title', pulse: false })
+      if (documentId === activeDocId) reveal()
+      else void openDocument(documentId).then(reveal)
+    },
+    [activeDocId, openDocument, revealSection],
   )
 
   /**
@@ -3820,6 +3859,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           }
           setProjectView(action.view)
           setActiveDeliverableId(null)
+          // Names and terms pressed while a name's page shows is its list.
+          if (action.view === 'terms' && projectView === 'terms') setOpenTerm(null)
           break
         case 'open-deliverable':
           if (action.documentId !== activeDocId) {
@@ -3861,6 +3902,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [
       activeDocId,
+      projectView,
       openDocument,
       openNavigatorPanel,
       openMaterial,
@@ -4548,6 +4590,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
     )
   }, [activeDocId])
+  /** The same in another document (a name's page, VD-2): held until that document has opened,
+   *  which closes every view, as `pendingMaterial` is. */
+  const [pendingPronunciation, setPendingPronunciation] = useState(false)
+  useEffect(() => {
+    if (!pendingPronunciation) return
+    setPendingPronunciation(false)
+    openPronunciation()
+  }, [pendingPronunciation, openPronunciation])
   /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
@@ -5345,6 +5395,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         onBack: () => setActiveDeliverableId(null),
       }
     }
+    if (projectView === 'terms' && openTermEntry) {
+      return { label: 'Names and terms', accessibleName: 'Back to Names and terms', onBack: () => setOpenTerm(null) }
+    }
     // The open document's own title, which is what the tree row you came from says too —
     // "Script" in a plain video job, whatever the writer renamed it to otherwise. Apple's
     // back button carries the previous screen's title; this is that, with this studio's
@@ -5358,7 +5411,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         setActiveDeliverableId(null)
       },
     }
-  }, [projectView, activeDeliverableId, activeDocument?.title, closeDocument])
+  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, closeDocument])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -6265,8 +6318,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const pushedList = phoneList !== null ? phoneProject?.lists[phoneList] : undefined
   // Where a page on a phone goes back to: the list it was opened from, while one is pushed
   // (its own studio word, "Deliverables", "Materials" — never quoted, it is not writer-typed),
-  // else the project's own screen (the writer's own title, quoted as every title is).
-  const backToProjectOrPushedList = pushedList
+  // else the project's own screen (the writer's own title, quoted as every title is). A document
+  // or a pronunciation list opened from a name's page goes back to that page (VD-2).
+  const termWord = openTermEntry?.word.trim()
+  const backToTerm =
+    isCompact && termWord && openTerm?.place !== undefined && (projectView === null || projectView === 'deliverables')
+      ? { label: termWord, accessibleName: `Back to “${termWord}”`, onBack: () => setProjectView('terms') }
+      : undefined
+  const backToProjectOrPushedList = backToTerm ?? (pushedList
     ? {
         label: pushedList.title,
         accessibleName: `Back to ${pushedList.title}`,
@@ -6278,7 +6337,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           setPhoneScreen('project')
         },
       }
-    : { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }
+    : { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') })
   // The project's own facts for its bar on a phone and for the head of a tablet's sidebar: its
   // name, the name as a field while Rename… is under way, Rename…'s limit, and its More.
   const projectHead = {
@@ -6328,7 +6387,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ) : phoneInstrumentBar ? null : isCompact && projectView === null ? (
         <DocumentTopBar
           title={documentTitle}
-          back={{ label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }}
+          back={backToTerm ?? { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }}
           titleField={
             renamingDocument === 'bar' ? (
               <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
@@ -6421,6 +6480,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       )}
       <ScreenLayer onBack={closeDocument} />
       {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
+      {backToTerm && projectView === null ? <ScreenLayer onBack={backToTerm.onBack} /> : null}
     </Suspense>
   ) : null
   /**
@@ -6837,7 +6897,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               ? { matches, current: clampedFindIndex }
               : phoneRound && phoneRoundMark
                 ? { matches: [phoneRoundMark], current: 0 }
-                : null
+                : phonePlace && phonePlace.sections === activeDocument?.sections
+                  ? { matches: [phonePlace.match], current: 0 }
+                  : null
           }
           keyboardBarAway={phoneRound !== null}
           focus={focusLens}
@@ -7043,6 +7105,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               if (id !== activeDocument.id) void openDocument(id)
             }}
             openDocumentId={activeDocument.id}
+            open={openTerm}
+            onOpen={setOpenTerm}
+            job={{
+              read: loadTheJob,
+              openDocument: activeDocument,
+              onGoTo: goToTermPlace,
+              onOpenPronunciation: (id) => {
+                if (id === activeDocument.id) openPronunciation()
+                else void openDocument(id).then(() => setPendingPronunciation(true))
+              },
+            }}
             phone={phoneBackToProject}
           />
         ) : projectView === 'keywords' ? (
@@ -7172,6 +7245,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 ? {
                     back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
                     onClose: () => setActiveDeliverableId(null),
+                    from: backToTerm,
                     openPackaging: () => showProjectView('packaging'),
                   }
                 : undefined

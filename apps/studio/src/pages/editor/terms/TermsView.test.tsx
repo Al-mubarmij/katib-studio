@@ -1,9 +1,10 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { type LexiconEntry, type TermRenamePlace } from '@katib/core'
+import { type LexiconEntry, type StudioDocument, type TermPlace, type TermRenamePlace } from '@katib/core'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { TermsView } from './TermsView'
+import type { OpenTerm, TermJob } from './termPlaces'
 
 /**
  * NAMES AND TERMS, the page (ADR 0186).
@@ -27,6 +28,9 @@ type ExtraProps = Partial<{
   onRenameEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
   onOpenDocument: (id: string) => void
   openDocumentId: string
+  open: OpenTerm | null
+  onOpen: (open: OpenTerm | null) => void
+  job: TermJob
 }>
 
 function mount(entries: readonly LexiconEntry[], extra: ExtraProps = {}) {
@@ -284,5 +288,96 @@ describe('renaming a word in every document of the job', () => {
       ['Acme Cloud', 'Acme Nimbus'],
       ['Acme Nimbus', 'Acme Aurora'],
     ])
+  })
+})
+
+/**
+ * A NAME'S OWN PAGE (ADR 0257 VD-2). What a place is belongs to core's `termPlaces.test.ts`; the
+ * whole journey is walked in the browser (`e2e/namesPage.spec.ts`).
+ */
+describe('a name’s own page', () => {
+  const written = (id: string, title: string, body: string): StudioDocument => ({
+    id,
+    title: `The ${id}`,
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [{ id: `${id}-s`, title, body }],
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+  })
+  const script = written('script', 'Khartoum at dawn', 'North of Khartoum.')
+  const short = written('short', 'The bridge', 'They left Al-Khartum.')
+  const khartoum: LexiconEntry = { id: 'a', word: 'Khartoum', note: 'the capital', aliases: ['Al-Khartum'] }
+
+  async function openPage(entries: readonly LexiconEntry[], extra: Partial<TermJob> = {}, more: ExtraProps = {}) {
+    const read = () => Promise.resolve([script, short].map((document) => ({ document, title: document.title })))
+    const view = mount(entries, {
+      open: { id: entries[0]!.id },
+      onOpen: () => undefined,
+      job: { read, openDocument: script, onGoTo: () => undefined, onOpenPronunciation: () => undefined, ...extra },
+      ...more,
+    })
+    await act(() => Promise.resolve())
+    return view
+  }
+  const placesOn = (view: { host: HTMLElement }) =>
+    [...view.host.querySelectorAll('.tm-place')].map((row) => row.textContent)
+
+  it('is offered by a row only to a shell that holds which one is open', () => {
+    expect(mount([khartoum]).button('Open Khartoum')).toBeUndefined()
+    const opened: (OpenTerm | null)[] = []
+    mount([khartoum], { onOpen: (open) => opened.push(open) }).button('Open Khartoum')?.click()
+    expect(opened).toEqual([{ id: 'a' }])
+  })
+
+  it('lists every place in any of its spellings, by document and section, with the count', async () => {
+    const view = await openPage([khartoum])
+    expect(view.host.querySelector('.tm-places__count')?.textContent).toBe('3 places in 2 documents')
+    expect(placesOn(view)).toEqual(['Khartoum at dawn', 'North of Khartoum.', 'They left Al-Khartum.'])
+    expect([...view.host.querySelectorAll('.tm-place strong')].map((mark) => mark.textContent)).toEqual(['Khartoum', 'Khartoum', 'Al-Khartum'])
+    expect([...view.host.querySelectorAll('h3')].map((title) => title.textContent)).toEqual(['The script', 'The short'])
+  })
+
+  it('takes a removed spelling’s places off the list', async () => {
+    const view = await openPage([khartoum])
+    act(() => view.button('Remove the spelling Al-Khartum')?.click())
+    expect(view.entries()[0]?.aliases).toBeUndefined()
+    expect(placesOn(view)).toEqual(['Khartoum at dawn', 'North of Khartoum.'])
+  })
+
+  it('reads the open document as it stands, not as it was when the job was read', async () => {
+    const view = await openPage([khartoum], { openDocument: written('script', 'At dawn', 'Nobody.') })
+    expect(placesOn(view)).toEqual(['They left Al-Khartum.'])
+  })
+
+  it('goes to the place pressed, and keeps which one and how the documents spell the word', async () => {
+    const went: TermPlace[] = []
+    const opened: (OpenTerm | null)[] = []
+    const view = await openPage([khartoum], { onGoTo: (place) => went.push(place) }, { onOpen: (open) => opened.push(open) })
+    act(() => view.host.querySelectorAll<HTMLButtonElement>('.tm-place')[1]?.click())
+    expect(went).toMatchObject([{ documentId: 'script', sectionId: 'script-s', field: 'body', start: 9, end: 17 }])
+    expect(opened).toEqual([{ id: 'a', place: 'script/script-s/body/9', was: 'Khartoum' }])
+  })
+
+  it('says so for a name in no document, and nothing at all for a job that will not load', async () => {
+    const none = await openPage([{ id: 'b', word: 'Port Sudan' }])
+    expect(none.host.textContent).toContain('“Port Sudan” is not in any document.')
+    expect(none.host.querySelector('input[type="checkbox"]')).toBeNull()
+    const failed = await openPage([khartoum], { read: () => Promise.reject(new Error('no store')) })
+    expect(failed.host.querySelector('.tm-places')).toBeNull()
+    expect(failed.host.textContent).not.toContain('is not in any document')
+  })
+
+  it('points to the Pronunciation list that has the name, and copies nothing from it', async () => {
+    const said = { ...short, deliverables: { terms: [{ id: 't', term: 'al-khartum', respelling: 'khar-TOOM' }] } } as unknown as StudioDocument
+    const asked: string[] = []
+    const view = await openPage([khartoum], {
+      read: () => Promise.resolve([script, said].map((document) => ({ document, title: document.title }))),
+      onOpenPronunciation: (id) => asked.push(id),
+    })
+    act(() => view.button('Open Pronunciation')?.click())
+    expect(asked).toEqual(['short'])
+    expect(view.host.textContent).not.toContain('khar-TOOM')
+    expect((await openPage([khartoum])).button('Open Pronunciation')).toBeUndefined()
   })
 })

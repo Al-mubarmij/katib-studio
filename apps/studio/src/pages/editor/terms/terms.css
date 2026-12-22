@@ -96,3 +96,65 @@
 .tm-result__list {
   margin-block-start: var(--w-space-2);
 }
+
+/* A name's own page (`TermPage.tsx`): the word as the page's title, its fields as named rows,
+   then its places under their document and section. */
+.tm-view :is(.tm-title, .tm-facts, .tm-places) {
+  max-inline-size: 46rem;
+}
+/* The word at the size and face of the list's own title, which it stands in the place of. */
+.tm-view .tm-title {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-title);
+  font-weight: var(--w-weight-semibold);
+  line-height: var(--w-leading-title);
+}
+.tm-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--w-space-3) var(--w-space-4);
+  margin-block-end: var(--w-space-4);
+}
+.tm-facts > .tm-btn {
+  justify-self: start;
+}
+.tm-facts .ed-threads {
+  margin: 0;
+}
+.tm-places {
+  margin-block-start: var(--w-space-6);
+}
+.tm-places__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-1) var(--w-space-3);
+}
+.tm-places :is(h2, h3, h4) {
+  margin: 0;
+}
+.tm-places__whole {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin-inline-start: auto;
+}
+.tm-places__document {
+  padding-block-start: var(--w-space-4);
+}
+.tm-places__section {
+  padding-block: var(--w-space-2) var(--w-space-1);
+}
+/* The Findings row, with one run of words in it rather than its columns. */
+.tm-view .tm-place {
+  display: block;
+  padding-inline: 0;
+  overflow-wrap: anywhere;
+}
+.tm-place[aria-current] {
+  background-color: var(--w-surface-sunken);
+}
+.tm-place strong {
+  font-weight: var(--w-weight-semibold);
+}

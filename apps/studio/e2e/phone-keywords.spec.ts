@@ -68,7 +68,7 @@ async function openProperties(page: Page): Promise<Locator> {
 async function markKeyword(page: Page, word: string): Promise<void> {
   await caretIn(page)
   const sheet = await openProperties(page)
-  const keywords = sheet.locator('.phone-properties__keywords')
+  const keywords = sheet.locator('.phone-keywords')
   await keywords.getByRole('button', { name: `Add a keyword to ${SECTION}` }).tap()
   await keywords
     .getByRole('combobox', { name: `Add a keyword to ${SECTION}` })

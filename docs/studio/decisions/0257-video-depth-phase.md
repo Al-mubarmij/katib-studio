@@ -28,7 +28,7 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 | Unit | Row | What the writer does | State |
 |---|---|---|---|
 | VD-1 | P34-typing | The Arabic typing qualification: every Arabic input case in Chromium, Firefox, WebKit and the Pixel 7 profile, each beside a plain textarea as the control | landed 2026-10-17 at the desk and 2026-12-23 whole: the page matches its control step by step in all three engines and both phone profiles. The control is a plain textarea; for four cases that go past the paragraph's end, where a textarea has nothing, it is a plain editable page with none of the studio's code. Two faults found and fixed: the caret lost its side of an Arabic and English seam in Firefox (`caretSide.ts`), and a word delete in WebKit took the next section's heading (`deletesStayInside`, `shared/canvas/keymap.ts`) |
-| VD-2 | P34-names | A page per name: its other spellings ("Also written") and every mention across the job, with context and a jump to the place, on desk and phone | planned |
+| VD-2 | P34-names | A page per name: its other spellings ("Also written") and every place the job writes it in any of them, with context and a jump to those words, on desk and phone | landed 2026-12-23. A place is what "Rename in every document" would change for that spelling, by the same matcher (`termPlaces.ts`); the form is `reference/patterns/a-names-own-page.md` |
 | VD-3 | P34-names | Merge: a rename onto a name that exists keeps both notes and the old spelling; an alias can be split back out | planned |
 | VD-4 | P34-ledger | The consistency check in PerfectIt's form, Change and Change all, over forms equal under the shipped Arabic fold or listed as aliases | planned |
 | VD-5 | P34-quote | Exact quotes: a drift finding with "Restore the source's words"; Replace all, the Arabic tools and Hide diacritics leave a quote alone | planned |
@@ -54,8 +54,11 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 - The grounding could not confirm six things first-hand: Word's per-word highlight, PowerPoint's Record controls, Logseq's merge (forum only), which Arabic voices each platform ships, `islamic-umalqura` in each engine, and whether YouTube's chapter stamps need ASCII digits. Each is its builder's first check.
 - Read Aloud speaks with the platform's voices. Which Arabic voices a writer has depends on their device.
 
+- The one matcher (`findReplace.ts`) reads alef forms, diacritics and tatweel as one spelling even with the case matched, and finds a name inside a longer word. A name's page and its rename both do so. VD-4's variants are therefore forms this fold does not already join, or the check would offer to change what a search calls the same; its builder decides which.
+- A copy of the app older than VD-2 drops a name's other spellings when it edits the list of a shared or account project, because it writes back only the fields it knows (ADR 0240 §1: the wire's version rises for a frame an older copy cannot read, and this is not one).
+
 ## Consequences
 
 - The roadmap's P34 rows and AR5 point here; AR12 is absorbed into P34-names and P34-ledger.
 - FR-U184, FR-U185, FR-U192 and FR-U248 are rewritten in the register as their units land.
-- The phone family and the start budget are re-measured unit by unit, never raised to fit.
+- The phone family's row is re-measured in the commit of each unit that adds a phone part (Decision 4), with what was won back first said in ADR 0129's addendum. The start budget is not raised.

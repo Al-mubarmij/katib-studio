@@ -200,9 +200,9 @@ async function openTheBoard(): Promise<void> {
   if (!row) throw new Error('the tree has no Keywords row')
   act(() => row.click())
   // The project views are fetched the first time one opens (ADR 0129); wait for the board
-  // to mount, then for the reading it asks for on mount.
-  await lazyViewReady(() => host, '.kb-view')
-  await settle()
+  // to mount, then for the reading it asks for on mount, whose code is fetched then too
+  // (`jobWideActs.ts`).
+  await lazyViewReady(() => host, '.kb-group')
 }
 
 /** One row of the board, by the accessible name it publishes. */

@@ -170,9 +170,9 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Material files store chunk (gzip, on demand)',
   },
   {
-    // SX-1 (ADR 0242) took the start past its budget. These four project rows replace the
+    // SX-1 (ADR 0242) took the start past its budget. These project rows replace the
     // page while they show, and none is shown when a document opens (ADR 0129's method).
-    surface: 'the project views (Names and terms, Keywords, the Brief, the Sequence)',
+    surface: 'the project views (Keywords, the Brief, the Sequence)',
     module: 'apps/studio/src/pages/editor/projectViews.ts',
     row: 'Project views chunk (gzip, on demand)',
   },
@@ -187,6 +187,14 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     surface: "setting a project's language (AR-1, ADR 0243)",
     module: 'apps/studio/src/features/session/projectLanguageAct.ts',
     row: 'Project language act chunk (gzip, on demand)',
+  },
+  {
+    // What a rename does to every document of the job, and the reading of every keyword in it:
+    // loaded the first time a writer renames or opens Keywords (VD-2, ADR 0257), so the start
+    // carries only the acts' own doors.
+    surface: 'the acts on every document of the job (ADR 0225, ADR 0229)',
+    module: 'apps/studio/src/features/session/jobWideActs.ts',
+    row: 'Job-wide acts chunk (gzip, on demand)',
   },
   {
     // Spending an invitation's Open: loaded by the account client's first session read, and
@@ -399,6 +407,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Names and terms, Keywords and the Sequence on a phone (P3F): each desk view fetches its
   // phone screen the first time a phone opens it, the seam the Brief's own screen uses.
   { row: 'Names and terms on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneTerms-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTerms.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTerms')", phone: true },
+  // Names and terms with a name's own page (VD-2, ADR 0257): the desk's list and page, fetched
+  // the first time the row is opened with the reading of the places both use, and the page's
+  // parts for a phone's record of a name.
+  { row: 'Names and terms chunk (gzip, on demand)', glob: 'dist/assets/TermsView-*.js', module: 'apps/studio/src/pages/editor/terms/TermsView.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./terms/TermsView')", phone: false },
+  { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
 ]

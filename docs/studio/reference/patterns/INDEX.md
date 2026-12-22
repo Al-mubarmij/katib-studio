@@ -154,3 +154,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [a-project-open-in-two-tabs.md](a-project-open-in-two-tabs.md) | T0 0256 | 2026-10-16 |
 | [sending-a-page-for-comments.md](sending-a-page-for-comments.md) | L-2 0235 | 2026-10-16 |
 | [journeys/sending-a-page-for-comments.md](journeys/sending-a-page-for-comments.md) | L-2 L-3 0235 | 2026-10-16 |
+| [a-names-own-page.md](a-names-own-page.md) | VD-2 0257 | 2026-12-22 |

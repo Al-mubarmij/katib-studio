@@ -648,6 +648,10 @@ const NAMES_AND_TERMS: HelpPage = {
           note: 'From the Names and terms page in the tree; from Edit ▸ Add to Names and terms with the word selected in the writing; or from a spelling finding, where the row that flagged the word offers to keep it instead.',
         },
         {
+          term: 'A name’s own page',
+          note: 'Its other spellings, and every place this job writes it.',
+        },
+        {
           term: 'What it silences',
           note: 'The Arabic spelling check. A word on this list is a word it knows, so it stops speaking about it. That is the only check a word list can answer.',
         },

@@ -57,6 +57,20 @@ export interface KeywordFieldProps {
   /** The field stands open, with no "+ keyword" before it: a phone's Keyword sheet, which
    *  opens for this one act (ADR 0247 P2G). */
   open?: boolean
+  /** The four words of the field where what it holds is not a keyword: a name's other
+   *  spellings (ADR 0257 VD-2), the same chips with the same keys. */
+  words?: KeywordFieldWords
+}
+
+export interface KeywordFieldWords {
+  /** On the chip that adds one. */
+  chip: string
+  /** Inside the field that chip becomes. */
+  hint: string
+  /** That chip's and that field's name to a screen reader. */
+  add: string
+  /** The name of the × on one. */
+  remove: (keyword: string) => string
 }
 
 export function KeywordField({
@@ -70,7 +84,9 @@ export function KeywordField({
   disabled,
   disabledReason,
   open = false,
+  words,
 }: KeywordFieldProps) {
+  const add = words?.add ?? `Add a keyword to ${subject}`
   const [adding, setAdding] = useState(open)
   const [draft, setDraft] = useState('')
   const addRef = useRef<HTMLInputElement>(null)
@@ -112,7 +128,7 @@ export function KeywordField({
           <button
             type="button"
             className="ed-thread-remove"
-            aria-label={`Remove keyword ${keyword} from ${subject}`}
+            aria-label={words?.remove(keyword) ?? `Remove keyword ${keyword} from ${subject}`}
             onClick={() => onRemove(keyword)}
           >
             <span aria-hidden="true">×</span>
@@ -127,8 +143,8 @@ export function KeywordField({
             list={listId}
             value={draft}
             {...autoDir(draft)}
-            placeholder="Keyword…"
-            aria-label={`Add a keyword to ${subject}`}
+            placeholder={words?.hint ?? 'Keyword…'}
+            aria-label={add}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onDraftKeyDown}
             onBlur={commitDraft}
@@ -144,11 +160,11 @@ export function KeywordField({
           <button
             type="button"
             className="ed-chip ed-chip--ghost ed-thread-plus"
-            aria-label={`Add a keyword to ${subject}`}
+            aria-label={add}
             disabled={disabled}
             onClick={() => setAdding(true)}
           >
-            + keyword
+            {words?.chip ?? '+ keyword'}
           </button>
         </Tooltip>
       )}

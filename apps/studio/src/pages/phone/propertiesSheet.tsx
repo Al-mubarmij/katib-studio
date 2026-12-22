@@ -447,7 +447,7 @@ function KeywordsGroup({ section, push }: { section: Section; push: (page: Page)
   if (!activeDocument || activeFormat?.timelineLanes.includes('threads') !== true) return null
   const toggle = (thread: string) => setSectionThreads(section.id, toggleSectionThread(section, thread).threads ?? [])
   return (
-    <section className="phone-group phone-properties__keywords">
+    <section className="phone-group phone-keywords">
       <h2 className="phone-group__heading">Keywords</h2>
       <KeywordField
         keywords={section.threads ?? []}

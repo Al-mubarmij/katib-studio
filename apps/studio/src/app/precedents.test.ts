@@ -439,6 +439,11 @@ const FROM_PATTERN: readonly string[] = [
   // Send a page (ADR 0235 L-2), opened from Hand off, from `sending-a-page-for-comments.md`
   // (Dropbox Transfer's create and its Sent tab, Frame.io's Shares).
   'pages/editor/publish/SendPageWindow.tsx',
+  // A name's own page and its places (VD-2, ADR 0257), outside the suffix net, from
+  // `a-names-own-page.md` (Notion's row opened as a page, Obsidian's aliases and mentions): the
+  // desk's page, and the parts of it a phone's record of the name holds.
+  'pages/editor/terms/TermPage.tsx',
+  'pages/editor/terms/PhoneTermPlaces.tsx',
 ]
 
 interface LegacyRow {

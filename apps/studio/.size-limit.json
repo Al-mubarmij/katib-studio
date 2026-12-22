@@ -105,6 +105,9 @@
       "!dist/assets/historyAndCuts-*.js",
       "!dist/assets/FactsDot-*.js",
       "!dist/assets/PhoneTerms-*.js",
+      "!dist/assets/TermsView-*.js",
+      "!dist/assets/PhoneTermPlaces-*.js",
+      "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
       "!dist/assets/PhoneSequence-*.js"
     ],
@@ -316,7 +319,7 @@
   {
     "name": "Project views chunk (gzip, on demand)",
     "path": "dist/assets/projectViews-*.js",
-    "limit": "5.1 kB",
+    "limit": "5.5 kB",
     "gzip": true
   },
   {
@@ -792,6 +795,24 @@
     "gzip": true
   },
   {
+    "name": "Names and terms chunk (gzip, on demand)",
+    "path": "dist/assets/TermsView-*.js",
+    "limit": "4.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A name's places on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneTermPlaces-*.js",
+    "limit": "1.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "Job-wide acts chunk (gzip, on demand)",
+    "path": "dist/assets/jobWideActs-*.js",
+    "limit": "800 B",
+    "gzip": true
+  },
+  {
     "name": "Keywords on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneKeywords-*.js",
     "limit": "2 kB",
@@ -853,6 +874,7 @@
       "dist/assets/PhoneMaterials-*.js",
       "dist/assets/fullScreens-*.js",
       "dist/assets/PhoneTerms-*.js",
+      "dist/assets/PhoneTermPlaces-*.js",
       "dist/assets/PhoneKeywords-*.js",
       "dist/assets/PhoneSequence-*.js",
       "dist/assets/FullScreen-*.js",
@@ -876,7 +898,7 @@
       "dist/assets/FullScreen-*.css",
       "dist/assets/historyAndCuts-*.css"
     ],
-    "limit": "128.5 kB",
+    "limit": "130 kB",
     "gzip": true
   },
   {

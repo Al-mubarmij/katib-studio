@@ -75,8 +75,8 @@ export function PhoneDeliverables(props: PhoneDeliverablesProps) {
   // A deliverable's screen is pushed over the list and holds one history entry; the Shorts
   // list is reached from the project's own screen, whose entry the page already holds.
   const pushed = node !== undefined && node.id !== SHORTS_DELIVERABLE_ID
-  useHistoryLayer(pushed, phone.onClose)
-  const listBack: TopBarBack = { accessibleName: backTo(LIST_TITLE), onBack: phone.onClose }
+  const listBack: TopBarBack = phone.from ?? { accessibleName: backTo(LIST_TITLE), onBack: phone.onClose }
+  useHistoryLayer(pushed, listBack.onBack)
   if (!node) return <DeliverablesList {...props} />
   const shared: PhoneNodeProps = { ...props, node, back: listBack }
   switch (node.id) {
