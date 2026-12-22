@@ -4,6 +4,7 @@
   "license": "UNLICENSED",
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "pnpm@10.34.5",
   "description": "Deewan — Arabic-first, bilingual, accessible web command centre over the Deewan spine.",
   "workspaces": [
     "app"
