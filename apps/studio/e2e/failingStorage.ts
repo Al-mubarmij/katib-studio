@@ -9,8 +9,9 @@
  *  - the Cuts tray's own `localStorage` key refuses writes, as a full or blocked storage does
  *    (`QuotaExceededError`): Restore cannot take a Cut out of the tray, and a version's restore
  *    cannot rewrite the tray it has to change;
- *  - the library's database refuses reads (`getAll`) or writes (`put`), as WebKit's does when its
- *    database server is gone (`UnknownError`; WebKit bug 273827).
+ *  - the library's database refuses reads (`getAll`, and `getAllKeys` and `get`, by which the
+ *    library reads one record at a time when the whole read fails) or writes (`put`), as WebKit's
+ *    does when its database server is gone (`UnknownError`; WebKit bug 273827).
  * Everything else is the browser's own.
  */
 import { expect, type Page } from '@playwright/test'
@@ -41,14 +42,17 @@ export async function refuseCutWrites(page: Page, refuse: boolean): Promise<void
 /** From now on the library's database refuses its reads or its writes; `null` takes it back. */
 export async function refuseDatabase(page: Page, what: 'reads' | 'writes' | null): Promise<void> {
   await page.evaluate((mode) => {
-    const held = window as unknown as { __idb?: { getAll: IDBObjectStore['getAll']; put: IDBObjectStore['put'] } }
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- kept to be put back on the prototype
-    held.__idb ??= { getAll: IDBObjectStore.prototype.getAll, put: IDBObjectStore.prototype.put }
+    const held = window as unknown as { __idb?: Pick<IDBObjectStore, 'getAll' | 'getAllKeys' | 'get' | 'put'> }
+    const store = IDBObjectStore.prototype
+    /* eslint-disable @typescript-eslint/unbound-method -- kept to be put back on the prototype */
+    held.__idb ??= { getAll: store.getAll, getAllKeys: store.getAllKeys, get: store.get, put: store.put }
+    /* eslint-enable @typescript-eslint/unbound-method */
     const lost = () => {
       throw new DOMException('Connection to Indexed Database server lost. Refresh the page to try again', 'UnknownError')
     }
-    IDBObjectStore.prototype.getAll = mode === 'reads' ? lost : held.__idb.getAll
-    IDBObjectStore.prototype.put = mode === 'writes' ? lost : held.__idb.put
+    Object.assign(store, held.__idb)
+    if (mode === 'reads') Object.assign(store, { getAll: lost, getAllKeys: lost, get: lost })
+    if (mode === 'writes') store.put = lost
   }, what)
 }
 

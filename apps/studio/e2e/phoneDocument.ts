@@ -16,6 +16,12 @@ export const documentBar = (page: Page): Locator => page.locator('.phone-documen
 export const writing = (page: Page): Locator => page.locator('.ProseMirror').first()
 
 /**
+ * A tap on a paragraph's first word. Its middle, where a tap falls unasked, can be a pronunciation
+ * guide, which opens its list: in the tutorial's third section it is, at a phone's narrow widths.
+ */
+export const tapWords = (paragraph: Locator): Promise<void> => paragraph.tap({ position: { x: 12, y: 12 } })
+
+/**
  * The document's title as its bar shows it, which names its More's menu sheet (§6.9). Read from
  * the document's own bar: the project's screen stays under the page (§1.4), and its bar, with
  * the project's title, can still be the first bar in the page for a moment after the document
@@ -44,13 +50,9 @@ export async function openTutorialScript(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Open the tutorial project' }).tap()
   const page_ = writing(page)
   // The project may open on its own screen (the phone design's §1.4); the script is its row.
-  const onPage = await page_
-    .waitFor({ state: 'visible', timeout: 8000 })
-    .then(() => true)
-    .catch(() => false)
-  if (!onPage) {
-    await page.getByText('The word for coffee', { exact: true }).first().tap()
-  }
+  const row = page.getByText('The word for coffee', { exact: true }).first()
+  await expect(page_.or(row).first()).toBeVisible({ timeout: 20_000 })
+  if (!(await page_.isVisible())) await row.tap()
   await expect(page_).toContainText('coffee', { timeout: 20_000 })
   await expect(documentBar(page)).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 0))

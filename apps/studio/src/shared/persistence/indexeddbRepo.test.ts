@@ -109,4 +109,21 @@ describe('a record the browser cannot read back', () => {
     }
     expect((await repo.list()).map((row) => row.id).sort()).toEqual(['broken', 'good'])
   })
+
+  it('fails the read when not one record can be read, never an empty list', async () => {
+    await repo.save(makeDoc({ id: 'one' }))
+    await repo.save(makeDoc({ id: 'two' }))
+    const unreadable = () => {
+      throw new DOMException('Failed to read large IndexedDB value', 'UnknownError')
+    }
+    const getAll = vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(unreadable)
+    const get = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(unreadable)
+    try {
+      await expect(repo.list()).rejects.toThrow('Failed to read large IndexedDB value')
+    } finally {
+      getAll.mockRestore()
+      get.mockRestore()
+    }
+    expect(await repo.list()).toHaveLength(2)
+  })
 })

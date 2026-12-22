@@ -124,7 +124,9 @@ export function withDb<Result>(work: (db: IDBPDatabase<KatibStudioDB>) => Promis
  * value", when the file behind a large record is gone), while the other records still open
  * one by one. So when the whole read fails, the store is read again key by key, and a record
  * that fails is left out and left where it is; the console names it. A failure the keys
- * themselves meet (the database blocked or refused) still fails the read, as before.
+ * themselves meet (the database blocked or refused) still fails the read, as before, and so
+ * does a store of which not one record can be read: an empty list would tell the writer they
+ * have no writing.
  */
 export async function readEachRecord<Store extends typeof DOCUMENTS_STORE | typeof PROJECTS_STORE>(
   store: Store,
@@ -143,6 +145,7 @@ export async function readEachRecord<Store extends typeof DOCUMENTS_STORE | type
         unreadable.push(String(key))
       }
     }
+    if (records.length === 0 && unreadable.length > 0) throw whole
     console.error(`Records in "${store}" the browser could not read were left out`, unreadable, whole)
     return records
   }

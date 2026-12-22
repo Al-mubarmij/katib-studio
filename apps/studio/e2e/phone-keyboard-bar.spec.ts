@@ -18,7 +18,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { KEYBOARD, keyboardTop, withKeyboard } from './onScreenKeyboard'
-import { ARABIC, documentBar, linesInRoom, openArabicProject, openDocumentMore, openTutorialScript, writing } from './phoneDocument'
+import { ARABIC, documentBar, linesInRoom, openArabicProject, openDocumentMore, openTutorialScript, tapWords, writing } from './phoneDocument'
 import { boxOf, expectInsideWindow, MIN_TARGET, PHONE_SIZES, selectWordsIn } from './phoneHelpers'
 
 /** The bar on the keyboard: the studio's one toolbar, drawn for the phone (§6.4). */
@@ -76,7 +76,7 @@ for (const size of PHONE_SIZES) {
       // while it is down.
       await expect(page.locator('.pc-toolbar:not(.pc-keyboard-bar)')).toHaveCount(0)
       await expect(keyboardBar(page)).toBeHidden()
-      await paragraph(page, 2).tap()
+      await tapWords(paragraph(page, 2))
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       const bar = keyboardBar(page)
       await expect(bar).toBeVisible()
@@ -108,7 +108,7 @@ for (const size of PHONE_SIZES) {
     test('a tap on the bar keeps the keyboard and the selection: Bold marks the words and shows pressed', async ({ page }) => {
       await withKeyboard(page)
       await openTutorialScript(page)
-      await paragraph(page, 2).tap()
+      await tapWords(paragraph(page, 2))
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       await selectWordsIn(page, '.ProseMirror', 'kahve')
       const bold = keyboardBar(page).getByRole('button', { name: 'Bold' })
@@ -127,7 +127,7 @@ for (const size of PHONE_SIZES) {
     test('Format: a sheet in the keyboard’s place, the bar still standing, the page unmoved; Show keyboard brings the keyboard back', async ({ page }) => {
       await withKeyboard(page)
       await openTutorialScript(page)
-      await paragraph(page, 2).tap()
+      await tapWords(paragraph(page, 2))
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       await selectWordsIn(page, '.ProseMirror', 'kahve')
       const bar = keyboardBar(page)
@@ -187,7 +187,7 @@ for (const size of PHONE_SIZES) {
     test('Format ▸ Highlight pushes the six swatches and No colour as a checked list; a choice colours the words', async ({ page }) => {
       await withKeyboard(page)
       await openTutorialScript(page)
-      await paragraph(page, 2).tap()
+      await tapWords(paragraph(page, 2))
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       await selectWordsIn(page, '.ProseMirror', 'kahve')
       await keyboardBar(page).getByRole('button', { name: 'Format' }).tap()
@@ -212,7 +212,7 @@ for (const size of PHONE_SIZES) {
     test('Insert: a sheet of the desk’s Insert and Edit acts in the keyboard’s place, dimmed rows with their reason', async ({ page }) => {
       await withKeyboard(page)
       await openTutorialScript(page)
-      await paragraph(page, 2).tap()
+      await tapWords(paragraph(page, 2))
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       await selectWordsIn(page, '.ProseMirror', 'kahve')
       const insert = keyboardBar(page).getByRole('button', { name: 'Insert' })
@@ -260,7 +260,7 @@ for (const size of PHONE_SIZES) {
       await withKeyboard(page)
       await openTutorialScript(page)
       const section = writing(page).locator('.pc-section').nth(2)
-      await section.locator('.pc-para').first().tap()
+      await tapWords(section.locator('.pc-para').first())
       await expect.poll(() => pageHasFocus(page)).toBe(true)
       await section.locator('.ed-section-more').tap()
       const menu = page.getByRole('menu', { name: 'The sound change that got you here' })
@@ -387,7 +387,7 @@ test.describe('the Safari page of an iPhone 13 with the keyboard up (390×753), 
     const atTop = await linesInRoom(page)
     // Under a heading: the payoff's small line 16 under the bar.
     const payoff = writing(page).locator('.pc-section').nth(2)
-    await payoff.locator('.pc-para').first().tap()
+    await tapWords(payoff.locator('.pc-para').first())
     await page.evaluate((top) => {
       const line = document.querySelectorAll('.ProseMirror .pc-section')[2]!.querySelector('.ed-section-line')!
       window.scrollBy(0, line.getBoundingClientRect().top - top)
@@ -479,7 +479,7 @@ test.describe('pictures beside the mocks, at 390×844', () => {
   test('English: the bar (12), the section’s menu (13), Format (14), Insert (15), Find (16), Replace (16b)', async ({ page }) => {
     await withKeyboard(page)
     await openTutorialScript(page)
-    await paragraph(page, 2).tap()
+    await tapWords(paragraph(page, 2))
     await expect.poll(() => pageHasFocus(page)).toBe(true)
     await selectWordsIn(page, '.ProseMirror', 'rebuilt')
     await shoot(page, '12-writing-bar-en')
@@ -516,7 +516,7 @@ test.describe('pictures beside the mocks, at 390×844', () => {
     await withKeyboard(page)
     await openArabicProject(page)
     const section = writing(page).locator('.pc-section').nth(1)
-    await section.locator('.pc-para').first().tap()
+    await tapWords(section.locator('.pc-para').first())
     await expect.poll(() => pageHasFocus(page)).toBe(true)
     await shoot(page, '12-writing-bar-ar')
     await keyboardBar(page).getByRole('button', { name: 'Format' }).tap()

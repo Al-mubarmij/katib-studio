@@ -12,7 +12,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { ARABIC, openArabicProject, openDocumentMore, openTutorialScript, writing } from './phoneDocument'
+import { ARABIC, openArabicProject, openDocumentMore, openTutorialScript, tapWords, writing } from './phoneDocument'
 import { boxOf, chooseAnswer, expectNoSidewaysScroll, expectRows, MIN_TARGET, PHONE_SIZES, swipeRow } from './phoneHelpers'
 
 const SHOTS = `${process.env.P2_SHOTS ?? 'e2e-shots'}/P2C`
@@ -41,7 +41,7 @@ async function settled(page: Page): Promise<void> {
 
 /** The caret in a section, then the keyboard down, as a writer leaves it to open More. */
 async function caretIn(page: Page, index: number): Promise<void> {
-  await writing(page).locator('.pc-section').nth(index).locator('.pc-para').first().tap()
+  await tapWords(writing(page).locator('.pc-section').nth(index).locator('.pc-para').first())
   await page.waitForTimeout(200)
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await settled(page)
@@ -349,7 +349,7 @@ for (const size of PHONE_SIZES) {
     test('the section’s menu ▸ Add Held Beat opens Properties at the new beat’s form', async ({ page }) => {
       await openTutorialScript(page)
       const section = writing(page).locator('.pc-section').nth(2)
-      await section.locator('.pc-para').first().tap()
+      await tapWords(section.locator('.pc-para').first())
       await section.locator('.ed-section-more').tap()
       await page.getByRole('menu', { name: SECTION }).getByRole('menuitem', { name: 'Add Held Beat' }).tap()
       const sheet = sheetOf(page)
