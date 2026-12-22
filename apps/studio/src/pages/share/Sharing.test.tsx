@@ -128,6 +128,9 @@ async function storageWith(sharedId?: string): Promise<StudioStorage> {
   return storage
 }
 
+/** The project the window was opened for, once the library has been read. */
+let sharing: Project | null = null
+
 function ShareHarness({ onClose }: { onClose: () => void }) {
   latest = useStudio()
   // The one mover, as the app's shell mounts it (ACCT-2).
@@ -136,11 +139,13 @@ function ShareHarness({ onClose }: { onClose: () => void }) {
   // move at sign-in (ACCT-3) may take it to the account under the window.
   const chosen = useRef<Project | null>(null)
   chosen.current ??= latest.projects.find((candidate) => candidate.id === 'p1') ?? null
+  sharing = chosen.current
   return <ShareWindow open onClose={onClose} project={chosen.current} />
 }
 
 async function mountShare(server: FakeSharingServer, storage: StudioStorage, onClose: () => void = () => {}, fetch: typeof globalThis.fetch | ReturnType<typeof fakeSharingFetch> = fakeSharingFetch(server)) {
   vi.stubGlobal('fetch', fetch)
+  sharing = null
   root = createRoot(container)
   act(() => {
     root!.render(
@@ -151,7 +156,9 @@ async function mountShare(server: FakeSharingServer, storage: StudioStorage, onC
       </StudioProvider>,
     )
   })
-  await until(() => document.querySelector('[role="dialog"]') !== null && latest?.projects.some((p) => p.id === 'p1') === true, 'the Share dialog')
+  // Not `latest.projects`: under load the move to the account (ACCT-3) can take the project out of
+  // that list before the first look at it.
+  await until(() => document.querySelector('[role="dialog"]') !== null && sharing !== null, 'the Share dialog')
   await flush()
   await flush()
 }
