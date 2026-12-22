@@ -17,6 +17,13 @@
  * edge, while on the page it goes on into the next paragraph, which is the page being a page.
  * So the textarea walks first, until two presses in a row change nothing, and the page then
  * presses the key exactly as many times as the textarea's caret moved.
+ *
+ * WHERE THE PAGE GOES ON. A textarea is one paragraph with nothing after it, so it cannot say
+ * what a key does at the end of a paragraph that has another below. For the cases that get
+ * there the control is a plain editable page (`openPlainPage`): the studio's paragraphs and
+ * headings by their words alone, in bare `contenteditable` markup, with none of its code. A
+ * walk there also stops when the caret leaves the paragraph, and each walk starts from a caret
+ * put inside it (`walkFrom`).
  */
 import { expect, type Page } from '@playwright/test'
 import { ARABIC_101, pressArabic } from './arabicKeys'
@@ -35,16 +42,17 @@ export interface Snap {
   state: FieldState
 }
 
-/** One text field a case runs in: the textarea, or a paragraph of the page. */
+/** One text field a case runs in: the textarea, or a paragraph of a page. */
 export interface Field {
-  readonly kind: 'a plain textarea' | 'the page'
+  readonly kind: 'a plain textarea' | 'a plain page' | 'the page'
   readonly page: Page
   /** The field's state; `lines` reads that many paragraphs of the page, joined by a newline. */
   read(lines?: number): Promise<FieldState>
   /** Selects from `anchor` to `focus` (a caret when they are equal). */
   select(anchor: number, focus?: number): Promise<void>
-  /** The middle of the character at `index`, in the window. */
-  pointAt(index: number): Promise<{ x: number; y: number }>
+  /** A point on the character at `index`, in the window: its middle, or `across` of the way
+   *  over it from the side it is read from. */
+  pointAt(index: number, across?: number): Promise<{ x: number; y: number }>
 }
 
 /** The wait after a key, a click or a paste: a key sent at machine speed acts at a stale
@@ -115,6 +123,8 @@ export class Driver {
     private readonly walks: number[],
     /** How many paragraphs of the page a record reads (a paste can make more than one). */
     public lines = 1,
+    /** Whether the control is a plain page (`walkFrom`). */
+    readonly besideAPage = false,
   ) {}
 
   get page(): Page {
@@ -122,7 +132,7 @@ export class Driver {
   }
 
   get isControl(): boolean {
-    return this.field.kind === 'a plain textarea'
+    return this.field.kind !== 'the page'
   }
 
   async snap(step: string): Promise<FieldState> {
@@ -144,6 +154,18 @@ export class Driver {
     }
   }
 
+  /** Where the right arrow and the left arrow start from, to cross the whole line. */
+  ends(line: string): [right: number, left: number] {
+    return /^[A-Za-z]/.test(line) ? [0, line.length] : [line.length, 0]
+  }
+
+  /** A walk that goes on from where the last one stood, except beside a plain page: there the
+   *  last one left the paragraph, so the caret is put at `start` first. */
+  async walkFrom(start: number, key: string): Promise<void> {
+    if (this.besideAPage) await this.select(start)
+    await this.walk(key)
+  }
+
   /** `key` until the caret stops (the head comment's WALKS). */
   async walk(key: string): Promise<void> {
     if (this.isControl) {
@@ -161,6 +183,8 @@ export class Driver {
           moved = i + 1
         }
         this.snaps.push({ step: `${key} ×${i + 1}`, state: now })
+        // Out of the paragraph (a plain page): what the key does next is the next one's.
+        if (last.focus !== null && now.focus === null) break
         last = now
       }
       // The presses after the last move are the textarea standing at its edge.
@@ -191,31 +215,58 @@ export class Driver {
   }
 
   async tap(index: number): Promise<void> {
-    const at = await this.field.pointAt(index)
+    // A quarter of the way over the letter, so the caret goes before it whatever the font: at
+    // the middle, either side is a fair answer.
+    const at = await this.field.pointAt(index, 0.25)
     await this.page.touchscreen.tap(at.x, at.y)
-    await this.page.waitForTimeout(SETTLE * 3)
+    // Long enough that the next tap is a tap of its own, not the second of a double tap.
+    await this.page.waitForTimeout(500)
     await this.snap(`tap on character ${index}`)
   }
 }
 
 export type Case = (run: Driver) => Promise<void>
 
-/** Runs `body` in the textarea, then on the page, and holds the page to the textarea. */
+/** Runs `body` in the control, then on the page, and holds the page to the control. */
 export async function qualify(control: Field, page: Field, body: Case): Promise<Snap[]> {
   const walks: number[] = []
-  const reference = new Driver(control, walks)
+  const besideAPage = control.kind === 'a plain page'
+  const reference = new Driver(control, walks, 1, besideAPage)
   await body(reference)
   // The control held something, so equality below is not two empty records agreeing.
-  expect(reference.snaps.some((snap) => snap.state.text.length > 0), 'the textarea took the typing').toBe(true)
-  const studio = new Driver(page, walks)
+  expect(reference.snaps.some((snap) => snap.state.text.length > 0), `${control.kind} took the typing`).toBe(true)
+  const studio = new Driver(page, walks, 1, besideAPage)
   await body(studio)
-  expect(studio.snaps, 'the page does what a plain textarea does, step by step').toEqual(reference.snaps)
-  expect(walks, 'the page replayed every walk the textarea made').toEqual([])
+  expect(studio.snaps, `the page does what ${control.kind} does, step by step`).toEqual(reference.snaps)
+  expect(walks, `the page replayed every walk ${control.kind} made`).toEqual([])
   console.log(`QUALIFIED ${reference.snaps.length} steps`)
   return reference.snaps
 }
 
 // ── The control: a plain textarea on a page of its own ───────────────────────────────
+
+/** The page's font for its writing, its faces carried whole, and its size. An iPhone puts the
+ *  caret at a word's nearer end, which it reckons from the letters' widths, so a tap lands
+ *  as it does on the page only in the page's own font. */
+async function pageFont(studio: Page): Promise<string> {
+  return studio.evaluate(async () => {
+    const { fontFamily, fontSize } = getComputedStyle(document.querySelector('.ProseMirror .pc-para')!)
+    const faces: string[] = []
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSFontFaceRule)) continue
+        if (!fontFamily.includes(rule.style.getPropertyValue('font-family').replace(/["']/g, ''))) continue
+        const address = /url\("?([^")]+)/.exec(rule.cssText)?.[1]
+        if (!address) continue
+        const bytes = new Uint8Array(await (await fetch(new URL(address, sheet.href ?? location.href))).arrayBuffer())
+        let binary = ''
+        for (const byte of bytes) binary += String.fromCharCode(byte)
+        faces.push(rule.cssText.replace(address, `data:font/woff2;base64,${btoa(binary)}`))
+      }
+    }
+    return `${faces.join('\n')}\ntextarea{font-family:${fontFamily} !important;font-size:${fontSize} !important}`
+  })
+}
 
 /** A textarea alone on a blank page, set as the page's paragraph is. */
 export async function openControl(
@@ -230,7 +281,10 @@ export async function openControl(
       '</head><body><textarea dir="auto" lang="ar" spellcheck="false"></textarea></body></html>',
   )
   const textarea = page.locator('textarea')
-  if (phone) await textarea.tap()
+  if (phone) {
+    await page.addStyleTag({ content: await pageFont(studio) })
+    await textarea.tap()
+  }
   else await textarea.click()
   await expect(textarea).toBeFocused()
   return {
@@ -257,8 +311,8 @@ export async function openControl(
       ),
     // A textarea draws its text where no Range reaches, so a twin of it, the same box, font
     // and direction, holds the same text over it, and the character is measured there.
-    pointAt: (index) =>
-      textarea.evaluate((el: HTMLTextAreaElement, at) => {
+    pointAt: (index, across = 0.5) =>
+      textarea.evaluate((el: HTMLTextAreaElement, { at, across }) => {
         const style = getComputedStyle(el)
         const twin = document.createElement('div')
         for (const name of [
@@ -284,15 +338,58 @@ export async function openControl(
         range.setStart(twin.firstChild!, at)
         range.setEnd(twin.firstChild!, at + 1)
         const rect = range.getClientRects()[0]!
+        const latin = /[A-Za-z0-9]/.test(el.value[at]!)
         twin.remove()
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-      }, index),
+        return { x: rect.left + rect.width * (latin ? across : 1 - across), y: rect.top + rect.height / 2 }
+      }, { at: index, across }),
   }
 }
 
 // ── The page: one empty paragraph of the studio's page ─────────────────────────────
 
 const PARAGRAPHS = '.ProseMirror .pc-para'
+
+/**
+ * The other control: the studio's page as a plain one. Every paragraph and heading in its
+ * order, by its words, language and place in the tree alone; no widget, no style, no script.
+ * The classes are only the names `pageField` finds a paragraph by.
+ */
+export async function openPlainPage(
+  studio: Page,
+  { root, dir, index }: { root: string; dir: string; index: number },
+): Promise<Field> {
+  const blocks = await studio.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.ProseMirror .pc-para, .ProseMirror :is(h1, h2, h3, h4, h5, h6)')].map(
+      (block) => ({
+        paragraph: block.classList.contains('pc-para'),
+        lang: block.lang,
+        text: block.textContent ?? '',
+      }),
+    ),
+  )
+  const page = await studio.context().newPage()
+  await page.setContent(
+    `<!doctype html><html lang="${root}" dir="${dir}"><head><meta charset="utf-8">` +
+      '<style>body{margin:24px}.ProseMirror{font:20px/1.6 sans-serif;white-space:pre-wrap}</style>' +
+      '</head><body><div class="ProseMirror" contenteditable="true" spellcheck="false"></div></body></html>',
+  )
+  await page.evaluate((all) => {
+    const editor = document.querySelector('.ProseMirror')!
+    for (const block of all) {
+      const element = document.createElement(block.paragraph ? 'p' : 'h2')
+      element.dir = 'auto'
+      if (block.lang) element.lang = block.lang
+      if (block.paragraph) element.className = 'pc-para'
+      if (block.text) element.textContent = block.text
+      else element.append(document.createElement('br'))
+      editor.append(element)
+    }
+  }, blocks)
+  const field: Field = { ...pageField(page, index), kind: 'a plain page' }
+  await page.bringToFront()
+  await field.select(0)
+  return field
+}
 
 /** The paragraph the caret is in, by its place among the page's paragraphs. */
 export async function paragraphAtCaret(page: Page): Promise<number> {
@@ -335,7 +432,12 @@ export function pageField(page: Page, index: number): Field {
             text: run.map((paragraph) => paragraph.textContent ?? '').join('\n'),
             anchor: offset(selection.anchorNode, selection.anchorOffset),
             focus: offset(selection.focusNode, selection.focusOffset),
-            selected: selection.toString().replace(/\n\n/g, '\n'),
+            // A selection that leaves the run is read by its end inside it: what the other
+            // paragraphs' words are joined with is each page's own.
+            selected:
+              run.some((p) => p.contains(selection.anchorNode)) && run.some((p) => p.contains(selection.focusNode))
+                ? selection.toString().replace(/\n\n/g, '\n')
+                : 'past the paragraph',
             direction: getComputedStyle(first).direction,
           }
         },
@@ -362,9 +464,9 @@ export function pageField(page: Page, index: number): Field {
         },
         { selector: PARAGRAPHS, index, anchor, focus },
       ),
-    pointAt: (at) =>
+    pointAt: (at, across = 0.5) =>
       page.evaluate(
-        ({ selector, index, at }) => {
+        ({ selector, index, at, across }) => {
           const paragraph = document.querySelectorAll<HTMLElement>(selector)[index]!
           const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
           let left = at
@@ -375,13 +477,14 @@ export function pageField(page: Page, index: number): Field {
               range.setStart(node, left)
               range.setEnd(node, left + 1)
               const rect = range.getClientRects()[0]!
-              return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+              const latin = /[A-Za-z0-9]/.test(node.textContent![left]!)
+              return { x: rect.left + rect.width * (latin ? across : 1 - across), y: rect.top + rect.height / 2 }
             }
             left -= length
           }
           throw new Error(`no character ${at} in the paragraph`)
         },
-        { selector: PARAGRAPHS, index, at },
+        { selector: PARAGRAPHS, index, at, across },
       ),
   }
 }
@@ -417,9 +520,10 @@ export type LineName = keyof typeof LINES
  * on the middle of a letter at a word's seam with its punctuation lands on the seam itself,
  * and there a textarea and a page are each free to take the word on either side (in Chromium,
  * the textarea takes «؟» and the page «كم» in «كم؟»), so such a letter is not used. A word
- * with no inside letter is passed over.
+ * with no inside letter is passed over. A tap takes the word's first inside letter: iOS puts
+ * the caret at the word's nearer end, and from its middle letter neither is nearer.
  */
-export function wordMiddles(text: string): number[] {
+export function wordMiddles(text: string, which: 'middle' | 'first' = 'middle'): number[] {
   const inWord = (char: string | undefined) => !!char && /[\p{L}\p{M}\u200c]/u.test(char)
   const middles: number[] = []
   for (const match of text.matchAll(/\S+/g)) {
@@ -431,7 +535,7 @@ export function wordMiddles(text: string): number[] {
       while (after < word.length && /\p{M}/u.test(word[after]!)) after++
       if (inWord(word[at - 1]) && inWord(word[after]) && !/\p{M}/u.test(word[after]!)) inside.push(at)
     }
-    if (inside.length) middles.push(match.index + inside[Math.floor(inside.length / 2)]!)
+    if (inside.length) middles.push(match.index + inside[which === 'first' ? 0 : Math.floor(inside.length / 2)]!)
   }
   return middles
 }

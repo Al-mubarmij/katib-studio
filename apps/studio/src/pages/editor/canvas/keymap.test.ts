@@ -18,6 +18,7 @@ import {
   keepSectionsWhole,
   keepSectionsWholeForward,
   progressiveSelectAll,
+  deleteInside,
 } from './keymap'
 import { docToProse } from './sync'
 
@@ -159,6 +160,40 @@ describe('Delete', () => {
 
   it('allows the ordinary case: joining two paragraphs inside one section', () => {
     expect(keepSectionsWholeForward(caretIn(FIRST_PARA, 'end'))).toBe(false)
+  })
+})
+
+describe('a delete the browser asks for (a word or a line at a time)', () => {
+  const at = (nth: number, offset: number) => blocks(docToProse(PAGE))[nth]!.pos + 1 + offset
+
+  it('is left alone inside one paragraph, and between two of one section', () => {
+    const state = caretIn(FIRST_PARA, 'middle')
+    expect(deleteInside(state, at(FIRST_PARA, 2), at(FIRST_PARA, 5))).toBeNull()
+    expect(deleteInside(state, at(FIRST_PARA, 2), at(SECOND_PARA, 3))).toBeNull()
+  })
+
+  it('stops at the section’s end, short of the heading below', () => {
+    const state = caretIn(SECOND_PARA, 'middle')
+    expect(deleteInside(state, at(SECOND_PARA, 3), at(4, 4))).toEqual({
+      from: at(SECOND_PARA, 3),
+      to: at(SECOND_PARA, 6),
+    })
+  })
+
+  it('stops at the first paragraph’s start, short of its heading', () => {
+    const state = caretIn(FIRST_PARA, 'middle')
+    expect(deleteInside(state, at(FIRST_HEADING, 0), at(FIRST_PARA, 2))).toEqual({
+      from: at(FIRST_PARA, 0),
+      to: at(FIRST_PARA, 2),
+    })
+  })
+
+  it('from a heading stops at the heading’s end', () => {
+    const state = caretIn(FIRST_HEADING, 'middle')
+    expect(deleteInside(state, at(FIRST_HEADING, 2), at(FIRST_PARA, 5))).toEqual({
+      from: at(FIRST_HEADING, 2),
+      to: at(FIRST_HEADING, 4),
+    })
   })
 })
 

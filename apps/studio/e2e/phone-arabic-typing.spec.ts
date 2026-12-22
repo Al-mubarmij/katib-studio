@@ -50,8 +50,7 @@ async function check(page: Page, body: Case): Promise<void> {
 
 const NAMES = Object.keys(LINES) as LineName[]
 
-// Written with the desk's half and not yet run in a phone profile: VD-1's follow-up runs it.
-test.describe.fixme('the Arabic typing qualification, on a phone', () => {
+test.describe('the Arabic typing qualification, on a phone', () => {
   test.beforeEach(() => test.setTimeout(300_000))
 
   for (const name of NAMES) {
@@ -62,7 +61,7 @@ test.describe.fixme('the Arabic typing qualification, on a phone', () => {
       await check(page, async (run) => {
         for (const way of ways) {
           await run.type(line, way)
-          for (const at of wordMiddles(line)) await run.tap(at)
+          for (const at of wordMiddles(line, 'first')) await run.tap(at)
           await run.select(line.length)
           await run.walk('Backspace')
         }

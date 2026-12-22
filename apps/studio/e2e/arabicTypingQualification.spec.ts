@@ -4,7 +4,9 @@
  * The writer's job: type, move, select, delete, copy and paste Arabic and mixed lines on the
  * page and get what the browser's own text field gives. Every case runs in a plain textarea
  * first, the positive control, then in an empty paragraph of an Arabic project's page, and the
- * page must match the textarea after every step (`typingQualification.ts`). In Chromium,
+ * page must match the textarea after every step (`typingQualification.ts`). Four cases reach
+ * past the paragraph's end, where a textarea has nothing, and take a plain editable page as
+ * the control instead (`GOES_ON`). In Chromium,
  * Firefox and WebKit, at 1280 by 720 with a mouse; the phone's half is
  * `phone-arabic-typing.spec.ts`.
  *
@@ -31,6 +33,7 @@ import {
   LINES,
   SETTLE,
   openControl,
+  openPlainPage,
   pageField,
   pageSetting,
   paragraphAtCaret,
@@ -42,8 +45,13 @@ import {
   type Way,
 } from './typingQualification'
 
+type Control = Exclude<Field['kind'], 'the page'>
+
 /** File ▸ Language ▸ Arabic, the one home the choice has (as `arabic-project.spec.ts`). */
-async function openArabicPage(page: Page): Promise<{ control: Field; studio: Field }> {
+async function openArabicPage(
+  page: Page,
+  kind: Control = 'a plain textarea',
+): Promise<{ control: Field; studio: Field }> {
   await newProject(page)
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Language' }).click()
@@ -57,16 +65,17 @@ async function openArabicPage(page: Page): Promise<{ control: Field; studio: Fie
   expect(index, 'the caret is in a paragraph').toBeGreaterThanOrEqual(0)
   await expect(page.locator('.ProseMirror .pc-para').nth(index)).toHaveText('')
   const setting = await pageSetting(page)
-  const control = await openControl(page, setting)
+  const control =
+    kind === 'a plain page' ? await openPlainPage(page, { ...setting, index }) : await openControl(page, setting)
   await page.bringToFront()
   await page.locator('.ProseMirror .pc-para').nth(index).click()
   await page.waitForTimeout(SETTLE)
   return { control, studio: pageField(page, index) }
 }
 
-/** Runs the case in the textarea (brought to the front), then on the page. */
-async function check(page: Page, body: Parameters<typeof qualify>[2]): Promise<void> {
-  const { control, studio } = await openArabicPage(page)
+/** Runs the case in the control (brought to the front), then on the page. */
+async function check(page: Page, body: Parameters<typeof qualify>[2], kind?: Control): Promise<void> {
+  const { control, studio } = await openArabicPage(page, kind)
   await control.page.bringToFront()
   const wrapped: typeof body = async (run) => {
     await run.page.bringToFront()
@@ -79,27 +88,25 @@ async function check(page: Page, body: Parameters<typeof qualify>[2]): Promise<v
 const NAMES = Object.keys(LINES) as LineName[]
 
 /**
- * Where the page and the textarea still part, by engine, line and case: measured on
- * 2026-10-17 and left to VD-1's follow-up, each skipped by name here so the rest stand
- * (ADR 0257, VD-1). Remove a row once its case passes.
+ * The cases whose keys go past the end of the paragraph with another below it, by engine, line
+ * and case. A textarea has nothing below, so there the control is a plain editable page with
+ * the studio's paragraphs and none of its code (`openPlainPage`). Each was measured with no
+ * studio code at all on 2026-12-22: the engine itself does this on a page.
  */
-const STILL_PARTS: Readonly<Record<string, string>> = {
+const GOES_ON: Readonly<Record<string, string>> = {
   'firefox · Arabic, then English and digits · arrows':
-    'A word move left (⌥←) over «يوم 12» ends at 25 on the page and at 27 in the textarea.',
+    'A word move left (⌥←) over «يوم 12» stops at 25 on any editable page, and at 27 in a textarea.',
   'firefox · English, then Arabic · arrows':
-    'The third letter walk leaves the paragraph a press early, and every word move after it with it.',
+    'The right arrow at the line\'s right end goes to the next paragraph; a textarea has none.',
   'webkit · Arabic punctuation and digits · arrows':
-    'A word move left (⌥←) from «و456.» goes on to the next paragraph where the textarea stops at the end of the line.',
-  'webkit · Arabic punctuation and digits · delete':
-    'The last word delete forward (⌥⌦) of the line leaves the caret outside the paragraph; the textarea keeps it at the start.',
+    'A word move left from «و456.» passes the full stop to the end of the next word, which is below; a textarea with a second line does the same.',
   'webkit · Arabic punctuation and digits · select':
-    'A word extension (⌥⇧←) past «و456.» takes in the next paragraph.',
+    'A word extension (⌥⇧←) past «و456.» reaches to the same place.',
 }
 
-function skipWhereItStillParts(browserName: string, name: LineName, kind: 'arrows' | 'delete' | 'select'): void {
-  const known = STILL_PARTS[`${browserName} · ${name} · ${kind}`]
-  test.fixme(known !== undefined, known ?? '')
-}
+type CaseKind = 'arrows' | 'select'
+const controlFor = (browserName: string, name: LineName, kind: CaseKind): Control =>
+  GOES_ON[`${browserName} · ${name} · ${kind}`] ? 'a plain page' : 'a plain textarea'
 
 test.describe('the Arabic typing qualification, at the desk', () => {
   // Every step waits for the engine, in two fields: some cases press a few hundred keys.
@@ -122,28 +129,28 @@ test.describe('the Arabic typing qualification, at the desk', () => {
     })
 
     test(`${name}: the arrows, a letter, a word and a line at a time`, async ({ page, browserName }) => {
-      skipWhereItStillParts(browserName, name, 'arrows')
       await check(page, async (run) => {
         await run.type(line, 'keys')
+        const [right, left] = run.ends(line)
         await run.walk('ArrowRight')
-        await run.walk('ArrowLeft')
-        await run.walk('ArrowRight')
+        await run.walkFrom(left, 'ArrowLeft')
+        await run.walkFrom(right, 'ArrowRight')
         // On from where the keys left the caret. A caret put by a script at a seam between
         // Arabic and English has no side of the seam, and Firefox moves from it by the side
         // it guesses; the keys always leave it on one.
-        await run.walk('Alt+ArrowRight')
-        await run.walk('Alt+ArrowLeft')
-        await run.walk('Alt+ArrowRight')
+        await run.walkFrom(right, 'Alt+ArrowRight')
+        await run.walkFrom(left, 'Alt+ArrowLeft')
+        await run.walkFrom(right, 'Alt+ArrowRight')
+        if (run.besideAPage) await run.select(0)
         await run.press('Meta+ArrowLeft')
         await run.press('Meta+ArrowRight')
         await run.press('Meta+ArrowLeft')
         await run.press('Home')
         await run.press('End')
-      })
+      }, controlFor(browserName, name, 'arrows'))
     })
 
-    test(`${name}: Backspace and Delete, a character and a word at a time`, async ({ page, browserName }) => {
-      skipWhereItStillParts(browserName, name, 'delete')
+    test(`${name}: Backspace and Delete, a character and a word at a time`, async ({ page }) => {
       await check(page, async (run) => {
         await run.type(line, 'keys')
         await run.walk('Backspace')
@@ -158,12 +165,17 @@ test.describe('the Arabic typing qualification, at the desk', () => {
       })
     })
 
-    test(`${name}: a double-click on each word, a triple-click, and the arrows with Shift`, async ({ page, browserName }) => {
-      skipWhereItStillParts(browserName, name, 'select')
+    test(`${name}: a double-click on each word and a triple-click`, async ({ page }) => {
       await check(page, async (run) => {
         await run.type(line, 'words')
         for (const at of wordMiddles(line)) await run.click(at, 2)
         await run.click(wordMiddles(line)[0]!, 3)
+      })
+    })
+
+    test(`${name}: the arrows with Shift, a letter, a word and a line at a time`, async ({ page, browserName }) => {
+      await check(page, async (run) => {
+        await run.type(line, 'words')
         // Each extension walks to the line's edge and back, never past it.
         await run.select(line.length)
         await run.walk('Shift+ArrowRight')
@@ -177,9 +189,82 @@ test.describe('the Arabic typing qualification, at the desk', () => {
         await run.select(line.length)
         await run.press('Meta+Shift+ArrowLeft')
         await run.press('Meta+Shift+ArrowRight')
-      })
+      }, controlFor(browserName, name, 'select'))
     })
   }
+
+  test('no delete takes a heading or another section with it, a character, a word or a line at a time', async ({
+    page,
+  }) => {
+    // WebKit's word delete ends past the punctuation: before the last full stop of a section
+    // it took the heading below, and undo did not give it back (found here, 2026-12-22).
+    const { studio } = await openArabicPage(page)
+    const line = LINES['Arabic punctuation and digits']
+    const blocks = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.ProseMirror .pc-para, .ProseMirror :is(h1, h2, h3, h4, h5, h6)')].map(
+          (block) => `${block.tagName} ${block.textContent}`,
+        ),
+      )
+    const press = async (key: string, times: number) => {
+      for (let i = 0; i < times; i++) {
+        await page.keyboard.press(key)
+        await page.waitForTimeout(SETTLE)
+      }
+    }
+    await page.bringToFront()
+    await studio.select(0)
+    await typeInto(page, `«${line}`, 'words')
+    // A pause, so an undo takes back a delete and not the typing before it.
+    await page.waitForTimeout(700)
+    const whole = await blocks()
+    const at = whole.indexOf(`P «${line}`)
+    expect(at, 'the heading above, then the line').toBe(1)
+    const others = whole.filter((_, index) => index !== at)
+    const end = line.length + 1
+
+    for (const [key, from, left] of [
+      ['Alt+Delete', end - 1, `«${line.slice(0, -1)}`],
+      ['Delete', end - 1, `«${line.slice(0, -1)}`],
+      ['Alt+Backspace', 1, line],
+      ['Meta+Backspace', 1, line],
+      ['Backspace', 1, line],
+    ] as const) {
+      await studio.select(from)
+      await page.waitForTimeout(700)
+      await press(key, 4)
+      const now = await blocks()
+      expect(now[at], `${key}: the paragraph loses its own characters only`).toBe(`P ${left}`)
+      expect(now.filter((_, index) => index !== at), `${key}: every heading and section stands`).toEqual(others)
+      for (let i = 0; i < 6 && (await blocks())[at] !== whole[at]; i++) await press('Meta+z', 1)
+      expect(await blocks(), `${key}: undo gives the line back`).toEqual(whole)
+    }
+
+    // From the heading: at its end, and past its last mark.
+    const heading = page.locator('.ProseMirror :is(h1, h2, h3, h4, h5, h6)').first()
+    const caretInHeading = (from: number) =>
+      heading.evaluate((element, offset) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        getSelection()!.collapse(walker.nextNode(), offset)
+      }, from)
+    const title = whole[0]!.split(' ')[1]!
+    for (const key of ['Delete', 'Alt+Delete']) {
+      await caretInHeading(title.length)
+      await page.waitForTimeout(SETTLE)
+      await press(key, 3)
+      expect(await blocks(), `${key} at the heading's end takes nothing`).toEqual(whole)
+    }
+
+    // The control: two paragraphs of one section still join, as in any editor.
+    await studio.select(end)
+    await page.keyboard.press('Enter')
+    await typeInto(page, 'سطر', 'words')
+    expect((await blocks()).length).toBe(whole.length + 1)
+    await press('Home', 1)
+    await studio.select(end)
+    await press('Alt+Delete', 1)
+    expect((await blocks()).length, 'two paragraphs of one section join').toBe(whole.length)
+  })
 
   test('a mark typed after its letter, at the end and with the caret moved back into a word', async ({ page }) => {
     await check(page, async (run) => {

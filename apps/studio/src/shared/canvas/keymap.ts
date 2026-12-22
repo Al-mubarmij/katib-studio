@@ -43,6 +43,13 @@
  *
  *  · Delete at the end of a section refuses for the same reason, in the other direction.
  *
+ *    BOTH REFUSALS HOLD FOR EVERY SIZE OF DELETE (VD-1, ADR 0257). A word or a line at a
+ *    time (⌥⌫, ⌥⌦, ⌘⌫, and a phone's Backspace held down) is the same act. At the edge the
+ *    modified keys carry the same two guards. From further in, the browser picks the range,
+ *    and WebKit's word ends past the punctuation: ⌥⌦ before a section's last full stop took
+ *    the heading below with it, and undo did not give it back. `deletesStayInside` cuts such
+ *    a range at the caret's own paragraph or heading.
+ *
  *  · Alt-Arrow / Mod-[ (the base keymap's join and lift moves) are structural too, and
  *    reordering already has an honest home: dragging a row in the binder.
  *
@@ -59,7 +66,7 @@ import { baseKeymap } from 'prosemirror-commands'
 import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import type { Node as PMNode } from 'prosemirror-model'
-import { Selection, TextSelection, type Command, type EditorState, type Plugin } from 'prosemirror-state'
+import { Plugin, Selection, TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { canvasSchema } from './schema'
 
 /**
@@ -222,6 +229,52 @@ export const keepSectionsWholeForward: Command = (state) => {
   return $from.index($from.depth - 1) >= $from.node($from.depth - 1).childCount - 1
 }
 
+/**
+ * What a delete the browser asks for may take, when it asks for too much: null when `from` to
+ * `to` stays in one paragraph or heading, or runs between two paragraphs of one section,
+ * which Backspace may join too. Any other range is cut at the edges of the caret's own block.
+ */
+export function deleteInside(state: EditorState, from: number, to: number): { from: number; to: number } | null {
+  const $from = state.doc.resolve(from)
+  const $to = state.doc.resolve(to)
+  if ($from.sameParent($to)) return null
+  const inOneSection =
+    $from.parent.type.name === 'paragraph' &&
+    $to.parent.type.name === 'paragraph' &&
+    $from.node($from.depth - 1) === $to.node($to.depth - 1)
+  if (inOneSection) return null
+  const { $head } = state.selection
+  const start = Math.max(from, $head.start())
+  const end = Math.min(to, $head.end())
+  return { from: start, to: Math.max(start, end) }
+}
+
+/** Holds a browser's own delete to `deleteInside`; every other input goes on as it was. */
+export const deletesStayInside = new Plugin({
+  props: {
+    handleDOMEvents: {
+      beforeinput: (view, event) => {
+        if (!event.inputType.startsWith('delete') || !event.cancelable || view.composing) return false
+        if (!view.state.selection.empty) return false
+        const range = event.getTargetRanges()[0]
+        if (!range || !view.dom.contains(range.startContainer) || !view.dom.contains(range.endContainer)) return false
+        const kept = deleteInside(
+          view.state,
+          view.posAtDOM(range.startContainer, range.startOffset),
+          view.posAtDOM(range.endContainer, range.endOffset),
+        )
+        if (!kept) return false
+        event.preventDefault()
+        if (kept.to > kept.from) view.dispatch(view.state.tr.delete(kept.from, kept.to).scrollIntoView())
+        return true
+      },
+    },
+  },
+})
+
+const BACKSPACE_KEYS = ['Backspace', 'Shift-Backspace', 'Mod-Backspace', 'Alt-Backspace', 'Ctrl-h']
+const DELETE_KEYS = ['Delete', 'Mod-Delete', 'Alt-Delete', 'Ctrl-Alt-Backspace', 'Ctrl-d', 'Alt-d']
+
 /** Claim a key and do nothing with it — for the base keymap's structural moves. */
 export const refuse: Command = () => true
 
@@ -250,14 +303,16 @@ export function baseCanvasPlugins(): Plugin[] {
       Tab: headingTabMovesOn,
       // Scoped before the base keymap's unconditional whole-document one (C-013).
       'Mod-a': progressiveSelectAll,
-      Backspace: keepSectionsWhole,
-      Delete: keepSectionsWholeForward,
+      // Every key the base keymap gives its Backspace and its Delete (the head comment).
+      ...Object.fromEntries(BACKSPACE_KEYS.map((key) => [key, keepSectionsWhole])),
+      ...Object.fromEntries(DELETE_KEYS.map((key) => [key, keepSectionsWholeForward])),
       // The base keymap's join/lift moves are structural — stage 2 owns those.
       'Alt-ArrowUp': refuse,
       'Alt-ArrowDown': refuse,
       'Mod-BracketLeft': refuse,
     }),
     keymap(baseKeymap),
+    deletesStayInside,
   ]
 }
 
