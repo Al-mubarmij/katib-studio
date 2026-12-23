@@ -36,6 +36,7 @@ import {
   PlayTriangleIcon,
   SettingsIcon,
 } from '@/shared/icons'
+import { useSettingsCard } from '@/shared/useSettingsCard'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { LowerThirdContent, QuoteCardContent } from './deliverables/ScreenNotesView'
 import {
@@ -535,6 +536,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
     onScrub,
   } = preview
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const gearRef = useSettingsCard(settingsOpen, setSettingsOpen)
   // The four named sizes (ADR 0076). Small/Medium/Theater are a CSS stage-size swap; 'full'
   // is the browser's own fullscreen, synced from the `fullscreenchange` event below so
   // pressing Escape restores the last in-page size.
@@ -631,7 +633,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
         {/* THE FLAT SETTINGS GEAR (ADR 0076) — one level, no submenu flyout. It holds the
             overlay toggles this document carries, the Script text toggle, and — below a
             divider — the Frame, Language and Size setting rows. */}
-        <span className="ed-gear">
+        <span className="ed-gear" ref={gearRef}>
           <button
             type="button"
             className="ed-control pv-gear"

@@ -55,7 +55,7 @@ const whole = (ms: number) => Math.floor(ms / 1000)
 
 export function useRehearsal({ prompter, onMove, acts, phone = false }: RehearsalProps) {
   const { activeDocument, applyDocumentOperation, openDocument, liveRole, liveMe, showNotice } = useStudio()
-  const { blocks, scrollRef, setTimed, settingsOpen, setSettingsOpen } = prompter
+  const { blocks, scrollRef, setTimed } = prompter
   // The sections with something to read; the others are passed over.
   const parts = blocks.filter((block) => block.lines.length > 0).map((block) => block.sectionId)
   const [rehearsal, setRehearsal] = useState<Rehearsal>(() => beginRehearsal(parts[0] ?? '', Date.now()))
@@ -141,7 +141,7 @@ export function useRehearsal({ prompter, onMove, acts, phone = false }: Rehearsa
   }
 
   // The newest of everything, for a key and for the way out.
-  const now = { next, previous, pauseOrResume, close, asking, settingsOpen, rehearsal, limit, goTo, first: parts[0] }
+  const now = { next, previous, pauseOrResume, close, asking, rehearsal, limit, goTo, first: parts[0] }
   const latest = useRef(now)
   latest.current = now
 
@@ -162,8 +162,7 @@ export function useRehearsal({ prompter, onMove, acts, phone = false }: Rehearsa
       if (event.key === 'Escape') {
         if (phone) return
         answerKey(event)
-        if (on.settingsOpen) setSettingsOpen(false)
-        else on.close()
+        on.close()
         return
       }
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
@@ -201,7 +200,7 @@ export function useRehearsal({ prompter, onMove, acts, phone = false }: Rehearsa
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [phone, scrollRef, setSettingsOpen])
+  }, [phone, scrollRef])
 
   // Gone to another view, or another document, with times not yet answered for: offered once.
   useEffect(

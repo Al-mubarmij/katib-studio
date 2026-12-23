@@ -65,7 +65,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 55 | W-A1 | owner | The Properties dock material pass | waiting | A1: the dock wears the wrong material | — | — |
 | 56 | W-A2 | desk | Skim and Coverage as one overview with columns | landed | the Outline; the phone's is P2A | 0250 | 2026-09-27 |
 | 57 | W-A12 | owner | Verify the first-pass Arabic strings, three catalogs | waiting | A12: one native-speaker pass | — | — |
-| 58 | W-A8 | owner | Teleprompter view options, three follow-ups still live | waiting | A8: three follow-ups after the build | 0083 0084 | — |
+| 58 | W-A8 | owner | Teleprompter view options, two follow-ups still live | waiting | A8: the accessibility font and the default reading theme; the clipped gear menu fixed 2026-12-23 | 0083 0084 | — |
 | 59 | W-A15 | owner | The license posture and the copyright name | waiting | A15: the owner may override the research | 0117 | — |
 | 60 | D-rhythm | debt | RhythmTab placement follow-up, grounded on ProWritingAid | planned | — | — | — |
 | 61 | D-B5 | debt | The two floating-menu positioners | landed | One positioner places every floating surface; another fails the pattern guard | 0046 0047 | 2026-10-09 |

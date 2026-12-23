@@ -323,8 +323,10 @@ export function insertPassageIntoSection(
 
   const before = body.slice(0, at)
   const after = body.slice(until)
-  const spaceBefore = before.length > 0 && !/\s$/.test(before) ? ' ' : ''
-  const spaceAfter = after.length > 0 && !/^\s/.test(after) ? ' ' : ''
+  // A space on each side, but none inside an opened bracket or quotation mark, nor before what
+  // closes one or ends a sentence.
+  const spaceBefore = before.length > 0 && !/[\s\p{Ps}\p{Pi}]$/u.test(before) ? ' ' : ''
+  const spaceAfter = after.length > 0 && !/^[\s.,;:!?…،؛؟\p{Pe}\p{Pf}]/u.test(after) ? ' ' : ''
   const landedStart = at + spaceBefore.length
   const landedEnd = landedStart + words.length
   const spliced = updateSection(doc, input.sectionId, {

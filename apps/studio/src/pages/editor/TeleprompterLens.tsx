@@ -36,6 +36,8 @@ import { type ControlAvailability } from '@/shared/commandFacts'
 import { BasisCard } from '@/shared/BasisCard'
 import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
+import { keyAnswered } from '@/shared/answeredKeys'
+import { useSettingsCard } from '@/shared/useSettingsCard'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
   ALIGNMENT_OPTIONS,
@@ -778,10 +780,10 @@ export function usePrompter(phone = false) {
           togglePlay()
           break
         case 'Escape':
-          // The innermost thing closes first: an open gear before the read position. On a
-          // phone Escape then leaves, and the full screen answers it.
+          // The desk's open settings answered it already. On a phone Escape closes the settings
+          // and then leaves, and the full screen answers it.
           if (settingsOpenRef.current) setSettingsOpen(false)
-          else if (!phone) backToTop()
+          else if (!phone && !keyAnswered(event)) backToTop()
           break
         case 'Home':
           event.preventDefault()
@@ -815,18 +817,6 @@ export function usePrompter(phone = false) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [togglePlay, backToTop, jumpSection, revealControls, phone])
-
-  // Dismiss the gear on an outside click, the standard menu behaviour. A phone's settings are
-  // a sheet, which closes itself.
-  useEffect(() => {
-    if (!settingsOpen || phone) return
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null
-      if (target && !target.closest('.ed-gear')) setSettingsOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [settingsOpen, phone])
 
   const px = sizePxOf(size)
   const measureCh = measureChOf(measureId)
@@ -1053,6 +1043,7 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
   const prompter = usePrompter()
   const rehearsing = asked && !prompter.nothingToRead
   const rehearsal = useRef<RehearsalActs | null>(null)
+  const gearRef = useSettingsCard(prompter.settingsOpen, prompter.setSettingsOpen)
   if (!prompter.hasDocument) return null
   const {
     playAvailability,
@@ -1249,7 +1240,7 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
 
         {/* THE FLAT SETTINGS GEAR (ADR 0083, transcribing PreviewLens's ADR 0076 gear) —
             one level, no submenu. Toggles above the divider, named-step choices below. */}
-        <span className="ed-gear">
+        <span className="ed-gear" ref={gearRef}>
           <button
             type="button"
             className="ed-control tp-gear"

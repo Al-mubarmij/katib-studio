@@ -116,6 +116,7 @@
       "!dist/assets/ReadAloudBar-*.js",
       "!dist/assets/phoneReadAloud-*.js",
       "!dist/assets/RehearsalBar-*.js",
+      "!dist/assets/useSettingsCard-*.js",
       "!dist/assets/phoneRehearsal-*.js",
       "!dist/assets/YourRead-*.js",
       "!dist/assets/phoneYourRead-*.js",
@@ -766,6 +767,12 @@
     "name": "Read Aloud on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneReadAloud-*.js",
     "limit": "1.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "Settings card chunk (gzip, on demand)",
+    "path": "dist/assets/useSettingsCard-*.js",
+    "limit": "0.6 kB",
     "gzip": true
   },
   {

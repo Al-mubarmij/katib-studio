@@ -290,7 +290,7 @@ ships (ADR 0039).
   into copied text at N9 derive-time, or warn-but-don't-carry. An owner decision, then its own
   grounded build.
 
-### A8. Teleprompter view options — BUILT (ADR 0083/0084). Three follow-ups still live.
+### A8. Teleprompter view options — BUILT (ADR 0083/0084). Two follow-ups still live.
 
 The question itself is answered and its row is archived verbatim in
 [`open-questions-archive-2026-09.md`](../reference/open-questions-archive-2026-09.md)
@@ -298,8 +298,8 @@ The question itself is answered and its row is archived verbatim in
 Twelve of thirteen features shipped, browser-verified. **What is still open, tracked not
 dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is DEFERRED — it needs a
 font-vendoring pass (`tools/fetch-fonts.sh` needs network and a path fix to
-`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width,
-a small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard,
+`apps/studio/public/fonts`); (b) the gear menu clipping at narrow width, FIXED 2026-12-23
+(`shared/useSettingsCard.ts`); (c) confirm the **reading-theme default = Dark** (prompter standard,
 ADR 0083 §12a) rather than the app's light paper look.
 
 **Restored 2026-09-05 (ADR 0202).** `ecee457` wrote this pointer and moved the full row to the

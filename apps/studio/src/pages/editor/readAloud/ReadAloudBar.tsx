@@ -14,6 +14,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon, PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
+import { useSettingsCard } from '@/shared/useSettingsCard'
 import {
   READING_SPEED_LABEL,
   READ_ALOUD_LABEL,
@@ -41,9 +42,8 @@ export default function ReadAloudBar({ phone, ...props }: ReadAloudProps & { pho
 function DeskReadAloud(props: ReadAloudProps) {
   const { onClose } = props
   const barRef = useRef<HTMLDivElement>(null)
-  const settingsRef = useRef<HTMLSpanElement>(null)
-  const gearRef = useRef<HTMLButtonElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const gearRef = useSettingsCard(settingsOpen, setSettingsOpen)
   // The writing's room: under this bar, down to the foot of its own scrolling pane.
   const room = useCallback(() => {
     const pane = barRef.current?.parentElement?.querySelector('.ed-ms-scroll')?.getBoundingClientRect()
@@ -55,22 +55,11 @@ function DeskReadAloud(props: ReadAloudProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || keyAnswered(event)) return
       answerKey(event)
-      if (settingsOpen) {
-        setSettingsOpen(false)
-        gearRef.current?.focus()
-      } else onClose()
+      onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, settingsOpen])
-  useEffect(() => {
-    if (!settingsOpen) return
-    const onPress = (event: PointerEvent) => {
-      if (!settingsRef.current?.contains(event.target as Node)) setSettingsOpen(false)
-    }
-    document.addEventListener('pointerdown', onPress)
-    return () => document.removeEventListener('pointerdown', onPress)
-  }, [settingsOpen])
+  }, [onClose])
 
   const play = state.playing ? 'Pause' : 'Play'
   return (
@@ -93,10 +82,9 @@ function DeskReadAloud(props: ReadAloudProps) {
       <p className="ed-read-aloud__note" role="status">
         {note}
       </p>
-      <span className="ed-gear" ref={settingsRef}>
+      <span className="ed-gear" ref={gearRef}>
         <Tooltip label={READ_ALOUD_SETTINGS_LABEL}>
           <button
-            ref={gearRef}
             type="button"
             className="ed-find-btn"
             aria-label={READ_ALOUD_SETTINGS_LABEL}

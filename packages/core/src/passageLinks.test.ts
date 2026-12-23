@@ -156,6 +156,10 @@ describe('a source passage put into the writing, cited (ADR 0230)', () => {
     // The start of the body has no neighbour before it, and the end none after it.
     expect(insert(insertDoc(), 0)?.doc.sections[0]?.body).toBe('rainfall fell by a third We know today.')
     expect(insert(insertDoc(), 14)?.doc.sections[0]?.body).toBe('We know today. rainfall fell by a third')
+    // What ends a sentence or closes a mark takes no space before it, and an opened mark none after.
+    for (const [before, after] of [['We know ', '.'], ['We know ', '، ثم'], ['He said (', ')'], ['قال: «', '»'], ['He said “', '”']] as const) {
+      expect(insert(insertDoc(before + after), before.length)?.doc.sections[0]?.body).toBe(`${before}rainfall fell by a third${after}`)
+    }
     const empty = insert(insertDoc(''), 0)!
     expect(empty.doc.sections[0]?.body).toBe('rainfall fell by a third')
     expect([empty.start, empty.end]).toEqual([0, 24])
