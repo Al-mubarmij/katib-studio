@@ -149,6 +149,12 @@
   min-block-size: var(--w-control-height-sm);
   cursor: pointer;
 }
+/* Greyed by `aria-disabled`, so its reason stays readable (ADR 0047 §2), and by opacity, since a
+   label's ink is the faint one already (`.ed-statusbar-toggle`, editor.css). */
+.pk-option__primary:has([aria-disabled='true']) {
+  opacity: 0.5;
+  cursor: default;
+}
 .pk-option__primary-label {
   white-space: nowrap;
 }

@@ -80,11 +80,13 @@ A fully or partly vocalised Arabic word is an orthographic substitution of the b
 
 ## 5. What YouTube measures as a video's opening
 
-Source: YouTube Help, "Measure key moments for audience retention", https://support.google.com/youtube/answer/9314415, search summary, 2026-10-17; with answer 12942217 for the typical-intro figure.
+Source: YouTube Help, "Measure key moments for audience retention", https://support.google.com/youtube/answer/9314415, read first-hand 2026-12-23 for VD-12, in English and Arabic, by Opus 5.6 as a subagent (a search summary on 2026-10-17); with answer 12942217 for the typical-intro figure, from that summary only.
 
-- The Intro key moment reports how many viewers are still watching after the first 30 seconds.
+- The Intro key moment reports how many viewers are still watching after the first 30 seconds («بعد أول 30 ثانية»).
+- The report needs a video of at least 60 seconds with at least 100 views. The page does not name Shorts.
+- From 2026-11-25 the same page describes a second-by-second retention report beside it.
 - YouTube's advice beside it is to keep the opening close to what the title and thumbnail promise.
 
-A hook's spoken length can therefore be stated against a window YouTube itself publishes, as a fact and not a grade. Verdict: CONFIRMED on a search summary of YouTube's own pages.
+A hook's spoken length can therefore be stated against a window YouTube itself publishes, as a fact and not a grade. Verdict: CONFIRMED, first-hand.
 </content>
 </invoke>

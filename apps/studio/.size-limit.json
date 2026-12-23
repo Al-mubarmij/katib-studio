@@ -722,7 +722,7 @@
   {
     "name": "Packaging on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePackaging-*.js",
-    "limit": "5.3 kB",
+    "limit": "5.7 kB",
     "gzip": true
   },
   {

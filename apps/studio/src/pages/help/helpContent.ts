@@ -732,11 +732,11 @@ function packagingPage(): HelpPage {
     title: 'Packaging',
     summary: `The words a viewer meets before they watch, counted against ${profile.label}’s own published limits.`,
     section: 'The pipeline',
-    keywords: ['title', 'description', 'tags', 'chapters', 'thumbnail', 'youtube', 'pinned comment', 'fold', 'sponsor', 'ftc'],
+    keywords: ['title', 'description', 'tags', 'chapters', 'thumbnail', 'hook', 'a/b test', 'youtube', 'pinned comment', 'fold', 'sponsor', 'ftc'],
     blocks: [
       {
         kind: 'para',
-        text: `Packaging holds the title, the thumbnail text, the description, the chapters, the tags and the pinned comment for one document. Every number on that view comes from ${profile.label}, and the view keeps two kinds of number strictly apart: a LIMIT the destination enforces, and an ESTIMATE nobody publishes. Anything labelled an estimate is exactly that.`,
+        text: `Packaging holds the title, the thumbnail text, the hook, the description, the chapters, the tags and the pinned comment for one document. Each number it counts against is either a limit ${profile.label} publishes or an estimate, and it says which.`,
       },
       {
         kind: 'facts',
@@ -766,16 +766,18 @@ function packagingPage(): HelpPage {
             term: `Chapters — first at ${profile.chapters.firstStamp}, at least ${profile.chapters.minCount}, each at least ${profile.chapters.minSeconds} seconds`,
             note: profile.chapters.limitSource,
           },
+          { term: `Hook — the first ${profile.opening?.seconds} seconds`, note: profile.opening?.limitSource ?? '' },
+          { term: `A/B test — ${profile.test?.max} of each`, note: profile.test?.limitSource ?? '' },
         ],
       },
       { kind: 'source', text: profile.tagsNote },
       {
         kind: 'para',
-        text: 'Counts are in characters as a person sees them, not in the units a computer counts — an emoji or an Arabic letter with its marks is one character here, which is what a writer means by the word. The counter sits under the field and counts down, stays quiet until you are close, and when you go over it changes the SENTENCE rather than only turning a colour.',
+        text: 'Counts are in characters as a person sees them: an emoji, or an Arabic letter with its marks, is one. The counter says nothing until you are close, and when you go over, its sentence says by how much.',
       },
       {
         kind: 'para',
-        text: 'Title and thumbnail text are lists of candidates rather than single fields. Nothing in them is ever deleted; add as many as you like, and the one marked “Chosen” is what the strip along the top and the preview show.',
+        text: 'Title and thumbnail text are lists of candidates rather than single fields. Nothing in them is ever deleted; add as many as you like, and the one marked “Chosen” is what the strip along the top and the preview show. The hook’s takes are listed with how long each runs, and choosing one puts it in the script. Tick A/B test on the ones you will test: the hand-off lists them, the chosen one first.',
       },
       {
         kind: 'para',

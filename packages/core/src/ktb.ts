@@ -42,7 +42,7 @@ import {
   type ScreenNote,
   type ShotRow,
 } from './documentDeliverables'
-import { type Packaging, type PackagingOption } from './packaging'
+import { packagingOption, type Packaging, type PackagingOption } from './packaging'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
@@ -136,7 +136,7 @@ function parsePackaging(value: unknown, path: string): Packaging | undefined {
       if (ids.has(id)) invalidArchiveField(`${optionPath}.id`)
       ids.add(id)
       if (typeof option.text !== 'string') invalidArchiveField(`${optionPath}.text`)
-      return { id, text: option.text }
+      return packagingOption(id, option.text, option.test)
     })
   }
   const titles = parseOptions(value.titles, `${path}.titles`)

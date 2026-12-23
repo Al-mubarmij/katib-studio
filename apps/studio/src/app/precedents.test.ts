@@ -467,6 +467,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/rehearsal/Recording.tsx',
   'pages/editor/rehearsal/KeptRecording.tsx',
   'pages/phone/phoneKeptRecording.tsx',
+  // The hook's takes in Packaging (VD-12, ADR 0257), from `a-set-of-candidates-to-test.md` (YouTube's
+  // intro and its A/B test), outside the suffix net: the desk's group, and the time and way back both
+  // screens show.
+  'pages/editor/packaging/HookTakes.tsx',
 ]
 
 interface LegacyRow {

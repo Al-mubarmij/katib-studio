@@ -2116,7 +2116,8 @@ export function createSharedProjectsDoor(
   function writeTakes(documentId: string, filed: DocTakes): boolean {
     const held = holderOfId(documentId)
     if (!held) return false
-    send(held, takesChanges(held.client, documentId, filed, newKey(held)))
+    // What the role kept back is taken off the page again, as a document's change is.
+    if (!send(held, takesChanges(held.client, documentId, filed, newKey(held)))) emit({ kind: 'takes', documentId })
     return true
   }
 

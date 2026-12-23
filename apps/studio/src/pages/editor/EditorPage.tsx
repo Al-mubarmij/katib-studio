@@ -7227,6 +7227,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The Brief's own story-spine line, resolved here exactly like `idea` is
             // for `videoPromise` above: which field that is belongs to the pack.
             angle={briefProfile?.storySpineFieldId ? briefField(brief, briefProfile.storySpineFieldId) : ''}
+            onOpenSection={locateSection}
             // The phone's own screen (ADR 0247 P3C), Deliverables' own `phone` seam.
             phone={phoneBackToProject}
           />

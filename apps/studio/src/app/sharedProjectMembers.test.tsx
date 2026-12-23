@@ -58,6 +58,7 @@ const SHARED_ID = 'srv-1'
 const PEOPLE: Record<string, { name: string; role: ProjectRole }> = {
   ana: { name: 'Ana', role: 'owner' },
   ben: { name: 'Ben', role: 'editor' },
+  vic: { name: 'Vic', role: 'viewer' },
 }
 
 const DOCUMENT: StudioDocument = {
@@ -295,6 +296,19 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8, S-12)', () => {
     }
     return copies
   }
+
+  it('a take a viewer picks goes back whole: the words and the list of takes are what the project has', async () => {
+    const server = await projectServer()
+    serve(server, 'vic')
+    const vic = await mountStudio(server, 'vic')
+    await openProject(vic)
+    expect(vic.latest!.takes.takes.map((take) => take.text)).toEqual(['Other first words.'])
+    act(() => vic.latest!.chooseTake('d1-s1', 't1'))
+    await flush()
+    expect(vic.latest!.activeDocument!.sections[0]!.body).toBe('The first words.')
+    expect(vic.latest!.takes).toEqual(vic.door.takes.readTakes('d1'))
+    expect(vic.latest!.takes.anchors[0]!.text).toBe('The first words.')
+  })
 
   it('a person removed while the project is open only loses access: it closes, "You need access" shows, and the copy goes', async () => {
     const server = await projectServer()

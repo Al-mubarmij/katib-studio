@@ -25,7 +25,7 @@
  * business (pack DATA), and it is joined on here, after the engine has approved every
  * leaf name it will be joined to.
  */
-import { packagingOf } from './packaging'
+import { packagingOf, type PackagingOption } from './packaging'
 import {
   type ChapterClock,
   appendToDescription,
@@ -476,19 +476,23 @@ function hasShorts(document: StudioDocument): boolean {
  */
 export { isSpokenSurface }
 
-/** The chosen candidate first, then the rest — a list somebody can act on. */
+/** The chosen candidate first, then the rest — a list somebody can act on. Under them, the ones
+ *  marked for the A/B test, ready to paste one by one: the chosen one first, since a test nobody
+ *  wins leaves the first it was given (ADR 0257 VD-12). */
 function candidateLines(
   chrome: PublishChrome,
-  options: readonly { id: string; text: string }[],
+  options: readonly PackagingOption[],
   primaryId: string | undefined,
 ): string {
   const written = options.filter((option) => option.text.trim().length > 0)
   if (written.length === 0) return ''
   const chosen = written.filter((option) => option.id === primaryId)
   const rest = written.filter((option) => option.id !== primaryId)
+  const test = [...chosen, ...rest].filter((option) => option.test)
   return [
     ...chosen.map((option) => `${chrome.packaging.chosenPrefix}${option.text.trim()}`),
     ...rest.map((option) => `${chrome.packaging.alsoConsideredPrefix}${option.text.trim()}`),
+    ...(test.length > 0 ? ['', chrome.packaging.testHeading, ...test.map((option) => option.text.trim())] : []),
   ].join('\n')
 }
 

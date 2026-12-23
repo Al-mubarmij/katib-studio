@@ -23,7 +23,9 @@ import {
   sponsorshipLine,
   spokenWpm,
   storySpineTrace,
+  testFull,
   thumbnailWordCount,
+  toggleTest,
   updatePackagingOption,
   validHeldBeats,
   type Deliverables,
@@ -35,9 +37,11 @@ import {
 import { autoDir } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
+import { HookField } from './HookTakes'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { Tooltip } from '@/shared/Tooltip'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { TabPanel, TabStrip } from '../TabStrip'
@@ -117,6 +121,8 @@ export interface PackagingViewProps {
    * no pack's field ids, so which field this is stays in the pack, not here.
    */
   angle: string
+  /** Show a section on the page: where the hook's takes are kept (ADR 0257 VD-12). */
+  onOpenSection: (sectionId: string) => void
   /** Under 600, the phone's own screen (ADR 0247 P3C); absent on the desk. */
   phone?: PhonePackagingSeam
 }
@@ -149,17 +155,8 @@ export function PackagingView(props: PackagingViewProps) {
   return <DeskPackagingView {...props} />
 }
 
-function DeskPackagingView({
-  document: doc,
-  format,
-  profile,
-  packaging,
-  onEdit,
-  onShowRuntimeTarget,
-  documentWord,
-  deliverables,
-  angle,
-}: PackagingViewProps) {
+function DeskPackagingView(props: PackagingViewProps) {
+  const { document: doc, format, profile, packaging, onEdit, onShowRuntimeTarget, documentWord, deliverables, angle } = props
   // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
   // they agree with the status bar and with a marked Short's own estimate.
   const { pace, requestPaceFocus } = usePreferences()
@@ -295,6 +292,8 @@ function DeskPackagingView({
               onEdit={onEdit}
             />
           ))}
+
+          <HookField {...props} />
 
           {/* ---- description ------------------------------------------------ */}
           <section className="pk-field" aria-labelledby="pk-description-label">
@@ -736,6 +735,10 @@ function DeskPackagingView({
 
 /* ---- the candidate list ---------------------------------------------------- */
 
+/** Why a candidate cannot join a full test, on the desk and on a phone. */
+export const testReason = ({ label, test }: PackagingProfile, kind: PackagingOptionKind): string | undefined =>
+  test && `${label} tests up to ${test.max} ${kind === 'title' ? 'titles' : 'thumbnails'}.`
+
 /**
  * One list of candidates: rows added at the bottom, each with its own count, exactly
  * one marked PRIMARY, and NO remove.
@@ -765,6 +768,9 @@ function OptionsField({
   const primaryId = primaryOptionId(packaging, config.kind)
   const isTitle = config.kind === 'title'
   const groupName = `pk-primary-${config.kind}`
+  const test = profile.test
+  // Why a candidate outside a full test cannot join it, in the destination's own number.
+  const full = test && testFull(packaging, config.kind, test.max) ? testReason(profile, config.kind) : undefined
 
   return (
     <section className="pk-field" aria-labelledby={`pk-${config.kind}-label`}>
@@ -808,6 +814,21 @@ function OptionsField({
                   {option.id === primaryId ? 'Chosen' : `Choose ${index + 1}`}
                 </span>
               </label>
+              {test ? (
+                <Tooltip label={option.test ? undefined : full}>
+                  <label className="w-label pk-option__primary">
+                    <input
+                      type="checkbox"
+                      checked={option.test === true}
+                      aria-label={`${test.label}, ${config.title} ${index + 1}`}
+                      aria-disabled={(!option.test && full !== undefined) || undefined}
+                      aria-describedby={!option.test && full ? `pk-${config.kind}-full` : undefined}
+                      onChange={() => onEdit((current) => toggleTest(current, config.kind, option.id, test.max))}
+                    />
+                    <span className="pk-option__primary-label">{test.label}</span>
+                  </label>
+                </Tooltip>
+              ) : null}
               <div className="pk-option__field">
                 <input
                   className="ed-input ed-input--well pk-input"
@@ -846,6 +867,11 @@ function OptionsField({
         })}
       </div>
 
+      {full ? (
+        <span id={`pk-${config.kind}-full`} className="pk-visually-hidden">
+          {full}
+        </span>
+      ) : null}
       <button
         type="button"
         className="ed-control pk-btn"

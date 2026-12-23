@@ -148,6 +148,19 @@ meter)."* That row was named from ADR 0009's own recovered-capability inventory,
 this pass; this finding is independent, later, first-party corroboration that the
 candidates idea matches a real, current platform mechanism — not a new proposal.
 
+**Read first-hand 2026-12-23** (VD-12, by Opus 5.6 as a subagent; `support.google.com/youtube/answer/16391400`, in
+English and Arabic; `13861714` is now the same page). CONFIRMED, with these corrections:
+
+- YouTube no longer says "Test & compare". The control is "A/B Testing" and the page "A/B test titles & thumbnails"
+  («اختبار A/B للعناوين والصور المصغّرة»).
+- Up to 3 titles and 3 thumbnails: titles only, thumbnails only, or both. On a computer only, with advanced features on.
+- Not for Shorts or scheduled lives; a Premiere can be tested once it ends and becomes a long-form video. Not for a video
+  made for kids, for mature audiences, or private.
+- The highest watch time wins. With no clear winner, the first title or thumbnail given to the test stays.
+- A test ends within two weeks, and changing the title or thumbnail stops it.
+- New beside it, `support.google.com/youtube/answer/18997321`: "Dynamic Thumbnails", up to 3 thumbnails, each with a title
+  if wanted. One experiment at a time; not for Shorts. The studio does nothing with it.
+
 ## 6. Channel-level and series-level artifacts (a different axis: the CHANNEL, not the episode)
 
 These are real, platform-documented artifacts, but every one of them belongs to the

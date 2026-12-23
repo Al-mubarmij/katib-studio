@@ -142,6 +142,8 @@ export interface PublishChrome {
   packaging: {
     chosenPrefix: string
     alsoConsideredPrefix: string
+    /** Over the candidates marked for the destination's test, in its own words (ADR 0257 VD-12). */
+    testHeading: string
     /** `{basis}` is the shared, still-English `paceBasis` sentence (assessment §1d). */
     chaptersTrailerTemplate: string
   }
@@ -278,6 +280,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   packaging: {
     chosenPrefix: 'CHOSEN: ',
     alsoConsideredPrefix: 'also considered: ',
+    testHeading: 'A/B test',
     chaptersTrailerTemplate:
       'These times are the script read {basis} They include any silence the writer wrote in. There is no recording yet; check them against the cut.\n',
   },

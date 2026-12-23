@@ -171,6 +171,27 @@ describe('Tooltip', () => {
     expect(bubble()).toBeNull()
   })
 
+  it('shows for the keyboard on a check box inside the label it is on, where the box has the ring', () => {
+    // The browser's own answer: only the focused element is `:focus-visible`, never its label.
+    const matches = vi
+      .spyOn(Element.prototype, 'matches')
+      .mockImplementation(function (this: Element, selector: string) {
+        return selector === ':focus-visible' && this === document.activeElement
+      })
+    act(() =>
+      root!.render(
+        <Tooltip label="YouTube tests up to 3 titles.">
+          <label>
+            <input type="checkbox" /> A/B test
+          </label>
+        </Tooltip>,
+      ),
+    )
+    act(() => host.querySelector('input')!.focus())
+    expect(bubble()?.textContent).toBe('YouTube tests up to 3 titles.')
+    matches.mockRestore()
+  })
+
   it('Escape hides it, and it stays down until the pointer leaves', () => {
     vi.useFakeTimers()
     renderTooltip('Show or hide the shelf')

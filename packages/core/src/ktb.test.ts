@@ -667,6 +667,14 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     expect(packaging.premiereAt).toBe('2026-09-04T19:00')
   })
 
+  it('carries the A/B test marks, and reads any other value as no mark (ADR 0257 VD-12)', () => {
+    const marks = (titles: unknown): (true | undefined)[] => {
+      const file = packagedBundle({ ...emptyPackaging(), titles })
+      return packagingOf(validateKtbAggregate(parseKtb(serializeKtb(file))).documents[0]!).titles.map((title) => title.test)
+    }
+    expect(marks([{ id: 'title-1', text: 'One', test: true }, { id: 'title-2', text: 'Two' }, { id: 'title-3', text: 'Three', test: 'yes' }])).toEqual([true, undefined, undefined])
+  })
+
   it('refuses a premiere moment that is not a string, and invents none when absent', () => {
     expect(() =>
       validateKtbAggregate(parseKtb(serializeKtb(packagedBundle({ premiereAt: 7 })))),

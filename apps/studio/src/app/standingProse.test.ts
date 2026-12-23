@@ -214,56 +214,56 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 424,
+    line: 423,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 433,
+    line: 432,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 481,
+    line: 480,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 778,
+    line: 784,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 122,
+    line: 126,
     classes: 'w-note pk-field__note',
     reason:
       'A safe-area zone’s own cited sentence (PackagingPreview.tsx’s `estimateSource`), moved behind the zone’s own label on a phone (P3C fix, ADR 0247) instead of the desk’s always-visible `SafeZoneNotes` list — `Sheet`’s own children render only while `open` (`reveal !== null`) is true, the same caller-guard limit named for the Sponsorship line below.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 228,
+    line: 233,
     classes: 'w-note pk-field__note',
     reason:
-      'The desk’s own chapter-count method line (PackagingView.tsx:481), on the phone’s pushed Chapters screen instead — guarded by `screen.kind === \'chapters\'` a level up, the shape this guard cannot see through a caller’s `if` (the ProjectNodeView.tsx precedent above); within that screen it always shows.',
+      'The desk’s own chapter-count method line (PackagingView.tsx:480), on the phone’s pushed Chapters screen instead — guarded by `screen.kind === \'chapters\'` a level up, the shape this guard cannot see through a caller’s `if` (the ProjectNodeView.tsx precedent above); within that screen it always shows.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 301,
+    line: 306,
     classes: 'w-note pk-field__note',
     reason:
-      'The desk’s own premiere-source note (PackagingView.tsx:619, ternary-guarded there by `profile.premiere ?`), on the phone’s pushed Premiere-time screen instead — guarded by `screen.kind === \'premiere\' && profile.premiere` a level up, the same caller-guard shape as the row above.',
+      'The desk’s own premiere-source note (PackagingView.tsx:618, ternary-guarded there by `profile.premiere ?`), on the phone’s pushed Premiere-time screen instead — guarded by `screen.kind === \'premiere\' && profile.premiere` a level up, the same caller-guard shape as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 747,
+    line: 788,
     classes: 'w-note pk-field__note',
     reason:
-      'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:433), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
+      'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:432), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
   },
   {
     file: 'apps/studio/src/pages/editor/RestoreConfirm.tsx',
@@ -278,6 +278,13 @@ const TABLE: StandingNoteRow[] = [
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/HookTakes.tsx',
+    line: 67,
+    classes: 'w-note pk-field__note',
+    reason:
+      'Whose number the takes’ times are read beside (the destination’s own published window, ADR 0257 VD-12) — CapSource’s shape on the group above it, and what makes “14 more than the 30 YouTube measures” readable as somebody else’s fact. On an Arabic hook timed at the English pace it also says whose pace that is (ADR 0163).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx',

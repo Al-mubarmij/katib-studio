@@ -208,6 +208,42 @@ describe('the Packaging node (ADR 0024)', () => {
     expect(packaging.titles).toHaveLength(3)
   })
 
+  it('marks up to three titles for the A/B test, and refuses a fourth with the number (ADR 0257 VD-12)', async () => {
+    await openPackaging()
+    act(() => button('Add another title').click())
+    const marks = () => all<HTMLInputElement>('input[aria-label^="A/B test, Title"]')
+    expect(marks()).toHaveLength(4)
+    for (const index of [0, 1, 3]) act(() => marks()[index]!.click())
+    expect(marks().map((mark) => mark.checked)).toEqual([true, true, false, true])
+    expect(marks().map((mark) => mark.getAttribute('aria-disabled'))).toEqual([null, null, 'true', null])
+    const why = marks()[2]!.getAttribute('aria-describedby')!
+    expect(q(`#${why}`).textContent).toBe('YouTube tests up to 3 titles.')
+    act(() => marks()[2]!.click())
+    expect(packagingOf(studio().activeDocument!).titles.map((title) => title.test === true)).toEqual([true, true, false, true])
+    // Thumbnail texts have their own three.
+    expect(all('input[aria-label^="A/B test, Thumbnail text"][aria-disabled]')).toHaveLength(0)
+    act(() => studio().undo())
+    expect(marks().map((mark) => mark.checked)).toEqual([true, true, false, false])
+  })
+
+  it('lists the hook’s takes with how long each runs, and choosing one puts it in the script (ADR 0257 VD-12)', async () => {
+    await openPackaging([{ title: 'Hook', body: words(50) }])
+    const hook = () => studio().activeDocument!.sections.find((section) => section.role === 'hook')!
+    act(() => studio().addTake(hook().id))
+    act(() => studio().editSection(hook().id, { body: words(100) }))
+    const radios = () => all<HTMLInputElement>('input[name="pk-hook"]')
+    const time = (index: number) => q(`#${radios()[index]!.getAttribute('aria-describedby')!}`).textContent
+    expect(radios()).toHaveLength(2)
+    const [live, other] = radios()[0]!.checked ? [0, 1] : [1, 0]
+    expect(time(live)).toBe('About 44 seconds, 14 more than the 30 YouTube measures.')
+    expect(time(other)).toBe('About 22 seconds')
+    act(() => radios()[other]!.click())
+    expect(hook().body).toBe(words(50))
+    expect(radios().map((radio) => radio.checked)).toEqual(live === 0 ? [false, true] : [true, false])
+    act(() => studio().undo())
+    expect(hook().body).toBe(words(100))
+  })
+
   it('says plainly when a title is past YouTube’s 100-character limit', async () => {
     await openPackaging()
     const first = all<HTMLInputElement>('.pk-option__field .pk-input')[0]!

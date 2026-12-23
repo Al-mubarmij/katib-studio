@@ -42,18 +42,21 @@ import {
   sponsorshipLine,
   spokenWpm,
   storySpineTrace,
+  testFull,
   thumbnailWordCount,
+  toggleTest,
   updatePackagingOption,
   validHeldBeats,
   type LengthCap,
   type Packaging,
+  type PackagingOption,
   type PackagingOptionKind,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { MoreButton } from '@/pages/phone/MoreButton'
-import { PhoneField } from '@/shared/phone/controls'
+import { PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
@@ -61,9 +64,10 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import type { PackagingSafeZone } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
+import { HookTime, useHook } from './HookTakes'
 import { PackagingPreview } from './PackagingPreview'
 import { EmptyLine, FrameCard, InstrumentScreen, menuAct } from '../deliverables/phoneInstrument'
-import type { PackagingViewProps } from './PackagingView'
+import { testReason, type PackagingViewProps } from './PackagingView'
 import './phonePackaging.css'
 
 const NOTHING_WRITTEN = 'Nothing written yet'
@@ -128,6 +132,7 @@ function PhonePreview(props: Parameters<typeof PackagingPreview>[0]) {
 export function PhonePackaging(props: PhonePackagingProps) {
   const { document: doc, format, profile, packaging, onEdit, deliverables, angle, phone } = props
   const { pace, requestPaceFocus } = usePreferences()
+  const hook = useHook(props)
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
   const toOverview = () => setScreen({ kind: 'overview' })
   const overviewBack: TopBarBack = { accessibleName: backTo('Packaging'), onBack: toOverview }
@@ -385,6 +390,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
         addLabel="Add another title"
         footer="About 60 characters usually show — an estimate."
         optionKind="title"
+        test={profile.test?.label}
         options={packaging.titles}
         primaryId={primaryOptionId(packaging, 'title')}
         cap={profile.title}
@@ -396,12 +402,30 @@ export function PhonePackaging(props: PhonePackagingProps) {
         addLabel="Add another thumbnail text"
         footer="3–5 words is the convention."
         optionKind="thumbnailText"
+        test={profile.test?.label}
         options={packaging.thumbnailTexts}
         primaryId={primaryOptionId(packaging, 'thumbnailText')}
         cap={null}
         onOpen={(id) => setScreen({ kind: 'candidate', optionKind: 'thumbnailText', id })}
         onAdd={() => onEdit((current) => addPackagingOption(current, 'thumbnailText'))}
       />
+
+      {hook.opening ? (
+        <ListGroup heading="Hook" footer={<>{hook.opening.limitSource}{hook.note}</>}>
+          {hook.takes.map((take) => (
+            <ListRow
+              key={take.id ?? ''}
+              className="pk-candidate"
+              title={take.text.trim() || NOTHING_WRITTEN}
+              detail={take.text.trim() ? <HookTime take={take} window={hook.opening!.seconds} destination={profile.label} /> : undefined}
+              detailWraps
+              checked={take.live}
+              onPress={() => hook.choose(take.id)}
+            />
+          ))}
+          {hook.goTo ? <ListRow title={hook.goTo.title} tone="act" onPress={hook.goTo.run} /> : null}
+        </ListGroup>
+      ) : null}
 
       <ListGroup>
         <ListRow
@@ -453,6 +477,7 @@ function CandidateList({
   addLabel,
   footer,
   optionKind,
+  test,
   options,
   primaryId,
   cap,
@@ -463,7 +488,9 @@ function CandidateList({
   addLabel: string
   footer: string
   optionKind: PackagingOptionKind
-  options: readonly { id: string; text: string }[]
+  /** The destination's test, said on the candidates in it. */
+  test: string | undefined
+  options: readonly PackagingOption[]
   primaryId: string | undefined
   cap: LengthCap | null
   onOpen: (id: string) => void
@@ -482,6 +509,7 @@ function CandidateList({
           const words = thumbnailWordCount(option.text)
           if (words > 0) detail = `${words} ${words === 1 ? 'word' : 'words'}`
         }
+        if (test && option.test) detail = detail ? `${detail} · ${test}` : test
         return (
           <ListRow
             key={option.id}
@@ -516,8 +544,8 @@ function CandidateRecord({
   back,
 }: {
   optionKind: PackagingOptionKind
-  option: { id: string; text: string }
-  options: readonly { id: string; text: string }[]
+  option: PackagingOption
+  options: readonly PackagingOption[]
   profile: PhonePackagingProps['profile']
   packaging: Packaging
   runtime: string
@@ -530,6 +558,8 @@ function CandidateRecord({
   const index = options.findIndex((candidate) => candidate.id === option.id)
   const primaryId = primaryOptionId(packaging, optionKind)
   const chosen = option.id === primaryId
+  const test = profile.test
+  const full = test !== undefined && !option.test && testFull(packaging, optionKind, test.max)
   const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const surface = isTitle
     ? { id: 'mobile', label: 'Mobile', blurb: '' }
@@ -587,6 +617,17 @@ function CandidateRecord({
       {/* Footnote 13, the spec's own exact line (§7.11): the limit alone, never the desk
           overview's added counting sentence — there is no second sentence to fit here. */}
       {isTitle ? <p className="w-note pk-field__note">{profile.title.limitSource}</p> : null}
+      {test ? (
+        <ListGroup>
+          <SwitchRow
+            label={test.label}
+            detail={full ? testReason(profile, optionKind) : undefined}
+            disabled={full}
+            checked={option.test === true}
+            onChange={() => onEdit((current) => toggleTest(current, optionKind, option.id, test.max))}
+          />
+        </ListGroup>
+      ) : null}
       <DockedToolbar
         label={`${isTitle ? 'Title' : 'Thumbnail text'} navigation`}
         start={{ label: `Previous ${isTitle ? 'title' : 'thumbnail text'}`, disabled: index <= 0, onPress: () => goTo(index - 1) }}

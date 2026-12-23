@@ -186,6 +186,23 @@ export interface PackagingProfile {
     /** Where the mechanism is published, quoted the way every `limitSource` here is. */
     source: string
   }
+  /** How long an opening the destination measures (ADR 0257 VD-12). Absent where it measures none. */
+  opening?: {
+    seconds: number
+    limitSource: string
+    /** The Formats it does not measure. */
+    notFor: readonly string[]
+  }
+  /** The destination's own test of candidates against each other (ADR 0257 VD-12). */
+  test?: {
+    /** Its name there. */
+    label: string
+    /** The most of one kind it takes. */
+    max: number
+    limitSource: string
+    /** The Formats it does not test. */
+    notFor: readonly string[]
+  }
 }
 
 /**
@@ -375,6 +392,21 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
     source:
       'YouTube Help: scheduling a Premiere publishes a watch page straight away, and plays a countdown of one to five minutes at the time you set.',
   },
+  // ADR 0257 VD-12. Both from YouTube Help, read 2026-12-23: answers 9314415 and 16391400
+  // (`reference/patterns/a-set-of-candidates-to-test.md`). The intro report needs a video of 60
+  // seconds, and the studio's Short stops at 45.
+  opening: {
+    seconds: 30,
+    limitSource: 'YouTube Help: the intro is measured by how many viewers are still watching after the first 30 seconds.',
+    notFor: ['format.short-video'],
+  },
+  test: {
+    label: 'A/B test',
+    max: 3,
+    limitSource:
+      'YouTube Help: a test takes up to 3 titles and 3 thumbnails. Shorts and scheduled lives cannot be tested, and a Premiere can only after it ends.',
+    notFor: ['format.short-video'],
+  },
 }
 
 const PROFILES: Record<string, PackagingProfile> = {
@@ -411,6 +443,9 @@ export function packagingProfileFor(id: string | null | undefined): PackagingPro
  *
  * Null is a real answer, exactly as it is for `packagingProfileFor` above: this document
  * has no packaging, so no node, no view and no packaging files in its hand-off.
+ *
+ * What the destination leaves this Format out of is left out here (`notFor`), so a view asks
+ * only whether the profile has it.
  */
 export function packagingProfileForDocument(
   typeProfileId: string | null | undefined,
@@ -418,5 +453,8 @@ export function packagingProfileForDocument(
 ): PackagingProfile | null {
   const profile = packagingProfileFor(typeProfileId)
   if (profile === null) return null
-  return (format?.packagingProfileIds ?? []).includes(profile.id) ? profile : null
+  if (!format?.packagingProfileIds?.includes(profile.id)) return null
+  const forThis = <Part extends { notFor: readonly string[] }>(part: Part | undefined) =>
+    part?.notFor.includes(format.id) ? undefined : part
+  return { ...profile, opening: forThis(profile.opening), test: forThis(profile.test) }
 }

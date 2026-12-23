@@ -18,7 +18,7 @@
  */
 import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
-import type { StudioDocument } from '@katib/core'
+import type { DocTakes, StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
@@ -555,9 +555,9 @@ export interface SeedWords {
  * core): its records by core's own `projectRecords`, its manuscript by the canvas schema.
  * A blank line in the body is a new paragraph, as the studio keeps it: left inside one, the browser
  * reads it back as two spaces, and the first letter typed there replaces the rest of the line.
- * `more` is what else the document holds: its materials and their links.
+ * `more` is what else the document holds: its materials and their links; `takes`, its sections' takes.
  */
-export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }, more: Partial<StudioDocument> = {}): unknown {
+export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }, more: Partial<StudioDocument> = {}, takes?: DocTakes): unknown {
   const now = '2026-09-26T09:00:00.000Z'
   const document = {
     id: ids.document,
@@ -578,5 +578,5 @@ export function projectSeed(words: SeedWords, ids = { project: 'project-seeded',
     s.node('title', null, [s.text(words.document)]),
     s.node('section', { id: 's1' }, [s.node('heading', null, [s.text(words.heading)]), ...words.body.split(PARAGRAPH_BREAK).map((paragraph) => s.node('paragraph', null, [s.text(paragraph)]))]),
   ])
-  return buildProjectSeed({ project, documents: [document], takes: {}, cuts: {}, savedLines: [] }, () => manuscript.toJSON())
+  return buildProjectSeed({ project, documents: [document], takes: takes ? { [document.id]: takes } : {}, cuts: {}, savedLines: [] }, () => manuscript.toJSON())
 }

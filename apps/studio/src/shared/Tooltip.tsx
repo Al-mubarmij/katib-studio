@@ -301,7 +301,9 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
   const onFocus = useCallback(
     (event: FocusEvent<HTMLElement>) => {
       const el = event.currentTarget
-      if (!isKeyboardFocus(el)) return
+      // Asked of what took the focus: a check box inside the label the tooltip is on has the
+      // ring, and the label never does.
+      if (!isKeyboardFocus(event.target)) return
       if (whenCut && !overflowsItsBox(el)) return
       clearTimer()
       setAnchor(el)

@@ -15,7 +15,7 @@
  *     candidate list is that yesterday's rejected line is still there tomorrow. So
  *     an option can be edited, and one of them is marked PRIMARY, but there is no
  *     remove. (Google Ads' headline bank, Mailchimp's variations and YouTube's own
- *     "Test & compare" all keep the set; only the choice moves.)
+ *     A/B test all keep the set; only the choice moves.)
  *  3. **Facts, never verdicts (ADR 0004).** A count is a count. A destination's
  *     limit is that destination's limit, and it is named as theirs. How much of a
  *     title a viewer *sees* is an estimate and is always said to be one. There is
@@ -38,7 +38,7 @@
  * instrument, not in the entry every writer loads (ADR 0129; the reason
  * `./backCatalogueWordImport` is its own module).
  */
-import { type StudioDocument } from './document'
+import { type Section, type StudioDocument } from './document'
 
 /**
  * One candidate line the writer is choosing between. It has a stable id so the
@@ -48,6 +48,8 @@ import { type StudioDocument } from './document'
 export interface PackagingOption {
   id: string
   text: string
+  /** In the destination's A/B test (ADR 0257 VD-12). Absent on every other candidate. */
+  test?: true
 }
 
 /** The two lists of candidates. Both behave identically; only their limits differ. */
@@ -164,6 +166,11 @@ function isOption(value: unknown): value is PackagingOption {
   )
 }
 
+/** One candidate, with its test mark where it has one. Any other value is no mark, so a file
+ *  someone damaged still opens. */
+export const packagingOption = (id: string, text: string, test: unknown): PackagingOption =>
+  test === true ? { id, text, test } : { id, text }
+
 function readOptions(value: unknown): PackagingOption[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
@@ -171,7 +178,7 @@ function readOptions(value: unknown): PackagingOption[] {
   for (const item of value) {
     if (!isOption(item) || seen.has(item.id)) continue
     seen.add(item.id)
-    options.push({ id: item.id, text: item.text })
+    options.push(packagingOption(item.id, item.text, item.test))
   }
   return options
 }
@@ -258,6 +265,7 @@ export function isPackagingEmpty(packaging: Packaging): boolean {
 export function isDefaultPackaging(packaging: Packaging): boolean {
   return (
     isPackagingEmpty(packaging) &&
+    ![...packaging.titles, ...packaging.thumbnailTexts].some((option) => option.test) &&
     packaging.titles.length === DEFAULT_PACKAGING_OPTIONS &&
     packaging.thumbnailTexts.length === DEFAULT_PACKAGING_OPTIONS &&
     packaging.primaryTitleId === packaging.titles[0]?.id &&
@@ -320,7 +328,7 @@ export function updatePackagingOption(
   const index = options.findIndex((option) => option.id === id)
   if (index === -1 || options[index]?.text === text) return packaging
   const next = [...options]
-  next[index] = { id, text }
+  next[index] = { ...options[index], id, text }
   return { ...packaging, [key]: next }
 }
 
@@ -369,7 +377,7 @@ export function remapPackaging(
     options.map((option) => {
       const id = mapOptionId(option.id)
       ids.set(option.id, id)
-      return { id, text: option.text }
+      return { ...option, id }
     })
   const titles = remap(packaging.titles)
   const thumbnailTexts = remap(packaging.thumbnailTexts)
@@ -441,6 +449,11 @@ export interface VideoPromise {
   hook: string
 }
 
+/** The section a video opens on: the one the Format declares as the hook, or the first where a
+ *  Format or a document names none. */
+export const hookSection = (doc: { sections: readonly Section[] }): Section | undefined =>
+  doc.sections.find((section) => section.role === 'hook') ?? doc.sections[0]
+
 /**
  * What pins to the promise strip: the brief's one idea, the chosen title, and the
  * script's hook.
@@ -459,10 +472,8 @@ export function videoPromise(
    */
   idea = '',
 ): VideoPromise {
-  const hookSection =
-    doc.sections.find((section) => section.role === 'hook') ?? doc.sections[0]
   const firstLine =
-    hookSection?.body
+    hookSection(doc)?.body
       .split('\n')
       .map((line) => line.trim())
       .find((line) => line !== '') ?? ''

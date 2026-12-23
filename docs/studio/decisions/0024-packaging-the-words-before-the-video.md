@@ -1,6 +1,6 @@
 # 0024 — Packaging: the words a video is met by, owned by the document it packages
 
-**Status:** Accepted (2026-08-16)
+**Status:** Accepted (2026-08-16). ADR 0257 (VD-12, 2026-12-24) adds the mark for the destination's A/B test and the hook's takes.
 
 Supersedes nothing. It fills the Packaging node that ADR 0023 created as a labelled destination, and it fills the promise strip that ADR 0022 shipped and ADR 0023 re-homed. ADR 0011's explicit-save model, ADR 0013's containers and budgets, and ADR 0012/0016's lifecycle and `.ktb` contracts are all untouched.
 
@@ -60,7 +60,7 @@ A frame is data and **never becomes a file**: exports read sections, and only se
 
 ### 6. Nothing is deleted
 
-A candidate list has no remove. Options are added at the bottom without limit, three blank ones to start, and exactly one is marked "Chosen" through real radio semantics. The point of a candidate list is that the line rejected on Tuesday is still there on Friday (ADR 0008's posture, at field scale).
+A candidate list has no remove. Options are added at the bottom without limit, three blank ones to start, and exactly one is marked "Chosen" through real radio semantics. The point of a candidate list is that the line rejected on Tuesday is still there on Friday (ADR 0008's posture, at field scale). Beside Chosen, a candidate can be marked for the destination's own A/B test, up to the number that destination takes (`PackagingProfile.test`, ADR 0257).
 
 The three starting candidates carry **fixed ids** (`title-1…3`, `thumb-1…3`). That is load-bearing, not tidiness: `packagingOf` supplies the empty record on every read, and if those reads minted different ids, an edit aimed at the row on screen would find no such row and the first keystroke into a fresh panel would vanish. The field is written only once the record differs from that supplied default — so a document nobody has packaged carries no key, while adding a blank candidate or moving the chosen mark onto one does persist.
 
@@ -72,13 +72,13 @@ It shows the chosen title and the script's own opening line — the first line o
 
 - **Bidi is handled per line where it has to be.** The description fold preview uses `unicode-bidi: plaintext`, so an Arabic opening above a block of `00:00 Hook` lines keeps each line's own direction; a single isolate around the block resolved the whole preview as RTL and moved every timestamp to the end of its line. Found and fixed in the browser walkthrough.
 - **The two-column layout is a CONTAINER query, not a viewport one.** With both side docks open the middle is far narrower than the window, and a media query kept two columns in a squeezed slot. Also found in the walkthrough.
-- **`.ktb` validates packaging strictly by shape** — options are `{ id, text }` with unique non-empty ids, a chosen mark must name an option really in its list — but keeps a chapter label whose section is missing. Unlike a comment anchor, an orphan label is inert, and dropping it would destroy a line the writer typed. Duplicate and `.ktb` import both remint option ids, re-point the chosen marks, and re-key chapter labels through the same section map the promises and links use.
+- **`.ktb` validates packaging strictly by shape** — options are `{ id, text }`, with `test: true` on one marked for the A/B test, and unique non-empty ids, a chosen mark must name an option really in its list — but keeps a chapter label whose section is missing. Unlike a comment anchor, an orphan label is inert, and dropping it would destroy a line the writer typed. Duplicate and `.ktb` import both remint option ids, re-point the chosen marks, and re-key chapter labels through the same section map the promises and links use.
 - **Packaging edits create manuscript versions on save.** That follows from document ownership and is honest: the packaging is part of the document's saved state. Version *comparison* still shows sections only, and does not claim otherwise.
 - **Ordinary content exports are unchanged.** No export preset reads packaging, and a test asserts it.
 
 ## Not included
 
-Thumbnail images (the studio holds words, not pictures), A/B testing of any kind, fake neighbour tiles, safe-area guides, a Home preview surface, hashtag handling, playlists, publishing to YouTube, and anything that would score, rank, generate or judge the writer's lines. Project-level packaging for a project holding several scripts remains an open product decision.
+Thumbnail images (the studio holds words, not pictures), running an A/B test or reading its result, fake neighbour tiles, safe-area guides, a Home preview surface, hashtag handling, playlists, publishing to YouTube, and anything that would score, rank, generate or judge the writer's lines. Project-level packaging for a project holding several scripts remains an open product decision.
 
 ## Evidence
 

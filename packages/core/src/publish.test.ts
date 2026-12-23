@@ -26,7 +26,7 @@ import {
 } from './publish'
 import { type StudioDocument } from './document'
 import { type DocTakes, type Take } from './takes'
-import { packagingOf } from './packaging'
+import { emptyPackaging, packagingOf } from './packaging'
 import {
   appendToDescription,
   chapterLines,
@@ -1138,6 +1138,17 @@ describe('the files a packet contains', () => {
     const text = PUBLISH_SERIALIZERS['publish.packaging.titles']?.(CONTEXT()) ?? ''
     expect(text).toContain('CHOSEN: Why Chernobyl Exploded')
     expect(text).toContain('also considered: The Test That Killed a City')
+  })
+
+  // ADR 0257 VD-12: the A/B test's set, ready to paste, the chosen one first.
+  it('lists the candidates marked for the A/B test under their own heading, and no heading where none is', () => {
+    const titles = (marks: readonly (true | undefined)[]) =>
+      PUBLISH_SERIALIZERS['publish.packaging.titles']?.(
+        CONTEXT(makeDocument({ packaging: { ...emptyPackaging(), titles: ['One', 'Two', ' '].map((text, index) => ({ id: `t${index}`, text, test: marks[index] })), primaryTitleId: 't1' } })),
+      ) ?? ''
+    expect(titles([true, true, true])).toBe('CHOSEN: Two\nalso considered: One\n\nA/B test\nTwo\nOne')
+    expect(titles([true, undefined, undefined])).toBe('CHOSEN: Two\nalso considered: One\n\nA/B test\nOne')
+    expect(titles([undefined, undefined, true])).toBe('CHOSEN: Two\nalso considered: One')
   })
 
   // The pinned sentence follows the chrome catalog's own words (ADR 0027 addendum,

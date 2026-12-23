@@ -118,6 +118,8 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   packaging: {
     chosenPrefix: 'المختار: ',
     alsoConsideredPrefix: 'بدائل أخرى: ',
+    // YouTube's own Arabic name for it (support.google.com/youtube/answer/16391400?hl=ar).
+    testHeading: 'اختبار A/B',
     chaptersTrailerTemplate:
       'هذه الأوقات هي زمن قراءة النص {basis} وتشمل أي صمت أدرجه الكاتب. لا يوجد تسجيل بعد؛ تحقق منها عند المونتاج.\n',
   },
