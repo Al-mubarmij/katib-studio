@@ -31,7 +31,6 @@ import { markWorkOnTheAccount } from './StudioErrorBoundary'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { NoticeBanner } from '@/shared/NoticeToast'
-import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
@@ -68,6 +67,9 @@ const EditorPage = lazy(() =>
 const HelpWindow = lazy(() =>
   import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
 )
+/** About, on the same latch: names, a symbol and the window's own frame, for a window most writers
+ *  open once or never (ADR 0129). */
+const AboutWindow = lazy(() => import('@/pages/about/AboutWindow').then((m) => ({ default: m.AboutWindow })))
 /**
  * Preferences, on the same latch (ADR 0197). ADR 0188 moved it back to eager because a
  * first open left the keyboard on `document.body` when Escape closed it — the window
@@ -375,6 +377,10 @@ function AppShellInner() {
   useEffect(() => {
     if (helpOpen) setHelpEverOpened(true)
   }, [helpOpen])
+  const [aboutEverOpened, setAboutEverOpened] = useState(false)
+  useEffect(() => {
+    if (aboutOpen) setAboutEverOpened(true)
+  }, [aboutOpen])
   // The same latch for Preferences (ADR 0197), for the same reason: mounted from the
   // first open onward, never unmounted on close.
   const [preferencesEverOpened, setPreferencesEverOpened] = useState(false)
@@ -1027,9 +1033,11 @@ function AppShellInner() {
             />
           </Suspense>
         )}
-        {/* Eagerly imported, unlike Help: the About window carries no content module,
-            only the names and the symbol, so there is no chunk worth splitting. */}
-        <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
+        {aboutEverOpened && (
+          <Suspense fallback={null}>
+            <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
+          </Suspense>
+        )}
         {/* Mounted from the first open onward (the latch above) — never unmounted on
             close, so ADR 0124's focus-return path is untouched. Fallback null: the
             window's own open transition is the visible response, and the chunk is

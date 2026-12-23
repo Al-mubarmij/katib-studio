@@ -30,6 +30,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { projectLink } from '@/features/sharing/projectLink'
 
 const client = () => import('@/features/sharing/sharingClient')
 
@@ -173,7 +174,6 @@ export function useSharedProjectActions(): SharedProjectActions {
   }
 
   const copyLink = async (sharedId: string): Promise<void> => {
-    const { projectLink } = await client()
     // `navigator.clipboard` can be absent (an insecure context); nothing is said either way.
     try {
       await navigator.clipboard.writeText(projectLink(sharedId))

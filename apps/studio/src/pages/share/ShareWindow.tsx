@@ -80,6 +80,7 @@ import type {
   ShareRole,
   WaitingAddress,
 } from '@/features/sharing/sharingClient'
+import { projectLink } from '@/features/sharing/projectLink'
 
 const client = () => import('@/features/sharing/sharingClient')
 
@@ -356,7 +357,6 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     setFailed(null)
     const id = await ensureShared('link')
     if (!id) return
-    const { projectLink } = await client()
     const notCopied = () => setFailed({ at: 'link', why: NOT_COPIED })
     // `navigator.clipboard` can be absent (an insecure context), so it is checked first.
     try {

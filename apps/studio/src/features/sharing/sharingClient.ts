@@ -542,9 +542,3 @@ export async function fetchMaterialFile(projectId: string, key: string): Promise
     return null
   }
 }
-
-/** The project's link, as the invitation email and "Copy link" give it. */
-export function projectLink(projectId: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.katibstudio.com'
-  return `${origin}/?project=${encodeURIComponent(projectId)}`
-}
