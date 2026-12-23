@@ -230,7 +230,6 @@
 .ed-craft-beat-box {
   flex: none;
   margin-block-start: var(--w-space-0-5);
-  accent-color: var(--w-accent-nile);
   cursor: pointer;
 }
 .ed-craft-beat-body {
@@ -393,7 +392,6 @@
 .ed-craft-constraint-box {
   flex: none;
   margin-block-start: var(--w-space-0-5);
-  accent-color: var(--w-accent-nile);
   cursor: pointer;
 }
 .ed-craft-constraint-body {
@@ -512,7 +510,6 @@
 .ed-craft-worry-box {
   flex: none;
   margin-block-start: var(--w-space-0-5);
-  accent-color: var(--w-accent-nile);
   cursor: pointer;
 }
 /* A settled worry is struck through and quieted — a state, not a verdict (ADR 0004). */

@@ -41,6 +41,10 @@
    */
   --w-accent: var(--w-accent-nile);
 
+  /* A check box, a radio button and a slider the browser draws take the accent too: it is
+     inherited, so none is left in the browser's own blue. */
+  accent-color: var(--w-accent);
+
   /*
    * THE ACCENT — the terracotta restored, Paper values (ADR 0148 addendum 3;
    * owner ruling 2026-08-29: the derived indigo read as purple and was rejected
