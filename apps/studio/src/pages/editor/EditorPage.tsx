@@ -35,6 +35,7 @@ import {
   type SetStateAction,
   type RefObject,
 } from 'react'
+import { flushSync } from 'react-dom'
 import type { EditorView } from 'prosemirror-view'
 import {
   ContextMenu,
@@ -4308,7 +4309,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       el.select()
     }
   }, [])
-  const closeFind = useCallback(() => setFindOpen(false), [])
+  /** The keyboard goes from Find back to the page: on the match Find was at, selected, or where
+   *  the caret was. A writer already on the page keeps their place, and a phone its keyboard down. */
+  const closeFind = () => {
+    const match = matches[clampedFindIndex]
+    // Safari gives a pressed button no focus, and so the page's body has it.
+    const at = document.activeElement
+    const fromFind = !isCompact && (at === document.body || at?.closest('.ed-find'))
+    // Find's marks go off the page first. A page redrawn after it has the keyboard can put back the
+    // selection an arrow has just left.
+    flushSync(() => setFindOpen(false))
+    if (!fromFind) return
+    if (match) rangeActions.current?.focus(match.sectionId, match.start, match.end, { title: match.field === 'title' })
+    else rangeActions.current?.view.current?.focus()
+  }
 
   // Focus AND select the query when the bar appears, so reopening on a previous
   // search lets the writer type straight over it — the familiar find behaviour.
