@@ -102,3 +102,5 @@ The offline copy made it last. Workbox takes any answer below 400 for a file it 
 Both ways were run in Chromium on Cloudflare's local server, this build with one script taken away and then put back (the policy's `upgrade-insecure-requests` left out, since that server has no HTTPS). Old rules: the page was stored as the script, and was still there once the script was back. New rules: nothing was stored, and the script itself was stored at the next visit.
 
 Now the file is a 404, the offline copy refuses to install on it and the browser tries again later, and no answer under `/assets/*` is kept without asking. The cost is a short check for each file on a visit with no offline copy yet; a visit with one is served from it, as before.
+
+Seen on the live site in the push that carried the fix: for a few seconds two scripts and a stylesheet were answered with a 4,513-byte `text/html`, the size of `index.html`, and 45 seconds later each was the built file. After it, a made-up name under `/assets/` answers 404 with `max-age=0`, and a fresh browser's offline copy holds 215 files, none of them a page in a script's place.
