@@ -103,6 +103,12 @@
  * see the profile picture as the person's face, loaded from Google.
  * Evidence: "the faces show the account's profile picture, loaded from Google" — decisions/0236-shared-projects-on-the-server.md
  *
+ * 2026-12-23 (VD-9, ADR 0257): the studio can record the writer reading a script. "The studio"
+ * says when the microphone is used, where the recording stays and what ends it, and the paragraph
+ * on what moves to the server at sign-in leaves the recording out of "everything kept beside the
+ * writing", which it would have made untrue.
+ * Evidence: "A recorded read (VD-9) stays on the device, the latest one only" — decisions/0257-video-depth-phase.md
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -140,7 +146,7 @@ import '../../styles/document.css'
 const title = 'Privacy'
 const description =
   'What Katib Studio does with your data: where your work is kept with an account and without one, and that this site sets no cookies.'
-const updated = '16 October 2026'
+const updated = '23 December 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -163,6 +169,12 @@ const updated = '16 October 2026'
         <p>
           When you export a project it becomes a file on your computer. What happens to that file after
           that is up to you.
+        </p>
+        <p>
+          The studio uses your microphone only while you record yourself reading a script. The
+          recording stays in the browser you made it in, whether or not you are signed in, until you
+          clear it, record again, delete the project forever or sign out. It is not in an exported
+          project, a shared project or a page you send.
         </p>
       </section>
 
@@ -203,7 +215,8 @@ const updated = '16 October 2026'
         </p>
         <p>
           When you sign in, every project in that browser moves to the studio's servers at
-          Cloudflare, whole: every document and everything kept beside the writing. A project you
+          Cloudflare, whole: every document and everything kept beside the writing. A recording of
+          your reading stays in the browser. A project you
           make while signed in is made there. The server keeps a history of who changed what and
           when. Each device you sign in on keeps a copy of the writing of every project you are in,
           so each project opens without a connection; a material's file is downloaded when you open

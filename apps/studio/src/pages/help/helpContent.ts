@@ -1445,6 +1445,10 @@ const TELEPROMPTER: HelpPage = {
           note: 'Read the script aloud and press Next, or the right arrow, as you finish each section. At the end, keep the timings or not. Kept ones show as Your read in the Outline and the Inspector, where you can also use them as your speaking pace or clear them.',
         },
         {
+          term: 'Record the read',
+          note: 'The same, with your microphone on. Play each section back from the Inspector. The last recording is kept, in this browser only.',
+        },
+        {
           term: '− 48 pt +',
           note: 'The type size, from 24pt to 120pt, 4pt a press. It starts at 48pt; the right size depends on how far you are from the screen.',
         },
@@ -1454,7 +1458,7 @@ const TELEPROMPTER: HelpPage = {
         },
         {
           term: 'Mirror',
-          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass. It is off until you turn it on under the settings gear.',
+          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass. It is under the settings gear.',
         },
         {
           term: 'View options (the gear)',

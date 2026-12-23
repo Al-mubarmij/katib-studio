@@ -62,7 +62,7 @@ import { type BuiltContextMenu, type ScreenBarActs } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { type OutlineSettings } from '../outlineColumns'
-import type { RehearsalMove } from '../teleprompterView'
+import type { RehearsalKind, RehearsalMove } from '../teleprompterView'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 import type { OutlineFilter } from '../outlineFilter'
 
@@ -334,7 +334,7 @@ interface ProseCanvasProps {
   /** A temporary read-only History comparison that replaces, but never unmounts, the canvas. */
   /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family; with its
    *  timings being rehearsed (ADR 0257 VD-8), and where that takes the page. */
-  prompter: boolean | 'rehearse'
+  prompter: boolean | RehearsalKind
   onRehearsal: (to: RehearsalMove) => void
   /** The Preview lens (ADR 0074) — the script played through as a video mockup; fifth of the family. */
   preview: boolean
@@ -1364,7 +1364,7 @@ export function ProseCanvas({
               />
             )}
             {reels && <ReelsLens onPick={pickSection} />}
-            {prompter && <TeleprompterLens onPick={pickSection} rehearsing={prompter === 'rehearse'} onMove={onRehearsal} />}
+            {prompter && <TeleprompterLens onPick={pickSection} rehearsing={prompter} onMove={onRehearsal} />}
             {sideBySide && <SideBySideLens />}
             {/* ONE LENS, TWO FRAMES (ADR 0233). Preview draws the piece inside the frame
                 its destination gives it, and a Format declares which through pack data:

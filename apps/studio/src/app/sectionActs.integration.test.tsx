@@ -366,6 +366,8 @@ describe('a moved section shows itself where it now stands (ADR 0242 §5)', () =
     )
     if (!cutsRow) throw new Error('no Cuts row in the tree')
     pressControl(cutsRow)
+    // The panel is fetched when it is shown (ADR 0129).
+    await act(async () => { await import('@/pages/editor/CutsTab') })
     await flush()
     const restore = host!.querySelector<HTMLElement>('.ed-cuts-restore')
     if (!restore) throw new Error('no Restore in the Cuts tray')
@@ -522,6 +524,8 @@ describe('⌘Z takes each section act back as one step (ADR 0242 §7)', () => {
     )
     if (!cutsRow) throw new Error('no Cuts row in the tree')
     pressControl(cutsRow)
+    // The panel is fetched when it is shown (ADR 0129).
+    await act(async () => { await import('@/pages/editor/CutsTab') })
     await flush()
     const restore = host!.querySelector<HTMLElement>('.ed-cuts-restore')
     if (!restore) throw new Error('no Restore in the Cuts tray')

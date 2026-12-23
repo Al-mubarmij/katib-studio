@@ -12,12 +12,17 @@
  *  - a shared project opens on the stand-in, an image kept in it opens in a new tab from the
  *    app's own blob: address, and the page's one inline script ran (the theme was stamped
  *    before paint);
+ *  - the read is recorded, and played back from the app's own blob: address, with the microphone
+ *    given to the app's own page and to nothing else (VD-9); under the refusal the set carried
+ *    before, Chromium, the engine that enforces it, may not use one;
  *  - and through all of it the engine reports no policy violation.
  * Three desk engines, 1440×900.
  */
 import { fileURLToPath } from 'node:url'
 import type { Server } from 'node:http'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expectMicrophoneLetGo, played, withMicrophone } from './microphone'
+import { PIECE, caretBefore, writePiece } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { serveDistWithHeaders } from './staticWithHeaders'
 
@@ -159,5 +164,54 @@ test.describe('the app under its own header set', () => {
     await opened.close()
     await context.close()
     standIn.close()
+  })
+
+  test('the page may use the microphone, and a read is recorded and heard back; under the set as it was before, it may not', async ({ browser, browserName }) => {
+    const origin = originFor(browserName)
+    const visit = async (before?: string) => {
+      const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: DESK, baseURL: origin, ignoreHTTPSErrors: true })
+      const { page, console: consoleLines } = await watchViolations(context)
+      if (before) {
+        await page.route(`${origin}/`, async (route) => {
+          const response = await route.fetch()
+          await route.fulfill({ response, headers: { ...response.headers(), 'permissions-policy': before } })
+        })
+      }
+      await withMicrophone(page)
+      await writePiece(page, 'en')
+      const served = (await page.goto('/'))!.headers()['permissions-policy']
+      // Asked of Chromium, the one engine that reads the header.
+      const mayUse = await page.evaluate(() => (document as unknown as { featurePolicy?: { allowsFeature: (name: string) => boolean } }).featurePolicy?.allowsFeature('microphone'))
+      return { context, page, served, mayUse, consoleLines }
+    }
+    if (browserName === 'chromium') {
+      const before = await visit('camera=(), microphone=(), geolocation=()')
+      expect(before.mayUse).toBe(false)
+      await before.context.close()
+    }
+
+    const allowed = await visit()
+    expect(allowed.served).toBe('camera=(), microphone=(self), geolocation=()')
+    const { page } = allowed
+    if (browserName === 'chromium') expect(allowed.mayUse).toBe(true)
+    await page.locator('.project-card', { hasText: PIECE.en.project }).locator('.project-open').click()
+    await expect(page.locator('.ProseMirror').first()).toBeVisible({ timeout: 20_000 })
+    await page.getByRole('menuitem', { name: 'View', exact: true }).click()
+    await page.getByRole('menu', { name: 'View' }).getByRole('menuitem', { name: 'Record the read', exact: true }).click()
+    const controls = page.getByRole('group', { name: 'Record the read', exact: true })
+    await expect(controls.getByRole('status')).toHaveText('Recording', { timeout: 20_000 })
+    await page.waitForTimeout(2000)
+    await controls.getByRole('button', { name: 'Next', exact: true }).click()
+    await controls.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Keep this recording?' }).getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(controls).toBeHidden()
+    await expectMicrophoneLetGo(page)
+    await page.locator('.ed-outline-open').first().click()
+    await caretBefore(page, PIECE.en.sections[0].body.slice(0, 12))
+    await page.getByRole('region', { name: 'Selected section' }).getByRole('button', { name: 'Play', exact: true }).click()
+    await expect.poll(() => played(page)).toBeGreaterThan(0.3)
+    expect(await violationsOf(page)).toEqual([])
+    expect(allowed.consoleLines).toEqual([])
+    await allowed.context.close()
   })
 })

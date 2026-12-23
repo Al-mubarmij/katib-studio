@@ -18,8 +18,9 @@
  */
 
 /** The stores of the writer's own work, and the record of each project's last automatic backup
- *  (`backupFolder`, `backupFolderStore.ts`). */
-export type LocalStore = 'documents' | 'projects' | 'takes' | 'cuts' | 'versions' | 'trash' | 'projectTrash' | 'savedLines' | 'preferences' | 'backupFolder'
+ *  (`backupFolder`, `backupFolderStore.ts`), and which documents have a recording of a read
+ *  (`recordings`, `recordingsStore.ts`). */
+export type LocalStore = 'documents' | 'projects' | 'takes' | 'cuts' | 'versions' | 'trash' | 'projectTrash' | 'savedLines' | 'preferences' | 'backupFolder' | 'recordings'
 
 /** Which store changed, and the item when the write names one. */
 export type StoreChange =

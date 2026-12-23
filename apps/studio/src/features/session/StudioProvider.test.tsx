@@ -1587,6 +1587,23 @@ describe('a project is not empty while its documents are in Trash', () => {
     expect(live.studio().trashedDocuments.map((d) => d.id)).not.toContain(docId)
   })
 
+  it('a recorded read stays through the Trash, and goes with its document or its project for good (ADR 0257 VD-9)', async () => {
+    const { live, projectId, docId } = await aProjectHoldingOnlyTrash()
+    await act(async () => { await live.studio().createDocument(FORMAT().id, projectId) })
+    const other = live.studio().activeDocument!.id
+    const kept = await live.storage.recordings.open()
+    for (const documentId of [docId, other, 'elsewhere']) await kept.keep({ documentId, sharedId: null, sections: { s: { seconds: 5, mark: 1, type: 'audio/webm', pieces: [] } } })
+    const left = async () => (await Promise.all([docId, other, 'elsewhere'].map((id) => kept.get(id)))).map((recording) => recording?.documentId)
+
+    act(() => { live.studio().eraseDocumentPermanently(docId) })
+    await expect.poll(left).toEqual([undefined, other, 'elsewhere'])
+
+    await act(async () => { await live.studio().deleteProject(projectId) })
+    expect(await left()).toEqual([undefined, other, 'elsewhere'])
+    await act(async () => { await live.studio().eraseProjectPermanently(projectId) })
+    await expect.poll(left).toEqual([undefined, undefined, 'elsewhere'])
+  })
+
   it('a project holding LIVE documents is deletable too — the dead end is gone (§G15)', async () => {
     const project = createProject({ id: 'p-live', now: '2026-08-13T00:00:00.000Z', title: 'Live work' })
     projectRecords.set(project.id, project)

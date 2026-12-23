@@ -10,7 +10,7 @@
  * Precedent: `reference/patterns/timing-a-rehearsal.md` (PowerPoint's time under each slide, and
  * its Clear Timings), in the Inspector's own rows.
  */
-import { useId, type ReactNode } from 'react'
+import { Suspense, lazy, useId, type ReactNode } from 'react'
 import {
   MAX_PACE_WPM,
   MIN_PACE_WPM,
@@ -145,7 +145,17 @@ function DocumentRead() {
   )
 }
 
+/** The recording of the read (VD-9), under its time. */
+const KeptRecording = lazy(() => import('./KeptRecording'))
+
 /** The section's, or with none the document's. */
 export default function KeptRead({ section }: { section?: Section }) {
-  return section ? <SectionRead section={section} /> : <DocumentRead />
+  return (
+    <>
+      {section ? <SectionRead section={section} /> : <DocumentRead />}
+      <Suspense>
+        <KeptRecording section={section} />
+      </Suspense>
+    </>
+  )
 }

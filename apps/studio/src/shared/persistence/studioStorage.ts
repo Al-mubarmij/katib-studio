@@ -47,7 +47,7 @@
  * NOT members here — they stay directly importable from their own store module
  * everywhere, exactly as today (`storageDoor.test.ts` keeps this list, as data).
  */
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import type { AnonymousAnimal } from '@katib/core/sharedProject/frames'
@@ -69,6 +69,7 @@ import { storeChanges, type LocalStore, type StoreChanges } from './storeChanges
 export type { StoreChange, StoreChangeListener } from './storeChanges'
 export { oneAtATime } from './storeChanges'
 import type { MaterialFileStore } from './materialFilesStore'
+import type { RecordingStore } from './recordingsStore'
 import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
 import { createProjectRepository } from './projectsStore'
@@ -178,6 +179,15 @@ import {
 export interface KeyValueStore {
   get: (key: string) => string | null
   set: (key: string, value: string) => void
+}
+
+/** Which documents have a recording, asked beside every section's facts, and the store itself,
+ *  fetched when there is one to keep, play or take away. */
+export interface Recordings {
+  has: (documentId: string) => boolean
+  /** `visit`: the one held in this tab's memory, for a person who came by a link with no account,
+   *  whose visit keeps nothing on the device (S-13). */
+  open: (visit?: boolean) => Promise<RecordingStore>
 }
 
 /** Whether a shared project's changes have reached the server (ADR 0236 §1 point 5). */
@@ -453,6 +463,9 @@ export interface StudioStorage {
   /** The bytes of the files materials keep, by key, on this device (ADR 0244 §1,
    *  `materialFilesStore.ts`). */
   materialFiles: MaterialFileStore
+  /** The last recording of each document read aloud, on this device (ADR 0257 VD-9,
+   *  `recordingsStore.ts`). */
+  recordings: Recordings
   /** Each change to a store the studio shows, once it is written, from this tab or another
    *  (`storeChanges.ts`): what shows a store reads it again when it hears (`telling`). */
   changes: Pick<StoreChanges, 'watch'>
@@ -726,6 +739,25 @@ function materialFilesOnDemand(inIndexedDb: boolean): MaterialFileStore {
   }
 }
 
+/** Where the documents with a recording are listed, so that asking fetches nothing. */
+const RECORDED_KEY = 'katib.recorded'
+
+function recordingsOnDemand(viewState: KeyValueStore, inIndexedDb: boolean, changes: StoreChanges): Recordings {
+  const stores: Promise<RecordingStore>[] = []
+  let visited = ''
+  return {
+    has: (documentId) => `${viewState.get(RECORDED_KEY) ?? ''}${visited}`.includes(documentId),
+    open: (visit = false) =>
+      (stores[+visit] ??= import('./recordingsStore').then(({ createRecordings }) =>
+        createRecordings(inIndexedDb && !visit, (documentIds) => {
+          if (visit) visited = documentIds
+          else viewState.set(RECORDED_KEY, documentIds)
+          changes.tell({ store: 'recordings' })
+        }),
+      )),
+  }
+}
+
 function browserViewState(): KeyValueStore {
   return {
     get(key) {
@@ -768,6 +800,7 @@ export function createBrowserStorage(overrides?: {
   const hasIndexedDb = typeof indexedDB !== 'undefined' && indexedDB !== null
   const changes = storeChanges(true)
   const here = personAtHand(hasIndexedDb ? createBrowserSharedCopies(changes) : createMemorySharedCopies(changes))
+  const viewState = browserViewState()
   return telling(changes, {
     documents: overrides?.documents ?? createRepository(),
     projects,
@@ -845,9 +878,10 @@ export function createBrowserStorage(overrides?: {
         }
       },
     },
-    viewState: browserViewState(),
+    viewState,
     sharedCopies: here.copies,
     materialFiles: overrides?.materialFiles ?? materialFilesOnDemand(hasIndexedDb),
+    recordings: recordingsOnDemand(viewState, hasIndexedDb, changes),
     live: noSharedProjects(here.me),
   })
 }
@@ -943,6 +977,7 @@ export function createMemoryStorage(): StudioStorage {
   const documents = memoryDocuments()
   const projects = memoryProjects()
   let preferences: StudioPreferences = { ...DEFAULT_PREFERENCES }
+  const viewState = memoryKeyValueStore()
 
   /** Shared by `trash.moveToTrash` and `projectTrash.moveProjectToTrash` — a plain
    *  local function rather than one member calling another through `this`, which an
@@ -1301,8 +1336,9 @@ export function createMemoryStorage(): StudioStorage {
         preferences = next
       },
     },
-    viewState: memoryKeyValueStore(),
+    viewState,
     materialFiles: materialFilesOnDemand(false),
+    recordings: recordingsOnDemand(viewState, false, changes),
     sharedCopies: here.copies,
     live: noSharedProjects(here.me),
   })
@@ -1331,4 +1367,10 @@ export function useStudioStorage(): StudioStorage {
     )
   }
   return storage
+}
+
+/** Whether a document has a recording of its read (ADR 0257 VD-9), as one is kept or cleared. */
+export function useHasRecording(documentId: string): boolean {
+  const { recordings, changes } = useStudioStorage()
+  return useSyncExternalStore(changes.watch, () => recordings.has(documentId))
 }

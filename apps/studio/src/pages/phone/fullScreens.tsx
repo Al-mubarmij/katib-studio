@@ -39,7 +39,7 @@ import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import type * as ReadLenses from '@/pages/editor/readLenses'
 import type { Prompter } from '@/pages/editor/readLenses'
 import type { RehearsalActs } from '@/pages/editor/rehearsal/useRehearsal'
-import type { RehearsalMove } from '@/pages/editor/teleprompterView'
+import type { RehearsalKind, RehearsalMove } from '@/pages/editor/teleprompterView'
 import { useHelpLink } from '@/shared/helpLink'
 import { CaptionsIcon, ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { ChoiceRow, OptionList, PhoneField, Stepper, SwitchRow } from '@/shared/phone/controls'
@@ -67,8 +67,9 @@ export interface LensScreenProps {
   profile: DeliverablesProfile | null
   frame: PreviewFrame | null
   tempo: number
-  /** The Teleprompter's timings are being rehearsed (ADR 0257 VD-8), and where that goes next. */
-  rehearsing: boolean
+  /** The Teleprompter's timings are being rehearsed (ADR 0257 VD-8), or the read recorded
+   *  (VD-9), and where that goes next. */
+  rehearsing: boolean | RehearsalKind
   onRehearsal: (to: RehearsalMove) => void
   /** Back to the page, at the section handed where there is one (the one the read reached,
    *  or the ad's line tapped). */
@@ -194,7 +195,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
   } = prompter
   // Rehearsing its timings, the bars are the rehearsal's own (`phoneRehearsal.tsx`), a tap pauses
   // its clock, and a drag moves the text and nothing else.
-  const rehearsing = asked && !nothingToRead
+  const rehearsing = typeof asked === 'string' && !nothingToRead && asked
   const rehearsal = useRef<RehearsalActs | null>(null)
   const [onClock] = useState(() => ({ pause: () => {}, togglePlay: () => rehearsal.current?.pauseOrResume() }))
   useWakeLock()
@@ -219,7 +220,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
       <lenses.PrompterStage prompter={prompter} phone />
       {rehearsing ? (
         <Suspense>
-          <lenses.RehearsalBar prompter={prompter} onMove={onRehearsal} acts={rehearsal} phone />
+          <lenses.RehearsalBar prompter={prompter} onMove={onRehearsal} acts={rehearsal} record={rehearsing === 'record'} phone />
         </Suspense>
       ) : (
         <>
@@ -275,7 +276,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
           </div>
         </>
       )}
-      <PrompterSettings prompter={prompter} rehearsing={rehearsing} onRehearse={() => onRehearsal('rehearse')} />
+      <PrompterSettings prompter={prompter} rehearsing={!!rehearsing} onRehearse={onRehearsal} />
     </FullScreen>
   )
 }
@@ -283,7 +284,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
 type PrompterChoice = 'speed' | 'lineSpacing' | 'readingTheme' | 'align' | 'diacritics'
 
 /** The settings sheet (mock 32): the desk's rows in the desk's order and words. */
-function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prompter; rehearsing: boolean; onRehearse: () => void }) {
+function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prompter; rehearsing: boolean; onRehearse: (kind: RehearsalKind) => void }) {
   const [page, setPage] = useState<PrompterChoice | null>(null)
   const { ALIGNMENTS, DIACRITICS, LINE_SPACINGS, READING_THEMES, SIZE_MAX_PT, SIZE_MIN_PT, SPEEDS, stepSizePt } = useLenses()
   const p = prompter
@@ -333,16 +334,19 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
           <>
             {rehearsing ? null : (
               <ListGroup>
-                <ListRow
-                  title="Rehearse timings"
-                  tone="act"
-                  disabled={!p.playAvailability.enabled}
-                  reason={p.playAvailability.whyDisabled}
-                  onPress={() => {
-                    close()
-                    onRehearse()
-                  }}
-                />
+                {(['rehearse', 'record'] as const).map((kind) => (
+                  <ListRow
+                    key={kind}
+                    title={kind === 'record' ? 'Record the read' : 'Rehearse timings'}
+                    tone="act"
+                    disabled={!p.playAvailability.enabled}
+                    reason={p.playAvailability.whyDisabled}
+                    onPress={() => {
+                      close()
+                      onRehearse(kind)
+                    }}
+                  />
+                ))}
               </ListGroup>
             )}
             <ListGroup

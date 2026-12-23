@@ -68,16 +68,20 @@ import {
   type DiacriticsId,
   type LineSpacingId,
   type MeasureId,
+  type RehearsalKind,
   type RehearsalMove,
   type ReadingThemeId,
   type SpeedId,
 } from './teleprompterView'
-import { StopwatchIcon } from './rehearsal/icons'
+import { MicrophoneIcon, StopwatchIcon } from './rehearsal/icons'
 import type { RehearsalActs } from './rehearsal/useRehearsal'
 import './teleprompter.css'
 
-// Rehearse timings (ADR 0257 VD-8), fetched the first time it opens.
-const REHEARSE_TIMINGS = 'Rehearse timings'
+// Rehearse timings (ADR 0257 VD-8) and Record the read (VD-9), fetched the first time one opens.
+const REHEARSALS = [
+  { kind: 'rehearse', name: 'Rehearse timings', Icon: StopwatchIcon },
+  { kind: 'record', name: 'Record the read', Icon: MicrophoneIcon },
+] as const
 export const RehearsalBar = lazy(() => import('./rehearsal/RehearsalBar'))
 
 /**
@@ -128,8 +132,8 @@ export const RehearsalBar = lazy(() => import('./rehearsal/RehearsalBar'))
 interface TeleprompterLensProps {
   /** Leave the lens and put the caret in this section — the same as every read lens. */
   onPick: (id: string) => void
-  /** The writer is rehearsing its timings, and where that takes the page. */
-  rehearsing: boolean
+  /** The writer is rehearsing its timings, or recording the read, and where that takes the page. */
+  rehearsing: boolean | RehearsalKind
   onMove: (to: RehearsalMove) => void
 }
 
@@ -1041,7 +1045,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
 
 export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: TeleprompterLensProps) {
   const prompter = usePrompter()
-  const rehearsing = asked && !prompter.nothingToRead
+  const rehearsing = typeof asked === 'string' && !prompter.nothingToRead && asked
   const rehearsal = useRef<RehearsalActs | null>(null)
   const gearRef = useSettingsCard(prompter.settingsOpen, prompter.setSettingsOpen)
   if (!prompter.hasDocument) return null
@@ -1098,11 +1102,11 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
           playing && 'tp-head--reading',
           controlsRevealed && 'tp-head--revealed',
         )}
-        {...(rehearsing ? { role: 'group', 'aria-label': REHEARSE_TIMINGS } : {})}
+        {...(rehearsing ? { role: 'group', 'aria-label': REHEARSALS.find(({ kind }) => kind === rehearsing)?.name } : {})}
       >
         {rehearsing ? (
           <Suspense>
-            <RehearsalBar prompter={prompter} onMove={onMove} acts={rehearsal} />
+            <RehearsalBar prompter={prompter} onMove={onMove} acts={rehearsal} record={rehearsing === 'record'} />
           </Suspense>
         ) : (
           <>
@@ -1224,17 +1228,19 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
             <span className="w-stamp tp-clock">
               {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
             </span>
-            <Tooltip label={playAvailability.enabled ? REHEARSE_TIMINGS : playAvailability.whyDisabled}>
-              <button
-                type="button"
-                className="ed-control tp-rehearse"
-                aria-label={REHEARSE_TIMINGS}
-                aria-disabled={!playAvailability.enabled || undefined}
-                onClick={() => playAvailability.enabled && onMove('rehearse')}
-              >
-                <StopwatchIcon />
-              </button>
-            </Tooltip>
+            {REHEARSALS.map(({ kind, name, Icon }) => (
+              <Tooltip key={kind} label={playAvailability.enabled ? name : playAvailability.whyDisabled}>
+                <button
+                  type="button"
+                  className={`ed-control tp-${kind}`}
+                  aria-label={name}
+                  aria-disabled={!playAvailability.enabled || undefined}
+                  onClick={() => playAvailability.enabled && onMove(kind)}
+                >
+                  <Icon />
+                </button>
+              </Tooltip>
+            ))}
           </>
         )}
 

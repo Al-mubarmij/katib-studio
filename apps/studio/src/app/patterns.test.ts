@@ -388,7 +388,11 @@ const PATTERNS: SharedPattern[] = [
       },
       {
         path: /^apps\/studio\/src\/pages\/(editor\/rehearsal\/RehearsalBar|phone\/phoneRehearsal)\.tsx$/,
-        why: 'that a rehearsal\'s clock is paused, beside the time that stopped. It stands for as long as it is true; a notice would say it somewhere else and take it away.',
+        why: 'that a rehearsal\'s clock is paused, beside the time that stopped, or that it records. It stands for as long as it is true; a notice would say it somewhere else and take it away.',
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/rehearsal\/Recording\.tsx$/,
+        why: "three, two, one before a read is recorded, in the teleprompter's own countdown over the script. It is read where it stands as it changes; a notice would cover the words about to be read.",
       },
       {
         path: /^apps\/studio\/src\/pages\/editor\/packaging\/CharacterCount\.tsx$/,

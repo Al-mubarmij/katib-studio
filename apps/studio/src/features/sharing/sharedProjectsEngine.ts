@@ -1120,8 +1120,9 @@ export function createSharedProjectsDoor(
   /**
    * These projects of `userId`'s leave this browser, or with `null` every one of theirs: each one
    * open here closes with nothing more written for it, and its copy, the document last open in it,
-   * and the takes and cuts of its documents in the writer's own stores go. A document the writer's
-   * own library still holds keeps its takes and cuts: it is theirs, not the account's. The one way
+   * and the takes and cuts of its documents in the writer's own stores go, and its recorded reads
+   * (ADR 0257 VD-9). A document the writer's own library still holds keeps its takes and cuts: it
+   * is theirs, not the account's. The one way
    * a project goes from this browser: the person signed out (`leaveDevice`), let its work go
    * (`forget`), or lost access to it (`ended`), when `endedAt` says when and each copy's fence
    * takes its row.
@@ -1152,12 +1153,23 @@ export function createSharedProjectsDoor(
     forgetLast(only === null ? null : sharedIds)
     // Nor which storage alert the person was shown (ACCT-7).
     if (only === null && own.viewState.get(STORAGE_TOLD_KEY)) own.viewState.set(STORAGE_TOLD_KEY, '')
-    const ownDocuments = new Set((await own.documents.list().catch(() => [])).map((summary) => summary.id))
+    const ownList = await own.documents.list().catch(() => null)
+    const ownDocuments = new Set(ownList?.map((summary) => summary.id))
     for (const id of documentIds) {
       if (ownDocuments.has(id)) continue
       own.takes.clearTakes(id)
       own.cuts.clearCuts(id)
     }
+    // Signed out, every recording but those of the writer's own documents, and of their Trash,
+    // goes: a document may have left the project, or its copy, since it was read.
+    const mine = new Set([...ownDocuments, ...own.trash.trashSummaries().map((summary) => summary.id)])
+    await own.recordings
+      .open()
+      .then((kept) =>
+        kept.remove(({ documentId, sharedId }) =>
+          !mine.has(documentId) && ((only === null && ownList !== null) || documentIds.has(documentId) || (sharedId !== null && sharedIds.has(sharedId)))),
+      )
+      .catch(() => {})
   }
 
   /**

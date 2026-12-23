@@ -306,8 +306,11 @@ export function currentLineIndex(
   return candidate
 }
 
+/** The Teleprompter's timings rehearsed (ADR 0257 VD-8), or the read recorded with them (VD-9). */
+export type RehearsalKind = 'rehearse' | 'record'
+
 /**
  * Where a rehearsal takes the page (ADR 0257 VD-8): into it, back to the Teleprompter, or, its
  * times kept, to the Outline, where they show together.
  */
-export type RehearsalMove = 'rehearse' | 'prompter' | 'outline'
+export type RehearsalMove = RehearsalKind | 'prompter' | 'outline'

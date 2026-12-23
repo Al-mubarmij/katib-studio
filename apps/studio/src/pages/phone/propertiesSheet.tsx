@@ -69,6 +69,7 @@ import {
   type DocStatus,
   type MaterialPassageLink,
   type Section,
+  type StudioDocument,
   type Take,
 } from '@katib/core'
 import { ladderFor } from '@katib/packs'
@@ -90,6 +91,7 @@ import { ReorderIcon } from '@/shared/phone/icons'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useRowReorder } from '@/shared/phone/rowReorder'
+import { useHasRecording } from '@/shared/persistence/studioStorage'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
 import { ActsRow } from './ActsRow'
@@ -100,8 +102,18 @@ import './propertiesSheet.css'
 /** Craft's pages, fetched the first time a phone opens one, as the desk's drawer is. */
 const CraftPage = lazy(() => import('./propertiesCraft').then((m) => ({ default: m.CraftPage })))
 
-/** A kept read (ADR 0257 VD-8), fetched where there is one. */
 const KeptRead = lazy(() => import('./phoneYourRead'))
+
+/** A kept read (ADR 0257 VD-8), of the section or of the whole, and the recording of it (VD-9),
+ *  fetched where there is one. */
+function Read({ of, section }: { of: StudioDocument; section?: Section }) {
+  const recorded = useHasRecording(of.id)
+  return !recorded && !(section ?? of.sections.find(({ read }) => read))?.read ? null : (
+    <Suspense>
+      <KeptRead section={section} />
+    </Suspense>
+  )
+}
 
 /** The dock's two views on a phone (§6.12): the desk's tab names. */
 export type PhonePropertiesTab = 'inspector' | 'craft'
@@ -415,11 +427,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
       {cap ? <FactRow label="Length" value={capSentence(capCount(section.body, cap), cap.unit)} /> : null}
       {isSpokenSurface(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
-      {section.read ? (
-        <Suspense>
-          <KeptRead section={section} />
-        </Suspense>
-      ) : null}
+      {activeDocument ? <Read of={activeDocument} section={section} /> : null}
     </ListGroup>
   )
 }
@@ -882,11 +890,7 @@ function DocumentGroup({ readout, promise, push }: PhonePropertiesProps & { push
       {statesAPace(activeFormat) ? (
         <FactRow label="Time" value={spoken ? formatTwoClocks(twoClocks) : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`} />
       ) : null}
-      {activeDocument.sections.some((each) => each.read) ? (
-        <Suspense>
-          <KeptRead />
-        </Suspense>
-      ) : null}
+      <Read of={activeDocument} />
       {spoken ? (
         <>
           <NumberRow

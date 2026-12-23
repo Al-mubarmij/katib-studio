@@ -125,7 +125,12 @@
       "!dist/assets/phoneRehearsal-*.js",
       "!dist/assets/YourRead-*.js",
       "!dist/assets/phoneYourRead-*.js",
-      "!dist/assets/useWakeLock-*.js"
+      "!dist/assets/useWakeLock-*.js",
+      "!dist/assets/Recording-*.js",
+      "!dist/assets/KeptRecording-*.js",
+      "!dist/assets/phoneKeptRecording-*.js",
+      "!dist/assets/recordingsStore-*.js",
+      "!dist/assets/CutsTab-*.js"
     ],
     "limit": "650 kB",
     "gzip": true
@@ -276,6 +281,12 @@
     "name": "Comments tab chunk (gzip, on demand)",
     "path": "dist/assets/CommentsTab-*.js",
     "limit": "1.32 kB",
+    "gzip": true
+  },
+  {
+    "name": "Cuts tab chunk (gzip, on demand)",
+    "path": "dist/assets/CutsTab-*.js",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -783,13 +794,13 @@
   {
     "name": "Rehearse timings chunk (gzip, on demand)",
     "path": "dist/assets/RehearsalBar-*.js",
-    "limit": "3.4 kB",
+    "limit": "4.3 kB",
     "gzip": true
   },
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.3 kB",
+    "limit": "1.55 kB",
     "gzip": true
   },
   {
@@ -801,13 +812,37 @@
   {
     "name": "Your read chunk (gzip, on demand)",
     "path": "dist/assets/YourRead-*.js",
-    "limit": "2.1 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
     "name": "Your read on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneYourRead-*.js",
-    "limit": "0.5 kB",
+    "limit": "0.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "Record the read chunk (gzip, on demand)",
+    "path": "dist/assets/Recording-*.js",
+    "limit": "2.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Hearing the read back chunk (gzip, on demand)",
+    "path": "dist/assets/KeptRecording-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Hearing the read back on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneKeptRecording-*.js",
+    "limit": "0.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "Recordings store chunk (gzip, on demand)",
+    "path": "dist/assets/recordingsStore-*.js",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -996,6 +1031,7 @@
       "dist/assets/phoneReadAloud-*.js",
       "dist/assets/phoneRehearsal-*.js",
       "dist/assets/phoneYourRead-*.js",
+      "dist/assets/phoneKeptRecording-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -1016,7 +1052,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "137.4 kB",
+    "limit": "138.6 kB",
     "gzip": true
   },
   {

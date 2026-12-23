@@ -1,8 +1,7 @@
-import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { type KebabMenu } from '@/shared/overflowCollapse'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/shared/icons'
-import { CutsTab } from './CutsTab'
 import { ProjectTree, type ProjectTreeProps } from './ProjectTree'
 import { Resizer } from './Resizer'
 import {
@@ -12,6 +11,10 @@ import {
   type NavigatorSectionId,
   type TreeRow,
 } from './projectTreeModel'
+
+// Cuts, fetched when the writer shows the panel (View ▸ Cuts), as the right dock's Comments and
+// Craft are: nothing of it is on screen before (ADR 0129).
+const CutsTab = lazy(() => import('./CutsTab').then((m) => ({ default: m.CutsTab })))
 
 /**
  * The left dock — the NAVIGATOR (ADR 0013, container 1): the browsable lists you jump
@@ -310,7 +313,9 @@ export function NavigatorDock({
             onToggle={() => onToggleSection(panel)}
             onClose={() => onClosePanel(panel)}
           >
-            <CutsTab cuts={cuts} onRestore={onRestoreCut} />
+            <Suspense fallback={null}>
+              <CutsTab cuts={cuts} onRestore={onRestoreCut} />
+            </Suspense>
           </DockSection>
         ))}
       </div>

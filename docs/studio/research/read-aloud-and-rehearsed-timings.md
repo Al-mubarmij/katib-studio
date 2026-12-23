@@ -27,6 +27,15 @@ Source: Microsoft Support, "Create a self-running presentation", https://support
 
 Read first-hand 2026-12-23 for VD-8 (Opus 5.6 · subagent), on that page and four others: Microsoft's "Rehearse and time the delivery of a presentation" and "Record a slide show with narration and slide timings", Indezine's guide to the 2010 toolbar, LibreOffice's "Rehearse Timings of Slide Changes" and Keynote's "Rehearse on your Mac". The points above hold. What they add (the keys, the pause's message, what Repeat and Close do, what LibreOffice keeps, Clear) and what no page says are in `../reference/patterns/timing-a-rehearsal.md`, with each address.
 
+Read first-hand 2026-12-23 for VD-9 (Opus 5.6 · subagent): the same product's Record, on Microsoft's "Record a slide show with narration and slide timings" and "Record your presentation", beside Keynote's "Record presentations" (Mac) and "Record video and audio" (iPhone).
+
+- Record is a rehearsal with a sound on it: a three-second countdown, then each slide's sound is its own. Recording a slide again erases what it had. A red circle shows while it records and a grey one while it does not.
+- A slide with a sound carries a sound icon, and Play under it plays that slide. Clear takes the narration of one slide or of all, apart from the timings.
+- No page of Microsoft's says that PowerPoint on a phone records a slide show; an answer on its forum (May 2021, not Microsoft's staff) says the iPhone's does not. Keynote on an iPhone plays a recording from its slide.
+- The browser's side: WebKit's MediaRecorder gives MP4 with AAC (https://webkit.org/blog/11353/mediarecorder-api/), Chromium and Firefox give Opus. The browser is asked with `isTypeSupported`, never known by its name.
+
+What was not confirmed, and every word with its source, is in `../reference/patterns/recording-a-read.md`. Verdict: CONFIRMED on the vendors' own pages.
+
 This is the mature form of a measured read: one timing per part, kept only when the presenter says so, shown beside each part. Verdict: CONFIRMED on the vendor's own pages.
 
 ## 3. The browser's speech engine

@@ -101,6 +101,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     // The bytes of a material's kept file stay on this device, the writer's own; in a shared
     // project the same bytes also go to the server, under the same key (ADR 0244, MB-3).
     materialFiles: own.materialFiles,
+    // A read's sound is the person's own, on this device, whoever's project it is (ADR 0257 VD-9).
+    recordings: own.recordings,
     // The writer's stores tell their own changes; a shared project's changes are the door's
     // `live.subscribe`, since nothing of it is in those stores.
     changes: own.changes,
@@ -133,8 +135,13 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       goTo: (personId) => shared?.live.goTo(personId) ?? null,
       content: (sharedId) => shared?.live.content(sharedId) ?? null,
       release: (sharedId) => shared?.live.release(sharedId),
-      // With nothing open there is nothing to close: only this device's copy goes.
-      forget: (sharedId, userId) => (shared ? shared.live.forget(sharedId, userId) : own.sharedCopies.remove(userId, sharedId).catch(() => {})),
+      // The shared door knows what the project left on this device (its takes, its cuts, a
+      // recorded read), so it is loaded for it as for signing out.
+      async forget(sharedId, userId) {
+        const engine = await loaded()
+        if (engine) await engine.live.forget(sharedId, userId)
+        else await own.sharedCopies.remove(userId, sharedId).catch(() => {})
+      },
       // Signing out (ACCT-4): the shared door knows what each project left on this device, so it
       // is loaded for it even when no project was opened in this tab.
       async leaveDevice(userId) {

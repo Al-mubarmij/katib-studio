@@ -80,6 +80,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@/shared/icons'
+import { useHasRecording } from '@/shared/persistence/studioStorage'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 
@@ -1686,7 +1687,7 @@ function TwoClocksRow() {
           </>
         ) : null}
       </p>
-      {activeDocument.sections.some(({ read }) => read) ? <Read /> : null}
+      <Read of={activeDocument} />
     </>
   )
 }
@@ -2124,10 +2125,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const KeptRead = lazy(() => import('./rehearsal/YourRead'))
 
-/** A kept read (ADR 0257 VD-8), of the section or of the whole; drawn, and so fetched, only
- *  where there is one. */
-function Read({ section }: { section?: Section }) {
-  return (
+/** A kept read (ADR 0257 VD-8), of the section or of the whole, and the recording of it (VD-9);
+ *  drawn, and so fetched, only where there is one. */
+function Read({ of, section }: { of: StudioDocument; section?: Section }) {
+  const recorded = useHasRecording(of.id)
+  return !recorded && !(section ?? of.sections.find(({ read }) => read))?.read ? null : (
     <Suspense>
       <KeptRead section={section} />
     </Suspense>
@@ -2158,6 +2160,7 @@ export function InspectorTab({
   onSourceLinkRevealed,
   sectionNote,
 }: InspectorTabProps) {
+  const { activeDocument } = useStudio()
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
@@ -2181,7 +2184,7 @@ export function InspectorTab({
             {isSpokenSurface(format) ? (
               <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
             ) : null}
-            {section.read ? <Read section={section} /> : null}
+            {activeDocument ? <Read of={activeDocument} section={section} /> : null}
             <ReelRow section={section} tempo={tempo} />
           </>
         ) : (

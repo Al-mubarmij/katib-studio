@@ -109,6 +109,18 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Comments tab chunk (gzip, on demand)',
   },
   {
+    // VD-9 (ADR 0257) took it from the start, for room there: the panel is a writer's choice.
+    surface: 'the Cuts panel (ADR 0129, 2026-12-23)',
+    module: 'apps/studio/src/pages/editor/CutsTab.tsx',
+    row: 'Cuts tab chunk (gzip, on demand)',
+  },
+  {
+    // The recordings of a read, fetched when there is one to keep, play or take away.
+    surface: "the recordings' store (VD-9, ADR 0257)",
+    module: 'apps/studio/src/shared/persistence/recordingsStore.ts',
+    row: 'Recordings store chunk (gzip, on demand)',
+  },
+  {
     // S-17: a shared project's mode button and its review box, in the corner, fetched in a
     // shared project only.
     surface: 'the mode button and the review box (S-17, ADR 0236)',
@@ -443,6 +455,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Screen stays awake chunk (gzip, on demand)', glob: 'dist/assets/useWakeLock-*.js', module: 'apps/studio/src/shared/useWakeLock.ts', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "from '@/shared/useWakeLock'", phone: false },
   { row: 'Your read chunk (gzip, on demand)', glob: 'dist/assets/YourRead-*.js', module: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./rehearsal/YourRead')", phone: false },
   { row: 'Your read on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneYourRead-*.js', module: 'apps/studio/src/pages/phone/phoneYourRead.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneYourRead')", phone: true },
+  // Record the read (VD-9, ADR 0257): the recorder, fetched by the rehearsal it is on; and the
+  // recording under a kept read, on each screen, fetched by it.
+  { row: 'Record the read chunk (gzip, on demand)', glob: 'dist/assets/Recording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/Recording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "import('./Recording')", phone: false },
+  { row: 'Hearing the read back chunk (gzip, on demand)', glob: 'dist/assets/KeptRecording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/KeptRecording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', reach: "import('./KeptRecording')", phone: false },
+  { row: 'Hearing the read back on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneKeptRecording-*.js', module: 'apps/studio/src/pages/phone/phoneKeptRecording.tsx', importer: 'apps/studio/src/pages/phone/phoneYourRead.tsx', reach: "import('./phoneKeptRecording')", phone: true },
 ]
 
 /** Chunks named after a module of core's: the acts that rewrite words in place (VD-5), and a quote's

@@ -3475,16 +3475,23 @@ export function StudioProvider({
 
   // Delete forever, from the Trash (S-12, `deleting-a-shared-item.md`): the row goes, and nothing
   // is said, as the record says nothing.
+  // Its recording goes with it (ADR 0257 VD-9).
+  const forgetRecordings = useCallback(
+    (ids: readonly string[]) =>
+      void storage.recordings.open().then((kept) => kept.remove(({ documentId }) => ids.includes(documentId))).catch(() => {}),
+    [storage],
+  )
   const eraseDocumentPermanently = useCallback((id: string) => {
     try {
       const record = listTrash().find((item) => item.id === id)
       if (!record) return
       eraseTrashPermanently(id)
       setTrashedDocuments(trashSummaries())
+      forgetRecordings([id])
     } catch {
       setNotice(errorNotice('Sorry, that document could not be erased. It remains in Trash.'))
     }
-  }, [eraseTrashPermanently, listTrash, trashSummaries])
+  }, [eraseTrashPermanently, listTrash, trashSummaries, forgetRecordings])
 
   const requestDeleteDocument = useCallback(
     (id: string) => {
@@ -4273,14 +4280,16 @@ export function StudioProvider({
     async (id: string) => {
       const record = projectTrashSummaries().find((candidate) => candidate.id === id)
       if (!record) return
+      const documents = trashSummaries().filter(({ projectId }) => projectId === id)
       try {
         eraseProjectFromTrash(id)
+        forgetRecordings(documents.map((document) => document.id))
       } catch {
         setNotice(errorNotice('Sorry, that project could not be erased. It remains in Trash.'))
       }
       await refreshLibrary()
     },
-    [refreshLibrary, eraseProjectFromTrash, projectTrashSummaries],
+    [refreshLibrary, eraseProjectFromTrash, projectTrashSummaries, trashSummaries, forgetRecordings],
   )
 
   /**

@@ -2474,7 +2474,20 @@ const REGISTRY: CommandEntry[] = [
       (c) => c.editor?.prompterDeclared === true,
       'This format is not read off a prompter.',
     ),
-    run: (c) => c.editor?.rehearseTimings?.(),
+    run: (c) => c.editor?.rehearse?.('rehearse'),
+  },
+  {
+    id: 'view.lens.record',
+    // The same with the microphone on (VD-9), as Record Slide Show stands beside Rehearse Timings.
+    label: 'Record the read',
+    menu: ['View'],
+    group: 'lenses',
+    visible: (c) => jobHas(c, (job) => job.prompterDeclared),
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.prompterDeclared === true,
+      'This format is not read off a prompter.',
+    ),
+    run: (c) => c.editor?.rehearse?.('record'),
   },
   {
     id: 'view.lens.preview',

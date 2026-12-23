@@ -462,6 +462,11 @@ const FROM_PATTERN: readonly string[] = [
   'pages/phone/phoneRehearsal.tsx',
   'pages/editor/rehearsal/YourRead.tsx',
   'pages/phone/phoneYourRead.tsx',
+  // Record the read (VD-9, ADR 0257), from `recording-a-read.md` (PowerPoint's Record Slide Show on
+  // the same rehearsal): the recorder's count, and the recording heard back from a section's facts.
+  'pages/editor/rehearsal/Recording.tsx',
+  'pages/editor/rehearsal/KeptRecording.tsx',
+  'pages/phone/phoneKeptRecording.tsx',
 ]
 
 interface LegacyRow {

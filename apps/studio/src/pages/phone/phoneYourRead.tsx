@@ -4,6 +4,7 @@
  *
  * Precedent: `reference/patterns/timing-a-rehearsal.md`, in `propertiesSheet.tsx`'s rows.
  */
+import { Suspense, lazy } from 'react'
 import type { Section } from '@katib/core'
 import { useDocumentRead, useSectionRead } from '@/pages/editor/rehearsal/YourRead'
 import { FactRow } from '@/shared/phone/controls'
@@ -28,7 +29,17 @@ function DocumentRead() {
   )
 }
 
+/** The recording of the read (VD-9), under its time. */
+const KeptRecording = lazy(() => import('./phoneKeptRecording'))
+
 /** The section's, or with none the document's. */
 export default function PhoneKeptRead({ section }: { section?: Section }) {
-  return section ? <SectionRead section={section} /> : <DocumentRead />
+  return (
+    <>
+      {section ? <SectionRead section={section} /> : <DocumentRead />}
+      <Suspense>
+        <KeptRecording section={section} />
+      </Suspense>
+    </>
+  )
 }

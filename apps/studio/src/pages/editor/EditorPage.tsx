@@ -338,7 +338,7 @@ import {
   type OutlineLayout,
   type OutlineSort,
 } from './outlineColumns'
-import type { RehearsalMove } from './teleprompterView'
+import type { RehearsalKind, RehearsalMove } from './teleprompterView'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { CommentMargin, type CommentsView } from './comments/CommentMargin'
 import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords, replyDraftKey } from './comments/commentDrafts'
@@ -736,7 +736,7 @@ export interface EditorCommandBridge {
   outlineColumns?: readonly OutlineColumnId[]
   toggleOutlineColumn?: (id: OutlineColumnId) => void
   /** Is the teleprompter lens up (ADR 0036 §1)? */
-  prompterLens: boolean | 'rehearse'
+  prompterLens: boolean | RehearsalKind
   /** Is the Preview lens up — the script played through as a video mockup (ADR 0074)? */
   previewLens: boolean
   /** Is Side by side up — the job's alternatives read against each other (ADR 0232)? */
@@ -875,8 +875,8 @@ export interface EditorCommandBridge {
   /** …and the mirror image: turning Reels on turns the Outline off. */
   toggleReelsLens: () => void
   togglePrompterLens: () => void
-  /** The Teleprompter, its timings being rehearsed (ADR 0257 VD-8). */
-  rehearseTimings?: () => void
+  /** The Teleprompter, its timings rehearsed (ADR 0257 VD-8) or the read recorded (VD-9). */
+  rehearse?: (kind: RehearsalKind) => void
   /** Turning Preview on puts whichever other read lens was up away (ADR 0074). */
   togglePreviewLens: () => void
   /** And again for Side by side — one lens up at a time, whichever door it came through. */
@@ -2183,8 +2183,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Reels (surface brief 002) — read only the sections marked for a reel, in order.
   const [reelsLens, setReelsLens] = useState(false)
   // Teleprompter — the script as the presenter will read it (ADR 0036 §1).
-  // `'rehearse'` while its timings are being rehearsed (ADR 0257 VD-8).
-  const [prompterLens, setPrompterLens] = useState<boolean | 'rehearse'>(false)
+  // `'rehearse'` while its timings are being rehearsed (ADR 0257 VD-8), `'record'` while the read
+  // is recorded (VD-9).
+  const [prompterLens, setPrompterLens] = useState<boolean | RehearsalKind>(false)
   // Preview — the script played through as a video mockup (ADR 0074).
   const [previewLens, setPreviewLens] = useState(false)
   // Side by side — the job's alternatives read against each other (ADR 0232).
@@ -2225,12 +2226,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // like the Outline and Reels, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'outline' | 'reels' | 'prompter' | 'rehearse' | 'preview' | 'sideBySide' | 'comparison',
+    target: 'manuscript' | 'outline' | 'reels' | 'prompter' | RehearsalKind | 'preview' | 'sideBySide' | 'comparison',
     comparison: VersionView | null = null,
   ) => {
     setOutlineLens(target === 'outline')
     setReelsLens(target === 'reels')
-    setPrompterLens(target === 'rehearse' ? target : target === 'prompter')
+    setPrompterLens(target === 'rehearse' || target === 'record' ? target : target === 'prompter')
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
     setVersionView(target === 'comparison' ? comparison : null)
@@ -5771,7 +5772,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleOutlineLens: () => pressReadLens('outline', outlineLens),
       toggleReelsLens: () => pressReadLens('reels', reelsLens),
       togglePrompterLens: () => pressReadLens('prompter', !!prompterLens),
-      rehearseTimings: () => moveRehearsal('rehearse'),
+      rehearse: moveRehearsal,
       togglePreviewLens: () => pressReadLens('preview', previewLens),
       toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
       defaultLayout: applyDefaultLayout,
@@ -6442,7 +6443,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                   profile: deliverablesProfile,
                   frame: previewFrame,
                   tempo: spokenTempo,
-                  rehearsing: prompterLens === 'rehearse',
+                  rehearsing: prompterLens,
                   onRehearsal: moveRehearsal,
                   onDone: (id) => {
                     leaveLens()

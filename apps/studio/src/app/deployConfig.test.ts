@@ -74,7 +74,9 @@ describe("the app's header set, on every response (ADR 0254)", () => {
     expect(all).toContain('Strict-Transport-Security: max-age=63072000; includeSubDomains')
     expect(all).toContain('X-Content-Type-Options: nosniff')
     expect(all).toContain('Referrer-Policy: strict-origin-when-cross-origin')
-    expect(all).toContain('Permissions-Policy: camera=(), microphone=(), geolocation=()')
+    // The app's own page may ask for the microphone, to record the read (ADR 0257 VD-9); the site's
+    // headers still refuse it (`apps/web/deploy/headers.mjs`), and nothing in a frame may ask.
+    expect(all).toContain('Permissions-Policy: camera=(), microphone=(self), geolocation=()')
     expect(all).toContain('X-Frame-Options: DENY')
     expect(all).toContain('X-Robots-Tag: noindex')
   })

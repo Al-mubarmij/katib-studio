@@ -160,4 +160,5 @@ _`Feeds` is the unit or ADR the record serves._
 | [hearing-the-writing-read-aloud.md](hearing-the-writing-read-aloud.md) | VD-7 0257 | 2026-12-23 |
 | [an-exact-quote-against-its-source.md](an-exact-quote-against-its-source.md) | VD-5 0257 | 2026-12-23 |
 | [timing-a-rehearsal.md](timing-a-rehearsal.md) | VD-8 0257 | 2026-12-23 |
+| [recording-a-read.md](recording-a-read.md) | VD-9 0257 | 2026-12-23 |
 | [a-translation-under-its-original.md](a-translation-under-its-original.md) | VD-6 0257 | 2026-12-23 |

@@ -7,12 +7,16 @@
  *
  * Fetched the first time a phone opens a rehearsal (ADR 0129's budget).
  *
+ * Recording the read (VD-9) is the same bars with a red dot in them, by
+ * `reference/patterns/recording-a-read.md`.
+ *
  * Precedent: `reference/patterns/timing-a-rehearsal.md`, in the bars of
  * `reference/patterns/the-prompter-on-a-phone-and-a-tablet.md`; its question is
  * `reference/patterns/an-alert-on-a-phone.md`.
  */
 import { useState, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
+import { RecordingDot } from '@/pages/editor/rehearsal/icons'
 import { useRehearsal, type RehearsalProps } from '@/pages/editor/rehearsal/useRehearsal'
 import { FactsDot } from '@/shared/FactsDot'
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
@@ -33,12 +37,12 @@ function Act({ label, off = false, className = 'phone-prompter__act', onPress, c
 
 export function PhoneRehearsal(props: RehearsalProps) {
   const rehearsal = useRehearsal(props)
-  const { paused, limit, result, close, back } = rehearsal
+  const { paused, refused, result, status, recorder, close, back } = rehearsal
+  const trouble = recorder?.trouble
   const { settingsOpen, setSettingsOpen } = props.prompter
   // The browser's Back closes the rehearsal and not the Teleprompter under it. Its entry is taken
   // back out of the history as it does, and held again when the writer goes on.
   const [held, setHeld] = useState(true)
-  const stopped = paused && !rehearsal.asking
   const goBack = () => {
     setHeld(true)
     back()
@@ -61,10 +65,11 @@ export function PhoneRehearsal(props: RehearsalProps) {
           primary={{ label: 'Done', onPress: close }}
         />
       </div>
-      <div className="phone-prompter__foot" role="group" aria-label="Rehearse timings">
+      <div className="phone-prompter__foot" role="group" aria-label={rehearsal.name}>
         <p className="phone-prompter__clock">
-          <span role="status">{stopped ? 'Paused' : ''}</span>
-          {stopped ? <FactsDot /> : null}
+          {rehearsal.dot === null ? null : <><RecordingDot on={rehearsal.dot} />{' '}</>}
+          <span role="status">{status}</span>
+          {status ? <FactsDot /> : null}
           <span role="timer" aria-live="off" aria-label="This section">
             {rehearsal.section}
           </span>
@@ -104,18 +109,18 @@ export function PhoneRehearsal(props: RehearsalProps) {
           }}
         />
       ) : null}
-      {limit ? (
+      {refused ? (
         <Alert
           open={rehearsal.asking}
           title="Rehearse timings"
-          message={`${result} ${limit}`}
+          message={`${result} ${refused}`}
           buttons={[{ label: 'Close', onPress: rehearsal.leave }]}
           onBack={goBack}
         />
       ) : (
         <Alert
           open={rehearsal.asking}
-          title="Keep these timings?"
+          title={rehearsal.question}
           message={result}
           buttons={[
             { label: 'No', onPress: rehearsal.leave },
@@ -124,6 +129,18 @@ export function PhoneRehearsal(props: RehearsalProps) {
           onBack={goBack}
         />
       )}
+      {recorder && trouble && !rehearsal.asking ? (
+        <Alert
+          open
+          title={trouble.title}
+          message={trouble.line}
+          buttons={[
+            { label: 'Continue without microphone', onPress: trouble.without },
+            ...(trouble.again ? [{ label: 'Try again', onPress: trouble.again, cancel: true }] : []),
+          ]}
+          onBack={trouble.dismiss}
+        />
+      ) : null}
     </>
   )
 }
