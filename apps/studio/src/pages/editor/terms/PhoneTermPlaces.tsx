@@ -10,46 +10,36 @@
  * Obsidian's aliases and its mentions listed under them, as a record pushed from a list.
  */
 import { useState, type ReactNode } from 'react'
-import { updateLexiconEntry, type LexiconEntry } from '@katib/core'
+import type { LexiconEntry } from '@katib/core'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { SwitchRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { EmptyLine } from '../deliverables/phoneInstrument'
-import { KeywordField } from '../KeywordField'
-import { PlaceLine, placeKey, spellingWords, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
+import { SpellingsField, type TermActs } from './termActs'
+import { PlaceLine, placeKey, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import type { TermsViewProps } from './TermsView'
 
-export interface PhoneTermPlacesProps extends Pick<TermsViewProps, 'onEdit' | 'open' | 'onOpen' | 'job'> {
+export interface PhoneTermPlacesProps extends Pick<TermsViewProps, 'open' | 'onOpen' | 'job'> {
   entry: LexiconEntry
-  /** The word as the documents still spell it. */
-  was: string
-  /** The last rename's outcome. */
-  renamed: { changed: readonly unknown[] } | null
+  acts: TermActs
+  onSplit: (spelling: string) => void
   children: ReactNode
 }
 
-export function PhoneTermPlaces({ entry, was, renamed, onEdit, open, onOpen, job, children }: PhoneTermPlacesProps) {
+export function PhoneTermPlaces({ entry, acts, onSplit, open, onOpen, job, children }: PhoneTermPlacesProps) {
+  const was = acts.was(entry)
+  const renamed = acts.outcome(entry)
   const [whole, setWhole] = useState(false)
   const { groups, places, documents, pronunciationIn } = useTermPlaces(job, entry, was, renamed)
   const returnedTo = usePlaceReturnedTo(open)
-  const aliases = entry.aliases ?? []
-  const spell = (next: string[]) => onEdit((current) => updateLexiconEntry(current, entry.id, { aliases: next }))
   const word = entry.word.trim() || was
-  const leaveFor = (place: string) => onOpen?.({ id: entry.id, place, was })
+  const leaveFor = (place: string) => onOpen?.({ ...open, id: entry.id, place, was })
 
   return (
     <>
       <section className="phone-keywords">
         <h2 className="phone-field__label phone-terms__also">Also written</h2>
-        <KeywordField
-          keywords={aliases}
-          suggestions={[]}
-          subject={word}
-          listId="phone-spellings"
-          words={spellingWords(word || 'this word')}
-          onAdd={(spelling) => spell([...aliases, spelling])}
-          onRemove={(spelling) => spell(aliases.filter((other) => other !== spelling))}
-        />
+        <SpellingsField entry={entry} name={word || 'this word'} listId="phone-spellings" acts={acts} onSplit={onSplit} />
       </section>
 
       {pronunciationIn ? (

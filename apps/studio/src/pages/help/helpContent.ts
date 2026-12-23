@@ -649,7 +649,7 @@ const NAMES_AND_TERMS: HelpPage = {
         },
         {
           term: 'A name’s own page',
-          note: 'Its other spellings, and every place this job writes it.',
+          note: 'Its other spellings, and every place this job writes it. Give two names one word to merge them, notes and spellings kept. Press a spelling to split it out.',
         },
         {
           term: 'What it silences',

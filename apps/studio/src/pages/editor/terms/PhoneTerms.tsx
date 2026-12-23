@@ -24,9 +24,12 @@
  * VD-2, `PhoneTermPlaces.tsx`). A place opens its document at those words; Back returns here,
  * that place marked and in view. Which record is open is the shell's (`open`), so it outlives
  * the visit.
+ *
+ * The merge of two names and the split are the desk's own acts (`termActs.tsx`, ADR 0257 VD-3),
+ * with Undo in the notice, as after a removal: this record's bar has none.
  */
 import { Suspense, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react'
-import { addLexiconEntry, isBlankLexiconEntry, removeLexiconEntry, updateLexiconEntry, type LexiconEntry, type TermRenamePlace } from '@katib/core'
+import { addLexiconEntry, isBlankLexiconEntry, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -37,6 +40,7 @@ import { ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from '../deliverables/phoneInstrument'
 import type { PhoneTermPlaces } from './PhoneTermPlaces'
+import { useTermActs, type TermActs } from './termActs'
 import type { TermsViewProps } from './TermsView'
 
 export interface PhoneTermsSeam {
@@ -58,17 +62,7 @@ const LIST_TITLE = 'Names and terms'
 
 export function PhoneTerms(props: PhoneTermsProps) {
   const { entries, onEdit, mintId, open, onOpen, phone } = props
-  // The word each row held when this page's own visit began — the desk's own seed
-  // (`TermsView.tsx`), kept here at the SAME scope: this component stays mounted while the
-  // list and every one of its records show, so the map survives a visit to one record, back,
-  // and on to another, and resets only when the writer leaves Names and terms entirely.
-  const spelledInDocuments = useRef(new Map<string, string>(open?.was ? [[open.id, open.was]] : []))
-  const wordInDocuments = (entry: LexiconEntry): string => {
-    const known = spelledInDocuments.current.get(entry.id)
-    if (known !== undefined) return known
-    spelledInDocuments.current.set(entry.id, entry.word)
-    return entry.word
-  }
+  const acts = useTermActs(props)
 
   const openId = open?.id
   const setOpenId = (id: string | null) => onOpen?.(id === null ? null : { id })
@@ -89,6 +83,7 @@ export function PhoneTerms(props: PhoneTermsProps) {
       onEdit((current) => removeLexiconEntry(current, open.id))
     }
     setNewId(null)
+    acts.settle()
     setOpenId(null)
   }
 
@@ -99,17 +94,12 @@ export function PhoneTerms(props: PhoneTermsProps) {
         key="record"
         terms={props}
         entry={entry}
-        was={wordInDocuments(entry).trim()}
-        onRenamed={(to) => spelledInDocuments.current.set(entry.id, to)}
-        onCommitWord={(word) => {
-          // A word ADDED on this visit is drawn blank, so its seed is blank too; the first
-          // spelling committed (the field loses focus with a word in it) becomes the seed,
-          // as on the desk (`TermsView.tsx`'s own note, the walkthrough of 2026-09-11).
-          if (word && !spelledInDocuments.current.get(entry.id)) spelledInDocuments.current.set(entry.id, word)
-        }}
+        acts={acts}
         first={index === 0}
         last={index === entries.length - 1}
         focusWord={entry.id === newId}
+        focusNote={open?.from !== undefined && open.place === undefined}
+        notify={notify}
         onStep={(by) => setOpenId(entries[index + by]?.id ?? entry.id)}
         onClose={close}
         onEditWord={(word) => onEdit((current) => updateLexiconEntry(current, entry.id, { word }), `lexicon:${entry.id}:word`)}
@@ -149,16 +139,15 @@ export function PhoneTerms(props: PhoneTermsProps) {
 interface TermRecordProps {
   terms: PhoneTermsProps
   entry: LexiconEntry
-  /** The word as the documents still spell it — the rename's own "from". */
-  was: string
-  /** The rename landed: re-seed with the word that is now in the documents. */
-  onRenamed: (to: string) => void
-  /** The field lost focus holding this word. */
-  onCommitWord: (word: string) => void
+  acts: TermActs
   first: boolean
   last: boolean
   /** A fresh record from the create button: focus "Word or name" once. */
   focusWord: boolean
+  /** A name just split out: focus "What it is" once. */
+  focusNote: boolean
+  /** The notice of an act that is taken back from it, with its Undo. */
+  notify: (text: string) => void
   onStep: (by: -1 | 1) => void
   onClose: () => void
   onEditWord: (word: string) => void
@@ -169,50 +158,35 @@ interface TermRecordProps {
 function TermRecord({
   terms,
   entry,
-  was,
-  onRenamed,
-  onCommitWord,
+  acts,
   first,
   last,
   focusWord,
+  focusNote,
+  notify,
   onStep,
   onClose,
   onEditWord,
   onEditNote,
   onRemove,
 }: TermRecordProps) {
-  const { onRenameEverywhere, onOpenDocument, openDocumentId } = terms
+  const { onOpenDocument, openDocumentId } = terms
   const wordRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const noteRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
-  const [running, setRunning] = useState(false)
-  const [lastRename, setOutcome] = useState<{ entryId: string; from: string; changed: readonly TermRenamePlace[]; failure: string | null } | null>(null)
-
-  // The arrows step to another word on this same screen; what a rename did stays with its own.
-  const outcome = lastRename?.entryId === entry.id ? lastRename : null
+  const outcome = acts.outcome(entry)
+  const says = acts.offer(entry)
 
   // A new record opens with "Word or name" focused (§7.15), once.
   useEffect(() => {
     if (focusWord) wordRef.current?.focus()
   }, [focusWord])
+  // The same screen shows the name split out of the one before it, so it is asked of each.
+  useEffect(() => {
+    if (focusNote) noteRef.current?.focus()
+  }, [focusNote, entry.id])
 
   const now = entry.word.trim()
-  const canRename = was.length > 0 && now.length > 0 && was !== now
   const name = now || NEW_WORD
-
-  const rename = () => {
-    if (!onRenameEverywhere) return
-    setRunning(true)
-    setOutcome(null)
-    void onRenameEverywhere(was, now).then(
-      ({ changed, failure }) => {
-        // A run that could not read the job changed nothing: the documents still spell the old word.
-        if (changed.length > 0 || failure === null) onRenamed(now)
-        setOutcome({ entryId: entry.id, from: was, changed, failure })
-        setRunning(false)
-      },
-      () => setRunning(false),
-    )
-  }
 
   return (
     <InstrumentScreen
@@ -231,7 +205,7 @@ function TermRecord({
           inputRef={wordRef}
           enterKeyHint="next"
           onChange={onEditWord}
-          onBlur={() => onCommitWord(now)}
+          onBlur={() => acts.commitWord(entry)}
           onReturn={() => noteRef.current?.focus()}
         />
         <PhoneField
@@ -245,8 +219,31 @@ function TermRecord({
       </div>
 
       <Suspense fallback={null}>
-        <terms.Places {...terms} key={entry.id} entry={entry} was={was} renamed={outcome}>
-          <ListRow title="Rename in every document" tone="act" disabled={!canRename || running} onPress={rename} />
+        <terms.Places
+          {...terms}
+          key={entry.id}
+          entry={entry}
+          acts={acts}
+          onSplit={(spelling) => notify(`Split “${spelling}” out of “${name}”.`)}
+        >
+          <ListRow title="Rename in every document" tone="act" disabled={!acts.canRename(entry)} onPress={() => acts.rename(entry)} />
+
+          {says === null ? null : (
+            <>
+              <p className="w-note phone-terms__merge" role="status">
+                {says}
+              </p>
+              <ListRow
+                title="Merge"
+                tone="act"
+                label={`Merge: ${name}`}
+                onPress={() => {
+                  acts.merge(entry)
+                  notify(`Merged into “${name}”.`)
+                }}
+              />
+            </>
+          )}
 
           {/* What could not be done, under the act it was run from (ADR 0237 C-4), above what did change. */}
           <FailedLine why={outcome?.failure} className="phone-failed" />

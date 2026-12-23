@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, useState } from 'react'
+import { Suspense, lazy } from 'react'
 import {
   addLexiconEntry,
   removeLexiconEntry,
@@ -10,8 +10,9 @@ import { autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneTermsSeam } from './PhoneTerms'
+import { TermMerge, useTermActs } from './termActs'
 import { TermPage } from './TermPage'
-import { TermRenameResult, type RenameOutcome } from './TermRenameResult'
+import { TermRenameResult } from './TermRenameResult'
 import type { OpenTerm, TermJob } from './termPlaces'
 
 const PhoneTermPlaces = lazy(() => import('./PhoneTermPlaces').then((m) => ({ default: m.PhoneTermPlaces })))
@@ -65,6 +66,9 @@ const PhoneTerms = lazy(() => import('./PhoneTerms').then((m) => ({ default: m.P
  * name's own page in the list's place, with its other spellings and every place the job writes
  * it (`TermPage.tsx`).
  *
+ * TWO NAMES CAN BE ONE (ADR 0257 VD-3). A row whose word is already another entry's says so, with
+ * Merge beside it, and its rename merges the two (`termActs.tsx`, the page's own acts).
+ *
  * Precedent: research/writers-own-words-dictionaries-and-glossaries.md — §1 for the
  * list-with-a-remove page and the add-from-the-flag route, §2 for the style sheet's
  * word-plus-decision row and its scope of one work, §3 for the termbase richness this
@@ -91,9 +95,14 @@ export interface TermsViewProps {
    * Change this word everywhere in the job (ADR 0225), answering with one row per
    * document that changed and, when part or all of it could not be done, the sentence the
    * row says under itself (ADR 0237 C-4). Absent — a bare mount with no shell behind it —
-   * no row offers the act, the rule every other action in this studio follows.
+   * no row offers the act, the rule every other action in this studio follows. `names`, given
+   * where the rename also merges two names, changes the list in the same step of Undo.
    */
-  onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
+  onRenameEverywhere?: (
+    from: string,
+    to: string,
+    names?: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+  ) => Promise<JobWideOutcome>
   /** Open one of those documents. Absent, a row reports and does not travel. */
   onOpenDocument?: (id: string) => void
   /** The document the writer has open, which is the one Undo can still reach. */
@@ -124,66 +133,10 @@ export function TermsView(props: TermsViewProps) {
 
 function DeskTermsView(props: TermsViewProps) {
   const { entries, onEdit, mintId, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen } = props
-  /**
-   * The word each row held when this page first drew it — which is what the documents
-   * still spell, because the list is written through as the writer types. The rename
-   * needs both words, and without this the old one would be gone by the time it is
-   * pressed. A row renamed successfully is re-seeded with the word that landed. A row
-   * ADDED on this visit is drawn blank, so its seed is blank too; the first spelling the
-   * writer commits (the field loses focus with a word in it) becomes the seed, because
-   * that is the spelling they will go on to put in the prose or have already put there.
-   * Found by the walkthrough of 2026-09-11: without this, a word added and then corrected
-   * in one visit could never be renamed, and the control stayed grey with no reason.
-   */
-  const spelledInDocuments = useRef(new Map<string, string>(open?.was ? [[open.id, open.was]] : []))
-  const wordInDocuments = (entry: LexiconEntry): string => {
-    const known = spelledInDocuments.current.get(entry.id)
-    if (known !== undefined) return known
-    spelledInDocuments.current.set(entry.id, entry.word)
-    return entry.word
-  }
-
-  const [running, setRunning] = useState<string | null>(null)
-  const [outcome, setOutcome] = useState<RenameOutcome | null>(null)
-
-  const rename = (entry: LexiconEntry, from: string, to: string) => {
-    if (!onRenameEverywhere) return
-    setRunning(entry.id)
-    setOutcome(null)
-    void onRenameEverywhere(from, to).then(
-      ({ changed, failure }) => {
-        // A run that could not read the job changed nothing: the documents still spell the old word.
-        if (changed.length > 0 || failure === null) spelledInDocuments.current.set(entry.id, to)
-        setOutcome({ entryId: entry.id, from, changed, failure })
-        setRunning(null)
-      },
-      () => setRunning(null),
-    )
-  }
-  const commitWord = (id: string, word: string) => {
-    if (word && !spelledInDocuments.current.get(id)) spelledInDocuments.current.set(id, word)
-  }
-  // Nothing to rename until the writer has changed the word, and never TO a blank: emptying the
-  // field here would take the name out of the prose, which is a deletion nobody asked for.
-  const canRename = (was: string, now: string) => was.length > 0 && now.length > 0 && was !== now
+  const acts = useTermActs(props)
 
   const opened = entries.find((entry) => entry.id === open?.id)
-  if (opened) {
-    const was = wordInDocuments(opened).trim()
-    const now = opened.word.trim()
-    return (
-      <TermPage
-        {...props}
-        key={opened.id}
-        entry={opened}
-        was={was}
-        onCommitWord={(word) => commitWord(opened.id, word)}
-        onRename={onRenameEverywhere && (() => rename(opened, was, now))}
-        canRename={canRename(was, now) && running !== opened.id}
-        outcome={outcome?.entryId === opened.id ? outcome : null}
-      />
-    )
-  }
+  if (opened) return <TermPage {...props} key={opened.id} entry={opened} acts={acts} />
 
   return (
     <div className="tm-view">
@@ -212,7 +165,7 @@ function DeskTermsView(props: TermsViewProps) {
       ) : (
         <ul className="tm-list">
           {entries.map((entry) => {
-            const was = wordInDocuments(entry).trim()
+            const was = acts.was(entry)
             const now = entry.word.trim()
             return (
               <li className="tm-row" key={entry.id}>
@@ -231,7 +184,7 @@ function DeskTermsView(props: TermsViewProps) {
                       `lexicon:${entry.id}:word`,
                     )
                   }
-                  onBlur={(event) => commitWord(entry.id, event.target.value.trim())}
+                  onBlur={() => acts.commitWord(entry)}
                 />
                 {onOpen ? (
                   <button
@@ -267,8 +220,8 @@ function DeskTermsView(props: TermsViewProps) {
                     type="button"
                     className="ed-control tm-btn"
                     aria-label={`Rename in every document: ${now || was || 'this word'}`}
-                    disabled={!canRename(was, now) || running === entry.id}
-                    onClick={() => rename(entry, was, now)}
+                    disabled={!acts.canRename(entry)}
+                    onClick={() => acts.rename(entry)}
                   >
                     Rename in every document
                   </button>
@@ -281,8 +234,9 @@ function DeskTermsView(props: TermsViewProps) {
                 >
                   Remove
                 </button>
+                <TermMerge says={acts.offerInList(entry)} name={now || was || 'this word'} onMerge={() => acts.merge(entry)} />
                 <TermRenameResult
-                  outcome={outcome?.entryId === entry.id ? outcome : null}
+                  outcome={acts.outcome(entry)}
                   onOpenDocument={onOpenDocument}
                   openDocumentId={openDocumentId}
                 />

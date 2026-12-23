@@ -9,7 +9,7 @@
  * the word's second place in the body carries an attached و and the second document's an attached
  * ب, which are part of the same written word and not of the name. `absent` is in neither.
  */
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
 
 export const NAMES = {
@@ -57,8 +57,31 @@ export const NAMES = {
 
 export type NamesLanguage = keyof typeof NAMES
 
-/** Write the project, its list already holding `word` and `absent`, and read the library again. */
-export async function writeNamesProject(page: Page, language: NamesLanguage): Promise<void> {
+/** One entry of the list, as the project keeps it. */
+export interface StoredName {
+  id: string
+  word: string
+  note?: string
+  aliases?: string[]
+}
+
+/** What the merge's checks say of the two entries that are one place (VD-3). */
+export const NOTES = {
+  en: { word: 'The capital.', alias: 'As the old signs have it.' },
+  ar: { word: 'العاصمة.', alias: 'كما على اللافتات القديمة.' },
+} as const
+
+/** The list of the merge's checks: `alias` and `word`, one place under two entries, each with a
+ *  note, and the absent name after them. */
+export const twoEntries = (language: NamesLanguage): StoredName[] => [
+  { id: 'the-alias', word: NAMES[language].alias, note: NOTES[language].alias },
+  { id: 'the-word', word: NAMES[language].word, note: NOTES[language].word },
+  { id: 'the-absent', word: NAMES[language].absent },
+]
+
+/** Write the project, its list holding `word` and `absent` or the list given, and read the
+ *  library again. */
+export async function writeNamesProject(page: Page, language: NamesLanguage, lexicon?: StoredName[]): Promise<void> {
   const words = NAMES[language]
   await page.goto('/')
   await expect(page.locator('body')).not.toBeEmpty()
@@ -105,7 +128,7 @@ export async function writeNamesProject(page: Page, language: NamesLanguage): Pr
     metadata: {
       projectTypeId: 'project.long-video',
       ...(language === 'ar' ? { language: 'ar' } : {}),
-      lexicon: [
+      lexicon: lexicon ?? [
         { id: 'the-word', word: words.word },
         { id: 'the-absent', word: words.absent },
       ],
@@ -132,5 +155,50 @@ export function selectedWords(page: Page): Promise<{ words: string; before: stri
       before: block ? before.toString() : '',
       heading: block?.matches('.pc-heading-text') === true,
     }
+  })
+}
+
+/** An English sentence that opens with a name, Arabic or not, reads from the left: its full stop
+ *  stands after every other letter of its last line, and it starts at its own start edge. */
+export async function expectReadsFromTheLeft(sentence: Locator): Promise<void> {
+  const edges = await sentence.evaluate((line) => {
+    const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+    const texts: Text[] = []
+    while (walk.nextNode()) if (walk.currentNode.textContent!.length > 0) texts.push(walk.currentNode as Text)
+    const box = (text: Text, at: number) => {
+      const range = document.createRange()
+      range.setStart(text, at)
+      range.setEnd(text, at + 1)
+      return range.getBoundingClientRect()
+    }
+    const last = texts.at(-1)!
+    return { start: line.getBoundingClientRect().left, first: box(texts[0]!, 0).left, before: box(last, last.length - 2).left, stop: box(last, last.length - 1).left }
+  })
+  expect(Math.abs(edges.first - edges.start)).toBeLessThan(2)
+  expect(edges.stop).toBeGreaterThan(edges.before)
+}
+
+/** The project's list and its two documents' text, as this browser's library holds them now. */
+export function storedJob(page: Page): Promise<{ names: StoredName[]; text: string[] }> {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open('katib-studio')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error ?? new Error('katib-studio did not open'))
+    })
+    const read = <T>(store: string, id: string) =>
+      new Promise<T>((resolve, reject) => {
+        const reading = db.transaction(store).objectStore(store).get(id)
+        reading.onsuccess = () => resolve(reading.result as T)
+        reading.onerror = () => reject(reading.error ?? new Error(`${id} was not read`))
+      })
+    const project = await read<{ metadata: { lexicon: StoredName[] } }>('projects', 'names-project')
+    const text: string[] = []
+    for (const id of ['names-one', 'names-two']) {
+      const document = await read<{ sections: { title: string; body: string }[] }>('documents', id)
+      text.push(document.sections.map((section) => `${section.title}\n${section.body}`).join('\n'))
+    }
+    db.close()
+    return { names: project.metadata.lexicon, text }
   })
 }

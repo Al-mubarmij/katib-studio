@@ -233,7 +233,7 @@ function DeskKeywordBoardView({
 
                 {merging ? (
                   <p className="w-note kb-merge">
-                    <Bidi>{`“${now}” is already a keyword here, so the two become one.`}</Bidi>
+                    “<Bidi>{now}</Bidi>” is already a keyword here, so the two become one.
                   </p>
                 ) : null}
 

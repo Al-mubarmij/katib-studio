@@ -359,6 +359,10 @@ const PATTERNS: SharedPattern[] = [
         why: "what a renamed keyword changed, on the keyword's own page on a phone. It is read where it stands and changes in place, as the desk's is (KeywordBoardView); a notice would say it somewhere else and take it away.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/editor\/terms\/termActs\.tsx$/,
+        why: 'the sentence of a merge, beside the Merge it is about, as soon as a name is given that another has. It stands while the two share a spelling and goes with the merge; a notice would say it somewhere else and take it away.',
+      },
+      {
         path: /^apps\/studio\/src\/pages\/editor\/terms\/TermRenameResult\.tsx$/,
         why: "what a replaced name changed, document by document, under the row it was run from or on the name's own page. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },

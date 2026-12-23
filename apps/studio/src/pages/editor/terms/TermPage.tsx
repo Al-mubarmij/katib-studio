@@ -4,42 +4,42 @@
  * place, as a Notion row opened as a page does; the bar's Back returns to the list
  * (`EditorPage.tsx`, `backTarget`).
  *
- * The rename, its result and the word as the documents spell it are the list's own
- * (`TermsView.tsx`), handed in, so the act is one act on both.
+ * The rename, the merge and the split are the list's own (`termActs.tsx`), handed in, so each is
+ * one act on both (ADR 0257 VD-3).
  *
  * Precedent: `reference/patterns/a-names-own-page.md`: Notion's row opened as a page, with
  * Obsidian's aliases and its mentions listed under them.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
-import { KeywordField } from '../KeywordField'
-import { PlaceLine, placeKey, spellingWords, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
-import { TermRenameResult, type RenameOutcome } from './TermRenameResult'
+import { SpellingsField, TermMerge, type TermActs } from './termActs'
+import { PlaceLine, placeKey, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
+import { TermRenameResult } from './TermRenameResult'
 import type { TermsViewProps } from './TermsView'
 
 export interface TermPageProps extends TermsViewProps {
   entry: LexiconEntry
-  /** The word as the documents still spell it. */
-  was: string
-  /** The word's field lost focus holding this. */
-  onCommitWord: (word: string) => void
-  /** Rename it in every document; absent where the act is not offered. */
-  onRename?: () => void
-  canRename: boolean
-  outcome: RenameOutcome | null
+  acts: TermActs
 }
 
-export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename, outcome, onOpenDocument, openDocumentId, open, onOpen, job }: TermPageProps) {
+export function TermPage({ entry, acts, onEdit, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen, job }: TermPageProps) {
+  const was = acts.was(entry)
+  const outcome = acts.outcome(entry)
   const [whole, setWhole] = useState(false)
   const { groups, places, documents, pronunciationIn } = useTermPlaces(job, entry, was, outcome)
   const returnedTo = usePlaceReturnedTo(open)
   const name = entry.word.trim()
   const edit = (field: 'word' | 'note', value: string) =>
     onEdit((current) => updateLexiconEntry(current, entry.id, { [field]: value }), `lexicon:${entry.id}:${field}`)
-  const spell = (aliases: string[]) => onEdit((current) => updateLexiconEntry(current, entry.id, { aliases }))
-  const aliases = entry.aliases ?? []
+
+  // A name just split out opens ready for the one thing it has not: what it is.
+  const note = useRef<HTMLInputElement>(null)
+  const justSplit = useRef(open?.from !== undefined && open.place === undefined)
+  useEffect(() => {
+    if (justSplit.current) note.current?.focus()
+  }, [])
 
   return (
     <div className="tm-view">
@@ -52,7 +52,7 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
           placeholder="Word or name"
           aria-label="Word or name"
           onChange={(event) => edit('word', event.target.value)}
-          onBlur={(event) => onCommitWord(event.target.value.trim())}
+          onBlur={() => acts.commitWord(entry)}
         />
       </header>
 
@@ -62,6 +62,7 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
         </label>
         <input
           id="tm-note"
+          ref={note}
           className="ed-input ed-input--well"
           {...autoDir(entry.note ?? '')}
           value={entry.note ?? ''}
@@ -69,15 +70,7 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
           onChange={(event) => edit('note', event.target.value)}
         />
         <span className="w-label">Also written</span>
-        <KeywordField
-          keywords={aliases}
-          suggestions={[]}
-          subject={name}
-          listId="tm-spellings"
-          words={spellingWords(name || was || 'this word')}
-          onAdd={(spelling) => spell([...aliases, spelling])}
-          onRemove={(spelling) => spell(aliases.filter((other) => other !== spelling))}
-        />
+        <SpellingsField entry={entry} name={name || was || 'this word'} listId="tm-spellings" acts={acts} />
         {pronunciationIn ? (
           <>
             <span className="w-label">Pronunciation</span>
@@ -89,8 +82,8 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
       </div>
 
       <div className="tm-actions">
-        {onRename ? (
-          <button type="button" className="ed-control tm-btn" aria-label={`Rename in every document: ${name || was || 'this word'}`} disabled={!canRename} onClick={onRename}>
+        {onRenameEverywhere ? (
+          <button type="button" className="ed-control tm-btn" aria-label={`Rename in every document: ${name || was || 'this word'}`} disabled={!acts.canRename(entry)} onClick={() => acts.rename(entry)}>
             Rename in every document
           </button>
         ) : null}
@@ -106,12 +99,13 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
           Remove
         </button>
       </div>
+      <TermMerge says={acts.offer(entry)} name={name || was || 'this word'} onMerge={() => acts.merge(entry)} />
       <TermRenameResult outcome={outcome} onOpenDocument={onOpenDocument} openDocumentId={openDocumentId} />
 
       {groups === null || (name || was) === '' ? null : groups.length === 0 ? (
         outcome?.changed.length === 0 ? null : (
           <p className="w-empty tm-empty">
-            <Bidi>{`“${name || was}” is not in any document.`}</Bidi>
+            “<Bidi>{name || was}</Bidi>” is not in any document.
           </p>
         )
       ) : (
@@ -147,7 +141,7 @@ export function TermPage({ entry, was, onEdit, onCommitWord, onRename, canRename
                         {...autoDir(place.paragraph)}
                         aria-current={open?.place === key || undefined}
                         onClick={() => {
-                          onOpen?.({ id: entry.id, place: key, was })
+                          onOpen?.({ ...open, id: entry.id, place: key, was })
                           job?.onGoTo(place)
                         }}
                       >

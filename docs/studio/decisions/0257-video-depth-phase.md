@@ -29,7 +29,7 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 |---|---|---|---|
 | VD-1 | P34-typing | The Arabic typing qualification: every Arabic input case in Chromium, Firefox, WebKit and the Pixel 7 profile, each beside a plain textarea as the control | landed 2026-10-17 at the desk and 2026-12-23 whole: the page matches its control step by step in all three engines and both phone profiles. The control is a plain textarea; for four cases that go past the paragraph's end, where a textarea has nothing, it is a plain editable page with none of the studio's code. Two faults found and fixed: the caret lost its side of an Arabic and English seam in Firefox (`caretSide.ts`), and a word delete in WebKit took the next section's heading (`deletesStayInside`, `shared/canvas/keymap.ts`) |
 | VD-2 | P34-names | A page per name: its other spellings ("Also written") and every place the job writes it in any of them, with context and a jump to those words, on desk and phone | landed 2026-12-23. A place is what "Rename in every document" would change for that spelling, by the same matcher (`termPlaces.ts`); the form is `reference/patterns/a-names-own-page.md` |
-| VD-3 | P34-names | Merge: a rename onto a name that exists keeps both notes and the old spelling; an alias can be split back out | planned |
+| VD-3 | P34-names | Merge: a rename onto a name that exists keeps both notes and the old spelling; an alias can be split back out | landed 2026-12-23. The offer is read from the list and never kept (`lexiconMerge.ts`), the acts are one set for the page, the row and the phone (`termActs.tsx`); the form is `reference/patterns/two-names-into-one.md` |
 | VD-4 | P34-ledger | The consistency check in PerfectIt's form, Change and Change all, over forms equal under the shipped Arabic fold or listed as aliases | planned |
 | VD-5 | P34-quote | Exact quotes: a drift finding with "Restore the source's words"; Replace all, the Arabic tools and Hide diacritics leave a quote alone | planned |
 | VD-6 | P34-attest | A translation on a quote, Draft or Attested with name and date, carried to quote cards, captions and the hand-off; an edit returns it to Draft | planned |
@@ -51,11 +51,14 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 
 ## Stated limits
 
-- The grounding could not confirm six things first-hand: Word's per-word highlight, PowerPoint's Record controls, Logseq's merge (forum only), which Arabic voices each platform ships, `islamic-umalqura` in each engine, and whether YouTube's chapter stamps need ASCII digits. Each is its builder's first check.
+- The grounding could not confirm six things first-hand: Word's per-word highlight, PowerPoint's Record controls, Logseq's merge (read since, in its own code, for VD-3), which Arabic voices each platform ships, `islamic-umalqura` in each engine, and whether YouTube's chapter stamps need ASCII digits. Each is its builder's first check.
 - Read Aloud speaks with the platform's voices. Which Arabic voices a writer has depends on their device.
 
 - The one matcher (`findReplace.ts`) reads alef forms, diacritics and tatweel as one spelling even with the case matched, and finds a name inside a longer word. A name's page and its rename both do so. VD-4's variants are therefore forms this fold does not already join, or the check would offer to change what a search calls the same; its builder decides which.
 - A copy of the app older than VD-2 drops a name's other spellings when it edits the list of a shared or account project, because it writes back only the fields it knows (ADR 0240 §1: the wire's version rises for a frame an older copy cannot read, and this is not one).
+- A split makes a name of the spelling with no note: two notes joined by a merge stay where they are, and places a rename has already given one spelling cannot be told apart.
+- After a rename that merges, one Undo brings back both entries and the open document. The other documents are saved, as for every rename (ADR 0225), and History is their way back.
+- The list travels whole inside the project's record, so when two people change it at the same moment the later change stands, a merge or a split included, as every other change to it did.
 
 ## Consequences
 

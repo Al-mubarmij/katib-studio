@@ -444,6 +444,9 @@ const FROM_PATTERN: readonly string[] = [
   // desk's page, and the parts of it a phone's record of the name holds.
   'pages/editor/terms/TermPage.tsx',
   'pages/editor/terms/PhoneTermPlaces.tsx',
+  // Two names made one, and a spelling split out (VD-3, ADR 0257), from `two-names-into-one.md`
+  // (Logseq's rename onto a page that exists, MusicBrainz's split), for the desk and a phone.
+  'pages/editor/terms/termActs.tsx',
 ]
 
 interface LegacyRow {

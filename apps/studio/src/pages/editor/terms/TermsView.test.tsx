@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type LexiconEntry, type StudioDocument, type TermPlace, type TermRenamePlace } from '@katib/core'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
-import { TermsView } from './TermsView'
+import { TermsView, type TermsViewProps } from './TermsView'
 import type { OpenTerm, TermJob } from './termPlaces'
 
 /**
@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 type ExtraProps = Partial<{
-  onRenameEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
+  onRenameEverywhere: NonNullable<TermsViewProps['onRenameEverywhere']>
   onOpenDocument: (id: string) => void
   openDocumentId: string
   open: OpenTerm | null
@@ -379,5 +379,96 @@ describe('a name’s own page', () => {
     expect(asked).toEqual(['short'])
     expect(view.host.textContent).not.toContain('khar-TOOM')
     expect((await openPage([khartoum])).button('Open Pronunciation')).toBeUndefined()
+  })
+})
+
+/**
+ * TWO NAMES INTO ONE, AND ONE BACK OUT (ADR 0257 VD-3): what the sentence says of each case, the
+ * rename that merges, and what stays in hand. The journeys are `e2e/namesMerge.spec.ts`.
+ */
+describe('two names into one', () => {
+  const alias: LexiconEntry = { id: 'a', word: 'Khartum', note: 'Old signs.' }
+  const capital: LexiconEntry = { id: 'b', word: 'Khartoum', note: 'The capital.', aliases: ['Al-Khartum'] }
+  const says = (view: { host: HTMLElement }) => [...view.host.querySelectorAll('.tm-merge p')].map((line) => line.textContent)
+  const words = (view: { host: HTMLElement }) => [...view.host.querySelectorAll<HTMLInputElement>('[aria-label="Word or name"]')]
+  const click = (view: { button: (label: string) => HTMLButtonElement | undefined }, label: string) => act(() => view.button(label)?.click())
+
+  it('says nothing until a spelling is shared, and then which kind it is', () => {
+    const view = mount([alias, capital, { id: 'c', word: 'Omdurman' }])
+    expect(says(view)).toEqual([])
+    type(words(view)[0]!, 'Khartoum')
+    expect(says(view)).toEqual(['“Khartoum” is already a name here, so the two become one.'])
+    type(words(view)[0]!, 'Al-Khartum')
+    expect(says(view)).toEqual(['“Al-Khartum” is already a spelling of “Khartoum”, so the two become one.'])
+    type(words(view)[0]!, 'Khartoum North')
+    expect(says(view)).toEqual([])
+  })
+
+  it('says it of three, of more, and of two different ones', () => {
+    const same = ['a', 'b', 'c', 'd'].map((id) => ({ id, word: 'Khartoum' }))
+    expect(says(mount(same.slice(0, 3)))).toEqual(['“Khartoum” is already a name here, so the three become one.'])
+    expect(says(mount(same))).toEqual(['“Khartoum” is already a name here, so the 4 become one.'])
+    expect(says(mount([alias, { id: 'b', word: 'Khurtum' }, { id: 'c', word: 'Khartoum', aliases: ['Khartum', 'Khurtum'] }], { open: { id: 'c' } }))).toEqual([
+      '“Khartum” is already a name here and “Khurtum” is already a name here, so the three become one.',
+    ])
+  })
+
+  it('merges into the row it is pressed on, which stays', () => {
+    const view = mount([alias, capital], { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: null }) })
+    type(words(view)[0]!, 'Khartoum')
+    click(view, 'Merge: Khartoum')
+    expect(view.entries()).toEqual([{ id: 'a', word: 'Khartoum', note: 'Old signs. · The capital.', aliases: ['Khartum', 'Al-Khartum'] }])
+    expect(says(view)).toEqual([])
+    // The documents still write the old word, so the rename still has something to do.
+    expect(view.button('Rename in every document: Khartoum')?.disabled).toBe(false)
+  })
+
+  it('hands the merge to the rename, and not where there is none to make', async () => {
+    const asked: (readonly LexiconEntry[] | undefined)[] = []
+    const view = mount([alias, capital], {
+      onRenameEverywhere: (_from, _to, names) => {
+        asked.push(names?.(view.entries()))
+        return Promise.resolve({ changed: [{ id: 'one', title: 'One', count: 1 }], failure: null } satisfies JobWideOutcome)
+      },
+    })
+    type(words(view)[0]!, 'Khartoum')
+    await act(async () => {
+      view.button('Rename in every document: Khartoum')?.click()
+      await Promise.resolve()
+    })
+    type(words(view)[1]!, 'Port Sudan')
+    await act(async () => {
+      view.button('Rename in every document: Port Sudan')?.click()
+      await Promise.resolve()
+    })
+    expect(asked).toEqual([[{ id: 'a', word: 'Khartoum', note: 'Old signs. · The capital.', aliases: ['Khartum', 'Al-Khartum'] }], undefined])
+  })
+
+  it('keeps the old word in hand when a rename that merged could not read the job', async () => {
+    const view = mount([alias, capital], { onRenameEverywhere: () => Promise.resolve({ changed: [], failure: 'Sorry, that word could not be changed.' }) })
+    type(words(view)[0]!, 'Khartoum')
+    await act(async () => {
+      view.button('Rename in every document: Khartoum')?.click()
+      await Promise.resolve()
+    })
+    expect(view.host.textContent).toContain('Sorry, that word could not be changed.')
+    click(view, 'Merge: Khartoum')
+    expect(view.entries()[0]?.aliases).toEqual(['Khartum', 'Al-Khartum'])
+  })
+
+  it('opens a split spelling’s page, and names the one it came from', () => {
+    const opened: (OpenTerm | null)[] = []
+    const view = mount([capital], { open: { id: 'b' }, onOpen: (open) => opened.push(open) })
+    click(view, 'Al-Khartum')
+    act(() => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent?.includes('Split into a separate name'))?.click())
+    expect(view.entries()).toEqual([{ id: 'b', word: 'Khartoum', note: 'The capital.' }, { id: 'minted', word: 'Al-Khartum' }])
+    expect(opened).toEqual([{ id: 'minted', from: 'b' }])
+  })
+
+  it('leaves a page whose name is gone for the one it came from, or for the list', () => {
+    const opened: (OpenTerm | null)[] = []
+    mount([capital], { open: { id: 'gone', from: 'b' }, onOpen: (open) => opened.push(open) })
+    mount([capital], { open: { id: 'gone', from: 'gone too' }, onOpen: (open) => opened.push(open) })
+    expect(opened).toEqual([{ id: 'b' }, null])
   })
 })

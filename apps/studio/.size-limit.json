@@ -791,13 +791,13 @@
   {
     "name": "Names and terms on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTerms-*.js",
-    "limit": "1.9 kB",
+    "limit": "2.15 kB",
     "gzip": true
   },
   {
     "name": "Names and terms chunk (gzip, on demand)",
     "path": "dist/assets/TermsView-*.js",
-    "limit": "4.7 kB",
+    "limit": "6.25 kB",
     "gzip": true
   },
   {

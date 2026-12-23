@@ -1,6 +1,6 @@
 /**
- * A NAME'S PLACES, FOR THE DESK'S PAGE AND THE PHONE'S RECORD (ADR 0257 VD-2): the reading, the
- * words of the other spellings, and one place's line, once for both (ADR 0046).
+ * A NAME'S PLACES, FOR THE DESK'S PAGE AND THE PHONE'S RECORD (ADR 0257 VD-2): the reading and
+ * one place's line, once for both (ADR 0046).
  *
  * The places are core's (`termPlaces`), found in the job's documents as they were read and in the
  * open document as it stands, so an edit to it shows here without reading the job again.
@@ -17,7 +17,6 @@ import {
   type TermPlaceGroup,
   type TermRenameInput,
 } from '@katib/core'
-import type { KeywordFieldWords } from '../KeywordField'
 
 /** The name whose page shows, and the place last gone to from it (`placeKey`). */
 export interface OpenTerm {
@@ -26,8 +25,9 @@ export interface OpenTerm {
   /** The word as the documents spelled it as the writer left for that place, so a word changed
    *  here and not yet renamed is still one that can be, back on the page. */
   was?: string
+  /** The name this one was just split out of: its page shows again if the split is undone. */
+  from?: string
 }
-
 
 /** What a name's page needs of the job: its documents, and the two ways out of the page. */
 export interface TermJob {
@@ -45,14 +45,6 @@ const WORD_WRITTEN_MS = 300
 /** One place's own key, the same until the words before it change. */
 export const placeKey = (place: TermPlace): string =>
   `${place.documentId}/${place.sectionId}/${place.field}/${place.start}`
-
-/** The words of `KeywordField` where it holds a name's other spellings. */
-export const spellingWords = (name: string): KeywordFieldWords => ({
-  chip: '+ spelling',
-  hint: 'Spelling…',
-  add: `Add a spelling of ${name}`,
-  remove: (spelling) => `Remove the spelling ${spelling}`,
-})
 
 export interface TermPlacesReading {
   /** The places by section; null until the job has been read. */

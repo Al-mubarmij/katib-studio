@@ -97,6 +97,42 @@
   margin-block-start: var(--w-space-2);
 }
 
+/* The sentence of a merge and its Merge (`termActs.tsx`): under a row's cells, or the page's acts. */
+.tm-merge {
+  flex: 0 0 100%;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2) var(--w-space-3);
+}
+.tm-merge p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tm-actions + .tm-merge {
+  margin-block-end: var(--w-space-4);
+}
+
+/* A spelling's words open its menu; the chevron says so. The chip around them draws the shape. */
+.tm-facts .ed-thread-label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.ed-thread-label > svg {
+  flex: none;
+  margin-inline-start: var(--w-space-1);
+}
+.tm-facts .ed-thread-label:hover {
+  color: var(--w-ink-primary);
+}
+.tm-facts .ed-thread-label:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-full);
+}
+
 /* A name's own page (`TermPage.tsx`): the word as the page's title, its fields as named rows,
    then its places under their document and section. */
 .tm-view :is(.tm-title, .tm-facts, .tm-places) {

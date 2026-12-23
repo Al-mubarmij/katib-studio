@@ -12,7 +12,8 @@
 .phone-instrument__group {
   margin-block-start: var(--w-space-2);
 }
-.phone-instrument__empty {
+/* A line of its own stands at the gutter: nothing here yet, and what a rename says. */
+:is(.phone-instrument__empty, .phone-terms__merge, .phone-terms__result, .phone-keywords__merge, .phone-keywords__result) {
   margin: var(--w-space-4) var(--w-gutter-phone);
 }
 /* A heading over plain rows or pairs sits at the gutter, not at a card's inset. */

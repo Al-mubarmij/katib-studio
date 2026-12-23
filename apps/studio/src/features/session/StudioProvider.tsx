@@ -333,6 +333,9 @@ export interface LibrarySearch {
 /** The search results' status line when the documents could not be read. */
 const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
 
+/** A change to the project's own names and terms, as `editProjectTerms` takes it. */
+type NamesEdit = (entries: readonly LexiconEntry[]) => readonly LexiconEntry[]
+
 /** What a rename across the job did: one row per document that changed, and the sentence for
  *  the line under the row it was run from when part or all of it could not be done, or null. */
 export interface JobWideOutcome {
@@ -899,8 +902,11 @@ export interface StudioValue {
    * for the writer to walk, and they go when the view does. It never rejects: a
    * document that will not load or will not save is left out, and the sentence that says
    * so comes back with the rows, for the line under the row the rename was run from.
+   *
+   * `names`, given where the rename also merges two names (ADR 0257 VD-3), changes the project's
+   * list with the open document, on one undo step; nothing when the job could not be read.
    */
-  renameTermEverywhere: (from: string, to: string) => Promise<JobWideOutcome>
+  renameTermEverywhere: (from: string, to: string, names?: NamesEdit) => Promise<JobWideOutcome>
   /**
    * Change one keyword to another everywhere in the job, which is also how two keywords
    * become one (ADR 0229). Exact match, the case included, and the same durability as
@@ -4340,9 +4346,9 @@ export function StudioProvider({
    * into the typing run that preceded it.
    */
   const applyDocumentOperation = useCallback(
-    (run: (doc: StudioDocument) => StudioDocument) => {
+    (run: (doc: StudioDocument) => StudioDocument, options?: CommitOptions) => {
       const before = activeDocRef.current
-      applyEdit((cur) => run(cur))
+      applyEdit((cur) => run(cur), options)
       const after = activeDocRef.current
       const message = before && after ? newlyDetachedMessage(before, after) : null
       if (message) setNotice(infoNotice(message))
@@ -4571,6 +4577,8 @@ export function StudioProvider({
   interface JobWideChange {
     /** The pure per-document transform — the one line that differs between the acts. */
     change: (acts: typeof JobWideActs, documents: readonly TermRenameInput[]) => TermRenameResult[]
+    /** What becomes of the project's names with it. */
+    names?: NamesEdit
     /** Said under the row when the read itself failed, so nothing was attempted. */
     whenTheRunFails: string
     /** Said under the row when this many documents changed but could not be saved. */
@@ -4578,7 +4586,7 @@ export function StudioProvider({
   }
 
   const changeEveryDocumentInTheJob = useCallback(
-    async ({ change: changeWith, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
+    async ({ change: changeWith, names, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
       let active = activeDocRef.current
       if (!active) return { changed: [], failure: null }
       let change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
@@ -4591,25 +4599,27 @@ export function StudioProvider({
       } catch {
         return { changed: [], failure: whenTheRunFails }
       }
+      // The list and the open document first, in one tick and under one key: one step of the ledger.
+      const step = names && { coalesceKey: `lexicon:merge:${nowIso()}` }
+      if (names) editProjectTerms(names, step?.coalesceKey)
+      const open = places.find((place) => place.id === active.id)
+      if (open)
+        // The document core already built is the one to keep, exactly as the Arabic
+        // sweep keeps its own; the recompute is only for a document that moved
+        // underneath us between the read and the press.
+        applyDocumentOperation(
+          (cur) => (cur === active ? open.document : (change([{ document: cur, title: cur.title }])[0]?.document ?? cur)),
+          step,
+        )
       const done: TermRenamePlace[] = []
       let failed = 0
       for (const place of places) {
-        if (place.id === active.id) {
-          // The document core already built is the one to keep, exactly as the Arabic
-          // sweep keeps its own; the recompute is only for a document that moved
-          // underneath us between the read and the press.
-          applyDocumentOperation((cur) =>
-            cur === active
-              ? place.document
-              : (change([{ document: cur, title: cur.title }])[0]?.document ?? cur),
-          )
-          done.push({ id: place.id, title: place.title, count: place.count })
-          continue
-        }
         try {
-          const stamped = { ...place.document, updatedAt: nowIso() }
-          await repository.save(stamped)
-          appendVersion(makeVersion(stamped, stamped.updatedAt))
+          if (place !== open) {
+            const stamped = { ...place.document, updatedAt: nowIso() }
+            await repository.save(stamped)
+            appendVersion(makeVersion(stamped, stamped.updatedAt))
+          }
           done.push({ id: place.id, title: place.title, count: place.count })
         } catch {
           failed += 1
@@ -4618,7 +4628,7 @@ export function StudioProvider({
       await refreshLibrary()
       return { changed: done, failure: failed > 0 ? whenSavesFail(failed) : null }
     },
-    [repository, refreshLibrary, applyDocumentOperation, loadTheJob, appendVersion],
+    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion],
   )
 
   /**
@@ -4629,12 +4639,13 @@ export function StudioProvider({
    * nothing should be read, saved or refreshed at all.
    */
   const renameTermEverywhere = useCallback(
-    async (from: string, to: string): Promise<JobWideOutcome> => {
+    async (from: string, to: string, names?: NamesEdit): Promise<JobWideOutcome> => {
       const before = from.trim()
       const after = to.trim()
       if (before.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
         change: (acts, documents) => acts.renameTermInDocuments(documents, before, after),
+        names,
         whenTheRunFails: 'Sorry, that word could not be changed.',
         whenSavesFail: (failed) =>
           failed === 1

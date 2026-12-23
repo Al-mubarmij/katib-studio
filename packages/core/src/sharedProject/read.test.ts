@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '../document'
+import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
+import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
 import type { Project } from '../project'
 import { RecordsStore, type RecordOp } from './records'
 import {
@@ -11,6 +13,7 @@ import {
   projectDocumentIds,
   projectEntryChanges,
   readDocument,
+  readProject,
   readProjectContent,
   readTakes,
   readVersions,
@@ -257,6 +260,39 @@ describe('writing the studio\'s changes as record changes', () => {
     // A list that is out of date never takes out a document someone else added.
     apply(projectChanges(view, { ...start.project, documentIds: ['d1', 'd2', 'd3'] }, newKey, start.project))
     expect(projectDocumentIds(view)).toEqual(['d1', 'd2', 'd3', 'd4'])
+  })
+
+  it('sends a merge of two names, and a split, as one change of the project\'s own record, and a second copy ends with the same list (ADR 0257 VD-3)', () => {
+    const names: LexiconEntry[] = [
+      { id: 'a', word: 'Khartoum', note: 'The capital.', aliases: ['Khartum'] },
+      { id: 'b', word: 'Khartum', note: 'Where the rivers meet.', aliases: ['كرتوم'] },
+      { id: 'c', word: 'Omdurman' },
+    ]
+    const start = content()
+    const before = withProjectLexicon(start.project, names)
+    const { view, apply } = server({ ...start, project: before })
+    // Another device's copy, which hears each change after the server has it.
+    const other = server({ ...start, project: before })
+    const send = (project: Project, from: Project) => {
+      const ops = projectChanges(view, project, newKey, from)
+      expect(ops.map((op) => [op.op, op.collection, 'properties' in op ? Object.keys(op.properties) : []])).toEqual([['set', 'project', ['metadata']]])
+      apply(ops)
+      other.apply(ops)
+      for (const copy of [view, other.view]) expect(projectLexiconOf(readProject(copy)!)).toEqual(projectLexiconOf(project))
+    }
+
+    const merged = withProjectLexicon(before, mergeLexiconEntries(names, 'a'))
+    expect(projectLexiconOf(merged)).toEqual([
+      { id: 'a', word: 'Khartoum', note: 'The capital. · Where the rivers meet.', aliases: ['Khartum', 'كرتوم'] },
+      { id: 'c', word: 'Omdurman' },
+    ])
+    send(merged, before)
+    const split = withProjectLexicon(merged, splitLexiconSpelling(projectLexiconOf(merged), 'a', 'كرتوم', 'new'))
+    send(split, merged)
+    expect(projectLexiconOf(readProject(other.view)!).map((entry) => entry.word)).toEqual(['Khartoum', 'كرتوم', 'Omdurman'])
+    // The brief beside the list is as it was, and nothing else is sent.
+    expect(readProject(other.view)!.metadata?.brief).toEqual(before.metadata?.brief)
+    expect(projectChanges(view, split, newKey, split)).toEqual([])
   })
 
   it('keeps a document\'s versions, newest first, and reads each back whole (S-6b)', () => {

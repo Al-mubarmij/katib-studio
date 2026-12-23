@@ -37,7 +37,7 @@ export function TermRenameResult({
         <div className="tm-result" role="status">
           {outcome.changed.length === 0 ? (
             <p className="w-note tm-result__note">
-              <Bidi>{`“${outcome.from}” is not in any document.`}</Bidi>
+              “<Bidi>{outcome.from}</Bidi>” is not in any document.
             </p>
           ) : (
             <>

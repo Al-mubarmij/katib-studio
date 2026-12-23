@@ -23,9 +23,9 @@ So a name's page holds its other spellings, and its mentions include them.
 
 ## 3. Logseq: rename onto an existing page merges
 
-Source: Logseq forum, "Merge pages into one page", https://discuss.logseq.com/t/merge-pages-into-one-page/506, search summary, 2026-10-17. Not read first-hand; the source code path was not found this pass.
+Sources: Logseq 0.10.9, `page.cljs`, https://raw.githubusercontent.com/logseq/logseq/0.10.9/src/main/frontend/components/page.cljs, read first-hand 2026-12-23 (Opus 5.6 · subagent); Logseq forum, "Merge pages into one page", https://discuss.logseq.com/t/merge-pages-into-one-page/506, search summary, 2026-10-17.
 
-- Renaming a page to the name of a page that exists asks to confirm, then merges the two.
+- Renaming a page to the title of a page that exists asks "Page “[title]” already exists, merge to it?", found from the two titles alone. CONFIRMED in the code. What the rename does to the old title after the question was not read.
 - A community plugin (hkgnp/logseq-mergepages-plugin) keeps the old name as an alias on the merged page.
 
 This agrees with Dovetail's merge as recorded for ADR 0229, and with Obsidian's aliases: a merge is a rename onto a name that exists, and the old name can stay as an alias.
