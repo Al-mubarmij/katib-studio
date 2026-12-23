@@ -153,7 +153,7 @@ describe('formatting marks through the canvas round trip (ADR 0035)', () => {
       sections: [{ id: 'a', title: 'H', body: 'one two', marks: [{ kind: 'bold', start: 0, end: 3 }] }],
     })
     expect(changed.ops).toEqual([
-      { kind: 'body', id: 'a', body: 'one two', marks: [{ kind: 'bold', start: 0, end: 3 }] },
+      { kind: 'body', section: { id: 'a', title: 'H', body: 'one two', marks: [{ kind: 'bold', start: 0, end: 3 }] } },
     ])
     const same = planCanvasPatch(before, {
       title: 'T',

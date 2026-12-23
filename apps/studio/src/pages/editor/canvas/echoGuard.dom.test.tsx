@@ -11,6 +11,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { StudioDocument } from '@katib/core'
+import { undoPosition, readCanvasHistory, type CanvasHistory } from '@/features/session/undoRoute'
 import { type CanvasChrome } from './chrome'
 import { type CanvasDoc } from './sync'
 import { useProseCanvas, type CanvasSource, type ProseCanvasHandle } from './useProseCanvas'
@@ -40,14 +42,18 @@ const nothing = () => {}
 
 let handle: ProseCanvasHandle | null = null
 let written: CanvasDoc[] = []
+let history: CanvasHistory | null = null
 
-function Page({ doc }: { doc: CanvasSource }) {
+function Page({ doc }: { doc: CanvasSource | null }) {
   const canvas = useProseCanvas({
     doc,
     marker,
     chrome: CHROME,
     autoFocus: false,
     onChange: (next) => written.push(next),
+    onHistory: (next) => {
+      history = next
+    },
     onHistoryUndo: nothing,
     onHistoryRedo: nothing,
   })
@@ -171,5 +177,82 @@ describe('the page’s own writes coming back', () => {
     // A restore to the earlier words, after both writes came back: an outside change.
     show({ ...first })
     expect(bodyOnPage()).toBe('bc hook')
+  })
+})
+
+/**
+ * The page's own history as the studio reads it (ADR 0014 stage 3, `undoRoute.ts`): one line of
+ * places, whatever the editor lets go of and whenever the page itself comes and goes.
+ */
+describe('a place in the page’s history', () => {
+  const at = () => undoPosition(readCanvasHistory(history)!)
+  const page = (body: string): CanvasSource => ({ ...START, sections: [{ ...START.sections[0]!, body }, START.sections[1]!] })
+  /** One of the studio's acts: a step of its own on the page, then React with the same document. */
+  function acts(body: string): void {
+    act(() => {
+      history!.startBranch()
+      expect(history!.land(page(body) as StudioDocument, true)).toBe(true)
+    })
+    show(page(body))
+  }
+  const undone = (position: number) => act(() => void history!.goTo(position))
+
+  it('stays the same number past the editor’s cap, so each act is found where it was made', () => {
+    show(START)
+    const bodies = Array.from({ length: 130 }, (_, step) => `the hook, ${step}`)
+    bodies.forEach((body, step) => {
+      acts(body)
+      expect(at()).toBe(step + 1)
+    })
+    expect(history!.undoDepth()).toBeLessThanOrEqual(120)
+    expect(history!.undoDepth() + history!.forgotten()).toBe(130)
+    for (const position of [129, 90, 60]) {
+      undone(position)
+      expect(bodyOnPage()).toBe(bodies[position - 1])
+      expect(at()).toBe(position)
+    }
+    act(() => void history!.goTo(130))
+    expect(bodyOnPage()).toBe(bodies.at(-1))
+    // Before what was let go of there is nothing to go back to, and the page stays where it is.
+    undone(5)
+    expect(at()).toBe(history!.forgotten())
+    expect(bodyOnPage()).toBe(bodies[history!.forgotten() - 1])
+  })
+
+  it('comes through the cut of the only section, which takes the page away, and its Undo', () => {
+    const only = { ...START, sections: [START.sections[0]!] }
+    show(only)
+    const changed = { ...only, sections: [{ ...only.sections[0]!, body: 'changed' }] }
+    act(() => {
+      history!.startBranch()
+      history!.land(changed as StudioDocument, true)
+    })
+    show(changed)
+    act(() => root!.render(<Page doc={null} />))
+    expect(history).toBeNull()
+    show(changed)
+    expect(at()).toBe(1)
+    undone(0)
+    expect(bodyOnPage()).toBe(START.sections[0]!.body)
+  })
+
+  it('goes on from where it was when the page is built anew without its history', () => {
+    show(START)
+    acts('changed')
+    act(() => root!.render(<Page doc={null} />))
+    show(page('changed somewhere else'))
+    expect(at()).toBe(1)
+    expect(history!.undoDepth()).toBe(0)
+    acts('and here')
+    expect(at()).toBe(2)
+  })
+
+  it('is not moved by a change with no step of its own', () => {
+    show(START)
+    acts('one two three four five six seven')
+    show(page('one two three four five six eight'))
+    expect(at()).toBe(1)
+    expect(written).toHaveLength(0)
+    expect(bodyOnPage()).toBe('one two three four five six eight')
   })
 })

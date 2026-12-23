@@ -30,8 +30,9 @@
 /** How close together two edits to the same field must be to count as one step. */
 export const UNDO_COALESCE_MS = 800
 
-/** How many steps history keeps before the oldest starts falling off. */
-export const UNDO_LIMIT = 100
+/** How many steps history keeps before the oldest starts falling off. As many as the canvas's
+ *  history ever holds, so a step let go here has no words left in that one (`undoRoute.ts`). */
+export const UNDO_LIMIT = 120
 
 export interface UndoStack<T> {
   /** Snapshots to go BACK to, oldest first. The last one is what Undo returns. */
@@ -73,16 +74,6 @@ export interface UndoResult<T> {
 /** A fresh, empty history. Also what a reset returns. */
 export function emptyUndoStack<T>(): UndoStack<T> {
   return { past: [], future: [], lastKey: null, lastAt: 0 }
-}
-
-/** True when there is something to go back to. */
-export function canUndo<T>(stack: UndoStack<T>): boolean {
-  return stack.past.length > 0
-}
-
-/** True when a step has been taken back and can be put forward again. */
-export function canRedo<T>(stack: UndoStack<T>): boolean {
-  return stack.future.length > 0
 }
 
 /**

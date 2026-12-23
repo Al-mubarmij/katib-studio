@@ -157,6 +157,9 @@ function fakeCanvas(undoDepth: number, redoDepth = 0): CanvasHistory & {
     redone: 0,
     undoDepth: () => undoDepth,
     redoDepth: () => redoDepth,
+    forgotten: () => 0,
+    land: () => false,
+    goTo: () => false,
     startBranch: () => {
       handle.branched += 1
     },
@@ -186,6 +189,7 @@ function timelineCanvas(harness: Harness, sectionId: string, initialBody: string
   const past: string[] = []
   const future: string[] = []
   let invalidRedo = 0
+  let closed = true
 
   const writeBody = (historyNavigation: boolean): void => {
     harness.studio().editSection(
@@ -204,8 +208,32 @@ function timelineCanvas(harness: Harness, sectionId: string, initialBody: string
     redone: 0,
     undoDepth: () => past.length,
     redoDepth: () => Math.max(0, future.length - invalidRedo),
+    forgotten: () => 0,
+    land: (document) => {
+      const next = document.sections.find((section) => section.id === sectionId)?.body ?? ''
+      if (next === body) return false
+      if (closed) past.push(body)
+      closed = false
+      body = next
+      future.length = 0
+      invalidRedo = 0
+      return true
+    },
+    goTo: (position) => {
+      const from = past.length
+      while (past.length > position) {
+        future.push(body)
+        body = past.pop()!
+      }
+      while (past.length < position && future.length > invalidRedo) {
+        past.push(body)
+        body = future.pop()!
+      }
+      return past.length !== from
+    },
     startBranch: () => {
       handle.branched += 1
+      closed = true
       invalidRedo = future.length
     },
     undo: () => {
@@ -463,6 +491,74 @@ describe('the canvas history, once it is registered', () => {
     act(() => harness?.studio().redo())
     expect(harness.studio().activeDocument?.sections[0]?.body).toBe('AB')
     expect(harness.studio().activeDocument?.status).toBe('revised')
+  })
+
+  it('undoes and redoes typing on both sides of an act that rewrote the same section', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const body = () => harness!.studio().activeDocument!.sections[0]!.body
+    const original = body()
+    const canvas = timelineCanvas(harness, sectionId, original)
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      canvas.typeBody('one')
+    })
+    act(() => canvas.typeBody('one two'))
+    act(() => harness?.studio().editSection(sectionId, { body: 'ONE TWO' }))
+    act(() => harness?.studio().setStatus('revised'))
+    act(() => canvas.typeBody('ONE TWO three'))
+    // The act is a step of the page's history like the typing round it; the status is not.
+    expect(canvas.undoDepth()).toBe(4)
+
+    const back = ['ONE TWO', 'ONE TWO', 'one two', 'one', original]
+    for (const words of back) {
+      act(() => harness?.studio().undo())
+      expect(body()).toBe(words)
+    }
+    expect(harness.studio().canUndo).toBe(false)
+    for (const words of ['one', 'one two', 'ONE TWO', 'ONE TWO', 'ONE TWO three']) {
+      act(() => harness?.studio().redo())
+      expect(body()).toBe(words)
+    }
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+    expect(harness.studio().canRedo).toBe(false)
+  })
+
+  it('takes a name typed letter by letter in a field back as one step, on the page too', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const body = () => harness!.studio().activeDocument!.sections[0]!.body
+    const original = body()
+    const canvas = timelineCanvas(harness, sectionId, original)
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      canvas.typeBody('typed')
+    })
+    for (const letters of ['N', 'Na', 'Nam']) act(() => harness?.studio().editSection(sectionId, { body: letters }))
+    expect(canvas.undoDepth()).toBe(2)
+    act(() => harness?.studio().undo())
+    expect(body()).toBe('typed')
+    act(() => harness?.studio().undo())
+    expect(body()).toBe(original)
+  })
+
+  it('lets a step go with the typing the page has let go of, and keeps the ones above it', async () => {
+    harness = mountStudio()
+    await openDocument(harness)
+    let [undoDepth, forgotten] = [0, 0]
+    const canvas = { ...fakeCanvas(0), undoDepth: () => undoDepth, forgotten: () => forgotten }
+    act(() => {
+      harness?.studio().registerCanvasHistory(canvas)
+      harness?.studio().setStatus('revised')
+    })
+    undoDepth = 50
+    act(() => harness?.studio().setStatus('final'))
+    ;[undoDepth, forgotten] = [100, 21]
+    act(() => harness?.studio().registerCanvasHistory(canvas))
+    undoDepth = 0
+    act(() => harness?.studio().undo())
+    expect(harness.studio().activeDocument?.status).toBe('revised')
+    expect(harness.studio().canUndo).toBe(false)
   })
 
   it('abandons canvas redo when a new provider action follows a canvas undo', async () => {
@@ -867,6 +963,23 @@ describe('nothing else moved', () => {
     expect(harness.studio().notice?.text).toBe('This Cut was not restored because its source-link identities conflict.')
     expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
     expect(listCuts(doc.id)).toHaveLength(1)
+  })
+
+  it('brings back from the Cuts tray the screen notes a section was cut with', async () => {
+    const harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    act(() => {
+      harness.studio().editSection(sectionId, { body: 'first words' })
+      harness.studio().addSection(sectionId)
+      harness.studio().addScreenNote(sectionId, 0, 5, 'lower-third')
+    })
+    const before = harness.studio().activeDocument!.deliverables
+    expect(before?.screenNotes).toHaveLength(1)
+    act(() => harness.studio().removeSection(sectionId))
+    const doc = harness.studio().activeDocument!
+    expect(doc.deliverables?.screenNotes ?? []).toHaveLength(0)
+    act(() => void harness.studio().restoreCut(listCuts(doc.id)[0]!.id))
+    expect(harness.studio().activeDocument!.deliverables?.screenNotes).toEqual(before?.screenNotes)
   })
 
   it('keeps the Section and its Held Beats live when the verified Cut write fails', async () => {

@@ -40,14 +40,14 @@ export const manuscriptCodec: ManuscriptCodec = {
       })),
     }
   },
-  patch(state, document) {
+  patch(state, document, act) {
     const page = snapshotProse(state.doc)
     if (canvasSnapshotsMatch(page, document)) return { tr: null, moves: [] }
     const plan = planCanvasPatch(page, document)
-    if (plan.rebuild) return { tr: buildCanvasPatch(state, plan), moves: [] }
+    if (plan.rebuild) return { tr: buildCanvasPatch(state, plan, {}, act), moves: [] }
     const order = document.sections.map((section) => section.id)
     const moves = plan.ops.flatMap((op) => (op.kind === 'move' ? [{ sectionId: op.id, before: order[order.indexOf(op.id) + 1] ?? null }] : []))
-    return { tr: buildCanvasPatch(state, { ...plan, ops: plan.ops.filter((op) => op.kind !== 'move') }), moves }
+    return { tr: buildCanvasPatch(state, { ...plan, ops: plan.ops.filter((op) => op.kind !== 'move') }, {}, act), moves }
   },
 }
 

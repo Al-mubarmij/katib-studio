@@ -294,21 +294,17 @@ import { NoticeToast } from '@/shared/NoticeToast'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { flushSync } from 'react-dom'
 import {
-  anyRedo,
-  anyUndo,
   readCanvasHistory,
   routeRedo,
   routeUndo,
+  undoPosition,
   type CanvasHistory,
 } from './undoRoute'
 import {
-  canRedo as stackCanRedo,
-  canUndo as stackCanUndo,
   emptyUndoStack,
   recordEdit,
   redo as redoStep,
   undo as undoStep,
-  type UndoResult,
   type UndoStack,
 } from './undoStack'
 
@@ -1462,15 +1458,15 @@ interface EditSnapshot {
    */
   project: Project | null
   /**
-   * How deep the writing canvas's own history was when this step happened — the one
-   * number that lets the two ledgers be read as one timeline (see `undoRoute.ts`). It is
-   * 0 whenever no canvas is mounted, which is exactly the old, single-ledger behaviour.
+   * Where the writing canvas's own history stood before this step, and after it — the two
+   * numbers that let the two ledgers be read as one timeline (see `undoRoute.ts`).
    */
-  pmDepth: number
+  pmBefore: number
+  pmAfter: number
 }
 
-/** A snapshot as the callers build it; the depth is stamped on at commit time. */
-type SnapshotInput = Omit<EditSnapshot, 'pmDepth' | 'cuts' | 'project'> & {
+/** A snapshot as the callers build it; its place in the timeline is stamped on at commit time. */
+type SnapshotInput = Omit<EditSnapshot, 'pmBefore' | 'pmAfter' | 'cuts' | 'project'> & {
   cuts?: Cut[]
   project?: Project | null
 }
@@ -2076,16 +2072,17 @@ export function StudioProvider({
   // live — its depth changes on every history event, and asking it costs nothing.
   const canvasHistoryRef = useRef<CanvasHistory | null>(null)
   const [undoFlags, setUndoFlags] = useState({ canUndo: false, canRedo: false })
-  const syncUndoFlags = useCallback(() => {
+  /** The studio's next step back (or forward), and which ledger holds the one to take. */
+  const nextStep = useCallback((back: boolean) => {
     const canvas = readCanvasHistory(canvasHistoryRef.current)
-    const next = {
-      canUndo: anyUndo(canvas, stackCanUndo(undoRef.current)),
-      canRedo: anyRedo(canvas, stackCanRedo(undoRef.current)),
-    }
-    setUndoFlags((cur) =>
-      cur.canUndo === next.canUndo && cur.canRedo === next.canRedo ? cur : next,
-    )
+    const step = undoRef.current[back ? 'past' : 'future'].at(-1)
+    return { step, route: back ? routeUndo(canvas, step?.pmAfter ?? null) : routeRedo(canvas, step?.pmBefore ?? null) }
   }, [])
+  const syncUndoFlags = useCallback(() => {
+    const canUndo = nextStep(true).route !== 'none'
+    const canRedo = nextStep(false).route !== 'none'
+    setUndoFlags((cur) => (cur.canUndo === canUndo && cur.canRedo === canRedo ? cur : { canUndo, canRedo }))
+  }, [nextStep])
 
   /**
    * The canvas registering (or letting go of) its history. It calls this again whenever
@@ -2099,8 +2096,11 @@ export function StudioProvider({
     [syncUndoFlags],
   )
 
-  /** How deep the canvas's history is right now — the stamp every recorded step carries. */
-  const canvasDepth = useCallback(() => canvasHistoryRef.current?.undoDepth() ?? 0, [])
+  /** Where the canvas's history stands right now, or stood when there was last a page. */
+  const canvasAt = useCallback(() => {
+    const canvas = readCanvasHistory(canvasHistoryRef.current)
+    return canvas ? undoPosition(canvas) : (undoRef.current.past.at(-1)?.pmAfter ?? 0)
+  }, [])
 
   // Opening, closing, creating or duplicating a document starts a clean history: undo
   // must never reach back across documents into work that is no longer on screen.
@@ -2129,34 +2129,31 @@ export function StudioProvider({
   const commitSnapshot = useCallback(
     (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
       const { coalesceKey, record = true, historyNavigation = false } = options
+      const earlier = undoRef.current.past.at(-1)
+      let top: EditSnapshot | undefined
       if (record) {
-        // A studio-side move is a boundary in the writer's one visible history. Close
-        // the canvas's current typing group and abandon any canvas redo branch BEFORE
-        // reading its depth, so typing on either side of this step cannot collapse into
-        // one ProseMirror event and jump across the studio move on undo.
-        canvasHistoryRef.current?.startBranch()
+        const at = canvasAt()
         undoRef.current = recordEdit(
           undoRef.current,
           {
             ...before,
             cuts: before.cuts ?? listCuts(before.doc.id),
             project: before.project ?? projectOf(before.doc),
-            pmDepth: canvasDepth(),
+            pmBefore: at,
+            pmAfter: at,
           },
           { coalesceKey },
         )
+        top = undoRef.current.past.at(-1)
+        // A studio-side move is a boundary in the writer's one visible history: close the
+        // canvas's current typing group and abandon any canvas redo branch, so typing before
+        // this step and the step itself cannot collapse into one ProseMirror event.
+        if (top !== earlier) canvasHistoryRef.current?.startBranch()
         // A shared document's step remembers what it moved to, so its undo can set back only
         // that (a run of typing folded into one step moves to its latest).
-        const top = undoRef.current.past[undoRef.current.past.length - 1]
         if (top && live.saveState(next.doc.id) !== null) {
           ownChangesRef.current.set(top, {
-            from: {
-              doc: next.doc,
-              takes: next.takes,
-              cuts: next.cuts ?? listCuts(next.doc.id),
-              project: next.project ?? projectOf(next.doc),
-              pmDepth: top.pmDepth,
-            },
+            from: { ...top, ...next, cuts: next.cuts ?? listCuts(next.doc.id), project: next.project ?? projectOf(next.doc) },
             to: top,
           })
         }
@@ -2182,7 +2179,11 @@ export function StudioProvider({
         setActiveDocument(next.doc)
         // A document in a shared project saves as it changes (ADR 0236 §1 point 5) and is
         // never dirty; the canvas has already sent what it typed (`record: false`).
-        if (!live.write(next.doc, { manuscript: record })) setDirty(true)
+        if (!live.write(next.doc, { manuscript: record, act: record })) {
+          setDirty(true)
+          if (record) canvasHistoryRef.current?.land(next.doc, true)
+        }
+        if (top) top.pmAfter = canvasAt()
       }
       if (next.takes !== before.takes) {
         takesRef.current = next.takes
@@ -2196,7 +2197,7 @@ export function StudioProvider({
       }
       syncUndoFlags()
     },
-    [syncUndoFlags, canvasDepth, projectOf, writeProject, listCuts, writeTakes, live],
+    [syncUndoFlags, canvasAt, projectOf, writeProject, listCuts, writeTakes, live],
   )
 
   /** The document-only door — the shape almost every edit uses. */
@@ -5241,58 +5242,52 @@ export function StudioProvider({
     [bumpCuts, commitSnapshot, reportHeldBeatIntegrity, appendCutVerified, listCuts],
   )
 
+  /**
+   * Put a cut section back in the document with every record its Cut holds, and take the Cut out
+   * of the tray: one step. Answers with why when it cannot, and then nothing has changed.
+   */
+  const putSectionBack = useCallback(
+    (doc: StudioDocument, section: Section, atIndex: number, cut: Cut | undefined): string | null => {
+      const beforeCuts = listCuts(doc.id)
+      let back = insertSectionAt(doc, section, atIndex)
+      const bring = (records: string, held: boolean, next: StudioDocument): string | null => {
+        const clash = held && next === back
+        back = next
+        return clash ? `This Cut was not restored because its ${records} identities conflict.` : null
+      }
+      const stopped =
+        bring('Held Beat', !!cut?.heldBeats?.length, restoreHeldBeats(back, section.id, cut?.heldBeats ?? [])) ??
+        bring('comment', !!cut?.comments?.length, restoreRangeComments(back, section.id, cut?.comments ?? [])) ??
+        bring('breath-mark', !!cut?.breathMarks?.length, restoreBreathMarks(back, section.id, cut?.breathMarks ?? [])) ??
+        bring('source-link', !!cut?.links?.length, restoreLinks(back, section.id, cut?.links ?? [])) ??
+        bring('passage-link', !!cut?.passageLinks?.length, restorePassageLinks(back, section.id, cut?.passageLinks ?? [])) ??
+        bring('deliverable', cut?.deliverables !== undefined, restoreDeliverables(back, section.id, cut?.deliverables))
+      if (stopped) return stopped
+      try {
+        if (cut) removeCutVerified(cut.id)
+      } catch {
+        return 'This Cut remains in the tray because its restore could not be verified.'
+      }
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, cuts: beforeCuts },
+        { doc: { ...back, updatedAt: nowIso() }, takes: filed, cuts: listCuts(doc.id) },
+      )
+      if (cut) bumpCuts()
+      setNotice(infoNotice('Section and its attached records restored from Cuts.'))
+      return null
+    },
+    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
+  )
+
   const restoreSection = useCallback(
     (section: Section, atIndex: number) => {
       const cur = activeDocRef.current
       if (!cur || cur.sections.some((existing) => existing.id === section.id)) return
-      const cut = listCuts(cur.id).find((candidate) => candidate.section.id === section.id)
-      const beforeCuts = listCuts(cur.id)
-      const inserted = insertSectionAt(cur, section, atIndex)
-      const withBeats = restoreHeldBeats(inserted, section.id, cut?.heldBeats ?? [])
-      if ((cut?.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {
-        setNotice(errorNotice('This Cut was not restored because its Held Beat identities conflict.'))
-        return
-      }
-      const withComments = restoreRangeComments(withBeats, section.id, cut?.comments ?? [])
-      if ((cut?.comments?.length ?? 0) > 0 && withComments === withBeats) {
-        setNotice(errorNotice('This Cut was not restored because its comment identities conflict.'))
-        return
-      }
-      const withBreathMarks = restoreBreathMarks(withComments, section.id, cut?.breathMarks ?? [])
-      if ((cut?.breathMarks?.length ?? 0) > 0 && withBreathMarks === withComments) {
-        setNotice(errorNotice('This Cut was not restored because its breath-mark identities conflict.'))
-        return
-      }
-      const withLinks = restoreLinks(withBreathMarks, section.id, cut?.links ?? [])
-      if ((cut?.links?.length ?? 0) > 0 && withLinks === withBreathMarks) {
-        setNotice(errorNotice('This Cut was not restored because its source-link identities conflict.'))
-        return
-      }
-      const withPassages = restorePassageLinks(withLinks, section.id, cut?.passageLinks ?? [])
-      if ((cut?.passageLinks?.length ?? 0) > 0 && withPassages === withLinks) {
-        setNotice(errorNotice('This Cut was not restored because its passage-link identities conflict.'))
-        return
-      }
-      const restored = restoreDeliverables(withPassages, section.id, cut?.deliverables)
-      if (cut?.deliverables !== undefined && restored === withPassages) {
-        setNotice(errorNotice('This Cut was not restored because its deliverable identities conflict.'))
-        return
-      }
-      try {
-        if (cut) removeCutVerified(cut.id)
-      } catch {
-        setNotice(errorNotice('This Cut remains in the tray because its restore could not be verified.'))
-        return
-      }
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc: cur, takes: filed, cuts: beforeCuts },
-        { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(cur.id) },
-      )
-      if (cut) bumpCuts()
-      setNotice(infoNotice('Section and its attached records restored from Cuts.'))
+      const stopped = putSectionBack(cur, section, atIndex, listCuts(cur.id).find((cut) => cut.section.id === section.id))
+      if (stopped) setNotice(errorNotice(stopped))
     },
-    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
+    [putSectionBack, listCuts],
   )
   useEffect(() => {
     restoreSectionRef.current = restoreSection
@@ -6106,53 +6101,77 @@ export function StudioProvider({
   )
 
   /**
-   * Land on a snapshot the history handed back. A null step means there was nothing to
-   * go to, and that is a SILENT no-op — a reflexive ⌘Z on a fresh document should do
-   * nothing, not complain.
+   * Undo — take back the last thing that happened, wherever it was recorded — and, with `back`
+   * false, Redo: put back the last one taken away. With nothing to go to it is a SILENT no-op:
+   * a reflexive ⌘Z on a fresh document should do nothing, not complain.
    *
-   * Moving through history is an ordinary document change, so everything already built
-   * on that keeps working with no special case: the editor is fully controlled and
-   * re-renders straight from the new document (no caret restoring, no input fighting),
-   * and the doc goes dirty — it now differs from the last save — which arms the
-   * debounced crash-backup exactly as typing does.
+   * The canvas's history and this stack are read as ONE timeline (`undoRoute.ts`): a studio step
+   * remembers where the canvas stood before it and after it, so "which is newer" is a comparison
+   * of two numbers rather than a guess. When the answer is the canvas, the order simply goes to
+   * it — and the canvas tells us afterwards, so the Edit menu's greying follows.
+   *
+   * When it is the studio's, the step's words go back (or forward) on the page through the page's
+   * own history: the caret returns with them, and the typing under the step keeps its place. The
+   * rest is an ordinary document change: the doc goes dirty — it now differs from the last save —
+   * which arms the debounced crash-backup exactly as typing does.
    */
-  const stepTo = useCallback(
-    (step: UndoResult<EditSnapshot> | null, here?: EditSnapshot) => {
-      if (!step) return
+  const travel = useCallback(
+    (back: boolean) => {
+      const current = activeDocRef.current
+      if (!current) return
+      const canvas = canvasHistoryRef.current
+      const { step: target, route } = nextStep(back)
+      if (route === 'canvas') canvas?.[back ? 'undo' : 'redo']()
+      if (!target || route !== 'provider') return
+      // What goes on the other pile: RIGHT NOW, in the step's own place in the timeline.
+      const here = { ...target, doc: current, takes: takesRef.current, cuts: listCuts(current.id), project: projectOf(current) }
+      let { doc, takes: filed, cuts: filedCuts, project: filedProject } = target
       // In a shared document, only the step's own change moves (S-6b): everyone else's since
       // stays, and the snapshot put on the other pile moves that same change back again.
-      const change = here && live.saveState(here.doc.id) !== null ? ownChangesRef.current.get(step.value) : undefined
-      let landing = step.value
-      if (change && here) {
-        landing = {
-          doc: rebaseChange(here.doc, change.from.doc, change.to.doc),
-          takes: rebaseChange(here.takes, change.from.takes, change.to.takes),
-          cuts: rebaseChange(here.cuts, change.from.cuts, change.to.cuts),
-          project: here.project && change.from.project && change.to.project ? rebaseChange(here.project, change.from.project, change.to.project) : here.project,
-          pmDepth: step.value.pmDepth,
-        }
-        ownChangesRef.current.set(here, { from: change.to, to: change.from })
+      const change = live.saveState(current.id) !== null ? ownChangesRef.current.get(target) : undefined
+      if (change) {
+        const { from, to } = change
+        filed = rebaseChange(here.takes, from.takes, to.takes)
+        filedCuts = rebaseChange(here.cuts, from.cuts, to.cuts)
+        filedProject = here.project && from.project && to.project ? rebaseChange(here.project, from.project, to.project) : here.project
+        ownChangesRef.current.set(here, { from: to, to: from })
       }
-      const { doc, takes: filed, cuts: filedCuts, project: filedProject } = landing
       try {
-        if (JSON.stringify(listCuts(doc.id)) !== JSON.stringify(filedCuts)) {
+        if (JSON.stringify(here.cuts) !== JSON.stringify(filedCuts)) {
           replaceCutsVerifiedAtomic(doc.id, filedCuts)
         }
       } catch {
         setNotice(errorNotice('Undo was stopped because the Cuts tray could not be preserved.'))
         return
       }
-      undoRef.current = step.stack
+      undoRef.current = (back ? undoStep : redoStep)(undoRef.current, here)!.stack
+      const moved = canvas?.goTo(back ? target.pmBefore : target.pmAfter)
+      if (change) {
+        // The page has taken the step's words back from among everyone else's: what it reads now
+        // stands, where the step's own snapshot knows nothing of theirs.
+        const page = (moved && live.read(doc.id)) || current
+        doc = rebaseChange(page, change.from.doc, change.to.doc)
+        if (moved) {
+          doc = {
+            ...doc,
+            title: page.title,
+            sections: doc.sections.map((section) => {
+              const { title, body, marks, paragraphDirections } = page.sections.find(({ id }) => id === section.id) ?? section
+              return { ...section, title, body, marks, paragraphDirections }
+            }),
+          }
+        }
+      }
       // Only what actually moved is put back: stepping over a takes-only edit must not
       // stamp the manuscript dirty, and stepping over a typing run must not rewrite the
       // takes store. (Both halves are compared by reference — they are shared snapshots.)
-      if (doc !== activeDocRef.current) {
+      if (doc !== current) {
         activeDocRef.current = doc
         editSeqRef.current += 1
         setActiveDocument(doc)
         if (!live.write(doc, { manuscript: true })) setDirty(true)
       }
-      if (filed !== takesRef.current) {
+      if (filed !== here.takes) {
         takesRef.current = filed
         setTakes(filed)
         writeTakes(doc.id, filed)
@@ -6163,64 +6182,10 @@ export function StudioProvider({
       bumpCuts()
       syncUndoFlags()
     },
-    [syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live],
+    [nextStep, syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live],
   )
-
-  /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
-  const hereNow = useCallback(
-    (doc: StudioDocument): EditSnapshot => ({
-      doc,
-      takes: takesRef.current,
-      cuts: listCuts(doc.id),
-      project: projectOf(doc),
-      pmDepth: canvasDepth(),
-    }),
-    [canvasDepth, projectOf, listCuts],
-  )
-
-  /**
-   * Undo — take back the last thing that happened, wherever it was recorded.
-   *
-   * The canvas's history and this stack are read as ONE timeline (`undoRoute.ts`): a
-   * studio step remembers how deep the canvas was when it landed, so "which is newer"
-   * is a comparison of two numbers rather than a guess. When the answer is the canvas,
-   * the order simply goes back to it — and the canvas tells us afterwards, so the Edit
-   * menu's greying follows.
-   */
-  const undo = useCallback(() => {
-    const cur = activeDocRef.current
-    if (!cur) return
-    const canvas = canvasHistoryRef.current
-    const past = undoRef.current.past
-    const top = past.length > 0 ? (past[past.length - 1]?.pmDepth ?? 0) : null
-    const route = routeUndo(readCanvasHistory(canvas), top)
-    if (route === 'canvas') {
-      canvas?.undo()
-      return
-    }
-    if (route === 'provider') {
-      const here = hereNow(cur)
-      stepTo(undoStep(undoRef.current, here), here)
-    }
-  }, [stepTo, hereNow])
-
-  /** Redo — put back an edit that was taken away. The mirror image of `undo`. */
-  const redo = useCallback(() => {
-    const cur = activeDocRef.current
-    if (!cur) return
-    const canvas = canvasHistoryRef.current
-    const future = undoRef.current.future
-    const next = future.length > 0 ? (future[future.length - 1]?.pmDepth ?? 0) : null
-    const route = routeRedo(readCanvasHistory(canvas), next)
-    if (route === 'canvas') {
-      canvas?.redo()
-      return
-    }
-    if (route === 'provider') {
-      const here = hereNow(cur)
-      stepTo(redoStep(undoRef.current, here), here)
-    }
-  }, [stepTo, hereNow])
+  const undo = useCallback(() => travel(true), [travel])
+  const redo = useCallback(() => travel(false), [travel])
 
   const saveFor = useCallback(async (reason: SaveReason) => {
     const doc = activeDocRef.current
@@ -6549,43 +6514,9 @@ export function StudioProvider({
       }
       // Back where it was, when the Cut recorded a position; at the end when it did not,
       // which is every Cut taken before this was recorded (N10).
-      const inserted = insertSectionAt(doc, cut.section, cut.atIndex ?? doc.sections.length)
-      const beforeCuts = listCuts(doc.id)
-      const withBeats = restoreHeldBeats(inserted, cut.section.id, cut.heldBeats ?? [])
-      if ((cut.heldBeats?.length ?? 0) > 0 && withBeats === inserted) {
-        return 'This Cut was not restored because its Held Beat identities conflict.'
-      }
-      const withComments = restoreRangeComments(withBeats, cut.section.id, cut.comments ?? [])
-      if ((cut.comments?.length ?? 0) > 0 && withComments === withBeats) {
-        return 'This Cut was not restored because its comment identities conflict.'
-      }
-      const withBreathMarks = restoreBreathMarks(withComments, cut.section.id, cut.breathMarks ?? [])
-      if ((cut.breathMarks?.length ?? 0) > 0 && withBreathMarks === withComments) {
-        return 'This Cut was not restored because its breath-mark identities conflict.'
-      }
-      const withLinks = restoreLinks(withBreathMarks, cut.section.id, cut.links ?? [])
-      if ((cut.links?.length ?? 0) > 0 && withLinks === withBreathMarks) {
-        return 'This Cut was not restored because its source-link identities conflict.'
-      }
-      const restored = restorePassageLinks(withLinks, cut.section.id, cut.passageLinks ?? [])
-      if ((cut.passageLinks?.length ?? 0) > 0 && restored === withLinks) {
-        return 'This Cut was not restored because its passage-link identities conflict.'
-      }
-      try {
-        removeCutVerified(cutId)
-      } catch {
-        return 'This Cut remains in the tray because its restore could not be verified.'
-      }
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc, takes: filed, cuts: beforeCuts },
-        { doc: { ...restored, updatedAt: nowIso() }, takes: filed, cuts: listCuts(doc.id) },
-      )
-      bumpCuts()
-      setNotice(infoNotice('Section and its attached records restored from Cuts.'))
-      return null
+      return putSectionBack(doc, cut.section, cut.atIndex ?? doc.sections.length, cut)
     },
-    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
+    [putSectionBack, listCuts],
   )
 
   const activeFormat = useMemo(
@@ -6746,469 +6677,246 @@ export function StudioProvider({
     [activeDocument, activeFormat, pace],
   )
 
-  const value = useMemo<StudioValue>(
+  const crashRestore = useMemo(
     () => ({
-      documents,
-      trashedDocuments,
-      loadingLibrary,
-      refreshLibrary,
-      refreshProjects,
-      createDocument: createDocumentAction,
-      promoteShort: promoteShortAction,
-      repurposeTargets,
-      newFromScript: newFromScriptAction,
-      compareDerivedSource,
-      pendingComparison,
-      clearPendingComparison,
-      openComment,
-      pendingComment,
-      clearPendingComment,
-      accessEndedFor,
-      clearAccessEnded,
-      openDocument,
-      requestDeleteDocument,
-      deleteDocument,
-      restoreDocument,
-      deletedDocumentsOf,
-      restoreDeletedDocument,
-      eraseDocumentPermanently,
-      renameDocument,
-      setSequenceStep,
-      searchLibrary,
-      exportProject,
-      exportActiveDocument,
-      importProject,
-      openBackCatalogueImport,
-      closeBackCatalogueImport,
-      backCatalogueImportOpen,
-      importBackCatalogue,
-      projects,
-      createProject: createProjectAction,
-      createProjectOfType,
-      newProjectWindowOpen,
-      openNewProjectWindow,
-      closeNewProjectWindow,
-      openProject,
-      activeProject,
-      renameProject: renameProjectAction,
-      linkProjectToServer: linkProjectToServerAction,
-      setAccountMover,
-      moveToAccount,
-      keepOnAccount,
-      pageToAccount,
-      accountListRead,
-      projectsOnThisDevice,
-      setProjectsOnThisDevice,
-      nameProject: nameProjectAction,
-      deleteProject: deleteProjectAction,
-      duplicateProject,
-      trashedProjects,
-      restoreProject,
-      eraseProjectPermanently,
-      justCreatedProjectId,
-      clearJustCreatedProject,
-      notice,
-      dismissNotice,
-      showNotice: setNotice,
-      noticeFoot,
-      banner,
-      view,
-      closeDocument,
-      activeDocument,
-      activeFormat,
-      editSection,
-      applyDocumentOperation,
-      setSectionThreads,
-      setSectionRole,
-      setSectionStage,
-      toggleReel,
-      markPromiseSetup,
-      markPromisePayoff,
-      reopenPromise,
-      removePromise,
-      jobPromises,
-      promisesKeptElsewhere,
-      keepPromiseFromElsewhere,
-      dropKeptPromise,
-      addHeldBeat,
-      editHeldBeat,
-      reorderHeldBeat,
-      removeHeldBeat,
-      addRangeComment,
-      editRangeComment,
-      resolveRangeComment,
-      reopenRangeComment,
-      removeRangeComment,
-      addCommentReply,
-      shareAsk,
-      clearShareAsk,
-      editCommentReply,
-      removeCommentReply,
-      reorderSections,
-      addSection,
-      splitSection,
-      joinSectionWithNext,
-      removeSection,
-      restoreSection,
-      setStatus,
-      renameActive,
-      editPackaging,
-      editDeliverables,
-      editTarget,
-      editBrief,
-      editProjectBrief,
-      importProjectBrief,
-      projectBrief,
-      confirmReadBack,
-      liveDocument,
-      useDocumentInHandoff,
-      setDocumentAside,
-      projectLanguage,
-      setProjectLanguage,
-      setDocumentReason,
-      editProjectTerms,
-      renameTermEverywhere,
-      renameKeywordEverywhere,
-      readJobKeywords,
-      loadTheJob,
-      projectTerms,
-      jobConstraints,
-      setJobConstraint,
-      readDocument,
-      addTranslation,
-      removeTranslation,
-      setTranslationLanguage,
-      setTranslationRegister,
-      setTranslationNumerals,
-      setTranslationSection,
-      markTranslationReviewed,
-      setTranslationNote,
-      setTranslatorNote,
-      addScreenNote,
-      editScreenNote,
-      setScreenNoteHold,
-      pullScreenNoteSourceQuote,
-      removeScreenNote,
-      addShotRow,
-      editShotRow,
-      removeShotRow,
-      addDoNotTranslate,
-      removeDoNotTranslate,
-      addPronunciationAnchor,
-      detachPronunciationAnchor,
-      addBreathMark,
-      removeBreathMark,
-      addMaterial,
-      materialSeam,
-      editMaterial,
-      removeMaterial,
-      addMaterialSource,
-      editMaterialSource,
-      removeMaterialSource,
-      moveMaterialSource,
-      linkMaterial,
-      unlinkMaterial,
-      capturePaste,
-      linkMaterialPassage,
-      unlinkMaterialPassage,
-      markMaterialPassage,
-      unmarkMaterialPassage,
-      insertMaterialPassage,
-      reattachMaterialPassage,
-      undo,
-      redo,
-      canUndo: undoFlags.canUndo,
-      canRedo: undoFlags.canRedo,
-      registerCanvasHistory,
-      dirty,
-      saving,
-      save,
-      lastSavedAt,
-      savesAsItChanges,
-      signedIn,
-      liveSaveState,
-      liveSaveDetail,
-      liveRole,
-      liveWithoutAccount,
-      livePeople,
-      goToPerson,
-      mayChangeComment,
-      mayChangeReply,
-      liveMe,
-      savedTick,
-      versions,
-      restoreVersion,
-      lockDraft,
-      renameVersion,
-      describeVersion,
-      cuts,
-      restoreCut,
-      takes,
-      takesForSection,
-      addTake,
-      chooseTake,
-      removeTake,
-      restoreTake,
-      labelTake,
-      toggleBeat,
-      toggleScaffoldStep,
-      setSceneCard,
-      setHandoffNote,
-      setSpark,
-      parkWorry,
-      setWorrySettled,
-      removeWorry,
-      setObviousTake,
-      setConstraint,
-      savedLines,
-      saveLine,
-      forgetSavedLine,
-      crashRestore: {
-        // A phone takes the backup in itself (`takeTheBackupIn`, below): no strip.
-        available: backup !== null && !savesOnItsOwn,
-        backedUpAt: backup?.backedUpAt ?? null,
-        onRestore,
-        onDismiss,
-      },
-      storagePersisted,
-      backupFolderStatus,
-      chooseBackupFolder,
-      disconnectBackupFolder,
-      reconnectBackupFolder,
-      backupNow,
-      wordCount,
-      runtimeMinutes,
-      twoClocks,
-    }),
-    [
-      documents,
-      trashedDocuments,
-      loadingLibrary,
-      refreshLibrary,
-      refreshProjects,
-      createDocumentAction,
-      promoteShortAction,
-      repurposeTargets,
-      newFromScriptAction,
-      compareDerivedSource,
-      pendingComparison,
-      clearPendingComparison,
-      openComment,
-      pendingComment,
-      clearPendingComment,
-      accessEndedFor,
-      clearAccessEnded,
-      openDocument,
-      requestDeleteDocument,
-      deleteDocument,
-      restoreDocument,
-      deletedDocumentsOf,
-      restoreDeletedDocument,
-      eraseDocumentPermanently,
-      renameDocument,
-      setSequenceStep,
-      searchLibrary,
-      exportProject,
-      exportActiveDocument,
-      importProject,
-      openBackCatalogueImport,
-      closeBackCatalogueImport,
-      backCatalogueImportOpen,
-      importBackCatalogue,
-      projects,
-      createProjectAction,
-      createProjectOfType,
-      newProjectWindowOpen,
-      openNewProjectWindow,
-      closeNewProjectWindow,
-      openProject,
-      activeProject,
-      renameProjectAction,
-      linkProjectToServerAction,
-      setAccountMover,
-      moveToAccount,
-      keepOnAccount,
-      pageToAccount,
-      accountListRead,
-      projectsOnThisDevice,
-      setProjectsOnThisDevice,
-      nameProjectAction,
-      deleteProjectAction,
-      duplicateProject,
-      trashedProjects,
-      restoreProject,
-      eraseProjectPermanently,
-      justCreatedProjectId,
-      clearJustCreatedProject,
-      notice,
-      noticeFoot,
-      banner,
-      dismissNotice,
-      view,
-      closeDocument,
-      activeDocument,
-      activeFormat,
-      editSection,
-      applyDocumentOperation,
-      setSectionThreads,
-      setSectionRole,
-      setSectionStage,
-      toggleReel,
-      markPromiseSetup,
-      markPromisePayoff,
-      reopenPromise,
-      removePromise,
-      jobPromises,
-      promisesKeptElsewhere,
-      keepPromiseFromElsewhere,
-      dropKeptPromise,
-      addHeldBeat,
-      editHeldBeat,
-      reorderHeldBeat,
-      removeHeldBeat,
-      addRangeComment,
-      editRangeComment,
-      resolveRangeComment,
-      reopenRangeComment,
-      removeRangeComment,
-      addCommentReply,
-      shareAsk,
-      clearShareAsk,
-      editCommentReply,
-      removeCommentReply,
-      reorderSections,
-      addSection,
-      splitSection,
-      joinSectionWithNext,
-      removeSection,
-      restoreSection,
-      setStatus,
-      renameActive,
-      editPackaging,
-      editDeliverables,
-      editTarget,
-      editBrief,
-      editProjectBrief,
-      importProjectBrief,
-      projectBrief,
-      confirmReadBack,
-      liveDocument,
-      useDocumentInHandoff,
-      setDocumentAside,
-      projectLanguage,
-      setProjectLanguage,
-      setDocumentReason,
-      editProjectTerms,
-      renameTermEverywhere,
-      renameKeywordEverywhere,
-      readJobKeywords,
-      loadTheJob,
-      projectTerms,
-      jobConstraints,
-      setJobConstraint,
-      readDocument,
-      addTranslation,
-      removeTranslation,
-      setTranslationLanguage,
-      setTranslationRegister,
-      setTranslationNumerals,
-      setTranslationSection,
-      markTranslationReviewed,
-      setTranslationNote,
-      setTranslatorNote,
-      addScreenNote,
-      editScreenNote,
-      setScreenNoteHold,
-      pullScreenNoteSourceQuote,
-      removeScreenNote,
-      addShotRow,
-      editShotRow,
-      removeShotRow,
-      addDoNotTranslate,
-      removeDoNotTranslate,
-      addPronunciationAnchor,
-      detachPronunciationAnchor,
-      addBreathMark,
-      removeBreathMark,
-      addMaterial,
-      materialSeam,
-      editMaterial,
-      removeMaterial,
-      addMaterialSource,
-      editMaterialSource,
-      removeMaterialSource,
-      moveMaterialSource,
-      linkMaterial,
-      unlinkMaterial,
-      capturePaste,
-      linkMaterialPassage,
-      unlinkMaterialPassage,
-      markMaterialPassage,
-      unmarkMaterialPassage,
-      insertMaterialPassage,
-      reattachMaterialPassage,
-      undo,
-      redo,
-      undoFlags,
-      registerCanvasHistory,
-      dirty,
-      saving,
-      save,
-      lastSavedAt,
-      savesAsItChanges,
-      savesOnItsOwn,
-      signedIn,
-      liveSaveState,
-      liveSaveDetail,
-      liveRole,
-      liveWithoutAccount,
-      livePeople,
-      goToPerson,
-      mayChangeComment,
-      mayChangeReply,
-      liveMe,
-      savedTick,
-      versions,
-      restoreVersion,
-      lockDraft,
-      renameVersion,
-      describeVersion,
-      cuts,
-      restoreCut,
-      takes,
-      takesForSection,
-      addTake,
-      chooseTake,
-      removeTake,
-      restoreTake,
-      labelTake,
-      toggleBeat,
-      toggleScaffoldStep,
-      setSceneCard,
-      setHandoffNote,
-      setSpark,
-      parkWorry,
-      setWorrySettled,
-      removeWorry,
-      setObviousTake,
-      setConstraint,
-      savedLines,
-      saveLine,
-      forgetSavedLine,
-      backup,
+      // A phone takes the backup in itself (`takeTheBackupIn`, below): no strip.
+      available: backup !== null && !savesOnItsOwn,
+      backedUpAt: backup?.backedUpAt ?? null,
       onRestore,
       onDismiss,
-      storagePersisted,
-      backupFolderStatus,
-      chooseBackupFolder,
-      disconnectBackupFolder,
-      reconnectBackupFolder,
-      backupNow,
-      wordCount,
-      runtimeMinutes,
-      twoClocks,
-    ],
+    }),
+    [backup, savesOnItsOwn, onRestore, onDismiss],
   )
+  const studio: StudioValue = {
+    documents,
+    trashedDocuments,
+    loadingLibrary,
+    refreshLibrary,
+    refreshProjects,
+    createDocument: createDocumentAction,
+    promoteShort: promoteShortAction,
+    repurposeTargets,
+    newFromScript: newFromScriptAction,
+    compareDerivedSource,
+    pendingComparison,
+    clearPendingComparison,
+    openComment,
+    pendingComment,
+    clearPendingComment,
+    accessEndedFor,
+    clearAccessEnded,
+    openDocument,
+    requestDeleteDocument,
+    deleteDocument,
+    restoreDocument,
+    deletedDocumentsOf,
+    restoreDeletedDocument,
+    eraseDocumentPermanently,
+    renameDocument,
+    setSequenceStep,
+    searchLibrary,
+    exportProject,
+    exportActiveDocument,
+    importProject,
+    openBackCatalogueImport,
+    closeBackCatalogueImport,
+    backCatalogueImportOpen,
+    importBackCatalogue,
+    projects,
+    createProject: createProjectAction,
+    createProjectOfType,
+    newProjectWindowOpen,
+    openNewProjectWindow,
+    closeNewProjectWindow,
+    openProject,
+    activeProject,
+    renameProject: renameProjectAction,
+    linkProjectToServer: linkProjectToServerAction,
+    setAccountMover,
+    moveToAccount,
+    keepOnAccount,
+    pageToAccount,
+    accountListRead,
+    projectsOnThisDevice,
+    setProjectsOnThisDevice,
+    nameProject: nameProjectAction,
+    deleteProject: deleteProjectAction,
+    duplicateProject,
+    trashedProjects,
+    restoreProject,
+    eraseProjectPermanently,
+    justCreatedProjectId,
+    clearJustCreatedProject,
+    notice,
+    dismissNotice,
+    showNotice: setNotice,
+    noticeFoot,
+    banner,
+    view,
+    closeDocument,
+    activeDocument,
+    activeFormat,
+    editSection,
+    applyDocumentOperation,
+    setSectionThreads,
+    setSectionRole,
+    setSectionStage,
+    toggleReel,
+    markPromiseSetup,
+    markPromisePayoff,
+    reopenPromise,
+    removePromise,
+    jobPromises,
+    promisesKeptElsewhere,
+    keepPromiseFromElsewhere,
+    dropKeptPromise,
+    addHeldBeat,
+    editHeldBeat,
+    reorderHeldBeat,
+    removeHeldBeat,
+    addRangeComment,
+    editRangeComment,
+    resolveRangeComment,
+    reopenRangeComment,
+    removeRangeComment,
+    addCommentReply,
+    shareAsk,
+    clearShareAsk,
+    editCommentReply,
+    removeCommentReply,
+    reorderSections,
+    addSection,
+    splitSection,
+    joinSectionWithNext,
+    removeSection,
+    restoreSection,
+    setStatus,
+    renameActive,
+    editPackaging,
+    editDeliverables,
+    editTarget,
+    editBrief,
+    editProjectBrief,
+    importProjectBrief,
+    projectBrief,
+    confirmReadBack,
+    liveDocument,
+    useDocumentInHandoff,
+    setDocumentAside,
+    projectLanguage,
+    setProjectLanguage,
+    setDocumentReason,
+    editProjectTerms,
+    renameTermEverywhere,
+    renameKeywordEverywhere,
+    readJobKeywords,
+    loadTheJob,
+    projectTerms,
+    jobConstraints,
+    setJobConstraint,
+    readDocument,
+    addTranslation,
+    removeTranslation,
+    setTranslationLanguage,
+    setTranslationRegister,
+    setTranslationNumerals,
+    setTranslationSection,
+    markTranslationReviewed,
+    setTranslationNote,
+    setTranslatorNote,
+    addScreenNote,
+    editScreenNote,
+    setScreenNoteHold,
+    pullScreenNoteSourceQuote,
+    removeScreenNote,
+    addShotRow,
+    editShotRow,
+    removeShotRow,
+    addDoNotTranslate,
+    removeDoNotTranslate,
+    addPronunciationAnchor,
+    detachPronunciationAnchor,
+    addBreathMark,
+    removeBreathMark,
+    addMaterial,
+    materialSeam,
+    editMaterial,
+    removeMaterial,
+    addMaterialSource,
+    editMaterialSource,
+    removeMaterialSource,
+    moveMaterialSource,
+    linkMaterial,
+    unlinkMaterial,
+    capturePaste,
+    linkMaterialPassage,
+    unlinkMaterialPassage,
+    markMaterialPassage,
+    unmarkMaterialPassage,
+    insertMaterialPassage,
+    reattachMaterialPassage,
+    undo,
+    redo,
+    canUndo: undoFlags.canUndo,
+    canRedo: undoFlags.canRedo,
+    registerCanvasHistory,
+    dirty,
+    saving,
+    save,
+    lastSavedAt,
+    savesAsItChanges,
+    signedIn,
+    liveSaveState,
+    liveSaveDetail,
+    liveRole,
+    liveWithoutAccount,
+    livePeople,
+    goToPerson,
+    mayChangeComment,
+    mayChangeReply,
+    liveMe,
+    savedTick,
+    versions,
+    restoreVersion,
+    lockDraft,
+    renameVersion,
+    describeVersion,
+    cuts,
+    restoreCut,
+    takes,
+    takesForSection,
+    addTake,
+    chooseTake,
+    removeTake,
+    restoreTake,
+    labelTake,
+    toggleBeat,
+    toggleScaffoldStep,
+    setSceneCard,
+    setHandoffNote,
+    setSpark,
+    parkWorry,
+    setWorrySettled,
+    removeWorry,
+    setObviousTake,
+    setConstraint,
+    savedLines,
+    saveLine,
+    forgetSavedLine,
+    crashRestore,
+    storagePersisted,
+    backupFolderStatus,
+    chooseBackupFolder,
+    disconnectBackupFolder,
+    reconnectBackupFolder,
+    backupNow,
+    wordCount,
+    runtimeMinutes,
+    twoClocks,
+  }
+  // The same object while every value in it is, the values being their own list of what it hangs on.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the keys are fixed, so the list keeps its length
+  const value = useMemo(() => studio, Object.values(studio))
 
   // Keep the tutorial's birth routine pointed at the current action closures. `value` is
   // the full set the UI reads; a `Pick` of it is exactly what `performTutorialActs` needs.

@@ -160,7 +160,7 @@ export interface ManuscriptCodec {
   /** A manuscript's title and sections, as the canvas reads them. */
   read: (doc: PMNode) => Manuscript
   /** The transaction that brings `state` to `document`'s manuscript, and the moves it leaves to the server. */
-  patch: (state: EditorState, document: StudioDocument) => { tr: Transaction | null; moves: readonly SectionMove[] }
+  patch: (state: EditorState, document: StudioDocument, act?: boolean) => { tr: Transaction | null; moves: readonly SectionMove[] }
 }
 
 export interface SharedProjectsEngineOptions {
@@ -642,10 +642,10 @@ export function createSharedProjectsDoor(
 
   /** Brings a document's shared manuscript to `document`: moves as intents, the rest as steps.
    *  Answers false when this person's role kept a change of the text back. */
-  function patchManuscript(held: Held, document: StudioDocument): boolean {
+  function patchManuscript(held: Held, document: StudioDocument, act?: boolean): boolean {
     const state = held.client.documentState(document.id)
     if (!state) return true
-    const { tr, moves } = codec.patch(state, document)
+    const { tr, moves } = codec.patch(state, document, act)
     if ((tr || moves.length > 0) && !mayEditManuscript(held.client.role())) {
       refuse(held, 'not-allowed')
       return false
@@ -720,7 +720,7 @@ export function createSharedProjectsDoor(
       .catch(() => {})
   }
 
-  function write(written: StudioDocument, options: { manuscript: boolean }): boolean {
+  function write(written: StudioDocument, options: { manuscript: boolean; act?: boolean }): boolean {
     const held = holderOfDocument(written)
     if (!held) return false
     const { client } = held
@@ -749,7 +749,7 @@ export function createSharedProjectsDoor(
       held.pendingAdds.set(document.id, document)
       leaveOwnProject(document)
     } else if (options.manuscript || !held.bindings.get(document.id)?.attached) {
-      kept = patchManuscript(held, document)
+      kept = patchManuscript(held, document, options.act)
     }
     const ops = throttleStamp(held, document.id, documentChanges(client, document, newKey(held), held.lastWritten.get(document.id)))
     if (document.projectId === held.projectId) ops.push(...projectEntryChanges(client, document.id, newKey(held)))
@@ -2058,6 +2058,8 @@ export function createSharedProjectsDoor(
         changed: (id, arrived) => {
           if (arrived) wantsSuggestedEdits(held, id)
           publish(held, id)
+          // The page's words moved: the document as last written is not what the state holds now.
+          held.fresh.delete(id)
         },
         // Viewing shows the text without the suggestions (row 6).
         plugins: () => (held.edits ? [held.edits.plugin(() => (modeOf(held) === 'viewing' ? 'reject' : held.preview))] : []),

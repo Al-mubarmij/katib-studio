@@ -20,29 +20,38 @@
  * back the LAST thing that happened, whichever ledger holds it.
  *
  * HOW THE ORDER IS KEPT, without a clock. The canvas's history has a depth: how many
- * steps it can take back. That number only ever grows when the writer edits INSIDE the
- * canvas — changes arriving from the studio are applied to the page with
- * `addToHistory: false`, so they leave it alone (see `patch.ts`). So every step the
- * studio records remembers the canvas depth at the moment it happened, and that is enough
- * to interleave the two perfectly:
+ * steps it can take back. Every step the studio records remembers that depth twice, before
+ * the step and after it. The step's words, when it changes any, are a step of the canvas's
+ * history too (`CanvasHistory.land`), so the two numbers differ by what the act added, and
+ * together they say what stands above the act and what under it:
  *
- *     type · type          canvas depth 1
- *     swap a take          studio step, remembered at depth 1
- *     type                 canvas depth 2
- *     ⌘Z → depth 2 > 1     the typing (canvas)
- *     ⌘Z → depth 1 = 1     the swap    (studio)
- *     ⌘Z → depth 1 > none  the earlier typing (canvas)
+ *     type                 canvas depth 1
+ *     Replace all          canvas depth 2, a studio step from 1 to 2
+ *     keep a take          canvas depth 2, a studio step from 2 to 2
+ *     type                 canvas depth 3
+ *     ⌘Z → depth 3 > 2     the typing      (canvas)
+ *     ⌘Z → depth 2 = 2     the kept take   (studio, no words)
+ *     ⌘Z → depth 2 = 2     Replace all     (studio, and the canvas goes back to 1)
+ *     ⌘Z → depth 1 > none  the first typing (canvas)
+ *
+ * Taking an act back takes its words back FROM the canvas's history, so the typing before it
+ * is then on the very page it was made on, and comes back whole: an act kept out of that
+ * history moved the steps under it through its own change, and dropped the ones it replaced.
  *
  * Redo is the mirror image: the step to put back first is the OLDEST of the ones taken
- * back, so a studio step goes back only once the canvas is level with it again.
+ * back, so a studio step goes back only once the canvas is level with where it began.
  *
- * The one place this can misread the order is an extreme one: the editor's history caps
- * at 100 steps, so past that its depth stops growing and a studio step recorded later
- * looks the same age as older typing. The cost is an unexpected ORDER in a 100-edit run
- * with no save in it, never a lost edit — both ledgers still hold everything.
+ * THE CAPS. The editor's history keeps the last 100 to 120 steps. The ones it lets go of are
+ * counted (`forgotten`), so a depth is a place in the whole timeline and the order holds however
+ * long the writer works. A studio step older than what the canvas let go is let go with it: its
+ * snapshot is of a page before typing that can no longer be taken back by itself, and landing on
+ * it would take all that typing away in one press. What is past the cap is no longer undoable,
+ * and is in the document still.
  *
  * Pure and tiny on purpose: the rule is the thing worth proving, not the plumbing.
  */
+
+import type { StudioDocument } from '@katib/core'
 
 /** Where a request to undo (or redo) should go. */
 export type UndoRoute = 'canvas' | 'provider' | 'none'
@@ -53,15 +62,27 @@ export interface CanvasHistoryState {
   undoDepth: number
   /** How many it can put forward again. */
   redoDepth: number
+  /** How many it has let go of, older than those. */
+  forgotten: number
 }
 
 /**
  * The live handle the canvas registers with the studio. The studio never reaches into
- * the editor; it asks these four questions and gives these two orders.
+ * the editor; it asks these questions and gives these orders.
  */
 export interface CanvasHistory {
   undoDepth: () => number
   redoDepth: () => number
+  forgotten: () => number
+  /**
+   * A studio step's document, for the page: the words it changed become a step of the canvas's
+   * history (`act`), or part of the one before when no branch was started since. A shared
+   * document's reach its page through the shared state instead (`LiveStorage.write`).
+   */
+  land: (document: StudioDocument, act: boolean) => boolean
+  /** Go back or forward to a place in the timeline (`undoPosition`), telling the studio nothing:
+   *  it is its own step it is taking back. Answers whether the page moved. */
+  goTo: (position: number) => boolean
   /**
    * A new studio-side edit is about to land. Close the canvas's current typing group
    * and abandon any canvas redo branch before the studio timestamps its own step.
@@ -73,50 +94,40 @@ export interface CanvasHistory {
   redo: () => void
 }
 
-/** Read the live handle as a plain pair of numbers (or null when nothing is mounted). */
+/** Read the live handle as plain numbers (or null when nothing is mounted). */
 export function readCanvasHistory(handle: CanvasHistory | null): CanvasHistoryState | null {
-  return handle ? { undoDepth: handle.undoDepth(), redoDepth: handle.redoDepth() } : null
+  return handle ? { undoDepth: handle.undoDepth(), redoDepth: handle.redoDepth(), forgotten: handle.forgotten() } : null
 }
+
+/** Where the canvas stands in the timeline: every step it has taken, the ones let go included. */
+export const undoPosition = (canvas: CanvasHistoryState): number => canvas.undoDepth + canvas.forgotten
 
 /**
  * Which ledger holds the last thing that happened.
  *
- * `providerTopDepth` is the canvas depth remembered with the studio's newest step, or
- * null when the studio has nothing to take back.
+ * `providerTop` is where the canvas stood after the studio's newest step, or null when the
+ * studio has nothing to take back.
  */
 export function routeUndo(
   canvas: CanvasHistoryState | null,
-  providerTopDepth: number | null,
+  providerTop: number | null,
 ): UndoRoute {
-  const depth = canvas?.undoDepth ?? 0
-  if (depth > 0 && (providerTopDepth === null || depth > providerTopDepth)) return 'canvas'
-  if (providerTopDepth !== null) return 'provider'
+  if (canvas && canvas.undoDepth > 0 && (providerTop === null || undoPosition(canvas) > providerTop)) return 'canvas'
+  if (providerTop !== null && providerTop >= (canvas?.forgotten ?? 0)) return 'provider'
   return 'none'
 }
 
 /**
  * The mirror image: which ledger holds the OLDEST of the steps that were taken back.
  *
- * `providerNextDepth` is the canvas depth remembered with the studio's next step to put
- * back, or null when there is none.
+ * `providerNext` is where the canvas stood before the studio's next step to put back, or null
+ * when there is none.
  */
 export function routeRedo(
   canvas: CanvasHistoryState | null,
-  providerNextDepth: number | null,
+  providerNext: number | null,
 ): UndoRoute {
-  const depth = canvas?.undoDepth ?? 0
-  const forward = canvas?.redoDepth ?? 0
-  if (forward > 0 && (providerNextDepth === null || providerNextDepth > depth)) return 'canvas'
-  if (providerNextDepth !== null) return 'provider'
+  if (canvas && canvas.redoDepth > 0 && (providerNext === null || providerNext > undoPosition(canvas))) return 'canvas'
+  if (providerNext !== null) return 'provider'
   return 'none'
-}
-
-/** Is there ANYTHING to take back, in either ledger? What the menu row greys out on. */
-export function anyUndo(canvas: CanvasHistoryState | null, providerCanUndo: boolean): boolean {
-  return providerCanUndo || (canvas?.undoDepth ?? 0) > 0
-}
-
-/** …and anything to put forward again. */
-export function anyRedo(canvas: CanvasHistoryState | null, providerCanRedo: boolean): boolean {
-  return providerCanRedo || (canvas?.redoDepth ?? 0) > 0
 }

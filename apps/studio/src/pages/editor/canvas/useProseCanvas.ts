@@ -49,7 +49,7 @@
  */
 import { type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { closeHistory, isHistoryTransaction, redo, undo } from 'prosemirror-history'
+import { closeHistory, isHistoryTransaction, redo, redoNoScroll, undo, undoNoScroll } from 'prosemirror-history'
 import { type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
@@ -269,16 +269,27 @@ function focusBackIntoWriting(view: EditorView): void {
 export function createCanvasHistoryHandle(
   viewRef: RefObject<EditorView | null>,
   invalidRedoRef: RefObject<number>,
+  forgottenRef: RefObject<number>,
+  land: CanvasHistory['land'],
 ): CanvasHistory {
   return {
-    undoDepth: () => {
+    land,
+    forgotten: () => forgottenRef.current,
+    goTo: (position) => {
       const view = viewRef.current
-      return view ? canvasUndoDepth(view.state) : 0
+      let moved = false
+      // No scroll and no focus: a step of the studio's came from a panel, a menu or a key, and
+      // the page stays where the writer is reading.
+      for (let away; view && (away = canvasUndoDepth(view.state) + forgottenRef.current - position); moved = true) {
+        const { state } = view
+        ;(away > 0 ? undoNoScroll : redoNoScroll)(state, (tr) => view.dispatch(tr.setMeta(SYNC_META, true)))
+        // Nothing that way, or nothing of it left on the page.
+        if (view.state === state) break
+      }
+      return moved
     },
-    redoDepth: () => {
-      const view = viewRef.current
-      return view ? Math.max(0, canvasRedoDepth(view.state) - invalidRedoRef.current) : 0
-    },
+    undoDepth: () => (viewRef.current ? canvasUndoDepth(viewRef.current.state) : 0),
+    redoDepth: () => (viewRef.current ? Math.max(0, canvasRedoDepth(viewRef.current.state) - invalidRedoRef.current) : 0),
     startBranch: () => {
       const view = viewRef.current
       if (!view) return
@@ -304,11 +315,8 @@ export function createCanvasHistoryHandle(
 
 /** Which section contains a resolved document position. */
 function sectionIdAtPosition($pos: ResolvedPos): string | null {
-  for (let depth = $pos.depth; depth > 0; depth -= 1) {
-    const node = $pos.node(depth)
-    if (node.type.name === 'section') return attrString(node, 'id') || null
-  }
-  return null
+  const node = $pos.depth ? $pos.node(1) : null
+  return node?.type.name === 'section' ? attrString(node, 'id') || null : null
 }
 
 /** Which section the caret is in, so the Inspector can follow it. */
@@ -761,34 +769,53 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // actual redo pile was abandoned and stop reporting or navigating into that prefix.
   // A later new canvas edit clears ProseMirror's redo itself and resets this mask.
   const invalidRedoRef = useRef(0)
+  // How many steps the editor's history has let go of, so a step's place in the writer's one
+  // timeline is the same number for as long as the document is open: the oldest, past the
+  // history's cap (over 120 it cuts back to 100, `prosemirror-history`), a step of a shared page
+  // whose words others have since replaced, and all of them when the page is built anew.
+  // `depthRef` is how many it held when last asked.
+  const forgottenRef = useRef(0)
+  const depthRef = useRef(0)
   // Which section elements the page currently has a handle on, so they can be handed
   // back when they go away.
   const registeredRef = useRef<Set<string>>(new Set())
   const selectedRef = useRef<string | null>(null)
 
-  // The canvas's own undo history, as the two depths and three orders the studio is
-  // allowed to ask (see `undoRoute.ts`). ONE object for the life of the canvas, reading
-  // the live view each time, so the studio never holds a stale answer.
+  // Bring a document of the studio's onto the page, now: as a step of its own in the page's
+  // history when it is one of the studio's recorded acts (`act`), with no step otherwise.
+  const land = useCallback((source: CanvasSource, act = false) => {
+    const view = viewRef.current
+    const { doc, marker } = wiringRef.current
+    // A shared document's page is never patched from here: the studio's own changes reach the
+    // shared state through the storage door, and the page follows that state (S-6a).
+    if (!view || sharedRef.current || doc?.id !== source.id || source.sections.length === 0) return false
+    const tr = buildCanvasPatch(view.state, planCanvasPatch(snapshotProse(view.state.doc), source, { marker }), { marker }, act)
+    if (tr) view.dispatch(tr)
+    return tr !== null
+  }, [])
+  // The canvas's own undo history, as the studio may read it and drive it (see
+  // `undoRoute.ts`). ONE object for the life of the canvas, reading the live view each time,
+  // so the studio never holds a stale answer.
   const historyHandle = useRef<CanvasHistory>(
-    createCanvasHistoryHandle(viewRef, invalidRedoRef),
+    createCanvasHistoryHandle(viewRef, invalidRedoRef, forgottenRef, land),
   )
 
   // What the studio was last told the history could do. Telling it again on every
   // keystroke would re-render the menu bar for nothing.
   const historySignature = useRef<string | null>(null)
-  const publishHistory = useCallback(() => {
-    const report = wiringRef.current.onHistory
-    if (!report) return
+  const publishHistory = useCallback((navigated = false) => {
     const view = viewRef.current
-    const signature = view
-      ? `${canvasUndoDepth(view.state)}/${Math.max(
-          0,
-          canvasRedoDepth(view.state) - invalidRedoRef.current,
-        )}`
-      : null
+    const history = historyHandle.current
+    const before = depthRef.current
+    const depth = (depthRef.current = history.undoDepth())
+    // Fewer, and nobody undid: they were let go of. At the cap, the one just made is counted too.
+    if (!navigated && depth < before) forgottenRef.current += before - depth + (view && before === 120 ? 1 : 0)
+    // New input clears the editor's own redo, and the abandoned part of it with the rest.
+    if (view) invalidRedoRef.current = Math.min(invalidRedoRef.current, canvasRedoDepth(view.state))
+    const signature = view && `${depth}/${history.redoDepth()}`
     if (signature === historySignature.current) return
     historySignature.current = signature
-    report(signature === null ? null : historyHandle.current)
+    wiringRef.current.onHistory?.(view && history)
   }, [])
 
   const publishBodySelection = useCallback(() => {
@@ -891,11 +918,27 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     registeredRef.current = seen
   }, [])
 
+  /** What every change of the page or its caret can move: the history, the words selected, and what
+   *  the formatting and direction buttons show. */
+  const publish = useCallback((navigated?: boolean) => {
+    publishHistory(navigated)
+    publishBodySelection()
+    publishActiveMarks()
+    publishParagraphDirection()
+  }, [publishHistory, publishBodySelection, publishActiveMarks, publishParagraphDirection])
+
   // A shared document's page is built on the shared state, never patched from `doc`.
   const sharedRef = useRef<LiveManuscript | null>(null)
   // The caret of a page taken down while it had the keyboard, for the page built next for the
   // same document (it became the account's page, ACCT-2): the writer types on where they were.
-  const carriedRef = useRef<{ documentId: string; anchor: { sectionId: string; offset: number }; head: { sectionId: string; offset: number } } | null>(null)
+  // And a page of the writer's own with its history (`state`): with its only section cut the
+  // document has no page, and the page that comes back with the section is the one it was.
+  const carriedRef = useRef<{
+    documentId: string
+    state: EditorState | null
+    anchor: { sectionId: string; offset: number } | null
+    head: { sectionId: string; offset: number } | null
+  } | null>(null)
 
   // One view per open document. Keyed on the document id (empty when there is nothing
   // to edit), so opening another document builds a fresh page and a fresh history; and on
@@ -905,9 +948,13 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const mount = mountRef.current
     const source = wiringRef.current.doc
     if (!mount || !source) return
-    invalidRedoRef.current = 0
     const shared = wiringRef.current.manuscript ?? null
     sharedRef.current = shared
+    const carried = carriedRef.current?.documentId === source.id ? carriedRef.current : null
+    carriedRef.current = null
+    const kept = !shared && carried?.state && canvasSnapshotsMatch(snapshotProse(carried.state.doc), source) ? carried.state : null
+    if (kept) forgottenRef.current -= canvasUndoDepth(kept)
+    else invalidRedoRef.current = 0
 
     // The role's word beside each heading follows its title as it is typed, on every page
     // (`headingMarkers.ts`).
@@ -915,7 +962,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const view = new EditorView(mount, {
       state: shared
         ? shared.attach(plugins)
-        : EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins }),
+        : (kept ?? EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins })),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
@@ -945,44 +992,33 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         live.updateState(next)
 
         if (tr.docChanged) {
+          // ONE walk of the document (ADR 0153, Unit 3): the outgoing sections and
+          // what the guard remembers both derive from the same snapshot — this used to
+          // be two independent `snapshotProse` passes over the identical document.
+          // The guard keeps the SNAPSHOT, not what goes out: the snapshot
+          // carries each section's role, and the guard has to compare like with like
+          // or every keystroke would look like a role change to the patch effect.
+          const snapshot = snapshotProse(next.doc)
+          // The page holds this now, with the writes before it still on their way
+          // back. A shared document's page is never patched from `doc`, so its writes
+          // are owed no echo.
+          if (!shared) writtenRef.current.push(snapshot)
           // A change the studio just handed IN is not news to the studio: pushing it
           // back would be a pointless round trip (and, before the echo guard caught up,
           // an edit racing its own arrival).
-          if (tr.getMeta(SYNC_META) !== true) {
-            const meta = canvasChangeMeta(tr)
-            // New input makes a real ProseMirror branch and clears its actual redo pile.
-            // Undo/redo only navigates, so its invalidated-redo floor stays in place.
-            if (!meta.historyNavigation) invalidRedoRef.current = 0
-            // ONE walk of the document (ADR 0153, Unit 3): the outgoing sections and
-            // what the guard remembers both derive from the same snapshot — this used to
-            // be two independent `snapshotProse` passes over the identical document.
-            // The guard keeps the SNAPSHOT, not `out`: the snapshot
-            // carries each section's role, and the guard has to compare like with like
-            // or every keystroke would look like a role change to the patch effect.
-            const snapshot = snapshotProse(next.doc)
-            const out = canvasDocFromSnapshot(snapshot)
-            // The canvas wrote this out, with the writes before it still on their way
-            // back. A shared document's page is never patched from `doc`, so its writes
-            // are owed no echo.
-            if (!shared) writtenRef.current.push(snapshot)
-            wiringRef.current.onChange(out, meta)
-          }
+          if (tr.getMeta(SYNC_META) !== true) wiringRef.current.onChange(canvasDocFromSnapshot(snapshot), canvasChangeMeta(tr))
           publishSectionElements()
         }
-
-        publishHistory()
 
         const sectionId = sectionIdAt(next)
         if (sectionId && sectionId !== selectedRef.current) {
           selectedRef.current = sectionId
           wiringRef.current.onSelectSection?.(sectionId)
         }
-        publishBodySelection()
-        // After the selection, because a mark at the caret is a fact ABOUT where the
+        // After the section, because a mark at the caret is a fact ABOUT where the
         // caret now is. Every route that can change the answer lands here: typing, a
         // click, ⌘B, an undo, and the patch effect's own dispatch.
-        publishActiveMarks()
-        publishParagraphDirection()
+        publish(isHistoryTransaction(tr))
         // And the "@" menu, for exactly the same reason and by the same route: it is a
         // fact about the caret and the text just before it (ADR 0145).
         publishAtMenu()
@@ -1003,17 +1039,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       view.updateState(state)
       writtenRef.current = [snapshotProse(state.doc)]
       publishSectionElements()
-      publishHistory()
-      publishBodySelection()
-      publishActiveMarks()
-      publishParagraphDirection()
+      publish()
     })
     selectedRef.current = null
     publishSectionElements()
-    publishHistory()
-    publishBodySelection()
-    publishActiveMarks()
-    publishParagraphDirection()
+    publish()
 
     // THE CARET LANDS IN THE WRITING (QA 9). Opening a document left focus on `<body>`
     // with no caret anywhere, so every session began with a wasted click before a word
@@ -1021,10 +1051,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // something else already holds focus (a field, a panel, the project-name box the
     // first save opens) taking it away would be a far worse surprise than a caret that
     // did not move.
-    const carried = carriedRef.current?.documentId === source.id ? carriedRef.current : null
-    carriedRef.current = null
-    const anchor = carried ? bodyPointPosition(view.state.doc, carried.anchor.sectionId, carried.anchor.offset) : null
-    const head = carried ? bodyPointPosition(view.state.doc, carried.head.sectionId, carried.head.offset) : null
+    const anchor = carried?.anchor ? bodyPointPosition(view.state.doc, carried.anchor.sectionId, carried.anchor.offset) : null
+    const head = carried?.head ? bodyPointPosition(view.state.doc, carried.head.sectionId, carried.head.offset) : null
     if (anchor !== null && head !== null) {
       view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)))
       view.focus()
@@ -1033,7 +1061,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       const idle = active === null || active === document.body
       const at = firstBodyPos(view.state.doc)
       if (idle && at >= 0) {
-        view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at), 1)))
+        // A page that came back with its history has its caret too.
+        if (!kept) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at), 1)))
         view.focus()
       }
     }
@@ -1041,7 +1070,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return () => {
       const anchorAt = view.hasFocus() ? bodyOffsetAt(view.state, view.state.selection.anchor) : null
       const headAt = anchorAt ? bodyOffsetAt(view.state, view.state.selection.head) : null
-      carriedRef.current = anchorAt && headAt ? { documentId: source.id, anchor: anchorAt, head: headAt } : null
+      carriedRef.current = { documentId: source.id, state: shared ? null : view.state, anchor: anchorAt, head: headAt }
       const register = wiringRef.current.registerSection
       if (register) for (const id of registeredRef.current) register(id, null)
       registeredRef.current = new Set()
@@ -1062,9 +1091,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     mountKey,
     publishSectionElements,
     publishHistory,
-    publishBodySelection,
-    publishActiveMarks,
-    publishParagraphDirection,
+    publish,
     publishAtMenu,
   ])
 
@@ -1074,10 +1101,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     viewRef.current?.setProps({})
   }, [editable])
 
-  // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
-  // a section added, removed or moved, an undo of any of those). Bring the change in
-  // section by section, so the writer's cursor survives it — see `patch.ts` for the
-  // rules, including when a wholesale re-parse is still the right answer.
+  // Something OUTSIDE the canvas changed the document. Bring the change in section by
+  // section, so the writer's cursor survives it — see `patch.ts` for the rules, including
+  // when a wholesale re-parse is still the right answer. The studio's own undoable acts do not
+  // wait for this: they land as they are made (`CanvasHistory.land`), each a step of the
+  // editor's history, and come back here as echoes. What is left is a change with no step of
+  // its own: another tab's, or the project's language.
   //
   // Ordinary typing must never come through here at all: that is the echo guard's job.
   const source = wiring.doc
@@ -1107,21 +1136,19 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       for (let at = written.length; at--; ) {
         if (canvasSnapshotsMatch(written[at]!, source)) {
           written.splice(0, at)
+          // Words selected before the studio had the document the page shows are read again.
+          if (!view.state.selection.empty) publishBodySelection()
           return
         }
       }
     }
-    const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
-    const tr = buildCanvasPatch(view.state, plan, { marker })
-    if (tr) view.dispatch(tr)
     // A new rule for the role's word redraws the markers even when nothing else moved.
-    else if (markerMoved) view.dispatch(view.state.tr)
+    if (!land(source) && markerMoved) view.dispatch(view.state.tr)
     // The snapshot is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.
     writtenRef.current = [snapshotProse(view.state.doc)]
-    publishSectionElements()
-  }, [source, marker, publishSectionElements])
+  }, [source, marker, land, publishBodySelection])
 
   // The caret's margin from the window's edges follows the phone's bars as they come and go.
   const marginTop = wiring.scrollMargin?.top
@@ -1302,7 +1329,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // could not see a ⌘B at a caret (which changes the answer without changing the
   // selection or the document). One route now: the engine PUSHES through
   // `onActiveMarksChange`. Two routes to one fact is how they drift.
-  const toggleMark = useCallback((kind: TextMarkKind, value?: string, options?: { quiet?: boolean }) => {
+  /** One formatting act on the words selected, or at the caret. */
+  const format = useCallback((make: (state: EditorState) => Transaction | null, options?: { quiet?: boolean }) => {
     const view = viewRef.current
     if (!view) return
     const atCaret = view.state.selection.empty
@@ -1313,7 +1341,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // the toggle would sometimes throw the pending mark silently away. Both formatting
     // surfaces preventDefault on mousedown, so this is normally already true.
     if (refocus && atCaret && !view.hasFocus()) view.focus()
-    const tr = markToggleTransaction(view.state, kind, value)
+    const tr = make(view.state)
     if (!tr) return
     view.dispatch(tr)
     // Over a selection the caret has not moved and the writer is looking at the words
@@ -1323,19 +1351,14 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (refocus && !atCaret) view.focus()
   }, [])
 
-  // Clear text formatting (ADR 0245 §3), with `toggleMark`'s focus order for its reason:
+  const toggleMark = useCallback(
+    (kind: TextMarkKind, value?: string, options?: { quiet?: boolean }) => format((state) => markToggleTransaction(state, kind, value), options),
+    [format],
+  )
+
+  // Clear text formatting (ADR 0245 §3), in the same focus order for the same reason:
   // a focus after the caret case would null the stored marks it has just set.
-  const clearFormatting = useCallback((options?: { quiet?: boolean }) => {
-    const view = viewRef.current
-    if (!view) return
-    const atCaret = view.state.selection.empty
-    const refocus = !options?.quiet
-    if (refocus && atCaret && !view.hasFocus()) view.focus()
-    const tr = clearFormattingTransaction(view.state)
-    if (!tr) return
-    view.dispatch(tr)
-    if (refocus && !atCaret) view.focus()
-  }, [])
+  const clearFormatting = useCallback((options?: { quiet?: boolean }) => format(clearFormattingTransaction, options), [format])
 
   /**
    * Set the direction of every paragraph the selection touches (ADR 0175). A collapsed

@@ -389,9 +389,9 @@ describe('a moved section shows itself where it now stands (ADR 0242 §5)', () =
  * one window listener, which asks `commandForEvent` for the row printing that key:
  * `edit.undo`, whose `run` is the provider's `undo`. That asks `routeUndo` which ledger
  * holds the newest step. Every act below lands through `commitSnapshot`, with no
- * coalescing key, as one studio step stamped with the canvas's depth; the canvas gets the
- * change with `addToHistory: false`. So the newest step is the act's, the route is the
- * provider's, and one step back is the whole act, the Cuts tray included.
+ * coalescing key, as one studio step stamped with where the canvas stood before it and after;
+ * the canvas takes the words as one step of its own history. So the newest step is the act's, the
+ * route is the provider's, and one step back is the whole act, the Cuts tray included.
  *
  * Each test edits a section first, as its own step, and ends equal to the state after
  * that edit: one ⌘Z took the act back and nothing before it.

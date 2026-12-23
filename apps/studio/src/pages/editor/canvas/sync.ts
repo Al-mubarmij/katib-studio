@@ -458,16 +458,20 @@ export function canvasSnapshotsMatch(
     const left = a.sections[i]
     const right = b.sections[i]
     if (!left || !right) return false
-    if (left.id !== right.id || left.title !== right.title || left.body !== right.body) return false
+    if (left.id !== right.id || left.title !== right.title) return false
     if ((left.role ?? '') !== (right.role ?? '')) return false
-    if (!sameTextMarks(left.marks, right.marks ?? [], left.body)) return false
     // Kept in step with `canvasSignature`'s own field set, as the comment there insists.
-    if (
-      JSON.stringify(left.paragraphDirections) !==
-      JSON.stringify(readParagraphDirections(right.paragraphDirections ?? [], right.body))
-    ) {
-      return false
-    }
+    if (!sameBody(left, right)) return false
   }
   return true
+}
+
+/** Do the page and a document hold the same body: its words, their formatting, and each
+ *  paragraph's direction? */
+export function sameBody(left: CanvasSection, right: CanvasSectionInput): boolean {
+  return (
+    left.body === right.body &&
+    sameTextMarks(left.marks, right.marks ?? [], left.body) &&
+    JSON.stringify(left.paragraphDirections) === JSON.stringify(readParagraphDirections(right.paragraphDirections ?? [], right.body))
+  )
 }

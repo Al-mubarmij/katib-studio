@@ -14,7 +14,7 @@
  *     the stage-1 "rebuild the page" line it replaced.
  */
 import { describe, expect, it } from 'vitest'
-import { undoDepth } from 'prosemirror-history'
+import { closeHistory, redo, undo, undoDepth } from 'prosemirror-history'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { canvasPlugins } from './keymap'
 import {
@@ -71,7 +71,7 @@ describe('planning a change', () => {
     const next = sectionsOf(PAGE)
     next[1] = { ...next[1]!, body: 'a different turn' }
     const patch = planCanvasPatch(pageOf(PAGE), withSections(next))
-    expect(patch.ops).toEqual([{ kind: 'body', id: 'b', body: 'a different turn', marks: [] }])
+    expect(patch.ops).toEqual([{ kind: 'body', section: next[1] }])
     expect([...patch.touched]).toEqual(['b'])
   })
 
@@ -159,7 +159,7 @@ describe('planning a change', () => {
     const patch = planCanvasPatch(pageOf(PAGE), withSections(next))
     for (const op of patch.ops) {
       if (op.kind === 'insert') expect(op.section.id).toBeTruthy()
-      else if (op.kind !== 'title') expect(op.id).toBe('c')
+      else if (op.kind !== 'title') expect(op.kind === 'body' ? op.section.id : op.id).toBe('c')
     }
   })
 })
@@ -456,5 +456,97 @@ describe('applying a change to the page', () => {
     const [a, b, c] = sectionsOf(PAGE)
     const after = applied(state, withSections([c!, a!, b!]))
     expect(after.doc.child(1)).toBe(moved)
+  })
+})
+
+/**
+ * The step in the editor's own history (`act`), and the size of it. What an act kept OUT of the
+ * history does to the typing under it is the fault this exists for: the first case shows it.
+ */
+describe('an act the writer can take back', () => {
+  const land = (state: EditorState, next: PatchSource, act = false): EditorState => {
+    const tr = buildCanvasPatch(state, planCanvasPatch(snapshotProse(state.doc), next), {}, act)
+    return tr ? state.apply(tr) : state
+  }
+  const typed = (state: EditorState, text: string, at = 100_000): EditorState => state.apply(state.tr.insertText(text, state.doc.child(0).nodeSize + 8).setTime(at))
+  const step = (state: EditorState, run: typeof undo): EditorState => {
+    let next = state
+    run(state, (tr) => (next = state.apply(tr)))
+    return next
+  }
+  const read = (state: EditorState) => proseToSections(state.doc)
+  const rewritten = () => withSections(sectionsOf(PAGE).map((section) => (section.id === 'a' ? { ...section, body: 'nothing of what stood here' } : section)))
+
+  it('leaves the typing under it whole, where a change kept out of the history loses it', () => {
+    const start = stateOf(PAGE)
+    const words = typed(start, 'X')
+    const lost = land(words, rewritten())
+    expect(step(lost, undo).doc.eq(lost.doc)).toBe(true)
+
+    const acted = land(words.apply(closeHistory(words.tr)), rewritten(), true)
+    expect(undoDepth(acted)).toBe(2)
+    const back = step(acted, undo)
+    expect(read(back)).toEqual(read(words))
+    expect(read(step(back, undo))).toEqual(read(start))
+    expect(read(step(step(step(back, undo), redo), redo))).toEqual(read(acted))
+  })
+
+  it('is a step apart from typing straight after it, and the rest of the same act is not', () => {
+    const start = stateOf(PAGE)
+    const acted = land(start.apply(closeHistory(start.tr)), rewritten(), true)
+    expect(undoDepth(typed(acted, 'X', Date.now()))).toBe(2)
+    expect(undoDepth(land(acted, { ...rewritten(), title: 'Essays' }, true))).toBe(1)
+  })
+
+  it('replaces only the words that differ', () => {
+    const body = 'The tide came in early, and the tide went out late in the day. Nobody asked about it again.\n\nA second paragraph.'
+    const start = stateOf({ ...PAGE, sections: [{ id: 'a', title: 'Hook', body }] })
+    const next = { ...PAGE, sections: [{ id: 'a', title: 'Hook', body: body.replaceAll('tide', 'water') }] }
+    const tr = buildCanvasPatch(start, planCanvasPatch(snapshotProse(start.doc), next))!
+    // The first place, the words before the second being too few to stand between two places.
+    const replaced = tr.steps.map((one) => one.toJSON() as { from: number; to: number })
+    expect(replaced.reduce((size, { from, to }) => size + to - from, 0)).toBeLessThan(40)
+    expect(tr.doc.child(1).child(2)).toBe(start.doc.child(1).child(2))
+    expect(read(start.apply(tr)).sections[0]!.body).toBe(next.sections[0]!.body)
+  })
+
+  it('brings a direction set on a paragraph, and keeps one through another change of the body', () => {
+    const start = stateOf(PAGE)
+    const at = (body: string) => [{ start: body.indexOf('second'), end: body.length, dir: 'rtl' as const }]
+    const directed = withSections(sectionsOf(PAGE).map((section) => (section.id === 'a' ? { ...section, paragraphDirections: at(section.body) } : section)))
+    const set = land(start, directed)
+    expect(set.doc).toEqual(docToProse(directed))
+    expect(set.doc.child(1).child(2).attrs.dir).toBe('rtl')
+    const body = 'the hook, changed\n\nsecond beat'
+    const both = withSections(sectionsOf(PAGE).map((section) => (section.id === 'a' ? { ...section, body, paragraphDirections: at(body) } : section)))
+    expect(land(set, both).doc).toEqual(docToProse(both))
+  })
+
+  it('brings any page to any other, and back, whatever moved, came, went or was formatted', () => {
+    // A small repeatable run of chance: the same pages every time.
+    let seed = 7
+    const upTo = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    const words = ['tide', 'the', 'boat', 'المد', 'كل', 'in,', 'يـــوم', 'sea.']
+    const page = (): PatchSource => ({
+      title: words[upTo(8)]!,
+      sections: ['a', 'b', 'c', 'd']
+        .filter(() => upTo(4) > 0)
+        .sort(() => upTo(3) - 1)
+        .map((id) => {
+          const body = Array.from({ length: 1 + upTo(3) }, () => Array.from({ length: upTo(30) }, () => words[upTo(8)]).join(' ')).join(['\n', '\n\n'][upTo(2)])
+          const start = upTo(Math.max(1, body.length))
+          return { id, title: words[upTo(8)]!, body, marks: body.length > 9 && upTo(2) ? [{ kind: 'bold' as const, start, end: Math.min(body.length, start + 9) }] : [] }
+        }),
+    })
+    for (let run = 0; run < 300; run += 1) {
+      const from = page()
+      const to = page()
+      if (from.sections.length === 0 || to.sections.length === 0) continue
+      const start = stateOf(from)
+      const acted = land(start, to, true)
+      expect(snapshotProse(acted.doc)).toEqual(snapshotProse(docToProse(to)))
+      expect(step(acted, undo).doc.eq(start.doc)).toBe(true)
+      expect(step(step(acted, undo), redo).doc.eq(acted.doc)).toBe(true)
+    }
   })
 })

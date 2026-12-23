@@ -12,8 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { redo, undo } from 'prosemirror-history'
 import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
-import { type TextMarkKind } from '@katib/core'
-import { routeUndo } from '@/features/session/undoRoute'
+import { type StudioDocument, type TextMarkKind } from '@katib/core'
 import { chromeSignature, type AnchoredRecordRef, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS, FIND_HIT_CLASS, matchRanges } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
@@ -802,12 +801,6 @@ describe('typing, an outside change, and ⌘Z', () => {
     return editor.state.selection.from
   }
 
-  /** The studio handing a changed document in — the sync-in path, verbatim. */
-  function arrives(editor: EditorView, next: PatchSource): void {
-    const tr = buildCanvasPatch(editor.state, planCanvasPatch(snapshotProse(editor.state.doc), next))
-    if (tr) editor.dispatch(tr)
-  }
-
   const withSwap = (hook: string, turn: string): PatchSource => ({
     title: PAGE.title,
     sections: [
@@ -915,7 +908,7 @@ describe('typing, an outside change, and ⌘Z', () => {
 
   it('closes the typing group at a provider-owned branch boundary', () => {
     const { view: editor } = mount(chromeWith())
-    const canvasHistory = createCanvasHistoryHandle({ current: editor }, { current: 0 })
+    const canvasHistory = createCanvasHistoryHandle({ current: editor }, { current: 0 }, { current: 0 }, () => false)
     editor.dispatch(editor.state.tr.insertText(' A', endOfFirstLine(editor, 'a')))
     expect(canvasUndoDepth(editor.state)).toBe(1)
 
@@ -934,7 +927,7 @@ describe('typing, an outside change, and ⌘Z', () => {
 
   it('masks and refuses an abandoned ProseMirror redo branch', () => {
     const viewRef: { current: EditorView | null } = { current: null }
-    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 })
+    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 }, { current: 0 }, () => false)
     const nativeHistory: NativeHistoryCommands = {
       undo: () => canvasHistory.undo(),
       redo: () => canvasHistory.redo(),
@@ -966,7 +959,7 @@ describe('typing, an outside change, and ⌘Z', () => {
 
   it('routes valid native undo and redo through the unified command seam', () => {
     const viewRef: { current: EditorView | null } = { current: null }
-    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 })
+    const canvasHistory = createCanvasHistoryHandle(viewRef, { current: 0 }, { current: 0 }, () => false)
     const routed: string[] = []
     const nativeHistory: NativeHistoryCommands = {
       undo: () => {
@@ -1007,45 +1000,54 @@ describe('typing, an outside change, and ⌘Z', () => {
     outsideInput.remove()
   })
 
-  it('walks back through the typing and the swap in the order they happened', () => {
+  it('walks back through the typing and the swaps in the order they happened, in the section typed in', () => {
     const { view: editor } = mount(chromeWith())
-    const original = PAGE.sections[1]?.body ?? ''
-
-    // 1. the writer types
-    editor.dispatch(editor.state.tr.insertText(' more', endOfFirstLine(editor, 'a')))
-    const typed = bodyOf(editor, 'a')
-    expect(typed).toContain('more')
-    expect(canvasUndoDepth(editor.state)).toBe(1)
-
-    // 2. the studio swaps a take into the OTHER section and hands the page in
-    arrives(editor, withSwap(typed, 'a different take'))
-    expect(bodyOf(editor, 'b')).toBe('a different take')
-    // The writer typed none of that, so their own history is untouched — and the words
-    // they DID type came through the change unharmed.
-    expect(canvasUndoDepth(editor.state)).toBe(1)
-    expect(bodyOf(editor, 'a')).toBe(typed)
-
-    // 3. ⌘Z. The studio recorded the swap while the canvas was 1 step deep, so the swap
-    //    is the newer of the two: it goes back first.
-    expect(routeUndo({ undoDepth: canvasUndoDepth(editor.state), redoDepth: 0 }, 1)).toBe('provider')
-    arrives(editor, withSwap(typed, original)) // …which the studio undoes its own way
-    expect(bodyOf(editor, 'b')).toBe(original)
-
-    // 4. ⌘Z again. The studio has nothing left, so the typing is next.
-    expect(routeUndo({ undoDepth: canvasUndoDepth(editor.state), redoDepth: 0 }, null)).toBe('canvas')
-    undo(editor.state, (tr) => editor.dispatch(tr))
-
-    // Everything is back where it started, in one page.
-    expect(proseToSections(editor.state.doc)).toEqual({
-      title: PAGE.title,
-      sections: PAGE.sections.map((s) => ({
-        id: s.id,
-        title: s.title,
-        body: s.body,
-        marks: [],
-        paragraphDirections: [],
-      })),
+    const handle = createCanvasHistoryHandle({ current: editor }, { current: 0 }, { current: 0 }, (source, act) => {
+      const tr = buildCanvasPatch(editor.state, planCanvasPatch(snapshotProse(editor.state.doc), source), {}, act)
+      if (tr) editor.dispatch(tr)
+      return tr !== null
     })
+    const page = () => ({ a: bodyOf(editor, 'a'), b: bodyOf(editor, 'b'), caret: editor.state.selection.from })
+    const type = (text: string) => {
+      const at = endOfFirstLine(editor, 'a')
+      const tr = editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at))
+      editor.dispatch(tr.insertText(text).setTime(Date.now() + 10_000 * (stood.length + 1)))
+    }
+    const swap = (hook: string, turn: string) => {
+      handle.startBranch()
+      expect(handle.land(withSwap(hook, turn) as StudioDocument, true)).toBe(true)
+    }
+    const stood: ReturnType<typeof page>[] = []
+    const steps = [
+      () => type(' one'),
+      () => type(' two'),
+      () => swap(bodyOf(editor, 'a').replace('hook', 'HOOK'), bodyOf(editor, 'b')),
+      () => type(' three'),
+      () => swap('a different take', 'and the other section with it'),
+      () => type(' four'),
+    ]
+    for (const step of steps) {
+      stood.push(page())
+      step()
+    }
+    stood.push(page())
+    expect(handle.undoDepth()).toBe(steps.length)
+
+    // One position at a time, each page is the one that stood there, the caret included: the first
+    // had none of the writer's own yet.
+    for (let at = steps.length - 1; at >= 0; at -= 1) {
+      expect(handle.goTo(at)).toBe(true)
+      const { caret, ...words } = page()
+      expect(words).toEqual({ a: stood[at]!.a, b: stood[at]!.b })
+      if (at === 1) expect(caret).toBe(stood[at]!.caret)
+    }
+    for (let at = 1; at <= steps.length; at += 1) {
+      handle.goTo(at)
+      const { caret: _caret, ...words } = page()
+      expect(words).toEqual({ a: stood[at]!.a, b: stood[at]!.b })
+    }
+    // Past the end there is nowhere to go, and it says so.
+    expect(handle.goTo(steps.length + 3)).toBe(false)
   })
 })
 

@@ -17,6 +17,10 @@
  *    taken property by property, and the rest keep their place. A list the step reordered takes
  *    the step's order for the elements it knew, around anyone else's.
  *
+ * The writing itself is finer than a value whole while its page is up: the step's words go back
+ * through the page's own history (`undoRoute.ts`), word by word among anyone else's, and what the
+ * page then reads stands over the title and the bodies here.
+ *
  * `from` is the state the move leaves (the step's after, for an undo) and `to` the state it
  * goes to. Pure; answers `current` itself when there is nothing to change, so a caller that
  * compares by reference (as the ledger does) writes nothing.

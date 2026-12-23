@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canRedo,
-  canUndo,
   emptyUndoStack,
   recordEdit,
   redo,
@@ -29,6 +27,9 @@ function typeRun(
   })
   return cur
 }
+
+const canUndo = (stack: UndoStack<unknown>) => stack.past.length > 0
+const canRedo = (stack: UndoStack<unknown>) => stack.future.length > 0
 
 describe('emptyUndoStack', () => {
   it('starts with nothing to undo or redo', () => {

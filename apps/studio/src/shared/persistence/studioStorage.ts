@@ -478,9 +478,10 @@ export interface StudioStorage {
     sendNow: () => Promise<void>
     /**
      * Writes a changed document at once when it is in a shared project, and answers whether
-     * it did. `manuscript: false` when the canvas already sent the text as it was typed.
+     * it did. `manuscript: false` when the canvas already sent the text as it was typed; `act`
+     * when the change is one of this person's undoable acts, for the page's own history.
      */
-    write: (document: StudioDocument, options: { manuscript: boolean }) => boolean
+    write: (document: StudioDocument, options: { manuscript: boolean; act?: boolean }) => boolean
     /** Sends a section move as what the person meant (ADR 0236 §4, "Moves"), and answers
      *  whether it did; `before` is the section it goes before, `null` for the end. */
     moveSection: (documentId: string, sectionId: string, before: string | null) => boolean
