@@ -35,6 +35,8 @@ async function playThroughCountdown(page: Page) {
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   // The default 3-2-1 countdown shows on the stage; play has begun once it clears.
   await expect(page.locator('.tp-countdown')).toBeVisible()
+  // The script is dimmed behind the numeral, so the two are never one white shape.
+  await expect(page.locator('.tp-countdown')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(page.locator('.tp-countdown')).toBeHidden({ timeout: 6000 })
 }
 

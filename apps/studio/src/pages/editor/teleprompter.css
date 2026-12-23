@@ -264,7 +264,8 @@
 
 /* The countdown before the scroll starts (§4): a big centred numeral over the surface,
    the convention every countdown-shipping prompter app uses. role="status" on the element
-   itself announces "3… 2… 1…" to a screen reader. It is on the stage, not the head, so
+   itself announces "3… 2… 1…" to a screen reader. The script is dimmed behind it, so the
+   numeral is read and not the words under it. It is on the stage, not the head, so
    auto-hide (§7) never touches it. */
 .tp-countdown {
   position: absolute;
@@ -395,9 +396,11 @@
 }
 .tp-stage[data-tp-theme='dark'] .tp-countdown {
   color: var(--w-tp-dark-ink);
+  background-color: color-mix(in srgb, var(--w-tp-dark-surface) 80%, transparent);
 }
 .tp-stage[data-tp-theme='light'] .tp-countdown {
   color: var(--w-tp-light-ink);
+  background-color: color-mix(in srgb, var(--w-tp-light-surface) 80%, transparent);
 }
 
 /* ── The always-visible head additions (ADR 0083 §5, §13) ─────────────────────────── */

@@ -52,7 +52,7 @@ head row or behind a **flat settings gear**, transcribed from the Preview lens's
    already does — no second measurement system — and applies the change by direct
    `classList` on the one current line inside the scroll loop, never a per-frame React
    re-render.
-4. **Countdown before scroll** — a ~3s pre-roll (a big centred numeral over the stage,
+4. **Countdown before scroll** — a ~3s pre-roll (a big centred numeral over the stage, the script dimmed behind it,
    `role="status"`), on by default and toggleable in the gear. Play sets `countdown = 3`;
    a `setTimeout`-driven effect ticks it to zero and hands off to the real Play effect,
    which only ever sees `playing` flip once.
