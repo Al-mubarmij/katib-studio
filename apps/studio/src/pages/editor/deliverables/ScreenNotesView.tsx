@@ -19,6 +19,7 @@ import { downloadFile } from '@/shared/download'
 import { HelpLink } from '@/shared/helpLink'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type DeliverablesViewProps } from './DeliverablesView'
+import { useExactQuotes } from '../useExactQuotes'
 import { exportLabelsFor } from './exportLabels'
 
 /**
@@ -360,6 +361,7 @@ function QuoteCardText({
   onLink: () => void
   onOpenMaterial: (materialId: string) => void
 }) {
+  const quotes = useExactQuotes(pull.status === 'available')
   return (
     <div className="dl-quote-edit">
       <label className="dl-labelled">
@@ -378,6 +380,7 @@ function QuoteCardText({
           writer then owns and edits (the owner's call, 2026-08-21: a copy, not a live
           link). Its two blockers are fixed in two different places, so each says which:
           link the passage in the script, or record the quotation in the Material. */}
+      {quotes && pull.status === 'available' ? <quotes.CardWords note={note} link={pull.link} className="w-note" /> : null}
       {pull.status === 'available' ? (
         <p className="w-note dl-quote-edit__pull">
           <button type="button" className="ed-link" onClick={onPull}>

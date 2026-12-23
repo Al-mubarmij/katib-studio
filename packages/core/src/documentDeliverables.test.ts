@@ -549,6 +549,7 @@ describe('a quote card carries an outside voice the writer authors', () => {
   it('offers the source pull when the linked passage has captured words', () => {
     expect(screenNoteSourcePull(CARD, [linkWithQuote(SAID)], source())).toEqual({
       status: 'available',
+      link: linkWithQuote(SAID),
       materialId: 'm1',
       materialTitle: 'INSAG-7',
       quotation: SAID,

@@ -1039,7 +1039,7 @@ function WorriesCard({
                   className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
                   {...autoDir(worry.text)}
                 >
-                  <Bidi>{worry.text}</Bidi>
+                  {worry.text}
                 </span>
               </label>
               <button
@@ -1133,7 +1133,7 @@ function MemoryPanel({
       {fromSlot && (
         <CraftCardBox title={`From what you have written for ${slot}`}>
           <blockquote className="w-prose ed-craft-quote" {...autoDir(fromSlot.text)}>
-            <Bidi>{fromSlot.text}</Bidi>
+            {fromSlot.text}
           </blockquote>
           <p className="w-meta ed-craft-from">
             <Bidi>{fromSlot.from || 'Untitled'}</Bidi>
@@ -1147,7 +1147,7 @@ function MemoryPanel({
       {surfaced && (
         <CraftCardBox title="From something you wrote before">
           <blockquote className="w-prose ed-craft-quote" {...autoDir(surfaced.text)}>
-            <Bidi>{surfaced.text}</Bidi>
+            {surfaced.text}
           </blockquote>
           <p className="w-meta ed-craft-from">
             <Bidi>{surfaced.docTitle || 'Untitled'}</Bidi>
@@ -1170,7 +1170,7 @@ function MemoryPanel({
           {savedLines.map((line) => (
             <li key={line.id} className="ed-craft-line">
               <span className="w-prose ed-craft-line-text" {...autoDir(line.text)}>
-                <Bidi>{takePreview(line.text)}</Bidi>
+                {takePreview(line.text)}
               </span>
               <span className="w-meta ed-craft-line-from">
                 <Bidi>{line.docTitle || 'Untitled'}</Bidi>

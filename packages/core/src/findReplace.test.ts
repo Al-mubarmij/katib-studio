@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { countMatches, findMatches, replaceAll } from './findReplace'
+import { countMatches, findMatches } from './findReplace'
+import { replaceAll } from './editsInPlace'
 import { type StudioDocument } from './document'
 
 /** A small two-section document to search over. Titles AND bodies carry matches. */

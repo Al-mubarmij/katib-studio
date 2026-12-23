@@ -16,7 +16,10 @@ import {
   paceBasis,
   paceValueBasis,
   spokenWpm,
+  exactQuotesIn,
   stripArabicDiacritics,
+  withoutDiacritics,
+  type RangeAnchor,
   type AutocueBlock,
   type AutocueBreath,
   type AutocueGuide,
@@ -230,19 +233,27 @@ function Runs({
   runs,
   breaths,
   guides,
+  offsets,
+  quotes,
   diacritics,
 }: {
   runs: readonly TextRun[]
   breaths?: readonly AutocueBreath[]
   guides?: readonly AutocueGuide[]
+  offsets: readonly number[]
+  /** The section's exact quotes, whose diacritics stay (ADR 0257 VD-5). */
+  quotes: readonly RangeAnchor[]
   diacritics: DiacriticsId
 }) {
+  let at = 0
   return (
     <>
       {lineSegments(runs, breaths, guides).map((segment, index) => {
         if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
         if (segment.kind === 'guide') return <GuideMark key={`guide-${segment.guide.id}`} guide={segment.guide} />
-        const text = shown(segment.text, diacritics)
+        const text =
+          diacritics === 'hide' ? withoutDiacritics(segment.text, offsets.slice(at, at + segment.text.length), quotes) : segment.text
+        at += segment.text.length
         if (segment.marks.length === 0) return <span key={index}>{text}</span>
         // The writer's own emphasis, in the classes the whole studio shares — prompter
         // emphasis is real practice, and this is the same `markClassName` the canvas and
@@ -912,6 +923,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
     diacritics,
     pause,
   } = prompter
+  const { activeDocument } = useStudio()
 
   // The reading area: the empty prompter says so in the words it always has, while the
   // transport stays put with Play greyed for the same reason, the studio's
@@ -997,6 +1009,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
                   runs={line.runs}
                   breaths={line.breaths}
                   guides={line.guides}
+                  offsets={line.offsets}
+                  quotes={activeDocument ? exactQuotesIn(activeDocument, block.sectionId) : []}
                   diacritics={diacritics}
                 />
               </p>

@@ -419,7 +419,7 @@ function BriefFileImport({
                       <li key={`${row.heading}-${index}`}>
                         <b><Bidi>{row.heading}</Bidi></b>
                         {row.reason === 'field-already-written' ? ' — you have already written this field' : ''}
-                        <p {...autoDir(row.text)}><Bidi>{row.text}</Bidi></p>
+                        <p {...autoDir(row.text)}>{row.text}</p>
                       </li>
                     ))}
                   </ul>

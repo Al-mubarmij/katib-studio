@@ -445,7 +445,14 @@ export function growOrRemapDurableTextRangeInterior(
   if (previousText === nextText) return anchor
   if (!holdsInOldBody(anchor, previousText)) return anchor
   const { start, end } = anchor
-  const { from, toOld } = oneEdit(previousText, nextText)
+  let { from, toOld } = oneEdit(previousText, nextText)
+  // A word deleted with the space beside it reads the same whichever of the two spaces went.
+  // `oneEdit` gives the rightmost reading; the one inside the anchor is the one meant, as at
+  // its last word, or the space after the anchor would count as cut through its edge.
+  while (toOld > end && from > start && nextText.length < previousText.length && from + previousText.length - nextText.length === toOld && previousText[from - 1] === previousText[toOld - 1]) {
+    from -= 1
+    toOld -= 1
+  }
   // Destroyed: the edit region contains the whole quoted run — step aside; the
   // ordinary exact match will not find the old quote and detaches, exactly as today.
   if (from <= start && toOld >= end) return anchor
@@ -470,14 +477,69 @@ export function growOrRemapDurableTextRangeInterior(
 }
 
 /**
+ * An edit wholly before or wholly after the anchor leaves its words where they were, moved by
+ * the length of what changed before them. Anything else returns the SAME anchor.
+ */
+function moveDurableTextRangeBesideAnEdit(anchor: DurableTextRange, previousText: string, nextText: string): DurableTextRange {
+  const { from, toOld } = oneEdit(previousText, nextText)
+  const shift = from >= anchor.end ? 0 : toOld <= anchor.start ? nextText.length - previousText.length : null
+  if (shift === null) return anchor
+  const moved = captureDurableTextRange(nextText, anchor.start + shift, anchor.end + shift, anchor.id)
+  return moved ? { ...anchor, ...moved } : anchor
+}
+
+/**
+ * A quote's first or last word taken out and typed again: the word typed in its place is the
+ * quote's, where a word typed beside a whole quote is not (ADR 0245 §2). The space the old word
+ * left at the quote's edge is what tells the two apart, since a source's words are kept without
+ * the space around them.
+ */
+function takeARetypedEdge(anchor: DurableTextRange, previousText: string, nextText: string): DurableTextRange {
+  const edge = edgeOfInsertion(anchor, previousText, nextText)
+  if (!edge || !(edge === 'end' ? /\s$/ : /^\s/).test(anchor.quote)) return anchor
+  const at = edge === 'end' ? anchor.end : anchor.start
+  const grown = nextText.length - previousText.length
+  const typed = (edge === 'end' ? /^\S*/ : /\S*$/).exec(nextText.slice(at, at + grown))?.[0].length ?? 0
+  const joined =
+    edge === 'end'
+      ? captureDurableTextRange(nextText, anchor.start, at + typed, anchor.id)
+      : captureDurableTextRange(nextText, at + grown - typed, anchor.end + grown, anchor.id)
+  return joined ? { ...anchor, ...joined } : anchor
+}
+
+/**
+ * An edit through one edge of an exact quote takes the words it cut and leaves the rest, which
+ * keep the quote's place: the check then says it no longer matches its source (ADR 0257 VD-5).
+ * A record that let go here could never be told that its words had changed.
+ */
+function keepWhatACutLeft(anchor: DurableTextRange, previousText: string, nextText: string, otherwise: DurableTextRange): DurableTextRange {
+  const { from, toOld, toNew } = oneEdit(previousText, nextText)
+  const head = from > anchor.start && from < anchor.end
+  if (!head && !(toOld > anchor.start && toOld < anchor.end)) return otherwise
+  const start = head ? anchor.start : toNew
+  const kept = nextText.slice(start, head ? from : anchor.end + nextText.length - previousText.length)
+  // The space beside the words that went is not one of the quote's.
+  const at = start + (head ? 0 : kept.length - kept.trimStart().length)
+  const left = captureDurableTextRange(nextText, at, at + (head ? kept.trimEnd() : kept.trimStart()).length, anchor.id)
+  // Less than half of it is no longer that quote: a section written anew can share a letter with it.
+  return left && left.quote.length * 2 >= anchor.quote.length ? { ...anchor, ...left } : otherwise
+}
+
+/**
  * The reanchor step for the ONE call site that holds both the old and the new body
  * (`updateSection`): keep an insertion at either edge outside (ADR 0245 §2), then remap an
- * edit made inside (ADR 0139 addendum, G22), then let the ordinary quote re-match verify
- * uniqueness exactly as it always has. Each adjusted anchor is re-verified through
- * `reanchorDurableTextRange` before it wins; if it cannot re-attach (an ambiguity its own new
- * context creates), the next attempt, and finally the unadjusted anchor, takes the ordinary
- * path instead, so an adjustment can never detach an anchor that would have survived
- * without it.
+ * edit made inside (ADR 0139 addendum, G22), then move the anchor past an edit beside it, and
+ * only then the ordinary quote re-match.
+ *
+ * THE FIRST THREE ARE POSITIONS AND NOT SEARCHES. The old body, the new body and the anchor's
+ * place in the old one say where its words are now, so there is nothing to look for. They used
+ * to be looked for all the same, by the words around them, and an anchor with no words around it
+ * let go: one letter changed in a quote, or in a comment, that was the whole of its section
+ * detached it (ADR 0257 VD-5, `textRange.test.ts`). The search is for what a position cannot
+ * say: an edit through the anchor's own words, several places changed at once, or an anchor that
+ * does not hold in the old body.
+ *
+ * `cut: 'keep'` is an exact quote's: see `takeARetypedEdge` and `keepWhatACutLeft`.
  *
  * `inside: 'exact'` is the pronunciation first mention's narrower rule (ADR 0073): it marks
  * one word, so an edit inside that word detaches it rather than remapping, while an
@@ -487,20 +549,20 @@ export function reanchorDurableTextRangeAfterEdit(
   anchor: DurableTextRange,
   previousText: string | undefined,
   nextText: string,
-  { inside = 'follow' }: { inside?: 'follow' | 'exact' } = {},
+  { inside = 'follow', cut = 'detach' }: { inside?: 'follow' | 'exact'; cut?: 'detach' | 'keep' } = {},
 ): DurableTextRange {
-  if (previousText !== undefined) {
-    const attempts =
-      inside === 'follow'
-        ? [keepDurableTextRangeOutsideItsEdges, growOrRemapDurableTextRangeInterior]
-        : [keepDurableTextRangeOutsideItsEdges]
-    for (const attempt of attempts) {
-      const adjusted = attempt(anchor, previousText, nextText)
-      if (adjusted !== anchor) {
-        const reanchored = reanchorDurableTextRange(adjusted, nextText)
-        if (reanchored.state === 'attached') return reanchored
-      }
+  if (previousText !== undefined && holdsInOldBody(anchor, previousText)) {
+    for (const step of [
+      ...(cut === 'keep' ? [takeARetypedEdge] : []),
+      keepDurableTextRangeOutsideItsEdges,
+      ...(inside === 'follow' ? [growOrRemapDurableTextRangeInterior] : []),
+      moveDurableTextRangeBesideAnEdit,
+    ]) {
+      const placed = step(anchor, previousText, nextText)
+      if (placed !== anchor) return placed
     }
+    const found = reanchorDurableTextRange(anchor, nextText)
+    return found.state === 'detached' && cut === 'keep' ? keepWhatACutLeft(anchor, previousText, nextText, found) : found
   }
   return reanchorDurableTextRange(anchor, nextText)
 }

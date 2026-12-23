@@ -1207,7 +1207,7 @@ function DeskMaterialView(props: MaterialViewProps) {
                   {...autoDir(link.title)}
                   onClick={() => onJumpSection?.(link.sectionId)}
                 >
-                  <Bidi>{link.title}</Bidi>
+                  {link.title}
                 </button>
                 <button
                   type="button"

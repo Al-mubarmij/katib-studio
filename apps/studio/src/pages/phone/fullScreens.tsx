@@ -711,14 +711,14 @@ function SideBySideScreen({ documentTitle, onLeave }: { documentTitle: string; o
                         {/* The section's own title where it says more than its part's name. */}
                         {sectionTitle && sectionTitle.toLowerCase() !== row.label.toLowerCase() ? (
                           <h3 className="phone-sbs__section-title" {...autoDir(sectionTitle)}>
-                            <Bidi>{sectionTitle}</Bidi>
+                            {sectionTitle}
                           </h3>
                         ) : null}
                         {splitBody(section.body)
                           .filter((chunk) => chunk.text.trim() !== '')
                           .map((chunk, index) => (
                             <p className="phone-sbs__para" key={index} {...autoDir(chunk.text)}>
-                              <Bidi>{chunk.text}</Bidi>
+                              {chunk.text}
                             </p>
                           ))}
                       </div>

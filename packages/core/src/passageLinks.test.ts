@@ -3,7 +3,6 @@ import {
   addMaterialPassageLink,
   addRangeComment,
   duplicateDocument,
-  insertPassageIntoSection,
   markPassage,
   markedPassageIntegrity,
   materialPassageLinkIntegrity,
@@ -16,6 +15,7 @@ import {
   updateSection,
   type StudioDocument,
 } from './document'
+import { insertPassageIntoSection } from './exactQuotes'
 import { removeMaterial } from './materialRemoval'
 import { toMarkdown, toPlainText } from './textExports'
 import { parseKtb, serializeKtb } from './ktb'

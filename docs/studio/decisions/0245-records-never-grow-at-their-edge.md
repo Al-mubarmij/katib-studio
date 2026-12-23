@@ -1,6 +1,6 @@
 # ADR 0245 — Records never grow at their edge, and formatting has two ways out
 
-- **Status:** Accepted (2026-09-26). Replaces ADR 0139 §2 (text typed at a range's end joins it), which is rewritten there to point here. ADR 0139 §1 (the click model) stands. Its addendum's inside rule stands, narrowed by point 2.
+- **Status:** Accepted (2026-09-26). Point 2 amended 2026-12-23 by ADR 0257 (VD-5): where a record's words are is read from the edit and not searched for, and an edit across the edge of an exact quote keeps it. Replaces ADR 0139 §2 (text typed at a range's end joins it), which is rewritten there to point here. ADR 0139 §1 (the click model) stands. Its addendum's inside rule stands, narrowed by point 2.
 - **Date:** 2026-09-26
 - **Numbering:** 0245, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Authority:** the owner, 2026-09-26, choosing between their own two statements on the evidence (ADR 0222 §2).
@@ -34,7 +34,8 @@ On 2026-09-26 the owner chose between the two statements. They picked "Stay plai
    - **An edit strictly inside the words follows them:** typing, deleting or replacing inside widens or narrows the record and keeps it attached.
    - Enter inside keeps one record across both paragraphs.
    - Deleting every word detaches the record, and it is kept.
-   - An edit that crosses an edge detaches it, as today.
+   - An edit that crosses an edge detaches it. **The exception is an exact quote** (ADR 0257 VD-5): it keeps the words that are left, while at least half of it is, so its check can say what changed. Its first or last word deleted and typed again is its own, told from a word typed beside it by the space the old one left.
+   - Where the words are now is read from the old text, the new text and the record's place in the old one. The search by the words around them is only for what a place cannot say: an edit across an edge, or several places changed at once. Before 2026-12-23 every edit ended in that search, and a record whose words were all of its section, or stood twice in it, let go at the first letter changed inside.
    - Where a string diff can read an insertion as either inside or at the edge, the edge reading is taken, which means outside.
    - **In the core:** end growth leaves the re-anchoring chain, and the inside rule refuses an insertion exactly at `end`, as it already refuses one exactly at `start`.
 3. **Clear text formatting.** It is one command in the registry, beside the other formatting commands, with ⌘\ on a Mac and Ctrl+\ elsewhere (Docs' key, since the studio's toolbar follows Docs, ADR 0048).
@@ -57,7 +58,7 @@ On 2026-09-26 the owner chose between the two statements. They picked "Stay plai
 ## Stated limits
 
 - **A repeated last letter.** A letter typed just before a record's last letter that repeats it ("sa|t" plus "t") reads as an edge insertion and stays outside. The writer sees the tint stop at the old last letter.
-- **Crossing an edge.** No source settles an edit that crosses a record's edge. It detaches, as today, and stays open.
+- **Crossing an edge.** No source settles an edit that crosses a record's edge. It detaches, but for an exact quote (point 2), and stays open.
 - **Pasting over a record.** Pasting a word over a commented word keeps the comment when the two words share end letters ("plunges" over "dives"). This is a string-diff artefact, and it stays open.
 - **Covering new words.** No gesture makes a record cover new words beyond typing inside its words or making a new one. No source gives one, so none is invented.
 

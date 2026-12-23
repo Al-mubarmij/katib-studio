@@ -216,7 +216,7 @@ function NeighbourTile() {
 function TitleSlot({ title, emptyTitleHint }: { title: string; emptyTitleHint: string }) {
   return title ? (
     <p className="w-row-title pk-frame__title" {...autoDir(title)}>
-      <Bidi>{title}</Bidi>
+      {title}
     </p>
   ) : (
     <p className="w-row-title pk-frame__title is-empty">{emptyTitleHint}</p>
@@ -336,7 +336,7 @@ export function PackagingPreview({
         <ChromePlaceholders />
         {snippet ? (
           <p className="w-meta pk-frame__snippet" {...autoDir(snippet)}>
-            <Bidi>{snippet}</Bidi>
+            {snippet}
           </p>
         ) : (
           <p className="w-meta pk-frame__snippet is-empty">No description yet</p>

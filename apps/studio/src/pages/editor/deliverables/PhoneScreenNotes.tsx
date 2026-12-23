@@ -37,6 +37,7 @@ import { PhoneField, Stepper } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { useExactQuotes } from '../useExactQuotes'
 import { exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
@@ -289,6 +290,7 @@ function ScreenNoteRecord({
   onRemove,
   onLocate,
 }: ScreenNoteRecordProps) {
+  const quotes = useExactQuotes(pull?.status === 'available')
   const holdValue = note.holdSeconds ?? holdDefault
   const holdText = `${holdValue} second${holdValue === 1 ? '' : 's'}`
   return (
@@ -321,6 +323,7 @@ function ScreenNoteRecord({
           <div className="phone-fields">
             <PhoneField label="The quote" value={note.quoteText ?? ''} multiline onChange={(value) => onEditField('quoteText', value)} />
           </div>
+          {quotes && pull?.status === 'available' ? <quotes.CardWords note={note} link={pull.link} className="phone-passage__gone" /> : null}
           {pull ? (
             <ListGroup>
               {pull.status === 'available' ? (

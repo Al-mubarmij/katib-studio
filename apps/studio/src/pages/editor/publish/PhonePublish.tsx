@@ -405,7 +405,7 @@ export function PhonePublish(props: PhonePublishProps) {
             return (
               <ListRow
                 key={entry.id}
-                title={<Bidi>{entry.title || 'Untitled'}</Bidi>}
+                title={entry.title || 'Untitled'}
                 detail={target === null ? 'Still reading this one.' : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(bytesFor(target))}`}
                 checked={target !== null && scope.has(entry.id)}
                 checkAt="leading"

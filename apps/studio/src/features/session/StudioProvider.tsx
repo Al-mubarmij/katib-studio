@@ -171,7 +171,6 @@ import {
   removeMaterialPassageLink as removeMaterialPassageLinkPure,
   markPassage as markPassagePure,
   unmarkPassage as unmarkPassagePure,
-  insertPassageIntoSection as insertPassageIntoSectionPure,
   renameProject as renameProjectPure,
   withProjectNamed,
   reopenPromise as reopenPromisePure,
@@ -242,6 +241,7 @@ import {
   type Take,
   type TwoClocks,
   type MaterialItem,
+  type insertPassageIntoSection as InsertPassageIntoSection,
 } from '@katib/core'
 import {
   deliverablesProfileFor,
@@ -1161,6 +1161,7 @@ export interface StudioValue {
     start: number,
     end: number,
     target: { sectionId: string; at: number; replaceTo?: number },
+    insert: typeof InsertPassageIntoSection,
   ) => { sectionId: string; start: number; end: number } | null
   reattachMaterialPassage: (
     linkId: string,
@@ -5948,6 +5949,9 @@ export function StudioProvider({
    * The writer presses one control on a passage while reading, and the words land where
    * the caret is, verbatim, already linked to where they came from.
    *
+   * `insert` is core's `insertPassageIntoSection`, which the page fetches with the rest of what
+   * it knows of exact quotes (ADR 0257 VD-5; ADR 0129).
+   *
    * ONE COMMIT, so ⌘Z takes the words and the link back together. Core writes both
    * halves into one document (`insertPassageIntoSection`) and this hands that single
    * document to `commitEdit` the way `linkMaterialPassage` above does; two commits would
@@ -5963,10 +5967,11 @@ export function StudioProvider({
     start: number,
     end: number,
     target: { sectionId: string; at: number; replaceTo?: number },
+    insert: typeof InsertPassageIntoSection,
   ): { sectionId: string; start: number; end: number } | null => {
     const cur = activeDocRef.current
     if (!cur) return null
-    const landed = insertPassageIntoSectionPure(
+    const landed = insert(
       cur,
       {
         materialId, materialStart: start, materialEnd: end,

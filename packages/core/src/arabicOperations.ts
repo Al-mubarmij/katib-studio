@@ -51,7 +51,7 @@ import {
   findTatweelRuns,
   isArabicDiacritic,
 } from './arabicText'
-import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE } from './document'
 import { arabicScriptShare } from './searchNormalization'
 
 /* ------------------------------------------------------------------------- *
@@ -366,84 +366,4 @@ export function arabicOperationEditsInArabicProse(
     }
   }
   return edits
-}
-
-/* ------------------------------------------------------------------------- *
- * Over a document
- * ------------------------------------------------------------------------- */
-
-/** Where an operation runs: the whole document, or one selected range in one section. */
-export type ArabicOperationScope =
-  | { kind: 'document' }
-  | { kind: 'selection'; sectionId: string; start: number; end: number }
-
-export interface ArabicOperationResult {
-  doc: StudioDocument
-  /** How many places changed — what the writer is told afterwards. */
-  count: number
-}
-
-/**
- * Run an operation over a document, or over one selected range.
- *
- * EVERY EDIT GOES THROUGH `updateSection`, one at a time, from the end of the section
- * backwards. That is deliberate and it is the whole reason this is safe: `updateSection`
- * is the one funnel that re-anchors comments, source links, on-screen text, quote cards,
- * shot rows, do-not-translate marks and pronunciation terms, and remaps formatting marks
- * and breath marks (ADR 0139). A bulk rewrite of the body would hand that funnel one
- * enormous "everything between the first and last change" edit and detach half the
- * writer's annotations; one small edit at a time is exactly the shape it was built for.
- * Working backwards means an edit never disturbs the offsets of the ones before it.
- */
-export function applyArabicOperation(
-  doc: StudioDocument,
-  op: ArabicOperationId,
-  scope: ArabicOperationScope = { kind: 'document' },
-): ArabicOperationResult {
-  let next = doc
-  let count = 0
-  for (const section of doc.sections) {
-    if (scope.kind === 'selection' && section.id !== scope.sectionId) continue
-    const body = section.body
-    const edits =
-      scope.kind === 'selection'
-        ? arabicOperationEdits(op, body.slice(scope.start, scope.end)).map((edit) => ({
-            ...edit,
-            start: edit.start + scope.start,
-            end: edit.end + scope.start,
-          }))
-        : arabicOperationEditsInArabicProse(op, body)
-    if (edits.length === 0) continue
-    count += edits.length
-    for (let i = edits.length - 1; i >= 0; i -= 1) {
-      const edit = edits[i]
-      if (!edit) continue
-      const current = next.sections.find((s) => s.id === section.id)
-      if (!current) break
-      const patched = current.body.slice(0, edit.start) + edit.replacement + current.body.slice(edit.end)
-      next = updateSection(next, section.id, { body: patched })
-    }
-  }
-  return { doc: next, count }
-}
-
-/**
- * How many places `op` would change — the number a menu row needs to know whether it is
- * live, without building the document it would produce.
- */
-export function arabicOperationCount(
-  doc: StudioDocument,
-  op: ArabicOperationId,
-  scope: ArabicOperationScope = { kind: 'document' },
-): number {
-  if (scope.kind === 'selection') {
-    const section = doc.sections.find((s) => s.id === scope.sectionId)
-    if (!section) return 0
-    return arabicOperationEdits(op, section.body.slice(scope.start, scope.end)).length
-  }
-  let count = 0
-  for (const section of doc.sections) {
-    count += arabicOperationEditsInArabicProse(op, section.body).length
-  }
-  return count
 }

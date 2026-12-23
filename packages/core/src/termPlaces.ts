@@ -14,6 +14,7 @@
  * takes.
  */
 import type { Section, StudioDocument } from './document'
+import { exactQuotesIn, isQuoted } from './editsInPlace'
 import { findMatches, type Match } from './findReplace'
 import type { TermRenameInput } from './renameTerm'
 import { searchSnippetBounds } from './searchNormalization'
@@ -49,6 +50,8 @@ export function termPlaces(documents: readonly TermRenameInput[], spellings: rea
     // The longest first, so a shorter spelling inside it finds its spot taken.
     const found = wanted
       .flatMap((spelling) => findMatches(document, spelling, { caseSensitive: true }))
+      // A quote's words are its source's: the rename leaves them (VD-5), so they are no place of it.
+      .filter((match) => match.field === 'title' || !isQuoted(exactQuotesIn(document, match.sectionId), match.start, match.end))
       .sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start)
     const kept: Match[] = []
     for (const match of found) {

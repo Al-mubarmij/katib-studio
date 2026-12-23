@@ -249,7 +249,7 @@ function FillOutcome({ outcome }: { outcome: BriefFileImportOutcome }) {
                 <p className="w-note">You have already written this field.</p>
               ) : null}
               <p className="w-note phone-brief__unplaced-text" {...autoDir(row.text)}>
-                <Bidi>{row.text}</Bidi>
+                {row.text}
               </p>
             </div>
           ))}

@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
   DEFAULT_PROJECT_ID,
+  insertPassageIntoSection,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -200,6 +201,17 @@ const insertButton = (scope: string): HTMLButtonElement => {
   return found
 }
 
+/** Press it. The act is fetched the first time (`exactQuotes.tsx`), so this waits for the words. */
+async function insertFrom(scope: string): Promise<void> {
+  const links = () => studio().activeDocument?.passageLinks?.length ?? 0
+  const before = links()
+  click(insertButton(scope))
+  for (let turn = 0; turn < 200 && links() === before; turn += 1) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+  }
+  expect(links()).toBe(before + 1)
+}
+
 const bodies = (): string[] => studio().activeDocument?.sections.map((section) => section.body) ?? []
 
 describe('a source passage goes into the writing, cited (ADR 0230)', () => {
@@ -211,7 +223,7 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
 
     await selectInSource(sourceText(materialId), 0, 24)
-    click(insertButton('.mr-selection-acts'))
+    await insertFrom('.mr-selection-acts')
 
     expect(bodies()[0]).toBe('rainfall fell by a third')
     const link = studio().activeDocument?.passageLinks?.[0]
@@ -227,7 +239,7 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     // other order — a caret placed one frame too early, on the old body, stayed at the
     // start, and every next insert landed before the last.
     await selectInSource(sourceText(materialId), 33, 38)
-    click(insertButton('.mr-selection-acts'))
+    await insertFrom('.mr-selection-acts')
     expect(bodies()[0]).toBe('rainfall fell by a third price')
     expect(studio().activeDocument?.passageLinks).toHaveLength(2)
   })
@@ -237,7 +249,7 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     clickTreeRow('Hook')
     const materialId = await addSourceWithBody('Interview one', SOURCE_BODY)
     await selectInSource(sourceText(materialId), 0, 8)
-    click(insertButton('.mr-selection-acts'))
+    await insertFrom('.mr-selection-acts')
     expect(bodies()[0]).toBe('rainfall')
     expect(studio().activeDocument?.passageLinks).toHaveLength(1)
 
@@ -259,7 +271,7 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     pressKey(keyword, 'Enter')
     expect(document.querySelector('.mr-mark__state')?.textContent).toBe('Attached')
 
-    click(insertButton('.mr-mark__actions'))
+    await insertFrom('.mr-mark__actions')
     expect(bodies()[0]).toBe('rainfall')
     // Derived from the link's own offsets, never stored twice (ADR 0228 §4).
     expect(document.querySelector('.mr-mark__state')?.textContent).toBe('Attached · Linked to the script')
@@ -276,20 +288,20 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
 
     // A point inside the words, with one space added on each side of the insertion.
     act(() => {
-      studio().insertMaterialPassage(materialId, 0, 8, { sectionId, at: 8 })
+      studio().insertMaterialPassage(materialId, 0, 8, { sectionId, at: 8 }, insertPassageIntoSection)
     })
     expect(bodies()[0]).toBe('We know rainfall nothing today.')
 
     // A selection: everything between `at` and `replaceTo` gives way to the words.
     act(() => {
-      studio().insertMaterialPassage(materialId, 42, 47, { sectionId, at: 17, replaceTo: 24 })
+      studio().insertMaterialPassage(materialId, 42, 47, { sectionId, at: 17, replaceTo: 24 }, insertPassageIntoSection)
     })
     expect(bodies()[0]).toBe('We know rainfall water today.')
 
     // The end of the section — the branch the page takes when nothing holds a caret.
     const atEnd = studio().activeDocument!.sections[0]!.body.length
     act(() => {
-      studio().insertMaterialPassage(materialId, 48, 55, { sectionId, at: atEnd })
+      studio().insertMaterialPassage(materialId, 48, 55, { sectionId, at: atEnd }, insertPassageIntoSection)
     })
     expect(bodies()[0]).toBe('We know rainfall water today. doubled')
     expect(studio().activeDocument?.passageLinks).toHaveLength(3)

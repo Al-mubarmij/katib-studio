@@ -668,6 +668,8 @@ function parsePassageLinks(
         sectionId: requiredString(record.manuscript.sectionId, `${linkPath}.manuscript.sectionId`),
       },
       createdAt: requiredString(record.createdAt, `${linkPath}.createdAt`),
+      ...(record.exact === true ? { exact: true } : {}),
+      ...(typeof record.edited === 'string' ? { edited: record.edited } : {}),
     }
   })
   const validation: StudioDocument = {

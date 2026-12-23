@@ -389,7 +389,7 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Putting a source’s words in',
-          note: 'Select words in a source and press Insert into the writing, which appears beside them, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, exactly as they stand in the source. Nothing is added around them; the link is the credit. One undo takes the words and the link back together.',
+          note: 'Select words in a source and press Insert into the writing, which appears beside them, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, as an exact quote: Review writing says when they no longer match the source, and Replace all and the Arabic tools leave them alone. One undo takes the words and the link back together.',
         },
         {
           term: 'Used and unused',
@@ -397,11 +397,11 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Which sections rest on a source',
-          note: 'View > Outline has a Source column: the sources behind each section, or “No source linked”. Its filter shows only the sections linked to a source, or only those with none. It reports presence, never a score.',
+          note: 'View > Outline has a Source column: the sources behind each section, or “No source linked”. Its filter shows only the sections linked to a source, or only those with none.',
         },
         {
           term: 'Where a source came from',
-          note: 'Under the text is a list of the places the source came from — as many as it rests on. Add another with the button, move one up or down, or take it off. Nothing here is fetched or checked. A quote card credits the first of them, and the whole list goes into the exported sources block.',
+          note: 'Under the text is a list of the places the source came from — as many as it rests on. Add another with the button, move one up or down, or take it off. A quote card credits the first of them, and the whole list goes into the exported sources block.',
         },
       ],
     },

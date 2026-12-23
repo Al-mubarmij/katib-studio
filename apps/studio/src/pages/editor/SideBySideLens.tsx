@@ -249,7 +249,7 @@ export function SideBySideLens() {
                 onChange={() => putInHandoff(column.id)}
               />
               <span className="w-label ed-sbs-head__title" {...autoDir(column.title.trim() || 'Untitled')}>
-                <Bidi>{column.title.trim() || 'Untitled'}</Bidi>
+                {column.title.trim() || 'Untitled'}
               </span>
             </label>
           ))}
@@ -296,13 +296,13 @@ export function SideBySideLens() {
                   {sections.map((section) => (
                     <div className="ed-sbs-section" key={section.id}>
                       <h3 className="w-label ed-sbs-section__title" {...autoDir(section.title.trim() || 'Untitled section')}>
-                        <Bidi>{section.title.trim() || 'Untitled section'}</Bidi>
+                        {section.title.trim() || 'Untitled section'}
                       </h3>
                       {splitBody(section.body)
                         .filter((chunk) => chunk.text.trim() !== '')
                         .map((chunk, index) => (
                           <p className="w-prose ed-sbs-para" key={index} {...autoDir(chunk.text)}>
-                            <Bidi>{chunk.text}</Bidi>
+                            {chunk.text}
                           </p>
                         ))}
                     </div>

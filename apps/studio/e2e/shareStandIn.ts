@@ -18,6 +18,7 @@
  */
 import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
+import type { StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
@@ -553,8 +554,9 @@ export interface SeedWords {
  * core): its records by core's own `projectRecords`, its manuscript by the canvas schema.
  * A blank line in the body is a new paragraph, as the studio keeps it: left inside one, the browser
  * reads it back as two spaces, and the first letter typed there replaces the rest of the line.
+ * `more` is what else the document holds: its materials and their links.
  */
-export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }): unknown {
+export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }, more: Partial<StudioDocument> = {}): unknown {
   const now = '2026-09-26T09:00:00.000Z'
   const document = {
     id: ids.document,
@@ -567,6 +569,7 @@ export function projectSeed(words: SeedWords, ids = { project: 'project-seeded',
     materials: [],
     createdAt: now,
     updatedAt: now,
+    ...more,
   }
   const project = { id: ids.project, title: words.project, createdAt: now, updatedAt: now, documentIds: [document.id], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video' } }
   const s = canvasSchema

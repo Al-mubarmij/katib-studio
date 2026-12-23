@@ -32,7 +32,7 @@ import {
   type Translation,
 } from '@katib/core'
 import { registerLabel } from '@katib/packs'
-import { Bidi, translationDir } from '@katib/ui'
+import { Bidi, passageLang, translationDir } from '@katib/ui'
 import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import { MoreButton } from '@/pages/phone/MoreButton'
@@ -282,7 +282,7 @@ function LanguagePage(props: LanguagePageProps) {
                 <div className="phone-tr__pair" key={i}>
                   {source ? (
                     <p className="phone-tr__source">
-                      <Bidi>{source.text}</Bidi>
+                      <span lang={passageLang(source.text)}>{source.text}</span>
                       {marks.length > 0 ? (
                         <button
                           type="button"

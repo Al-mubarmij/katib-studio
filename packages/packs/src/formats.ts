@@ -223,6 +223,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'consistency',
+    'quote',
   ],
   methodTags: ['long-video'],
 }
@@ -317,6 +318,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'consistency',
+    'quote',
   ],
   methodTags: ['short-video'],
 }
@@ -386,6 +388,7 @@ export const NEWSLETTER_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['newsletter'],
 }
@@ -508,6 +511,7 @@ export const THREAD_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['thread', 'social'],
 }
@@ -578,6 +582,7 @@ export const ARTICLE_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['article'],
 }
@@ -755,6 +760,7 @@ export const MESSAGE_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'message'],
 }
@@ -918,6 +924,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1016,6 +1023,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1102,6 +1110,7 @@ export const META_AD_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1232,6 +1241,7 @@ export const NAMING_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'naming'],
 }
@@ -1359,6 +1369,7 @@ export const LINE_SHEET_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'line'],
 }
@@ -1526,6 +1537,7 @@ export const LANDING_PAGE_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1688,6 +1700,7 @@ export const WEB_PAGE_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'web-page'],
 }
@@ -1881,6 +1894,7 @@ export const MICROCOPY_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'microcopy'],
 }
@@ -2137,6 +2151,7 @@ export const SALES_PAGE_FORMAT: Format = {
     'must-not-say',
     'superlative',
     'consistency',
+    'quote',
   ],
   methodTags: ['campaign', 'sales-page'],
 }

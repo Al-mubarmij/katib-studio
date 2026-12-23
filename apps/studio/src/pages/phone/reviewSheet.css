@@ -46,7 +46,7 @@
   position: fixed;
   inset-inline: 0;
   inset-block-end: var(--visual-keyboard, 0px);
-  z-index: var(--w-z-popover);
+  z-index: var(--w-z-drawer);
   box-sizing: border-box;
   padding-block: var(--w-space-2) 0;
   border-block-start: 1px solid var(--w-line-hairline);
@@ -85,12 +85,14 @@
 }
 .phone-finding-bar__acts {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--w-space-4);
+  column-gap: var(--w-space-4);
   min-block-size: var(--w-space-12);
   padding-inline: var(--w-gutter-phone);
 }
 .phone-finding-bar__act {
+  white-space: nowrap;
   min-block-size: var(--w-touch-target);
   min-inline-size: var(--w-touch-target);
   padding: 0;

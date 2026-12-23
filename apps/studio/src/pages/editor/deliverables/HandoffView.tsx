@@ -19,7 +19,7 @@ import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
 } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, passageLang } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
 import { type DeliverablesViewProps } from './DeliverablesView'
 
@@ -152,13 +152,13 @@ export function HandoffView(props: HandoffViewProps) {
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
                       <dt>{shotColumns.passage}</dt>
-                      {/* The passage carries its own `lang` in its <Bidi>; the note after
-                          it is the page's own words, so the cell itself says none. */}
-                      <dd dir="auto">
-                        <Bidi>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</Bidi>
+                      {/* The cell's direction is read from the passage (its `plaintext`), which
+                          a <Bidi> would hide; the note after it is the page's own words. */}
+                      <dd>
+                        <span lang={passageLang(shot.passage)}>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</span>
                         {/* The same words as the packet's own `detachedCheckLine`
                             (`publishChrome.ts`), kept in step by hand. */}
-                        {shot.detached ? ' (detached; check the line)' : ''}
+                        {shot.detached ? <Bidi> (detached; check the line)</Bidi> : null}
                       </dd>
                     </div>
                     {(profile.deliveryMarks ?? []).length > 0 && shot.row.delivery && (

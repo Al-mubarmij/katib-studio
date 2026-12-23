@@ -43,7 +43,6 @@ import {
   type ContextMenuSeam,
 } from './ContextMenu'
 import {
-  applyArabicOperation,
   DEFAULT_PROJECT_TITLE,
   DOC_STATUSES,
   documentKeywords,
@@ -75,7 +74,6 @@ import {
   sequenceStepOf,
   projectIsNamed,
   projectTypeIdOf,
-  replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
   addLexiconEntry,
@@ -3202,30 +3200,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const runArabicOperation = useCallback(
     (op: ArabicOperationId) => {
-      const doc = activeDocumentRef.current
-      if (!doc) return
-      const selection = rangeActions.current?.read() ?? null
-      const scope: ArabicOperationScope =
-        selection && selection.end > selection.start
-          ? {
-              kind: 'selection',
-              sectionId: selection.sectionId,
-              start: selection.start,
-              end: selection.end,
-            }
-          : { kind: 'document' }
-      const result = applyArabicOperation(doc, op, scope)
-      if (result.count === 0) {
-        showNotice({ kind: 'info', text: arabicOperationFoundNothing(op) })
-        return
-      }
-      // The document core already built is the one to keep — it walked `updateSection`
-      // one small edit at a time so the writer's comments and links stayed attached.
-      // The recompute is only for the case where the document moved underneath us.
-      applyDocumentOperation((cur) =>
-        cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
-      )
-      showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
+      void import('@/features/session/jobWideActs').then(({ applyArabicOperation }) => {
+        const doc = activeDocumentRef.current
+        if (!doc) return
+        const selection = rangeActions.current?.read() ?? null
+        const scope: ArabicOperationScope =
+          selection && selection.end > selection.start
+            ? {
+                kind: 'selection',
+                sectionId: selection.sectionId,
+                start: selection.start,
+                end: selection.end,
+              }
+            : { kind: 'document' }
+        const result = applyArabicOperation(doc, op, scope)
+        if (result.count === 0) {
+          showNotice({ kind: 'info', text: arabicOperationFoundNothing(op) })
+          return
+        }
+        // The document core already built is the one to keep — it walked `updateSection`
+        // one small edit at a time so the writer's comments and links stayed attached.
+        // The recompute is only for the case where the document moved underneath us.
+        applyDocumentOperation((cur) =>
+          cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
+        )
+        showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
+      })
     },
     [applyDocumentOperation, showNotice],
   )
@@ -3342,16 +3342,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
     // Names in two forms (ADR 0257 VD-4) are read over the project's own list, by a module
     // fetched here; everything lands at once, so a finding never leaves the list and returns.
+    // The quotes that changed (VD-5) come the same way, where the document has one.
     const nothing = () => undefined
     const arabic = documentHasArabic(doc) && loadArabicStemLexicon().catch(nothing)
     const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
-    const run = (arabicStems?: ArabicStemLexicon, named: CheckFinding[] = []) =>
-      withJob(judged([...runChecks(doc, { ...inputs, arabicStems }), ...named]))
-    if (!arabic && !forms) run()
+    const quotes = doc.passageLinks?.some((link) => link.exact) && import('./exactQuotes').catch(nothing)
+    const run = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
+    if (!arabic && !forms && !quotes) withJob(judged(run()))
     else
-      void Promise.all([arabic || undefined, forms || undefined]).then(([stems, found]) =>
-        run(stems, found?.namesInTwoForms(doc, inputs.format, terms, stems)),
-      )
+      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined]).then(([stems, found, quoted]) => {
+        const own = [...run(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
+        withJob(judged(quoted?.checkQuotes(doc, inputs.format, own) ?? own))
+      })
   }, [brief, briefProfile, jobConstraints, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
@@ -4332,23 +4334,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // its place, so "Replace" naturally advances to the next hit.
   }
 
-  const replaceEveryMatch = () => {
-    if (!activeDocument || findQuery.length === 0) return
-    const { doc: next, count } = replaceAll(activeDocument, findQuery, findReplacement, {
-      caseSensitive: findCase,
-    })
-    if (count === 0) return
-    const before = new Map(activeDocument.sections.map((s) => [s.id, s]))
-    for (const s of next.sections) {
-      const old = before.get(s.id)
-      if (!old) continue
-      const patch: { title?: string; body?: string } = {}
-      if (old.title !== s.title) patch.title = s.title
-      if (old.body !== s.body) patch.body = s.body
-      if (patch.title !== undefined || patch.body !== undefined) editSection(s.id, patch)
-    }
-  }
-
   const toggleFindCase = () => {
     setFindCase((v) => !v)
     setFindIndex(0)
@@ -5025,7 +5010,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     )
   }, [pendingInsertCaret, activeDocument])
   const insertSourcePassage = useCallback(
-    (materialId: string, start: number, end: number) => {
+    async (materialId: string, start: number, end: number) => {
+      const { insertPassageIntoSection } = await import('./exactQuotes')
       const selection = rangeActions.current?.read() ?? null
       const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
       // Rule 1 replaces only words the writer can see: from a view that hides the writing (a
@@ -5041,7 +5027,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             ? { sectionId: selectedSection.id, at: selectedSection.body.length }
             : null
       if (!target) return
-      const landed = insertMaterialPassage(materialId, start, end, target)
+      const landed = insertMaterialPassage(materialId, start, end, target, insertPassageIntoSection)
       if (!landed) return
       setPickedSectionId(landed.sectionId)
       setPendingInsertCaret({ sectionId: landed.sectionId, position: landed.end, quiet: projectView !== null })
@@ -6561,7 +6547,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         onNext={gotoNextMatch}
         onPrev={gotoPrevMatch}
         onReplace={replaceCurrent}
-        onReplaceAll={replaceEveryMatch}
+        document={activeDocument}
+        onChangeDocument={applyDocumentOperation}
         onClose={closeFind}
         inputRef={findInputRef}
         phone={isCompact}

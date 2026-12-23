@@ -1,0 +1,139 @@
+/**
+ * EXACT QUOTES (ADR 0257 VD-5), what every surface that shows one holds of it: the check, the page's
+ * words against the source's, and the acts on a quote. The desk's Findings and Inspector draw them
+ * here; a phone's Review writing and Properties, and a quote card, take the parts they need. What a
+ * quote is, and what its acts do to the document, is core's (`exactQuotes.ts`).
+ *
+ * Precedent: `reference/patterns/an-exact-quote-against-its-source.md` (Lexis' Check Quotes and
+ * Thomson Reuters' QuoteRight in Word). The words struck and added are drawn as Compare versions
+ * draws them (`VersionLens.tsx`).
+ *
+ * Fetched when the checks run over a document with an exact quote, when a passage is put in from a
+ * material, or with the first link looked at; never at the start (ADR 0129).
+ */
+import { Fragment, useState } from 'react'
+import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type StudioDocument } from '@katib/core'
+import { Bidi, autoDir } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
+import { roleLimit } from '@/features/sharing/roleLimits'
+import { FailedLine } from '@/shared/NoticeToast'
+
+export { insertPassageIntoSection, markQuoteEdited, readQuote, restoreQuote, setExactQuote } from '@katib/core'
+
+/** What the checks found with the document's quotes read: less what a quote is not asked, and with
+ *  the ones that changed where the format declares the check (`Format.checkIds`, ADR 0191). */
+export const checkQuotes = (document: StudioDocument, format: Format | undefined, found: readonly CheckFinding[]): CheckFinding[] => [
+  ...(format?.checkIds?.includes('quote') ? findChangedQuotes(document) : []),
+  ...findingsOutsideQuotes(document, found),
+]
+
+export const EXACT_QUOTE = 'Exact quote'
+export const RESTORE_WORDS = 'Restore the source’s words'
+export const MARK_EDITED = 'Mark as edited'
+
+/** About five words stand on each side of a change where a quote is not shown whole. */
+const NEAR = 32
+const start = (text: string) => (text.length > NEAR * 1.5 ? `${text.slice(0, text.lastIndexOf(' ', NEAR) + 1 || NEAR)}…` : text)
+const end = (text: string) => (text.length > NEAR * 1.5 ? `…${text.slice(text.indexOf(' ', text.length - NEAR))}` : text)
+
+/** The source's words against the page's: struck where only the source has them, underlined where
+ *  only the page does. `whole` shows all of it; without it, the words around each change. */
+export function QuoteCompare({ source, words, whole = false }: { source: string; words: string; whole?: boolean }) {
+  const parts = compareQuote(source, words)
+  return parts.map(({ kind, text }, index) => {
+    if (kind === 'source') return <del key={index}>{text}</del>
+    // A space between the two, or Arabic letters would join across them.
+    if (kind === 'page') return <Fragment key={index}>{parts[index - 1]?.kind === 'source' && ' '}<ins>{text}</ins></Fragment>
+    if (whole) return text
+    if (index === 0) return end(text)
+    if (index === parts.length - 1) return start(text)
+    return text.length > NEAR * 3 ? start(text) + end(text) : text
+  })
+}
+
+/** What a quote can be asked: its words back while its source has them, and to stay as it is. */
+export function quoteActs(quote: QuoteReading | null | undefined): { label: string; act: (document: StudioDocument) => StudioDocument }[] {
+  if (!quote || quote.state === 'kept') return []
+  const { linkId, words } = quote
+  return [
+    ...(quote.origin === 'here' ? [{ label: RESTORE_WORDS, act: (doc: StudioDocument) => restoreQuote(doc, linkId, words) }] : []),
+    ...(quote.state === 'changed' ? [{ label: MARK_EDITED, act: (doc: StudioDocument) => markQuoteEdited(doc, linkId, words) }] : []),
+  ]
+}
+
+/** A quote that changed, a row of the desk's Findings: the row goes to its words, and under it
+ *  stand what differs and the two answers. */
+export function QuoteRow({ finding, kind, onGo, onChange }: { finding: CheckFinding; kind: string; onGo: () => void; onChange: (change: (document: StudioDocument) => StudioDocument) => string | null }) {
+  const { liveRole } = useStudio()
+  const [why, setWhy] = useState<string | null>(null)
+  const { source, words } = finding.quote!
+  return (
+    <li className="ed-findings-item">
+      <button type="button" className="ed-findings-row ed-findings-row--forms" onClick={onGo}>
+        <span className="w-stamp w-stamp--accent ed-findings-kind">{kind}</span>
+        <span className="w-value ed-findings-msg">{finding.message}</span>
+        <Bidi className="w-meta ed-findings-where">{finding.sectionTitle || 'Untitled section'}</Bidi>
+      </button>
+      <span className="ed-findings-fix-slot" />
+      <span className="ed-findings-actions" />
+      <div className="ed-forms">
+        <Bidi className="w-value" text={words}>
+          <QuoteCompare source={source} words={words} />
+        </Bidi>
+        {roleLimit(liveRole, 'edit') === null ? (
+          <span className="ed-forms__choice">
+            {quoteActs(finding.quote).map(({ label, act }) => (
+              <button key={label} type="button" className="ed-control" onClick={() => setWhy(onChange(act))}>
+                {label}
+              </button>
+            ))}
+          </span>
+        ) : null}
+        <FailedLine why={why} className="ed-findings-unchanged" />
+      </div>
+    </li>
+  )
+}
+
+/** Under a quote card's words, where they are no longer its source's. */
+export function CardWords({ note, link, className }: { note: ScreenNote; link: MaterialPassageLink; className: string }) {
+  const words = changedOnCard(note, link)
+  return words === null ? null : (
+    <div className={className}>
+      {QUOTE_CHANGED}
+      <div {...autoDir(words)}>
+        <QuoteCompare source={link.material.quote} words={words} />
+      </div>
+    </div>
+  )
+}
+
+/** The page's words of a source link, against the source's where they differ. */
+export function LinkWords({ link }: { link: MaterialPassageLink }) {
+  const { activeDocument } = useStudio()
+  const quote = activeDocument && readQuote(activeDocument, link)
+  return quote && quote.state !== 'kept' ? <QuoteCompare source={quote.source} words={quote.words} whole /> : link.manuscript.quote
+}
+
+/** What the Inspector does with a source link as a quote: the mark, and the quote's acts. */
+export function LinkQuote({ link, subject }: { link: MaterialPassageLink; subject: string }) {
+  const { activeDocument, applyDocumentOperation, liveRole } = useStudio()
+  if (!activeDocument || roleLimit(liveRole, 'edit') !== null) return null
+  return (
+    <>
+      <div className="ed-forms__choice">
+        <label className="w-label">
+          <input type="checkbox" checked={link.exact === true} aria-label={`${EXACT_QUOTE}: ${subject}`} onChange={(event) => applyDocumentOperation((doc) => setExactQuote(doc, link.id, event.target.checked))} />
+          {EXACT_QUOTE}
+        </label>
+      </div>
+      <div className="ed-comment-actions">
+        {quoteActs(readQuote(activeDocument, link)).map(({ label, act }) => (
+          <button key={label} type="button" aria-label={`${label}: ${subject}`} onClick={() => applyDocumentOperation(act)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}

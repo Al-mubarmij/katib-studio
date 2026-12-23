@@ -1193,7 +1193,7 @@ body.ed-resizing-rows {
   position: fixed;
   inset-inline: 0;
   inset-block-end: var(--visual-keyboard, 0px);
-  z-index: var(--w-z-popover);
+  z-index: var(--w-z-drawer);
   align-items: stretch;
   padding: 0;
   border-block-end: none;

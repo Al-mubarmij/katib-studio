@@ -2,7 +2,7 @@
  * Katib core — rename one of the project's own words in every document of the job
  * (ADR 0225).
  *
- * ONE REPLACER, NOT TWO. The swap itself is `replaceAll` in `findReplace.ts`, untouched:
+ * ONE REPLACER, NOT TWO. The swap itself is `replaceAll` in `editsInPlace.ts`, untouched:
  * it already walks every section's TITLE and BODY, and it already carries the writer's
  * formatting across the edit through `remapTextMarks` — which is what stops a rename
  * breaking a bold run, a comment or a link. Find and replace's scope is one document, in
@@ -22,12 +22,14 @@
  * longer one ("Ali" in "Alignment"). Both are `findReplace.ts`'s own, so a name's page shows
  * them as places before the act is pressed (`termPlaces.ts`, ADR 0257 VD-2).
  *
+ * AN EXACT QUOTE KEEPS ITS WORDS (ADR 0257 VD-5): a name in it is spelled as its source spells it.
+ *
  * A DOCUMENT WITH NO MATCH IS LEFT OUT rather than returned with a count of 0. The caller
  * shows this list to the writer as the places the word changed, and a document where
  * nothing changed is not one of them.
  */
 import { type StudioDocument } from './document'
-import { replaceAll } from './findReplace'
+import { replaceAll } from './editsInPlace'
 
 /** One document the word changed in, as a reader of the list needs it. */
 export interface TermRenamePlace {

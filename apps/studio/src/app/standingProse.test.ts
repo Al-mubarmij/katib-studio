@@ -187,27 +187,27 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 424,
+    line: 427,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 432,
+    line: 435,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1058,
+    line: 1061,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1674,
+    line: 1677,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -233,7 +233,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 782,
+    line: 778,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
@@ -274,7 +274,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1817,
+    line: 1820,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
@@ -376,14 +376,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 279,
+    line: 282,
     classes: 'w-note ad-lens__note',
     reason:
       'The mock frame’s own line — rule 3 of the packaging preview (ADR 0024): every frame says it is a mock, and this one says what the card is drawn from and who really chooses what shows. It qualifies the drawing directly above it and is meaningless anywhere else, which is the class-(a) test; the general explanation of the lens is Help’s Preview row (ADR 0233).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 280,
+    line: 283,
     classes: 'w-note ad-lens__note',
     reason:
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',

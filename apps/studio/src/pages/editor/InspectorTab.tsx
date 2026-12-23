@@ -86,6 +86,7 @@ import { ContextMenu } from './ContextMenu'
 import { KeywordField } from './KeywordField'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
+import { useExactQuotes } from './useExactQuotes'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
@@ -389,6 +390,7 @@ export function SourcesGroup({
 }) {
   const { activeDocument, unlinkMaterialPassage } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
+  const quotes = useExactQuotes(links.length > 0)
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
@@ -459,7 +461,7 @@ export function SourcesGroup({
               · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
             </p>
             <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
-            <Bidi className="w-prose ed-comment-quote">Manuscript: “{link.manuscript.quote}”</Bidi>
+            <Bidi className="w-prose ed-comment-quote" text={link.manuscript.quote}>Manuscript: “{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}”</Bidi>
             <div className="ed-comment-actions">
               <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
               {material ? (
@@ -478,6 +480,7 @@ export function SourcesGroup({
                 unlinkMaterialPassage(link.id)
               }}>Unlink</button>
             </div>
+            {quotes && <quotes.LinkQuote link={link} subject={subject} />}
           </article>
         )
       }}

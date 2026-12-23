@@ -422,7 +422,7 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
             .filter((chunk) => chunk.text.trim() !== '')
             .map((chunk, index) => (
               <p className="phone-cut__para" key={index} {...autoDir(chunk.text)}>
-                <Bidi>{chunk.text}</Bidi>
+                {chunk.text}
               </p>
             ))}
         </div>

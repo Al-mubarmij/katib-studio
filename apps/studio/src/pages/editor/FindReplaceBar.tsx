@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react'
+import { replaceAll, type StudioDocument } from '@katib/core'
 import { cn, autoDir } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon, MoreIcon, SearchIcon } from '@/shared/icons'
@@ -28,6 +29,12 @@ import type { MenuBarItem } from './MenuBar'
  * search field (`type="search"`, `enterKeyHint="search"`), so the phone's own keyboard
  * offers a search key. `canvas/FormattingToolbar.css` docks the row on the keyboard at
  * 48px; the desk's own row (`editor.css`) is untouched.
+ *
+ * REPLACE ALL LEAVES EXACT QUOTES (ADR 0257 VD-5): a document that has one gets "Include quotes",
+ * InDesign's "Include Locked Stories" for the same job, as a toggle in the Replace field where
+ * Match case is one in the Find field, and as a row of Find options on a phone. Find still finds
+ * the words in a quote, and Replace still replaces the one the writer stands on
+ * (`reference/patterns/an-exact-quote-against-its-source.md`).
  */
 interface FindReplaceBarProps {
   query: string
@@ -43,7 +50,9 @@ interface FindReplaceBarProps {
   onNext: () => void
   onPrev: () => void
   onReplace: () => void
-  onReplaceAll: () => void
+  /** What Replace all reads, and the door its one change goes through: one press, one undo. */
+  document: StudioDocument | null
+  onChangeDocument: (change: (document: StudioDocument) => StudioDocument) => void
   onClose: () => void
   /** The shell focuses this on open so the writer can type straight away. */
   inputRef: RefObject<HTMLInputElement | null>
@@ -63,7 +72,8 @@ export function FindReplaceBar({
   onNext,
   onPrev,
   onReplace,
-  onReplaceAll,
+  document: writing,
+  onChangeDocument,
   onClose,
   inputRef,
   phone = false,
@@ -73,6 +83,12 @@ export function FindReplaceBar({
   // Is the Replace row unfolded? It stays put for as long as the bar is open, so a
   // writer doing a run of replacements only asks for the row once.
   const [showReplace, setShowReplace] = useState(false)
+
+  const [includeQuotes, setIncludeQuotes] = useState(false)
+  const toggleQuotes = () => setIncludeQuotes((was) => !was)
+  const hasQuotes = showReplace && writing?.passageLinks?.some((link) => link.exact && link.manuscript.state === 'attached') === true
+  const replaceEvery = (doc: StudioDocument) => replaceAll(doc, query, replacement, { caseSensitive, quotes: includeQuotes })
+  const canReplaceAll = hasMatches && (!hasQuotes || (writing !== null && replaceEvery(writing).count > 0))
 
   // Find options (phone only, head comment): Match case and Show replace, the desk's
   // disclose chevron and inline "Aa" toggle folded into one menu.
@@ -86,6 +102,7 @@ export function FindReplaceBar({
       checked: showReplace,
       run: () => setShowReplace((was) => !was),
     },
+    ...(hasQuotes ? [{ kind: 'action' as const, id: 'find.includeQuotes', label: 'Include quotes', checked: includeQuotes, run: toggleQuotes }] : []),
   ]
 
   // The bar is fetched the first time Find opens (`EditorPage.tsx`), after the shell's own
@@ -268,11 +285,19 @@ export function FindReplaceBar({
                 value={replacement}
                 onChange={(e) => onReplacementChange(e.target.value)}
               />
+              {hasQuotes && !phone && (
+                <Tooltip label="Include quotes">
+                  <button type="button" className="ed-find-btn ed-find-toggle" aria-label="Include quotes" aria-pressed={includeQuotes} onClick={toggleQuotes}>
+                    “ ”
+                  </button>
+                </Tooltip>
+              )}
             </div>
             <div className="ed-find-controls">
               <button
                 type="button"
                 className="ed-find-text-btn"
+                onMouseDown={phone ? keepFieldFocus : undefined}
                 onClick={onReplace}
                 disabled={!hasMatches}
               >
@@ -281,8 +306,9 @@ export function FindReplaceBar({
               <button
                 type="button"
                 className="ed-find-text-btn"
-                onClick={onReplaceAll}
-                disabled={!hasMatches}
+                onMouseDown={phone ? keepFieldFocus : undefined}
+                onClick={() => onChangeDocument((doc) => replaceEvery(doc).doc)}
+                disabled={!canReplaceAll}
               >
                 Replace all
               </button>

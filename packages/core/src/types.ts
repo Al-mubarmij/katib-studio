@@ -59,6 +59,8 @@ export type CheckId =
   // A name on the project's list written in more than one form (ADR 0257 VD-4). Its code is
   // `writtenForms.ts`, loaded when the checks run.
   | 'consistency'
+  // An exact quote whose words are no longer its source's (ADR 0257 VD-5, `exactQuotes.ts`).
+  | 'quote'
   // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
   // every other, so the Findings panel groups, filters and counts them with no special
   // case; what differs is where they come from. They are NEITHER declarable NOR

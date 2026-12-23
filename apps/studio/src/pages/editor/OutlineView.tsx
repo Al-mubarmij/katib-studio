@@ -324,7 +324,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
                 </span>
               ) : null}
               <span className="w-row-title ed-outline-title" {...autoDir(row.label)}>
-                <Bidi>{row.label}</Bidi>
+                {row.label}
               </span>
             </button>
           </th>
@@ -334,7 +334,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
           <td key={id} className="ed-outline-cell">
             {row.words > 0 ? (
               <span className="w-prose ed-outline-line" {...autoDir(row.line)}>
-                <Bidi>{row.line}</Bidi>
+                {row.line}
               </span>
             ) : (
               <span className="w-empty ed-outline-empty">empty</span>

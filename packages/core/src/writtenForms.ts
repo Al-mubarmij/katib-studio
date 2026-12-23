@@ -18,6 +18,8 @@
  * ك and «ريم») is refused when the word list knows it, and so with no list no single letter is
  * read as attached. لل is ل with an article that has lost its alef.
  *
+ * AN EXACT QUOTE IS NO PLACE OF A NAME HERE (VD-5): its spelling is its source's.
+ *
  * Loaded when the checks run and with a name's page, never at the start (ADR 0129). Pure.
  */
 import { applyTextEdits, type TextEdit } from './arabicOperations'
@@ -25,13 +27,13 @@ import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
 import { arabicTokenKey } from './arabicText'
 import type { CheckFinding } from './checks'
 import { updateSection, type StudioDocument } from './document'
+import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
 import type { LexiconEntry } from './lexicon'
 import { foldDigitsToWestern } from './numerals'
 import type { TermRenameInput, TermRenameResult } from './renameTerm'
 import { ARABIC_SCRIPT, normalizeSearchText, rawSpanForNormalizedRange } from './searchNormalization'
 import { termPlaceIn, type TermPlace } from './termPlaces'
-import { marksOf, type TextMark } from './textMarks'
 
 /** One place a form is written: the name alone, without what is attached to it. */
 export interface FormPlace extends TermPlace {
@@ -139,6 +141,8 @@ function intoForms(document: StudioDocument, found: readonly Found[], listed: re
 /** What stands in one section, each of its two fields normalised once for every name asked of it. */
 interface ReadField {
   sectionId: string
+  /** The exact quotes in it, whose words are not read. */
+  quotes: readonly { start: number; end: number }[]
   field: MatchField
   text: string
   folded: ReturnType<typeof normalizeSearchText>
@@ -153,18 +157,18 @@ export interface ReadDocument {
 export const readForNames = (document: StudioDocument): ReadDocument => ({
   document,
   fields: document.sections.flatMap((section) =>
-    (['title', 'body'] as const).map((field) => ({ sectionId: section.id, field, text: section[field], folded: normalizeSearchText(section[field]) })),
+    (['title', 'body'] as const).map((field) => ({ sectionId: section.id, quotes: field === 'body' ? exactQuotesIn(document, section.id) : [], field, text: section[field], folded: normalizeSearchText(section[field]) })),
   ),
 })
 
 /** Every place one of these spellings stands as a whole word, in reading order. */
 function placesOf({ fields }: ReadDocument, spellings: readonly string[], known: KnownWords): Found[] {
   const needles = [...new Set(spellings.map((spelling) => normalizeSearchText(spelling).text))].filter(Boolean)
-  return fields.flatMap(({ sectionId, field, text, folded }) => {
+  return fields.flatMap(({ sectionId, quotes, field, text, folded }) => {
     const here: Found[] = []
     const add = (at: number, length: number, article: string) => {
       const span = rawSpanForNormalizedRange(folded, at, at + length)
-      if (!span || !isWholeName(text, span.start, span.end, article !== '', known)) return
+      if (!span || isQuoted(quotes, span.start, span.end) || !isWholeName(text, span.start, span.end, article !== '', known)) return
       const was = text.slice(span.start, span.end)
       const capitals = capitalsAskedFor(text, field, span.start, span.end)
       here.push({ sectionId, field, ...span, was, form: article + lettersOf(was), ...(capitals ? { capitals } : {}) })
@@ -305,50 +309,11 @@ export function writeAsForm(doc: StudioDocument, places: readonly FormPlace[], k
         .map((place): TextEdit => ({ start: place.start, end: place.end, replacement: keptAt(section[field], place, kept) }))
       if (edits.length === 0) continue
       if (field === 'title') next = updateSection(next, section.id, { title: applyTextEdits(section.title, edits) })
-      else {
-        let { body } = section
-        let marks = marksOf(section)
-        for (const edit of edits.reverse()) {
-          marks = marksAfter(marks, edit)
-          for (const step of keepingItsRecords(body, edit)) {
-            body = applyTextEdits(body, [step])
-            next = updateSection(next, section.id, { body, marks })
-          }
-        }
-      }
+      else next = editInPlace(next, section.id, edits)
     }
   }
   const holds = ({ sectionId, field, start, end, was }: FormPlace) => doc.sections.find((section) => section.id === sectionId)?.[field].slice(start, end) === was
   return places.every(holds) ? next : doc
-}
-
-/**
- * One replacement as the edits that leave a comment or a link on the name attached. A record lets
- * go when every letter it holds is replaced at once (`growOrRemapDurableTextRangeInterior`), which
- * is right for other words and wrong for the same name spelled otherwise: so the new spelling goes
- * in after the first letter, and then the old one goes.
- */
-function keepingItsRecords(body: string, edit: TextEdit): TextEdit[] {
-  const { start, end, replacement } = edit
-  const inside = start + (/^.\p{M}*/su.exec(body.slice(start, end))?.[0].length ?? 0)
-  const shares = body.charAt(start) === replacement.charAt(0) || body.charAt(end - 1) === replacement.at(-1)
-  if (shares || inside >= end || replacement === '') return [edit]
-  const after = start + replacement.length
-  return [
-    { start: inside, end: inside, replacement },
-    { start, end: inside, replacement: '' },
-    { start: after, end: after + end - inside, replacement: '' },
-  ]
-}
-
-/** A name in bold is in bold after its change: formatting on its first letter holds all of it. */
-function marksAfter(marks: readonly TextMark[], { start, end, replacement }: TextEdit): TextMark[] {
-  const grown = start + replacement.length - end
-  return marks.map((mark) => {
-    if (mark.end <= start) return mark
-    if (mark.start >= end) return { ...mark, start: mark.start + grown, end: mark.end + grown }
-    return { ...mark, start: mark.start <= start ? mark.start : end + grown, end: Math.max(mark.end, end) + grown }
-  })
 }
 
 /** `kept` as it is written at this place. */
@@ -401,8 +366,9 @@ export function wordsInTwoForms(doc: StudioDocument, entries: readonly LexiconEn
   for (const section of doc.sections) {
     for (const field of ['title', 'body'] as const) {
       const text = section[field]
+      const quotes = field === 'body' ? exactQuotesIn(doc, section.id) : []
       for (const { 0: was, index } of text.matchAll(WORDS)) {
-        if (!ARABIC_SCRIPT.test(was)) continue
+        if (!ARABIC_SCRIPT.test(was) || isQuoted(quotes, index, index + was.length)) continue
         const key = fold(was)
         const place: Found = { sectionId: section.id, field, start: index, end: index + was.length, was, form: lettersOf(was) }
         const met = words.get(key)

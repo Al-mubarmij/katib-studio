@@ -62,6 +62,8 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   // A name on the project's list written in more than one form (ADR 0257 VD-4), under the list's
   // own name.
   consistency: 'Names and terms',
+  // A passage quoted from a material whose words are no longer its source's (VD-5).
+  quote: 'Exact quotes',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and

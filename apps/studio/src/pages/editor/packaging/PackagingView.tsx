@@ -32,7 +32,7 @@ import {
   type PackagingOptionKind,
   type StudioDocument,
 } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
@@ -666,11 +666,7 @@ function DeskPackagingView({
                 <div className="pk-spine__row" key={row.id}>
                   <dt className="w-label pk-spine__label">{row.label}</dt>
                   <dd className="pk-spine__text" {...autoDir(row.text)}>
-                    {row.text ? (
-                      <Bidi>{row.text}</Bidi>
-                    ) : (
-                      <span className="w-empty">Nothing written yet.</span>
-                    )}
+                    {row.text || <span className="w-empty">Nothing written yet.</span>}
                   </dd>
                 </div>
               ))}

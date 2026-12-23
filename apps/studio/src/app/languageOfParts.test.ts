@@ -51,30 +51,6 @@ interface Kept {
 }
 
 const KEPT: readonly Kept[] = [
-  // ── Lines whose writer text is all in marked runs ──────────────────────────────
-  // A `lang` on the line would be WRONG here, not just redundant: each run inside says
-  // its language against the page, so a run in the page's own language says nothing and
-  // would inherit the line's. The line keeps `dir="auto"` for its direction only.
-  {
-    path: /^apps\/studio\/src\/pages\/editor\/AdCardLens\.tsx$/,
-    element: 'p.ad-card__url',
-    why: 'The search card’s path line: a grey domain bar and up to two display paths, each the writer’s words in its own slot `<Bidi>`, which carries that path’s `lang`. The line itself holds no words, only the slash between them.',
-  },
-  {
-    path: /^apps\/studio\/src\/pages\/editor\/AdCardLens\.tsx$/,
-    element: 'p.ad-card__headline',
-    why: 'The search card’s headline line: several headlines, each a slot `<Bidi>` with its own `lang`, joined by the frame’s separator. Two headlines can be in two languages, so the line must not claim one.',
-  },
-  {
-    path: /^apps\/studio\/src\/pages\/editor\/AdCardLens\.tsx$/,
-    element: 'p.ad-card__description',
-    why: 'The search card’s description line, the headline line’s shape: each description a slot `<Bidi>` with its own `lang`, joined by a space.',
-  },
-  {
-    path: /^apps\/studio\/src\/pages\/editor\/deliverables\/HandoffView\.tsx$/,
-    element: 'dd',
-    why: 'The shot list’s passage cell: the writer’s passage is a `<Bidi>` with its own `lang`, and the “(detached; check the line)” after it is the page’s own words, which a `lang` on the cell would mark as the passage’s language.',
-  },
   // ── Not yet converted: files another builder held while G-5 ran ────────────────
   {
     path: /^apps\/studio\/src\/pages\/share\/ShareWindow\.tsx$/,
@@ -179,6 +155,58 @@ function keptBy(row: Kept, site: Site): boolean {
   const [tag, className] = row.element.split('.')
   return row.path.test(site.relativePath) && site.tag === tag && (!className || site.classes.includes(className))
 }
+
+/**
+ * THE WORDS OF AN ELEMENT THAT READS ITS OWN DIRECTION STAND IN IT, NOT IN AN ISOLATE.
+ *
+ * `dir="auto"` looks for the first strong letter of the element's own text, and by the HTML
+ * standard it skips what is inside a `<bdi>` or an element with a `dir`. So
+ * `<p {...autoDir(text)}><Bidi>{text}</Bidi></p>` finds no letter, is left to right, and sets
+ * an Arabic paragraph from the left. The element is the isolate already; the `<Bidi>` in it
+ * only hides the words. A phone row's line reads its direction the same way, so a line handed
+ * in as a bare `<Bidi>` has the same fault: pass the string, or `titleText`/`detailText`.
+ *
+ * What this cannot see: an isolate drawn by a component inside the element (the search ad's
+ * slots), and an element whose direction comes from `unicode-bidi: plaintext` in a stylesheet.
+ */
+function hiddenWords(file: string, relativePath: string): string[] {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const found: string[] = []
+  const isolates = (node: ts.Node): boolean => {
+    if (ts.isJsxElement(node)) return /^(Bidi|bdi)$/.test(node.openingElement.tagName.getText(source))
+    if (ts.isJsxFragment(node)) return node.children.some(isolates)
+    if (ts.isJsxExpression(node)) return node.expression !== undefined && isolates(node.expression)
+    if (ts.isParenthesizedExpression(node)) return isolates(node.expression)
+    if (ts.isConditionalExpression(node)) return isolates(node.whenTrue) || isolates(node.whenFalse)
+    if (ts.isBinaryExpression(node)) return isolates(node.right)
+    return false
+  }
+  const add = (node: ts.Node, what: string) => found.push(`${relativePath}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1} — ${what}`)
+  const walk = (node: ts.Node): void => {
+    if (ts.isJsxElement(node)) {
+      const own = node.openingElement.attributes.properties.some((a) =>
+        ts.isJsxSpreadAttribute(a)
+          ? /^(autoDir|translationDir|ownDirection)\(/.test(a.expression.getText(source))
+          : a.name.getText(source) === 'dir' && literalValue(a) === 'auto',
+      )
+      if (own && node.children.some(isolates)) add(node, `<${node.openingElement.tagName.getText(source)}> reads its own direction, and a <Bidi> hides its words from it`)
+    }
+    if (ts.isJsxAttribute(node) && /^(title|detail|extra)$/.test(node.name.getText(source)) && node.initializer && ts.isJsxExpression(node.initializer)) {
+      const line = node.initializer.expression
+      if (line && ts.isJsxElement(line) && isolates(line)) add(node, `the row’s ${node.name.getText(source)} is a <Bidi>, which hides its words from the line’s own direction`)
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(source)
+  return found
+}
+
+describe('an element that reads its own direction holds its words itself', () => {
+  it('no <Bidi> stands between such an element and its words', () => {
+    const root = repoRoot()
+    expect(ROOTS.flatMap((tree) => sourceFiles(join(root, tree)).flatMap((file) => hiddenWords(file, relative(root, file))))).toEqual([])
+  })
+})
 
 describe('every passage says which language it is in (ADR 0240 §5)', () => {
   it('no element holds the writer’s words with a bare dir="auto"', () => {

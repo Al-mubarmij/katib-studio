@@ -108,6 +108,8 @@
       "!dist/assets/TermsView-*.js",
       "!dist/assets/PhoneTermPlaces-*.js",
       "!dist/assets/spellingForms-*.js",
+      "!dist/assets/exactQuotes-*.js",
+      "!dist/assets/editsInPlace-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
       "!dist/assets/PhoneSequence-*.js",
@@ -280,7 +282,7 @@
   {
     "name": "Find and replace chunk (gzip, on demand)",
     "path": "dist/assets/FindReplaceBar-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.8 kB",
     "gzip": true
   },
   {
@@ -412,7 +414,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "23.5 kB",
+    "limit": "24 kB",
     "gzip": true
   },
   {
@@ -819,6 +821,18 @@
     "name": "One name in two forms chunk (gzip, on demand)",
     "path": "dist/assets/spellingForms-*.js",
     "limit": "4.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Exact quotes chunk (gzip, on demand)",
+    "path": "dist/assets/exactQuotes-*.js",
+    "limit": "3.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Words changed in place chunk (gzip, on demand)",
+    "path": "dist/assets/editsInPlace-*.js",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {

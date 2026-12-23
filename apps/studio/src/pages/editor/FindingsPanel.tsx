@@ -38,6 +38,7 @@ import {
 } from './findingsModel'
 import { roleLabel } from './InspectorTab'
 import { NameForms, SpellingVariations } from './NameForms'
+import { useExactQuotes } from './useExactQuotes'
 import { SPELLING_VARIATIONS, hasForm } from './spellingForms'
 import { FailedLine } from '@/shared/NoticeToast'
 
@@ -435,6 +436,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
   const toggle = (text: string, isOpen: boolean) => () => setOpenForm(isOpen ? '' : text)
   const [variationsShown, setVariationsShown] = useState(false)
 
+  const quotes = useExactQuotes(findings?.some((finding) => finding.quote) === true)
+
   const lists = { findings, promises, sourceLinks, screenNotes, shotRows, dismissals }
   const { counts, kinds, total } = useMemo(
     () => tallyFindings({ findings, promises, sourceLinks, screenNotes, shotRows, dismissals }),
@@ -600,7 +603,21 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
               </button>
             </li>
           ))}
-          {shownChecks.map((f, i) => f.name && names ? (
+          {shownChecks.map((f, i) => f.quote && names ? (
+            quotes && (
+              <quotes.QuoteRow
+                key={`quote-${f.quote.linkId}`}
+                finding={f}
+                kind={checkLabel(f)}
+                onGo={() => {
+                  const link = names.document.passageLinks?.find(({ id }) => id === f.quote?.linkId)
+                  if (link) onJumpSourceLink?.(link)
+                  else onJump(f.sectionId)
+                }}
+                onChange={names.onChange}
+              />
+            )
+          ) : f.name && names ? (
             <NameForms
               key={`name-${f.name.entryId}`}
               kind={checkLabel(f)}

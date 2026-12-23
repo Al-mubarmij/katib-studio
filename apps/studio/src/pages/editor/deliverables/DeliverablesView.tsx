@@ -1233,8 +1233,8 @@ function Translations({
               return (
                 <Fragment key={section.id}>
                   <div className="dl-tr-group" data-tr-section={section.id}>
-                    <div className="dl-tr-group__title">
-                      <Bidi>{label}</Bidi>
+                    <div className="dl-tr-group__title" {...autoDir(label)}>
+                      {label}
                     </div>
                     {stale && (
                       <div className="dl-tr-group__stale">

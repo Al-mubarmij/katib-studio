@@ -1,4 +1,4 @@
-import { Bidi, autoDir } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 
 /**
@@ -81,7 +81,7 @@ export function PromiseStrip({
               live from the Brief, like the other two from Packaging and the script. */}
           {idea && (
             <span className="promise-strip__idea" {...autoDir(idea)}>
-              <Bidi>{idea}</Bidi>
+              {idea}
             </span>
           )}
           {/* The aim the job was cut to, beside the idea that has to serve it (ADR 0226).
@@ -90,7 +90,7 @@ export function PromiseStrip({
           {idea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
           {strategy && (
             <span className="promise-strip__aim" {...autoDir(strategy)}>
-              <Bidi>{strategy}</Bidi>
+              {strategy}
             </span>
           )}
           {(idea || strategy) && (title || hook) && (
@@ -98,13 +98,13 @@ export function PromiseStrip({
           )}
           {title && (
             <span className="promise-strip__title" {...autoDir(title)}>
-              <Bidi>{title}</Bidi>
+              {title}
             </span>
           )}
           {title && hook && <span className="promise-strip__sep" aria-hidden="true" />}
           {hook && (
             <span className="promise-strip__hook" {...autoDir(hook)}>
-              <Bidi>{hook}</Bidi>
+              {hook}
             </span>
           )}
         </span>

@@ -1411,7 +1411,7 @@ export interface QuoteSourceMaterial {
  * selection" already requires `end > start`).
  */
 export type ScreenNoteSourcePull =
-  | { status: 'available'; materialId: string; materialTitle: string; quotation: string }
+  | { status: 'available'; materialId: string; materialTitle: string; quotation: string; link: MaterialPassageLink }
   | { status: 'no-quotation'; materialId: string; materialTitle: string }
   | { status: 'no-link' }
 
@@ -1456,7 +1456,7 @@ export function screenNoteSourcePull(
   if (!linked) return { status: 'no-link' }
   const quotation = link.material.quote.trim()
   if (!quotation) return { status: 'no-quotation', materialId: linked.materialId, materialTitle: linked.title }
-  return { status: 'available', materialId: linked.materialId, materialTitle: linked.title, quotation }
+  return { status: 'available', materialId: linked.materialId, materialTitle: linked.title, quotation, link }
 }
 
 /* ---- the shot list, as rows ------------------------------------------------ */

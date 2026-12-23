@@ -13,7 +13,7 @@ import {
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { craftInstrument } from '@katib/core/craftCatalogue'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
@@ -240,7 +240,7 @@ export function IdeatePanel({
       <CraftCardBox title="A lens over your words">
         {words ? (
           <blockquote className="w-prose ed-craft-quote" {...autoDir(words)}>
-            <Bidi>{takePreview(words)}</Bidi>
+            {takePreview(words)}
           </blockquote>
         ) : (
           <p className="w-empty ed-insp-empty">

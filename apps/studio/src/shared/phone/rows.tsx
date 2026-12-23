@@ -38,8 +38,9 @@ import './phone.css'
 
 /**
  * A line's direction and language, read from its own words (`autoDir`), so a screen reader
- * reads an Arabic title with Arabic rules; a line handed in as an element brings its own
- * (a `<Bidi>`).
+ * reads an Arabic title with Arabic rules. A line drawn from more than a string says its
+ * words beside it (`titleText`, `detailText`); a `<Bidi>` around them would hide them from
+ * the line's own direction (`languageOfParts.test.ts`).
  */
 export const ownDirection = (text: ReactNode) => (typeof text === 'string' ? autoDir(text) : {})
 
@@ -113,6 +114,8 @@ export interface ListRowProps {
   titleText?: string
   /** Line 2. */
   detail?: ReactNode
+  /** Line 2's words, where it is drawn from more than a string, as `titleText` is line 1's. */
+  detailText?: string
   /** Line 3. */
   extra?: ReactNode
   /** Line 2 may wrap onto a second line (a kind's one-line description): the row is 88. */
@@ -168,6 +171,7 @@ export function ListRow(props: ListRowProps) {
     title,
     titleText,
     detail,
+    detailText,
     extra,
     detailWraps = false,
     titleWraps = false,
@@ -210,7 +214,7 @@ export function ListRow(props: ListRowProps) {
           {title}
         </span>
         {second !== undefined ? (
-          <span className={cn('phone-item__line2', detailWraps && 'phone-item__line2--wraps')} {...ownDirection(second)}>
+          <span className={cn('phone-item__line2', detailWraps && 'phone-item__line2--wraps')} {...ownDirection(detailText ?? second)}>
             {factsLine(second)}
           </span>
         ) : null}

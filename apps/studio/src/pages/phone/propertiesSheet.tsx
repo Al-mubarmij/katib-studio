@@ -74,10 +74,12 @@ import {
 import { ladderFor } from '@katib/packs'
 import { autoDir, Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
 import { roleLabel, useLaneCarriers } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
+import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { startPulse } from '@/pages/editor/pulse'
 import { TabPanel, type TabSpec } from '@/pages/editor/TabStrip'
 import { type CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
@@ -1142,18 +1144,32 @@ function KeywordPage({ keyword, onGo }: { keyword: string; onGo: (sectionId: str
 
 /** A source link: both quotes, then its acts, the desk's (§6.12). */
 function SourcePage({ linkId, props, pop }: { linkId: string; props: PhonePropertiesProps; pop: () => void }) {
-  const { activeDocument, unlinkMaterialPassage, reattachMaterialPassage } = useStudio()
+  const { activeDocument, unlinkMaterialPassage, reattachMaterialPassage, applyDocumentOperation, liveRole } = useStudio()
+  const quotes = useExactQuotes(true)
   const link = activeDocument?.passageLinks?.find((candidate) => candidate.id === linkId)
-  if (!link) return null
-  const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
+  if (!activeDocument || !link) return null
+  const material = activeDocument.materials?.find((item) => item.id === link.material.materialId)
   const selection = props.passageSelection
   const canRepin = selection !== null && selection.sectionId === link.manuscript.sectionId
   return (
     <>
       <ListGroup>
         <ListRow title="Source" detail={`“${link.material.quote}”`} className="phone-properties__quote" />
-        <ListRow title="Manuscript" detail={`“${link.manuscript.quote}”`} className="phone-properties__quote" />
+        <ListRow
+          title="Manuscript"
+          detail={<>“{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}”</>}
+          detailText={link.manuscript.quote}
+          className="phone-properties__quote"
+        />
       </ListGroup>
+      {quotes && roleLimit(liveRole, 'edit') === null ? (
+        <ListGroup>
+          <SwitchRow label={quotes.EXACT_QUOTE} checked={link.exact === true} onChange={(on) => applyDocumentOperation((doc) => quotes.setExactQuote(doc, link.id, on))} />
+          {quotes.quoteActs(quotes.readQuote(activeDocument, link)).map(({ label, act }) => (
+            <ListRow key={label} title={label} tone="act" onPress={() => applyDocumentOperation(act)} />
+          ))}
+        </ListGroup>
+      ) : null}
       <ListGroup>
         <ListRow
           title="Go to passage"

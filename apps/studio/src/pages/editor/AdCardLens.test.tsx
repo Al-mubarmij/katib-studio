@@ -210,6 +210,6 @@ describe('the writer’s own words, in their own direction', () => {
     const isolated = host!.querySelector('.ad-card__headline bdi')
     expect(isolated).not.toBeNull()
     expect(isolated!.textContent).toBe('تأمين سيارتك في دقائق')
-    expect(host!.querySelector('.ad-card__headline')!.getAttribute('dir')).toBe('auto')
+    expect(host!.querySelector('.ad-card__headline')!.getAttribute('dir')).toBe('rtl')
   })
 })

@@ -158,3 +158,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [two-names-into-one.md](two-names-into-one.md) | VD-3 0257 | 2026-12-23 |
 | [one-name-in-two-forms.md](one-name-in-two-forms.md) | VD-4 0257 | 2026-12-23 |
 | [hearing-the-writing-read-aloud.md](hearing-the-writing-read-aloud.md) | VD-7 0257 | 2026-12-23 |
+| [an-exact-quote-against-its-source.md](an-exact-quote-against-its-source.md) | VD-5 0257 | 2026-12-23 |

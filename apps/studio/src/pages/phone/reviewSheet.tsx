@@ -62,7 +62,7 @@ import {
   type WordForms,
   type WrittenForm,
 } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { type CanvasMatch } from '@/pages/editor/canvas/find'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import {
@@ -93,6 +93,9 @@ import {
 import { roleLabel } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { CHOOSE_SPELLING, PlaceLine, SPELLING_VARIATIONS, hasForm, placeKey, useKeptForm, useSpellingVariations } from '@/pages/editor/spellingForms'
+import { useStudio } from '@/features/session/StudioProvider'
+import { roleLimit } from '@/features/sharing/roleLimits'
+import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { analyzeRhythm, rhythmStats, rhythmStripLabel } from '@/pages/editor/rhythm'
 import { SHELF_TABS, type ShelfTab } from '@/pages/editor/shelfTabs'
 import { TabPanel } from '@/pages/editor/TabStrip'
@@ -715,7 +718,11 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
   const answered = (why: string | null) => setUnchanged({ finding, why })
   const body = document.sections.find((section) => section.id === finding.sectionId)?.body
   const { change } = finding
-  const words = change ? change.place.was : finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
+  // A quote that changed is shown against its source, and has two answers of its own.
+  const { liveRole } = useStudio()
+  const quotes = useExactQuotes(finding.quote !== undefined)
+  const quoteActs = roleLimit(liveRole, 'edit') === null ? quotes?.quoteActs(finding.quote) : []
+  const words = finding.quote ? '' : change ? change.place.was : finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
   const fix = finding.fix ? findingFixLabel(finding.fix) : null
   const changeTo = (places: readonly FormPlace[], kept: string) => answered(onChangeWords((doc) => writeAsForm(doc, places, kept)))
   const more: MenuBarItem[] = [
@@ -748,6 +755,11 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
       <p className="phone-finding-bar__message">
         {change ? namesIsolated(finding.message) : <Bidi>{finding.message}</Bidi>}
       </p>
+      {quotes && finding.quote ? (
+        <p className="phone-finding-bar__message" {...autoDir(finding.quote.words)}>
+          <quotes.QuoteCompare source={finding.quote.source} words={finding.quote.words} />
+        </p>
+      ) : null}
       <div className="phone-finding-bar__acts">
         {change ? (
           <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} onClick={() => changeTo([change.place], change.kept)}>
@@ -759,10 +771,17 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
             <Bidi>{fix.text}</Bidi>
           </button>
         ) : null}
-        <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => answered(onIgnoreFinding(finding, 'instance'))}>
-          Ignore
-        </button>
-        {more.length > 0 ? (
+        {quoteActs?.map(({ label, act }) => (
+          <button key={label} type="button" className="phone-finding-bar__act" onClick={() => answered(onChangeWords(act))}>
+            {label}
+          </button>
+        ))}
+        {finding.quote ? null : (
+          <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => answered(onIgnoreFinding(finding, 'instance'))}>
+            Ignore
+          </button>
+        )}
+        {more.length > 0 && !finding.quote ? (
           <button
             ref={moreRef}
             type="button"

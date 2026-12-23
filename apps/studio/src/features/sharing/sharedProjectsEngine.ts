@@ -96,6 +96,7 @@ import {
   projectDocumentIds,
   projectEntryChanges,
   readCuts,
+  linksHeldInPlace,
   readDocument,
   readProject,
   readProjectContent,
@@ -594,7 +595,8 @@ export function createSharedProjectsDoor(
     if (!state || !inProject(held, documentId)) return null
     const written = held.lastWritten.get(documentId)
     if (written && held.fresh.has(documentId)) return written
-    const document = readDocument(held.client, documentId, codec.read(state.doc))
+    const arrived = readDocument(held.client, documentId, codec.read(state.doc))
+    const document = arrived && linksHeldInPlace(written, arrived)
     if (document) {
       held.lastWritten.set(documentId, document)
       held.fresh.add(documentId)

@@ -17,11 +17,11 @@ import {
   createShotRow,
   editScreenNote,
   editShotRow,
-  insertPassageIntoSection,
   markPassage,
   withDeliverables,
   type MaterialItem,
 } from './document'
+import { insertPassageIntoSection } from './exactQuotes'
 import {
   addPronunciationTerm,
   deliverablesOf,

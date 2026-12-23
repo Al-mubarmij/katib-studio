@@ -1,4 +1,4 @@
-import { type Format, type Section, type StudioDocument } from '@katib/core'
+import { firstStrongDirection, type Format, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import './adCards.css'
@@ -69,6 +69,10 @@ function lineOf(section: Section): string {
 function written(document: StudioDocument, role: string): Section[] {
   return document.sections.filter((section) => section.role === role && lineOf(section) !== '')
 }
+
+/** A line's direction, from its first words: each slot isolates its own, and `dir="auto"` does not
+ *  read inside an isolate. */
+const lineDirection = (sections: readonly Section[]) => firstStrongDirection(sections.map(lineOf).join(' ')) ?? undefined
 
 /** The press-to-open row, as `OutlineView` writes it: a real button naming its own section. */
 function Slot({
@@ -164,14 +168,13 @@ function SearchResultCard({
         <span className="ad-card__plate ad-card__plate--favicon" />
         <span className="ad-card__bar ad-card__bar--site" />
       </div>
-      {/* The line takes its direction from its words; each path carries its own `lang`
-          in its slot's <Bidi>, so the line itself says none (languageOfParts.test.ts). */}
-      <p className="w-meta ad-card__url" dir="auto">
+      {/* An address reads left to right in any language; each path is its slot's own run. */}
+      <p className="w-meta ad-card__url" dir="ltr">
         <Bar kind="domain" />
         <PathLine paths={paths} frame={frame} onPick={onPick} />
       </p>
       {headlines.length > 0 ? (
-        <p className="w-subject ad-card__headline" dir="auto">
+        <p className="w-subject ad-card__headline" dir={lineDirection(headlines)}>
           {headlines.map((section, index) => (
             <span key={section.id}>
               {index > 0 ? frame.headlineSeparator : null}
@@ -183,7 +186,7 @@ function SearchResultCard({
         <p className="w-empty ad-card__headline">No headline yet</p>
       )}
       {descriptions.length > 0 ? (
-        <p className="w-prose ad-card__description" dir="auto">
+        <p className="w-prose ad-card__description" dir={lineDirection(descriptions)}>
           {descriptions.map((section, index) => (
             <span key={section.id}>
               {index > 0 ? ' ' : null}

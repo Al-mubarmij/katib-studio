@@ -48,6 +48,7 @@ import {
 } from './arabicOperations'
 import { constraintsOf, type ActiveConstraint } from './craftInstruments'
 import { splitSentences } from './sentences'
+import type { QuoteReading } from './exactQuotes'
 import type { WrittenForm } from './writtenForms'
 
 /**
@@ -89,6 +90,8 @@ export const DECLARABLE_CHECKS = [
   // Declared here and run beside this engine, over the project's own list and from a module of
   // its own (`writtenForms.ts`, ADR 0257 VD-4).
   'consistency',
+  // The same, for a quote whose words are no longer its source's (`exactQuotes.ts`, VD-5).
+  'quote',
 ] as const satisfies readonly CheckId[]
 
 /** The checks no Format declares, because their condition is the text and not the kind. */
@@ -183,6 +186,8 @@ export interface CheckFinding {
   name?: { entryId: string; forms: readonly WrittenForm[] }
   /** What setting it aside is a judgement on, where that is not the words at one place. */
   ignoredAs?: string
+  /** The quote whose words changed, on that finding alone (ADR 0257 VD-5). */
+  quote?: QuoteReading
 }
 
 /* ------------------------------------------------------------------------- *

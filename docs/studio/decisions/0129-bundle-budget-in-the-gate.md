@@ -415,3 +415,13 @@ Rows, by the ten-per-cent method. `Read Aloud chunk` is new, at **8.5 kB** (7.95
 The editor took the whole client of the sharing server (`sharingClient.ts`, 4.49 kB) at the start for one line that builds a project's address, since C-4 (2026-09-25). It stood in a chunk of its own, so `all JS a writer loads`, which counts files by name, never saw it. The address is now `projectLink.ts`, and the client loads when something is shared, as everywhere else. The About window and the window frame under it load the first time it opens, on Help's latch. Everything the editor fetches at the start, followed through its own imports, goes from 353.0 to 348.0 kB; the row goes from 346.98 to 346.41 of 347.
 
 Still true: `patch-*.js` and `findReplace-*.js` (4.72 kB) load at the start and that row does not count them.
+
+## Addendum, 2026-12-23 (ADR 0257, VD-5) — exact quotes, and the acts that rewrite words out of the start
+
+An exact quote is read and answered in one chunk, `exactQuotes-*.js`: the check, what differs, the two acts, and putting a source's words in. It loads when words go in from a material, when the checks run over a document that has a quote, or with the source links. `Exact quotes chunk` is new, at **3.9 kB** (3.57 measured), pinned in `startupChunks.test.ts`.
+
+The Arabic operations, Replace all and the change of one stretch of words stood in the start, each in a module the start needs for something else. They are one module of core's now, `editsInPlace.ts`, with the one rule that leaves a quote alone, and it loads with the first of them: `Words changed in place chunk` is new, at **1.2 kB** (1.09 measured). It is named after a module of core's, which the walk from the start cannot tell apart, so its pin is that no file of the studio's at the start takes one of its functions. Both chunks stand outside `every JS chunk`, which goes from 648.88 to 648.82 kB of 650.
+
+The start: the entry goes from 194.12 to 194.02 kB, and everything a writer loads from 346.41 to 346.63 of 347. The rise is what follows a quote through the page's own edits (`textRange.ts`), which has to be there while the writer types.
+
+Rows moved, by the ten-per-cent method: `Find and replace chunk` 1.62 kB measured, so **1.8 kB** (1.55 before), for Include quotes and its own Replace all. `Shared project chunk` 23.76 kB measured, so **24 kB** (23.5 before): it held 7 bytes of room, and it now keeps a link on its words while another person types (`heldLinks.ts`); the family's row stays, at 48.54 of 49.6. The phone family's row was re-measured and does not move: 133.25 of 133.5 kB. `every CSS file` does not move: nothing was added.
