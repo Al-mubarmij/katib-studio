@@ -1366,7 +1366,7 @@ label.phone-item__main:active {
   margin-block-end: var(--w-space-6);
 }
 /* A search band pins at the sheet's own top, not under the screen's bar. */
-.phone-window .phone-search.is-active {
+:is(.phone-window, .phone-sheet__body) .phone-search.is-active {
   inset-block-start: 0;
 }
 /* The palette's field takes the keyboard the instant it opens (`PhoneCommandPalette.tsx`); a

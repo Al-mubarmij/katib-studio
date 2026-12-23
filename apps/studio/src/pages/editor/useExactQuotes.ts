@@ -1,18 +1,7 @@
-import { useEffect, useState } from 'react'
-import type * as Quotes from './exactQuotes'
+import { useFetched } from './useFetched'
 
-type ExactQuotes = typeof Quotes
+const load = () => import('./exactQuotes')
 
 /** What the studio knows of exact quotes, fetched when something on screen first needs it (ADR 0257
- *  VD-5; ADR 0129); null until it is here. */
-export function useExactQuotes(needed: boolean): ExactQuotes | null {
-  const [quotes, setQuotes] = useState<ExactQuotes | null>(null)
-  useEffect(() => {
-    let live = needed
-    if (needed) void import('./exactQuotes').then((found) => live && setQuotes(found), () => undefined)
-    return () => {
-      live = false
-    }
-  }, [needed])
-  return quotes
-}
+ *  VD-5). */
+export const useExactQuotes = (needed: boolean) => useFetched(needed, load)

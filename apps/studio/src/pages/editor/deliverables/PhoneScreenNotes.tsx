@@ -21,6 +21,7 @@ import {
   materialAttribution,
   onScreenTextCsv,
   quoteCardsText,
+  quoteOfCard,
   quoteSourceLookup,
   screenNotesOfKind,
   screenNoteSource,
@@ -38,6 +39,7 @@ import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { useExactQuotes } from '../useExactQuotes'
+import { useFetched } from '../useFetched'
 import { exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
@@ -262,6 +264,8 @@ interface ScreenNoteRecordProps {
   onLocate: () => void
 }
 
+const loadTranslations = () => import('./phoneQuoteTranslations')
+
 function ScreenNoteRecord({
   kind,
   note,
@@ -291,8 +295,18 @@ function ScreenNoteRecord({
   onLocate,
 }: ScreenNoteRecordProps) {
   const quotes = useExactQuotes(pull?.status === 'available')
+  const link = kind === 'quote-card' ? quoteOfCard(note, doc.passageLinks) : undefined
+  const translations = useFetched(link !== undefined, loadTranslations)
+  const [adding, setAdding] = useState(false)
   const holdValue = note.holdSeconds ?? holdDefault
   const holdText = `${holdValue} second${holdValue === 1 ? '' : 's'}`
+  if (adding && link && translations) {
+    return (
+      <InstrumentScreen key="add" title={translations.ADD_TRANSLATION} back={{ accessibleName: backTo(recordTitle), onBack: () => setAdding(false) }} helpTopic={helpTopic} pushed>
+        <translations.QuoteLanguages link={link} onDone={() => setAdding(false)} />
+      </InstrumentScreen>
+    )
+  }
   return (
     <InstrumentScreen
       key="record"
@@ -335,6 +349,7 @@ function ScreenNoteRecord({
               )}
             </ListGroup>
           ) : null}
+          {translations && link ? <translations.PhoneQuoteTranslations link={link} onAdd={() => setAdding(true)} /> : null}
         </>
       ) : null}
 

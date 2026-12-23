@@ -437,3 +437,17 @@ Rows, by the ten-per-cent method, all four new, and a fifth for a module two of 
 ## Addendum, 2026-12-23 (ADR 0083) — one rule for the settings card
 
 The Teleprompter, Preview and Read Aloud each closed their settings card their own way. They share one now, `useSettingsCard.ts`, and a module two on-demand chunks share is a chunk of its own: `Settings card chunk` is new, at **0.6 kB** (0.53 measured), pinned in `startupChunks.test.ts` and outside `every JS chunk`, which stands at 649.81 of 650 kB. Nothing at the start changes.
+
+## Addendum, 2026-12-23 (ADR 0257, VD-6) — a quote's translations, and the phone family re-measured
+
+Five chunks are new, each with a row by the ten-per-cent method and a pin in `startupChunks.test.ts`, and each outside `every JS chunk`, as every chunk with a row of its own is.
+
+- `A quote's translations chunk`, **4.55 kB** (4.13 measured): core's `quoteTranslations.ts`, with the captions and the handed-off lines that read it, and the English words of a hand-off (`publishChrome.ts`), which stood in the on-screen text page's chunk before and which both now take from here.
+- `A quote's translations form chunk`, **2.15 kB** (1.93): the form both screens share, and the lines on a card and on the hand-off. Exact quotes fetches it, so the start does not name it.
+- `A quote's translations on a phone chunk`, **1 kB** (0.88): a phone's own form.
+- `Languages to choose from on a phone chunk`, **0.38 kB** (0.34): the list and its search, which left Translations on a phone so that both open one copy.
+- `Where a quote stands chunk`, **0.35 kB** (0.31): `quotePlace.ts`, read by exact quotes and by the captions.
+
+The start: the entry stays at 194 kB, and everything a writer loads stands at 346.99 of 347, so the next unit that adds to it wins its bytes back first. `every JS chunk` goes from 649.8 to 648.5 of 650, because the hand-off's words are now counted on the new row.
+
+`Phone studio, all on-demand chunks (gzip)` measured 137.09 kB with the two phone chunks in it, on top of VD-8's 135.0, so by ADR 0257's Decision 4 it moves from **135.2 kB** to **137.4 kB**. The two chunks are 1.22 kB of the rise; the rest is their places in Deliverables, 0.37, and Properties, 0.26, and the size of the file names in the import lists. What was won back first: the acts, the words and who signs are the desk's chunk, counted on its row, and the list of languages is one copy. `Help window chunk` does not move, at 26.99 of 27 kB: the Translations page gave up four sentences that said a thing twice or argued for it.

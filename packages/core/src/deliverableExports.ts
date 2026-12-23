@@ -21,7 +21,9 @@
  */
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
-import { translationSectionBodies, type Translation } from './translations'
+import { autoDirAttrs, inQuotes, isolateIfPresent } from './deliveredWords'
+import { type Translation } from './translations'
+import { quoteOfCard, quotesOffCards, quotesOffCardsHtml, translationCaptionBodies, translationLines, translationsHtml, writtenTranslations } from './quoteTranslations'
 import { handoffNoteOf } from './handoffNotes'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
@@ -42,7 +44,6 @@ import {
   type MaterialItem,
   type StudioDocument,
 } from './document'
-import { languageOfText } from './passageLanguage'
 import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
 import { type HandoffSpans } from './derivedSpans'
 import { formatFrontTime } from './packaging'
@@ -106,6 +107,9 @@ export interface DeliverableExportLabels {
    * lens always has, so a pure caller with no profile in scope still gets a real window.
    */
   defaultGraphicHoldSeconds?: number
+  /** Which way a language is written, for a quote's translation (ADR 0257 VD-6); read from its own
+   *  words where the pack does not say. */
+  languageDir?: (code: string) => 'ltr' | 'rtl' | undefined
   /** Turn a screen-note kind into its label and its two slot names. */
   screenNoteLabels: (kind: 'lower-third' | 'quote-card') => {
     label: string
@@ -130,38 +134,6 @@ export interface DeliverableExportLabels {
     end: string
     script: string
   }
-}
-
-/**
- * The quote characters a writer might already have typed around their own words —
- * straight and curly, both directions. Used only to decide whether a quote card needs
- * to ADD marks, never to alter what the writer wrote.
- */
-const QUOTE_MARK_CHARS = new Set(['"', "'", '“', '”', '‘', '’'])
-
-/**
- * True when the trimmed text already starts AND ends with a quotation mark the writer
- * typed themselves — the guard `quoteCardsText` needs before wrapping in its own curly
- * quotes, so a card whose text was already quoted does not come out doubled
- * (`“"already quoted"”`, C-083.7).
- */
-function isAlreadyQuoted(text: string): boolean {
-  const trimmed = text.trim()
-  return trimmed.length > 1 && QUOTE_MARK_CHARS.has(trimmed[0] ?? '') && QUOTE_MARK_CHARS.has(trimmed[trimmed.length - 1] ?? '')
-}
-
-/**
- * Wrap free writer text in `isolateAuto` (P10 item 3, ADR 0094) so a mixed
- * Arabic+English run cannot reorder wrongly when this plain-text/CSV file is opened in
- * some other app — the export-side equivalent of the editor's own `<Bidi>` isolation,
- * since a file has no DOM to isolate in. Only wraps when there is a run to isolate:
- * isolating an EMPTY string would inject two invisible control characters where a
- * caller elsewhere checks for a truly empty value (`screenNoteSource`'s `linked`
- * truthiness test is exactly that check), silently turning "no source" into "a source
- * of two invisible characters."
- */
-function isolateIfPresent(text: string): string {
-  return text ? isolateAuto(text) : text
 }
 
 /**
@@ -313,28 +285,6 @@ export function shotListCsv(
  */
 
 /** The shared page CSS. Inline, because these files travel on their own. */
-/* ---- the language of a run, not only its direction (WCAG 2.2 SC 3.1.2) -------- */
-
-/**
- * `dir="auto"` and, when the run's own script disagrees with the page's language,
- * `lang` as well (ADR 0164).
- *
- * THE DEFECT THIS CLOSES: every packet page sets `lang` ONCE, on `<html>`, from the
- * delivery language, and never again. `dir="auto"` on the cells and quotes below
- * fixes DIRECTION, which is what a reader SEES — but a screen reader picks its
- * pronunciation rules from `lang`, so an Arabic quote inside an English packet is
- * read out with English phonetics. That is WCAG 2.2 SC 3.1.2 (Language of Parts), an
- * A-level criterion.
- *
- * The rule, its deliberate asymmetry and its stated limits are `languageOfText`'s, in
- * `passageLanguage.ts`: one rule for this page, the canvas and every surface of the
- * studio that shows the writer's words (ADR 0240 §5).
- */
-export function autoDirAttrs(text: string, language: PublishLanguage): string {
-  const code = languageOfText(text, language.code)
-  return code ? ` dir="auto" lang="${code}"` : ' dir="auto"'
-}
-
 const PAGE_STYLE = [
   'body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#1a1a1a;background:#fff}',
   'h1{font-size:1.5rem;margin:0 0 .25rem}',
@@ -346,6 +296,8 @@ const PAGE_STYLE = [
   // The same reason as `pre.script` in the handoff page: a cell holding a long run with
   // no break opportunity in it must wrap rather than push the table off the page.
   'td{overflow-wrap:break-word}',
+  // Under a quote's translation, who attested it.
+  '.by{color:#555;font-size:.9rem}',
 ].join('')
 
 export interface TablePageOptions {
@@ -354,7 +306,8 @@ export interface TablePageOptions {
   pageTitle: string
   note: string
   header: readonly string[]
-  rows: readonly (readonly string[])[]
+  /** A cell is its words, or markup its caller has escaped. */
+  rows: readonly (readonly (string | { html: string })[])[]
   /**
    * Columns that hold a number, an ordinal or a timecode. `dir="auto"` decides a
    * cell's direction from its FIRST strong character, so a cell starting with a digit
@@ -394,7 +347,9 @@ export function tablePage(options: TablePageOptions): string {
       (row) =>
         `<tr>${reorder(row)
           .map((cell, index) =>
-            ltr.has(index)
+            typeof cell !== 'string'
+              ? `<td>${cell.html}</td>`
+              : ltr.has(index)
               ? `<td class="num" dir="ltr">${escapeHtml(cell)}</td>`
               : `<td${autoDirAttrs(cell, language)}>${escapeHtml(cell)}</td>`,
           )
@@ -577,11 +532,8 @@ export function quoteCardsText(
     // ADR 0094) so a mixed Arabic+English quote cannot reorder wrongly in a plain-text
     // file; the visible quote marks stay OUTSIDE the isolate, since they are English-
     // context punctuation, not part of the writer's own run.
-    const quoteText = note.quoteText ?? ''
-    const quoted = isAlreadyQuoted(quoteText)
-      ? isolateIfPresent(quoteText.trim())
-      : `“${isolateIfPresent(quoteText)}”`
-    const lines = [`${localizeDigits(String(index + 1), language)}. ${quoted}`]
+    const lines = [`${localizeDigits(String(index + 1), language)}. ${inQuotes(note.quoteText ?? '')}`]
+    lines.push(...translationLines(writtenTranslations(quoteOfCard(note, doc.passageLinks)), language, chrome).map((line) => `   ${line}`))
     // The card's own display window, in the same labelled-line shape the speaker and the
     // source below already use, and under the same two words the tables use (ADR 0172).
     // Only when a clock was supplied, for the reason `shotTable` states.
@@ -622,10 +574,15 @@ export function quoteCardsHtml(
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
   const timed = spans !== undefined
-  const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
+  const cards = screenNotesOfKind(deliverables, 'quote-card')
+  const translated = cards.map((note) => writtenTranslations(quoteOfCard(note, doc.passageLinks)))
+  // A column of their own, where a card has one (ADR 0257 VD-6).
+  const withTranslations = translated.some((translations) => translations.length > 0)
+  const rows = cards.map((note, index) => {
     return [
       localizeDigits(String(index + 1), language),
       note.quoteText ?? '',
+      ...(withTranslations ? [{ html: translationsHtml(translated[index]!, labels, language, chrome) }] : []),
       ...(timed ? spanCells(spans.quoteCards.get(note.id), language, chrome) : []),
       note.primary,
       screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
@@ -642,13 +599,14 @@ export function quoteCardsHtml(
       header: [
         chrome.hash,
         chrome.quoteCards.cardTextHeader,
+        ...(withTranslations ? [chrome.quoteCards.translationHeader] : []),
         ...(timed ? [labels.shotColumns.start, labels.shotColumns.end] : []),
         words.primaryLabel,
         words.secondaryLabel,
         chrome.anchorHeader,
       ],
       rows,
-      ltrColumns: timed ? [0, 2, 3] : [0],
+      ltrColumns: timed ? (withTranslations ? [0, 3, 4] : [0, 2, 3]) : [0],
       language,
     }),
   }
@@ -726,36 +684,9 @@ export function translationCaptionsText(
   labels: DeliverableExportLabels,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const cues = captionsFromSections(translationCaptionSectionBodies(doc, translation), labels.captions)
+  const cues = captionsFromSections(translationCaptionBodies(doc, translation), labels.captions)
   const translationLanguage = translation.language.trim() || 'translation'
   return captionFile(doc, cues, labels, translationLanguage, chrome)
-}
-
-/**
- * A translation's caption section bodies, with do-not-translate phrases kept VERBATIM
- * (LEX-037, ADR 0072). A do-not-translate phrase — a brand, a legal name, a quotation —
- * reads the same in every language, so it must appear in a language's captions even
- * before that section has been translated. So: a section that HAS translated text uses it
- * unchanged (the translator kept the phrase themselves — the studio never machine-weaves
- * words into the writer's own sentence, ADR 0004); a section with NO translated text yet
- * but attached do-not-translate marks contributes those phrases' SOURCE text verbatim,
- * rather than dropping out silently the way a plain untranslated section does. This is the
- * one place the studio owns the whole output, so it is the one place the verbatim span can
- * be emitted honestly — the honest limit is stated in the ADR.
- */
-function translationCaptionSectionBodies(
-  doc: StudioDocument,
-  translation: Translation,
-): { id: string; body: string }[] {
-  const deliverables = deliverablesOf(doc)
-  return translationSectionBodies(doc.sections, translation).map((section) => {
-    if (section.body.trim()) return section
-    const kept = doNotTranslateForSection(deliverables, section.id)
-      .filter((mark) => mark.anchor.state === 'attached')
-      .map((mark) => mark.anchor.quote.trim())
-      .filter((phrase) => phrase.length > 0)
-    return kept.length > 0 ? { id: section.id, body: kept.join('\n\n') } : section
-  })
 }
 
 /* ---- pronunciation ---------------------------------------------------------- */
@@ -1127,11 +1058,13 @@ function handoffSectionHtml(
     // The words the card carries — the outside voice the writer authored — with the
     // speaker and source beneath (de-personalization #5).
     parts.push(
-      `<blockquote${autoDirAttrs(note.quoteText ?? '', language)}>${escapeHtml(note.quoteText ?? '')}<footer><bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi>${
+      `<blockquote${autoDirAttrs(note.quoteText ?? '', language)}>${escapeHtml(note.quoteText ?? '')}${translationsHtml(writtenTranslations(quoteOfCard(note, doc.passageLinks)), labels, language, chrome)}<footer><bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi>${
         source.text ? ` — <bdi${autoDirAttrs(source.text, language)}>${escapeHtml(source.text)}</bdi>` : ''
       }${windowStamp(spans?.quoteCards.get(note.id), spans, language, chrome)}</footer></blockquote>`,
     )
   }
+  // A quote that is on no card has its translation here (ADR 0257 VD-6).
+  parts.push(...quotesOffCardsHtml(quotesOffCards(doc, section.id, quoteCards), labels, language, chrome))
   parts.push('</section>')
   return parts.join('\n')
 }

@@ -66,6 +66,9 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     note: 'الكلمات المكتوبة على كل بطاقة، ومن قالها، والمصدر الذي يذكره النص لها. هذه إسنادات فقط، ولم يُتحقق من صحة أي شيء هنا.',
     cardTextHeader: 'نص البطاقة',
     detachedCardNote: 'السطر الذي ثُبّتت عليه هذه البطاقة لم يعد موجودًا في النص. تحقق منها قبل الاستخدام.',
+    translationHeader: 'الترجمة',
+    translationByTemplate: 'الترجمة: {name}، {date}',
+    translationDraft: 'الترجمة: مسودة',
   },
   pronunciation: {
     pageTitle: 'النطق',

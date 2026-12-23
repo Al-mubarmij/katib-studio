@@ -646,6 +646,11 @@ function parseDurableRange(value: unknown, path: string): Omit<RangeComment['anc
   return { id, start: start as number, end: end as number, quote, prefix, suffix, state }
 }
 
+/** A quote's translations and what was attested of them (ADR 0257 VD-6), read by `translationsOfQuote`,
+ *  which leaves a damaged one out. */
+const quoteTranslationFields = (record: Record<string, unknown>): Partial<MaterialPassageLink> =>
+  Object.fromEntries(Object.entries(record).filter(([key]) => /^(?:translation|attested):/.test(key))) as Partial<MaterialPassageLink>
+
 function parsePassageLinks(
   value: unknown,
   path: string,
@@ -671,6 +676,7 @@ function parsePassageLinks(
       createdAt: requiredString(record.createdAt, `${linkPath}.createdAt`),
       ...(record.exact === true ? { exact: true } : {}),
       ...(typeof record.edited === 'string' ? { edited: record.edited } : {}),
+      ...quoteTranslationFields(record),
     }
   })
   const validation: StudioDocument = {

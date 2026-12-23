@@ -101,7 +101,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 91 | P34-tashkeel | phase-3/4 | Arabic depth: the tashkeel overlay, FR-U248 | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-11 (ADR 0257) | 0257 | — |
 | 92 | P34-digits | phase-3/4 | Arabic depth: digit profiles, FR-U271 | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-19 (ADR 0257) | 0257 | — |
 | 93 | P34-dub | phase-3/4 | Dubbing-script export: a timed speaker, source and translation table toward DAPT | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-13, VD-14 (ADR 0257) | 0257 | — |
-| 94 | P34-attest | phase-3/4 | A protected original with an attested translation | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-6 (ADR 0257) | 0257 | — |
+| 94 | P34-attest | phase-3/4 | A protected original with an attested translation | landed | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); VD-6 landed 2026-12-23: a quote's translation, Draft or Attested by name and day, on the card, in that language's captions and in the hand-off (ADR 0257); VD-14 takes the same words for the dubbing script | 0257 | 2026-12-23 |
 | 95 | L1 | later | The script as linked material beside a derived document | planned | — | 0020 | — |
 | 96 | L2 | later | Series and episode management across projects | planned | — | — | — |
 | 97 | L3 | later | Sponsor-version diffs on the shipped compare engine | planned | — | — | — |

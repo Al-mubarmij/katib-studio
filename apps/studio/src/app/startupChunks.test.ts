@@ -419,6 +419,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // in from a material, when the checks run over a document that has a quote, or with the source
   // links.
   { row: 'Exact quotes chunk (gzip, on demand)', glob: 'dist/assets/exactQuotes-*.js', module: 'apps/studio/src/pages/editor/exactQuotes.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./exactQuotes')", phone: false },
+  // A quote's translations (VD-6, ADR 0257): the form both screens share and the lines a card and the
+  // hand-off have, fetched with the first exact quote on screen; a phone's own form; and the list of
+  // languages, which a phone's Translations opens too.
+  { row: "A quote's translations form chunk (gzip, on demand)", glob: 'dist/assets/quoteTranslationForm-*.js', module: 'apps/studio/src/pages/editor/quoteTranslationForm.tsx', importer: 'apps/studio/src/pages/editor/exactQuotes.tsx', reach: "import('./quoteTranslationForm')", phone: false },
+  { row: "A quote's translations on a phone chunk (gzip, on demand)", glob: 'dist/assets/phoneQuoteTranslations-*.js', module: 'apps/studio/src/pages/editor/deliverables/phoneQuoteTranslations.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('@/pages/editor/deliverables/phoneQuoteTranslations')", phone: true },
+  { row: 'Languages to choose from on a phone chunk (gzip, on demand)', glob: 'dist/assets/LanguageRows-*.js', module: 'apps/studio/src/shared/phone/LanguageRows.tsx', importer: 'apps/studio/src/pages/editor/deliverables/phoneQuoteTranslations.tsx', reach: "from '@/shared/phone/LanguageRows'", phone: true },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -439,8 +445,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Your read on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneYourRead-*.js', module: 'apps/studio/src/pages/phone/phoneYourRead.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneYourRead')", phone: true },
 ]
 
-/** Core's acts that rewrite words in place (VD-5), a chunk named after a module of core's. */
-const WORDS_IN_PLACE_ROW = 'Words changed in place chunk (gzip, on demand)'
+/** Chunks named after a module of core's: the acts that rewrite words in place (VD-5), and a quote's
+ *  translations with the captions and the lines handed off that read them, and where a quote stands (VD-6). `takes` is one function of each. */
+const CORE_CHUNKS: readonly { row: string; module: string; takes: string }[] = [
+  { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
+  { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
+  { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },
+]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
 const PHONE_CSS: readonly { glob: string; source: string }[] = [
@@ -655,7 +666,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     // Comments tab and Find and replace, C-4; the project views and the import area, SX-1;
     // ADR 0129), which the checks above pin.
     const family = budget.find((entry) => entry.name === 'Shared projects, all on-demand chunks (gzip)')
-    const ownRows = [...ON_DEMAND, ...PH1_CHUNKS, { row: WORDS_IN_PLACE_ROW }].map(({ row }) => budget.find((entry) => entry.name === row))
+    const ownRows = [...ON_DEMAND, ...PH1_CHUNKS, ...CORE_CHUNKS].map(({ row }) => budget.find((entry) => entry.name === row))
     const phone = budget.find((entry) => entry.name === PHONE_FAMILY_ROW)
     const measured = [family, phone, ...ownRows].flatMap((entry) => (Array.isArray(entry?.path) ? entry.path : [entry?.path]))
     for (const excluded of paths.slice(1)) {
@@ -691,17 +702,17 @@ describe('the startup path holds only what a writer needs before choosing anythi
     }
   })
 
-  it('the acts that rewrite words in place load with the first of them, on a row of their own (VD-5, ADR 0257)', () => {
-    // A chunk of core's own, shared by Find and replace, the Arabic operations, the prompter and
-    // the job-wide acts. The walk above follows core's index whole, so what is pinned is that no
-    // file of the studio's on the startup path takes one of its functions.
-    const glob = 'dist/assets/editsInPlace-*.js'
-    const row = budget.find((entry) => entry.name === WORDS_IN_PLACE_ROW)
+  it.each(CORE_CHUNKS)('$row is a module of core’s, loaded with the first who takes from it (VD-5, VD-6, ADR 0257)', ({ row: name, module, takes }) => {
+    // A chunk of core's own, shared by several on-demand parts. The walk above follows core's index
+    // whole, so what is pinned is that no file of the studio's on the startup path takes one of its
+    // functions.
+    const glob = `dist/assets/${module}-*.js`
+    const row = budget.find((entry) => entry.name === name)
     expect(row?.path).toBe(glob)
     expect(row?.limit).toBeDefined()
     expect(budget.find((entry) => entry.name === 'every JS chunk (gzip)')?.path).toContain(`!${glob}`)
-    const acts = [...readFileSync(join(REPO_ROOT, 'packages/core/src/editsInPlace.ts'), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]!)
-    expect(acts).toContain('replaceAll')
+    const acts = [...readFileSync(join(REPO_ROOT, `packages/core/src/${module}.ts`), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]!)
+    expect(acts).toContain(takes)
     const taken = new RegExp(`^import \\{[^}]*\\b(?:${acts.join('|')})\\b[^}]*\\} from '@katib/core'`, 'm')
     const atStart = [...loadedWalk.staticFiles].filter((file) => file.includes('/apps/studio/src/') && taken.test(readFileSync(file, 'utf8')))
     expect(atStart).toEqual([])

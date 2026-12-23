@@ -511,11 +511,29 @@ export interface MaterialPassageLink {
    *
    * What is known ABOUT A QUOTE goes beside this, a flat field of its own, so two people's
    * changes to one link in a shared project do not overwrite each other (its record merges by
-   * field). VD-6's draft and attested translations are the next.
+   * field).
    */
   exact?: true
   /** The page's words the writer meant to differ from the source, at Mark as edited. */
   edited?: string
+  /**
+   * The quote in another language (ADR 0257 VD-6), a field a language, by its BCP 47 code:
+   * `translation:en`. Two people who write two languages keep both, and so do one who writes and
+   * one who attests, because what was attested is a field of its own beside it.
+   */
+  [translation: `translation:${string}`]: string
+  /** The words that were attested, and by whom: `attested:en`. A translation is attested while it is
+   *  still those words of that original, and is a draft otherwise (`quoteTranslations.ts`). */
+  [attested: `attested:${string}`]: QuoteAttestation
+}
+
+/** What a person signed for: these words, as a translation of these. */
+export interface QuoteAttestation {
+  words: string
+  of: string
+  by: string
+  /** ISO. */
+  on: string
 }
 
 /**

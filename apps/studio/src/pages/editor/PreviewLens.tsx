@@ -13,7 +13,8 @@ import {
   formatFrontTime,
   markClassName,
   materialAttribution,
-  translationSectionBodies,
+  scriptCaptionBodies,
+  translationCaptionBodies,
   translationsOf,
   type Format,
   type StudioDocument,
@@ -279,8 +280,8 @@ export function usePreview({ document: doc, format, profile, tempo, playDriver }
     [translations, languageId],
   )
   const captionBodies = useMemo(
-    () => (shownTranslation ? translationSectionBodies(doc.sections, shownTranslation) : null),
-    [doc.sections, shownTranslation],
+    () => (shownTranslation ? translationCaptionBodies(doc, shownTranslation) : scriptCaptionBodies(doc)),
+    [doc, shownTranslation],
   )
 
   // What is on screen at this instant — the scrub ↔ script mapping (§2). The caption text

@@ -1341,7 +1341,7 @@ export function overlaps(a: { start: number; end: number }, b: { start: number; 
  * similar-looking predicates that could drift apart, which is the duplication ADR 0025
  * refused when it kept one anchor lifecycle for two note kinds.
  */
-function linkTouchingNote(
+export function linkTouchingNote(
   note: ScreenNote,
   passageLinks: readonly MaterialPassageLink[],
 ): MaterialPassageLink | undefined {

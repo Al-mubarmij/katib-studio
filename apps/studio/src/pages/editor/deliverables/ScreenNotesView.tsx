@@ -5,10 +5,13 @@ import {
   materialAttribution,
   onScreenTextCsv,
   quoteCardsText,
+  quoteOfCard,
   quoteSourceLookup,
   screenNotesOfKind,
   screenNoteSource,
   screenNoteSourcePull,
+  writtenTranslations,
+  type MaterialPassageLink,
   type ScreenNote,
   type ScreenNoteKind,
   type ScreenNoteSourcePull,
@@ -225,6 +228,7 @@ export function ScreenNotesView({
                 {kind === 'quote-card' && (
                   <QuoteCardText
                     note={note}
+                    link={quoteOfCard(note, doc.passageLinks)}
                     pull={sourcePullFor(note)}
                     onEditText={(value) => onEditScreenNote(note.id, 'quoteText', value)}
                     onPull={() => onPullSourceQuote(note.id)}
@@ -348,6 +352,7 @@ export function ScreenNotesView({
  */
 function QuoteCardText({
   note,
+  link,
   pull,
   onEditText,
   onPull,
@@ -355,13 +360,14 @@ function QuoteCardText({
   onOpenMaterial,
 }: {
   note: ScreenNote
+  link: MaterialPassageLink | undefined
   pull: ScreenNoteSourcePull
   onEditText: (value: string) => void
   onPull: () => void
   onLink: () => void
   onOpenMaterial: (materialId: string) => void
 }) {
-  const quotes = useExactQuotes(pull.status === 'available')
+  const quotes = useExactQuotes(pull.status === 'available' || link !== undefined)
   return (
     <div className="dl-quote-edit">
       <label className="dl-labelled">
@@ -407,6 +413,7 @@ function QuoteCardText({
           </button>
         </p>
       )}
+      {quotes && link ? <quotes.QuoteTranslations link={link} /> : null}
     </div>
   )
 }
@@ -496,6 +503,8 @@ export function QuoteCardContent({
   const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
   const speaker = note.primary.trim()
   const quote = note.quoteText?.trim() ?? ''
+  const link = quoteOfCard(note, doc.passageLinks)
+  const quotes = useExactQuotes(writtenTranslations(link).length > 0)
   return (
     <div className="dl-frame__card">
       <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
@@ -503,6 +512,7 @@ export function QuoteCardContent({
         <span className="w-prose dl-frame__quote" {...autoDir(quote ? `“${quote}”` : 'The quote goes here')}>
           {quote ? `“${quote}”` : 'The quote goes here'}
         </span>
+        {quotes && link ? <quotes.CardTranslations link={link} /> : null}
         {speaker && (
           <span className="w-row-title dl-frame__speaker" {...autoDir(speaker)}>
             {speaker}

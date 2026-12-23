@@ -11,12 +11,13 @@
  * Fetched when the checks run over a document with an exact quote, when a passage is put in from a
  * material, or with the first link looked at; never at the start (ADR 0129).
  */
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ComponentProps } from 'react'
 import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { FailedLine } from '@/shared/NoticeToast'
+import { useFetched } from './useFetched'
 
 export { insertPassageIntoSection, markQuoteEdited, readQuote, restoreQuote, setExactQuote } from '@katib/core'
 
@@ -115,10 +116,31 @@ export function LinkWords({ link }: { link: MaterialPassageLink }) {
   return quote && quote.state !== 'kept' ? <QuoteCompare source={quote.source} words={quote.words} whole /> : link.manuscript.quote
 }
 
-/** What the Inspector does with a source link as a quote: the mark, and the quote's acts. */
+/* ---- a quote's translations (VD-6), fetched with the first exact quote looked at ------- */
+
+const loadTranslations = () => import('./quoteTranslationForm')
+type Translations = Awaited<ReturnType<typeof loadTranslations>>
+
+export function QuoteTranslations(props: ComponentProps<Translations['QuoteTranslations']>) {
+  const translations = useFetched(props.link.exact === true, loadTranslations)
+  return translations && <translations.QuoteTranslations {...props} />
+}
+export function CardTranslations(props: ComponentProps<Translations['CardTranslations']>) {
+  const translations = useFetched(true, loadTranslations)
+  return translations && <translations.CardTranslations {...props} />
+}
+export function HandoffTranslations(props: ComponentProps<Translations['HandoffTranslations']>) {
+  const translations = useFetched(true, loadTranslations)
+  return translations && <translations.HandoffTranslations {...props} />
+}
+
+/** What the Inspector does with a source link as a quote: the mark, the quote's acts, and its
+ *  translations. Those are shown to someone who may only view or comment too. */
 export function LinkQuote({ link, subject }: { link: MaterialPassageLink; subject: string }) {
   const { activeDocument, applyDocumentOperation, liveRole } = useStudio()
-  if (!activeDocument || roleLimit(liveRole, 'edit') !== null) return null
+  if (!activeDocument) return null
+  const translations = <QuoteTranslations link={link} subject={subject} />
+  if (roleLimit(liveRole, 'edit') !== null) return translations
   return (
     <>
       <div className="ed-forms__choice">
@@ -134,6 +156,7 @@ export function LinkQuote({ link, subject }: { link: MaterialPassageLink; subjec
           </button>
         ))}
       </div>
+      {translations}
     </>
   )
 }

@@ -83,6 +83,11 @@ export interface PublishChrome {
     note: string
     cardTextHeader: string
     detachedCardNote: string
+    /** A quote's translation (ADR 0257 VD-6): the column's header, then the line under the words. */
+    translationHeader: string
+    /** `{name}`, `{date}`: who attested it, and when. */
+    translationByTemplate: string
+    translationDraft: string
   }
   pronunciation: {
     pageTitle: string
@@ -222,6 +227,9 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     note: 'The words on each card, who said them, and where the script says they came from. These are attributions; nothing here has been checked.',
     cardTextHeader: 'Card text',
     detachedCardNote: 'The line this was pinned to is no longer in the script. Check it before use.',
+    translationHeader: 'Translation',
+    translationByTemplate: 'Translation: {name}, {date}',
+    translationDraft: 'Translation: Draft',
   },
   pronunciation: {
     pageTitle: 'pronunciation',
@@ -362,3 +370,11 @@ export function deliverySectionTitle(
   if (!slot || title.trim() !== slot.label) return title
   return slot.labels?.[language.code] ?? title
 }
+
+/** A day as the packet's language writes it: "17 October 2026". The calendar is named because an
+ *  Arabic locale can be the Hijri one (ADR 0104). */
+export const deliveryDate = (iso: string, language: PublishLanguage): string =>
+  localizeDigits(
+    new Date(iso).toLocaleDateString(language.code === 'ar' ? 'ar' : 'en-GB', { calendar: 'gregory', numberingSystem: 'latn', day: 'numeric', month: 'long', year: 'numeric' }),
+    language,
+  )

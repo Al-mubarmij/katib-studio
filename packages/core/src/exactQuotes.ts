@@ -7,10 +7,7 @@
  * typed and changes nothing a reader sees: one diacritic more or less is a difference. It is made
  * against the words as they were taken, never against the source as it reads today.
  *
- * WHAT IS READ ON THE PAGE is the link's own range and any letter joined to its first or last word:
- * "foxes" is a change of "fox", and a letter typed at a record's edge stays outside the record
- * (ADR 0245 §2). The letters Arabic joins to the front of a word that is not theirs, و ف ب ل ك, are
- * the writer's own and no change.
+ * WHAT IS READ ON THE PAGE is `quotePlace`'s: the link's own range and any letter joined to it.
  *
  * Loaded with the first quote read or put in, never at the start (ADR 0129). Pure.
  */
@@ -20,10 +17,10 @@ import type { CheckId } from './types'
 import { addMaterialPassageLink, updateSection, type MaterialPassageLink, type MaterialPassageLinkStamp, type StudioDocument } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import type { ScreenNote } from './documentDeliverables'
+import { quotePlace } from './quotePlace'
 import { captureDurableTextRange } from './textRange'
 
 const WORD = /[\p{L}\p{M}\p{N}\u0640]/u
-const JOINED_LETTERS = /^(?:[وف]\p{M}*)?(?:[بلك]\p{M}*)?$/u
 
 /** One exact quote as it stands. */
 export interface QuoteReading {
@@ -43,16 +40,11 @@ export interface QuoteReading {
 
 /** One exact quote read, or null where the link is not one or its words are not on the page. */
 export function readQuote(doc: StudioDocument, link: MaterialPassageLink): QuoteReading | null {
-  const { sectionId, state, quote } = link.manuscript
+  const { sectionId } = link.manuscript
   const body = doc.sections.find((section) => section.id === sectionId)?.body
-  let { start, end } = link.manuscript
-  if (!link.exact || state !== 'attached' || body?.slice(start, end) !== quote) return null
-  if (WORD.test(body.charAt(end - 1))) while (WORD.test(body.charAt(end))) end += 1
-  if (WORD.test(body.charAt(start))) {
-    let from = start
-    while (from > 0 && WORD.test(body.charAt(from - 1))) from -= 1
-    if (!JOINED_LETTERS.test(body.slice(from, start))) start = from
-  }
+  const place = quotePlace(body, link)
+  if (!body || !place) return null
+  const { start, end } = place
   const words = body.slice(start, end)
   const source = link.material.quote
   const material = doc.materials?.find(({ id }) => id === link.material.materialId)
@@ -182,7 +174,11 @@ const withLink = (doc: StudioDocument, linkId: string, change: (link: MaterialPa
   return passageLinks.some((link, index) => link !== doc.passageLinks?.[index]) ? { ...doc, passageLinks } : doc
 }
 
-/** Say that a link is an exact quote, or that it is not; a link that is not one holds nothing of it. */
+/**
+ * Say that a link is an exact quote, or that it is not. The change that was meant goes with the mark.
+ * Its translations are the writer's own words: they stay on the link, read by nothing while it is not
+ * a quote (`quoteTranslations.ts`), and are there when it is one again.
+ */
 export const setExactQuote = (doc: StudioDocument, linkId: string, on: boolean): StudioDocument =>
   withLink(doc, linkId, (link) => {
     if (on === (link.exact === true)) return link

@@ -36,7 +36,7 @@ import {
   shotListCsv,
   splitSentences,
   translationCoverage,
-  translationSectionBodies,
+  translationCaptionBodies,
   translationsOf,
   updateSection,
   withTranslations,
@@ -446,7 +446,7 @@ describe('translations are not the script', () => {
   it('captions fall out of a language: the same chunker over that language’s section text', () => {
     const { document, sectionId } = withOneLanguage('The reactor was tested.', 'اختُبر المفاعل.')
     const translation = translationsOf(document)[0]!
-    const cues = captionsFromSections(translationSectionBodies(document.sections, translation), LABELS.captions)
+    const cues = captionsFromSections(translationCaptionBodies(document, translation), LABELS.captions)
     expect(cues.length).toBeGreaterThan(0)
     expect(cues[0]?.sectionId).toBe(sectionId)
     expect(cues.map((cue) => cue.lines.join(' ')).join(' ')).toContain('اختُبر المفاعل')

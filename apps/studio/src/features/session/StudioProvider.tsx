@@ -746,7 +746,7 @@ export interface StudioValue {
   // writer-typed text the same checks judge but is not prose in the manuscript. The door
   // was always about the whole DOCUMENT, and the narrower name would have misled the
   // next reader.
-  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument) => void
+  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument, options?: { coalesceKey?: string }) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
@@ -4350,7 +4350,8 @@ export function StudioProvider({
    * One operation over the whole document (ADR 0174) — see the interface for why this is
    * its own door rather than a loop over `editSection`. No coalesce key: an operation is
    * a deliberate act, so ⌘Z takes the whole sweep back in one press and never merges
-   * into the typing run that preceded it.
+   * into the typing run that preceded it. A field typed into names its own, as every field
+   * does (a quote's translation, ADR 0257 VD-6).
    */
   const applyDocumentOperation = useCallback(
     (run: (doc: StudioDocument) => StudioDocument, options?: CommitOptions) => {

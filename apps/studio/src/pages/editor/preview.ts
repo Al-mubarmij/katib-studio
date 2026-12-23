@@ -305,7 +305,7 @@ function captionCuesWithTiming(
  *
  * `translationBodies` (ADR 0076) threads the subtitle-LANGUAGE pick from the gear: when a
  * translation is chosen it supplies that language's per-section text (built by
- * `translationSectionBodies`, the same list the Captions deliverable feeds
+ * `translationCaptionBodies`, the same list the Captions deliverable feeds
  * `captionsFromSections`), so only the caption OVERLAY text follows the language while the
  * timing spine stays the script's own. A section the translation has no text for chunks to
  * no cues — the honest "untranslated section shows no captions" behaviour the deliverable

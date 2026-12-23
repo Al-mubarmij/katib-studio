@@ -49,6 +49,7 @@
  * it is the same one the packaging counters make: count what a reader sees.
  */
 import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { scriptCaptionBodies } from './quoteTranslations'
 import { arabicScriptShare } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { splitSentencesKeeping, type SentenceAbbreviation } from './sentenceAbbreviations'
@@ -247,9 +248,10 @@ export function captionsFromSections(
   return cues
 }
 
-/** The caption draft for the script itself: every section's prose, wrapped to size. */
+/** The caption draft for the script itself: every section's prose, wrapped to size, with a quote in
+ *  another language given its attested translation (ADR 0257 VD-6). */
 export function derivedCaptions(doc: StudioDocument, rules: CaptionRules): CaptionCue[] {
-  return captionsFromSections(doc.sections, rules)
+  return captionsFromSections(scriptCaptionBodies(doc), rules)
 }
 
 /**

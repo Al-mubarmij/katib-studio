@@ -1520,34 +1520,38 @@ const TRANSLATIONS: HelpPage = {
   title: 'Translations',
   summary: 'The script in other languages, paragraph by paragraph — written by you, never machine-translated.',
   section: 'The pipeline',
-  keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual', 'keep as-is', 'do not translate', 'verbatim'],
+  keywords: ['translation', 'translated', 'language', 'captions', 'subtitles', 'dubbing', 'multilingual', 'keep as-is', 'do not translate', 'verbatim', 'attested', 'quote'],
   blocks: [
     {
       kind: 'para',
-      text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one beside the script’s own paragraphs — every paragraph of the script gets its translation in the box beside it. The studio never translates for you; you type or paste each language yourself.',
+      text: 'A translation is the script’s own words in another language. Add as many languages as you need, and write each one beside the script’s own paragraphs. The studio never translates for you; you type or paste each language yourself.',
     },
     {
       kind: 'para',
-      text: 'To keep a phrase as-is — a brand, a legal name, a quotation — select it in the script and choose “Keep as-is (do not translate)” from Insert or the toolbar. It gets a dashed underline in the script, and the phrase is listed beside its paragraph here as “keep verbatim”, so a translator knows to leave it exactly as written. It travels into the hand-off page marked “[kept as-is]”.',
+      text: 'To keep a phrase as-is — a brand, a legal name, a quotation — select it in the script and choose “Keep as-is (do not translate)” from Insert or the toolbar. It gets a dashed underline in the script, and the phrase is listed beside its paragraph here as “keep verbatim”, for a translator. In the hand-off page it is marked “[kept as-is]”.',
     },
     {
       kind: 'para',
-      text: 'Captions fall out of each language automatically: open Captions, pick a language, and you get that language’s caption draft, split by the same rules as the original. A language you have not written anything in yet simply has no captions.',
+      text: 'Captions fall out of each language: open Captions and pick one for its caption draft, split by the same rules as the original. A language you have not written anything in yet has no captions.',
+    },
+    {
+      kind: 'para',
+      text: 'An exact quote can have a translation of its own: Add a translation is on its source link in the Inspector and on its quote card. It is a draft until you tick Attested, which puts your name and the day on it. Change a word and it is a draft again. Captions in that language use the attested words for the quote, and the hand-off has both.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Not counted, not timed',
-          note: 'A translation is not in the word count, the reading or speaking clock, the autocue or the teleprompter. It is beside the script, not part of it.',
+          note: 'A translation is not in the word count, the reading or speaking clock, the autocue or the teleprompter.',
         },
         {
           term: 'Aligned to the script',
-          note: 'Each language’s text is kept per section — the same peg comments, materials and captions already use — and edited paragraph by paragraph beside the script’s own words, so the translation and the script stay lined up as you edit either one.',
+          note: 'Each language’s text is kept per section and edited paragraph by paragraph, beside the script’s own words.',
         },
         {
           term: 'No transcript here',
-          note: 'What was actually said once the video is shot is a post-production record; this studio ends at Hand off, before the shoot, so there is no as-recorded transcript to keep.',
+          note: 'What was said on the day is a post-production record. The studio ends at Hand off, before the shoot.',
         },
       ],
     },

@@ -644,13 +644,13 @@
   margin: 0;
   min-inline-size: 0;
 }
+/* Never `overflow: hidden`: a card with more words than the shape holds makes the frame taller. */
 .dl-frame__stage {
   position: relative;
   aspect-ratio: 16 / 9;
   border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
   border: 1px dashed var(--w-line-hairline);
-  overflow: hidden;
   display: flex;
   padding: var(--w-space-3);
 }
@@ -767,7 +767,6 @@
   margin: 0 0 var(--w-space-1);
   font-family: var(--w-font-mono, monospace);
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 .dl-handoff__list {
   margin: 0;

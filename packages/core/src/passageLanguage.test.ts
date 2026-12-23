@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoDirAttrs } from './deliverableExports'
+import { autoDirAttrs } from './deliveredWords'
 import { languageOfText, primaryLanguage } from './passageLanguage'
 
 /**

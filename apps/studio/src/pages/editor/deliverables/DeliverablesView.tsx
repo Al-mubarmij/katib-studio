@@ -85,6 +85,7 @@ import {
   longestCaptionLine,
   passageLinksForSection,
   pronunciationCsv,
+  quotesToPutIn,
   rangeCommentsForSection,
   screenNotesForSection,
   shotRowsForSection,
@@ -92,7 +93,7 @@ import {
   spanEndSeconds,
   toNumerals,
   translationCaptionsText,
-  translationSectionBodies,
+  translationCaptionBodies,
   translationStaleness,
   translationsOf,
   translatorNoteFor,
@@ -677,7 +678,7 @@ function Captions({ document: doc, format, profile, node, documentWord }: NodePr
   const cues = useMemo(
     () =>
       shown
-        ? captionsFromSections(translationSectionBodies(doc.sections, shown), rules)
+        ? captionsFromSections(translationCaptionBodies(doc, shown), rules)
         : derivedCaptions(doc, rules),
     [doc, shown, rules],
   )
@@ -843,6 +844,7 @@ function TranslationSectionRows({
   translation,
   marksByParagraph,
   dntByParagraph,
+  quotes,
   onRemoveDoNotTranslate,
   onOpenAnchoredRecords,
   onSetSection,
@@ -852,6 +854,8 @@ function TranslationSectionRows({
   marksByParagraph: readonly (readonly SourceMarkRef[])[]
   /** This section's do-not-translate phrases per paragraph (LEX-037), same split order. */
   dntByParagraph: readonly (readonly DoNotTranslatePhrase[])[]
+  /** Quotes with an attested translation this language's own words do not have (ADR 0257 VD-6). */
+  quotes: ReturnType<typeof quotesToPutIn>
   onRemoveDoNotTranslate: (id: string) => void
   onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   onSetSection: (sectionId: string, text: string) => void
@@ -946,6 +950,13 @@ function TranslationSectionRows({
                   ))}
                 </p>
               )}
+              {quotes
+                .filter(({ paragraph }) => paragraph === i)
+                .map(({ words }) => (
+                  <p className="w-meta dl-tr-dnt" key={words}>
+                    <span className="dl-tr-dnt__label">attested:</span> <Bidi>{words}</Bidi>
+                  </p>
+                ))}
             </div>
             <div className="dl-tr-cell">
               <textarea
@@ -1310,6 +1321,7 @@ function Translations({
                     translation={selected}
                     marksByParagraph={marksByParagraph}
                     dntByParagraph={dntByParagraph}
+                    quotes={quotesToPutIn(doc, section, selected)}
                     onRemoveDoNotTranslate={onRemoveDoNotTranslate}
                     onOpenAnchoredRecords={onOpenAnchoredRecords}
                     onSetSection={(sectionId, text) =>

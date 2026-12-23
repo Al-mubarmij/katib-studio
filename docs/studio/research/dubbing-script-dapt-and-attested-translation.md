@@ -38,6 +38,19 @@ Source: Weblate, `weblate/utils/state.py`, https://raw.githubusercontent.com/Web
 
 Weblate's real rule is a small closed ladder of states on each translated string, with "Read-only" as its own state for a string nobody may change. That is the shape of a protected original beside an attested translation: the original read-only, the translation carrying a state ("Approved" is the attestation), and, as every CAT tool and Weblate's history record it, the person and the date of the change. Verdict: CONFIRMED, first-hand, for the states; the person-and-date half rests on the corpus's existing CAT-tool section.
 
+## 3a. What happens to a translation when it, or its original, changes (added 2026-12-23, VD-6)
+
+Read first-hand 2026-12-23, by Opus 5.6 as a subagent.
+
+- Weblate, "Translation workflows", https://docs.weblate.org/en/latest/workflows.html: a changed source string marks its translations as needing editing, and keeps them. CONFIRMED.
+- Weblate, "Translating using Weblate", https://docs.weblate.org/en/latest/user/translating.html: the source stands above the translation's field, "Needs editing" is a check box, and every change is in the string's history. CONFIRMED.
+- memoQ, "The grid", https://docs.memoq.com/current/en/Workspace/the-grid.html: a confirmed segment that is changed is "Edited", changed and not confirmed since. CONFIRMED.
+- American Translators Association, "What is a certified translation?", https://www.atanet.org/client-assistance/what-is-a-certified-translation/: the signed statement has the translator's name and the date. The page never says "attest". CONFIRMED.
+- Slavic and East European Journal, style guide, https://styleguide.seej.org/translation: original first, translation beneath, the translator credited after it. CONFIRMED.
+- Legal translators in the UAE, Saudi Arabia and Egypt sell an "attested" or sworn translation with the translator's stamp, signature and registration. From search results only, so UNCONFIRMED.
+
+The form built from these is `reference/patterns/a-translation-under-its-original.md`.
+
 ## Found along the way
 
 - DAPT's `zxx` for text with no language fits the studio's on-screen text that is a number or a name only.

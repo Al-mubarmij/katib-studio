@@ -48,6 +48,7 @@ export function exportLabelsFor(
     // a word, like `hasDeliveryMarks` above: this bridge carries every pack fact the core
     // serializers need, not only the vocabulary.
     defaultGraphicHoldSeconds: profile.defaultGraphicHoldSeconds,
+    languageDir: (code) => profile.languages.find((language) => language.code === code)?.dir,
     screenNoteLabels: (kind) => {
       const spec = screenNoteSpecFor(profile, kind)
       const translated = overlay?.screenNotes[kind]

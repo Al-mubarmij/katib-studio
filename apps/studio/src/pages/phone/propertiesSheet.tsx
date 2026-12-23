@@ -80,6 +80,7 @@ import { KeywordField } from '@/pages/editor/KeywordField'
 import { roleLabel, useLaneCarriers } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
+import { useFetched } from '@/pages/editor/useFetched'
 import { startPulse } from '@/pages/editor/pulse'
 import { TabPanel, type TabSpec } from '@/pages/editor/TabStrip'
 import { type CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
@@ -136,6 +137,7 @@ type Page =
   | { kind: 'why'; takeId: string }
   | { kind: 'keyword'; keyword: string }
   | { kind: 'source'; linkId: string }
+  | { kind: 'translate'; linkId: string }
   | { kind: 'held'; beatId: string | null }
   | { kind: 'craft'; page: CraftPageId; title: string }
 
@@ -231,6 +233,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         return `Sections tagged “${at.keyword}”`
       case 'source':
         return materialTitle(at.linkId)
+      case 'translate':
+        return 'Add a translation'
       case 'held':
         return at.beatId === null ? 'Add Held Beat' : 'Edit Held Beat'
       case 'craft':
@@ -1001,7 +1005,8 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
         props.onJumpToSection(id)
       }} />
     case 'source':
-      return <SourcePage linkId={page.linkId} props={props} pop={pop} />
+    case 'translate':
+      return <SourcePage key="source" linkId={page.linkId} props={props} pop={pop} adding={page.kind === 'translate'} onAdd={() => push({ kind: 'translate', linkId: page.linkId })} />
     case 'held':
       return (
         <div className="phone-properties__form">
@@ -1156,11 +1161,15 @@ function KeywordPage({ keyword, onGo }: { keyword: string; onGo: (sectionId: str
 }
 
 /** A source link: both quotes, then its acts, the desk's (§6.12). */
-function SourcePage({ linkId, props, pop }: { linkId: string; props: PhonePropertiesProps; pop: () => void }) {
+const loadTranslations = () => import('@/pages/editor/deliverables/phoneQuoteTranslations')
+
+function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; props: PhonePropertiesProps; pop: () => void; adding: boolean; onAdd: () => void }) {
   const { activeDocument, unlinkMaterialPassage, reattachMaterialPassage, applyDocumentOperation, liveRole } = useStudio()
   const quotes = useExactQuotes(true)
   const link = activeDocument?.passageLinks?.find((candidate) => candidate.id === linkId)
+  const translations = useFetched(link?.exact === true, loadTranslations)
   if (!activeDocument || !link) return null
+  if (adding) return translations && <translations.QuoteLanguages link={link} onDone={pop} />
   const material = activeDocument.materials?.find((item) => item.id === link.material.materialId)
   const selection = props.passageSelection
   const canRepin = selection !== null && selection.sectionId === link.manuscript.sectionId
@@ -1183,6 +1192,7 @@ function SourcePage({ linkId, props, pop }: { linkId: string; props: PhoneProper
           ))}
         </ListGroup>
       ) : null}
+      {translations && <translations.PhoneQuoteTranslations link={link} onAdd={onAdd} />}
       <ListGroup>
         <ListRow
           title="Go to passage"

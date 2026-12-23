@@ -358,19 +358,6 @@ export function setTranslationNumerals(
   })
 }
 
-/**
- * The script's sections paired with one language's text, in document order — the shape
- * `captionsFromSections` reads to derive that language's caption draft. A section with
- * no translated text yet contributes an empty body, which the caption deriver skips,
- * exactly as it skips an untranslated (empty) section of the script itself.
- */
-export function translationSectionBodies(
-  sections: readonly { id: string }[],
-  translation: Translation,
-): { id: string; body: string }[] {
-  return sections.map((section) => ({ id: section.id, body: translation.sections[section.id] ?? '' }))
-}
-
 /* ---- coverage: which sections are translated in each language (LANG-009) ------
  *
  * A plain readout of what is PRESENT, never a quality score — the same posture the

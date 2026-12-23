@@ -109,6 +109,11 @@
       "!dist/assets/PhoneTermPlaces-*.js",
       "!dist/assets/spellingForms-*.js",
       "!dist/assets/exactQuotes-*.js",
+      "!dist/assets/quoteTranslations-*.js",
+      "!dist/assets/quotePlace-*.js",
+      "!dist/assets/quoteTranslationForm-*.js",
+      "!dist/assets/phoneQuoteTranslations-*.js",
+      "!dist/assets/LanguageRows-*.js",
       "!dist/assets/editsInPlace-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
@@ -878,6 +883,36 @@
     "gzip": true
   },
   {
+    "name": "A quote's translations chunk (gzip, on demand)",
+    "path": "dist/assets/quoteTranslations-*.js",
+    "limit": "4.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "Where a quote stands chunk (gzip, on demand)",
+    "path": "dist/assets/quotePlace-*.js",
+    "limit": "0.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "A quote's translations form chunk (gzip, on demand)",
+    "path": "dist/assets/quoteTranslationForm-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "A quote's translations on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneQuoteTranslations-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Languages to choose from on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/LanguageRows-*.js",
+    "limit": "0.38 kB",
+    "gzip": true
+  },
+  {
     "name": "A name's places on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTermPlaces-*.js",
     "limit": "1.45 kB",
@@ -952,6 +987,8 @@
       "dist/assets/fullScreens-*.js",
       "dist/assets/PhoneTerms-*.js",
       "dist/assets/PhoneTermPlaces-*.js",
+      "dist/assets/phoneQuoteTranslations-*.js",
+      "dist/assets/LanguageRows-*.js",
       "dist/assets/PhoneKeywords-*.js",
       "dist/assets/PhoneSequence-*.js",
       "dist/assets/FullScreen-*.js",
@@ -979,7 +1016,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "135.2 kB",
+    "limit": "137.4 kB",
     "gzip": true
   },
   {

@@ -13,6 +13,7 @@
  * Precedent: `reference/patterns/the-instruments-on-a-phone.md` (iPhone's Add New
  * Keyboard…; the HIG's grouped list) and `reference/patterns/rows-and-lists-on-a-phone.md`,
  * laid out by the phone design's §7.6 (`reference/phone-design-2026-09-26/phone-design.md`).
+ * A quote's attested words beside its paragraph: `reference/patterns/a-translation-under-its-original.md`.
  */
 import { useMemo, useState } from 'react'
 import {
@@ -20,6 +21,7 @@ import {
   doNotTranslateForSection,
   isArabicCode,
   passageLinksForSection,
+  quotesToPutIn,
   rangeCommentsForSection,
   screenNotesForSection,
   shotRowsForSection,
@@ -37,9 +39,9 @@ import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
+import { LanguageRows } from '@/shared/phone/LanguageRows'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
-import { SearchBand } from '@/shared/phone/SearchBand'
 import { DESTRUCTIVE_ROWS, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 
@@ -52,7 +54,6 @@ export function PhoneTranslations(props: PhoneNodeProps) {
   const translations = useMemo(() => translationsOf(doc), [doc])
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [query, setQuery] = useState('')
   const notify = useRemovalNotice()
 
   // A translation's code decides what it is; one written before the picker is matched by
@@ -79,29 +80,16 @@ export function PhoneTranslations(props: PhoneNodeProps) {
     if (openId === item.id) setOpenId(null)
     notify(`Removed ${nameOf(item)}.`)
   }
-  const stopAdding = () => {
-    setAdding(false)
-    setQuery('')
-  }
-
   if (adding) {
-    const wanted = normalizeLanguageName(query)
-    const shown = wanted ? addable.filter((option) => normalizeLanguageName(option.label).includes(wanted)) : addable
     return (
-      <InstrumentScreen key="add" title="Add a language" back={{ accessibleName: backTo(node.label), onBack: stopAdding }} helpTopic="deliverable.translations" pushed>
-        <SearchBand label="Search languages" placeholder="Search" value={query} onChange={setQuery} />
-        <PlainList>
-          {shown.map((option) => (
-            <ListRow
-              key={option.code}
-              title={option.label}
-              onPress={() => {
-                onAddTranslation(option.code, option.label)
-                stopAdding()
-              }}
-            />
-          ))}
-        </PlainList>
+      <InstrumentScreen key="add" title="Add a language" back={{ accessibleName: backTo(node.label), onBack: () => setAdding(false) }} helpTopic="deliverable.translations" pushed>
+        <LanguageRows
+          languages={addable}
+          onChoose={(option) => {
+            onAddTranslation(option.code, option.label)
+            setAdding(false)
+          }}
+        />
       </InstrumentScreen>
     )
   }
@@ -248,6 +236,7 @@ function LanguagePage(props: LanguagePageProps) {
           shotRowsForSection(deliverables, section.id),
         )
         const dntByParagraph = doNotTranslateByParagraph(section, doNotTranslateForSection(deliverables, section.id))
+        const quotes = quotesToPutIn(doc, section, translation)
         const note = translatorNoteFor(translatorNotes, section.id)
         const noteOpen = revealedNotes.has(section.id) || note.trim() !== ''
         const languageNote = translationNoteFor(translation, section.id)
@@ -313,6 +302,15 @@ function LanguagePage(props: LanguagePageProps) {
                       ))}
                     </p>
                   ) : null}
+                  {quotes
+                    .filter(({ paragraph }) => paragraph === i)
+                    .map(({ words }) => (
+                      <p className="phone-tr__kept" key={words}>
+                        <span>
+                          attested: <Bidi>{words}</Bidi>
+                        </span>
+                      </p>
+                    ))}
                   <PhoneField
                     label={sourceChunks.length === 0 ? `${label}, in this language` : `${label}, paragraph ${i + 1}, in this language`}
                     labelHidden

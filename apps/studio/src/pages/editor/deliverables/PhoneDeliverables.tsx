@@ -35,7 +35,7 @@ import {
   teaserPlanOf,
   toNumerals,
   translationCaptionsText,
-  translationSectionBodies,
+  translationCaptionBodies,
   translationsOf,
   type CaptionRules,
   type Deliverables,
@@ -166,7 +166,7 @@ function PhoneCaptions({ document: doc, format, profile, node, documentWord, bac
   const shown = translations.find((item) => item.id === languageId) ?? null
   // The same chunker for the script and each language (de-personalization #6).
   const cues = useMemo(
-    () => (shown ? captionsFromSections(translationSectionBodies(doc.sections, shown), rules) : derivedCaptions(doc, rules)),
+    () => (shown ? captionsFromSections(translationCaptionBodies(doc, shown), rules) : derivedCaptions(doc, rules)),
     [doc, shown, rules],
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])

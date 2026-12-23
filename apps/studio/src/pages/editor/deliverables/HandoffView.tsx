@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import {
   derivedCaptions,
   isSpokenSurface,
@@ -8,6 +8,7 @@ import {
   screenNoteSource,
   shortRows,
   shotListRows,
+  writtenTranslations,
   type ShotListRow,
   type StudioDocument,
 } from '@katib/core'
@@ -21,6 +22,7 @@ import {
 } from '@katib/packs'
 import { Bidi, autoDir, passageLang } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
+import { useExactQuotes } from '../useExactQuotes'
 import { type DeliverablesViewProps } from './DeliverablesView'
 
 /**
@@ -100,6 +102,7 @@ export function HandoffView(props: HandoffViewProps) {
   )
   const shorts = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const terms = deliverables.terms ?? []
+  const quotes = useExactQuotes(doc.passageLinks?.some((link) => writtenTranslations(link).length > 0) === true)
   const lowerThirdCue = screenNoteSpecFor(profile, 'lower-third')?.scriptCue ?? 'LOWER THIRD'
   const quoteCue = screenNoteSpecFor(profile, 'quote-card')?.scriptCue ?? 'FULLSCREEN'
 
@@ -222,24 +225,28 @@ export function HandoffView(props: HandoffViewProps) {
                 // has to show the same words (2026-09-25 surface audit, "bugs found in
                 // passing": this page was printing the anchored script words instead).
                 return (
-                  <p className="w-meta dl-handoff__cue" key={note.id}>
-                    {quoteCue}: “<Bidi>{note.quoteText ?? ''}</Bidi>”
-                    {note.primary.trim() ? (
-                      <>
-                        {' — '}
-                        <Bidi>{note.primary.trim()}</Bidi>
-                      </>
-                    ) : null}
-                    {source.text ? (
-                      <>
-                        {' ('}
-                        <Bidi>{source.text}</Bidi>
-                        {')'}
-                      </>
-                    ) : null}
-                  </p>
+                  <Fragment key={note.id}>
+                    <p className="w-meta dl-handoff__cue">
+                      {quoteCue}: “<Bidi>{note.quoteText ?? ''}</Bidi>”
+                      {note.primary.trim() ? (
+                        <>
+                          {' — '}
+                          <Bidi>{note.primary.trim()}</Bidi>
+                        </>
+                      ) : null}
+                      {source.text ? (
+                        <>
+                          {' ('}
+                          <Bidi>{source.text}</Bidi>
+                          {')'}
+                        </>
+                      ) : null}
+                    </p>
+                    {quotes ? <quotes.HandoffTranslations doc={doc} sectionId={section.id} note={note} /> : null}
+                  </Fragment>
                 )
               })}
+              {quotes ? <quotes.HandoffTranslations doc={doc} sectionId={section.id} cards={quoteCards} /> : null}
             </article>
           ))
         )}

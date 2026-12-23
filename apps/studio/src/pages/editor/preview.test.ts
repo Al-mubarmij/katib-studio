@@ -427,7 +427,7 @@ describe('activeCaptionCues — per-cue WITHIN-section timing (ADR 0074 addendum
   })
 
   it('follows a subtitle-language pick: the caption text is the translation, an untranslated section shows none (ADR 0076)', () => {
-    // The translation's own words for section p, in the shape `translationSectionBodies` builds.
+    // The translation's own words for section p, in the shape `translationCaptionBodies` builds.
     const frenchBodies = [{ id: 'p', body: 'La nuit était froide. Personne ne bougeait.' }]
     const shown = activeCaptionCues(capDoc, capChapters, 0.1, captionRules, WPM, frenchBodies)
     expect(shown.length).toBe(1)
