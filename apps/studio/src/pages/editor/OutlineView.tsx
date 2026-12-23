@@ -14,7 +14,10 @@ import {
   formatMinutes,
   isSpokenSurface,
   runtimeMinutesForText,
+  readTotal,
+  sectionReadOf,
   type Format,
+  type SectionRead,
   type StudioDocument,
 } from '@katib/core'
 import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
@@ -30,6 +33,7 @@ import {
   type OutlineSettings,
   type OutlineSort,
 } from './outlineColumns'
+import { WhoseRead, readTime } from './rehearsal/YourRead'
 import './outline.css'
 
 /**
@@ -85,6 +89,7 @@ interface Row {
   line: string
   words: number
   minutes: number
+  read: SectionRead | undefined
   sources: string[]
   keywords: string[]
 }
@@ -101,6 +106,8 @@ function compareRows(a: Row, b: Row, column: OutlineColumnId): number {
       return a.words - b.words
     case 'runtime':
       return a.minutes - b.minutes
+    case 'read':
+      return (a.read?.seconds ?? 0) - (b.read?.seconds ?? 0)
     case 'source':
       return compareText(a.sources.join(' · '), b.sources.join(' · '))
     case 'keywords':
@@ -144,15 +151,16 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
       line: openingLine(section.body),
       words: countWords(section.body),
       minutes: runtimeMinutesForText(section.body, tempo),
+      read: sectionReadOf(section),
       sources: (linkedBy.get(section.id) ?? []).map((id) => titles.get(id) ?? 'Untitled material'),
       keywords: section.threads ?? [],
     }))
   }, [sections, coverage, titles, marker, tempo])
 
   // A column the open format has nothing for is not drawn, even where the writer ticked it:
-  // Runtime is a spoken format's (the Inspector's rule), Keywords a format with the lane.
+  // Runtime and Your read are a spoken format's (the Inspector's rule), Keywords a format with the lane.
   const available = (id: OutlineColumnId) =>
-    id === 'runtime'
+    id === 'runtime' || id === 'read'
       ? isSpokenSurface(activeFormat)
       : id === 'keywords'
         ? activeFormat?.timelineLanes.includes('threads') === true
@@ -353,6 +361,12 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
             ≈ {formatMinutes(row.minutes)}
           </td>
         )
+      case 'read':
+        return (
+          <td key={id} className="w-meta ed-outline-cell ed-outline-cell--number">
+            {row.read ? readTime(row.section, row.read) : null}
+          </td>
+        )
       case 'source':
         return (
           <td key={id} className="w-meta ed-outline-cell">
@@ -437,7 +451,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
                       onPointerUp={endHeaderDrag}
                       onPointerCancel={() => setDrag(null)}
                     >
-                      <span className="ed-outline-sort-label">{label}</span>
+                      <span className="ed-outline-sort-label">{id === 'read' ? <WhoseRead by={readTotal(activeDocument)?.by} /> : label}</span>
                       {sorted === 'ascending' ? (
                         <ChevronUpIcon className="ed-outline-sort-mark" size={14} />
                       ) : sorted === 'descending' ? (

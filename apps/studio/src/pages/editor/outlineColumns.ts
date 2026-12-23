@@ -8,7 +8,8 @@
  * Title is always shown and always first, as Scrivener's Title column is the one it will
  * not hide and Final Draft's Order column is the one it will not move. The other columns
  * are the facts Skim and Coverage showed (Opening line, Words, Source), on by default, and
- * two the Inspector already shows (Runtime, Keywords), off until the writer ticks them.
+ * three the Inspector already shows (Runtime, Your read, Keywords), off until the writer ticks
+ * them; a kept rehearsal ticks Your read (ADR 0257 VD-8).
  *
  * The layout is one studio-wide preference, kept where the dock widths are kept (the
  * editor's `viewState`), so it outlives a reload and is the same in every project.
@@ -18,7 +19,7 @@
  */
 import { type MenuBarAction } from './MenuBar'
 
-export type OutlineColumnId = 'title' | 'opening' | 'words' | 'runtime' | 'source' | 'keywords'
+export type OutlineColumnId = 'title' | 'opening' | 'words' | 'runtime' | 'read' | 'source' | 'keywords'
 
 /** A column header's sort: ascending, descending, or none (Scrivener's three clicks). */
 export interface OutlineSort {
@@ -50,6 +51,8 @@ export interface OutlineColumn {
   /** Its width in CSS pixels until the writer drags its divider. The Opening line's is used
    *  only while it is hidden: shown, it takes the rest of the row. */
   width: number
+  /** Only a spoken format has it. */
+  spoken?: true
 }
 
 /**
@@ -60,7 +63,8 @@ export const OUTLINE_COLUMNS: readonly OutlineColumn[] = [
   { id: 'title', label: 'Title', shown: true, width: 176 },
   { id: 'opening', label: 'Opening line', shown: true, width: 320 },
   { id: 'words', label: 'Words', shown: true, width: 72 },
-  { id: 'runtime', label: 'Runtime', shown: false, width: 88 },
+  { id: 'runtime', label: 'Runtime', shown: false, width: 88, spoken: true },
+  { id: 'read', label: 'Your read', shown: false, width: 136, spoken: true },
   { id: 'source', label: 'Source', shown: true, width: 176 },
   { id: 'keywords', label: 'Keywords', shown: false, width: 176 },
 ]

@@ -21,7 +21,7 @@ _A pattern record (ADR 0237), for the phone design's §3.11 (`../phone-design-20
 ## Steps
 
 1. The person asks for an act that cannot be undone, or a change fails to save. The alert rises over the dimmed screen with the keyboard on Cancel.
-2. The person taps the act. It runs and the alert goes. Or they tap Cancel, press Escape or go back, and nothing happens.
+2. The person taps the act. It runs and the alert goes. Or they tap Cancel, press Escape or go back, and nothing happens. Where no button is a Cancel ("Keep these timings?", No and Yes), Escape and the system back answer nothing: they return to what was asked about (`timing-a-rehearsal.md`).
 
 ## Sizes, states and gestures
 

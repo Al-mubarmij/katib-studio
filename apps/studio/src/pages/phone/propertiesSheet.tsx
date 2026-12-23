@@ -99,6 +99,9 @@ import './propertiesSheet.css'
 /** Craft's pages, fetched the first time a phone opens one, as the desk's drawer is. */
 const CraftPage = lazy(() => import('./propertiesCraft').then((m) => ({ default: m.CraftPage })))
 
+/** A kept read (ADR 0257 VD-8), fetched where there is one. */
+const KeptRead = lazy(() => import('./phoneYourRead'))
+
 /** The dock's two views on a phone (§6.12): the desk's tab names. */
 export type PhonePropertiesTab = 'inspector' | 'craft'
 const SEGMENTS: readonly TabSpec<PhonePropertiesTab>[] = [
@@ -408,6 +411,11 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
       {cap ? <FactRow label="Length" value={capSentence(capCount(section.body, cap), cap.unit)} /> : null}
       {isSpokenSurface(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
+      {section.read ? (
+        <Suspense>
+          <KeptRead section={section} />
+        </Suspense>
+      ) : null}
     </ListGroup>
   )
 }
@@ -869,6 +877,11 @@ function DocumentGroup({ readout, promise, push }: PhonePropertiesProps & { push
       ) : null}
       {statesAPace(activeFormat) ? (
         <FactRow label="Time" value={spoken ? formatTwoClocks(twoClocks) : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`} />
+      ) : null}
+      {activeDocument.sections.some((each) => each.read) ? (
+        <Suspense>
+          <KeptRead />
+        </Suspense>
       ) : null}
       {spoken ? (
         <>

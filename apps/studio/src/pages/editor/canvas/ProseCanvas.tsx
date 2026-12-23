@@ -62,6 +62,7 @@ import { type BuiltContextMenu, type ScreenBarActs } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { type OutlineSettings } from '../outlineColumns'
+import type { RehearsalMove } from '../teleprompterView'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 import type { OutlineFilter } from '../outlineFilter'
 
@@ -323,20 +324,20 @@ interface ProseCanvasProps {
    * this canvas still owns.
    */
   focus: boolean
+  /** Put whichever lens is up away: the page again. */
+  onLeaveLens: () => void
   /** The Outline (ADR 0250): every section as a row, every fact as a column. */
   outline: boolean
-  onOutlineChange: (on: boolean) => void
   /** Its columns, its sort, the length figure and the header's menu, from the page. */
   outlineSettings: OutlineSettings
   reels: boolean
-  onReelsChange: (on: boolean) => void
   /** A temporary read-only History comparison that replaces, but never unmounts, the canvas. */
-  /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family. */
-  prompter: boolean
-  onPrompterChange: (on: boolean) => void
+  /** The teleprompter lens (ADR 0036 §1) — the fourth member of the exclusive family; with its
+   *  timings being rehearsed (ADR 0257 VD-8), and where that takes the page. */
+  prompter: boolean | 'rehearse'
+  onRehearsal: (to: RehearsalMove) => void
   /** The Preview lens (ADR 0074) — the script played through as a video mockup; fifth of the family. */
   preview: boolean
-  onPreviewChange: (on: boolean) => void
   /**
    * The frame this Format's destination gives it, or null (ADR 0233) — pack data, read
    * once above and passed down, the same way `deliverableProfile` is. It decides WHICH
@@ -464,14 +465,12 @@ export function ProseCanvas({
   find,
   focus,
   outline,
-  onOutlineChange,
+  onLeaveLens,
   outlineSettings,
   reels,
-  onReelsChange,
   prompter,
-  onPrompterChange,
+  onRehearsal,
   preview,
-  onPreviewChange,
   previewFrame,
   sideBySide,
   deliverableProfile,
@@ -524,7 +523,7 @@ export function ProseCanvas({
   // The Outline, Reels and the rest all REPLACE the page with a read view, so "am I
   // reading?" is one question with one answer.
   const lensOn =
-    outline || reels || prompter || preview || sideBySide || comparisonLens != null
+    outline || reels || !!prompter || preview || sideBySide || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -1174,13 +1173,10 @@ export function ProseCanvas({
   // placed straight away — no waiting for a re-render, and the undo history survives.
   const pickSection = useCallback(
     (id: string) => {
-      onOutlineChange(false)
-      onReelsChange(false)
-      onPrompterChange(false)
-      onPreviewChange(false)
+      onLeaveLens()
       requestAnimationFrame(() => focusSection(id))
     },
-    [onOutlineChange, onReelsChange, onPrompterChange, onPreviewChange, focusSection],
+    [onLeaveLens, focusSection],
   )
 
   /**
@@ -1368,7 +1364,7 @@ export function ProseCanvas({
               />
             )}
             {reels && <ReelsLens onPick={pickSection} />}
-            {prompter && <TeleprompterLens onPick={pickSection} />}
+            {prompter && <TeleprompterLens onPick={pickSection} rehearsing={prompter === 'rehearse'} onMove={onRehearsal} />}
             {sideBySide && <SideBySideLens />}
             {/* ONE LENS, TWO FRAMES (ADR 0233). Preview draws the piece inside the frame
                 its destination gives it, and a Format declares which through pack data:

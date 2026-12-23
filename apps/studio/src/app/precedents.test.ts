@@ -455,6 +455,13 @@ const FROM_PATTERN: readonly string[] = [
   // the desk and on a phone): the desk's controls over the page, and the phone's at its foot.
   'pages/editor/readAloud/ReadAloudBar.tsx',
   'pages/phone/phoneReadAloud.tsx',
+  // Rehearse timings and Your read (VD-8, ADR 0257), from `timing-a-rehearsal.md` (PowerPoint's
+  // Rehearse Timings on the studio's Teleprompter): the desk's controls and the phone's, and the
+  // kept read in the Inspector and in a phone's Properties.
+  'pages/editor/rehearsal/RehearsalBar.tsx',
+  'pages/phone/phoneRehearsal.tsx',
+  'pages/editor/rehearsal/YourRead.tsx',
+  'pages/phone/phoneYourRead.tsx',
 ]
 
 interface LegacyRow {

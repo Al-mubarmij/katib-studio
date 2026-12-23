@@ -35,7 +35,7 @@ function document(id: string, extra: Partial<StudioDocument> = {}): StudioDocume
     formatId: 'format.long-video',
     status: 'draft',
     sections: [
-      { id: 's1', title: 'Hook', body: 'The opening.', role: 'hook', reel: true, threads: ['A'], marks: [{ kind: 'bold', start: 0, end: 3 }] },
+      { id: 's1', title: 'Hook', body: 'The opening.', role: 'hook', reel: true, threads: ['A'], read: { seconds: 4, words: 2, on: '2026-12-23', mark: 7, by: { id: 'u1', name: 'Lina' } }, marks: [{ kind: 'bold', start: 0, end: 3 }] },
       { id: 's2', title: 'Body', body: 'The rest.\n\nMore.', paragraphDirections: [{ start: 11, end: 16, dir: 'rtl' }] },
     ],
     projectId: 'p1',

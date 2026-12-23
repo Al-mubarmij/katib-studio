@@ -150,7 +150,7 @@ describe('the Outline’s layout, one studio-wide preference', () => {
     const layout = parseOutlineLayout(JSON.stringify({ order: ['words', 'title', 'nonsense'], shown: ['words'] }))
     expect(layout.order[0]).toBe('title')
     expect(layout.order.slice(0, 2)).toEqual(['title', 'words'])
-    expect(layout.order).toHaveLength(6)
+    expect(layout.order).toHaveLength(7)
     expect(layout.shown).toEqual(['title', 'words'])
   })
 
@@ -162,7 +162,7 @@ describe('the Outline’s layout, one studio-wide preference', () => {
 
   it('moves a column, never Title and never before it', () => {
     const moved = withColumnMoved(defaultOutlineLayout(), 'source', 'opening')
-    expect(moved.order).toEqual(['title', 'source', 'opening', 'words', 'runtime', 'keywords'])
+    expect(moved.order).toEqual(['title', 'source', 'opening', 'words', 'runtime', 'read', 'keywords'])
     expect(withColumnMoved(moved, 'words', 'title')).toBe(moved)
     expect(withColumnMoved(moved, 'title', null)).toBe(moved)
     expect(withColumnMoved(moved, 'opening', null).order.at(-1)).toBe('opening')

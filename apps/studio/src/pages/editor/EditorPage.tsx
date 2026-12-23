@@ -338,6 +338,7 @@ import {
   type OutlineLayout,
   type OutlineSort,
 } from './outlineColumns'
+import type { RehearsalMove } from './teleprompterView'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { CommentMargin, type CommentsView } from './comments/CommentMargin'
 import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords, replyDraftKey } from './comments/commentDrafts'
@@ -735,7 +736,7 @@ export interface EditorCommandBridge {
   outlineColumns?: readonly OutlineColumnId[]
   toggleOutlineColumn?: (id: OutlineColumnId) => void
   /** Is the teleprompter lens up (ADR 0036 §1)? */
-  prompterLens: boolean
+  prompterLens: boolean | 'rehearse'
   /** Is the Preview lens up — the script played through as a video mockup (ADR 0074)? */
   previewLens: boolean
   /** Is Side by side up — the job's alternatives read against each other (ADR 0232)? */
@@ -874,6 +875,8 @@ export interface EditorCommandBridge {
   /** …and the mirror image: turning Reels on turns the Outline off. */
   toggleReelsLens: () => void
   togglePrompterLens: () => void
+  /** The Teleprompter, its timings being rehearsed (ADR 0257 VD-8). */
+  rehearseTimings?: () => void
   /** Turning Preview on puts whichever other read lens was up away (ADR 0074). */
   togglePreviewLens: () => void
   /** And again for Side by side — one lens up at a time, whichever door it came through. */
@@ -2180,7 +2183,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Reels (surface brief 002) — read only the sections marked for a reel, in order.
   const [reelsLens, setReelsLens] = useState(false)
   // Teleprompter — the script as the presenter will read it (ADR 0036 §1).
-  const [prompterLens, setPrompterLens] = useState(false)
+  // `'rehearse'` while its timings are being rehearsed (ADR 0257 VD-8).
+  const [prompterLens, setPrompterLens] = useState<boolean | 'rehearse'>(false)
   // Preview — the script played through as a video mockup (ADR 0074).
   const [previewLens, setPreviewLens] = useState(false)
   // Side by side — the job's alternatives read against each other (ADR 0232).
@@ -2221,12 +2225,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // like the Outline and Reels, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'outline' | 'reels' | 'prompter' | 'preview' | 'sideBySide' | 'comparison',
+    target: 'manuscript' | 'outline' | 'reels' | 'prompter' | 'rehearse' | 'preview' | 'sideBySide' | 'comparison',
     comparison: VersionView | null = null,
   ) => {
     setOutlineLens(target === 'outline')
     setReelsLens(target === 'reels')
-    setPrompterLens(target === 'prompter')
+    setPrompterLens(target === 'rehearse' ? target : target === 'prompter')
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
     setVersionView(target === 'comparison' ? comparison : null)
@@ -2234,10 +2238,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // it, and the dock comes back. A phone's list is a screen of its own, left by its Back.
     if (target !== 'comparison' && !isCompact) setPropertiesTab((tab) => (tab === 'history' ? 'inspector' : tab))
   }, [isCompact])
-  const showOutline = useCallback((on: boolean) => transitionReadLens(on ? 'outline' : 'manuscript'), [transitionReadLens])
-  const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
-  const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
-  const showPreview = useCallback((on: boolean) => transitionReadLens(on ? 'preview' : 'manuscript'), [transitionReadLens])
+  const leaveLens = useCallback(() => transitionReadLens('manuscript'), [transitionReadLens])
+  // Rehearse timings (ADR 0257 VD-8): into it, back to the Teleprompter, or, its times kept, to
+  // the Outline with them shown, as PowerPoint goes to Slide Sorter.
+  const moveRehearsal = useCallback((to: RehearsalMove) => {
+    setProjectView(null)
+    const kept = to === 'outline'
+    if (kept) setOutlineLayout((layout) => withColumnShown(layout, 'read', true))
+    if (kept && isCompact) setTouchSheet(to)
+    transitionReadLens(kept && isCompact ? 'manuscript' : to)
+  }, [isCompact, transitionReadLens])
 
   /**
    * GO-THERE FROM ANYWHERE (ADR 0137) — the one press seam behind every lens handle:
@@ -5760,7 +5770,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleFocusLens: pressFocusLens,
       toggleOutlineLens: () => pressReadLens('outline', outlineLens),
       toggleReelsLens: () => pressReadLens('reels', reelsLens),
-      togglePrompterLens: () => pressReadLens('prompter', prompterLens),
+      togglePrompterLens: () => pressReadLens('prompter', !!prompterLens),
+      rehearseTimings: () => moveRehearsal('rehearse'),
       togglePreviewLens: () => pressReadLens('preview', previewLens),
       toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
       defaultLayout: applyDefaultLayout,
@@ -5877,6 +5888,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [
       handoffStanding,
       parkAWorry,
+      moveRehearsal,
       selectedId,
       selectedTitle,
       selectedHasContent,
@@ -6040,7 +6052,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // one switch can never disagree. Focus and the Outline carry no condition: they read
     // the writing and the sources behind it, which every Format has.
     { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, disabled: !reelCapable, disabledReason: 'This format does not use Shorts.', press: () => pressReadLens('reels', reelsLens) },
-    { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
+    { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && !!prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', !!prompterLens) },
     // Preview's condition is "does this Format declare a frame at all" (ADR 0233) — a
     // video frame or one of the ad cards — and the sentence comes from the one home that
     // spells it, the way Side by side's does below.
@@ -6430,8 +6442,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                   profile: deliverablesProfile,
                   frame: previewFrame,
                   tempo: spokenTempo,
+                  rehearsing: prompterLens === 'rehearse',
+                  onRehearsal: moveRehearsal,
                   onDone: (id) => {
-                    transitionReadLens('manuscript')
+                    leaveLens()
                     if (id) scrollToSection(id)
                   },
                 }
@@ -6915,18 +6929,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           }
           keyboardBarAway={phoneRound !== null || readingAloud}
           focus={focusLens}
+          onLeaveLens={leaveLens}
           outline={outlineLens}
-          onOutlineChange={showOutline}
           outlineSettings={outlineSettings}
           reels={reelsLens}
-          onReelsChange={showReels}
           // On a phone these three are full screens over the page (the document's bar opens
           // them, `pages/phone/fullScreens.tsx`), so the page stays under them.
-          prompter={prompterLens && !isCompact}
-          onPrompterChange={showPrompter}
+          prompter={!isCompact && prompterLens}
+          onRehearsal={moveRehearsal}
           preview={previewLens && !isCompact}
           sideBySide={sideBySideLens && !isCompact}
-          onPreviewChange={showPreview}
           previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}

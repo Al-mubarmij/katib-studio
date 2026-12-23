@@ -2460,8 +2460,21 @@ const REGISTRY: CommandEntry[] = [
       (c) => c.editor?.prompterDeclared === true,
       'This format is not read off a prompter.',
     ),
-    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.prompterLens ?? false),
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && !!c.editor?.prompterLens,
     run: (c) => c.editor?.togglePrompterLens(),
+  },
+  {
+    id: 'view.lens.rehearse',
+    // PowerPoint's Rehearse Timings on the prompter (ADR 0257 VD-8), after it and by its rules.
+    label: 'Rehearse timings',
+    menu: ['View'],
+    group: 'lenses',
+    visible: (c) => jobHas(c, (job) => job.prompterDeclared),
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.prompterDeclared === true,
+      'This format is not read off a prompter.',
+    ),
+    run: (c) => c.editor?.rehearseTimings?.(),
   },
   {
     id: 'view.lens.preview',
@@ -2711,8 +2724,8 @@ const REGISTRY: CommandEntry[] = [
    * VIEW ▸ OUTLINE COLUMNS — which columns the Outline shows (ADR 0250), the list Scrivener's
    * Outliner offers from View ▸ Outliner Options and from its header row (whose right-click
    * opens these same rows, `contextMenus.ts`). One tick per column, in the default order.
-   * Title is always shown, checked and greyed, as Scrivener draws it. Runtime is there on a
-   * kind of project with a spoken format and live on one; Keywords live on a format with the
+   * Title is always shown, checked and greyed, as Scrivener draws it. Runtime and Your
+   * read are there on a kind of project with a spoken format and live on one; Keywords live on a format with the
    * lane, the Inspector's own two rules. A tick is one studio-wide layout, kept.
    */
   ...OUTLINE_COLUMNS.map(
@@ -2720,10 +2733,10 @@ const REGISTRY: CommandEntry[] = [
       id: `view.outline.column.${column.id}`,
       label: column.label,
       menu: ['View', 'Outline columns'],
-      ...(column.id === 'runtime' ? { visible: (c: CommandContext) => jobHas(c, (job) => job.spokenSurface) } : {}),
+      ...(column.spoken ? { visible: (c: CommandContext) => jobHas(c, (job) => job.spokenSurface) } : {}),
       ...(column.id === 'title'
         ? { enabled: () => false, whyDisabled: () => 'The Title column is always shown.' }
-        : column.id === 'runtime'
+        : column.spoken
           ? NEEDS_DECLARED_VIEW((c) => c.editor?.spokenSurface === true, 'This format has no runtime.')
           : column.id === 'keywords'
             ? NEEDS_DECLARED_VIEW((c) => c.editor?.threadsDeclared === true, 'This format does not use keywords.')

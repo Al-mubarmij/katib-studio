@@ -1427,18 +1427,22 @@ const TELEPROMPTER: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'View > Teleprompter, or the chip at the top of the page, shows the script at prompter size: one complete sentence to a line, a narrow column, and each section under its own bracketed cue. It is a read-only view of the live script — nothing here can be edited, and nothing is a separate copy.',
+      text: 'View > Teleprompter, or the chip at the top of the page, shows the script at prompter size: one complete sentence to a line, a narrow column, and each section under its own bracketed cue. It cannot be edited here.',
     },
     {
       kind: 'para',
-      text: 'It shows exactly the text the Teleprompter script (.txt) export writes, so what you judge here is what the presenter gets. Your research, your comments, your delivery marks and your translations are not in it, because none of them is the script.',
+      text: 'It shows the text the Teleprompter script (.txt) export writes, without your research, comments, delivery marks and translations.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Play',
-          note: 'Scrolls the whole script in exactly the time the speaking clock says it takes. That is the same estimate the status bar and the chapters use, not a second one — change your pace in Preferences and this changes with it.',
+          note: 'Scrolls the whole script in the time the speaking clock says it takes. Change your pace in Preferences and this changes with it.',
+        },
+        {
+          term: 'Rehearse timings',
+          note: 'Read the script aloud and press Next, or the right arrow, as you finish each section. At the end, keep the timings or not. Kept ones show as Your read in the Outline and the Inspector, where you can also use them as your speaking pace or clear them.',
         },
         {
           term: '− 48 pt +',
@@ -1446,7 +1450,7 @@ const TELEPROMPTER: HelpPage = {
         },
         {
           term: '“About N words a screen”',
-          note: 'Measured from this view as it stands right now — its type size, its column width and how much of it you can see. It is an estimate.',
+          note: 'An estimate from the type size, the column width and how much of the view you can see.',
         },
         {
           term: 'Mirror',
@@ -1454,7 +1458,7 @@ const TELEPROMPTER: HelpPage = {
         },
         {
           term: 'View options (the gear)',
-          note: 'A scroll-speed multiplier over the measured pace — it states its own wpm-equivalent beside the honest figure, never a second clock — plus a cue line, focus on the current line, a countdown before the scroll, live elapsed and remaining clocks, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
+          note: 'A scroll speed over your pace, with the words a minute it comes to, a cue line, focus on the current line, a countdown before the scroll, live elapsed and remaining clocks, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
         },
       ],
     },
@@ -1480,18 +1484,18 @@ const PREVIEW: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'View > Preview, or the chip at the top of the page, plays the script through as a mock video frame: the words read past on the speaking clock, and your captions, on-screen text, quote cards and camera-angle calls appear over them at the moment each one is anchored to. It is a read-only view of the live script — nothing here is edited, nothing is a separate copy, and nothing is footage.',
+      text: 'View > Preview, or the chip at the top of the page, plays the script through as a mock video frame: the words read past on the speaking clock, and your captions, on-screen text, quote cards and camera-angle calls appear over them at the moment each one is anchored to. It cannot be edited here.',
     },
     {
       kind: 'para',
-      text: 'Press Play to watch it read through, or drag the seek bar to jump to any moment and see what is on screen then. Both run on the studio’s own estimated clock — your words at your pace, plus any held silence — which is why every time shows a ~ in front of it. It is an estimate, not a measured runtime, and it is rougher the further into the script it sits.',
+      text: 'Press Play to watch it read through, or drag the seek bar to jump to any moment and see what is on screen then. Both run on the studio’s own estimated clock — your words at your pace, plus any held silence, so every time has a ~ in front of it.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'The seek bar and the time',
-          note: 'The playhead is the same front-time the chapters use, read backwards: drag it and the frame, the captions and the camera angle all follow. The ~ time is the estimate that position adds up to.',
+          note: 'Drag the playhead and the frame, the captions and the camera angle all follow. The ~ time is the estimate at that position.',
         },
         {
           term: 'Captions · On-screen text · Quote cards · Camera angle',

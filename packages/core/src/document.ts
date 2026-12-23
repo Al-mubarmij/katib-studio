@@ -109,6 +109,7 @@ import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 // module's document, never the reverse (ADR 0177).
 import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
+import { type SectionRead } from './sectionRead'
 import { seedStructure } from './structureInLanguage'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -235,6 +236,9 @@ export interface Section {
    * damaged value as `[]` and snaps every surviving span to a real paragraph.
    */
   paragraphDirections?: ParagraphDirectionSpan[]
+  /** How long it took read aloud, kept from a rehearsal (ADR 0257 VD-8). Optional and
+   *  residue-free; read through `sectionReadOf` (`sectionRead.ts`). */
+  read?: SectionRead
 }
 
 /**

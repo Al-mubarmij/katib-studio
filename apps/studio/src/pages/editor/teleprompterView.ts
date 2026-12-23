@@ -305,3 +305,9 @@ export function currentLineIndex(
   }
   return candidate
 }
+
+/**
+ * Where a rehearsal takes the page (ADR 0257 VD-8): into it, back to the Teleprompter, or, its
+ * times kept, to the Outline, where they show together.
+ */
+export type RehearsalMove = 'rehearse' | 'prompter' | 'outline'

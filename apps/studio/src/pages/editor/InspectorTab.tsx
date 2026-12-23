@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useEffect,
   useId,
   useMemo,
@@ -1666,14 +1668,11 @@ function TwoClocksRow() {
   const basis = speakingClockBasis(activeDocument, activeFormat, pace)
   return (
     <>
-      <div className="ed-insp-row">
-        <span className="w-label ed-insp-key">Time</span>
-        <span className="w-value ed-insp-val">
-          {spoken
-            ? formatTwoClocks(twoClocks)
-            : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
-        </span>
-      </div>
+      <Row label="Time">
+        {spoken
+          ? formatTwoClocks(twoClocks)
+          : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
+      </Row>
       <p className="w-note ed-insp-note">
         {spoken
           ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
@@ -1687,6 +1686,7 @@ function TwoClocksRow() {
           </>
         ) : null}
       </p>
+      {activeDocument.sections.some(({ read }) => read) ? <Read /> : null}
     </>
   )
 }
@@ -1703,36 +1703,38 @@ function TwoClocksRow() {
  * A role a section already holds but its Format no longer declares is kept as its own
  * option rather than silently dropped: nothing is lost because a pack changed.
  */
-const NO_ROLE = ''
-
 function SectionRoleRow({ section, format }: { section: Section; format: Format | null }) {
   const { setSectionRole } = useStudio()
   const slots = format?.structureTemplate ?? []
   if (slots.length === 0 && !section.role) return null
-  const known = slots.some((slot) => slot.role === section.role)
-  const id = `ed-insp-role-${section.id}`
+  return (
+    <ChoiceRow
+      id={`ed-insp-role-${section.id}`}
+      label="Role"
+      none="No role"
+      value={section.role}
+      choices={slots.map((slot) => ({ id: slot.role, label: slot.label }))}
+      onChoose={(role) => setSectionRole(section.id, role)}
+    />
+  )
+}
+
+/** One of a list, or none of it, with a value the list does not hold kept as its own option:
+ *  the Role row and the Awareness row. */
+function ChoiceRow({ id, label, none, value = '', choices, onChoose }: { id: string; label: string; none: string; value?: string; choices: readonly { id: string; label: string }[]; onChoose: (value: string | null) => void }) {
   return (
     <div className="ed-insp-row">
       <label className="w-label ed-insp-key" htmlFor={id}>
-        Role
+        {label}
       </label>
-      <select
-        id={id}
-        className="w-value ed-insp-select"
-        value={section.role ?? NO_ROLE}
-        onChange={(event) =>
-          setSectionRole(section.id, event.target.value === NO_ROLE ? null : event.target.value)
-        }
-      >
-        <option value={NO_ROLE}>No role</option>
-        {slots.map((slot) => (
-          <option key={slot.role} value={slot.role}>
-            {slot.label}
+      <select id={id} className="w-value ed-insp-select" value={value} onChange={(event) => onChoose(event.target.value || null)}>
+        <option value="">{none}</option>
+        {choices.map((choice) => (
+          <option key={choice.id} value={choice.id}>
+            {choice.label}
           </option>
         ))}
-        {section.role && !known ? (
-          <option value={section.role}>{titleCase(section.role)}</option>
-        ) : null}
+        {value && !choices.some((choice) => choice.id === value) ? <option value={value}>{titleCase(value)}</option> : null}
       </select>
     </div>
   )
@@ -1757,38 +1759,19 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
  * Nothing here reads the writing. The rung is chosen, never detected, and no surface
  * counts which rungs a page covers or which it lacks (ADR 0004).
  */
-const NO_STAGE = ''
-
 export function SectionStageRow({ section, format }: { section: Section; format: Format | null }) {
   const { setSectionStage } = useStudio()
   const ladder = ladderFor(format?.sectionLadderId)
   if (!ladder) return null
-  const known = ladder.rungs.some((rung) => rung.id === section.stage)
-  const id = `ed-insp-stage-${section.id}`
   return (
-    <div className="ed-insp-row">
-      <label className="w-label ed-insp-key" htmlFor={id}>
-        Awareness
-      </label>
-      <select
-        id={id}
-        className="w-value ed-insp-select"
-        value={section.stage ?? NO_STAGE}
-        onChange={(event) =>
-          setSectionStage(section.id, event.target.value === NO_STAGE ? null : event.target.value)
-        }
-      >
-        <option value={NO_STAGE}>Not marked</option>
-        {ladder.rungs.map((rung) => (
-          <option key={rung.id} value={rung.id}>
-            {rung.label}
-          </option>
-        ))}
-        {section.stage && !known ? (
-          <option value={section.stage}>{titleCase(section.stage)}</option>
-        ) : null}
-      </select>
-    </div>
+    <ChoiceRow
+      id={`ed-insp-stage-${section.id}`}
+      label="Awareness"
+      none="Not marked"
+      value={section.stage}
+      choices={ladder.rungs}
+      onChoose={(stage) => setSectionStage(section.id, stage)}
+    />
   )
 }
 
@@ -1924,20 +1907,14 @@ function TargetGroup() {
               <span className="w-meta ed-insp-unit">words a minute</span>
             </span>
           </div>
-          <div className="ed-insp-row">
-            <span className="w-label ed-insp-key">Words</span>
-            <span className="w-value ed-insp-val">
-              {chromeCount(readout.words)} of{' '}
-              {chromeCount(readout.budgetWords)}
-              {readout.over
-                ? ` — ${chromeCount(Math.abs(readout.remainingWords))} over`
-                : ` — ${chromeCount(readout.remainingWords)} to go`}
-            </span>
-          </div>
-          <div className="ed-insp-row">
-            <span className="w-label ed-insp-key">Plays</span>
-            <span className="w-value ed-insp-val">≈ {formatMinutes(readout.playsMinutes)}</span>
-          </div>
+          <Row label="Words">
+            {chromeCount(readout.words)} of{' '}
+            {chromeCount(readout.budgetWords)}
+            {readout.over
+              ? ` — ${chromeCount(Math.abs(readout.remainingWords))} over`
+              : ` — ${chromeCount(readout.remainingWords)} to go`}
+          </Row>
+          <Row label="Plays">≈ {formatMinutes(readout.playsMinutes)}</Row>
           <p className="w-note ed-insp-note">{basis ? targetMethod(basis, readout) : null}</p>
         </>
       ) : (
@@ -2145,6 +2122,18 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+const KeptRead = lazy(() => import('./rehearsal/YourRead'))
+
+/** A kept read (ADR 0257 VD-8), of the section or of the whole; drawn, and so fetched, only
+ *  where there is one. */
+function Read({ section }: { section?: Section }) {
+  return (
+    <Suspense>
+      <KeptRead section={section} />
+    </Suspense>
+  )
+}
+
 export function InspectorTab({
   section,
   format,
@@ -2192,6 +2181,7 @@ export function InspectorTab({
             {isSpokenSurface(format) ? (
               <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
             ) : null}
+            {section.read ? <Read section={section} /> : null}
             <ReelRow section={section} tempo={tempo} />
           </>
         ) : (

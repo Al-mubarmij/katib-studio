@@ -55,6 +55,7 @@ import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
+import { type SectionRead } from './sectionRead'
 import { isTranslationsEmpty, translationsOf } from './translations'
 import {
   KTB_FORMAT_VERSION,
@@ -805,6 +806,9 @@ function parseSection(value: unknown, path: string): Section {
     const directions = readParagraphDirections(value.paragraphDirections, section.body)
     if (directions.length > 0) section.paragraphDirections = directions
   }
+  // The section's kept read (ADR 0257 VD-8), as it came: every surface reads it through
+  // `sectionReadOf`, to which a damaged one is none.
+  if (value.read) section.read = value.read as SectionRead
   return section
 }
 

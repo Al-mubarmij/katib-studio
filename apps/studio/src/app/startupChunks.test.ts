@@ -426,6 +426,16 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // phone's own controls and settings, fetched by them on a phone.
   { row: 'Read Aloud chunk (gzip, on demand)', glob: 'dist/assets/ReadAloudBar-*.js', module: 'apps/studio/src/pages/editor/readAloud/ReadAloudBar.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./readAloud/ReadAloudBar')", phone: false },
   { row: 'Read Aloud on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneReadAloud-*.js', module: 'apps/studio/src/pages/phone/phoneReadAloud.tsx', importer: 'apps/studio/src/pages/editor/readAloud/ReadAloudBar.tsx', reach: "import('@/pages/phone/phoneReadAloud')", phone: true },
+  // Rehearse timings (VD-8, ADR 0257): the desk's controls with the rehearsal both screens share,
+  // fetched by the Teleprompter; the phone's own, fetched by them on a phone; the hold on the
+  // screen, which a phone's prompter has too; and the kept read, in
+  // the Inspector and in a phone's Properties, fetched where a document has one, with the clock's
+  // arithmetic, which the Outline and the rehearsal use too.
+  { row: 'Rehearse timings chunk (gzip, on demand)', glob: 'dist/assets/RehearsalBar-*.js', module: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', importer: 'apps/studio/src/pages/editor/TeleprompterLens.tsx', reach: "import('./rehearsal/RehearsalBar')", phone: false },
+  { row: 'Rehearse timings on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneRehearsal-*.js', module: 'apps/studio/src/pages/phone/phoneRehearsal.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "import('@/pages/phone/phoneRehearsal')", phone: true },
+  { row: 'Screen stays awake chunk (gzip, on demand)', glob: 'dist/assets/useWakeLock-*.js', module: 'apps/studio/src/shared/useWakeLock.ts', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "from '@/shared/useWakeLock'", phone: false },
+  { row: 'Your read chunk (gzip, on demand)', glob: 'dist/assets/YourRead-*.js', module: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./rehearsal/YourRead')", phone: false },
+  { row: 'Your read on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneYourRead-*.js', module: 'apps/studio/src/pages/phone/phoneYourRead.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneYourRead')", phone: true },
 ]
 
 /** Core's acts that rewrite words in place (VD-5), a chunk named after a module of core's. */

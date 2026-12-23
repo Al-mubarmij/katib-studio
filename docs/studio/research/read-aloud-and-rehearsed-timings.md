@@ -25,7 +25,9 @@ Source: Microsoft Support, "Create a self-running presentation", https://support
 - At the last slide a message gives the total running time and asks whether to keep the timings. Yes keeps them and Slide Sorter shows each slide's time; No discards them.
 - A community guide adds that a new rehearsal overwrites the last one.
 
-This is the mature form of a measured read: one timing per part, kept only when the presenter says so, shown beside each part. Verdict: CONFIRMED on a search summary of the vendor's own page.
+Read first-hand 2026-12-23 for VD-8 (Opus 5.6 · subagent), on that page and four others: Microsoft's "Rehearse and time the delivery of a presentation" and "Record a slide show with narration and slide timings", Indezine's guide to the 2010 toolbar, LibreOffice's "Rehearse Timings of Slide Changes" and Keynote's "Rehearse on your Mac". The points above hold. What they add (the keys, the pause's message, what Repeat and Close do, what LibreOffice keeps, Clear) and what no page says are in `../reference/patterns/timing-a-rehearsal.md`, with each address.
+
+This is the mature form of a measured read: one timing per part, kept only when the presenter says so, shown beside each part. Verdict: CONFIRMED on the vendor's own pages.
 
 ## 3. The browser's speech engine
 

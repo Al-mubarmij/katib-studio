@@ -73,7 +73,7 @@ async function mountPrompter(body: string): Promise<HTMLElement> {
   let latest: StudioValue | null = null
   function Harness() {
     latest = useStudio()
-    return <TeleprompterLens onPick={() => undefined} />
+    return <TeleprompterLens onPick={() => undefined} rehearsing={false} onMove={() => undefined} />
   }
   const storage = createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })
   host = document.createElement('div')

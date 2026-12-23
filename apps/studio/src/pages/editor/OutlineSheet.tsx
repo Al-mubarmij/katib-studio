@@ -46,6 +46,7 @@ import {
   openingLine,
   runtimeMinutesForText,
   runtimeTargetOf,
+  sectionReadOf,
   targetReadout,
   type Section,
 } from '@katib/core'
@@ -64,6 +65,7 @@ import { attachLongPress } from '@/shared/phone/useLongPress'
 import { CLOSE_LABEL } from '@/shared/phone/phoneWords'
 import type { PhoneSectionLine, SectionToolsInfo } from './canvas/sectionTools'
 import type { OutlineFilter } from './outlineFilter'
+import { readTime } from './rehearsal/YourRead'
 import './outlineSheet.css'
 
 /** One section as the Outline shows it. */
@@ -141,6 +143,12 @@ export interface CanvasOutlineSheetProps extends Omit<OutlineSheetProps, 'entrie
   length: string
 }
 
+/** A kept read after the section's other facts (ADR 0257 VD-8). */
+function lineWithRead(line: OutlineEntry['line'], section: Section): OutlineEntry['line'] {
+  const read = sectionReadOf(section)
+  return read ? { ...line, facts: [...line.facts, `read ${readTime(section, read)}`] } : line
+}
+
 /**
  * The Outline from the page's own facts: the document's length at its head, with its runtime
  * target where a spoken format has one set (the status bar's words); each section's small line
@@ -167,7 +175,7 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
         }
         return {
           id: section.id,
-          line: facts ? line.words(facts, marks) : { role: '', tags: [], facts: [] },
+          line: lineWithRead(facts ? line.words(facts, marks) : { role: '', tags: [], facts: [] }, section),
           title: section.title.trim() || 'Untitled section',
           opening: openingLine(section.body),
           length: spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(countWords(section.body))} words`,

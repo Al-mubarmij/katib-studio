@@ -46,6 +46,8 @@ export interface AlertProps {
   message?: string
   /** One, two, or a stack of buttons, in the order they are read. */
   buttons: readonly AlertButton[]
+  /** Escape and Back, where neither is one of the buttons' answers: back to what was asked about. */
+  onBack?: () => void
 }
 
 export function Alert(props: AlertProps) {
@@ -53,7 +55,7 @@ export function Alert(props: AlertProps) {
   return <OpenAlert {...props} />
 }
 
-function OpenAlert({ title, message, buttons }: AlertProps) {
+function OpenAlert({ title, message, buttons, onBack }: AlertProps) {
   const alertRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const buttonsRef = useRef<HTMLDivElement>(null)
@@ -67,7 +69,7 @@ function OpenAlert({ title, message, buttons }: AlertProps) {
       : buttons.findIndex((button) => button.destructive !== true),
   )
   const safe = buttons[safeIndex]
-  const answerSafely = () => safe?.onPress()
+  const answerSafely = () => (onBack ? onBack() : safe?.onPress())
   useHistoryLayer(true, answerSafely)
 
   // Side by side when there are two and both labels fit their half; stacked otherwise.

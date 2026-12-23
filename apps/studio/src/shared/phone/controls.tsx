@@ -382,7 +382,7 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
 }
 
 export interface FactRowProps {
-  label: string
+  label: ReactNode
   /** The fact: "140", "≈ 1 min", "Reading ≈ 3 min · Speaking ≈ 4 min". */
   value: ReactNode
   className?: string

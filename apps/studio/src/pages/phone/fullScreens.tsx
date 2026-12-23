@@ -29,7 +29,7 @@
  * Preview), laid out by the phone design's §6.17 to §6.19; Side by side is Part 7's L, a list
  * that opens a record (Numbers' form).
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatFrontTime, type StudioDocument } from '@katib/core'
 import type { DeliverablesProfile, PreviewFrame } from '@katib/packs'
 import { Bidi, autoDir, cn } from '@katib/ui'
@@ -38,6 +38,8 @@ import { splitBody } from '@/pages/editor/canvas/sync'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import type * as ReadLenses from '@/pages/editor/readLenses'
 import type { Prompter } from '@/pages/editor/readLenses'
+import type { RehearsalActs } from '@/pages/editor/rehearsal/useRehearsal'
+import type { RehearsalMove } from '@/pages/editor/teleprompterView'
 import { useHelpLink } from '@/shared/helpLink'
 import { CaptionsIcon, ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { ChoiceRow, OptionList, PhoneField, Stepper, SwitchRow } from '@/shared/phone/controls'
@@ -47,6 +49,7 @@ import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import { BarIconButton, TopBar } from '@/shared/phone/TopBar'
 import { Tooltip } from '@/shared/Tooltip'
+import { useWakeLock } from '@/shared/useWakeLock'
 import { FullScreen } from './FullScreen'
 import { MoreButton } from './MoreButton'
 import './fullScreens.css'
@@ -64,6 +67,9 @@ export interface LensScreenProps {
   profile: DeliverablesProfile | null
   frame: PreviewFrame | null
   tempo: number
+  /** The Teleprompter's timings are being rehearsed (ADR 0257 VD-8), and where that goes next. */
+  rehearsing: boolean
+  onRehearsal: (to: RehearsalMove) => void
   /** Back to the page, at the section handed where there is one (the one the read reached,
    *  or the ad's line tapped). */
   onDone: (sectionId: string | null) => void
@@ -90,7 +96,7 @@ export function lensScreenOver(lenses: Lenses) {
     return (
       <LensesContext.Provider value={lenses}>
         {props.lens === 'prompter' ? (
-          <PrompterScreen from={props.from} onDone={props.onDone} />
+          <PrompterScreen {...props} />
         ) : props.lens === 'preview' ? (
           <PreviewScreen {...props} />
         ) : (
@@ -102,38 +108,6 @@ export function lensScreenOver(lenses: Lenses) {
 }
 
 /* ---- The Teleprompter (mocks 31 and 32) ------------------------------------------------ */
-
-/**
- * The screen stays awake while the prompter is open. A lock goes when the page is hidden, so
- * it is taken again when the page shows (MDN, Screen Wake Lock API, "Performance
- * considerations": "re-acquire screen wake lock if necessary when document becomes active
- * (listen for visibilitychange event)"). A browser that refuses it (power saving, an iPhone
- * app on the Home Screen before iOS 18.4) leaves the screen to its own timeout.
- */
-function useWakeLock(): void {
-  useEffect(() => {
-    if (!('wakeLock' in navigator)) return
-    let lock: WakeLockSentinel | null = null
-    let live = true
-    const take = () => {
-      if (document.visibilityState !== 'visible' || (lock !== null && !lock.released)) return
-      navigator.wakeLock.request('screen').then(
-        (taken) => {
-          if (live) lock = taken
-          else void taken.release()
-        },
-        () => undefined,
-      )
-    }
-    take()
-    document.addEventListener('visibilitychange', take)
-    return () => {
-      live = false
-      document.removeEventListener('visibilitychange', take)
-      void lock?.release()
-    }
-  }, [])
-}
 
 /**
  * How far a finger moves on the stage before it is a drag and not a tap: Android's touch slop
@@ -198,7 +172,7 @@ function FootAct({
   )
 }
 
-function PrompterScreen({ from, onDone }: { from: string | null; onDone: (sectionId: string | null) => void }) {
+function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensScreenProps) {
   const lenses = useLenses()
   const prompter = lenses.usePrompter(true)
   const {
@@ -218,8 +192,13 @@ function PrompterScreen({ from, onDone }: { from: string | null; onDone: (sectio
     elapsed,
     remaining,
   } = prompter
+  // Rehearsing its timings, the bars are the rehearsal's own (`phoneRehearsal.tsx`), a tap pauses
+  // its clock, and a drag moves the text and nothing else.
+  const rehearsing = asked && !nothingToRead
+  const rehearsal = useRef<RehearsalActs | null>(null)
+  const [onClock] = useState(() => ({ pause: () => {}, togglePlay: () => rehearsal.current?.pauseOrResume() }))
   useWakeLock()
-  useFingerOnStage(prompter)
+  useFingerOnStage(rehearsing ? { ...prompter, ...onClock } : prompter)
   // Done leaves at the place the read reached (the record's step 6).
   const leave = () => onDone(blocks[currentSection]?.sectionId ?? null)
   // It opens at the section that was on screen (§6.17).
@@ -236,59 +215,67 @@ function PrompterScreen({ from, onDone }: { from: string | null; onDone: (sectio
   const title = blocks[currentSection]?.header || (blocks.length > 0 ? 'Untitled section' : 'Teleprompter')
   const running = playing || countdown !== null
   return (
-    <FullScreen label="Teleprompter" onLeave={leave} theme={readingTheme} className="phone-prompter">
+    <FullScreen label="Teleprompter" onLeave={leave} onEscape={rehearsing ? () => rehearsal.current?.close() : undefined} theme={readingTheme} className="phone-prompter">
       <lenses.PrompterStage prompter={prompter} phone />
-      <div className="phone-prompter__top" hidden={!bars}>
-        <TopBar
-          title={title}
-          subtitle={blocks.length > 0 ? `Section ${Math.min(currentSection + 1, blocks.length)} of ${blocks.length}` : undefined}
-          lead={
-            <BarIconButton
-              label="Teleprompter settings"
-              icon={<SettingsIcon size={24} />}
-              expanded={settingsOpen}
-              haspopup="dialog"
-              onPress={() => setSettingsOpen(true)}
+      {rehearsing ? (
+        <Suspense>
+          <lenses.RehearsalBar prompter={prompter} onMove={onRehearsal} acts={rehearsal} phone />
+        </Suspense>
+      ) : (
+        <>
+          <div className="phone-prompter__top" hidden={!bars}>
+            <TopBar
+              title={title}
+              subtitle={blocks.length > 0 ? `Section ${Math.min(currentSection + 1, blocks.length)} of ${blocks.length}` : undefined}
+              lead={
+                <BarIconButton
+                  label="Teleprompter settings"
+                  icon={<SettingsIcon size={24} />}
+                  expanded={settingsOpen}
+                  haspopup="dialog"
+                  onPress={() => setSettingsOpen(true)}
+                />
+              }
+              primary={{ label: 'Done', onPress: leave }}
             />
-          }
-          primary={{ label: 'Done', onPress: leave }}
-        />
-      </div>
-      <div className="phone-prompter__foot" hidden={!bars}>
-        <p className="phone-prompter__clock">
-          {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
-        </p>
-        <div className="phone-prompter__acts">
-          <FootAct label="Restart" onPress={backToTop} className="phone-prompter__restart">
-            <RestartIcon size={24} />
-          </FootAct>
-          <div className="phone-prompter__transport">
-            <FootAct label="Previous section" onPress={() => jumpSection(-1)} disabled={currentSection <= 0}>
-              <ChevronUpIcon size={24} />
-            </FootAct>
-            <Tooltip label={playAvailability.enabled ? (running ? 'Pause' : 'Play') : playAvailability.whyDisabled}>
-              <button
-                type="button"
-                className="phone-prompter__play"
-                aria-label={running ? 'Pause' : 'Play'}
-                aria-pressed={running}
-                aria-disabled={!playAvailability.enabled || undefined}
-                onClick={togglePlay}
-              >
-                {running ? <PauseIcon size={24} /> : <PlayTriangleIcon size={24} />}
-              </button>
-            </Tooltip>
-            <FootAct
-              label="Next section"
-              onPress={() => jumpSection(1)}
-              disabled={nothingToRead || currentSection >= blocks.length - 1}
-            >
-              <ChevronDownIcon size={24} />
-            </FootAct>
           </div>
-        </div>
-      </div>
-      <PrompterSettings prompter={prompter} />
+          <div className="phone-prompter__foot" hidden={!bars}>
+            <p className="phone-prompter__clock">
+              {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
+            </p>
+            <div className="phone-prompter__acts">
+              <FootAct label="Restart" onPress={backToTop} className="phone-prompter__restart">
+                <RestartIcon size={24} />
+              </FootAct>
+              <div className="phone-prompter__transport">
+                <FootAct label="Previous section" onPress={() => jumpSection(-1)} disabled={currentSection <= 0}>
+                  <ChevronUpIcon size={24} />
+                </FootAct>
+                <Tooltip label={playAvailability.enabled ? (running ? 'Pause' : 'Play') : playAvailability.whyDisabled}>
+                  <button
+                    type="button"
+                    className="phone-prompter__play"
+                    aria-label={running ? 'Pause' : 'Play'}
+                    aria-pressed={running}
+                    aria-disabled={!playAvailability.enabled || undefined}
+                    onClick={togglePlay}
+                  >
+                    {running ? <PauseIcon size={24} /> : <PlayTriangleIcon size={24} />}
+                  </button>
+                </Tooltip>
+                <FootAct
+                  label="Next section"
+                  onPress={() => jumpSection(1)}
+                  disabled={nothingToRead || currentSection >= blocks.length - 1}
+                >
+                  <ChevronDownIcon size={24} />
+                </FootAct>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+      <PrompterSettings prompter={prompter} rehearsing={rehearsing} onRehearse={() => onRehearsal('rehearse')} />
     </FullScreen>
   )
 }
@@ -296,7 +283,7 @@ function PrompterScreen({ from, onDone }: { from: string | null; onDone: (sectio
 type PrompterChoice = 'speed' | 'lineSpacing' | 'readingTheme' | 'align' | 'diacritics'
 
 /** The settings sheet (mock 32): the desk's rows in the desk's order and words. */
-function PrompterSettings({ prompter }: { prompter: Prompter }) {
+function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prompter; rehearsing: boolean; onRehearse: () => void }) {
   const [page, setPage] = useState<PrompterChoice | null>(null)
   const { ALIGNMENTS, DIACRITICS, LINE_SPACINGS, READING_THEMES, SIZE_MAX_PT, SIZE_MIN_PT, SPEEDS, stepSizePt } = useLenses()
   const p = prompter
@@ -343,42 +330,63 @@ function PrompterSettings({ prompter }: { prompter: Prompter }) {
             }}
           />
         ) : (
-          <ListGroup
-            footer={
-              <>
-                <span className="phone-full__note">{p.readoutText}</span>
-                {p.basis?.caution ? (
-                  <button type="button" className="ed-link phone-full__note" onClick={p.requestPaceFocus}>
-                    Measured Arabic reads slower — set your own pace
-                  </button>
-                ) : null}
-              </>
-            }
-          >
-            <ListRow
-              title="Size"
-              trailing={
-                <Stepper
-                  value={`${p.size} pt`}
-                  decrementLabel="Decrease type size"
-                  incrementLabel="Increase type size"
-                  canDecrement={p.size > SIZE_MIN_PT}
-                  canIncrement={p.size < SIZE_MAX_PT}
-                  onDecrement={() => p.setSize((pt) => stepSizePt(pt, -1))}
-                  onIncrement={() => p.setSize((pt) => stepSizePt(pt, 1))}
+          <>
+            {rehearsing ? null : (
+              <ListGroup>
+                <ListRow
+                  title="Rehearse timings"
+                  tone="act"
+                  disabled={!p.playAvailability.enabled}
+                  reason={p.playAvailability.whyDisabled}
+                  onPress={() => {
+                    close()
+                    onRehearse()
+                  }}
                 />
+              </ListGroup>
+            )}
+            <ListGroup
+              footer={
+                rehearsing ? null : <>
+                  <span className="phone-full__note">{p.readoutText}</span>
+                  {p.basis?.caution ? (
+                    <button type="button" className="ed-link phone-full__note" onClick={p.requestPaceFocus}>
+                      Measured Arabic reads slower — set your own pace
+                    </button>
+                  ) : null}
+                </>
               }
-            />
-            <SwitchRow label="Cue line" checked={p.showCue} onChange={p.setShowCue} />
-            <SwitchRow label="Focus current line" checked={p.focusMode} onChange={p.setFocusMode} />
-            <SwitchRow label="Countdown before play" checked={p.countdownEnabled} onChange={p.setCountdownEnabled} />
-            <SwitchRow label="Mirror" checked={p.mirrored} onChange={p.setMirrored} />
-            {choiceRow('speed')}
-            {choiceRow('lineSpacing')}
-            {choiceRow('readingTheme')}
-            {choiceRow('align')}
-            {p.hasDiacritics ? choiceRow('diacritics') : null}
-          </ListGroup>
+            >
+              <ListRow
+                title="Size"
+                trailing={
+                  <Stepper
+                    value={`${p.size} pt`}
+                    decrementLabel="Decrease type size"
+                    incrementLabel="Increase type size"
+                    canDecrement={p.size > SIZE_MIN_PT}
+                    canIncrement={p.size < SIZE_MAX_PT}
+                    onDecrement={() => p.setSize((pt) => stepSizePt(pt, -1))}
+                    onIncrement={() => p.setSize((pt) => stepSizePt(pt, 1))}
+                  />
+                }
+              />
+              {/* A script that stands still has no reading line, countdown or speed. */}
+              {rehearsing ? null : (
+                <>
+                  <SwitchRow label="Cue line" checked={p.showCue} onChange={p.setShowCue} />
+                  <SwitchRow label="Focus current line" checked={p.focusMode} onChange={p.setFocusMode} />
+                  <SwitchRow label="Countdown before play" checked={p.countdownEnabled} onChange={p.setCountdownEnabled} />
+                </>
+              )}
+              <SwitchRow label="Mirror" checked={p.mirrored} onChange={p.setMirrored} />
+              {rehearsing ? null : choiceRow('speed')}
+              {choiceRow('lineSpacing')}
+              {choiceRow('readingTheme')}
+              {choiceRow('align')}
+              {p.hasDiacritics ? choiceRow('diacritics') : null}
+            </ListGroup>
+          </>
         )}
       </Sheet>
       {/* A page inside the sheet holds its own entry, so the system's Back leaves it first. */}

@@ -150,6 +150,24 @@ async function expectClosed(page: Page): Promise<void> {
 /** How many words a section's body holds. */
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length
 
+/** How far a cell's words begin from the edge their language begins at, once they are cut to `width`. */
+const startsFromEdge = (cell: Locator, lang: Lang, width?: string) =>
+  cell.evaluate(
+    (el, { rtl, width }) => {
+      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!
+      const holder = text.parentElement!
+      if (width) holder.style.inlineSize = width
+      const first = document.createRange()
+      first.setStart(text, 0)
+      first.setEnd(text, 1)
+      const letter = first.getBoundingClientRect()
+      const box = (width ? holder : el).getBoundingClientRect()
+      holder.style.inlineSize = ''
+      return rtl ? box.right - letter.right : letter.left - box.left
+    },
+    { rtl: lang === 'ar', width },
+  )
+
 async function shot(page: Page, name: string): Promise<void> {
   const folder = process.env.OUTLINE_SHOTS
   if (!folder || test.info().project.name !== 'chromium') return
@@ -215,6 +233,17 @@ for (const lang of ['en', 'ar'] as const) {
 
       await shot(page, `outline-${lang}`)
 
+      // A title and an opening line begin where their language does, and one too long for its
+      // column loses its end and not its first word.
+      const own = rows(page).nth(0)
+      for (const cell of [own.locator('th'), own.locator('td').nth(0)]) {
+        expect(await startsFromEdge(cell, lang)).toBeGreaterThanOrEqual(0)
+        expect(await startsFromEdge(cell, lang)).toBeLessThan(16)
+      }
+      const cut = await startsFromEdge(own.locator('td').nth(0), lang, '6rem')
+      expect(cut).toBeGreaterThanOrEqual(-1)
+      expect(cut).toBeLessThan(4)
+
       // The filter: three choices, the whole list the default, no count or colour on it.
       const filter = page.getByRole('combobox', { name: 'Filter' })
       await expect(filter).toHaveValue('all')
@@ -251,6 +280,9 @@ for (const lang of ['en', 'ar'] as const) {
       await page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
       await expectClosed(page)
       await expect.poll(() => caretSection(page)).toBe(sections[1]!.id)
+      // The caret was in that section before, so the line above can pass within 2 ms of the click,
+      // while the shortcut still takes the Outline for open and puts it away.
+      await settle(page)
 
       // The keyboard: the Outline opens on its first row; the arrows walk the rows; Enter goes.
       await page.keyboard.press('ControlOrMeta+Shift+k')

@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -32,7 +34,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type ControlAvailability } from '@/shared/commandFacts'
 import { BasisCard } from '@/shared/BasisCard'
-import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon, PauseIcon, PlayTriangleIcon, RestartIcon, SettingsIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
@@ -64,10 +66,17 @@ import {
   type DiacriticsId,
   type LineSpacingId,
   type MeasureId,
+  type RehearsalMove,
   type ReadingThemeId,
   type SpeedId,
 } from './teleprompterView'
+import { StopwatchIcon } from './rehearsal/icons'
+import type { RehearsalActs } from './rehearsal/useRehearsal'
 import './teleprompter.css'
+
+// Rehearse timings (ADR 0257 VD-8), fetched the first time it opens.
+const REHEARSE_TIMINGS = 'Rehearse timings'
+export const RehearsalBar = lazy(() => import('./rehearsal/RehearsalBar'))
 
 /**
  * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083) — a read lens, beside the
@@ -117,6 +126,9 @@ import './teleprompter.css'
 interface TeleprompterLensProps {
   /** Leave the lens and put the caret in this section — the same as every read lens. */
   onPick: (id: string) => void
+  /** The writer is rehearsing its timings, and where that takes the page. */
+  rehearsing: boolean
+  onMove: (to: RehearsalMove) => void
 }
 
 /**
@@ -348,6 +360,9 @@ export function usePrompter(phone = false) {
   const [align, setAlign] = useState<AlignId>('start')
   const [diacritics, setDiacritics] = useState<DiacriticsId>('show')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Rehearse timings (ADR 0257 VD-8): the section being timed, in full ink among quiet ones. The
+  // script stands still then, and the keys are the rehearsal's (`rehearsal/useRehearsal.ts`).
+  const [timed, setTimed] = useState<string | null>(null)
 
   // Where the read is: which section sits at the reading line (§13) and how far through
   // the whole script the scroll has gone, 0..1, for the live clocks (§5).
@@ -401,7 +416,6 @@ export function usePrompter(phone = false) {
   // Latest-value mirrors, so the document-level keyboard handler (installed once) and the
   // per-frame reading walk read current state without re-subscribing. Assigning a ref
   // during render is safe here — these are pure mirrors of state, with no side effect.
-  const currentLineRef = useRef<HTMLElement | null>(null)
   const lastClockRef = useRef(0)
   const playingRef = useRef(playing)
   const countdownRef = useRef(countdown)
@@ -410,6 +424,8 @@ export function usePrompter(phone = false) {
   const sectionRef = useRef(0)
   const blocksCountRef = useRef(0)
   const nothingToReadRef = useRef(nothingToRead)
+  const timedRef = useRef(timed)
+  timedRef.current = timed
   playingRef.current = playing
   countdownRef.current = countdown
   countdownEnabledRef.current = countdownEnabled
@@ -488,8 +504,8 @@ export function usePrompter(phone = false) {
    * THE READING WALK — the one place that reads "where the eye is" and updates everything
    * keyed off it (ADR 0083 §3/§5/§13). It reuses the SAME per-`.tp-line`
    * getBoundingClientRect the estimate's measure() uses; there is no second measurement
-   * system. Focus/dim is applied by direct classList on the ONE current line (CSS dims the
-   * rest), matching the Play effect's own imperative scrollTop write — a per-frame React
+   * system. Focus/dim is applied by direct classList on the ONE current line, or on the lines of
+   * the section being timed (CSS dims the rest), matching the Play effect's own imperative scrollTop write — a per-frame React
    * re-render of the whole line list would be wasteful and is not how this file works.
    */
   const updateReading = useCallback(() => {
@@ -499,23 +515,20 @@ export function usePrompter(phone = false) {
     const readingY = rect.top + rect.height * READING_POSITION
 
     const lineEls = Array.from(scroller.querySelectorAll<HTMLElement>('.tp-line'))
-    if (focusMode) {
-      const index = currentLineIndex(
-        lineEls.map((el) => {
-          const r = el.getBoundingClientRect()
-          return { top: r.top, bottom: r.bottom }
-        }),
-        readingY,
-      )
-      const el = index >= 0 ? lineEls[index] ?? null : null
-      if (el !== currentLineRef.current) {
-        currentLineRef.current?.classList.remove('tp-line--current')
-        el?.classList.add('tp-line--current')
-        currentLineRef.current = el
+    if (timed !== null || focusMode) {
+      const read =
+        timed !== null
+          ? null
+          : lineEls[
+              currentLineIndex(
+                lineEls.map((el) => el.getBoundingClientRect()),
+                readingY,
+              )
+            ]
+      for (const el of lineEls) {
+        const lit = timed !== null ? el.closest<HTMLElement>('.tp-block')?.dataset.section === timed : el === read
+        el.classList.toggle('tp-line--current', lit)
       }
-    } else if (currentLineRef.current) {
-      currentLineRef.current.classList.remove('tp-line--current')
-      currentLineRef.current = null
     }
 
     const blockEls = Array.from(scroller.querySelectorAll<HTMLElement>('.tp-block'))
@@ -539,7 +552,7 @@ export function usePrompter(phone = false) {
       lastClockRef.current = now
       setReadFraction(fraction)
     }
-  }, [focusMode])
+  }, [focusMode, timed])
 
   // One scroll listener drives the reading walk, rAF-throttled — it fires both while a
   // reader manually scrolls AND during Play (setting scrollTop fires scroll events), so
@@ -748,6 +761,7 @@ export function usePrompter(phone = false) {
    */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (timedRef.current !== null) return
       // Any key that reaches here is activity, so it also revives the auto-hidden bar
       // (§7) — a key press is exactly the second trigger the fix asks for, and this is
       // the one listener already reading every keydown while the lens is mounted.
@@ -879,6 +893,8 @@ export function usePrompter(phone = false) {
     setDiacritics,
     settingsOpen,
     setSettingsOpen,
+    timed,
+    setTimed,
     scrollRef,
     px,
     measureCh,
@@ -922,6 +938,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
     blocks,
     diacritics,
     pause,
+    timed,
   } = prompter
   const { activeDocument } = useStudio()
 
@@ -945,7 +962,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
     >
       {/* The cue line and countdown are siblings of the scroll on the non-scrolling
           stage, so they hold their place over the moving text (§2, §4). */}
-      {showCue ? (
+      {showCue && timed === null ? (
         <div
           className="tp-cue-line-marker"
           aria-hidden="true"
@@ -959,7 +976,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
       ) : null}
 
       <div
-        className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', focusMode && 'tp-focus-on')}
+        className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', (focusMode || timed !== null) && 'tp-focus-on')}
         ref={scrollRef}
         style={
           {
@@ -974,7 +991,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
         onWheel={pause}
       >
         {blocks.map((block, blockIndex) => (
-          <section className="tp-block" key={block.sectionId} data-section-index={blockIndex}>
+          <section className="tp-block" key={block.sectionId} data-section={block.sectionId} data-section-index={blockIndex}>
             {block.header ? (
               <h2 className="tp-cue" {...autoDir(block.header)}>
                 {!onPick ? (
@@ -1032,8 +1049,10 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
   )
 }
 
-export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
+export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: TeleprompterLensProps) {
   const prompter = usePrompter()
+  const rehearsing = asked && !prompter.nothingToRead
+  const rehearsal = useRef<RehearsalActs | null>(null)
   if (!prompter.hasDocument) return null
   const {
     playAvailability,
@@ -1088,52 +1107,61 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           playing && 'tp-head--reading',
           controlsRevealed && 'tp-head--revealed',
         )}
+        {...(rehearsing ? { role: 'group', 'aria-label': REHEARSE_TIMINGS } : {})}
       >
-        {/* Icon transport (owner register 2026-08-27, issues 2–3): a real player's
-            control bar wears the play/pause glyph with the name on the button, never
-            the word printed on its face — the same PlayTriangleIcon/PauseIcon the
-            Preview lens transcribed from Plyr / Video.js (ADR 0074 addendum). During
-            the 3-2-1 the face shows the countdown NUMERAL — the same number the stage
-            draws — per the G4(i) audit (ADR 0132 addendum 2): the original pause-glyph
-            choice invoked a buffering convention that is really a spinner, and the
-            grounding it cited had offered exactly two forms, "Starting…" text or the
-            numeral, with no icon precedent found. `aria-pressed` stays on through the
-            countdown (the second press genuinely cancels the start, register F2), so
-            the press-to-stop act stays visible; the numeral is aria-hidden because the
-            stage's own role="status" countdown already announces it. */}
-        <Tooltip
-          label={
-            playAvailability.enabled
-              ? playing || countdown !== null
-                ? 'Pause'
-                : 'Play'
-              : playAvailability.whyDisabled
-          }
-        >
-          <button
-            type="button"
-            className="ed-control tp-play"
-            aria-pressed={playing || countdown !== null}
-            aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
-            aria-disabled={!playAvailability.enabled || undefined}
-            onClick={togglePlay}
-          >
-            {countdown !== null && countdown > 0 ? (
-              <span className="tp-play-count" aria-hidden="true">
-                {countdown}
-              </span>
-            ) : playing || countdown !== null ? (
-              <PauseIcon />
-            ) : (
-              <PlayTriangleIcon />
-            )}
-          </button>
-        </Tooltip>
-        <Tooltip label="Restart">
-          <button type="button" className="ed-control" aria-label="Restart" onClick={backToTop}>
-            <RestartIcon />
-          </button>
-        </Tooltip>
+        {rehearsing ? (
+          <Suspense>
+            <RehearsalBar prompter={prompter} onMove={onMove} acts={rehearsal} />
+          </Suspense>
+        ) : (
+          <>
+            {/* Icon transport (owner register 2026-08-27, issues 2–3): a real player's
+                control bar wears the play/pause glyph with the name on the button, never
+                the word printed on its face — the same PlayTriangleIcon/PauseIcon the
+                Preview lens transcribed from Plyr / Video.js (ADR 0074 addendum). During
+                the 3-2-1 the face shows the countdown NUMERAL — the same number the stage
+                draws — per the G4(i) audit (ADR 0132 addendum 2): the original pause-glyph
+                choice invoked a buffering convention that is really a spinner, and the
+                grounding it cited had offered exactly two forms, "Starting…" text or the
+                numeral, with no icon precedent found. `aria-pressed` stays on through the
+                countdown (the second press genuinely cancels the start, register F2), so
+                the press-to-stop act stays visible; the numeral is aria-hidden because the
+                stage's own role="status" countdown already announces it. */}
+            <Tooltip
+              label={
+                playAvailability.enabled
+                  ? playing || countdown !== null
+                    ? 'Pause'
+                    : 'Play'
+                  : playAvailability.whyDisabled
+              }
+            >
+              <button
+                type="button"
+                className="ed-control tp-play"
+                aria-pressed={playing || countdown !== null}
+                aria-label={playing || countdown !== null ? 'Pause' : 'Play'}
+                aria-disabled={!playAvailability.enabled || undefined}
+                onClick={togglePlay}
+              >
+                {countdown !== null && countdown > 0 ? (
+                  <span className="tp-play-count" aria-hidden="true">
+                    {countdown}
+                  </span>
+                ) : playing || countdown !== null ? (
+                  <PauseIcon />
+                ) : (
+                  <PlayTriangleIcon />
+                )}
+              </button>
+            </Tooltip>
+            <Tooltip label="Restart">
+              <button type="button" className="ed-control" aria-label="Restart" onClick={backToTop}>
+                <RestartIcon />
+              </button>
+            </Tooltip>
+          </>
+        )}
         {/* The type-size STEPPER (ADR 0084) — a numeric pt readout between − and +
             buttons, the Google Docs / Word font-size control's own shape, over a wide
             24–120pt range rather than three named steps. The group keeps the exact
@@ -1162,47 +1190,62 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             +
           </button>
         </span>
-        <span className="tp-sections" role="group" aria-label="Jump to section">
-          <Tooltip label="Previous section">
-            <button
-              type="button"
-              className="ed-control"
-              aria-label="Previous section"
-              onClick={() => jumpSection(-1)}
-              disabled={currentSection <= 0}
-            >
-              <ChevronUpIcon />
-            </button>
-          </Tooltip>
-          {/* Clamped so a script with NO blocks at all reads "Section 0 of 0", never a
-              first section that does not exist (ADR 0004 — the head now renders in that
-              state). That state needs every section stripped of title, role AND held-beat
-              cues (`autocueBlocks`' skip condition); a fresh seeded project keeps its four
-              titled cue headers and counts them honestly — "Section 1 of 4" — while Play
-              greys on zero words (corrected by the 2026-08-27 audit: this comment used to
-              claim the clamp covered the fresh-project case too, which it never did). */}
-          <span className="w-meta tp-section-count" aria-live="polite">
-            Section {Math.min(currentSection + 1, blocks.length)} of {blocks.length}
-          </span>
-          <Tooltip label="Next section">
-            <button
-              type="button"
-              className="ed-control"
-              aria-label="Next section"
-              onClick={() => jumpSection(1)}
-              // With nothing to read there is no page of sections to jump through —
-              // without this, a cues-only script would show an armed but dead control.
-              disabled={nothingToRead || currentSection >= blocks.length - 1}
-            >
-              <ChevronDownIcon />
-            </button>
-          </Tooltip>
-        </span>
-        {/* Live clocks (§5): elapsed and remaining, both derived from the one pace and the
-            multiplier — never a second stopwatch (ADR 0015). */}
-        <span className="w-stamp tp-clock">
-          {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
-        </span>
+        {rehearsing ? null : (
+          <>
+            <span className="tp-sections" role="group" aria-label="Jump to section">
+              <Tooltip label="Previous section">
+                <button
+                  type="button"
+                  className="ed-control"
+                  aria-label="Previous section"
+                  onClick={() => jumpSection(-1)}
+                  disabled={currentSection <= 0}
+                >
+                  <ChevronUpIcon />
+                </button>
+              </Tooltip>
+              {/* Clamped so a script with NO blocks at all reads "Section 0 of 0", never a
+                  first section that does not exist (ADR 0004 — the head now renders in that
+                  state). That state needs every section stripped of title, role AND held-beat
+                  cues (`autocueBlocks`' skip condition); a fresh seeded project keeps its four
+                  titled cue headers and counts them honestly — "Section 1 of 4" — while Play
+                  greys on zero words (corrected by the 2026-08-27 audit: this comment used to
+                  claim the clamp covered the fresh-project case too, which it never did). */}
+              <span className="w-meta tp-section-count" aria-live="polite">
+                Section {Math.min(currentSection + 1, blocks.length)} of {blocks.length}
+              </span>
+              <Tooltip label="Next section">
+                <button
+                  type="button"
+                  className="ed-control"
+                  aria-label="Next section"
+                  onClick={() => jumpSection(1)}
+                  // With nothing to read there is no page of sections to jump through —
+                  // without this, a cues-only script would show an armed but dead control.
+                  disabled={nothingToRead || currentSection >= blocks.length - 1}
+                >
+                  <ChevronDownIcon />
+                </button>
+              </Tooltip>
+            </span>
+            {/* Live clocks (§5): elapsed and remaining, both derived from the one pace and the
+                multiplier — never a second stopwatch (ADR 0015). */}
+            <span className="w-stamp tp-clock">
+              {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
+            </span>
+            <Tooltip label={playAvailability.enabled ? REHEARSE_TIMINGS : playAvailability.whyDisabled}>
+              <button
+                type="button"
+                className="ed-control tp-rehearse"
+                aria-label={REHEARSE_TIMINGS}
+                aria-disabled={!playAvailability.enabled || undefined}
+                onClick={() => playAvailability.enabled && onMove('rehearse')}
+              >
+                <StopwatchIcon />
+              </button>
+            </Tooltip>
+          </>
+        )}
 
         {/* THE FLAT SETTINGS GEAR (ADR 0083, transcribing PreviewLens's ADR 0076 gear) —
             one level, no submenu. Toggles above the divider, named-step choices below. */}
@@ -1218,30 +1261,35 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
           </button>
           {settingsOpen ? (
             <div className="ed-gear__card tp-settings__menu" role="group" aria-label="Teleprompter settings">
-              <button
-                type="button"
-                className="ed-control tp-layer"
-                aria-pressed={showCue}
-                onClick={() => setShowCue((on) => !on)}
-              >
-                Cue line
-              </button>
-              <button
-                type="button"
-                className="ed-control tp-layer"
-                aria-pressed={focusMode}
-                onClick={() => setFocusMode((on) => !on)}
-              >
-                Focus current line
-              </button>
-              <button
-                type="button"
-                className="ed-control tp-layer"
-                aria-pressed={countdownEnabled}
-                onClick={() => setCountdownEnabled((on) => !on)}
-              >
-                Countdown before play
-              </button>
+              {/* A script that stands still has no reading line, countdown or speed. */}
+              {rehearsing ? null : (
+                <>
+                  <button
+                    type="button"
+                    className="ed-control tp-layer"
+                    aria-pressed={showCue}
+                    onClick={() => setShowCue((on) => !on)}
+                  >
+                    Cue line
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-control tp-layer"
+                    aria-pressed={focusMode}
+                    onClick={() => setFocusMode((on) => !on)}
+                  >
+                    Focus current line
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-control tp-layer"
+                    aria-pressed={countdownEnabled}
+                    onClick={() => setCountdownEnabled((on) => !on)}
+                  >
+                    Countdown before play
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className="ed-control tp-layer"
@@ -1253,18 +1301,20 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
 
               <span className="ed-gear__sep" aria-hidden="true" />
 
-              <div className="ed-gear__row">
-                <span className="w-label">Speed</span>
-                <ChipRadioGroup
-                  legend="Scroll speed"
-                  name="tp-speed"
-                  options={SPEED_OPTIONS}
-                  value={speedId}
-                  onChange={setSpeedId}
-                  className="tp-choice"
-                  optionClassName="tp-choice-btn"
-                />
-              </div>
+              {rehearsing ? null : (
+                <div className="ed-gear__row">
+                  <span className="w-label">Speed</span>
+                  <ChipRadioGroup
+                    legend="Scroll speed"
+                    name="tp-speed"
+                    options={SPEED_OPTIONS}
+                    value={speedId}
+                    onChange={setSpeedId}
+                    className="tp-choice"
+                    optionClassName="tp-choice-btn"
+                  />
+                </div>
+              )}
               <div className="ed-gear__row">
                 <span className="w-label">Line spacing</span>
                 <ChipRadioGroup
@@ -1330,37 +1380,47 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             </div>
           ) : null}
         </span>
-        {/* Every figure is labelled and every one is what it says. The pace is the
-            studio's one speaking clock (ADR 0015). The two derived figures — words a LINE
-            and words a SCREEN — are measured from this lens as it stands right now: its
-            rendered line height, the visual lines the script actually occupies at this
-            size and width, and how much of it is visible. */}
-        {/* Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
-            method was previously invisible on touch and undiscoverable. */}
-        {basis ? (
-          <BasisCard
-            basis={{
-              ...paceValueBasis(basis),
-              formula: `${paceValueBasis(basis).formula}${readoutDetail}`,
-            }}
-            label="Teleprompter readout"
-          >
-            <span className="w-stamp tp-readout">{readoutText}</span>
-          </BasisCard>
+        {rehearsing ? (
+          <Tooltip label="Close">
+            <button type="button" className="ed-control" aria-label="Close" onClick={() => rehearsal.current?.close()}>
+              <CloseSmallIcon />
+            </button>
+          </Tooltip>
         ) : (
-          <span className="w-stamp tp-readout">{readoutText}</span>
+          <>
+            {/* Every figure is labelled and every one is what it says. The pace is the
+                studio's one speaking clock (ADR 0015). The two derived figures — words a LINE
+                and words a SCREEN — are measured from this lens as it stands right now: its
+                rendered line height, the visual lines the script actually occupies at this
+                size and width, and how much of it is visible. */}
+            {/* Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
+                method was previously invisible on touch and undiscoverable. */}
+            {basis ? (
+              <BasisCard
+                basis={{
+                  ...paceValueBasis(basis),
+                  formula: `${paceValueBasis(basis).formula}${readoutDetail}`,
+                }}
+                label="Teleprompter readout"
+              >
+                <span className="w-stamp tp-readout">{readoutText}</span>
+              </BasisCard>
+            ) : (
+              <span className="w-stamp tp-readout">{readoutText}</span>
+            )}
+            {/* The Arabic caution's real route (ADR 0042 §2): it renders here, not only in
+                the tooltip above, because this readout is the presenter's own pace and the
+                one place a caution about it must be impossible to miss mid-read. */}
+            {basis?.caution ? (
+              <button type="button" className="ed-link tp-pace-link" onClick={requestPaceFocus}>
+                Measured Arabic reads slower — set your own pace
+              </button>
+            ) : null}
+          </>
         )}
-        {/* The Arabic caution's real route (ADR 0042 §2): it renders here, not only in
-            the tooltip above, because this readout is the presenter's own pace and the
-            one place a caution about it must be impossible to miss mid-read. */}
-        {basis?.caution ? (
-          <button type="button" className="ed-link tp-pace-link" onClick={requestPaceFocus}>
-            Measured Arabic reads slower — set your own pace
-          </button>
-        ) : null}
       </div>
 
-      <PrompterStage prompter={prompter} onPick={onPick} />
+      <PrompterStage prompter={prompter} onPick={rehearsing ? (id) => rehearsal.current?.goTo(id) : onPick} />
     </div>
   )
 }

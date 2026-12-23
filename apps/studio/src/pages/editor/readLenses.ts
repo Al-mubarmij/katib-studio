@@ -18,7 +18,7 @@ export { SideBySideLens } from './SideBySideLens'
 export { AdCardLens } from './AdCardLens'
 // What a phone's full screens draw over (`pages/phone/fullScreens.tsx`, the phone design's
 // §6.17 to §6.19): the same prompter, preview and alternatives, with the phone's controls.
-export { usePrompter, PrompterStage, type Prompter } from './TeleprompterLens'
+export { usePrompter, PrompterStage, RehearsalBar, type Prompter } from './TeleprompterLens'
 export { usePreview, PreviewStage, LAYER_LABEL, NOTHING_TO_PREVIEW, type Preview } from './PreviewLens'
 export { useSideBySide, reasonFor, type SideBySideRow } from './SideBySideLens'
 export { AdCard } from './AdCardLens'

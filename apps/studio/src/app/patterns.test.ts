@@ -387,6 +387,10 @@ const PATTERNS: SharedPattern[] = [
         why: 'why something is not read aloud (no voice for a language on this device), inside the controls it is about. It stands for as long as it is true; a notice would say it somewhere else and take it away.',
       },
       {
+        path: /^apps\/studio\/src\/pages\/(editor\/rehearsal\/RehearsalBar|phone\/phoneRehearsal)\.tsx$/,
+        why: 'that a rehearsal\'s clock is paused, beside the time that stopped. It stands for as long as it is true; a notice would say it somewhere else and take it away.',
+      },
+      {
         path: /^apps\/studio\/src\/pages\/editor\/packaging\/CharacterCount\.tsx$/,
         why: "a field's character count, spoken from a hidden twin only once the writer pauses (GOV.UK's character count). It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },
@@ -426,8 +430,8 @@ const PATTERNS: SharedPattern[] = [
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, one only a surface fetched on demand draws in shared/onDemand/icons.tsx, and one only a shared project draws in features/sharing/icons.tsx, in the same form',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/, /^apps\/studio\/src\/features\/sharing\/icons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, one only a surface fetched on demand draws in shared/onDemand/icons.tsx, the stopwatch in pages/editor/rehearsal/icons.tsx, and one only a shared project draws in features/sharing/icons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/rehearsal\/icons\.tsx$/, /^apps\/studio\/src\/features\/sharing\/icons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

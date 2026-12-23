@@ -107,6 +107,7 @@ export interface StudioWindowProps {
     | 'changed-in-another-tab'
     | 'new-project'
     | 'name-version'
+    | 'rehearsal'
   /** What stands before the title (the head comment's window that ends in an act). */
   headerStart?: ReactNode
   /** What stands in Close's place; `null` for nothing. Left out, Close. */

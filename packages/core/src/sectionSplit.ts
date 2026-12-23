@@ -127,6 +127,7 @@ import {
 import { marksOf, normaliseTextMarks, type TextMark } from './textMarks'
 import { translationsOf, type Translation } from './translations'
 import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
+import { joinedRead } from './sectionRead'
 import { type SectionSlot } from './types'
 import {
   captureDurableTextRange,
@@ -493,6 +494,8 @@ export function joinSectionWithNext(
   )
   if (mergedMarks.length > 0) merged.marks = mergedMarks
   else delete merged.marks
+  const read = joinedRead(first, secondSection)
+  if (read) merged.read = read
   if (first.paragraphDirections !== undefined || secondSection.paragraphDirections !== undefined) {
     withDirections(merged, [
       ...paragraphDirectionsOf(first),

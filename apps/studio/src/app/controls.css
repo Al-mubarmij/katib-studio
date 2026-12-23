@@ -93,6 +93,7 @@
   background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
 }
 .ed-control:disabled,
+.ed-control[aria-disabled='true'],
 .ed-comment-actions button:disabled {
   color: var(--w-ink-faint);
   cursor: default;

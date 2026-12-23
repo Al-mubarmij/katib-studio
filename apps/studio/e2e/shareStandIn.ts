@@ -112,7 +112,8 @@ export class ShareStandIn {
   person(name: string, email = `${name}@example.com`, createdAt = Date.now()): StandInPerson {
     const found = this.sqlite.prepare('SELECT id, name, email FROM "user" WHERE email = ?').get(email) as StandInPerson | undefined
     if (found) return found
-    const id = `user-${name}`
+    // The id travels in a request header, which holds no Arabic letter.
+    const id = `user-${encodeURIComponent(name)}`
     const at = new Date(createdAt).toISOString()
     this.sqlite
       .prepare('INSERT INTO "user" (id, name, email, emailVerified, image, createdAt, updatedAt) VALUES (?, ?, ?, 1, NULL, ?, ?)')
