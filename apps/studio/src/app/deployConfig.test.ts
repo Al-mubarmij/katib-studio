@@ -3,13 +3,12 @@
  *
  * `public/_headers` is read by the static hosts (Netlify, Cloudflare — transcribed
  * from vite-plugin-pwa's own deployment docs, `docs/studio/research/static-hosting-vite-pwa.md`);
- * the SPA fallback moved from `_redirects` to root `wrangler.jsonc` when the first
- * real deploy refused the Pages-style rule (ADR 0120 addendum, 2026-08-29). Vite
+ * what a missing file is answered with is root `wrangler.jsonc`'s to say. Vite
  * copies `public/` into `dist/` verbatim, so guarding the source files guards the
  * shipped bundle.
  * The rules that must never regress: `sw.js` and `index.html` are never long-cached
- * (a long-cached service worker wedges the writer on a stale app), hashed assets
- * are immutable, and the manifest gets its correct content type.
+ * (a long-cached service worker wedges the writer on a stale app), a missing asset is
+ * a 404 no browser keeps, and the manifest gets its correct content type.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -97,7 +96,7 @@ describe('the static-host deploy config ships beside the app (ADR 0120)', () => 
       ['/sw.js', 'Cache-Control: public, max-age=0, must-revalidate'],
       ['/', 'Cache-Control: public, max-age=0, must-revalidate, no-transform'],
       ['/index.html', 'Cache-Control: public, max-age=0, must-revalidate, no-transform'],
-      ['/assets/*', 'Cache-Control: public, max-age=31536000, immutable'],
+      ['/assets/*', 'Cache-Control: public, max-age=0, must-revalidate'],
     ]
     for (const [path, header] of rules) {
       const block = text.split(/\n(?=\S)/).find((b) => b.split('\n')[0] === path)
@@ -106,16 +105,21 @@ describe('the static-host deploy config ships beside the app (ADR 0120)', () => 
     }
   })
 
-  it('the SPA fallback lives in wrangler.jsonc — and _redirects stays gone', () => {
+  it('a missing file is answered 404, never with the app and 200, and _redirects stays gone', () => {
     // ADR 0120 addendum (2026-08-29): the first REAL deploy refused the Pages-style
     // `/* /index.html 200` rule (Workers static assets: "Infinite loop detected",
-    // code 100324) — that platform does SPA fallback through config instead. The
-    // fallback's one home is now the root wrangler.jsonc; a resurrected _redirects
-    // would fail the next deploy, so its absence is part of the contract.
+    // code 100324); a resurrected _redirects would fail the next deploy, so its absence
+    // is part of the contract. 2026-12-23: index.html with 200 for a missing /assets/ file
+    // went into the offline copy as that file, because a precached URL with no revision
+    // is accepted on any status below 400 (workbox-precaching, PrecacheStrategy.js).
     const wrangler = resolve(PUBLIC_DIR, '../../../wrangler.jsonc')
     expect(existsSync(wrangler), 'root wrangler.jsonc must exist — it is the deploy config').toBe(true)
     const text = readFileSync(wrangler, 'utf8')
-    expect(text).toContain('"not_found_handling": "single-page-application"')
+    expect(text).toContain('"not_found_handling": "404-page"')
+    const page = readFileSync(resolve(PUBLIC_DIR, '404.html'), 'utf8')
+    expect(page, 'the policy allows one inline script, and it is not in this page').not.toContain('<script')
+    expect(page).toContain('<a href="/">Open the studio</a>')
+    expect(page).toContain('<p lang="ar" dir="rtl">')
     expect(text).toContain('"directory": "./apps/studio/dist"')
     expect(
       existsSync(resolve(PUBLIC_DIR, '_redirects')),

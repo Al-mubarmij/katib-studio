@@ -23,8 +23,10 @@
   "compatibility_date": "2026-08-29",
   "assets": {
     "directory": "./apps/studio/dist",
-    // The studio is a single-page app: unmatched paths serve index.html
-    // (200), never a bare 404 — the launch plan's SPA-fallback requirement.
-    "not_found_handling": "single-page-application"
+    // An address with no file is answered 404, with public/404.html (ADR 0120). The studio
+    // has one address, /, and no router, so nothing needs index.html served for other
+    // paths; serving it with 200 put the page in place of a missing script, and the
+    // offline copy kept it there.
+    "not_found_handling": "404-page"
   }
 }

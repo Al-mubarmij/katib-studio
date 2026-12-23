@@ -61,6 +61,8 @@ export default defineConfig({
         // is cached from another origin: the two Google Fonts runtime caches went
         // with the Google Fonts link.
         globPatterns: ['**/*.{js,css,html,png,woff2}'],
+        // The answer for an address the studio does not have; the app never opens it.
+        globIgnores: ['404.html'],
       },
     }),
   ],

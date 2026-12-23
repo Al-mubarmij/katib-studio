@@ -40,5 +40,9 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+# Checked with the server each time, never kept for a year (ADR 0120). While a deploy
+# spreads, a server can be asked for a file it does not have yet, and this rule covers
+# that answer too: a header rule matches the address, not whether the file was there.
+# The offline copy (sw.js) is what makes a second visit fast, not this header.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
