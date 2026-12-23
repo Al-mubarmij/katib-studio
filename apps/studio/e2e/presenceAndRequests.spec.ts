@@ -7,6 +7,7 @@
  * access" sends a note; the owner sees a dot on Share, reviews the request with its note and
  * approves it with Notify unticked (`a-waiting-access-request.md`). One ownership transfer waits
  * at a time, and the person it waits for answers "Accept ownership?" (`transferring-ownership.md`).
+ * A person's name on their caret never turns the paragraph it stands in.
  *
  * Two or three browsers on the stand-in (`shareStandIn.ts`, the server's own routes and object).
  * Each check runs with a project and people's names in English and in Arabic, at 1440×900. A
@@ -204,6 +205,46 @@ for (const language of ['en', 'ar'] as const) {
       await expect(follower.page.getByRole('button', { name: 'Stop following' })).toHaveCount(0)
       await follower.context.close()
       await followed.context.close()
+    })
+
+    test("a person whose name is in the other script leaves the paragraph's direction alone, their caret at its start", async ({ browser, browserName }) => {
+      const other = language === 'ar' ? 'en' : 'ar'
+      const direction = language === 'ar' ? 'rtl' : 'ltr'
+      const ana = personNamed(server, 'ana', language)
+      const ben = personNamed(server, 'ben', other)
+      const id = await server.createProject(ana, twoDocumentSeed(content))
+      await server.share(id, ana, ben, 'editor')
+      const seen = await openProject(browser, server, ana, id, language)
+      const writes = await openProject(browser, server, ben, id, language)
+      const paragraph = seen.page.locator('.ProseMirror .pc-para').first()
+      await expect(paragraph).toHaveCSS('direction', direction)
+
+      // Ben's caret goes before the paragraph's first letter.
+      await writes.page.locator('.ProseMirror .pc-para').first().click()
+      await writes.page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
+      await writes.page.evaluate(() => {
+        const words = document.createTreeWalker(document.querySelector('.ProseMirror .pc-para')!, NodeFilter.SHOW_TEXT, {
+          acceptNode: (node) => (node.parentElement?.closest('.ProseMirror-widget') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+        })
+        getSelection()!.collapse(words.nextNode(), 0)
+      })
+      const caret = paragraph.locator('.people-caret', { hasText: CONTENT[other].names.ben })
+      await expect(caret).toBeVisible()
+      // At the start: nothing of the paragraph's own words stands before it.
+      await expect
+        .poll(() =>
+          caret.evaluate((element) => {
+            const before = document.createRange()
+            before.setStart(element.closest('.pc-para')!, 0)
+            before.setEndBefore(element)
+            return before.toString()
+          }),
+        )
+        .toBe('')
+      await shot(seen.page, `${language}-caret-name-other-script`, browserName)
+      await expect(paragraph).toHaveCSS('direction', direction)
+      await seen.context.close()
+      await writes.context.close()
     })
 
     test("a commenter's Request edit access sends a note; the owner sees the dot on Share, reviews it, and approves with Notify unticked", async ({ browser, browserName }) => {

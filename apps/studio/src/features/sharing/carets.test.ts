@@ -121,6 +121,13 @@ describe('remoteCaretsPlugin', () => {
     expect(view.dom.querySelector('.people-caret')).toBeNull()
   })
 
+  it("the name stands in a <bdi>, so it never sets its paragraph's direction", () => {
+    const view = mount(new Map([['p1', { name: 'أمل', colorIndex: 0, anchor: 1, head: 1 }]]))
+    const name = view.dom.querySelector('.people-caret-name')!
+    expect(name.textContent).toBe('أمل')
+    expect([...name.childNodes].map((node) => node.nodeName)).toEqual(['BDI'])
+  })
+
   it("a person's position is MAPPED through a transaction, never rebuilt from a stale copy", () => {
     const view = mount(new Map([['p1', { name: 'Amal', colorIndex: 0, anchor: 5, head: 5 }]]))
     // Two characters land before the person's own last-known position.

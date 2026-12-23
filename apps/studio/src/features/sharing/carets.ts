@@ -25,6 +25,7 @@
  * `docs/studio/research/several-people-on-one-piece-of-writing.md` §9 ("Presence is its
  * own channel... a second, ephemeral layer").
  */
+import { DOMSerializer } from 'prosemirror-model'
 import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 
@@ -50,18 +51,21 @@ function clampToDoc(pos: number, size: number): number {
   return Math.max(0, Math.min(pos, size))
 }
 
-function caretWidget(peer: string, state: RemoteCaretState): () => HTMLElement {
-  return () => {
-    const el = document.createElement('span')
-    el.className = CARET_CLASS
-    el.dataset.peer = peer
-    el.dataset.colorIndex = String(state.colorIndex)
-    const name = document.createElement('span')
-    name.className = CARET_NAME_CLASS
-    name.textContent = state.name
-    el.append(name)
-    return el
-  }
+/** The attributes the caret and the selection share: whose they are, and their colour. */
+function whose(peer: string, state: RemoteCaretState): Record<string, string> {
+  return { 'data-peer': peer, 'data-color-index': String(state.colorIndex) }
+}
+
+/** The caret with its name flag. The name stands in a `<bdi>`: a paragraph's `dir="auto"`
+ *  reads the first letter inside it and skips a `<bdi>`'s, so a name in the other script
+ *  never turns the paragraph. */
+function caretWidget(peer: string, state: RemoteCaretState): () => Node {
+  return () =>
+    DOMSerializer.renderSpec(document, [
+      'span',
+      { class: CARET_CLASS, ...whose(peer, state) },
+      ['span', { class: CARET_NAME_CLASS }, ['bdi', state.name]],
+    ]).dom
 }
 
 /**
@@ -110,8 +114,7 @@ export function remoteCaretsPlugin(read: () => ReadonlyMap<string, RemoteCaretSt
             decorations.push(
               Decoration.inline(from, to, {
                 class: SELECTION_CLASS,
-                'data-peer': peer,
-                'data-color-index': String(remote.colorIndex),
+                ...whose(peer, remote),
               }),
             )
           }
