@@ -658,9 +658,13 @@ for (const language of ['en', 'ar'] as const) {
       // A notification choice: under the choices.
       await refuse(page, /\/api\/account\/notifications$/, 'PUT')
       const choices = account.getByRole('radiogroup', { name: 'Comments' })
-      await choices.getByRole('radio', { name: /None/ }).check()
+      // A click and not `check()`, which asks for the choice to hold: refused, it goes back at once,
+      // sometimes before `check()` has looked.
+      const none = choices.getByRole('radio', { name: /None/ })
+      await none.click()
       const choicesLine = await describedBy(choices)
       await expectSaidHere(page, choicesLine, SERVICE_PROBLEM)
+      await expect(none).not.toBeChecked()
       await below(choicesLine, choices)
       await shot(page, `account-notifications-${language}`)
 
