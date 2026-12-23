@@ -59,6 +59,9 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'must-say': 'Must say',
   'must-not-say': 'Must not say',
   superlative: 'Superlatives',
+  // A name on the project's list written in more than one form (ADR 0257 VD-4), under the list's
+  // own name.
+  consistency: 'Names and terms',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and
@@ -176,6 +179,8 @@ export function findingsReadout(lists: FindingsLists, total: number): string {
 export interface PhoneReviewRound {
   category: FindingCategory | 'all'
   index: number
+  /** Set where the round is over the places of one name and not over findings: the form kept. */
+  kept?: string
 }
 
 /** The check findings a list shows: every one for All, a kind's own, none for the writer's own marks or the ignored. */

@@ -411,6 +411,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // the first time the row is opened with the reading of the places both use, and the page's
   // parts for a phone's record of a name.
   { row: 'Names and terms chunk (gzip, on demand)', glob: 'dist/assets/TermsView-*.js', module: 'apps/studio/src/pages/editor/terms/TermsView.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./terms/TermsView')", phone: false },
+  // One name in two forms (VD-4, ADR 0257): the check, the pass over every word and the change,
+  // fetched when the checks run over a project with names, or with the desk's Findings, a phone's
+  // or a name's page, which share it.
+  { row: 'One name in two forms chunk (gzip, on demand)', glob: 'dist/assets/spellingForms-*.js', module: 'apps/studio/src/pages/editor/spellingForms.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./spellingForms')", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },

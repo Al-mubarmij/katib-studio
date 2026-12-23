@@ -102,7 +102,7 @@ function withoutClitics(word: string): string[] {
 }
 
 /** Known as written, or known once a clitic comes off. */
-function isKnown(word: string, lexicon: ArabicStemLexicon): boolean {
+export function isKnownArabicWord(word: string, lexicon: ArabicStemLexicon): boolean {
   if (lexicon.has(word)) return true
   return withoutClitics(word).some((form) => lexicon.has(form))
 }
@@ -137,8 +137,8 @@ export function arabicSpellingSuggestion(
   lexicon: ArabicStemLexicon,
 ): string | null {
   if (written.length < MINIMUM_LETTERS) return null
-  if (isKnown(written, lexicon)) return null
-  for (const reseated of alefReseatings(written)) if (isKnown(reseated, lexicon)) return null
+  if (isKnownArabicWord(written, lexicon)) return null
+  for (const reseated of alefReseatings(written)) if (isKnownArabicWord(reseated, lexicon)) return null
   const folded = lexicon.foldedTo(foldFinalLetters(written))
   if (folded === undefined || folded.length !== 1) return null
   const only = folded[0]

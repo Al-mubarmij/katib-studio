@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type ScreenNote, type Section, type ShotListRow, type StudioDocument, type LexiconEntry, type TermPlace } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -59,6 +59,10 @@ interface ShelfProps {
   onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => string | null
   dismissals?: readonly FindingDismissal[]
   onRestoreDismissal?: (key: string) => void
+  /** A name in two forms (ADR 0257 VD-4), as `FindingsPanel` takes it. */
+  terms: readonly LexiconEntry[]
+  onGoToPlace: (place: TermPlace) => void
+  onChangeWords: (change: (document: StudioDocument) => StudioDocument) => string | null
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
    * own category: an open promise is exactly a jumpable row — "you promised this
@@ -124,6 +128,9 @@ export function Shelf({
   onIgnoreFinding,
   dismissals,
   onRestoreDismissal,
+  terms,
+  onGoToPlace,
+  onChangeWords,
   promises,
   sourceLinks,
   onJumpSourceLink,
@@ -186,6 +193,7 @@ export function Shelf({
             onIgnore={onIgnoreFinding}
             dismissals={dismissals}
             onRestoreDismissal={onRestoreDismissal}
+            names={{ document, terms, onGoToPlace, onChange: onChangeWords }}
             arabicManuscript={arabicManuscript}
             readsWholeJob={readsWholeJob}
             structuralSearch={

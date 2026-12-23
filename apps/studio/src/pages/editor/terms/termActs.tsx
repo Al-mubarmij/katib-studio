@@ -19,7 +19,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { mergeLexiconEntries, sharedSpellings, splitLexiconSpelling, updateLexiconEntry, type LexiconEntry, type SharedSpelling } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
 import { ChevronDownIcon } from '@/shared/icons'
+import { namesIsolated } from '@/shared/FactsDot'
 import { ContextMenu } from '../ContextMenu'
 import { KeywordField, type KeywordFieldWords } from '../KeywordField'
 import type { RenameOutcome } from './TermRenameResult'
@@ -33,6 +35,8 @@ export interface TermActs {
   canRename: (entry: LexiconEntry) => boolean
   /** Rename it in every document, merging it where a merge is offered. */
   rename: (entry: LexiconEntry) => void
+  /** Change one of its forms to its word in every document, and no other form (`useTermForms`). */
+  changeForm: (entry: LexiconEntry, from: string, change: ChangeEveryDocument) => void
   /** What the last rename did, if it was this entry's. */
   outcome: (entry: LexiconEntry) => RenameOutcome | null
   /** Put away what the last rename did: a phone's record is left. */
@@ -105,6 +109,15 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
     )
   }
 
+  const changeForm = ({ id, word }: LexiconEntry, from: string, change: ChangeEveryDocument) => {
+    if (!onRenameEverywhere) return
+    setRunning(id)
+    setOutcome(null)
+    void onRenameEverywhere(from, word.trim(), undefined, change)
+      .then(({ changed, failure }) => setOutcome({ entryId: id, from, changed, failure }))
+      .finally(() => setRunning(null))
+  }
+
   /** A spelling taken from a name is no longer what a rename of it would change. */
   const letGo = (entry: LexiconEntry, spelling: string) => {
     if (was(entry) === spelling) spelled.current.set(entry.id, entry.word)
@@ -127,6 +140,7 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
     },
     canRename,
     rename,
+    changeForm,
     outcome: (entry) => (outcome?.entryId === entry.id ? outcome : null),
     settle: () => setOutcome(null),
     offer,
@@ -171,12 +185,6 @@ function mergeSentence(shared: readonly SharedSpelling[]): ReactNode {
   return namesIsolated(
     count === 2 ? `${said}, so the two become one.` : count === 3 ? `${said}, so the three become one.` : `${said}, so the ${count} become one.`,
   )
-}
-
-/** Each quoted name isolated, and the sentence not: a line that opened with an Arabic name would
- *  otherwise run from the right, its words out of order. */
-function namesIsolated(sentence: string): ReactNode {
-  return sentence.split(/([“”])/).map((part, index) => (index % 4 === 2 ? <Bidi key={index}>{part}</Bidi> : part))
 }
 
 /** The sentence and its Merge, on the desk: under the acts of the name's page or of its row. */

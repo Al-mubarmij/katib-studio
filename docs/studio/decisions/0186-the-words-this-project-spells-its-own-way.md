@@ -156,6 +156,10 @@ build.
   fuzzy matcher is exactly what ADR 0173 refused. Not started. **To close it:** a measurement
   first, on real prose in both languages, of what a near-match rule flags and how often it is
   right; then a unit, or a written refusal carrying the numbers.
+  - **2026-12-23:** built as ADR 0257's VD-4, with no near-match: a listed name's exact forms
+    are counted, equal under the search's fold or listed as spellings, and the writer picks one.
+    The measurement on real writing is in ADR 0257. A form that only looks close is still never
+    flagged.
 - **Neither of those two got its OPEN-QUESTIONS §B row, and that is recorded rather than
   silent.** §B stood at 31,849 of its 32,000-byte budget when this unit merged main
   (2026-09-05), the room ADR 0181's archiving made having gone to §B28. The rule is to make

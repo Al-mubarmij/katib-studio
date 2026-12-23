@@ -8,6 +8,9 @@ import {
   type MaterialPassageLink,
   type ScreenNote,
   type ShotListRow,
+  type StudioDocument,
+  type TermPlace,
+  type LexiconEntry,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
@@ -34,6 +37,8 @@ import {
   type StructuralCondition,
 } from './findingsModel'
 import { roleLabel } from './InspectorTab'
+import { NameForms, SpellingVariations } from './NameForms'
+import { SPELLING_VARIATIONS, hasForm } from './spellingForms'
 import { FailedLine } from '@/shared/NoticeToast'
 
 export type { OpenPromiseRow } from './findingsModel'
@@ -63,7 +68,8 @@ export type { OpenPromiseRow } from './findingsModel'
  * list are research/fix-from-a-findings-list.md and
  * research/dismissed-findings-after-the-dismissal.md (ADR 0177), and the third answer in
  * that cell — adding the flagged word to the project's own names and terms — is
- * research/writers-own-words-dictionaries-and-glossaries.md §1 (ADR 0186).
+ * research/writers-own-words-dictionaries-and-glossaries.md §1 (ADR 0186). A name in two forms
+ * and the pass over every word are `NameForms.tsx`'s, from their own record (ADR 0257 VD-4).
  */
 
 /**
@@ -267,6 +273,14 @@ interface FindingsPanelProps {
   dismissals?: readonly FindingDismissal[]
   /** Take one judgement back, named by `dismissalKey`. The finding returns at the next run. */
   onRestoreDismissal?: (key: string) => void
+  /** What a name in two forms needs (ADR 0257 VD-4): the document it is written in, the project's
+   *  names, the way to a place's own words, and the change. Absent on a bare mount. */
+  names?: {
+    document: StudioDocument
+    terms: readonly LexiconEntry[]
+    onGoToPlace: (place: TermPlace) => void
+    onChange: (change: (document: StudioDocument) => StudioDocument) => string | null
+  }
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
   /**
@@ -407,7 +421,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, names, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
   /** A fix or an Ignore that changed nothing: the finding pressed, and why, said under its row
    *  (ADR 0237 C-4; `notices-that-pass.md` step 6). A new run gives new findings, so it goes. */
@@ -415,6 +429,11 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
   const answered = (finding: CheckFinding, why: string | null) => setUnchanged(why === null ? null : { finding, why })
   const fix = onFix && ((finding: CheckFinding) => answered(finding, onFix(finding)))
   const ignore = onIgnore && ((finding: CheckFinding, grain: FindingDismissalGrain) => answered(finding, onIgnore(finding, grain)))
+
+  // A form of the name or word whose row is open, one at a time.
+  const [openForm, setOpenForm] = useState('')
+  const toggle = (text: string, isOpen: boolean) => () => setOpenForm(isOpen ? '' : text)
+  const [variationsShown, setVariationsShown] = useState(false)
 
   const lists = { findings, promises, sourceLinks, screenNotes, shotRows, dismissals }
   const { counts, kinds, total } = useMemo(
@@ -444,10 +463,33 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
     <div className="ed-findings">
       <div className="ed-findings-bar">
         <span className="w-meta ed-findings-count">{findingsReadout(lists, total)}</span>
+        {names ? (
+          <button type="button" className="ed-control" aria-expanded={variationsShown} onClick={() => setVariationsShown((was) => !was)}>
+            {SPELLING_VARIATIONS}
+          </button>
+        ) : null}
         <button type="button" className="ed-control ed-control--accent ed-findings-run" onClick={onRun}>
           {findings === null ? 'Run' : 'Run again'}
         </button>
       </div>
+
+      {names && variationsShown ? (
+        <SpellingVariations
+          names={names}
+          findings={findings}
+          openForm={openForm}
+          onToggle={toggle}
+          answers={(kept) => (
+            <AddOwnWordButton
+              word={kept}
+              onAdd={(word) => {
+                onAddOwnWord?.(word)
+                setOpenForm(word)
+              }}
+            />
+          )}
+        />
+      ) : null}
 
       {structuralSearch && <StructuralSearch data={structuralSearch} onJump={onJump} />}
 
@@ -558,7 +600,20 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
               </button>
             </li>
           ))}
-          {shownChecks.map((f, i) => (
+          {shownChecks.map((f, i) => f.name && names ? (
+            <NameForms
+              key={`name-${f.name.entryId}`}
+              kind={checkLabel(f)}
+              forms={f.name.forms}
+              document={names.document}
+              open={hasForm(f.name.forms, openForm)}
+              onToggle={toggle(f.name.forms[0]?.text ?? '', hasForm(f.name.forms, openForm))}
+              onGoToPlace={names.onGoToPlace}
+              onChange={names.onChange}
+              onJump={onJump}
+              answers={() => <FindingAnswers finding={f} onIgnore={ignore} />}
+            />
+          ) : (
             <li key={`${f.check}-${f.sectionId}-${i}`} className="ed-findings-item">
               <button
                 type="button"

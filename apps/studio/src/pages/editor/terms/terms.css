@@ -114,6 +114,26 @@
   margin-block-end: var(--w-space-4);
 }
 
+/* The forms the job writes a name in, on its page (ADR 0257 VD-4). */
+.tm-forms {
+  max-inline-size: 46rem;
+}
+.tm-forms p {
+  margin: 0;
+}
+.tm-forms ul {
+  list-style: none;
+  margin: var(--w-space-2) 0 0;
+  padding: 0;
+}
+.tm-forms li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-1) var(--w-space-3);
+  min-block-size: var(--w-space-8);
+}
+
 /* A spelling's words open its menu; the chevron says so. The chip around them draws the shape. */
 .tm-facts .ed-thread-label {
   display: inline-flex;

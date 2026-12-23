@@ -16,6 +16,10 @@
  * an act the next finding of that kind comes; the close glyph, or the browser's Back, ends the
  * round and brings the sheet back.
  *
+ * A NAME IN TWO FORMS (ADR 0257 VD-4) pushes a page: the forms and their counts, Change all,
+ * Ignore, and the places written otherwise, whose round has the kept form as its fix. Spelling
+ * variations is the pass over every word, its rows the same page with Add to Names and terms.
+ *
  * RHYTHM: SENTENCES, a row per section with a bar per sentence; then each lane the format
  * declares, as a group of rows, a tap going to the section. Exposure stays one bar across the
  * width; Curves is a row per section, its bar and its percentage. The lanes' standing captions
@@ -30,24 +34,33 @@
  * Precedent: `reference/patterns/a-sheet-and-its-heights.md` (the Shelf's sheet), with
  * `reference/patterns/the-navigation-stack.md` for a page pushed inside it,
  * `reference/patterns/rows-and-lists-on-a-phone.md`, `reference/patterns/controls-on-a-phone.md`
- * (the segmented control) and `reference/patterns/a-finding-at-the-pages-foot.md` (the bar).
+ * (the segmented control), `reference/patterns/a-finding-at-the-pages-foot.md` (the bar) and
+ * `reference/patterns/one-name-in-two-forms.md` (a name in two forms).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   dismissalKey,
   formatHeldSeconds,
+  inForms,
   openingLikeness,
+  placesToChange,
+  writeAsForm,
   type CheckFinding,
   type DocTakes,
   type FindingDismissal,
   type FindingDismissalGrain,
+  type FormPlace,
   type Format,
+  type LexiconEntry,
   type MaterialPassageLink,
   type ScreenNote,
   type Section,
   type ShotListRow,
   type StudioDocument,
+  type TermPlace,
   type TimelineLane,
+  type WordForms,
+  type WrittenForm,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { type CanvasMatch } from '@/pages/editor/canvas/find'
@@ -79,11 +92,13 @@ import {
 } from '@/pages/editor/findingsModel'
 import { roleLabel } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
+import { CHOOSE_SPELLING, PlaceLine, SPELLING_VARIATIONS, hasForm, placeKey, useKeptForm, useSpellingVariations } from '@/pages/editor/spellingForms'
 import { analyzeRhythm, rhythmStats, rhythmStripLabel } from '@/pages/editor/rhythm'
 import { SHELF_TABS, type ShelfTab } from '@/pages/editor/shelfTabs'
 import { TabPanel } from '@/pages/editor/TabStrip'
 import { exposureSpans, LANE_EMPTY, LANE_LABELS, laneCards } from '@/pages/editor/timelineCards'
-import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
+import { ADD_TO_TERMS_LABEL, findingFixLabel, placesChanged } from '@/shared/commandFacts'
+import { FactsDot, namesIsolated } from '@/shared/FactsDot'
 import { CloseIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
@@ -110,6 +125,9 @@ type Page =
   | { kind: 'structural' }
   | { kind: 'structural-role' }
   | { kind: 'structural-condition' }
+  | { kind: 'variations' }
+  /** One name or word in its forms, known by one of them. */
+  | { kind: 'forms'; text: string }
 
 export interface PhoneReviewProps {
   onClose: () => void
@@ -137,6 +155,10 @@ export interface PhoneReviewProps {
   onIgnoreFinding: (finding: CheckFinding, grain: FindingDismissalGrain) => string | null
   dismissals: readonly FindingDismissal[]
   onRestoreDismissal: (key: string) => void
+  /** A name in two forms (ADR 0257 VD-4), as the desk's Shelf takes it. */
+  terms: readonly LexiconEntry[]
+  onGoToPlace: (place: TermPlace) => void
+  onChangeWords: (change: (document: StudioDocument) => StudioDocument) => string | null
   promises: OpenPromiseRow[]
   sourceLinks: MaterialPassageLink[]
   onJumpSourceLink: (link: MaterialPassageLink) => void
@@ -169,6 +191,7 @@ export function PhoneReview(props: PhoneReviewProps) {
   // Find sections by role: the query outlives its pages, as the desk's two selects do.
   const [role, setRole] = useState('')
   const [condition, setCondition] = useState<StructuralCondition>('')
+  const words = useSpellingVariations(pages.some((at) => at.kind === 'variations'), props.document, props.terms, props.findings)
   const lists: FindingsLists = {
     findings: props.findings,
     promises: props.promises,
@@ -180,8 +203,11 @@ export function PhoneReview(props: PhoneReviewProps) {
 
   // The finding a round stands on: after an act the checks run again and the next of the
   // kind takes the place, as the list stands after the run (`roundFinding`).
-  const current = round ? roundFinding(props.findings, round) : null
-  const at = current?.at
+  const current = useMemo((): RoundFinding | null => {
+    if (!round) return null
+    return round.kept === undefined ? roundFinding(props.findings, round) : placeOf(props.findings, props.document, round.kept, round.index)
+  }, [round, props.findings, props.document])
+  const at = current?.change?.place ?? current?.at
   const markKey = current ? `${current.sectionId}:${at ? `${at.start}-${at.end}` : ''}` : ''
   const inRound = round !== null
   useEffect(() => {
@@ -191,8 +217,8 @@ export function PhoneReview(props: PhoneReviewProps) {
       onEndRound()
       return
     }
-    if (current.at) {
-      onMark({ sectionId: current.sectionId, field: 'body', start: current.at.start, end: current.at.end })
+    if (at) {
+      onMark({ sectionId: current.sectionId, field: current.change?.place.field ?? 'body', start: at.start, end: at.end })
       return
     }
     // A finding with no words of its own (an empty section) brings its section up; one that
@@ -221,6 +247,10 @@ export function PhoneReview(props: PhoneReviewProps) {
         return 'Role'
       case 'structural-condition':
         return 'Condition'
+      case 'variations':
+        return SPELLING_VARIATIONS
+      case 'forms':
+        return at.text
     }
   }
   const rootTitle = tab === 'rhythm' ? 'Rhythm' : 'Findings'
@@ -252,6 +282,8 @@ export function PhoneReview(props: PhoneReviewProps) {
               onCondition={setCondition}
               push={push}
               pop={pop}
+              replace={(next) => setPages((was) => [...was.slice(0, -1), next])}
+              words={words}
             />
           ) : tab === 'rhythm' ? (
             <TabPanel container="Shelf" active="rhythm" flush>
@@ -280,9 +312,12 @@ function FindingsRoot({ props, lists, push }: { props: PhoneReviewProps; lists: 
     (note): note is string => note !== null,
   )
   const searchable = props.noMaterialSectionIds !== undefined && props.noTranslationSectionIds !== undefined
-  const findSections = searchable ? (
-    <ListRow title="Find sections by role" chevron onPress={() => push({ kind: 'structural' })} />
-  ) : null
+  const asks = (
+    <>
+      <ListRow title={SPELLING_VARIATIONS} chevron onPress={() => push({ kind: 'variations' })} />
+      {searchable ? <ListRow title="Find sections by role" chevron onPress={() => push({ kind: 'structural' })} /> : null}
+    </>
+  )
   const run = (
     <button type="button" className="phone-review__run" onClick={props.onRunChecks}>
       {props.findings === null ? 'Run' : 'Run again'}
@@ -316,9 +351,9 @@ function FindingsRoot({ props, lists, push }: { props: PhoneReviewProps; lists: 
             ))}
           </>
         ) : null}
-        {notes.length === 0 ? findSections : null}
+        {notes.length === 0 ? asks : null}
       </ListGroup>
-      {notes.length > 0 && findSections ? <ListGroup>{findSections}</ListGroup> : null}
+      {notes.length > 0 ? <ListGroup>{asks}</ListGroup> : null}
     </>
   )
 }
@@ -361,7 +396,110 @@ function FlaggedLine({ finding, body }: { finding: CheckFinding; body: string | 
   )
 }
 
-function FindingsPage({ category, props }: { category: FindingCategory | 'all'; props: PhoneReviewProps }) {
+/** A name or a word in more than one form: what is said of it, and each form with its count. */
+function FormsRow({ forms, onPress }: { forms: readonly WrittenForm[]; onPress: () => void }) {
+  return (
+    <ListRow
+      title={namesIsolated(inForms(forms))}
+      titleWraps
+      detail={forms.map((form, index) => (
+        <span key={form.text}>
+          {index > 0 ? <FactsDot /> : null}
+          <Bidi>{form.text}</Bidi> {form.places.length}
+        </span>
+      ))}
+      chevron
+      onPress={onPress}
+    />
+  )
+}
+
+/** What a round stands on: a finding, or one place of a name in two forms with the form kept. */
+type RoundFinding = CheckFinding & { change?: { place: FormPlace; places: readonly FormPlace[]; kept: string } }
+
+/** The place a round over one name stands on, as a finding of its own; null when none is left. */
+function placeOf(findings: readonly CheckFinding[] | null, document: StudioDocument, kept: string, index: number): RoundFinding | null {
+  const finding = findings?.find((other) => other.name && hasForm(other.name.forms, kept))
+  if (!finding?.name) return null
+  const places = placesToChange(document, finding.name.forms, kept)
+  const place = places[index] ?? places[0]
+  return place ? { ...finding, sectionId: place.sectionId, sectionTitle: place.sectionTitle, change: { place, places, kept } } : null
+}
+
+/**
+ * One name or word in its forms: the one kept, then the places written otherwise. A name's places
+ * start a round, and it has Change all and Ignore; a word on no list has the act that adds it, and
+ * once added it is a name's, on this same page.
+ */
+function FormsPage({ text, props, words, pop, onKept }: { text: string; props: PhoneReviewProps; words: readonly WordForms[]; pop: () => void; onKept: (text: string) => void }) {
+  const finding = props.findings?.find(({ name }) => name && hasForm(name.forms, text))
+  const forms = finding?.name?.forms ?? words.find((word) => hasForm(word.forms, text))?.forms
+  const [kept, keep] = useKeptForm(forms ?? [])
+  const [why, setWhy] = useState<string | null>(null)
+  // One form is left, or it was set aside: there is nothing here to choose.
+  const [adding, setAdding] = useState(false)
+  const gone = forms === undefined && !adding
+  useEffect(() => {
+    if (gone) pop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it goes
+  }, [gone])
+  useEffect(() => {
+    if (finding) setAdding(false)
+  }, [finding])
+  if (!forms) return null
+  const places = placesToChange(props.document, forms, kept)
+  return (
+    <>
+      <h2 className="phone-group__heading phone-forms__heading">{CHOOSE_SPELLING}</h2>
+      <OptionList
+        legend={CHOOSE_SPELLING}
+        options={forms.map((form) => ({ id: form.text, label: form.text, help: placesChanged(form.places.length) }))}
+        value={kept}
+        onChoose={keep}
+      />
+      <ListGroup>
+        {finding ? (
+          <>
+            <ListRow title="Change all" label={`Change all to “${kept}”`} tone="act" disabled={places.length === 0} onPress={() => setWhy(props.onChangeWords((doc) => writeAsForm(doc, places, kept)))} />
+            <ListRow title="Ignore" label="Ignore this finding" tone="act" onPress={() => setWhy(props.onIgnoreFinding(finding, 'instance'))} />
+          </>
+        ) : (
+          <ListRow
+            title={ADD_TO_TERMS_LABEL}
+            label={`${ADD_TO_TERMS_LABEL}: ${kept}`}
+            tone="act"
+            onPress={() => {
+              setAdding(true)
+              onKept(kept)
+              props.onAddOwnWord(kept)
+            }}
+          />
+        )}
+      </ListGroup>
+      <FailedLine why={why} className="phone-failed" />
+      <ListGroup>
+        {places.map((place, index) => (
+          <ListRow
+            key={placeKey(place)}
+            className="phone-forms__place"
+            title={<PlaceLine place={place} whole={false} />}
+            titleText={place.paragraph}
+            titleWraps
+            onPress={() => {
+              if (finding) props.onStartRound({ category: finding.check, index, kept })
+              else {
+                props.onClose()
+                props.onGoToPlace(place)
+              }
+            }}
+          />
+        ))}
+      </ListGroup>
+    </>
+  )
+}
+
+function FindingsPage({ category, props, push }: { category: FindingCategory | 'all'; props: PhoneReviewProps; push: (page: Page) => void }) {
   const all = category === 'all'
   const bodies = useMemo(() => new Map(props.document.sections.map((section) => [section.id, section.body])), [props.document.sections])
   // Line 2 on All names the kind too, as the desk's stamp does on every row of its list.
@@ -414,7 +552,9 @@ function FindingsPage({ category, props }: { category: FindingCategory | 'all'; 
             />
           ))
         : null}
-      {checks.map((finding, index) => (
+      {checks.map((finding, index) => finding.name ? (
+        <FormsRow key={`name-${finding.name.entryId}`} forms={finding.name.forms} onPress={() => push({ kind: 'forms', text: finding.name!.forms[0]!.text })} />
+      ) : (
         <ListRow
           key={`${finding.check}-${finding.sectionId}-${finding.at?.start ?? index}-${index}`}
           title={<FlaggedLine finding={finding} body={bodies.get(finding.sectionId)} />}
@@ -500,6 +640,8 @@ function PageBody({
   onCondition,
   push,
   pop,
+  replace,
+  words,
 }: {
   page: Page
   props: PhoneReviewProps
@@ -509,10 +651,25 @@ function PageBody({
   onCondition: (condition: StructuralCondition) => void
   push: (page: Page) => void
   pop: () => void
+  /** Another page in this one's place. */
+  replace: (page: Page) => void
+  /** The pass over every word, once it has been asked for. */
+  words: readonly WordForms[] | null
 }) {
   switch (page.kind) {
     case 'findings':
-      return <FindingsPage category={page.category} props={props} />
+      return <FindingsPage category={page.category} props={props} push={push} />
+    case 'variations':
+      return words === null ? null : (
+        <ListGroup>
+          {words.length === 0 ? <ListRow title="Nothing flagged" className="phone-item--none" /> : null}
+          {words.map(({ key, forms }) => (
+            <FormsRow key={key} forms={forms} onPress={() => push({ kind: 'forms', text: forms[0]!.text })} />
+          ))}
+        </ListGroup>
+      )
+    case 'forms':
+      return <FormsPage text={page.text} props={props} words={words ?? []} pop={pop} onKept={(text) => replace({ kind: 'forms', text })} />
     case 'structural':
       return <StructuralPage props={props} role={role} condition={condition} push={push} />
     case 'structural-role': {
@@ -549,7 +706,7 @@ function PageBody({
 
 /* ---- The finding at the page's foot (mock 26) ----------------------------------------- */
 
-function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwnWord, onEndRound }: PhoneReviewProps & { finding: CheckFinding }) {
+function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFinding, onAddOwnWord, onEndRound }: PhoneReviewProps & { finding: RoundFinding }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   /** The last fix or Ignore pressed, and why it changed nothing (null when it did), said under
@@ -557,9 +714,12 @@ function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwn
   const [unchanged, setUnchanged] = useState<{ finding: CheckFinding; why: string | null } | null>(null)
   const answered = (why: string | null) => setUnchanged({ finding, why })
   const body = document.sections.find((section) => section.id === finding.sectionId)?.body
-  const words = finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
+  const { change } = finding
+  const words = change ? change.place.was : finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
   const fix = finding.fix ? findingFixLabel(finding.fix) : null
+  const changeTo = (places: readonly FormPlace[], kept: string) => answered(onChangeWords((doc) => writeAsForm(doc, places, kept)))
   const more: MenuBarItem[] = [
+    ...(change ? [{ kind: 'action' as const, id: 'change-all', label: 'Change all', run: () => changeTo(change.places, change.kept) }] : []),
     ...(finding.at ? [{ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) }] : []),
     ...(finding.unknownWord
       ? [{ kind: 'action' as const, id: 'add-to-terms', label: ADD_TO_TERMS_LABEL, run: () => onAddOwnWord(finding.unknownWord!) }]
@@ -586,9 +746,14 @@ function FindingBar({ finding, document, onFixFinding, onIgnoreFinding, onAddOwn
         </Tooltip>
       </div>
       <p className="phone-finding-bar__message">
-        <Bidi>{finding.message}</Bidi>
+        {change ? namesIsolated(finding.message) : <Bidi>{finding.message}</Bidi>}
       </p>
       <div className="phone-finding-bar__acts">
+        {change ? (
+          <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} onClick={() => changeTo([change.place], change.kept)}>
+            <Bidi>{change.kept}</Bidi>
+          </button>
+        ) : null}
         {fix ? (
           <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} onClick={() => answered(onFixFinding(finding))}>
             <Bidi>{fix.text}</Bidi>

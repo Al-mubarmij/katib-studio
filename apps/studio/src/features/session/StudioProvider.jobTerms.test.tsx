@@ -14,6 +14,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_PROJECT_ID,
+  changeFormInDocuments,
   mergeLexiconEntries,
   projectLexiconOf,
   splitLexiconSpelling,
@@ -24,7 +25,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import { StudioProvider, useStudio, type ChangeEveryDocument, type StudioValue } from './StudioProvider'
 import type * as JobWideActs from './jobWideActs'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { listVersions } from '@/shared/persistence/versionsStore'
@@ -273,6 +274,21 @@ describe('a rename that merges two names (ADR 0257 VD-3)', () => {
     })
     expect(names()).toEqual(NAMES)
     expect(body()).toBe('The old Khartoum station, in Khartoum.')
+  })
+})
+
+describe('one form of a name, changed from its page', () => {
+  it('reaches every document through the rename, and changes the form given and no other', async () => {
+    await withNames()
+    const change: ChangeEveryDocument = (documents) => changeFormInDocuments(documents, ['Khartoum', 'Khartum'], 'Khartum', 'Khartoum', {})
+    await act(async () => {
+      await harness!.studio().renameTermEverywhere('Khartum', 'Khartoum', undefined, change)
+    })
+    expect(names()).toEqual(NAMES)
+    expect(body()).toBe('The old Khartoum station, in Khartoum.')
+    expect(harness!.repository.docs.get('email')?.sections[0]?.body).toBe('From Khartoum.')
+    act(() => harness!.studio().undo())
+    expect(body()).toBe('The old Khartum station, in Khartoum.')
   })
 })
 

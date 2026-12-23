@@ -447,6 +447,10 @@ const FROM_PATTERN: readonly string[] = [
   // Two names made one, and a spelling split out (VD-3, ADR 0257), from `two-names-into-one.md`
   // (Logseq's rename onto a page that exists, MusicBrainz's split), for the desk and a phone.
   'pages/editor/terms/termActs.tsx',
+  // One name in two forms, and the pass over every word (VD-4, ADR 0257), outside the suffix
+  // net, from `one-name-in-two-forms.md` (PerfectIt's "Abbreviations in Two Forms", with Google
+  // Docs' Change and Change all): a row of the desk's Findings.
+  'pages/editor/NameForms.tsx',
 ]
 
 interface LegacyRow {

@@ -185,3 +185,12 @@
   inline-size: 100%;
   block-size: 32px;
 }
+
+/* ---- A name in two forms (`one-name-in-two-forms.md`) -------------------------------------- */
+
+.phone-forms__heading {
+  margin: 0;
+}
+.phone-forms__place strong {
+  font-weight: var(--w-weight-semibold);
+}

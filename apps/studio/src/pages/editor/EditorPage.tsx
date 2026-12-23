@@ -110,6 +110,7 @@ import {
   type TextMarkKind,
   chromeCount,
   isDefaultProject,
+  type ArabicStemLexicon,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -3272,14 +3273,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * MouseEvent and the checks would run over an event object. (Found in a browser pass,
    * not by a test — jsdom never wired the click.)
    */
-  const runChecksOver = useCallback((doc: StudioDocument, words?: readonly string[]) => {
+  const runChecksOver = useCallback((doc: StudioDocument, terms = projectTermsRef.current) => {
     // The project's own names and terms (ADR 0186), read through a ref for the same
     // reason the document is: this runs on an explicit press, and a dep on the list
     // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
-    // every keystroke in the Names and terms view. `words` is the one caller that cannot
-    // use the ref: adding a word re-runs the checks in the same turn, before React has
-    // committed the list the ref is fed from.
-    const ownWords = words ?? lexiconWords(projectTermsRef.current)
+    // every keystroke in the Names and terms view. Adding a word is the one caller that hands
+    // the list in: it re-runs the checks in the same turn, before React has committed the list
+    // the ref is fed from.
+    const ownWords = lexiconWords(terms)
     // Every judgement this writer has already made is applied HERE, against the very
     // document the checks just read (ADR 0177). It cannot be done later, in a memo over
     // the live document, and the reason is the findings' own offsets: they are a snapshot
@@ -3332,14 +3333,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // `constraint` check and every Format declares it.
       jobConstraints,
     }
-    if (!documentHasArabic(doc)) {
-      withJob(judged(runChecks(doc, inputs)))
-      return
-    }
-    void loadArabicStemLexicon().then(
-      (arabicStems) => withJob(judged(runChecks(doc, { ...inputs, arabicStems }))),
-      () => withJob(judged(runChecks(doc, inputs))),
-    )
+    // Names in two forms (ADR 0257 VD-4) are read over the project's own list, by a module
+    // fetched here; everything lands at once, so a finding never leaves the list and returns.
+    const nothing = () => undefined
+    const arabic = documentHasArabic(doc) && loadArabicStemLexicon().catch(nothing)
+    const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
+    const run = (arabicStems?: ArabicStemLexicon, named: CheckFinding[] = []) =>
+      withJob(judged([...runChecks(doc, { ...inputs, arabicStems }), ...named]))
+    if (!arabic && !forms) run()
+    else
+      void Promise.all([arabic || undefined, forms || undefined]).then(([stems, found]) =>
+        run(stems, found?.namesInTwoForms(doc, inputs.format, terms, stems)),
+      )
   }, [brief, briefProfile, jobConstraints, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
@@ -3349,6 +3354,27 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const doc = activeDocumentRef.current
     if (doc) runChecksOver(doc)
   }, [runChecksOver])
+
+  /** One press in Findings, from any of its rows: the document changed in one step of Undo and
+   *  the checks run again over it, or the sentence for a press that changed nothing. */
+  const changeFromFindings = useCallback(
+    (change: (doc: StudioDocument) => StudioDocument): string | null => {
+      const before = activeDocumentRef.current
+      if (!before) return null
+      const after = change(before)
+      // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
+      // the writer pressed a button and has to be told why the text did not change, on the
+      // finding's own row where it was pressed (ADR 0237 C-4).
+      if (after === before) return FINDING_MOVED_ON
+      applyDocumentOperation(() => after)
+      // Over `after`, never off the ref: React has not committed the edit yet, so the ref
+      // still holds the document from before and a re-run off it would put the row the
+      // writer just fixed straight back into the list.
+      runChecksOver(after)
+      return null
+    },
+    [applyDocumentOperation, runChecksOver],
+  )
 
   /**
    * APPLY A FINDING'S ONE CORRECTION (ADR 0176), from the row that reported it.
@@ -3373,25 +3399,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const fixFinding = useCallback(
     (finding: CheckFinding): string | null => {
-      const before = activeDocumentRef.current
-      if (!before) return null
-      const after = applyFindingFix(before, finding)
-      // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
-      // the writer pressed a button and has to be told why the text did not change, on the
-      // finding's own row where it was pressed (ADR 0237 C-4).
-      if (after === before) return FINDING_MOVED_ON
-      applyDocumentOperation(() => after)
-      // Over `after`, never off the ref: React has not committed the edit yet, so the ref
-      // still holds the document from before and a re-run off it would put the row the
-      // writer just fixed straight back into the list.
-      runChecksOver(after)
-      if (!finding.sectionId.startsWith('packaging:')) {
+      const why = changeFromFindings((doc) => applyFindingFix(doc, finding))
+      if (why === null && !finding.sectionId.startsWith('packaging:')) {
         scrollToSection(finding.sectionId)
         if (isCompact) setPhoneScreen('document')
       }
-      return null
+      return why
     },
-    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact],
+    [changeFromFindings, scrollToSection, isCompact],
   )
 
   /**
@@ -3422,7 +3437,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       editProjectTerms(() => next)
       showNotice({ kind: 'info', text: addedToTerms(trimmed) })
       const doc = activeDocumentRef.current
-      if (doc && checksRef.current !== null) runChecksOver(doc, lexiconWords(next))
+      if (doc && checksRef.current !== null) runChecksOver(doc, next)
     },
     [editProjectTerms, runChecksOver, showNotice],
   )
@@ -3459,34 +3474,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * where; ignoring changed none, and moving the page under someone who just said "leave
    * this alone" would be answering a decision with a jump.
    */
-  const ignoreFinding = useCallback(
-    (finding: CheckFinding, grain: FindingDismissalGrain): string | null => {
-      const before = activeDocumentRef.current
-      if (!before) return null
-      const after = dismissFinding(before, finding, grain)
-      // Nothing to record — the words moved under the finding since the checks ran, or
-      // there was never a place to name. Same sentence the fix control uses for the same
-      // situation: the writer pressed something and is owed the reason it did nothing.
-      if (after === before) return FINDING_MOVED_ON
-      applyDocumentOperation(() => after)
-      runChecksOver(after)
-      return null
-    },
-    [applyDocumentOperation, runChecksOver],
-  )
+  const ignoreFinding = (finding: CheckFinding, grain: FindingDismissalGrain) =>
+    changeFromFindings((doc) => dismissFinding(doc, finding, grain))
 
   /** Take one stored judgement back; the finding it covered returns at this very run. */
-  const restoreDismissal = useCallback(
-    (key: string) => {
-      const before = activeDocumentRef.current
-      if (!before) return
-      const after = removeDismissal(before, key)
-      if (after === before) return
-      applyDocumentOperation(() => after)
-      runChecksOver(after)
-    },
-    [applyDocumentOperation, runChecksOver],
-  )
+  const restoreDismissal = (key: string) => void changeFromFindings((doc) => removeDismissal(doc, key))
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -6576,6 +6568,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onIgnoreFinding: ignoreFinding,
           dismissals: dismissalsOf(activeDocument),
           onRestoreDismissal: restoreDismissal,
+          terms: projectTerms,
+          onGoToPlace: goToTermPlace,
+          onChangeWords: changeFromFindings,
           promises: promiseRows,
           sourceLinks: (activeDocument.passageLinks ?? []).filter(
             (link) => link.material.state === 'detached' || link.manuscript.state === 'detached',

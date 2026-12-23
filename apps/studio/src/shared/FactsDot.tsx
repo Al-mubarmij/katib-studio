@@ -11,6 +11,7 @@
  * them (ADR 0129).
  */
 import { Fragment, type ReactNode } from 'react'
+import { Bidi } from '@katib/ui'
 
 export function FactsDot() {
   return (
@@ -34,4 +35,10 @@ export function factsLine(line: ReactNode): ReactNode {
       {fact}
     </Fragment>
   ))
+}
+
+/** Each quoted name isolated, and the sentence not: a line that opened with an Arabic name would
+ *  otherwise run from the right, its words out of order. */
+export function namesIsolated(sentence: string): ReactNode {
+  return sentence.split(/([“”])/).map((part, index) => (index % 4 === 2 ? <Bidi key={index}>{part}</Bidi> : part))
 }

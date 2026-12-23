@@ -8,14 +8,17 @@
  * one act on both (ADR 0257 VD-3).
  *
  * Precedent: `reference/patterns/a-names-own-page.md`: Notion's row opened as a page, with
- * Obsidian's aliases and its mentions listed under them.
+ * Obsidian's aliases and its mentions listed under them; its forms are
+ * `reference/patterns/one-name-in-two-forms.md` (ADR 0257 VD-4).
  */
 import { useEffect, useRef, useState } from 'react'
-import { removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
+import { inForms, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
+import { namesIsolated } from '@/shared/FactsDot'
 import { SpellingsField, TermMerge, type TermActs } from './termActs'
-import { PlaceLine, placeKey, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
+import { PlaceLine, placeKey } from '../spellingForms'
+import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import { TermRenameResult } from './TermRenameResult'
 import type { TermsViewProps } from './TermsView'
 
@@ -24,11 +27,11 @@ export interface TermPageProps extends TermsViewProps {
   acts: TermActs
 }
 
-export function TermPage({ entry, acts, onEdit, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen, job }: TermPageProps) {
+export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen, job }: TermPageProps) {
   const was = acts.was(entry)
   const outcome = acts.outcome(entry)
   const [whole, setWhole] = useState(false)
-  const { groups, places, documents, pronunciationIn } = useTermPlaces(job, entry, was, outcome)
+  const { groups, places, documents, pronunciationIn, forms, changeOf } = useTermPlaces(job, entries, entry, was, outcome)
   const returnedTo = usePlaceReturnedTo(open)
   const name = entry.word.trim()
   const edit = (field: 'word' | 'note', value: string) =>
@@ -101,6 +104,30 @@ export function TermPage({ entry, acts, onEdit, onRenameEverywhere, onOpenDocume
       </div>
       <TermMerge says={acts.offer(entry)} name={name || was || 'this word'} onMerge={() => acts.merge(entry)} />
       <TermRenameResult outcome={outcome} onOpenDocument={onOpenDocument} openDocumentId={openDocumentId} />
+
+      {forms ? (
+        <section className="tm-forms">
+          <p className="w-note">{namesIsolated(inForms(forms))}</p>
+          <ul>
+            {forms.map((form, index) => (
+              <li key={form.text}>
+                <Bidi className="w-value">{form.text}</Bidi>
+                <span className="w-meta">{placesInDocuments(form.places, form.documents)}</span>
+                {index > 0 && onRenameEverywhere ? (
+                  <button
+                    type="button"
+                    className="ed-control tm-btn"
+                    aria-label={`Change in every document: ${form.text}`}
+                    onClick={() => acts.changeForm(entry, form.text, changeOf(form.text))}
+                  >
+                    Change in every document
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {groups === null || (name || was) === '' ? null : groups.length === 0 ? (
         outcome?.changed.length === 0 ? null : (

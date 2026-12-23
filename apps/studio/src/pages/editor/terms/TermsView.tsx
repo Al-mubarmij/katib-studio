@@ -5,7 +5,7 @@ import {
   updateLexiconEntry,
   type LexiconEntry,
 } from '@katib/core'
-import type { JobWideOutcome } from '@/features/session/StudioProvider'
+import type { ChangeEveryDocument, JobWideOutcome } from '@/features/session/StudioProvider'
 import { autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -96,12 +96,14 @@ export interface TermsViewProps {
    * document that changed and, when part or all of it could not be done, the sentence the
    * row says under itself (ADR 0237 C-4). Absent — a bare mount with no shell behind it —
    * no row offers the act, the rule every other action in this studio follows. `names`, given
-   * where the rename also merges two names, changes the list in the same step of Undo.
+   * where the rename also merges two names, changes the list in the same step of Undo; `exact`
+   * is a change to one of the name's forms in place of the rename (ADR 0257 VD-4).
    */
   onRenameEverywhere?: (
     from: string,
     to: string,
     names?: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+    exact?: ChangeEveryDocument,
   ) => Promise<JobWideOutcome>
   /** Open one of those documents. Absent, a row reports and does not travel. */
   onOpenDocument?: (id: string) => void

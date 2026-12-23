@@ -685,6 +685,59 @@
   grid-column: 1 / -1;
   margin: 0;
 }
+/* A name in two forms, open under its row (`NameForms.tsx`, ADR 0257 VD-4): the forms, then the
+   places written otherwise, which scroll within the row when there are many. */
+.ed-findings-row--forms {
+  grid-template-columns: minmax(8rem, max-content) minmax(0, max-content) minmax(0, 1fr);
+}
+.ed-forms {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--w-space-2);
+  justify-items: start;
+  padding-block: var(--w-space-1) var(--w-space-3);
+  padding-inline: var(--w-space-1);
+}
+.ed-forms__choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2) var(--w-space-4);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+/* Beside the forms and not on the frame: WebKit draws a floated legend on a line of its own. */
+.ed-forms__choice legend {
+  display: contents;
+}
+.ed-forms__choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: 24px;
+}
+.ed-forms__places {
+  inline-size: 100%;
+  max-block-size: 20rem;
+  overflow-y: auto;
+}
+.ed-forms__places li {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.ed-forms__place {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+  border: none;
+  overflow-wrap: anywhere;
+}
+.ed-forms__place strong {
+  font-weight: var(--w-weight-semibold);
+}
 /* The empty half of that pair. It draws nothing and only holds the column open. */
 .ed-findings-fix-slot {
   display: block;

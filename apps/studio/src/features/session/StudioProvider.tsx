@@ -336,6 +336,9 @@ const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
 /** A change to the project's own names and terms, as `editProjectTerms` takes it. */
 type NamesEdit = (entries: readonly LexiconEntry[]) => readonly LexiconEntry[]
 
+/** What one act does to the documents of a job: the ones it changed, changed. */
+export type ChangeEveryDocument = (documents: readonly TermRenameInput[]) => TermRenameResult[]
+
 /** What a rename across the job did: one row per document that changed, and the sentence for
  *  the line under the row it was run from when part or all of it could not be done, or null. */
 export interface JobWideOutcome {
@@ -905,8 +908,11 @@ export interface StudioValue {
    *
    * `names`, given where the rename also merges two names (ADR 0257 VD-3), changes the project's
    * list with the open document, on one undo step; nothing when the job could not be read.
+   *
+   * `exact`, given by a name's page to change one of its forms and no other (ADR 0257 VD-4), is
+   * what is done to the documents in place of the rename.
    */
-  renameTermEverywhere: (from: string, to: string, names?: NamesEdit) => Promise<JobWideOutcome>
+  renameTermEverywhere: (from: string, to: string, names?: NamesEdit, exact?: ChangeEveryDocument) => Promise<JobWideOutcome>
   /**
    * Change one keyword to another everywhere in the job, which is also how two keywords
    * become one (ADR 0229). Exact match, the case included, and the same durability as
@@ -4589,7 +4595,7 @@ export function StudioProvider({
     async ({ change: changeWith, names, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
       let active = activeDocRef.current
       if (!active) return { changed: [], failure: null }
-      let change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
+      let change: ChangeEveryDocument
       let places: TermRenameResult[] = []
       try {
         const acts = await import('./jobWideActs')
@@ -4639,12 +4645,12 @@ export function StudioProvider({
    * nothing should be read, saved or refreshed at all.
    */
   const renameTermEverywhere = useCallback(
-    async (from: string, to: string, names?: NamesEdit): Promise<JobWideOutcome> => {
+    async (from: string, to: string, names?: NamesEdit, exact?: ChangeEveryDocument): Promise<JobWideOutcome> => {
       const before = from.trim()
       const after = to.trim()
       if (before.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
-        change: (acts, documents) => acts.renameTermInDocuments(documents, before, after),
+        change: (acts, documents) => exact?.(documents) ?? acts.renameTermInDocuments(documents, before, after),
         names,
         whenTheRunFails: 'Sorry, that word could not be changed.',
         whenSavesFail: (failed) =>

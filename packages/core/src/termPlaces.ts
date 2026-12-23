@@ -13,6 +13,7 @@
  * Pure, and it reaches for nothing: the caller loads the job, the posture `jobKeywordPlaces`
  * takes.
  */
+import type { Section, StudioDocument } from './document'
 import { findMatches, type Match } from './findReplace'
 import type { TermRenameInput } from './renameTerm'
 import { searchSnippetBounds } from './searchNormalization'
@@ -60,25 +61,28 @@ export function termPlaces(documents: readonly TermRenameInput[], spellings: rea
       const places = kept
         .filter((match) => match.sectionId === section.id)
         .sort((a, b) => (a.field === b.field ? a.start - b.start : a.field === 'title' ? -1 : 1))
-        .map((match): TermPlace => {
-          const text = section[match.field]
-          const start = text.slice(0, match.start).lastIndexOf('\n') + 1
-          const end = text.indexOf('\n', match.end)
-          return {
-            ...match,
-            documentId: document.id,
-            documentTitle: title,
-            sectionTitle: section.title,
-            paragraph: text.slice(start, end === -1 ? undefined : end),
-            at: match.start - start,
-          }
-        })
+        .map((match) => termPlaceIn(document, title, section, match))
       if (places.length > 0) {
         groups.push({ documentId: document.id, documentTitle: title, sectionId: section.id, sectionTitle: section.title, places })
       }
     }
   }
   return groups
+}
+
+/** A match in this section, with its paragraph and the names of where it is. */
+export function termPlaceIn(document: Pick<StudioDocument, 'id'>, documentTitle: string, section: Section, match: Match): TermPlace {
+  const text = section[match.field]
+  const start = text.slice(0, match.start).lastIndexOf('\n') + 1
+  const end = text.indexOf('\n', match.end)
+  return {
+    ...match,
+    documentId: document.id,
+    documentTitle,
+    sectionTitle: section.title,
+    paragraph: text.slice(start, end === -1 ? undefined : end),
+    at: match.start - start,
+  }
 }
 
 /** How much of the paragraph stands either side of the words when it is not shown whole. */

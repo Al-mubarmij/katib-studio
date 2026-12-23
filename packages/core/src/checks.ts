@@ -48,6 +48,7 @@ import {
 } from './arabicOperations'
 import { constraintsOf, type ActiveConstraint } from './craftInstruments'
 import { splitSentences } from './sentences'
+import type { WrittenForm } from './writtenForms'
 
 /**
  * WHICH CHECKS RUN, AND WHO DECIDES.
@@ -85,6 +86,9 @@ export const DECLARABLE_CHECKS = [
   'must-say',
   'must-not-say',
   'superlative',
+  // Declared here and run beside this engine, over the project's own list and from a module of
+  // its own (`writtenForms.ts`, ADR 0257 VD-4).
+  'consistency',
 ] as const satisfies readonly CheckId[]
 
 /** The checks no Format declares, because their condition is the text and not the kind. */
@@ -174,6 +178,11 @@ export interface CheckFinding {
    * tatweel inside a word is not a word a list could know.
    */
   unknownWord?: string
+  /** The name this finding is about and the forms the document writes it in (`writtenForms.ts`,
+   *  ADR 0257 VD-4): it stands in many places and has no one correction. */
+  name?: { entryId: string; forms: readonly WrittenForm[] }
+  /** What setting it aside is a judgement on, where that is not the words at one place. */
+  ignoredAs?: string
 }
 
 /* ------------------------------------------------------------------------- *

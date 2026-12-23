@@ -7,30 +7,33 @@
  * shell's (`open`), so Back finds it, with that place marked and in view.
  *
  * Precedent: `reference/patterns/a-names-own-page.md`: Notion's row opened as a page, with
- * Obsidian's aliases and its mentions listed under them, as a record pushed from a list.
+ * Obsidian's aliases and its mentions listed under them, as a record pushed from a list; its
+ * forms are `reference/patterns/one-name-in-two-forms.md` (ADR 0257 VD-4).
  */
 import { useState, type ReactNode } from 'react'
-import type { LexiconEntry } from '@katib/core'
+import { inForms, type LexiconEntry } from '@katib/core'
 import { placesInDocuments } from '@/shared/commandFacts'
+import { namesIsolated } from '@/shared/FactsDot'
 import { SwitchRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { EmptyLine } from '../deliverables/phoneInstrument'
 import { SpellingsField, type TermActs } from './termActs'
-import { PlaceLine, placeKey, usePlaceReturnedTo, useTermPlaces } from './termPlaces'
+import { PlaceLine, placeKey } from '../spellingForms'
+import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import type { TermsViewProps } from './TermsView'
 
-export interface PhoneTermPlacesProps extends Pick<TermsViewProps, 'open' | 'onOpen' | 'job'> {
+export interface PhoneTermPlacesProps extends Pick<TermsViewProps, 'entries' | 'open' | 'onOpen' | 'job'> {
   entry: LexiconEntry
   acts: TermActs
   onSplit: (spelling: string) => void
   children: ReactNode
 }
 
-export function PhoneTermPlaces({ entry, acts, onSplit, open, onOpen, job, children }: PhoneTermPlacesProps) {
+export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, job, children }: PhoneTermPlacesProps) {
   const was = acts.was(entry)
   const renamed = acts.outcome(entry)
   const [whole, setWhole] = useState(false)
-  const { groups, places, documents, pronunciationIn } = useTermPlaces(job, entry, was, renamed)
+  const { groups, places, documents, pronunciationIn, forms, changeOf } = useTermPlaces(job, entries, entry, was, renamed)
   const returnedTo = usePlaceReturnedTo(open)
   const word = entry.word.trim() || was
   const leaveFor = (place: string) => onOpen?.({ ...open, id: entry.id, place, was })
@@ -54,6 +57,26 @@ export function PhoneTermPlaces({ entry, acts, onSplit, open, onOpen, job, child
       ) : null}
 
       {children}
+
+      {forms ? (
+        <section className="phone-terms__forms">
+          <p className="w-note phone-terms__result">{namesIsolated(inForms(forms))}</p>
+          <ListGroup>
+            {forms.map((form) => (
+              <ListRow key={form.text} title={form.text} detail={placesInDocuments(form.places, form.documents)} />
+            ))}
+            {forms.slice(1).map((form) => (
+              <ListRow
+                key={`change ${form.text}`}
+                tone="act"
+                title={namesIsolated(`Change “${form.text}” in every document`)}
+                titleWraps
+                onPress={() => acts.changeForm(entry, form.text, changeOf(form.text))}
+              />
+            ))}
+          </ListGroup>
+        </section>
+      ) : null}
 
       {groups === null || word === '' ? null : groups.length === 0 ? (
         renamed?.changed.length === 0 ? null : <EmptyLine>{`“${word}” is not in any document.`}</EmptyLine>

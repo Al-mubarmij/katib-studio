@@ -107,6 +107,7 @@
       "!dist/assets/PhoneTerms-*.js",
       "!dist/assets/TermsView-*.js",
       "!dist/assets/PhoneTermPlaces-*.js",
+      "!dist/assets/spellingForms-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
       "!dist/assets/PhoneSequence-*.js"
@@ -213,7 +214,7 @@
   {
     "name": "Shelf chunk (gzip, on demand)",
     "path": "dist/assets/Shelf-*.js",
-    "limit": "5.3 kB",
+    "limit": "6.6 kB",
     "gzip": true
   },
   {
@@ -743,7 +744,7 @@
   {
     "name": "Review writing on a phone chunk (gzip, on demand)",
     "path": "dist/assets/reviewSheet-*.js",
-    "limit": "5.5 kB",
+    "limit": "6.8 kB",
     "gzip": true
   },
   {
@@ -785,7 +786,7 @@
   {
     "name": "The dot between facts chunk (gzip, on demand)",
     "path": "dist/assets/FactsDot-*.js",
-    "limit": "300 B",
+    "limit": "330 B",
     "gzip": true
   },
   {
@@ -801,9 +802,15 @@
     "gzip": true
   },
   {
+    "name": "One name in two forms chunk (gzip, on demand)",
+    "path": "dist/assets/spellingForms-*.js",
+    "limit": "4.9 kB",
+    "gzip": true
+  },
+  {
     "name": "A name's places on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTermPlaces-*.js",
-    "limit": "1.35 kB",
+    "limit": "1.45 kB",
     "gzip": true
   },
   {
@@ -898,7 +905,7 @@
       "dist/assets/FullScreen-*.css",
       "dist/assets/historyAndCuts-*.css"
     ],
-    "limit": "130 kB",
+    "limit": "131.5 kB",
     "gzip": true
   },
   {

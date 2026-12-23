@@ -1,22 +1,29 @@
 /**
- * A NAME'S PLACES, FOR THE DESK'S PAGE AND THE PHONE'S RECORD (ADR 0257 VD-2): the reading and
- * one place's line, once for both (ADR 0046).
+ * A NAME'S PLACES, FOR THE DESK'S PAGE AND THE PHONE'S RECORD (ADR 0257 VD-2): the reading, once
+ * for both (ADR 0046). One place's line is `../spellingForms.tsx`'s, which Findings draws too.
  *
  * The places are core's (`termPlaces`), found in the job's documents as they were read and in the
  * open document as it stands, so an edit to it shows here without reading the job again.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
+  ARABIC_SCRIPT,
+  changeFormInDocuments,
   deliverablesOf,
-  firstStrongDirection,
-  termPlaceLine,
+  formsInDocuments,
+  namesBeside,
+  spellingsByScript,
   termPlaces,
+  type ArabicStemLexicon,
+  type JobForm,
   type LexiconEntry,
   type StudioDocument,
   type TermPlace,
   type TermPlaceGroup,
   type TermRenameInput,
 } from '@katib/core'
+import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
+import { loadArabicStemLexicon } from '@/shared/arabicStems'
 
 /** The name whose page shows, and the place last gone to from it (`placeKey`). */
 export interface OpenTerm {
@@ -42,10 +49,6 @@ export interface TermJob {
 /** A word unchanged this long is written. */
 const WORD_WRITTEN_MS = 300
 
-/** One place's own key, the same until the words before it change. */
-export const placeKey = (place: TermPlace): string =>
-  `${place.documentId}/${place.sectionId}/${place.field}/${place.start}`
-
 export interface TermPlacesReading {
   /** The places by section; null until the job has been read. */
   groups: TermPlaceGroup[] | null
@@ -53,6 +56,11 @@ export interface TermPlacesReading {
   documents: number
   /** The document whose Pronunciation list has this name, if one has. */
   pronunciationIn: string | undefined
+  /** The forms the job writes the name in, its own word's first, when there is more than one and
+   *  no rename of it is waiting (ADR 0257 VD-4). */
+  forms: JobForm[] | null
+  /** What changes one of those forms to the name's word, and no other. */
+  changeOf: (form: string) => ChangeEveryDocument
 }
 
 /**
@@ -60,7 +68,7 @@ export interface TermPlacesReading {
  * (`TermsView.tsx`), so a word changed here and not yet renamed there keeps the places the rename
  * would change. `renamed` is the last rename's outcome: the job is read again after each.
  */
-export function useTermPlaces(job: TermJob | undefined, entry: LexiconEntry, was: string, renamed: unknown): TermPlacesReading {
+export function useTermPlaces(job: TermJob | undefined, entries: readonly LexiconEntry[], entry: LexiconEntry, was: string, renamed: unknown): TermPlacesReading {
   const read = job?.read
   const open = job?.openDocument
   const [held, setHeld] = useState<readonly TermRenameInput[] | null>(null)
@@ -89,9 +97,27 @@ export function useTermPlaces(job: TermJob | undefined, entry: LexiconEntry, was
     () => held?.map((row) => (row.document.id === open?.id ? { document: open, title: open.title } : row)) ?? null,
     [held, open],
   )
+  // An Arabic name's forms wait for the word list, which says what is a letter joined to a name
+  // and what is another word; where it does not come they are counted without it.
+  const arabic = ARABIC_SCRIPT.test(word)
+  const [stems, setStems] = useState<ArabicStemLexicon | 'none' | null>(null)
+  useEffect(() => {
+    if (arabic) void loadArabicStemLexicon().then(setStems, () => setStems('none'))
+  }, [arabic])
+  const known = useMemo(
+    () => (arabic && stems === null ? null : { stems: stems === 'none' || stems === null ? undefined : stems, otherNames: namesBeside(entries, entry.id) }),
+    [arabic, stems, entries, entry.id],
+  )
+  const spellings = useMemo(() => spellingsByScript({ word, aliases })[0] ?? [], [word, aliases])
+  const forms = useMemo(() => {
+    if (!documents || !known || was !== word.trim()) return null
+    const found = formsInDocuments(documents, spellings, known)
+    return found.filter((form) => form.places > 0).length > 1 ? found : null
+  }, [documents, known, spellings, was, word])
+
   const groups = useMemo(
-    () => documents && termPlaces(documents, [was, word, ...(aliases ?? [])]),
-    [documents, was, word, aliases],
+    () => documents && termPlaces(documents, [was, word, ...(aliases ?? []), ...(forms ?? []).map((form) => form.text)]),
+    [documents, was, word, aliases, forms],
   )
   const pronunciationIn = useMemo(() => {
     const own = [word, ...(aliases ?? [])].map((spelling) => spelling.trim().toLowerCase())
@@ -105,24 +131,9 @@ export function useTermPlaces(job: TermJob | undefined, entry: LexiconEntry, was
     places: groups?.reduce((total, group) => total + group.places.length, 0) ?? 0,
     documents: new Set(groups?.map((group) => group.documentId)).size,
     pronunciationIn,
+    forms,
+    changeOf: (form) => (rows) => changeFormInDocuments(rows, spellings, form, word.trim(), known ?? {}),
   }
-}
-
-/**
- * The words of one place, the name in them marked. The row they are in takes their direction
- * from them (`dir="auto"`), so a line cut at its start begins with its paragraph's own mark: an
- * Arabic paragraph cut to open on a Latin name still reads right to left.
- */
-export function PlaceLine({ place, whole }: { place: TermPlace; whole: boolean }) {
-  const line = termPlaceLine(place, whole)
-  return (
-    <>
-      {line.before.startsWith('…') ? (firstStrongDirection(place.paragraph) === 'rtl' ? '\u200F' : '\u200E') : null}
-      {line.before}
-      <strong>{line.words}</strong>
-      {line.after}
-    </>
-  )
 }
 
 /** Brings the place last gone to back into view, as its page shows again; never as it is pressed. */

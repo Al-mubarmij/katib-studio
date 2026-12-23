@@ -451,7 +451,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Review writing (View > Review writing)',
-          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a link whose anchor has come loose shows up; a comment whose words were deleted stays in the Comments tab.',
+          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers, names in two spellings — and lists what it found in Findings. Findings is also where a link whose anchor has come loose shows up; a comment whose words were deleted stays in the Comments tab.',
         },
         {
           term: 'Rhythm (Shelf > Rhythm)',
@@ -652,16 +652,20 @@ const NAMES_AND_TERMS: HelpPage = {
           note: 'Its other spellings, and every place this job writes it. Give two names one word to merge them, notes and spellings kept. Press a spelling to split it out.',
         },
         {
+          term: 'One name in two spellings',
+          note: 'Review writing lists it. Choose the spelling to keep, then Change one place or Change all; the name’s own page does it in every document. Spelling variations reads every other word.',
+        },
+        {
           term: 'What it silences',
-          note: 'The Arabic spelling check. A word on this list is a word it knows, so it stops speaking about it. That is the only check a word list can answer.',
+          note: 'The Arabic spelling check. A word on this list is a word it knows, so it stops speaking about it.',
         },
         {
           term: 'What it does not silence',
-          note: 'Everything else the checks say. A name that repeats close together is still reported as an echo, because whether you meant the repetition is your decision and not a matter of spelling. Every checker in the trade draws the line in the same place.',
+          note: 'Everything else the checks say. A name that repeats close together is still reported as an echo, because whether you meant the repetition is your decision and not a matter of spelling.',
         },
         {
           term: 'Where it goes',
-          note: 'Into the hand-off, at the top of the page, so whoever reads the script next spells the work’s names the way the work does. That is what a copyeditor’s style sheet and a show’s own glossary are for, and they are handed on for the same reason.',
+          note: 'Into the hand-off, at the top of the page, so whoever reads the script next spells the work’s names the way the work does.',
         },
       ],
     },
