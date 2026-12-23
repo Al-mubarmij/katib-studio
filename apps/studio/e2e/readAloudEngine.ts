@@ -320,27 +320,46 @@ export async function writePiece(
   await page.reload()
 }
 
-/** Put the caret before `words` in the writing, as a press there does. */
+/** The writing from the caret on, without what is only drawn there: a breath mark, someone's caret and name. */
+const wordsAfterCaret = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const { anchorNode, anchorOffset } = getSelection()!
+    const range = document.createRange()
+    range.selectNodeContents(document.querySelector('.ProseMirror')!)
+    range.setStart(anchorNode!, anchorOffset)
+    const after = range.cloneContents()
+    for (const drawn of after.querySelectorAll('.ProseMirror-widget')) drawn.remove()
+    return after.textContent
+  })
+
+/**
+ * Put the caret before `words` in the writing, as a press there does, and see that it stays. The
+ * editor puts its own caret back 20 ms after it takes the keyboard, so a caret set in those first
+ * moments of an open project, sooner than a hand could, is sometimes moved to the start.
+ */
 export async function caretBefore(page: Page, words: string, select = false): Promise<void> {
-  await page.evaluate(
-    ([target, whole]) => {
-      const root = document.querySelector<HTMLElement>('.ProseMirror')!
-      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-      while (walk.nextNode()) {
-        const at = walk.currentNode.textContent!.indexOf(target)
-        if (at < 0) continue
-        root.focus()
-        const range = document.createRange()
-        range.setStart(walk.currentNode, at)
-        range.setEnd(walk.currentNode, whole ? at + (target).length : at)
-        const selection = getSelection()!
-        selection.removeAllRanges()
-        selection.addRange(range)
-        return
-      }
-      throw new Error(`not in the writing: ${target}`)
-    },
-    [words, select] as const,
-  )
-  await page.waitForTimeout(80)
+  await expect(async () => {
+    await page.evaluate(
+      ([target, whole]) => {
+        const root = document.querySelector<HTMLElement>('.ProseMirror')!
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        while (walk.nextNode()) {
+          const at = walk.currentNode.textContent!.indexOf(target)
+          if (at < 0) continue
+          root.focus()
+          const range = document.createRange()
+          range.setStart(walk.currentNode, at)
+          range.setEnd(walk.currentNode, whole ? at + target.length : at)
+          const selection = getSelection()!
+          selection.removeAllRanges()
+          selection.addRange(range)
+          return
+        }
+        throw new Error(`not in the writing: ${target}`)
+      },
+      [words, select] as const,
+    )
+    await page.waitForTimeout(80)
+    expect((await wordsAfterCaret(page)).startsWith(words)).toBe(true)
+  }).toPass({ timeout: 5000 })
 }

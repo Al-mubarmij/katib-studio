@@ -18,7 +18,7 @@
  */
 import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
-import { canvasSchema } from '@katib/core/canvasSchema'
+import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
@@ -551,6 +551,8 @@ export interface SeedWords {
 /**
  * A one-document project as a studio sends it to `POST /api/projects` (`buildProjectSeed` in
  * core): its records by core's own `projectRecords`, its manuscript by the canvas schema.
+ * A blank line in the body is a new paragraph, as the studio keeps it: left inside one, the browser
+ * reads it back as two spaces, and the first letter typed there replaces the rest of the line.
  */
 export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }): unknown {
   const now = '2026-09-26T09:00:00.000Z'
@@ -570,7 +572,7 @@ export function projectSeed(words: SeedWords, ids = { project: 'project-seeded',
   const s = canvasSchema
   const manuscript = s.node('doc', null, [
     s.node('title', null, [s.text(words.document)]),
-    s.node('section', { id: 's1' }, [s.node('heading', null, [s.text(words.heading)]), s.node('paragraph', null, [s.text(words.body)])]),
+    s.node('section', { id: 's1' }, [s.node('heading', null, [s.text(words.heading)]), ...words.body.split(PARAGRAPH_BREAK).map((paragraph) => s.node('paragraph', null, [s.text(paragraph)]))]),
   ])
   return buildProjectSeed({ project, documents: [document], takes: {}, cuts: {}, savedLines: [] }, () => manuscript.toJSON())
 }
