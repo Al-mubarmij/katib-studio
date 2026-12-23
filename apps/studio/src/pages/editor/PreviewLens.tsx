@@ -631,7 +631,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
         {/* THE FLAT SETTINGS GEAR (ADR 0076) — one level, no submenu flyout. It holds the
             overlay toggles this document carries, the Script text toggle, and — below a
             divider — the Frame, Language and Size setting rows. */}
-        <span className="pv-settings">
+        <span className="ed-gear">
           <button
             type="button"
             className="ed-control pv-gear"
@@ -642,7 +642,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
             <SettingsIcon />
           </button>
           {settingsOpen ? (
-            <span className="pv-settings__menu" role="group" aria-label="Preview settings">
+            <span className="ed-gear__card pv-settings__menu" role="group" aria-label="Preview settings">
               {gearLayers.map((layer) => (
                 <button
                   key={layer}
@@ -663,10 +663,10 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                 Script text
               </button>
 
-              <span className="pv-settings__sep" aria-hidden="true" />
+              <span className="ed-gear__sep" aria-hidden="true" />
 
               {canPickFrame ? (
-                <label className="pv-settings__row">
+                <label className="ed-gear__row">
                   <span className="w-label">Frame</span>
                   <select
                     className="dl-select pv-settings__select"
@@ -684,7 +684,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
               ) : null}
 
               {translations.length > 0 ? (
-                <label className="pv-settings__row">
+                <label className="ed-gear__row">
                   <span className="w-label">Language</span>
                   <select
                     className="dl-select pv-settings__select"
@@ -701,7 +701,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                 </label>
               ) : null}
 
-              <div className="pv-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Size</span>
                 <ChipRadioGroup
                   legend="Preview size"

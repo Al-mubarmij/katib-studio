@@ -13,7 +13,9 @@ Source: Microsoft Support, "Listen to your Word documents", https://support.micr
 - Where it starts: from the selection, or from the cursor.
 - Windows keys: Ctrl+Alt+Space starts it, Ctrl+Space plays or pauses, Ctrl+Left goes to the start of the paragraph (twice, the previous one), Ctrl+Right the next, Alt+Left and Alt+Right change the speed. Mac: Ctrl+Option+Space, Option+Space, Option+Up and Option+Down.
 - Word for the web offers Immersive Reader instead (View ▸ Document Views), with Play and Pause and a Voice Speed slider.
-- The page read this pass does not say whether each word is highlighted; a search summary of another Microsoft page says it is. Not confirmed first-hand.
+- The word being read is highlighted: CONFIRMED first-hand 2026-12-23, "Use Immersive Reader in Word", https://support.microsoft.com/en-us/accessibility/word/use-immersive-reader-in-word. Windows and the Mac mark each word of the document as Read Aloud says it; the iPad marks a passage.
+- On a phone, from the first page again on 2026-12-23: Android and iPad have Read Aloud in the menu at the top, then Play; iPhone has it under Review; the gear holds a "Speech Rate" slider.
+- Neither page says what happens to a sentence changed while it is being read.
 
 ## 2. PowerPoint's Rehearse Timings
 
@@ -32,7 +34,29 @@ Source: MDN, "SpeechSynthesisUtterance", https://developer.mozilla.org/en-US/doc
 - Baseline, widely available since September 2018.
 - An utterance has `text`, `lang`, `voice`, `rate`, `pitch` and `volume`; `speechSynthesis.getVoices()` lists the device's voices.
 - Events: `boundary` ("when the spoken utterance reaches a word or sentence boundary"), `start`, `end`, `pause`, `resume`, `mark`, `error`.
-- A search pass (2026-10-17) adds: the voice list is per device and loads late in Chrome, Edge and Firefox (`voiceschanged`), Chrome on iOS uses WebKit's list, and Chrome may add network voices when online. **Not verified: which Arabic voices each platform exposes.** A builder's first check logs `getVoices()` in each engine and on a phone before designing the voice row.
+- A search pass (2026-10-17) adds: the voice list is per device and loads late in Chrome, Edge and Firefox (`voiceschanged`), Chrome on iOS uses WebKit's list, and Chrome may add network voices when online. Which Arabic voices each platform exposes was not verified then; what one Mac gives is below.
+
+**Measured 2026-12-23 (VD-7, Opus 5.6 · subagent), on this Mac, in Playwright's engines; the two phone profiles are the same engines on the same Mac, so they say nothing of a real phone.**
+
+| | Chromium 151 | Firefox 153 | WebKit 26.5 |
+|---|---|---|---|
+| Voices at once, then after `voiceschanged` | 0, then 180 | 0, then 184 | 0, then 68 |
+| Arabic | one, Majed, `ar-001` | the same | the same |
+| Not on the device (`localService` false) | 0 | 0 | 0 |
+| `default` | one voice, Samantha | none | every voice |
+| Speaks before any press | yes | yes | yes |
+| `boundary` | each word, with its place and length | the same | the same |
+| `pause()` and `resume()` | go on at the same word | the same | the same |
+| After `cancel()` | `error`, "interrupted" | a plain `end` | `error`, "canceled" |
+| `cancel()` in a tab that is not speaking | **stops the other tab's speech**, and `speaking` reads false there | leaves it | leaves it |
+
+- Majed's boundaries are loose. A first word can get no event (`هذا`), a vocalised word can come as its last letter alone, and once a diacritic has gone by the places run a character early. The words come in order, so the word an event overlaps most is the right one; the raw place is not.
+- A 1,124-character utterance ran 63 seconds to its end in Chromium with a voice on the device. The 15-second cut reported for Chromium was not seen; it is reported for network voices, and none was here to try.
+- Samantha gives Arabic letters a boundary and about 0.3 s, which is not a reading. Majed reads "YouTube" inside an Arabic line, and a longer English name, in his own accent.
+- Changing voice between two utterances costs 0.3 to 0.5 s: the silence at the end of the first.
+- `CSS.highlights` is there in all three.
+
+Not measured, for want of the devices: Windows, Android, an iPhone or iPad, and Edge, whose list is reported to add online Arabic voices.
 
 ## 4. A spoken form kept beside the written one
 

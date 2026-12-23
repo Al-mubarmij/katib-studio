@@ -383,6 +383,10 @@ const PATTERNS: SharedPattern[] = [
         why: 'the count of matches inside the Find field, "3 of 9". It is read where it stands and changes in place; a notice would say it somewhere else and take it away.',
       },
       {
+        path: /^apps\/studio\/src\/pages\/(editor\/readAloud\/ReadAloudBar|phone\/phoneReadAloud)\.tsx$/,
+        why: 'why something is not read aloud (no voice for a language on this device), inside the controls it is about. It stands for as long as it is true; a notice would say it somewhere else and take it away.',
+      },
+      {
         path: /^apps\/studio\/src\/pages\/editor\/packaging\/CharacterCount\.tsx$/,
         why: "a field's character count, spoken from a hidden twin only once the writer pauses (GOV.UK's character count). It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },

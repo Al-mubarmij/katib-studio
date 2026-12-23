@@ -33,7 +33,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type SetStateAction,
+  type RefObject,
 } from 'react'
+import type { EditorView } from 'prosemirror-view'
 import {
   ContextMenu,
   type BuiltContextMenu,
@@ -269,6 +271,8 @@ const NoAccessWindow = lazy(() => import('@/pages/share/NoAccessWindow').then((m
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
 const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
+// Read Aloud (ADR 0257 VD-7), its reader with it, fetched the first time it opens.
+const ReadAloudBar = lazy(() => import('./readAloud/ReadAloudBar'))
 /** A material's page and the pane beside the writing: one module, fetched the first time a
  *  material is opened (ADR 0129's budget; ADR 0244). A writer who never opens one never
  *  loads it. */
@@ -895,6 +899,9 @@ export interface EditorCommandBridge {
   /** File ▸ Version history ▸ Name current version: its window. */
   lockDraft: () => void
   findReplace: () => void
+  /** Read Aloud (View ▸ Read Aloud; ADR 0257 VD-7), and whether its controls are up. There only
+   *  for a Format that states a pace to be spoken at (`statesAPace`, pack data). */
+  readAloud?: false | { on: boolean; toggle: () => void }
   /** Whether this Format declares the Held Beats lane. */
   heldBeatsDeclared: boolean
   /**
@@ -1605,7 +1612,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean; title?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean; title?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null; view: RefObject<EditorView | null> } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -5283,6 +5290,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPhoneRoundMark(null)
   }, [activeDocId])
 
+  // ---- Read Aloud (View ▸ Read Aloud; ADR 0257 VD-7) ---------------------
+  // Open over one document's page, and gone once anything else takes the page's place, or on a
+  // phone its bar's.
+  const [readAloudOver, setReadAloudOver] = useState<string | null | false>(false)
+  const readingAloud =
+    readAloudOver === activeDocId &&
+    !((isCompact ? phoneRoundGoes : projectView) || phoneRound || outlineLens || reelsLens || prompterLens || previewLens || sideBySideLens || versionView || versionsOpen)
+  useEffect(() => {
+    if (!readingAloud) setReadAloudOver(false)
+  }, [readingAloud])
+
   /**
    * And the same question about the WRITING, for the same reason (F5's review). A project
    * view hides the manuscript rather than unmounting it. This used to be the six lens
@@ -5769,6 +5787,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       versionHistory: openVersions,
       lockDraft: openLockDraft,
       findReplace: openFind,
+      readAloud: statesAPace(activeFormat) && { on: readingAloud, toggle: () => {
+          // From a lens or a project view it goes back to the page first, as the lenses do
+          // (ADR 0137); Find gives up its place over the page.
+          setProjectView(null)
+          transitionReadLens('manuscript')
+          setFindOpen(false)
+          setReadAloudOver(!readingAloud && activeDocId)
+        } },
       heldBeatsDeclared,
       promisesDeclared,
       threadsDeclared,
@@ -5918,6 +5944,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openVersions,
       openLockDraft,
       openFind,
+      activeFormat,
+      readingAloud,
+      activeDocId,
+      transitionReadLens,
       heldBeatsDeclared,
       promisesDeclared,
       threadsDeclared,
@@ -6896,7 +6926,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                   ? { matches: [phonePlace.match], current: 0 }
                   : null
           }
-          keyboardBarAway={phoneRound !== null}
+          keyboardBarAway={phoneRound !== null || readingAloud}
           focus={focusLens}
           outline={outlineLens}
           onOutlineChange={showOutline}
@@ -6927,7 +6957,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             </Suspense>
           ) : null}
           banner={crashBanner}
-          findBar={findBar}
+          findBar={
+            <>
+              {findBar}
+              {readingAloud && (
+                <Suspense>
+                  <ReadAloudBar phone={isCompact} page={rangeActions} titles={!spokenSurface} onClose={() => setReadAloudOver(false)} />
+                </Suspense>
+              )}
+            </>
+          }
           // The page on a phone (the phone design's §6.2 and §6.3): each heading's small line
           // and its ⋯, Reading View, and the caret kept clear of the bar over the page.
           phone={isCompact}

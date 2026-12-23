@@ -157,6 +157,13 @@ export interface AutocueLine {
   /** The same line as marked runs. The `.txt` writer never looks at these. */
   runs: readonly TextRun[]
   /**
+   * Where each character of `text` stands in the section's own body, one offset to a
+   * character. The collapse and the cut into sentences make a line a different string from
+   * the writer's; this is the way back to their words, for a reader that marks them on the
+   * page as it says them (`spokenText.ts`, ADR 0257 VD-7).
+   */
+  offsets: readonly number[]
+  /**
    * The direction the writer set on the PARAGRAPH this line was cut from (ADR 0175), or
    * absent for auto. A prompter line is a sentence, not a paragraph, so the boundary
    * would otherwise be gone by the time anything renders it — and a presenter reading an
@@ -269,12 +276,16 @@ function autocueLines(
     if (at < 0) {
       // Defensive: a splitter that returned something not present verbatim would have
       // rewritten the writer's characters, which it does not. Ship the plain line.
-      lines.push({ text: sentence, runs: [{ text: sentence, marks: [] }] })
+      lines.push({ text: sentence, runs: [{ text: sentence, marks: [] }], offsets: [] })
       continue
     }
     cursor = at + sentence.length
     const lineMap = map.slice(at, cursor)
-    const line = withGuides({ text: sentence, runs: runsThroughMap(sentence, lineMap, marks) }, lineMap, guides)
+    const line = withGuides(
+      { text: sentence, runs: runsThroughMap(sentence, lineMap, marks), offsets: lineMap },
+      lineMap,
+      guides,
+    )
     // The same map trick again, for the third range-bearing type: the line's first
     // character came from this original offset, so the paragraph containing THAT is the
     // paragraph this line belongs to.

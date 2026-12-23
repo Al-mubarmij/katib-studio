@@ -797,7 +797,7 @@ export function usePrompter(phone = false) {
     if (!settingsOpen || phone) return
     const onDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null
-      if (target && !target.closest('.tp-settings')) setSettingsOpen(false)
+      if (target && !target.closest('.ed-gear')) setSettingsOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -1192,7 +1192,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
 
         {/* THE FLAT SETTINGS GEAR (ADR 0083, transcribing PreviewLens's ADR 0076 gear) —
             one level, no submenu. Toggles above the divider, named-step choices below. */}
-        <span className="tp-settings">
+        <span className="ed-gear">
           <button
             type="button"
             className="ed-control tp-gear"
@@ -1203,7 +1203,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
             <SettingsIcon />
           </button>
           {settingsOpen ? (
-            <div className="tp-settings__menu" role="group" aria-label="Teleprompter settings">
+            <div className="ed-gear__card tp-settings__menu" role="group" aria-label="Teleprompter settings">
               <button
                 type="button"
                 className="ed-control tp-layer"
@@ -1237,9 +1237,9 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 Mirror
               </button>
 
-              <span className="tp-settings__sep" aria-hidden="true" />
+              <span className="ed-gear__sep" aria-hidden="true" />
 
-              <div className="tp-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Speed</span>
                 <ChipRadioGroup
                   legend="Scroll speed"
@@ -1251,7 +1251,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                   optionClassName="tp-choice-btn"
                 />
               </div>
-              <div className="tp-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Line spacing</span>
                 <ChipRadioGroup
                   legend="Line spacing"
@@ -1263,7 +1263,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                   optionClassName="tp-choice-btn"
                 />
               </div>
-              <div className="tp-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Column width</span>
                 <ChipRadioGroup
                   legend="Column width"
@@ -1275,7 +1275,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                   optionClassName="tp-choice-btn"
                 />
               </div>
-              <div className="tp-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Reading theme</span>
                 <ChipRadioGroup
                   legend="Reading theme"
@@ -1287,7 +1287,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                   optionClassName="tp-choice-btn"
                 />
               </div>
-              <div className="tp-settings__row">
+              <div className="ed-gear__row">
                 <span className="w-label">Text alignment</span>
                 <ChipRadioGroup
                   legend="Text alignment"
@@ -1300,7 +1300,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 />
               </div>
               {hasDiacritics ? (
-                <div className="tp-settings__row">
+                <div className="ed-gear__row">
                   <span className="w-label">Diacritics</span>
                   <ChipRadioGroup
                     legend="Diacritics"

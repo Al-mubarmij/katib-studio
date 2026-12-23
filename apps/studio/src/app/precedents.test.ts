@@ -451,6 +451,10 @@ const FROM_PATTERN: readonly string[] = [
   // net, from `one-name-in-two-forms.md` (PerfectIt's "Abbreviations in Two Forms", with Google
   // Docs' Change and Change all): a row of the desk's Findings.
   'pages/editor/NameForms.tsx',
+  // Read Aloud (VD-7, ADR 0257), from `hearing-the-writing-read-aloud.md` (Word's Read Aloud on
+  // the desk and on a phone): the desk's controls over the page, and the phone's at its foot.
+  'pages/editor/readAloud/ReadAloudBar.tsx',
+  'pages/phone/phoneReadAloud.tsx',
 ]
 
 interface LegacyRow {

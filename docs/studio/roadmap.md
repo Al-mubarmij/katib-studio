@@ -85,7 +85,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 75 | AR10 | arabic | The findings offer their fix | landed | — | 0176 | 2026-09-04 |
 | 76 | AR11 | arabic | A finding you have judged stays judged | landed | — | 0177 | 2026-09-04 |
 | 77 | AR12 | arabic | The words this project spells its own way | absorbed | Into P34-names (VD-2, VD-3) and P34-ledger (VD-4) by ADR 0257; FR-U184 and FR-U185 | 0186 0257 | 2026-09-04 |
-| 78 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-7 to VD-9 (ADR 0257) | 0257 | — |
+| 78 | P34-read | phase-3/4 | Read-aloud preview, the cold read, with the typeset lenses beside it | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); VD-7 landed 2026-12-23: View ▸ Read Aloud, on desk and phone. VD-8, the rehearsal, is next, then VD-9 (ADR 0257) | 0257 | — |
 | 79 | P34-docx | phase-3/4 | DOCX round-trip, export and import | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-21 (the open half) (ADR 0257) | 0143 0179 0257 | 2026-09-04 |
 | 80 | P34-brief | phase-3/4 | Reclaimed: a piece-prep brief | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-20 (ADR 0257) | 0257 | — |
 | 81 | P34-title | phase-3/4 | Reclaimed: a title and hook pack with thumbnail text and a length meter | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-12 (ADR 0257) | 0257 | — |

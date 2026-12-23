@@ -110,7 +110,9 @@
       "!dist/assets/spellingForms-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
-      "!dist/assets/PhoneSequence-*.js"
+      "!dist/assets/PhoneSequence-*.js",
+      "!dist/assets/ReadAloudBar-*.js",
+      "!dist/assets/phoneReadAloud-*.js"
     ],
     "limit": "650 kB",
     "gzip": true
@@ -748,6 +750,18 @@
     "gzip": true
   },
   {
+    "name": "Read Aloud chunk (gzip, on demand)",
+    "path": "dist/assets/ReadAloudBar-*.js",
+    "limit": "8.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Read Aloud on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneReadAloud-*.js",
+    "limit": "1.65 kB",
+    "gzip": true
+  },
+  {
     "name": "A row's acts chunk (gzip, on demand)",
     "path": "dist/assets/ActsRow-*.js",
     "limit": "0.52 kB",
@@ -886,6 +900,7 @@
       "dist/assets/PhoneSequence-*.js",
       "dist/assets/FullScreen-*.js",
       "dist/assets/historyAndCuts-*.js",
+      "dist/assets/phoneReadAloud-*.js",
       "dist/assets/phone-*.css",
       "dist/assets/PhoneLibrary-*.css",
       "dist/assets/phoneMenu-*.css",
@@ -903,9 +918,10 @@
       "dist/assets/PhoneMaterials-*.css",
       "dist/assets/fullScreens-*.css",
       "dist/assets/FullScreen-*.css",
-      "dist/assets/historyAndCuts-*.css"
+      "dist/assets/historyAndCuts-*.css",
+      "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "131.5 kB",
+    "limit": "133.5 kB",
     "gzip": true
   },
   {
@@ -950,7 +966,8 @@
       "!dist/assets/PhoneMaterials-*.css",
       "!dist/assets/fullScreens-*.css",
       "!dist/assets/FullScreen-*.css",
-      "!dist/assets/historyAndCuts-*.css"
+      "!dist/assets/historyAndCuts-*.css",
+      "!dist/assets/phoneReadAloud-*.css"
     ],
     "limit": "41 kB",
     "gzip": true

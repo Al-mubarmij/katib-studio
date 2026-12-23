@@ -492,6 +492,8 @@ function pasteEventCarrying({ text, html }: ClipboardContent): ClipboardEvent {
 }
 
 export interface ProseCanvasHandle {
+  /** The page's own view, or null with none: Read Aloud puts its mark on it (ADR 0257 VD-7). */
+  viewRef: RefObject<EditorView | null>
   /** Put this on the element the editor should live in. */
   mountRef: RefObject<HTMLDivElement | null>
   /**
@@ -1412,6 +1414,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
 
   return {
     mountRef,
+    viewRef,
     focusSection,
     readBodySelection,
     readInsertPoint,

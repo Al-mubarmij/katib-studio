@@ -30,6 +30,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
+import type { EditorView } from 'prosemirror-view'
 import {
   capCount,
   capSentence,
@@ -138,7 +139,7 @@ interface ProseCanvasProps {
   scrollRef: RefObject<HTMLDivElement | null>
   /** Hand each section's element to the page for navigation and scroll tracking. */
   registerSection: (id: string, el: HTMLElement | null) => void
-  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean; title?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null } | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean; title?: boolean }) => void; focusSection: (sectionId: string, options?: { least?: boolean }) => void; measure: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null; view: RefObject<EditorView | null> } | null) => void
   /**
    * The margin beside the words — the comments' cards (ADR 0237 C-4, `comments/CommentMargin.tsx`),
    * rendered inside the manuscript's own scroller so the cards move with the page. A node
@@ -943,6 +944,7 @@ export function ProseCanvas({
     readInsertPoint,
     focusBodyRange,
     measureBodyRange,
+    viewRef,
     placeCaretNear,
     toggleMark,
     clearFormatting,
@@ -1130,9 +1132,10 @@ export function ProseCanvas({
       focus: focusBodyRange,
       focusSection,
       measure: measureBodyRange,
+      view: viewRef,
     })
     return () => registerRangeActions(null)
-  }, [registerRangeActions, readBodySelection, readInsertPoint, focusBodyRange, focusSection, measureBodyRange])
+  }, [registerRangeActions, readBodySelection, readInsertPoint, focusBodyRange, focusSection, measureBodyRange, viewRef])
 
   /**
    * ONE CONTINUOUS PAGE TO CLICK AT (ADR 0003, QA 9).

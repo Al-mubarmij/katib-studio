@@ -1,0 +1,40 @@
+/*
+ * READ ALOUD (VD-7, ADR 0257). The desk's bar stands where the Find bar stands and in its form
+ * (`editor.css`'s `.ed-find`): one row, its buttons the Find bar's own. The mark is Find's current
+ * match: its tint, with the accent under the words in place of a ring, which a highlight cannot
+ * draw. The phone's bar is `pages/phone/phoneReadAloud.css`; the mark is this file's on both.
+ */
+.ed-read-aloud {
+  align-items: center;
+}
+.ed-read-aloud .ed-find-btn[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  background: none;
+  cursor: default;
+}
+.ed-read-aloud__note {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding-inline: var(--w-space-2);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-read-aloud__speed,
+.ed-read-aloud__voice {
+  inline-size: 14rem;
+}
+.ed-read-aloud__speed {
+  min-block-size: var(--w-space-6);
+  accent-color: var(--w-accent-nile);
+  cursor: pointer;
+}
+
+::highlight(read-aloud) {
+  background-color: var(--w-accent-nile-tint);
+  text-decoration: underline 2px var(--w-accent-nile);
+}
+.pc-read-aloud {
+  background-color: var(--w-accent-nile-tint);
+  text-decoration: underline 2px var(--w-accent-nile);
+}

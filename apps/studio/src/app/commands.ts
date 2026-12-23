@@ -2366,6 +2366,21 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.editor?.review(),
   },
   {
+    id: 'view.readAloud',
+    // Word's Read Aloud (ADR 0257 VD-7), beside Review writing as Word files it under Review:
+    // a voice reads from the caret, and the page stays. No shortcut: Word's own are taken, by
+    // the keyboard's language key on a Mac (Ctrl+Space), the browser's Back (Alt+Left) and
+    // VoiceOver (`reference/patterns/hearing-the-writing-read-aloud.md`).
+    label: 'Read Aloud',
+    menu: ['View'],
+    group: 'review',
+    // Every kind of project holds a Format that states a pace, so the row is always there and
+    // greys on the ones that do not (an ad, a name, a line).
+    ...NEEDS_DECLARED_VIEW((c) => Boolean(c.editor?.readAloud), 'This format is not read aloud.'),
+    checked: (c) => Boolean(c.editor?.readAloud && c.editor.readAloud.on),
+    run: (c) => c.editor?.readAloud && c.editor.readAloud.toggle(),
+  },
+  {
     id: 'view.lens.focus',
     // The reading/writing LENSES — the same state the manuscript header's chips drive,
     // so menu, key and chip are three handles on one switch.

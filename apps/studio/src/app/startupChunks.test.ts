@@ -418,6 +418,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
+  // Read Aloud (VD-7, ADR 0257): the desk's controls with the reader both screens share, and the
+  // phone's own controls and settings, fetched by them on a phone.
+  { row: 'Read Aloud chunk (gzip, on demand)', glob: 'dist/assets/ReadAloudBar-*.js', module: 'apps/studio/src/pages/editor/readAloud/ReadAloudBar.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./readAloud/ReadAloudBar')", phone: false },
+  { row: 'Read Aloud on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneReadAloud-*.js', module: 'apps/studio/src/pages/phone/phoneReadAloud.tsx', importer: 'apps/studio/src/pages/editor/readAloud/ReadAloudBar.tsx', reach: "import('@/pages/phone/phoneReadAloud')", phone: true },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */
@@ -442,6 +446,7 @@ const PHONE_CSS: readonly { glob: string; source: string }[] = [
   { glob: 'dist/assets/PhoneMaterials-*.css', source: 'apps/studio/src/pages/editor/materials/phoneMaterials.css' },
   { glob: 'dist/assets/fullScreens-*.css', source: 'apps/studio/src/pages/phone/fullScreens.css' },
   { glob: 'dist/assets/FullScreen-*.css', source: 'apps/studio/src/pages/phone/fullScreen.css' },
+  { glob: 'dist/assets/phoneReadAloud-*.css', source: 'apps/studio/src/pages/phone/phoneReadAloud.css' },
   { glob: 'dist/assets/historyAndCuts-*.css', source: 'apps/studio/src/pages/phone/historyAndCuts.css' },
 ]
 

@@ -1423,7 +1423,7 @@ const TELEPROMPTER: HelpPage = {
   title: 'The teleprompter',
   summary: 'The script as the presenter will read it — at prompter size, playing at the speaking clock.',
   section: 'Writing',
-  keywords: ['prompter', 'autocue', 'read', 'aloud', 'camera', 'scroll', 'speed', 'wpm'],
+  keywords: ['prompter', 'autocue', 'read', 'aloud', 'voice', 'camera', 'scroll', 'speed', 'wpm'],
   blocks: [
     {
       kind: 'para',
@@ -1442,21 +1442,25 @@ const TELEPROMPTER: HelpPage = {
         },
         {
           term: '− 48 pt +',
-          note: 'The type-size stepper. Starts at 48pt and moves by 4pt a press, from 24pt up to 120pt — real prompter apps all give a continuous size control rather than a few fixed steps, because the right size depends on how far you are from the screen.',
+          note: 'The type size, from 24pt to 120pt, 4pt a press. It starts at 48pt; the right size depends on how far you are from the screen.',
         },
         {
           term: '“About N words a screen”',
-          note: 'Measured from this view as it stands right now — its type size, its column width and how much of it you can see. It is an estimate and says so. Nobody publishes a real number for this: it is two adjustable settings multiplied together.',
+          note: 'Measured from this view as it stands right now — its type size, its column width and how much of it you can see. It is an estimate.',
         },
         {
           term: 'Mirror',
-          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass rig. It is a paint-only reading preference behind the settings gear, off by default — the studio still draws no hardware; the flip is a plain view option, not a claim that a rig is attached.',
+          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass. It is off until you turn it on under the settings gear.',
         },
         {
           term: 'View options (the gear)',
           note: 'A scroll-speed multiplier over the measured pace — it states its own wpm-equivalent beside the honest figure, never a second clock — plus a cue line, focus on the current line, a countdown before the scroll, live elapsed and remaining clocks, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
         },
       ],
+    },
+    {
+      kind: 'para',
+      text: 'To hear the writing instead, use View > Read Aloud. A voice reads from the caret and each word is marked on the page; change the sentence it is saying and it waits for you to press Play. The gear holds the speed and a voice for each language. It uses only the voices on your device, and more can be added in the device’s own settings.',
     },
   ],
 }

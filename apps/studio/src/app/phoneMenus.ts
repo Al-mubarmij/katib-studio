@@ -218,7 +218,7 @@ const VIEW_OPTIONS: readonly Entry[] = [
 const DOCUMENT: readonly Entry[] = [
   { local: LOCAL_ACTS.askToEdit },
   'break',
-  { ids: ['view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'] },
+  { ids: ['view.readAloud', 'view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'] },
   'break',
   { ids: ['edit.findReplace'] },
   { local: LOCAL_ACTS.comments },
@@ -242,7 +242,7 @@ const DOCUMENT: readonly Entry[] = [
 
 /** The tablet's View group: the Shelf, the lenses, then how the page is drawn. */
 const TABLET_VIEW: readonly Entry[] = [
-  { ids: ['view.toggleShelf'] },
+  { ids: ['view.toggleShelf', 'view.readAloud'] },
   'break',
   { prefix: 'view.lens.' },
   'break',

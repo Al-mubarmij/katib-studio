@@ -364,7 +364,7 @@ describe("the document's More (§6.9)", () => {
     const more = buildPhoneMore('document', script(), LOCALS)
     expect(groups(more)).toEqual([
       ['Request edit access'],
-      ['Teleprompter', 'Preview'],
+      ['Read Aloud', 'Teleprompter', 'Preview'],
       ['Find and replace', 'Comments', 'Review writing', 'Word count'],
       ['Properties', 'Reading View', 'View options'],
       ['Rename…', 'Version history', 'Export'],

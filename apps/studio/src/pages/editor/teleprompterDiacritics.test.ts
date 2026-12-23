@@ -12,7 +12,7 @@ import { DIACRITICS, DIACRITICS_OPTIONS } from './teleprompterView'
 const block = (...lines: string[]): AutocueBlock => ({
   sectionId: 's1',
   header: 'المقدمة',
-  lines: lines.map((text) => ({ text, runs: [{ text, marks: [] }] })),
+  lines: lines.map((text) => ({ text, runs: [{ text, marks: [] }], offsets: [...text].map((_, at) => at) })),
   cues: [],
 })
 
