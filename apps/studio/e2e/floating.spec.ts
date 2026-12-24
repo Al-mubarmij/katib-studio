@@ -127,7 +127,7 @@ for (const direction of ['ltr', 'rtl'] as const) {
       const height = menuBox.bottom - menuBox.top
       await paragraph.click()
       await page.keyboard.press('End')
-      for (let line = 0; line < 24; line += 1) await page.keyboard.press('Enter')
+      for (let line = 0; line < 26; line += 1) await page.keyboard.press('Enter')
       await page.keyboard.type('last')
       const lastLine = page.locator('.ProseMirror p', { hasText: 'last' }).last()
       await lastLine.dblclick({ position: { x: 12, y: 10 } })

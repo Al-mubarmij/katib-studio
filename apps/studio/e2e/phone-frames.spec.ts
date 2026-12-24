@@ -125,8 +125,10 @@ for (const size of PHONE_SIZES) {
 
         // A window: Studio help, from More (Preferences is the Library's, §1.6).
         await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Studio help' }).tap()
-        const help = page.getByRole('dialog', { name: 'Studio help' })
+        // It opens on this screen's own topic, so the page's title names the window.
+        const help = page.locator('.phone-window--help')
         await expect(help).toBeVisible()
+        await expect(help.locator('.phone-help__page')).toBeVisible()
         await expectNoSidewaysScroll(page, 'the Studio help window')
         await help.getByRole('button', { name: 'Close' }).tap()
         await expect(help).toBeHidden()
@@ -139,7 +141,7 @@ for (const size of PHONE_SIZES) {
         if ((await projectMore.count()) > 0) await throughMenu(page, projectMore, 'More')
       })
 
-      test(`${language}: the formatting bar fits, and Link, Comment and More actions are reachable in either direction`, async ({ page }) => {
+      test(`${language}: the formatting bar fits, and Link and Comment are reachable in either direction`, async ({ page }) => {
         await openStudio(page)
         await newProjectByTouch(page)
         await writeLine(page, words.text)
@@ -160,23 +162,18 @@ for (const size of PHONE_SIZES) {
             const control = shown.nth(i)
             await expectOnScreen(page, control, `${where}: ${await control.getAttribute('aria-label')}`)
           }
-          const more = toolbar.getByRole('button', { name: 'More actions' })
-          await expect(more).toBeVisible()
-          await expectOnScreen(page, more, `${where}: More actions`)
-          for (const name of ['Link source passage', 'Add comment']) {
-            const onBar = toolbar.getByRole('button', { name, exact: true })
-            if ((await onBar.count()) > 0) {
-              await expectOnScreen(page, onBar, `${where}: ${name}`)
-              continue
-            }
-            await more.tap()
-            const menu = page.getByRole('menu', { name: 'More actions' })
-            const row = menu.getByRole('menuitem', { name, exact: true })
-            await expect(row).toBeVisible()
-            await expectOnScreen(page, row, `${where}: ${name} in More actions`)
-            await page.keyboard.press('Escape')
-            await expect(menu).toBeHidden()
-          }
+          await expectOnScreen(page, toolbar.getByRole('button', { name: 'Add comment', exact: true }), `${where}: Add comment`)
+          // Link is a row of the Insert sheet, which takes the keyboard's place (§6.6).
+          const insert = toolbar.getByRole('button', { name: 'Insert', exact: true })
+          await insert.tap()
+          const menu = page.getByRole('menu', { name: 'Insert' })
+          const row = menu.getByRole('menuitem', { name: 'Link source passage' })
+          await expect(row).toBeVisible()
+          await expectOnScreen(page, row, `${where}: Link source passage in Insert`)
+          // With no keyboard to stand in for, as with a hardware one, the sheet still has its room.
+          await expect(row, `${where}: Link source passage is in view`).toBeInViewport({ ratio: 1 })
+          await page.getByRole('button', { name: 'Show keyboard' }).tap()
+          await expect(menu).toBeHidden()
           await expectNoSidewaysScroll(page, `the document, ${where}`)
         }
       })

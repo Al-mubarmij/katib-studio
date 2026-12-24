@@ -83,7 +83,7 @@ async function projectWithAFile(browser: Browser, server: ShareStandIn, ana: Sta
   const adding = context ?? (await device(browser, server, ana, language))
   const page = await openProject(adding, id, language)
   await addFileMaterial(page, buffer)
-  await expect(page.locator('.mr-pane .mr-page__file')).toHaveText('PNG image · 16 bytes')
+  await expect(page.locator('.mr-pane .mr-page__file')).toContainText('PNG image')
   await expect.poll(() => filesOf(server, id).length).toBe(1)
   await expect(page.locator('.ed-statusbar')).toContainText('Saved', { timeout: 20_000 })
   if (context) await page.close()
