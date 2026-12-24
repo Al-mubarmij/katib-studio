@@ -85,14 +85,11 @@ test('narrow: trailing actions collapse into the kebab, names and reasons intact
   const collapsedRow = menu.getByRole('menuitem', { name: FIVE[4], exact: true })
   await expect(collapsedRow).toBeVisible()
   // The collapsed row keeps the registry's greyed state and its reason (no selection).
-  // At this width `ContextMenu.tsx`'s own desk/phone switch draws the desk's `DeskMenu`
-  // (it keys on the same compact line P1D gave the phone's whole bar, ADR 0247), so the
-  // reason is the desk's own tooltip (`DeskMenu`'s `<Tooltip>` wrap), read the same way
-  // the second test above reads one, not a second line inside the row.
+  // A window this narrow has the tablet's menu (T1, ADR 0247), which writes the reason under the
+  // row's name: a finger has nothing to hover with.
   await expect(collapsedRow).toHaveAttribute('aria-disabled', 'true')
-  const reason = 'Select the word at its first mention in the script first.'
-  await collapsedRow.hover()
-  await expect(page.locator('.w-tooltip')).toHaveText(reason, { timeout: 2_000 })
+  await expect(collapsedRow).toHaveAccessibleDescription('Select the word at its first mention in the script first.')
+  await expect(menu.getByText('Select the word at its first mention in the script first.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
 
