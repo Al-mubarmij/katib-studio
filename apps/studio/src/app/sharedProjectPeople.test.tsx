@@ -304,6 +304,11 @@ describe.skipIf(!hasSqlite)('who is here', () => {
     placeCaret(ben, there)
     await until(() => ana.latest!.livePeople.find((person) => person.name === 'Ben')?.documentId === 'd2', 'Ben in the Notes')
 
+    // A caret goes out at most every tenth of a second, so the face is pressed once this one has:
+    // the page then lands at it. One that comes later is only kept in view.
+    await until(() => server.carets.get('ben') === there, "Ben's caret on the server")
+    await flush()
+
     // Ana presses Ben's face and follows him: she is in his document, her caret at his, the face
     // pressed, his name and Stop following in the bar, and the page bordered in his colour.
     act(() => face(ana, 'Ben')!.click())

@@ -3,7 +3,7 @@
  * the write's own task, another tab over the channel, never its own twice; and the door tells
  * every write to a store the studio shows, and nothing for a write that failed.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
 import { oneAtATime, storeChanges, STORE_CHANGES_CHANNEL, type StoreChange } from './storeChanges'
 import { createMemoryStorage } from './studioStorage'
@@ -42,6 +42,8 @@ describe('the one feed of the stores’ changes', () => {
     const toldThere = heard(there)
     here.tell({ store: 'trash' })
     here.tell({ store: 'sharedCopies', userId: 'ana', sharedId: null })
+    // The channel is as quick as the machine is free; the last word there is the end of both.
+    await vi.waitFor(() => expect(toldThere).toHaveLength(2))
     await settle()
     expect(toldHere).toEqual([
       { change: { store: 'trash' }, elsewhere: false },

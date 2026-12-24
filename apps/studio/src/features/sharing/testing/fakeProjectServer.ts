@@ -57,6 +57,8 @@ export class FakeProjectServer {
   /** Every frame each person's studio sent, by its kind, in order (COST-1's checks count the
    *  batches and the carets). A frame sent in pieces is one `piece` a piece. */
   readonly received: { userId: string; kind: string }[] = []
+  /** Where each person's studio last said their caret is. */
+  readonly carets = new Map<string, number | null>()
 
   private constructor(sql: ReturnType<typeof sqliteProjectSql>['sql']) {
     this.store = new ProjectRoomStore(sql)
@@ -212,7 +214,9 @@ export class FakeProjectServer {
     if (!line || !line.server.open) return
     let kind = 'unread'
     try {
-      kind = String((JSON.parse(text) as { t?: unknown }).t)
+      const frame = JSON.parse(text) as { t?: unknown; head?: number | null }
+      kind = String(frame.t)
+      if (kind === 'presence') this.carets.set(line.person.userId, frame.head ?? null)
     } catch {
       // not a frame this list can name
     }
