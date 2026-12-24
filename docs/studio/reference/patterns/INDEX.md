@@ -154,21 +154,22 @@ _`Feeds`: the unit or ADR it serves._
 | [a-project-open-in-two-tabs](a-project-open-in-two-tabs.md) | T0 0256 | 2026-10-16 |
 | [sending-a-page-for-comments](sending-a-page-for-comments.md) | L-2 0235 | 2026-10-16 |
 | [journeys/sending-a-page-for-comments](journeys/sending-a-page-for-comments.md) | L-2 L-3 0235 | 2026-10-16 |
-| [a-names-own-page](a-names-own-page.md) | VD-2 0257 | 2026-12-22 |
-| [two-names-into-one](two-names-into-one.md) | VD-3 0257 | 2026-12-23 |
-| [one-name-in-two-forms](one-name-in-two-forms.md) | VD-4 0257 | 2026-12-23 |
-| [hearing-the-writing-read-aloud](hearing-the-writing-read-aloud.md) | VD-7 0257 | 2026-12-23 |
-| [an-exact-quote-against-its-source](an-exact-quote-against-its-source.md) | VD-5 0257 | 2026-12-23 |
-| [timing-a-rehearsal](timing-a-rehearsal.md) | VD-8 0257 | 2026-12-23 |
-| [recording-a-read](recording-a-read.md) | VD-9 0257 | 2026-12-23 |
-| [a-face-and-a-size-for-each-language](a-face-and-a-size-for-each-language.md) | VD-10 0257 | 2026-12-23 |
-| [a-translation-under-its-original](a-translation-under-its-original.md) | VD-6 0257 | 2026-12-23 |
-| [a-set-of-candidates-to-test](a-set-of-candidates-to-test.md) | VD-12 0257 | 2026-12-23 |
-| [who-speaks-a-line](who-speaks-a-line.md) | VD-13 0257 | 2026-12-24 |
-| [reading-aids-over-a-word](reading-aids-over-a-word.md) | VD-11 0257 | 2026-12-24 |
-| [a-dubbing-script](a-dubbing-script.md) | VD-14 0257 | 2026-12-24 |
-| [the-language-of-a-passage](the-language-of-a-passage.md) | VD-18 0257 | 2026-12-24 |
-| [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) | VD-15 0257 | 2026-12-24 |
-| [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) | VD-16 0257 | 2026-12-24 |
-| [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) | VD-19 0257 | 2026-12-24 |
-| [a-prep-sheet](a-prep-sheet.md) | VD-20 0257 | 2026-12-24 |
+| [a-names-own-page](a-names-own-page.md) | VD-2 | 2026-12-22 |
+| [two-names-into-one](two-names-into-one.md) | VD-3 | 2026-12-23 |
+| [one-name-in-two-forms](one-name-in-two-forms.md) | VD-4 | 2026-12-23 |
+| [hearing-the-writing-read-aloud](hearing-the-writing-read-aloud.md) | VD-7 | 2026-12-23 |
+| [an-exact-quote-against-its-source](an-exact-quote-against-its-source.md) | VD-5 | 2026-12-23 |
+| [timing-a-rehearsal](timing-a-rehearsal.md) | VD-8 | 2026-12-23 |
+| [recording-a-read](recording-a-read.md) | VD-9 | 2026-12-23 |
+| [a-face-and-a-size-for-each-language](a-face-and-a-size-for-each-language.md) | VD-10 | 2026-12-23 |
+| [a-translation-under-its-original](a-translation-under-its-original.md) | VD-6 | 2026-12-23 |
+| [a-set-of-candidates-to-test](a-set-of-candidates-to-test.md) | VD-12 | 2026-12-23 |
+| [who-speaks-a-line](who-speaks-a-line.md) | VD-13 | 2026-12-24 |
+| [reading-aids-over-a-word](reading-aids-over-a-word.md) | VD-11 | 2026-12-24 |
+| [a-dubbing-script](a-dubbing-script.md) | VD-14 | 2026-12-24 |
+| [the-language-of-a-passage](the-language-of-a-passage.md) | VD-18 | 2026-12-24 |
+| [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) | VD-15 | 2026-12-24 |
+| [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) | VD-16 | 2026-12-24 |
+| [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) | VD-19 | 2026-12-24 |
+| [a-prep-sheet](a-prep-sheet.md) | VD-20 | 2026-12-24 |
+| [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) | VD-21 | 2026-12-24 |

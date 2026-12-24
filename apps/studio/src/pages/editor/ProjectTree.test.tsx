@@ -288,3 +288,29 @@ describe('a chord pressed on a row belongs to the studio, not to the tree’s ar
     expect(onFocusedIdChange).toHaveBeenCalledWith('first')
   })
 })
+
+describe('a material’s row can be lifted onto a section (ADR 0257 VD-21)', () => {
+  const MATERIAL: TreeRow = { id: 'material', label: 'Harbour report', depth: 1, action: { kind: 'open-material', materialId: 'report' } }
+  const row = () => container!.querySelector<HTMLElement>('[data-tree-material-id="report"]')!
+
+  it('says which material it is, in a type of the studio’s own, so no text field takes it', () => {
+    const onDragMaterial = vi.fn()
+    renderTree({ rows: [...ROWS, MATERIAL], onDragMaterial })
+    expect(row().draggable).toBe(true)
+    const carried = new Map<string, string>()
+    const transfer = { effectAllowed: 'uninitialized', setData: (kind: string, value: string) => carried.set(kind, value) }
+    const event = new MouseEvent('dragstart', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: transfer })
+    act(() => {
+      row().dispatchEvent(event)
+    })
+    expect(onDragMaterial).toHaveBeenCalledWith({ materialId: 'report' })
+    expect(transfer.effectAllowed).toBe('link')
+    expect([...carried]).toEqual([['application/x-katib-material', 'report']])
+  })
+
+  it('cannot be lifted by someone who may not change the project', () => {
+    renderTree({ rows: [...ROWS, MATERIAL] })
+    expect(row().draggable).toBe(false)
+  })
+})

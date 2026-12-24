@@ -106,6 +106,8 @@ interface NavigatorDockProps {
   onActivateNode: (row: TreeRow, moveFocus: boolean) => void
   /** Drag/keyboard reorder inside a reorderable group (the section outline today). */
   onReorderNode: (fromId: string, toId: string) => void
+  /** A material's row lifted to link a section (`ProjectTreeProps.onDragMaterial`). */
+  onDragMaterial?: ProjectTreeProps['onDragMaterial']
   /**
    * Which auxiliary lists are OPEN in the dock. Order here does not matter: sections
    * render in the one declared order (`NAVIGATOR_PANELS`), so the dock reads the same
@@ -241,6 +243,7 @@ export function NavigatorDock({
   onToggleNode,
   onActivateNode,
   onReorderNode,
+  onDragMaterial,
   panels,
   collapsedSections,
   onToggleSection,
@@ -263,6 +266,7 @@ export function NavigatorDock({
       onToggle={onToggleNode}
       onActivate={onActivateNode}
       onReorder={onReorderNode}
+      onDragMaterial={onDragMaterial}
       addMaterialMenu={addMaterialMenu}
       renaming={renaming}
     />

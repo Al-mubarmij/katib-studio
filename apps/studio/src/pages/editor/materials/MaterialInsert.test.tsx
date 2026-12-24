@@ -222,4 +222,25 @@ describe('a source passage goes into the writing, cited (ADR 0230)', () => {
     expect(rowInsert().disabled).toBe(true)
     expect(hoverSays(rowInsert())).toBe(NOWHERE)
   })
+
+  it('hands over the words lifted out of the page, as a copy, and nothing where Insert has nothing to put in (ADR 0257 VD-21)', () => {
+    const drag = vi.fn()
+    render({ onDragSource: drag })
+    const lift = () => {
+      const carried = { effectAllowed: 'uninitialized' }
+      const event = new MouseEvent('dragstart', { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'dataTransfer', { value: carried })
+      act(() => void body().dispatchEvent(event))
+      return carried
+    }
+    select(0, 8)
+    expect(lift().effectAllowed).toBe('copy')
+    expect(drag).toHaveBeenLastCalledWith(expect.objectContaining({ materialId: 'm', words: { start: 0, end: 8, text: 'rainfall' } }))
+    // Once they are in the writing the source lets them go, as after Insert.
+    act(() => (drag.mock.lastCall![0] as { onLanded: () => void }).onLanded())
+    expect(window.getSelection()?.isCollapsed).toBe(true)
+    select(8, 9)
+    lift()
+    expect(drag).toHaveBeenLastCalledWith(expect.objectContaining({ materialId: 'm', words: null }))
+  })
 })

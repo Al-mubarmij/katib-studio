@@ -161,7 +161,8 @@
       "!dist/assets/phoneKeptRecording-*.js",
       "!dist/assets/recordingsStore-*.js",
       "!dist/assets/CutsTab-*.js",
-      "!dist/assets/readLenses-*.js"
+      "!dist/assets/readLenses-*.js",
+      "!dist/assets/sourceDrag-*.js"
     ],
     "limit": "495.7 kB",
     "gzip": true
@@ -963,6 +964,12 @@
   {
     "name": "Where a phrase is said chunk (gzip, on demand)",
     "path": "dist/assets/motifs-*.js",
+    "limit": "2.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "A source dragged onto the page chunk (gzip, on demand)",
+    "path": "dist/assets/sourceDrag-*.js",
     "limit": "2.2 kB",
     "gzip": true
   },

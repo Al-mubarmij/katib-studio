@@ -442,6 +442,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: "A motif's uses chunk (gzip, on demand)", glob: 'dist/assets/motifUses-*.js', module: 'apps/studio/src/pages/editor/motifUses.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./motifUses')", phone: false },
   { row: 'Motifs on the desk chunk (gzip, on demand)', glob: 'dist/assets/motifsGroup-*.js', module: 'apps/studio/src/pages/editor/motifsGroup.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./motifsGroup')", phone: false },
   { row: 'Motifs on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneMotifs-*.js', module: 'apps/studio/src/pages/phone/phoneMotifs.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneMotifs')", phone: true },
+  // A source dragged onto the page (VD-21, ADR 0257): fetched with the reader, and by the page as the
+  // first of a material's rows is lifted.
+  { row: 'A source dragged onto the page chunk (gzip, on demand)', glob: 'dist/assets/sourceDrag-*.js', module: 'apps/studio/src/pages/editor/sourceDrag.ts', importer: 'apps/studio/src/pages/editor/materials/MaterialReader.tsx', reach: "import('../sourceDrag')", phone: false },
   // The prep sheet (VD-20, ADR 0257): the desk's page and the phone's screen, each fetched when it is
   // opened from the Brief; what both read and search; and what it gathers, with the words of its
   // files, which Hand off fetches too.

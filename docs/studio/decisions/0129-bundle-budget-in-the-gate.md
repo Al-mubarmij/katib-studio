@@ -551,3 +551,11 @@ The start pays for nothing: the print sheet's HTML left `export.ts`, which every
 `Hand-off surfaces chunk` measured 42.29 kB, 41.67 before: the sheet's row, and the folder's name with its date kept in order (ADR 0104). It moves from **42.2 kB** to **42.6 kB**. `A shot's speaker on a phone chunk` measured 1,251 B with nothing of its own changed, and moves from **1.25 kB** to **1.3 kB**.
 
 No other row moves. `Help window chunk` stands at 26.98 of 27, with the reasons for three fields the brief does not have made one line.
+
+## Addendum, 2026-12-24 (ADR 0257, VD-21) — a source dragged onto the page
+
+One chunk is new, with a row by the ten-per-cent method and a pin in `startupChunks.test.ts`, and outside `every JS chunk`: `A source dragged onto the page chunk` **2.2 kB** (2.07 measured). It holds the line, the outline, the scrolling and the drop, and comes with the material's reader, or as the first of a material's rows is lifted. `prosemirror-dropcursor` was not taken: it would load at the start with the page.
+
+What the start has of it is the row that can be lifted and the place Insert into the writing may be given: everything a writer loads goes from 342.31 to 342.55 of 347 kB, and `every JS chunk` from 493.4 to 493.62 of 495.7. `Material reader chunk` goes from 6.91 to 7.13 of 7.6 kB. `Help window chunk` stands at 26.99 of 27, with the note on putting a source's words in made shorter for the drag.
+
+No row moves and no style is added: the line and the outline carry their own, with the studio's colour.

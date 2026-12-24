@@ -55,6 +55,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type DragEvent as ReactDragEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -85,6 +86,7 @@ import { useInlineRename } from '@/shared/useInlineRename'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
+import type { DraggedSource } from '../sourceDrag'
 import { FactsDot } from '@/shared/FactsDot'
 import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
@@ -157,6 +159,9 @@ export interface MaterialReaderProps {
   onUnmarkPassage: (passageId: string, keyword: string) => void
   /** Put these words of this Material into the writing, cited (ADR 0230). */
   onInsertPassage: (materialId: string, start: number, end: number) => void
+  /** Words of the text were lifted, to be dropped in the writing (ADR 0257 VD-21). A phone's page
+   *  does not ask: its way is Insert. */
+  onDragSource?: (source: DraggedSource) => void
   /** Why there is nowhere to put them right now, or `null` (ADR 0047). */
   insertUnavailableReason: string | null
   /** The sources this Material rests on, as many as it does (ADR 0170). */
@@ -259,8 +264,11 @@ export function MaterialPage({
   onEndEditing,
   links = NO_LINKS,
   onOpenLink,
+  onDragWords,
   phone = false,
 }: {
+  /** The words in hand were lifted; null where an anchor cannot hold them. */
+  onDragWords?: (words: { start: number; end: number; text: string } | null) => void
   /**
    * A phone reads a source without a caret: the read page takes no focus, so selecting words
    * in it never raises the keyboard (ADR 0247 P2G). Its words are selected by a held finger
@@ -298,6 +306,19 @@ export function MaterialPage({
   /** Remounts the read page if anything typed got past the guard below. */
   const [restored, setRestored] = useState(0)
   const body = material.body
+
+  // Words lifted out of the text are copied, never moved, out of the read page; while the text is
+  // edited a drag inside it still moves them.
+  const onDragStart = (event: ReactDragEvent<HTMLElement>) => {
+    const root = event.currentTarget
+    const text = editing ? plainTextOf(root) : body
+    const found = selectionIn(root)
+    if (!onDragWords || !found) return
+    if (!editing) event.dataTransfer.effectAllowed = 'copy'
+    const words = graphemeSafe(text, found)
+    const taken = words && text.slice(words.start, words.end)
+    onDragWords(words && taken?.trim() ? { ...words, text: taken } : null)
+  }
 
   // The words in hand: set by a selection in THIS page, cleared by a caret in it, and
   // kept when the document's selection moves out of it (into the keyword field, onto a
@@ -393,6 +414,7 @@ export function MaterialPage({
         contentEditable="plaintext-only"
         className="w-prose mr-page mr-page--editing"
         {...autoDir(body)}
+        onDragStart={onDragStart}
         onInput={(event) => {
           const text = plainTextOf(event.currentTarget)
           const firstPaste = typedRef.current === '' && event.nativeEvent.inputType === 'insertFromPaste'
@@ -457,6 +479,7 @@ export function MaterialPage({
       className="w-prose mr-page"
       {...autoDir(body)}
       onInput={() => setRestored((count) => count + 1)}
+      onDragStart={onDragStart}
       // The acts appear when the selection is made, not while it is being dragged out:
       // Zotero's popup comes with the finished selection, and one that appeared mid-drag
       // would stand in the pointer's path.
@@ -1004,6 +1027,12 @@ function MaterialBody({
 }) {
   const { material, documentWord, onEdit, markedPassages, passageLinks, onUnmarkPassage, onInsertPassage, insertUnavailableReason } =
     reader
+  const { onDragSource } = reader
+  const drags = onDragSource !== undefined
+  // Here before the first drag, which has no time to wait for it.
+  useEffect(() => {
+    if (drags) void import('../sourceDrag').catch(() => undefined)
+  }, [drags])
   return (
     <>
       <MaterialAddress material={material} idPrefix={idPrefix} onEdit={onEdit} />
@@ -1020,6 +1049,7 @@ function MaterialBody({
         onEndEditing={() => state.setEditing(false)}
         links={passageLinks}
         onOpenLink={reader.onJumpPassage}
+        onDragWords={onDragSource && ((words) => onDragSource({ materialId: material.id, words, onLanded: state.dismissWords }))}
       />
       {actsShown && state.wordsInHand && (
         <Suspense fallback={null}>

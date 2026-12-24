@@ -86,6 +86,9 @@ export interface ProjectTreeProps {
   onActivate: (row: TreeRow, moveFocus: boolean) => void
   /** Move one reorderable row to another's place — the binder's drag, kept (ADR 0008). */
   onReorder: (fromId: string, toId: string) => void
+  /** A material's row was lifted, to be dropped on a section and link it (ADR 0257 VD-21). Absent
+   *  for someone who may not change the project, whose rows cannot be lifted. */
+  onDragMaterial?: (source: { materialId: string }) => void
   /**
    * The tree's one row-level "+" (ADR 0040 second addendum), on the Materials branch, the
    * one row carrying `addAction: 'material'`. It opens the ways a material comes in (ADR
@@ -147,6 +150,7 @@ export function ProjectTree({
   onToggle,
   onActivate,
   onReorder,
+  onDragMaterial,
   addMaterialMenu,
   renaming,
 }: ProjectTreeProps) {
@@ -294,6 +298,7 @@ export function ProjectTree({
         // row that declares a group participates, so nothing else can be dragged.
         const group = row.reorder?.group
         const siblings = group ? rows.filter((other) => other.reorder?.group === group) : []
+        const materialId = onDragMaterial && row.action.kind === 'open-material' ? row.action.materialId : undefined
         const here = group ? siblings.findIndex((other) => other.id === row.id) : -1
         const previous = here > 0 ? siblings[here - 1] : undefined
         const next = here !== -1 ? siblings[here + 1] : undefined
@@ -312,12 +317,20 @@ export function ProjectTree({
             ref={(el) => registerRow(row.id, el)}
             role="treeitem"
             // A row being renamed holds a field, whose words a drag would carry off.
-            draggable={row.reorder !== undefined && !renamingHere}
+            draggable={(row.reorder !== undefined || materialId !== undefined) && !renamingHere}
             onDragStart={(event) => {
+              if (materialId !== undefined) {
+                setDraggingId(row.id)
+                event.dataTransfer.effectAllowed = 'link'
+                // A type of the studio's own, so a text field or another application takes nothing.
+                event.dataTransfer.setData('application/x-katib-material', materialId)
+                onDragMaterial?.({ materialId })
+              }
               if (!row.reorder) return
               setDraggingId(row.id)
               event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData('text/plain', row.reorder.id)
+              // As text it was the section's id, and the page took it in as words.
+              event.dataTransfer.setData('application/x-katib-row', row.reorder.id)
             }}
             onDragOver={(event) => {
               if (!row.reorder || !sameGroup || draggingId === null || draggingId === row.id) return

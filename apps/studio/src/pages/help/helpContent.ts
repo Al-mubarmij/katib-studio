@@ -381,7 +381,7 @@ const RESEARCH: HelpPage = {
       items: [
         {
           term: 'Linking a section to a source',
-          note: 'Edit > Link to source says “this part of the script rests on that source”.',
+          note: 'Edit > Link to source, or the source’s row dragged onto the section, says “this part of the script rests on that source”.',
         },
         {
           term: 'Linking exact words',
@@ -393,7 +393,7 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Putting a source’s words in',
-          note: 'Select words in a source and press Insert into the writing, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, as an exact quote: Review writing says when they no longer match the source, and Replace all and the Arabic tools leave them alone. One undo takes the words and the link back together.',
+          note: 'Select words in a source and press Insert into the writing, or use a marked passage’s own row. They land at the cursor, or drag them to their place with a mouse. They are an exact quote: Review writing says when they no longer match, and Replace all and the Arabic tools leave them alone. One undo takes back the words and the link.',
         },
         {
           term: 'Used and unused',

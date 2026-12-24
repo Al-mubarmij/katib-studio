@@ -367,6 +367,7 @@ import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import { loadSourceNeeds } from './useSourceNeeds'
+import type { DraggedSource } from './sourceDrag'
 import type { markWords as MarkWords } from './motifUses'
 import './editor.css'
 
@@ -1256,6 +1257,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     editMaterialSource,
     moveMaterialSource,
     removeMaterialSource,
+    linkMaterial,
     unlinkMaterial,
     linkMaterialPassage,
     unlinkMaterialPassage,
@@ -5114,9 +5116,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     )
   }, [pendingInsertCaret, activeDocument])
   const insertSourcePassage = useCallback(
-    async (materialId: string, start: number, end: number) => {
+    async (materialId: string, start: number, end: number, place?: { sectionId: string; at: number }) => {
       const { insertPassageIntoSection } = await import('./exactQuotes')
-      const selection = rangeActions.current?.read() ?? null
+      const selection = place ? null : (rangeActions.current?.read() ?? null)
       const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
       // Rule 1 replaces only words the writer can see: from a view that hides the writing (a
       // material's own page, at a desk or on a phone) the words go after the selection, and
@@ -5125,11 +5127,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         ? projectView === null
           ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end }
           : { sectionId: selection.sectionId, at: selection.end }
-        : caret
-          ? { sectionId: caret.sectionId, at: caret.position }
-          : selectedSection
-            ? { sectionId: selectedSection.id, at: selectedSection.body.length }
-            : null
+        : (place ??
+          (caret
+            ? { sectionId: caret.sectionId, at: caret.position }
+            : selectedSection
+              ? { sectionId: selectedSection.id, at: selectedSection.body.length }
+              : null))
       if (!target) return
       const landed = insertMaterialPassage(materialId, start, end, target, insertPassageIntoSection)
       if (!landed) return
@@ -5137,6 +5140,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setPendingInsertCaret({ sectionId: landed.sectionId, position: landed.end, quiet: projectView !== null })
     },
     [insertMaterialPassage, selectedSection, projectView],
+  )
+  /** A source in the writer's hand (ADR 0257 VD-21), its words or its row in the tree: a drop puts
+   *  the words where the line stands, the act above, or links the section under it. */
+  const dragSource = useCallback(
+    (source: DraggedSource) =>
+      void import('./sourceDrag').then(({ followDrag }) =>
+        followDrag(source, { view: rangeActions.current?.view.current ?? null, mayEdit: phoneRoleLimit === null, land: (...words) => void insertSourcePassage(...words), link: linkMaterial }),
+      ),
+    [phoneRoleLimit, insertSourcePassage, linkMaterial],
   )
 
   /**
@@ -6952,6 +6964,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 : activateTreeRow
             }
             onReorderNode={moveSectionAndShow}
+            onDragMaterial={phoneRoleLimit === null ? dragSource : undefined}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
             onToggleSection={toggleNavigatorSection}
@@ -7163,6 +7176,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
             onInsertPassage={insertSourcePassage}
+            onDragSource={dragSource}
             insertUnavailableReason={insertPassageUnavailable}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
@@ -7464,6 +7478,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
             onInsertPassage={insertSourcePassage}
+            onDragSource={dragSource}
             insertUnavailableReason={insertPassageUnavailable}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
