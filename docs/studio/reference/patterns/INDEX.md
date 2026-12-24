@@ -166,3 +166,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [a-set-of-candidates-to-test](a-set-of-candidates-to-test.md) | VD-12 0257 | 2026-12-23 |
 | [who-speaks-a-line](who-speaks-a-line.md) | VD-13 0257 | 2026-12-24 |
 | [reading-aids-over-a-word](reading-aids-over-a-word.md) | VD-11 0257 | 2026-12-24 |
+| [a-dubbing-script](a-dubbing-script.md) | VD-14 0257 | 2026-12-24 |

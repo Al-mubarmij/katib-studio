@@ -22,6 +22,7 @@
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
 import { autoDirAttrs, inQuotes, isolateIfPresent } from './deliveredWords'
+import type { DubbingWords } from './dubbingScript'
 import { type Translation } from './translations'
 import { quoteOfCard, quotesOffCards, quotesOffCardsHtml, translationCaptionBodies, translationLines, translationsHtml, writtenTranslations } from './quoteTranslations'
 import { handoffNoteOf } from './handoffNotes'
@@ -120,6 +121,10 @@ export interface DeliverableExportLabels {
     scriptCue: string
   }
   captions: CaptionRules & { untimedNote: string; handoffNote: string }
+  /** The dubbing script's words; absent where the production has none (ADR 0257 VD-14). */
+  dubbing?: DubbingWords
+  /** The language code of a translation from before the picker, by its name (ADR 0067). */
+  translationCode?: (translation: Translation) => string | undefined
   /** The shorts list's column headers, in order (ADR 0030). */
   shortColumns: {
     ordinal: string

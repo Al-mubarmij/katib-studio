@@ -944,6 +944,19 @@ function captionsPage(): HelpPage {
   }
 }
 
+function dubbingScriptPage(): HelpPage {
+  return {
+    id: 'deliverable.dubbing-script',
+    title: 'Dubbing script',
+    summary: 'Who says what in each language.',
+    section: 'Deliverables',
+    blocks: [
+      { kind: 'para', text: 'A row is a paragraph, or a section where a translation’s do not line up. A quote has its attested translation.' },
+      { kind: 'para', text: 'Every time is an estimate, from your speaking pace or a kept read. DAPT cannot mark an estimate, so that file has no timecodes.' },
+    ],
+  }
+}
+
 function pronunciationPage(): HelpPage {
   return {
     id: 'deliverable.pronunciation',
@@ -1677,6 +1690,7 @@ export function buildHelpPages(): HelpPage[] {
     shotListPage(),
     ...screenNotePages(),
     captionsPage(),
+    dubbingScriptPage(),
     pronunciationPage(),
     shortsPage(),
     teaserPage(),

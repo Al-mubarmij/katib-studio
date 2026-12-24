@@ -476,6 +476,11 @@ const FROM_PATTERN: readonly string[] = [
   // screens a phone's Speaker row opens.
   'pages/editor/deliverables/SpeakerField.tsx',
   'pages/editor/deliverables/phoneSpeaker.tsx',
+  // The dubbing script (VD-14, ADR 0257), from `a-dubbing-script.md` (Netflix's dubbing script, a row
+  // for each person's words), outside the suffix net on a phone: the desk's table, and the list and
+  // the event a phone has.
+  'pages/editor/deliverables/DubbingScriptView.tsx',
+  'pages/editor/deliverables/PhoneDubbingScript.tsx',
 ]
 
 interface LegacyRow {

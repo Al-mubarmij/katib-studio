@@ -19,12 +19,13 @@
  * On-screen text and quote cards (ADR 0247 P3B; §7.3, §7.4) are `PhoneScreenNotes.tsx`,
  * beside this file, on the same "one file per instrument" idiom as the shot list and Shorts.
  */
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import {
   captionsFromSections,
   captionsText,
   derivedCaptions,
   documentPlayableRuntimeMinutes,
+  dubbingScript,
   formatSeconds,
   longestCaptionLine,
   premiereTimeText,
@@ -61,6 +62,8 @@ import { PhoneShotList, type PhoneNodeProps } from './PhoneShotList'
 import { PhoneTranslations } from './PhoneTranslations'
 import { TeaserFrame } from './ShortFrame'
 
+const PhoneDubbingScript = lazy(() => import('./PhoneDubbingScript').then((m) => ({ default: m.PhoneDubbingScript })))
+
 const LIST_TITLE = 'Deliverables'
 const READY = 'Ready'
 const NOTHING_WRITTEN = 'Nothing written yet'
@@ -90,6 +93,12 @@ export function PhoneDeliverables(props: PhoneDeliverablesProps) {
       return <PhoneCaptions {...shared} />
     case 'deliverable.translations':
       return <PhoneTranslations {...shared} />
+    case 'deliverable.dubbing-script':
+      return (
+        <Suspense fallback={null}>
+          <PhoneDubbingScript {...shared} />
+        </Suspense>
+      )
     case 'deliverable.pronunciation':
       return <PhonePronunciation {...shared} />
     case SHORTS_DELIVERABLE_ID:
@@ -126,6 +135,8 @@ function secondLineOf(node: DeliverableNodeSpec, doc: StudioDocument, deliverabl
         .filter(Boolean)
       return names.length > 0 ? names.join(' · ') : NOTHING_WRITTEN
     }
+    case 'deliverable.dubbing-script':
+      return countOf(dubbingScript(doc, null).events.length, 'event', 'events')
     case 'deliverable.pronunciation':
       return countOf((deliverables.terms ?? []).length, 'term', 'terms')
     case 'deliverable.teaser': {

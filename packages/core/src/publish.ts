@@ -45,6 +45,7 @@ import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind, shotListRows, teaserPlanOf } from './documentDeliverables'
 import { handoffSpans, type HandoffSpans } from './derivedSpans'
+import { DAPT_MIME, daptLeaf, dubbingCsv, dubbingDapt, dubbingScript, type DubbingFileOptions, type DubbingScript } from './dubbingScript'
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
@@ -390,6 +391,13 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
     context.pace,
     context.labels.defaultGraphicHoldSeconds,
   )
+}
+
+/** The dubbing script a folder carries (ADR 0257 VD-14): once the script is in a second language, for
+ *  words somebody says out loud. */
+function dubbingFor({ document, format, pace, language, labels }: PublishContext): { script: DubbingScript; options: DubbingFileOptions } | null {
+  if (!labels.dubbing || !isSpokenSurface(format) || translationsOf(document).length === 0) return null
+  return { script: dubbingScript(document, format, pace, labels.translationCode), options: { words: labels.dubbing, format, language } }
 }
 
 /**
@@ -744,6 +752,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // (`packages/packs/src/formats.ts`). The packet said the opposite until this gate.
   'publish.deliverables.captions': ({ document, labels, format, chrome }) =>
     isSpokenSurface(format) ? captionsText(document, labels, chrome).content : '',
+  'publish.deliverables.dubbing-script': (context) => {
+    const dubbing = dubbingFor(context)
+    return dubbing ? dubbingCsv(context.document, dubbing.script, dubbing.options).content : ''
+  },
   'publish.deliverables.pronunciation-csv': ({ document, chrome }) =>
     hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
   'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
@@ -864,6 +876,7 @@ export function publishMimeFor(filename: string): string {
   if (filename.endsWith('.csv')) return CSV_MIME
   if (filename.endsWith('.html')) return 'text/html'
   if (filename.endsWith('.md')) return 'text/markdown'
+  if (filename.endsWith('.ttml')) return DAPT_MIME
   return 'text/plain'
 }
 
@@ -887,6 +900,9 @@ function translationIdFromCaptionArtifactId(artifactId: string): string | undefi
     ? artifactId.slice(TRANSLATION_CAPTIONS_ARTIFACT_PREFIX.length)
     : undefined
 }
+
+/** A dubbing script's DAPT file for one translation, by the same scheme (ADR 0257 VD-14). */
+const DAPT_ARTIFACT_PREFIX = 'publish.deliverables.dubbing-dapt#'
 
 /**
  * Has this item got anything in it?
@@ -1186,7 +1202,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // English label rather than an invented one. AN ENGLISH PACKET IS BYTE-FOR-BYTE
 // UNCHANGED: the function returns early on `'en'`, and the whole pre-existing core suite
 // passed with zero modified assertions before a single new test was written.
-const PUBLISH_BUILDER_REVISION = '2026-09-05'
+// 2026-12-24: a video script that has a translation carries `dubbing-script/`, one CSV and one DAPT
+// file for each language (ADR 0257 VD-14). A script with no translation is unchanged.
+const PUBLISH_BUILDER_REVISION = '2026-12-24'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1247,6 +1265,17 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
   const translations = translationsOf(options.context.document)
   if (translations.length === 0) return items
   return items.map((item) => {
+    const dubbingFile = item.files.find((file) => file.artifactId === 'publish.deliverables.dubbing-script')
+    if (dubbingFile) {
+      const files = (dubbingFor(options.context)?.script.languages ?? []).map((into): PublishFile => ({
+        artifactId: `${DAPT_ARTIFACT_PREFIX}${into.id}`,
+        filename: daptLeaf(into),
+        subfolder: dubbingFile.subfolder,
+        arabicName: dubbingFile.arabicName,
+        subfolderArabicName: dubbingFile.subfolderArabicName,
+      }))
+      return { ...item, files: [...item.files, ...files] }
+    }
     const captionsFile = item.files.find((file) => file.artifactId === 'publish.deliverables.captions')
     if (!captionsFile) return item
     const perTranslationFiles: PublishFile[] = translations.map((translation) => ({
@@ -1294,6 +1323,15 @@ function perTranslationCaptionSerializer(artifactId: string): PublishSerializer 
   }
 }
 
+function daptSerializer(artifactId: string): PublishSerializer | undefined {
+  if (!artifactId.startsWith(DAPT_ARTIFACT_PREFIX)) return undefined
+  return (context) => {
+    const dubbing = dubbingFor(context)
+    const into = dubbing?.script.languages.find(({ id }) => id === artifactId.slice(DAPT_ARTIFACT_PREFIX.length))
+    return dubbing && into ? dubbingDapt(context.document, dubbing.script, into, dubbing.options).content : ''
+  }
+}
+
 /**
  * Turn the recipe and the writer's choices into a registry the packet engine accepts.
  *
@@ -1308,7 +1346,7 @@ export function buildPublishRegistry(options: PublishRegistryOptions): Productio
   const artifacts: ProductionArtifactDefinition[] = []
   for (const item of items) {
     for (const file of item.files) {
-      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId)
+      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId)
       if (!serialize) continue
       // Emptiness is decided FILE by file, not item by item. An item can be half full
       // — quote cards written but none of them anchored, say — and the engine fails

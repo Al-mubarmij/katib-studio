@@ -441,6 +441,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // has a row, and the screens a phone's Speaker row opens, fetched with a shot.
   { row: "A shot row's speaker chunk (gzip, on demand)", glob: 'dist/assets/SpeakerField-*.js', module: 'apps/studio/src/pages/editor/deliverables/SpeakerField.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "import('./SpeakerField')", phone: false },
   { row: "A shot's speaker on a phone chunk (gzip, on demand)", glob: 'dist/assets/phoneSpeaker-*.js', module: 'apps/studio/src/pages/editor/deliverables/phoneSpeaker.tsx', importer: 'apps/studio/src/pages/editor/deliverables/PhoneShotList.tsx', reach: "import('./phoneSpeaker')", phone: true },
+  // The dubbing script (VD-14, ADR 0257): the desk's table and a phone's list and event, each fetched
+  // when it is opened, and the reading and the files both share. What the deliverables' screens share,
+  // the words of a production and the screen notes, comes with the first of them.
+  { row: 'Dubbing script chunk (gzip, on demand)', glob: 'dist/assets/DubbingScriptView-*.js', module: 'apps/studio/src/pages/editor/deliverables/DubbingScriptView.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "import('./DubbingScriptView')", phone: false },
+  { row: 'Dubbing script on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneDubbingScript-*.js', module: 'apps/studio/src/pages/editor/deliverables/PhoneDubbingScript.tsx', importer: 'apps/studio/src/pages/editor/deliverables/PhoneDeliverables.tsx', reach: "import('./PhoneDubbingScript')", phone: true },
+  { row: "Dubbing script's files chunk (gzip, on demand)", glob: 'dist/assets/dubbingFiles-*.js', module: 'apps/studio/src/pages/editor/deliverables/dubbingFiles.ts', importer: 'apps/studio/src/pages/editor/deliverables/DubbingScriptView.tsx', reach: "from './dubbingFiles'", phone: false },
+  { row: 'What the deliverables share chunk (gzip, on demand)', glob: 'dist/assets/ScreenNotesView-*.js', module: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "from './ScreenNotesView'", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -469,12 +476,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
 ]
 
 /** Chunks named after a module of core's: the acts that rewrite words in place (VD-5), and a quote's
- *  translations with the captions and the lines handed off that read them, and where a quote stands (VD-6), and who speaks a shot row (VD-13). `takes` is one function of each. */
+ *  translations with the captions and the lines handed off that read them and where a quote stands (VD-6). `takes` is one function of each. */
 const CORE_CHUNKS: readonly { row: string; module: string; takes: string }[] = [
   { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
   { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
   { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },
-  { row: 'Who speaks a row chunk (gzip, on demand)', module: 'speakers', takes: 'speakerOffers' },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */

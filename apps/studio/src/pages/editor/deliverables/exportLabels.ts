@@ -1,8 +1,9 @@
-import { type DeliverableExportLabels, type PublishLanguage } from '@katib/core'
+import { type DeliverableExportLabels, type DubbingWords, type PublishLanguage, type Translation } from '@katib/core'
 import {
   captionRulesOf,
   deliverablesVocabOverlayFor,
   deliveryMarkLabel,
+  dubbingWordsFor,
   footageTypeLabel,
   screenNoteSpecFor,
   NO_CAPTION_NORMS,
@@ -65,7 +66,25 @@ export function exportLabelsFor(
       handoffNote: overlay?.captions.handoffNote ?? captions.handoffNote,
     },
     shortColumns: overlay?.shortColumns ?? profile.shortColumns ?? NO_SHORT_COLUMNS,
+    dubbing: dubbingLabelsFor(profile, language?.code),
+    translationCode: (translation) => translationCodeIn(profile, translation),
   }
+}
+
+/** The dubbing script's words (ADR 0257 VD-14): its own, and the shot list's for the columns both have. */
+function dubbingLabelsFor(profile: DeliverablesProfile, language?: string): DubbingWords | undefined {
+  const own = dubbingWordsFor(profile.id, language)
+  const { ordinal, section, speaker = '', notes } = deliverablesVocabOverlayFor(profile.id, language)?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS
+  return own ? { ...own, ordinal, section, speaker, notes } : undefined
+}
+
+const languageName = (name: string): string => name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** A translation's BCP 47 code. One from before the picker has a name alone, matched to the pack's
+ *  list however it was spaced or cased; nothing on disk is rewritten (ADR 0008, ADR 0067). */
+export function translationCodeIn(profile: DeliverablesProfile, { code, language }: Translation): string | undefined {
+  const name = languageName(language)
+  return code ?? (name ? profile.languages.find((option) => languageName(option.label) === name)?.code : undefined)
 }
 
 /**

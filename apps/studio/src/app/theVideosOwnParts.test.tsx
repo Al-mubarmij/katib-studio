@@ -50,13 +50,14 @@ vi.setConfig({ testTimeout: 30_000 })
 
 /* ---- what each kind of project has, by the pack's own declarations ------------ */
 
-/** The nine outputs a YouTube video job declares, in the profile's order. */
+/** The ten outputs a YouTube video job declares, in the profile's order. */
 const VIDEO_NODES = [
   'deliverable.shot-list',
   'deliverable.on-screen-text',
   'deliverable.quote-cards',
   'deliverable.captions',
   'deliverable.translations',
+  'deliverable.dubbing-script',
   'deliverable.pronunciation',
   'deliverable.shorts',
   'deliverable.teaser',

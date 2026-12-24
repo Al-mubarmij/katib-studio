@@ -226,8 +226,9 @@
   font-weight: var(--w-weight-regular);
 }
 /* A field shows a name or a few words of what is typed in it; past the panel's width the
-   table scrolls in its box (above). Left to share what the passage leaves, a field came to 33px. */
-.dl-table :is(.dl-input, .dl-select) {
+   table scrolls in its box (above). Left to share what the passage leaves, a field came to 33px,
+   and a line of the dubbing script to 50 in a narrow panel (VD-14). */
+.dl-table :is(.dl-input, .dl-select, .dl-tr-source) {
   min-inline-size: 8rem;
 }
 

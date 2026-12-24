@@ -65,9 +65,21 @@ What the three agree on: a name chosen for a line is that line's, and a rename i
 
 The form built from these is `reference/patterns/who-speaks-a-line.md`.
 
+## 3c. The dubbing script itself, and DAPT read again for the file (added 2026-12-24, VD-14)
+
+Read first-hand 2026-12-24, by Opus 5.6 as a subagent, unless a line says otherwise.
+
+- W3C, DAPT, now a Candidate Recommendation Draft of 17 December 2026, https://www.w3.org/TR/2026/CRD-dapt-20261217/, read whole. CONFIRMED. What a script written before the recording has to meet: `daptm:scriptRepresents` and `daptm:scriptType` on the root (§4.1.1, §4.1.3); a language on the root that is not empty (§4.1.2); one `head` with `metadata` and one `body` (§4.1.4, §4.1.5); a character as an `agent` with an `xml:id` and an `alias` name (§4.2); an event as a `div` with an `xml:id`, whose `begin` and `end` SHOULD be there (§4.3); a `p` for each language, with `xml:lang` and `daptm:langSrc` (§4.4, §4.5); `ttp:contentProfiles` and no `ttp:profile` (§5.6).
+- **No mark for an estimate.** `begin` and `end` are on the timeline of the related media object. The standard has no attribute, value or metadata item that says a time is an estimate; `ttm:desc` holds words for a person. So the studio's file is untimed and tells its estimates in `ttm:desc`. An event with neither starts at zero and has no end, by TTML's defaults.
+- **`preRecording`** stays the type, for the reason in §2. Its events SHOULD hold the text in the target language, MAY hold the original, and SHOULD NOT hold audio (§4.1.3): all three hold. `translatedTranscript` was weighed again and left: it is a translation of a transcript of audio that exists.
+- The working group's schema, https://github.com/w3c/dapt, commit 4026249a, with the EBU metadata schemas it imports: `ttml2-layout.xsd` includes itself, which libxml2 refuses, so that one line was removed. The schema does not find an event without an `xml:id`, nor an `agent` reference to nobody.
+- Netflix, "As Recorded Dubbing Script Scope of Work", https://partnerhelp.netflixstudios.com/hc/en-us/articles/4407306862611-As-Recorded-Dubbing-Script-Scope-of-Work: an event has an in and an out time, one character, the dialogue and notes; one with no dialogue is not allowed; the language belongs to the script. CONFIRMED.
+- ElevenLabs, "Dubbing Studio", https://elevenlabs.io/docs/eleven-creative/products/dubbing/dubbing-studio: the original and the translation side by side by speaker; the CSV has speaker, start time, end time, transcription and translation. CONFIRMED.
+- The column order in Netflix's Dialogue List Style Guide, and the columns of Word dubbing scripts (ProZ), Nuendo's CSV and OOONA: search results only, since the pages refuse automated reading. UNCONFIRMED.
+
+The form built from these is `reference/patterns/a-dubbing-script.md`.
+
 ## Found along the way
 
 - DAPT's `zxx` for text with no language fits the studio's on-screen text that is a number or a name only.
 - DAPT names on-screen text as an event kind (`visual.nonText`), so the studio's screen notes could ride the same export later; not in this phase's rows.
-</content>
-</invoke>

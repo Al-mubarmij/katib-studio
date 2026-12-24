@@ -43,6 +43,7 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
     'deliverable.quote-cards',
     'deliverable.captions',
     'deliverable.translations',
+    'deliverable.dubbing-script',
     'deliverable.pronunciation',
     'deliverable.shorts',
     'deliverable.teaser',
@@ -56,6 +57,7 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
     'deliverable.quote-cards',
     'deliverable.captions',
     'deliverable.translations',
+    'deliverable.dubbing-script',
     'deliverable.pronunciation',
     'deliverable.teaser',
     'deliverable.handoff',
@@ -124,7 +126,7 @@ describe('the deliverables a Format carries (ADR 0169)', () => {
   })
 
   it('leaves the profile itself unfiltered — the packet engine still reads the whole list', () => {
-    expect(LONG_VIDEO_DELIVERABLES_PROFILE.nodes.length).toBe(9)
+    expect(LONG_VIDEO_DELIVERABLES_PROFILE.nodes.length).toBe(10)
   })
 
   it('declares a requirement on every node that names one, and none on the two universal ones', () => {

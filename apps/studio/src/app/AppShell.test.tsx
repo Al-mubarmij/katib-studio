@@ -231,12 +231,12 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     act(() => treeRow('Captions').click())
     expect(host?.querySelector('.dl-head__stamp')?.textContent).toBe('Untimed draft')
 
-    // The parent opens the overview, which lists every output but the Shorts list: eight
-    // (shot list · on-screen text · quote cards · captions · translations · pronunciation ·
-    // teaser post · editor handoff). Shorts to cut stands among the document's own rows
+    // The parent opens the overview, which lists every output but the Shorts list: nine
+    // (shot list · on-screen text · quote cards · captions · translations · dubbing script ·
+    // pronunciation · teaser post · editor handoff). Shorts to cut stands among the document's own rows
     // instead, one row for the marks and the list (ADR 0247).
     act(() => treeRow('Deliverables').click())
-    expect(host?.querySelectorAll('.dl-overview__row').length).toBe(8)
+    expect(host?.querySelectorAll('.dl-overview__row').length).toBe(9)
 
     // Back to the script and the manuscript returns.
     act(() => treeRow('Script').click())

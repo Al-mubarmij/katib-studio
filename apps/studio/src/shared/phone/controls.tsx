@@ -37,7 +37,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, Bidi, cn } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { ownDirection } from './rows'
 import './phone.css'
@@ -361,7 +361,7 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1')}>
       <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} onClick={onPress}>
         <span className="phone-item__text">
-          <span className="phone-item__line1 phone-choice__label">{label}</span>
+          <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(answer)}>
               {answer}
@@ -400,7 +400,7 @@ export function FactRow({ label, value, className }: FactRowProps) {
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', className)}>
       <div ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')}>
         <span className="phone-item__text">
-          <span className="phone-item__line1 phone-choice__label">{label}</span>
+          <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(value)}>
               {value}

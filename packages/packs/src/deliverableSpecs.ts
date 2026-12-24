@@ -572,6 +572,13 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE = {
         'The script in other languages, paragraph by paragraph. Type or paste each one — the studio never translates. Captions for each language fall out on the Captions page.',
     },
     {
+      id: 'deliverable.dubbing-script',
+      label: 'Dubbing script',
+      blurb: 'Who says what in each language.',
+      // Words somebody records in another language (ADR 0257 VD-14).
+      requires: ['spoken-surface'],
+    },
+    {
       id: 'deliverable.pronunciation',
       label: 'Pronunciation',
       blurb: 'How to say the names and terms in this script, for whoever reads it aloud.',
@@ -876,6 +883,7 @@ const NODE_DATA_NEEDS: Readonly<Record<string, readonly (keyof DeliverablesProfi
   'deliverable.shorts': ['shortColumns', 'shortFrame'],
   'deliverable.teaser': ['teaserFrame'],
   'deliverable.translations': ['languages'],
+  'deliverable.dubbing-script': ['shotColumns', 'languages'],
 }
 
 /**

@@ -67,7 +67,7 @@ const BRIEF_FIELDS = LONG_VIDEO_BRIEF_PROFILE.fields.map((field) => ({
 /**
  * Everything a writer can put in a document, in one document — sections, materials, a
  * brief, comments, packaging, shot rows, screen notes, quote cards, pronunciation
- * terms, a marked short and a teaser. It is deliberately maximal: this guard is about
+ * terms, a marked short, a teaser and a translation. It is deliberately maximal: this guard is about
  * what a FORMAT can produce, so anything still empty here is empty for a reason that is
  * not the writer's.
  */
@@ -90,6 +90,7 @@ function fullyWrittenDocument(format: Format): StudioDocument {
     materials: [
       { id: 'm1', title: 'INSAG-7', sources: [{ id: 's1', text: 'IAEA' }], body: 'Working notes about the report.' },
     ],
+    translations: [{ id: 'tr-1', language: 'Arabic', code: 'ar', sections: { s2: 'بدأ الاختبار عند منتصف الليل.' } }],
     brief: { fields: { 'key-message': 'A safety test destroyed the reactor.' } },
     comments: [
       {
@@ -276,7 +277,8 @@ function fitOfSetForFormat(format: Format, definition: DeliverableSetDefinition)
  */
 // `publish.deliverables.captions` joined the three text rows when ADR 0156 made the
 // caption draft format-true: a caption file is the script split for words that are
-// spoken, so a Format that is never read aloud withholds it like the teleprompter.
+// spoken, so a Format that is never read aloud withholds it like the teleprompter. The
+// dubbing script joined them with ADR 0257 VD-14: nobody dubs what is not spoken.
 const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.long-video': [],
   'format.short-video': [],
@@ -286,6 +288,7 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.dubbing-script',
   ],
   'format.thread': [
     'publish.script.teleprompter',
@@ -293,6 +296,7 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.dubbing-script',
   ],
   'format.article': [
     'publish.script.teleprompter',
@@ -300,6 +304,7 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.dubbing-script',
   ],
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.

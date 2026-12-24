@@ -1,7 +1,7 @@
 import { inflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { type ManuscriptNoteOptions, type Section, type StudioDocument } from '@katib/core'
-import { scriptDocxBytes } from './exportDocx'
+import { scriptDocxBytes, tableDocxBytes } from './exportDocx'
 
 /**
  * THE WORD EXPORT, CHECKED AGAINST THE BYTES A WRITER ACTUALLY RECEIVES (ADR 0143).
@@ -352,5 +352,34 @@ describe('the note the writer left for the next person, in the Word file (ADR 02
     expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(1)
     expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(1)
     expect(xml).toContain(AR_NOTE)
+  })
+})
+
+describe('a table as a Word file, its page on its side (ADR 0257 VD-14)', () => {
+  const rows = [['#', 'Original', 'Arabic'], ['1', 'Open strong.', 'ابدأ بقوة.'], ['2', 'Then keep going.', '']]
+  const xmlIn = async (dir: 'ltr' | 'rtl') =>
+    new TextDecoder().decode(unzipEntry(await tableDocxBytes({ title: 'Beirut', name: 'Dubbing script', above: ['Every time is an estimate.'], rows, widths: [600], dir }), 'word/document.xml'))
+  const textOf = (xml: string) => [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map(([, text]) => text)
+
+  it('has its rows under heads that come again on every page', async () => {
+    const xml = await xmlIn('ltr')
+    expect(xml.match(/<w:tr>/g)).toHaveLength(3)
+    expect(xml.match(/<w:tblHeader\/>/g)).toHaveLength(1)
+    expect(xml).toMatch(/<w:pgSz [^>]*w:w="16838"[^>]*w:h="11906"[^>]*w:orient="landscape"/)
+    const text = textOf(xml)
+    expect(text.slice(0, text.indexOf('#')).filter(Boolean)).toEqual(['Beirut', 'Dubbing script', 'Every time is an estimate.'])
+    expect(text.slice(text.indexOf('#'))).toEqual(rows.flat())
+    expect(xml).not.toContain('<w:bidiVisual')
+  })
+
+  it('has its columns from the right in Arabic, and each line from its own side in both', async () => {
+    const [english, arabic] = [await xmlIn('ltr'), await xmlIn('rtl')]
+    expect(arabic).toContain('<w:bidiVisual/>')
+    const paragraph = (xml: string, words: string) => xml.split('<w:p>').find((one) => one.includes(`>${words}<`))!
+    for (const xml of [english, arabic]) {
+      expect(paragraph(xml, 'ابدأ بقوة.')).toContain('<w:bidi/>')
+      expect(paragraph(xml, 'ابدأ بقوة.')).toContain('<w:rtl/>')
+      expect(paragraph(xml, 'Open strong.')).not.toContain('<w:bidi/>')
+    }
   })
 })

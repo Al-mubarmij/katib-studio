@@ -114,9 +114,14 @@
       "!dist/assets/quoteTranslationForm-*.js",
       "!dist/assets/phoneQuoteTranslations-*.js",
       "!dist/assets/LanguageRows-*.js",
-      "!dist/assets/speakers-*.js",
       "!dist/assets/SpeakerField-*.js",
       "!dist/assets/phoneSpeaker-*.js",
+      "!dist/assets/DubbingScriptView-*.js",
+      "!dist/assets/PhoneDubbingScript-*.js",
+      "!dist/assets/dubbingFiles-*.js",
+      "!dist/assets/ScreenNotesView-*.js",
+      "!dist/assets/exportDocx-*.js",
+      "!dist/assets/HelpWindow-*.js",
       "!dist/assets/editsInPlace-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
@@ -136,7 +141,7 @@
       "!dist/assets/CutsTab-*.js",
       "!dist/assets/readLenses-*.js"
     ],
-    "limit": "633.3 kB",
+    "limit": "495.7 kB",
     "gzip": true
   },
   {
@@ -184,7 +189,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "37 kB",
+    "limit": "41 kB",
     "gzip": true
   },
   {
@@ -952,21 +957,39 @@
     "gzip": true
   },
   {
-    "name": "Who speaks a row chunk (gzip, on demand)",
-    "path": "dist/assets/speakers-*.js",
-    "limit": "0.62 kB",
-    "gzip": true
-  },
-  {
     "name": "A shot row's speaker chunk (gzip, on demand)",
     "path": "dist/assets/SpeakerField-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
     "name": "A shot's speaker on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneSpeaker-*.js",
-    "limit": "1.05 kB",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "Dubbing script chunk (gzip, on demand)",
+    "path": "dist/assets/DubbingScriptView-*.js",
+    "limit": "1.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Dubbing script on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneDubbingScript-*.js",
+    "limit": "1.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Dubbing script's files chunk (gzip, on demand)",
+    "path": "dist/assets/dubbingFiles-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "What the deliverables share chunk (gzip, on demand)",
+    "path": "dist/assets/ScreenNotesView-*.js",
+    "limit": "13 kB",
     "gzip": true
   },
   {
@@ -1047,6 +1070,7 @@
       "dist/assets/phoneQuoteTranslations-*.js",
       "dist/assets/LanguageRows-*.js",
       "dist/assets/phoneSpeaker-*.js",
+      "dist/assets/PhoneDubbingScript-*.js",
       "dist/assets/PhoneKeywords-*.js",
       "dist/assets/PhoneSequence-*.js",
       "dist/assets/FullScreen-*.js",
@@ -1075,7 +1099,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "140.5 kB",
+    "limit": "142.6 kB",
     "gzip": true
   },
   {

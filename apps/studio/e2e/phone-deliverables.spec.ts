@@ -211,18 +211,19 @@ for (const size of PHONE_SIZES) {
     for (const language of LANGUAGES) {
       const typed = TYPED[language]
 
-      test(`${language}: the Deliverables list is eight rows of 64 with the desk's counts (§7.1)`, async ({ page }) => {
+      test(`${language}: the Deliverables list is nine rows of 64 with the desk's counts (§7.1)`, async ({ page }) => {
         await openTutorial(page)
         await openInstrument(page, 'Deliverables')
         await expectBar(page, 'Deliverables', size)
         const list = rows(page)
-        await expect(list).toHaveCount(8)
+        await expect(list).toHaveCount(9)
         await expect(list.locator('.phone-item__line1')).toHaveText([
           'Shot list',
           'On-screen text',
           'Quote cards',
           'Captions',
           'Translations',
+          'Dubbing script',
           'Pronunciation',
           'Teaser post',
           'Editor handoff',
@@ -233,13 +234,14 @@ for (const size of PHONE_SIZES) {
           '1 entry',
           /^\d+ captions · untimed draft$/,
           'العربية',
+          /^\d+ events$/,
           '1 term',
           'Ready',
           'Ready',
         ])
-        for (let i = 0; i < 8; i++) near((await boxOf(list.nth(i))).height, 64, `row ${i}`)
+        for (let i = 0; i < 9; i++) near((await boxOf(list.nth(i))).height, 64, `row ${i}`)
         await expect(page.getByText('Shorts export')).toHaveCount(0)
-        await expect(list.locator('.phone-item__chevron')).toHaveCount(8)
+        await expect(list.locator('.phone-item__chevron')).toHaveCount(9)
         expect(await moreRows(page)).toEqual(['Studio help'])
       })
 

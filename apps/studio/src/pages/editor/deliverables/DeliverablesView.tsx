@@ -142,14 +142,16 @@ import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
 import { ShortFrame, TeaserFrame } from './ShortFrame'
-import { exportLabelsFor } from './exportLabels'
-import { phoneDeliverableDrawsBar } from './phoneScreens'
+import { exportLabelsFor, translationCodeIn } from './exportLabels'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useFetched } from '../useFetched'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { WriteBackHint } from '@/shared/WriteBackHint'
+
+/** The dubbing script's table (ADR 0257 VD-14), fetched when it is opened. */
+const DubbingScriptView = lazy(() => import('./DubbingScriptView').then((m) => ({ default: m.DubbingScriptView })))
 
 /**
  * The phone's screens (ADR 0247 P3A; the phone design's Part 7): fetched only under 600,
@@ -346,9 +348,9 @@ function Head({
 export function DeliverablesView(props: DeliverablesViewProps) {
   const { nodes, activeId, phone } = props
   const node = nodes.find((candidate) => candidate.id === activeId)
-  // Under 600 the phone's screens draw (ADR 0247 P3A), except the two a later unit builds.
+  // Under 600 the phone's screens draw (ADR 0247 P3A).
   const compact = useCompactShell()
-  if (compact && phone && phoneDeliverableDrawsBar(node?.id ?? null)) {
+  if (compact && phone) {
     return (
       <Suspense fallback={null}>
         <PhoneDeliverables {...props} phone={phone} />
@@ -367,6 +369,12 @@ export function DeliverablesView(props: DeliverablesViewProps) {
       return <Captions {...props} node={node} />
     case 'deliverable.translations':
       return <Translations {...props} node={node} />
+    case 'deliverable.dubbing-script':
+      return (
+        <Suspense fallback={null}>
+          <DubbingScriptView {...props} node={node} />
+        </Suspense>
+      )
     case 'deliverable.pronunciation':
       return <Pronunciation {...props} node={node} />
     case 'deliverable.shorts':
@@ -1048,23 +1056,8 @@ function Translations({
   // language AND section, because the same section carries a different note per language.
   const [revealedLanguageNotes, setRevealedLanguageNotes] = useState<ReadonlySet<string>>(new Set())
   // A translation's BCP 47 code decides whether the register + numeral choices show — the
-  // gate is the language, never typed text (the "gate on the real condition" rule). A
-  // pre-picker translation carries no code; map its stored name to a pack language so it
-  // still gates, display-only (nothing on disk is rewritten under the writer, ADR 0008).
-  // Match a free-text name to a pack label tolerantly — trim, collapse internal whitespace,
-  // case-insensitive on both sides — so a pre-picker translation ("  arabic ", "Arabic")
-  // still resolves to its BCP 47 code and so cannot be re-added as a duplicate through the
-  // picker (footgun the reshape's list makes visible). Nothing on disk is rewritten under
-  // the writer (ADR 0008); this only decides display gating and the addable set.
-  const normalizeLanguageName = (name: string): string =>
-    name.trim().replace(/\s+/g, ' ').toLowerCase()
-  const languageCode = (item: Translation): string | undefined => {
-    if (item.code) return item.code
-    const name = normalizeLanguageName(item.language)
-    return name
-      ? profile.languages.find((option) => normalizeLanguageName(option.label) === name)?.code
-      : undefined
-  }
+  // gate is the language, never typed text (the "gate on the real condition" rule).
+  const languageCode = (item: Translation): string | undefined => translationCodeIn(profile, item)
   // Languages not already added, for the "Add a language" picker (excluded by code).
   const addedCodes = new Set(
     translations.map(languageCode).filter((code): code is string => Boolean(code)),

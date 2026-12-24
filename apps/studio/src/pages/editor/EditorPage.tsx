@@ -242,7 +242,6 @@ const DeliverablesView = lazy(() =>
 )
 // Which deliverable screens draw their own bar on a phone (ADR 0247 P3A): a few bytes, read
 // here so the document's bar stands aside for exactly the screens the view draws.
-import { phoneDeliverableDrawsBar } from './deliverables/phoneScreens'
 const PublishView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
 )
@@ -6279,15 +6278,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Packaging and Hand off read (ADR 0247 P3C to P3F): Back to the project's own screen.
   // Each view's own wrapper draws its phone screen only under 600 (`useCompactShell`).
   const phoneBackToProject = { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
-  // Every project view draws its own bar on a phone: Names and terms, Keywords, the Sequence,
-  // the Brief, Packaging, Hand off and a material's page are one screen each, built (ADR 0247
-  // P3C to P3F, P2G; the phone design's §7.11 to §7.18), and the status readout is not over
-  // them. Deliverables is the one list with a screen unbuilt, where a deliverable still falls
-  // back to the desk (P3A), so it alone asks which (`phoneDeliverableDrawsBar`).
-  const phoneInstrumentBar =
-    isCompact &&
-    projectView !== null &&
-    (projectView !== 'deliverables' || phoneDeliverableDrawsBar(activeDeliverableId))
+  // Every project view draws its own bar on a phone, every deliverable's screen among them (ADR
+  // 0247 P2G, P3A to P3F; the phone design's §7.1 to §7.18), and the status readout is not over them.
+  const phoneInstrumentBar = isCompact && projectView !== null
   /**
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
@@ -6372,7 +6365,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           setPhoneScreen('project')
         },
       }
-    : { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') })
+    : { ...phoneBackToProject.back, label: activeProjectTitle })
   // The project's own facts for its bar on a phone and for the head of a tablet's sidebar: its
   // name, the name as a field while Rename… is under way, Rename…'s limit, and its More.
   const projectHead = {
@@ -6419,10 +6412,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               : undefined
           }
         />
-      ) : phoneInstrumentBar ? null : isCompact && projectView === null ? (
+      ) : phoneInstrumentBar ? null : isCompact ? (
         <DocumentTopBar
           title={documentTitle}
-          back={backToTerm ?? { label: activeProjectTitle, accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') }}
+          back={backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle }}
           titleField={
             renamingDocument === 'bar' ? (
               <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
@@ -6769,7 +6762,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                       materials={activeDocument?.materials ?? []}
                       usage={materialUsage}
                       documentWord={documentWord}
-                      back={{ accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneList(null) }}
+                      back={{ ...phoneBackToProject.back, onBack: () => setPhoneList(null) }}
                       onOpen={(id) => {
                         openMaterial(id)
                         setPhoneScreen('document')
@@ -7289,16 +7282,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // deliverable's close, and the way to Packaging's premiere moment. The row that
             // opens Deliverables is the project's screen's own (`projectTreeModel.ts`), not a
             // pushed copy, so this is never reached by way of a pushed list (ADR 0046).
-            phone={
-              isCompact
-                ? {
-                    back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
-                    onClose: () => setActiveDeliverableId(null),
-                    from: backToTerm,
-                    openPackaging: () => showProjectView('packaging'),
-                  }
-                : undefined
-            }
+            phone={{
+              ...phoneBackToProject,
+              onClose: () => setActiveDeliverableId(null),
+              from: backToTerm,
+              openPackaging: () => showProjectView('packaging'),
+            }}
           />
         ) : projectView === 'sequence' && sequenceProfile ? (
           <SequenceView
@@ -7353,7 +7342,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                       : besideOpen
                         ? { accessibleName: `Back to “${documentTitle}”`, onBack: () => setProjectView(null) }
                         : {
-                            accessibleName: `Back to “${activeProjectTitle}”`,
+                            ...phoneBackToProject.back,
                             onBack: () => {
                               setProjectView(null)
                               setPhoneScreen('project')

@@ -74,7 +74,7 @@ export function quotesOffCards(doc: StudioDocument, sectionId: string, cards: re
 }
 
 /** Arabic is one language here whichever of its varieties a translation names (ADR 0067). */
-const sameLanguage = (a: string, b: string) => a === b || (isArabicCode(a) && isArabicCode(b))
+export const sameLanguage = (a: string, b: string) => a === b || (isArabicCode(a) && isArabicCode(b))
 
 /** The words attested for this quote in this language, or null: a draft's are nobody's word yet. */
 export function attestedWords(link: MaterialPassageLink, code: string): string | null {
@@ -129,7 +129,7 @@ function attestedIn(doc: StudioDocument, section: { id: string; body: string }, 
 }
 
 /** The language the writing itself is in, read as Read Aloud reads it, its exact quotes left out. */
-function writingLanguage(doc: StudioDocument): 'ar' | 'en' {
+export function writingLanguage(doc: StudioDocument): 'ar' | 'en' {
   const own = doc.sections.map(({ id, body }) => {
     const places = (doc.passageLinks ?? []).flatMap((link) => (link.manuscript.sectionId === id && quotePlace(body, link)) || [])
     return cut(body, places.map((place) => ({ ...place, words: ' ' })))
@@ -155,7 +155,7 @@ const HAS_WORDS = /[\p{L}\p{N}]/u
 const IN_A_WORD = /[\p{L}\p{M}\p{N}]/u
 
 /** Where these words stand in a text, and not as part of a longer word; -1 where they do not. */
-function placeOf(text: string, words: string): number {
+export function placeOf(text: string, words: string): number {
   for (let at = text.indexOf(words); words && at >= 0; at = text.indexOf(words, at + 1)) {
     const open = (inside: string, beside: string) => !IN_A_WORD.test(inside) || !IN_A_WORD.test(beside)
     if (open(words[0]!, text.charAt(at - 1)) && open(words.at(-1)!, text.charAt(at + words.length))) return at

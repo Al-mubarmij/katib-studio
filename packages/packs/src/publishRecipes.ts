@@ -252,6 +252,22 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       ],
     },
     {
+      id: 'dubbing-script',
+      label: 'Dubbing script',
+      note: 'Who says what in each language.',
+      folder: '03-deliverables',
+      nature: 'out',
+      // One DAPT file for each language joins this one when the folder is made
+      // (`publishItemsForArchive`; ADR 0257 VD-14).
+      files: [
+        {
+          artifactId: 'publish.deliverables.dubbing-script',
+          filename: 'dubbing-script.csv',
+          subfolder: 'dubbing-script',
+        },
+      ],
+    },
+    {
       id: 'pronunciation',
       label: 'Pronunciation',
       note: 'How the writer wants each name said.',

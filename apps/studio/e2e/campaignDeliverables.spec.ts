@@ -95,6 +95,7 @@ test('the campaign deck can now be handed over in Arabic, and the video page is 
     'Quote cards',
     'Captions',
     'Translations',
+    'Dubbing script',
     'Pronunciation',
     'Teaser post',
     'Editor handoff',

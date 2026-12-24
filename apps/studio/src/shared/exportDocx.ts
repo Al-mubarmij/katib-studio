@@ -4,9 +4,14 @@ import {
   HeadingLevel,
   LineRuleType,
   Packer,
+  PageOrientation,
   Paragraph,
   ShadingType,
+  Table,
+  TableCell,
+  TableRow,
   TextRun,
+  WidthType,
   type IParagraphOptions,
   type IRunOptions,
 } from 'docx'
@@ -14,6 +19,7 @@ import {
   MARK_HIGHLIGHT_HEX,
   MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
+  firstStrongDirection,
   manuscriptBlocks,
   type ManuscriptBlock,
   type ManuscriptBlockKind,
@@ -224,6 +230,63 @@ export async function scriptDocxBytes(
   options?: ManuscriptNoteOptions,
 ): Promise<Uint8Array> {
   return base64Bytes(await Packer.toBase64String(scriptDocument(doc, options)))
+}
+
+/* ---- a table, for the dubbing script (ADR 0257 VD-14) --------------------------------- */
+
+/** Words as they stand in a cell or over the table, each line from its own side, and a number from the
+ *  table's. A right-to-left paragraph with no alignment of its own starts at the right. */
+const lines = (text: string, dir: 'ltr' | 'rtl', bold = false, look: IParagraphOptions = { style: 'Normal', spacing: { after: 0 } }): Paragraph[] =>
+  text.split(/\n+/).map((line) => {
+    const rtl = (firstStrongDirection(line) ?? dir) === 'rtl'
+    return new Paragraph({ ...look, bidirectional: rtl, children: [new TextRun({ text: line, bold, rightToLeft: rtl })] })
+  })
+
+/** An A4 page on its side, less Word's one-inch margins, in twentieths of a point. */
+const ROOM = 16838 - 2 * 1440
+
+export interface WordTable {
+  /** The document's own title, over the table's name and what is said of it. */
+  title: string
+  name: string
+  above: readonly string[]
+  /** The heads first. */
+  rows: readonly (readonly string[])[]
+  /** The first columns' widths; the rest share what is left of the page. */
+  widths: readonly number[]
+  dir: 'ltr' | 'rtl'
+}
+
+/** A table as a Word file, its page on its side: the heads on every page, and the columns from the
+ *  right where the file is in Arabic. */
+export async function tableDocxBytes({ title, name, above, rows, widths, dir }: WordTable): Promise<Uint8Array> {
+  const count = rows[0]!.length
+  const shared = Math.floor((ROOM - widths.reduce((sum, one) => sum + one, 0)) / (count - widths.length))
+  const columnWidths = Array.from({ length: count }, (_, index) => widths[index] ?? shared)
+  const table = new Table({
+    columnWidths,
+    width: { size: ROOM, type: WidthType.DXA },
+    ...(dir === 'rtl' ? { visuallyRightToLeft: true } : {}),
+    rows: rows.map(
+      (cells, at) =>
+        new TableRow({
+          tableHeader: at === 0,
+          cantSplit: true,
+          children: cells.map((cell, index) => new TableCell({ width: { size: columnWidths[index]!, type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: lines(cell, dir, at === 0) })),
+        }),
+    ),
+  })
+  const file = new Document({
+    title,
+    styles: DOCUMENT_STYLES,
+    sections: [
+      {
+        properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
+        children: [...lines(title, dir, false, { heading: HeadingLevel.TITLE }), ...lines(name, dir, true), ...above.flatMap((line) => lines(line, dir)), ...lines('', dir), table],
+      },
+    ],
+  })
+  return base64Bytes(await Packer.toBase64String(file))
 }
 
 function base64Bytes(base64: string): Uint8Array {

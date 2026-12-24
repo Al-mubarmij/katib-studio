@@ -144,6 +144,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'الترجمة النصية (مسودة بلا توقيت)',
       note: 'نص الترجمة النصية بلا رموز توقيت، لأنه لا يوجد صوت مسجَّل يُقاس التوقيت عليه.',
     },
+    'dubbing-script': {
+      label: 'نص الدبلجة',
+      note: 'من يقول ماذا بكل لغة.',
+    },
     pronunciation: {
       label: 'النطق',
       note: 'الطريقة التي يريد بها الكاتب نطق كل اسم.',
@@ -226,6 +230,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'on-screen-text': 'نص-الشاشة',
       'quote-cards': 'بطاقات-اقتباس',
       captions: 'الترجمة',
+      'dubbing-script': 'نص-الدبلجة',
       pronunciation: 'النطق',
       // `shorts` deliberately absent: YouTube's own product name, kept as-is
       // (`research/platform-names-and-trademarks.md`) — decorating it here would
@@ -250,6 +255,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.deliverables.quote-cards-txt': 'بطاقات-اقتباس',
       'publish.deliverables.quote-cards-html': 'بطاقات-اقتباس',
       'publish.deliverables.captions': 'الترجمة',
+      'publish.deliverables.dubbing-script': 'نص-الدبلجة',
       'publish.deliverables.pronunciation-csv': 'النطق',
       'publish.deliverables.pronunciation-html': 'النطق',
       // `shorts-csv`/`shorts-html` deliberately absent — same "kept" reasoning as the

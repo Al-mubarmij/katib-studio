@@ -42,10 +42,9 @@ import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
 import { LanguageRows } from '@/shared/phone/LanguageRows'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { translationCodeIn } from './exportLabels'
 import { DESTRUCTIVE_ROWS, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
-
-const normalizeLanguageName = (name: string): string => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
 const nameOf = (translation: Translation) => translation.language.trim() || 'Untitled language'
 
@@ -56,13 +55,7 @@ export function PhoneTranslations(props: PhoneNodeProps) {
   const [adding, setAdding] = useState(false)
   const notify = useRemovalNotice()
 
-  // A translation's code decides what it is; one written before the picker is matched by
-  // its name, display-only, as the desk does (nothing on disk is rewritten, ADR 0008).
-  const languageCode = (item: Translation): string | undefined => {
-    if (item.code) return item.code
-    const name = normalizeLanguageName(item.language)
-    return name ? profile.languages.find((option) => normalizeLanguageName(option.label) === name)?.code : undefined
-  }
+  const languageCode = (item: Translation): string | undefined => translationCodeIn(profile, item)
   const addedCodes = new Set(translations.map(languageCode).filter((code): code is string => Boolean(code)))
   const addable = profile.languages.filter((option) => !addedCodes.has(option.code))
   const open = translations.find((item) => item.id === openId) ?? null

@@ -23,6 +23,7 @@ import {
   MESSAGE_FORMAT,
   deliverableNodesFor,
   deliverablesProfileFor,
+  dubbingWordsFor,
   formatFor,
   listDeliverablesProfiles,
   profileDataGaps,
@@ -37,6 +38,13 @@ describe('every shipped deliverables profile', () => {
         id: profile.id,
         gaps: [],
       })
+    }
+  })
+
+  it('has the words of a dubbing script where it declares one, and only there', () => {
+    for (const profile of listDeliverablesProfiles()) {
+      const declared = profile.nodes.some(({ id }) => id === 'deliverable.dubbing-script')
+      expect([profile.id, dubbingWordsFor(profile.id) !== null, dubbingWordsFor(profile.id, 'ar') !== null]).toEqual([profile.id, declared, declared])
     }
   })
 
@@ -60,13 +68,14 @@ describe('every shipped deliverables profile', () => {
 })
 
 describe('the YouTube video profile, unchanged', () => {
-  it('offers the same nine nodes in the same order', () => {
+  it('offers its ten nodes in order', () => {
     expect(LONG_VIDEO_DELIVERABLES_PROFILE.nodes.map((node) => node.id)).toEqual([
       'deliverable.shot-list',
       'deliverable.on-screen-text',
       'deliverable.quote-cards',
       'deliverable.captions',
       'deliverable.translations',
+      'deliverable.dubbing-script',
       'deliverable.pronunciation',
       'deliverable.shorts',
       'deliverable.teaser',
