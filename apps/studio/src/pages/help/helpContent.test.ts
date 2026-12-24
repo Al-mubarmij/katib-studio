@@ -60,7 +60,7 @@ describe('the Help home', () => {
     expect(formats).toContain('Counted at 150 words a minute')
     expect(formats).toContain('National Center for Voice and Speech')
     expect(formats).toContain('Counted at 240 words a minute')
-    expect(formats).toContain('Silent reading, which is faster than speaking')
+    expect(formats).toContain('Silent reading is faster than speaking')
   })
 
   it('has one page per deliverable the pack declares, so a new output cannot be undocumented', () => {

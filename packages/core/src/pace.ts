@@ -120,4 +120,4 @@ export const ARABIC_SPEAKING_RATE_KINDS =
 
 /** The reading clock's own figure, for the sentence beside the field. */
 export const READING_PACE_SOURCE =
-  'Silent reading, which is faster than speaking — the studio counts it at 240 words a minute unless you set your own. It is a deterministic proxy over your words, never a measurement of a real read (ADR 0004).'
+  'Silent reading is faster than speaking. The studio counts 240 words a minute unless you set your own.'

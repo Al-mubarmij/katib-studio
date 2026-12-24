@@ -860,7 +860,7 @@ export function findArabicHygiene(
     // (i) Shaped presentation forms — one per run, because a run is one paste.
     for (const span of findPresentationForms(para)) {
       say(
-        `Shaped presentation-form characters (U+FE70–U+FEFC) stand in for ordinary Arabic letters in "${sectionTitle}".`,
+        `Fixed-shape Arabic characters (U+FE70–U+FEFC), not ordinary letters, in "${sectionTitle}".`,
         at + span.start,
         at + span.end,
         byOperation('unshape-letters', para.slice(span.start, span.end)),

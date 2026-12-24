@@ -67,7 +67,7 @@ describe('which findings carry a correction', () => {
     const tatweel = only(hygiene('هذا كتـــاب عربي جميل جدا'), 'tatweel')
     expect(tatweel.fix?.replacement).toBe('')
 
-    const shaped = only(hygiene('هذا ﻛﺘﺎﺏ عربي جميل جدا للقراءة'), 'presentation-form')
+    const shaped = only(hygiene('هذا ﻛﺘﺎﺏ عربي جميل جدا للقراءة'), 'Fixed-shape')
     expect(shaped.fix?.replacement).toBe('كتاب')
 
     const comma = only(hygiene('هذا نص عربي, وبعده كلام آخر'), 'Latin ","')

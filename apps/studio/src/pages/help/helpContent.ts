@@ -1242,7 +1242,7 @@ function formatsPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the kind of writing job you are starting — “YouTube video”, the one type built so far. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
+        text: 'A PROJECT TYPE is the kind of writing job you are starting, such as “YouTube video”. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
       },
       {
         kind: 'para',

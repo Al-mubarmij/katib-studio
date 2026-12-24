@@ -445,10 +445,10 @@ const X_POST_CAP: LengthCap = {
   max: 280,
   unit: 'chars',
   limitSource:
-    'X’s post limit is 280 characters on a standard account (checked 2026-08-28, research/newsletter-and-thread-tools.md). X counts by its own weighted method rather than by characters as you read them, so this count is close but is not X’s own.',
+    'X’s post limit is 280 characters on a standard account (checked 2026-08-28). X weighs some characters differently, so its own count may differ from this one.',
   posture: 'refuses',
   postureSource:
-    'Every post limit in this family is hard and platform-enforced: the post is validated before it can be published, not trimmed afterwards (research/newsletter-and-thread-tools.md, checked 2026-08-28).',
+    'A post over the limit cannot be published; it is not trimmed (checked 2026-08-28).',
 }
 
 export const THREAD_FORMAT: Format = {
