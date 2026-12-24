@@ -88,8 +88,10 @@ that is a bundle change with its own measurement.
 - **It cannot help when the control the writer pressed has genuinely gone** — a menu row
   that unmounts with its menu, for instance. The history refuses a detached element rather
   than focusing a node that is no longer on the page, so the keyboard stays where it is.
-  In the measured case the menu bar restores focus to its own trigger before the window
-  opens, which is the element the history holds.
+  In the measured case the menu bar gives the keyboard back before the window opens: to the
+  page or the field it came from, else to its own trigger (since 2026-12-24;
+  `MenuBar.tsx`, `menuGivesTheKeyboardBack.spec.ts`). That is the element the history holds,
+  so a writer who closes Preferences goes on typing.
 - **jsdom cannot judge the outcome**, only the bookkeeping. `focusHistory.test.ts` covers
   what is remembered and refused; the claim that the keyboard lands on the Help button is
   a real-browser test (HANDOFF constraint 7), which is exactly why the defect survived

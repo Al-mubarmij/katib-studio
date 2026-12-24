@@ -20,7 +20,7 @@ test('the command palette traps Tab, and Escape always works (ADR 0124)', async 
   await expect(page.locator('.cmdk-input')).toBeHidden()
 })
 
-test('Preferences traps Tab, Escape closes, focus returns to the menu (StudioWindow contract)', async ({
+test('Preferences traps Tab, Escape closes, focus returns to the page it came from (StudioWindow contract)', async ({
   page,
 }) => {
   await newProject(page)
@@ -41,7 +41,7 @@ test('Preferences traps Tab, Escape closes, focus returns to the menu (StudioWin
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   // The restore is rAF-deferred (ADR 0126) — poll rather than read the same frame.
-  await expect.poll(async () => (await activeInfo(page)).label).toContain('File')
+  await expect.poll(async () => (await activeInfo(page)).label).toContain('Manuscript')
 })
 
 test('menus: arrows rove, Escape returns focus to the menubar trigger', async ({ page }) => {
@@ -131,7 +131,7 @@ test('Help gives the keyboard back on its FIRST open, when the window arrives on
     // The restore is rAF-deferred (ADR 0126) — poll rather than read the same frame.
     await expect
       .poll(async () => (await activeInfo(page)).label, { message: `${round} open` })
-      .toContain('Help')
+      .toContain('Manuscript')
   }
 })
 
@@ -150,6 +150,6 @@ test('Preferences gives the keyboard back on its FIRST open too (ADR 0197)', asy
     // The restore is rAF-deferred (ADR 0126) — poll rather than read the same frame.
     await expect
       .poll(async () => (await activeInfo(page)).label, { message: `${round} open` })
-      .toContain('File')
+      .toContain('Manuscript')
   }
 })

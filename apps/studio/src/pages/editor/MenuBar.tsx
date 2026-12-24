@@ -262,6 +262,8 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
   const [tabStop, setTabStop] = useState<string>(() => menus[0]?.id ?? '')
 
   const rootRef = useRef<HTMLDivElement>(null)
+  /** The page or the field the keyboard was in when it came to the bar; `null` from anything else. */
+  const cameFrom = useRef<HTMLElement | null>(null)
   const topRefs = useRef(new Map<string, HTMLButtonElement | null>())
   const itemRefs = useRef(new Map<string, HTMLButtonElement | null>())
 
@@ -391,8 +393,12 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
     close()
     // Return focus to the menu bar before running — actions that move focus on
     // purpose (Rename → the title field) then land in the right place.
-    topRefs.current.get(topId)?.focus()
+    const title = topRefs.current.get(topId)
+    title?.focus()
     item.run()
+    // An act that moved it nowhere gives the keyboard back to the words it came from, as a
+    // word processor's menus do: the next key types, and does not press the menu's title.
+    if (document.activeElement === title && cameFrom.current?.isConnected) cameFrom.current.focus({ preventScroll: true })
   }
 
   /**
@@ -561,6 +567,12 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
     if (!isWithinFloatingMenu(rootRef.current, e.relatedTarget, FLOAT_DROP_CLASS)) close()
   }
 
+  // A press says it too: Safari gives a pressed button no focus, and the words lose theirs.
+  const comesFrom = (from: Element | null) => {
+    if (!from || isWithinFloatingMenu(rootRef.current, from, FLOAT_DROP_CLASS)) return
+    cameFrom.current = from instanceof HTMLElement && from.matches('[contenteditable="true"], input, textarea') ? from : null
+  }
+
   const renderAction = (topId: string, path: readonly string[], item: MenuBarAction) => {
     const key = keyFor(topId, path, item.id)
     const checkable = item.checked !== undefined
@@ -674,6 +686,8 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
       ref={rootRef}
       className="ed-menubar"
       inert={inert}
+      onPointerDownCapture={() => comesFrom(document.activeElement)}
+      onFocus={(e) => comesFrom(e.relatedTarget)}
       onBlur={onRootBlur}
     >
       {/* The menus alone: the corner's buttons are no part of the menu bar, and a menu bar holds
