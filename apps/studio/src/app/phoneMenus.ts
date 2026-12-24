@@ -540,6 +540,7 @@ const INSERT: readonly Entry[] = [
       'edit.addComment',
       'edit.linkSourcePassage',
       'edit.markSourceNeed',
+      'edit.markMotif',
       'edit.addToTerms',
       'edit.addOnScreenText',
       'edit.addQuoteCard',

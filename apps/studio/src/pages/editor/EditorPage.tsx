@@ -366,7 +366,11 @@ import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import { loadSourceNeeds } from './useSourceNeeds'
+import type { markWords as MarkWords } from './motifUses'
 import './editor.css'
+
+/** Motifs, fetched with the first of them (ADR 0129; ADR 0257 VD-16). */
+const loadMotifUses = () => import('./motifUses')
 
 /**
  * What one Properties-dock reveal names (ADR 0054, closing B7f): which record or
@@ -381,7 +385,8 @@ type PropertiesRevealTarget =
   | { kind: 'role'; sectionId: string }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
-  // A source link's row, or that of words that need a source; `focus` takes the caret to its reason.
+  // A source link's row, that of words that need a source, or a motif's (their ids are their own);
+  // `focus` takes the caret to a mark's reason.
   | { kind: 'source-link'; id: string; sectionId: string; focus?: boolean }
   // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
   // sixth caller of the one reveal seam, landing on the Promises card.
@@ -918,6 +923,8 @@ export interface EditorCommandBridge {
    * declared", the conservative default — never as "every format has promises".
    */
   promisesDeclared?: boolean
+  /** The same of the Motifs lane (ADR 0257 VD-16): a phrase's returns are timed, so only a Format that is spoken declares it. */
+  motifsDeclared?: boolean
   /** Whether this Format declares the Threads lane (ADR 0149 phase 2b). Gates the Inspector's Threads group; short-video excludes `'threads'`. Optional, same conservative default as `promisesDeclared`. */
   threadsDeclared?: boolean
   /** Whether this Format can have its sections MARKED as Shorts and promoted (ADR 0149 phase 2b — `Format.reelCapable`, only the Video script). Gates "Mark as a Short", Promote-to-Short and the Inspector's Short row. Optional, same conservative default. */
@@ -1104,6 +1111,8 @@ export interface EditorCommandBridge {
   canLinkSourcePassage?: boolean
   /** Mark the selected words as needing a source (ADR 0257 VD-15). */
   markSourceNeed?: () => void
+  /** Mark the selected words as a motif (ADR 0257 VD-16). */
+  markMotif?: () => void
   /**
    * Show one Material in the pane beside the writing, or close the pane when it already
    * shows that one (ADR 0244 §3: the pane shows one material).
@@ -3372,16 +3381,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
     const quotes = doc.passageLinks?.some((link) => link.exact) && import('./exactQuotes').catch(nothing)
     const needs = inputs.format?.checkIds?.includes('source-need') && doc.sections.some((section) => sourceNeedsOf(section).length > 0) && loadSourceNeeds().catch(nothing)
+    // A motif's uses (VD-16) are told against the writer's own rules, and Echo leaves them, once
+    // everything else has been said.
+    const planted = inputs.format?.checkIds?.includes('motif') && !!doc.motifs && loadMotifUses().catch(nothing)
     const ask = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
-    if (!arabic && !forms && !quotes && !passages && !needs) withJob(judged(ask()))
+    if (!arabic && !forms && !quotes && !passages && !needs && !planted) withJob(judged(ask()))
     else
-      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined, needs || undefined]).then(([stems, found, quoted, asked, marked]) => {
+      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined, needs || undefined, planted || undefined]).then(([stems, found, quoted, asked, marked, motifs]) => {
         const own = [...ask(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
         const all = quoted?.checkQuotes(doc, inputs.format, own) ?? own
         const heard = asked?.asEachPassageAsks(doc, all, scriptVariety, (read) => runChecks(read, { ...inputs, arabicStems: stems })) ?? all
-        withJob(judged([...heard, ...(marked?.findSourceNeeds(doc) ?? [])]))
+        const said = [...heard, ...(marked?.findSourceNeeds(doc) ?? [])]
+        withJob(judged(motifs?.withMotifs(doc, inputs.format, pace, stems, said) ?? said))
       })
-  }, [brief, briefProfile, jobConstraints, jobObservationsFor, scriptVariety, showNotice])
+  }, [brief, briefProfile, jobConstraints, jobObservationsFor, pace, scriptVariety, showNotice])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -4429,6 +4442,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Held Beats is above. A Thread declares neither Promises nor Held Beats; short-video
   // omits Threads. Gate the section-narrative acts on the lane the format actually carries.
   const promisesDeclared = activeFormat?.timelineLanes.includes('promises') === true
+  const motifsDeclared = activeFormat?.timelineLanes.includes('motifs') === true
   const threadsDeclared = activeFormat?.timelineLanes.includes('threads') === true
   // The Shorts capability (ADR 0149 phase 2b) — a per-Format flag, not a lane. Only the
   // Video script declares it; marking a section as a Short belongs to long-form video.
@@ -4970,25 +4984,34 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setReaderFocusToken((token) => token + 1)
   }, [besideShowing, toggleBesidePane])
 
-  /** Mark the selected words as needing a source (ADR 0257 VD-15); the writer stays put. */
-  const markSourceNeed = useCallback(() => {
+  /** Mark the selected words, as `load`'s kind of mark; the writer stays put. */
+  const markSelected = useCallback((load: () => Promise<{ markWords: (...args: Parameters<typeof MarkWords>) => unknown }>) => {
     const selection = rangeActions.current?.read()
     if (!selection) return
-    void loadSourceNeeds().then(({ markWords }) => {
+    void load().then(({ markWords }) => {
       const document = activeDocumentRef.current
       if (document)
-        markWords(selection, {
+        void markWords(selection, {
           document,
+          format: formatFor(document.formatId),
+          pace,
           apply: (run) => {
             applyDocumentOperation(run)
-            // Back to the words from the menu, as a posted comment does; a phone's menu goes back itself.
-            if (!isCompactRef.current) requestAnimationFrame(() => rangeActions.current?.focus(selection.sectionId, selection.start, selection.end))
+            // Back to the words from the menu, as a posted comment does, unless another menu has been
+            // opened while this was fetched; a phone's menu goes back itself.
+            if (!isCompactRef.current)
+              requestAnimationFrame(() => {
+                if (!window.document.querySelector('[role="menu"]')) rangeActions.current?.focus(selection.sectionId, selection.start, selection.end)
+              })
           },
           say: showNotice,
-          reveal: (id, focus) => revealInProperties({ kind: 'source-link', id, sectionId: selection.sectionId, focus }),
+          reveal: (id, focus = false) => revealInProperties({ kind: 'source-link', id, sectionId: selection.sectionId, focus }),
         })
     })
-  }, [applyDocumentOperation, revealInProperties, showNotice])
+  }, [applyDocumentOperation, pace, revealInProperties, showNotice])
+  /** As needing a source (ADR 0257 VD-15), and as a motif (VD-16). */
+  const markSourceNeed = useCallback(() => markSelected(loadSourceNeeds), [markSelected])
+  const markMotif = useCallback(() => markSelected(loadMotifUses), [markSelected])
 
   /**
    * Finish the link from a selection in a Material — ADR 0020's completion step,
@@ -5855,6 +5878,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         } },
       heldBeatsDeclared,
       promisesDeclared,
+      motifsDeclared,
       threadsDeclared,
       reelCapable,
       prompterDeclared,
@@ -5898,6 +5922,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       spokenSurface,
       linkSourcePassage: () => openPassageTarget(),
       markSourceNeed,
+      markMotif,
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
       toggleBesidePane,
@@ -5952,6 +5977,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [
       handoffStanding,
       markSourceNeed,
+      markMotif,
       parkAWorry,
       moveRehearsal,
       selectedId,
@@ -6013,6 +6039,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       transitionReadLens,
       heldBeatsDeclared,
       promisesDeclared,
+      motifsDeclared,
       threadsDeclared,
       reelCapable,
       prompterDeclared,

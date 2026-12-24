@@ -156,8 +156,9 @@ function describeDismissalIn(
   grain: FindingDismissalGrain,
 ): FindingDismissal | null {
   const { at, check, ignoredAs } = finding
-  // A name in two forms is judged as those forms, wherever they stand (ADR 0257 VD-4).
-  if (ignoredAs) return { grain: 'class', check, text: ignoredAs }
+  // A name in two forms is judged as those forms, wherever they stand (ADR 0257 VD-4); Ignore all on
+  // a use of a motif is the motif, in whatever form it stands (VD-16).
+  if (ignoredAs && (!at || grain === 'class')) return { grain: 'class', check, text: ignoredAs }
   if (at && (at.start < 0 || at.end < at.start || at.end > text.length)) return null
   const words = at ? text.slice(at.start, at.end) : ''
   if (grain === 'class') return words === '' ? null : { grain, check, text: words }

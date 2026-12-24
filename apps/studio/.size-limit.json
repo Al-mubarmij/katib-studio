@@ -116,6 +116,9 @@
       "!dist/assets/sourcesGroup-*.js",
       "!dist/assets/sourceNeeds-*.js",
       "!dist/assets/phoneSourceNeeds-*.js",
+      "!dist/assets/motifUses-*.js",
+      "!dist/assets/motifsGroup-*.js",
+      "!dist/assets/phoneMotifs-*.js",
       "!dist/assets/sourcesOfLines-*.js",
       "!dist/assets/materialKinds-*.js",
       "!dist/assets/useExactQuotes-*.js",
@@ -756,7 +759,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9 kB",
+    "limit": "9.2 kB",
     "gzip": true
   },
   {
@@ -942,6 +945,24 @@
   {
     "name": "Words that need a source on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneSourceNeeds-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "A motif's uses chunk (gzip, on demand)",
+    "path": "dist/assets/motifUses-*.js",
+    "limit": "3.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Motifs on the desk chunk (gzip, on demand)",
+    "path": "dist/assets/motifsGroup-*.js",
+    "limit": "2.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "Motifs on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneMotifs-*.js",
     "limit": "1.25 kB",
     "gzip": true
   },
@@ -1159,6 +1180,7 @@
       "dist/assets/PhoneTerms-*.js",
       "dist/assets/PhoneTermPlaces-*.js",
       "dist/assets/phoneSourceNeeds-*.js",
+      "dist/assets/phoneMotifs-*.js",
       "dist/assets/phoneQuoteTranslations-*.js",
       "dist/assets/LanguageRows-*.js",
       "dist/assets/phoneSpeaker-*.js",
@@ -1191,7 +1213,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "145.2 kB",
+    "limit": "146.5 kB",
     "gzip": true
   },
   {

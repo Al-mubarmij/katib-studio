@@ -46,6 +46,7 @@ export const DOCUMENT_FIELD_HOMES = {
   formatId: 'record',
   status: 'record',
   promises: 'collection',
+  motifs: 'collection',
   keptPromises: 'collection',
   heldBeats: 'collection',
   comments: 'collection',
@@ -123,22 +124,10 @@ export function isChangeTimeOnly(op: RecordOp): boolean {
  *  properties. */
 export const SECTIONS_COLLECTION = 'sections'
 
-/** One collection per array field of a document. */
-export const DOCUMENT_ARRAY_COLLECTIONS = [
-  'promises',
-  'keptPromises',
-  'heldBeats',
-  'comments',
-  'breathMarks',
-  'passageLinks',
-  'markedPassages',
-  'materials',
-  'links',
-  'dismissedFindings',
-  'worries',
-  'constraints',
-  'translations',
-] as const satisfies readonly CollectionFieldOf<typeof DOCUMENT_FIELD_HOMES>[]
+/** One collection per array field of a document, read from the homes above in their order. */
+export const DOCUMENT_ARRAY_COLLECTIONS = (Object.keys(DOCUMENT_FIELD_HOMES) as (keyof typeof DOCUMENT_FIELD_HOMES)[]).filter(
+  (field): field is CollectionFieldOf<typeof DOCUMENT_FIELD_HOMES> => DOCUMENT_FIELD_HOMES[field] === 'collection',
+)
 
 /** What the studio keeps beside each document rather than in it: its takes, its cuts, its
  *  saved lines and its versions, one record each, with the document's id among the

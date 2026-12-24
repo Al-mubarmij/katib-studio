@@ -418,7 +418,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'outline','columns','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
+    'outline','columns','rhythm','tension','promise','motif','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
   ],
   blocks: [
     {
@@ -455,7 +455,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Review writing (View > Review writing)',
-          note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers, names in two spellings — and lists what it found in Findings. Findings is also where a link whose anchor has come loose shows up; a comment whose words were deleted stays in the Comments tab.',
+          note: 'Checks filler, echoes, clichés, filter words, a weak opening, numbers and names in two spellings, and lists what it found in Findings. A loose link shows there too; a comment whose words were deleted stays in Comments.',
         },
         {
           term: 'Which Arabic (Edit > Arabic)',
@@ -463,7 +463,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Rhythm (Shelf > Rhythm)',
-          note: 'The sentence-length strip, and the format’s own timeline of sections, keywords, promises, held beats and shorts.',
+          note: 'The sentence-length strip, and the format’s own timeline of sections, keywords, promises, motifs, held beats and shorts.',
         },
         {
           term: 'Takes',
@@ -479,7 +479,11 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Promise',
-          note: 'Mark a section as setting something up, and later mark the one that pays it off. The section’s heading then carries a small “Setup” or “Payoff” word — both, if it is both — and clicking it opens the Promises card in Properties, where open promises are listed so nothing is left hanging.',
+          note: 'Mark a section as setting something up, and later mark the one that pays it off. The section’s heading then says “Setup”, “Payoff” or both, and clicking it opens Promises in Properties, with the open ones.',
+        },
+        {
+          term: 'Motif',
+          note: 'Select a phrase you repeat on purpose and choose Markers > Mark as motif. Properties lists each use, its time and how long after the last. Set how far apart or how many at most, and Review writing lists what breaks it. Echo leaves motifs alone.',
         },
         {
           term: 'Tension / Spine drift',
@@ -669,7 +673,7 @@ const NAMES_AND_TERMS: HelpPage = {
         },
         {
           term: 'What it does not silence',
-          note: 'Everything else the checks say. A name that repeats close together is still reported as an echo, because whether you meant the repetition is your decision and not a matter of spelling.',
+          note: 'Everything else the checks say. A name that repeats close together is still an echo.',
         },
         {
           term: 'Where it goes',

@@ -63,6 +63,8 @@ export type CheckId =
   | 'quote'
   // Words the writer marked as needing a source (ADR 0257 VD-15, `sourcesOfLines.ts`).
   | 'source-need'
+  // A use of a motif that breaks the writer's own rule for it (ADR 0257 VD-16, `motifs.ts`).
+  | 'motif'
   // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
   // every other, so the Findings panel groups, filters and counts them with no special
   // case; what differs is where they come from. They are NEITHER declarable NOR
@@ -79,6 +81,8 @@ export type TimelineLane =
   | 'sections'
   | 'threads'
   | 'promises'
+  // The phrases the writer repeats on purpose, a tick at each use (ADR 0257 VD-16).
+  | 'motifs'
   | 'curves'
   | 'reels'
   | 'held-beats'

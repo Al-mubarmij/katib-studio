@@ -384,6 +384,22 @@ export interface StoryPromise {
 }
 
 /**
+ * A phrase the writer repeats on purpose (ADR 0257 VD-16). It is the phrase alone: where it is used
+ * is found each time (`motifs.ts`), never kept. The two rules are the writer's own, and with neither
+ * nothing is said of it.
+ */
+export interface StoryMotif {
+  id: string
+  /** The words as they were marked. */
+  phrase: string
+  /** At least this many seconds between one use and the next. */
+  restSeconds?: number
+  /** At most this many uses. */
+  most?: number
+  createdAt: string // ISO
+}
+
+/**
  * A promise made in ANOTHER document of the same job, and the section HERE that keeps it
  * (ADR 0193, roadmap M2).
  *
@@ -628,6 +644,8 @@ export interface StudioDocument {
    * so it travels with save, export/import and version restore.
    */
   promises?: StoryPromise[]
+  /** The phrases the writer repeats on purpose (ADR 0257 VD-16). Missing means none. */
+  motifs?: StoryMotif[]
   /**
    * Promises made in OTHER documents of the same job that a section here pays off (see
    * `KeptPromise`, ADR 0193). Optional and residue-free, the same posture as `promises`
@@ -1191,6 +1209,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   // idea, for the same people. It owns no ids either.
   if (doc.brief !== undefined) copy.brief = { fields: { ...briefOf(doc).fields } }
   if (keptPromises.length > 0) copy.keptPromises = keptPromises
+  if (doc.motifs?.length) copy.motifs = doc.motifs.map((motif) => ({ ...motif, id: mintOwnedId() }))
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
   if (breathMarks.length > 0) copy.breathMarks = breathMarks

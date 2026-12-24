@@ -28,6 +28,7 @@ export const LANE_LABELS: Record<TimelineLane, string> = {
   sections: 'Sections',
   threads: 'Keywords',
   promises: 'Promises',
+  motifs: 'Motifs',
   curves: 'Curves',
   // The lane id stays `reels`; the writer's word is "Shorts" (ADR 0030).
   reels: 'Shorts',
@@ -53,6 +54,7 @@ export const LANE_EMPTY: Record<Exclude<TimelineLane, 'curves'>, string> = {
   sections: 'No sections yet.',
   threads: 'No keywords yet.',
   promises: 'No promises marked yet.',
+  motifs: 'No motifs marked yet.',
   'held-beats': 'No Held Beats added yet.',
   takes: 'No takes yet. File a take on a section to keep a version of it.',
   stages: 'No blocks marked yet. Say who a block is written for in the Inspector.',
@@ -110,8 +112,8 @@ export interface LaneContext {
 }
 
 /**
- * The cards of one lane, in the piece's order. `curves` and `exposure` are drawn, not carded,
- * so they have none here.
+ * The cards of one lane, in the piece's order. `curves`, `exposure` and `motifs` are drawn, not
+ * carded, so they have none here.
  */
 export function laneCards(document: StudioDocument, lane: TimelineLane, context: LaneContext): LaneCard[] {
   const { takes, tempoWpm, ladderId } = context
@@ -213,6 +215,7 @@ export function laneCards(document: StudioDocument, lane: TimelineLane, context:
       return reelSections(document).map((section) => sectionCard(section))
     case 'curves':
     case 'exposure':
+    case 'motifs':
       return []
   }
 }

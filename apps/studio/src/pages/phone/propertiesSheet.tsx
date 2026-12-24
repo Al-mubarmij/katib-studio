@@ -149,6 +149,7 @@ type Page =
   | { kind: 'takes' }
   | { kind: 'why'; takeId: string }
   | { kind: 'need'; needId: string; focus: boolean }
+  | { kind: 'motif'; motifId: string }
   | { kind: 'keyword'; keyword: string }
   | { kind: 'source'; linkId: string }
   | { kind: 'translate'; linkId: string }
@@ -232,6 +233,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         return materialTitle(at.linkId)
       case 'need':
         return 'Needs a source'
+      case 'motif':
+        return 'Motifs'
       case 'translate':
         return 'Add a translation'
       case 'held':
@@ -278,13 +281,21 @@ export function PhoneProperties(props: PhonePropertiesProps) {
       return
     }
     onTab('inspector')
-    // Words that need a source have a page of their own, and the reason is on it (VD-15).
-    if (reveal.kind === 'source-link' && activeDocument?.sections.some((each) => each[`need:${reveal.id}`])) {
-      setPages([{ kind: 'need', needId: reveal.id, focus: reveal.focus === true }])
+    // Words that need a source have a page of their own, and the reason is on it (VD-15); a motif
+    // has one too (VD-16).
+    const own: Page[] =
+      reveal.kind !== 'source-link'
+        ? []
+        : activeDocument?.sections.some((each) => each[`need:${reveal.id}`])
+          ? [{ kind: 'need', needId: reveal.id, focus: reveal.focus === true }]
+          : activeDocument?.motifs?.some(({ id }) => id === reveal.id)
+            ? [{ kind: 'motif', motifId: reveal.id }]
+            : []
+    setPages(own)
+    if (own.length > 0) {
       onRevealed()
       return
     }
-    setPages([])
     const frame = requestAnimationFrame(() => {
       const body = bodyRef.current
       const target =
@@ -376,6 +387,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
 
 function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; openHeld: (beatId: string | null) => void }) {
   const { section } = props
+  const { activeDocument, activeFormat } = useStudio()
+  const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
   return (
     <>
       {section ? <SectionGroup {...props} section={section} /> : (
@@ -388,6 +401,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
       {section ? <CarriedGroup section={section} onClose={props.onClose} /> : null}
       {section ? <SourcesGroup section={section} selection={props.passageSelection} push={props.push} /> : null}
       <PromisesGroup section={section} />
+      {motifs && <motifs.MotifRows onOpen={(motifId) => props.push({ kind: 'motif', motifId })} />}
       {section ? <HeldBeatsGroup section={section} openHeld={props.openHeld} /> : null}
       {section && props.sectionNote ? <NoteGroup section={section} spec={props.sectionNote} /> : null}
       <DocumentGroup {...props} />
@@ -509,6 +523,7 @@ function CarriedGroup({ section, onClose }: { section: Section; onClose: () => v
 }
 
 const loadNeeds = () => import('./phoneSourceNeeds')
+const loadMotifs = () => import('./phoneMotifs')
 
 /** SOURCES: a row a link, the material, its quote and where each end stands (mock 23b). */
 function SourcesGroup({ section, selection, push }: { section: Section; selection: CanvasBodySelection | null; push: (page: Page) => void }) {
@@ -945,6 +960,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
   const { section } = props
   const { activeDocument, activeFormat: format, setSectionRole, setSectionStage, setStatus } = useStudio()
   const needs = useFetched(page.kind === 'need', loadNeeds)
+  const motifs = useFetched(page.kind === 'motif', loadMotifs)
   switch (page.kind) {
     case 'role': {
       if (!section) return null
@@ -1012,6 +1028,8 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
       return <SourcePage key="source" linkId={page.linkId} props={props} pop={pop} adding={page.kind === 'translate'} onAdd={() => push({ kind: 'translate', linkId: page.linkId })} />
     case 'need':
       return needs && <needs.NeedPage needId={page.needId} focus={page.focus} onClose={props.onClose} onGo={props.onGoToWords} onLink={props.onLinkWords} pop={pop} />
+    case 'motif':
+      return motifs && <motifs.MotifPage motifId={page.motifId} onClose={props.onClose} onGo={props.onGoToWords} pop={pop} />
     case 'held':
       return (
         <div className="phone-properties__form">

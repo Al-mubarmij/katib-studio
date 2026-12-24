@@ -7,7 +7,17 @@
  * what stands before it, and no letter alone. ADR 0257 has the measure. Pure.
  */
 import type { ArabicStemLexicon } from './arabicSpelling'
+import { arabicTokenKey } from './arabicText'
 import { ARABIC_SCRIPT } from './searchNormalization'
+
+const BIDI_CONTROLS = /\p{Bidi_Control}/gu
+const ALEFS = /[آأإٱ]/gu
+
+/** The letters of these words: no diacritics, no tatweel, no bidi controls. */
+export const lettersOf = (raw: string): string => arabicTokenKey(raw).replace(BIDI_CONTROLS, '')
+
+/** The same with one alef and one case, to tell whether two words are one. */
+export const foldedLetters = (raw: string): string => lettersOf(raw).replace(ALEFS, 'ا').toLowerCase()
 
 /** What Arabic writes joined to the front of a word; the س of a verb is never one of them. */
 export const ATTACHED = /^[وف]?(?:لل|[بكل]?(?:ال)?)$/u
@@ -33,11 +43,12 @@ const isOwnWord = (word: string, { stems, names }: OwnWords): boolean =>
 /**
  * Can `lead`, in front of a name of these letters, be read as joined to it, and not as the start of
  * another word? «وكلها» is و and «كلها», so each shorter way of cutting the front off is asked too.
+ * `least` is the fewest letters it may have, where more than its length tells it (`motifs.ts`).
  */
-export function joinedSafely(lead: string, letters: string, article: boolean, own: OwnWords): boolean {
+export function joinedSafely(lead: string, letters: string, article: boolean, own: OwnWords, least = article ? 2 : 4): boolean {
   if (!ARABIC_SCRIPT.test(letters) || OPENS_A_NAME.test(letters)) return true
   const first = letters.split(' ')[0]!
-  if (!own.stems || first.length < (article ? 2 : 4)) return false
+  if (!own.stems || first.length < least) return false
   for (let at = 0; at < lead.length; at += 1) {
     if (ATTACHED.test(lead.slice(0, at)) && isOwnWord(lead.slice(at) + first, own)) return false
   }

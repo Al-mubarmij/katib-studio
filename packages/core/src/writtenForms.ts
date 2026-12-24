@@ -24,12 +24,11 @@
  */
 import { applyTextEdits, type TextEdit } from './arabicOperations'
 import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
-import { arabicTokenKey } from './arabicText'
 import type { CheckFinding } from './checks'
 import { updateSection, type Section, type StudioDocument } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
-import { ATTACHED, joinedSafely } from './joinedLetters'
+import { ATTACHED, foldedLetters as fold, joinedSafely, lettersOf } from './joinedLetters'
 import type { LexiconEntry } from './lexicon'
 import { foldDigitsToWestern } from './numerals'
 import type { TermRenameInput, TermRenameResult } from './renameTerm'
@@ -58,11 +57,7 @@ export interface KnownWords {
   otherNames?: ReadonlySet<string>
 }
 
-const BIDI_CONTROLS = /\p{Bidi_Control}/gu
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}\u0640]/u
-
-/** The letters of these words: no diacritics, no tatweel, no bidi controls. */
-const lettersOf = (raw: string): string => arabicTokenKey(raw).replace(BIDI_CONTROLS, '')
 
 /** Two texts with one key are one form. */
 const formKey = (raw: string): string => foldDigitsToWestern(lettersOf(raw))
@@ -351,8 +346,6 @@ export interface WordForms {
 const WORDS = /[\p{L}\p{M}\u0640]+(?:['’]\p{L}+)?/gu
 /** Two or more words in a row that open with a capital: what a name looks like in English. */
 const CAPITALISED_PHRASE = /(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*)+/gu
-const ALEFS = /[آأإٱ]/gu
-const fold = (raw: string): string => lettersOf(raw).replace(ALEFS, 'ا').toLowerCase()
 
 /**
  * Every word and name the document writes in more than one form, the list's own left out: what

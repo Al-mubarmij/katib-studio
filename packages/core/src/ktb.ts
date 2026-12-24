@@ -30,6 +30,7 @@ import {
   type RangeComment,
   type Section,
   type SectionLink,
+  type StoryMotif,
   type StudioDocument,
 } from './document'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
@@ -1251,6 +1252,29 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       }
     })
   }
+  // The writer's motifs (ADR 0257 VD-16); a file from before them has none.
+  if (value.motifs !== undefined) {
+    if (!Array.isArray(value.motifs)) invalidArchiveField(`${path}.motifs`)
+    const motifs = value.motifs.map((motif, index): StoryMotif => {
+      const motifPath = `${path}.motifs[${index}]`
+      if (!isPlainObject(motif)) invalidArchiveField(motifPath)
+      const rule = (key: 'restSeconds' | 'most') => {
+        const kept = motif[key]
+        if (kept === undefined) return {}
+        if (!Number.isInteger(kept) || (kept as number) < 1) invalidArchiveField(`${motifPath}.${key}`)
+        return { [key]: kept as number }
+      }
+      return {
+        id: requiredString(motif.id, `${motifPath}.id`),
+        phrase: requiredString(motif.phrase, `${motifPath}.phrase`),
+        ...rule('restSeconds'),
+        ...rule('most'),
+        createdAt: requiredString(motif.createdAt, `${motifPath}.createdAt`),
+      }
+    })
+    if (new Set(motifs.map(({ id }) => id)).size < motifs.length) invalidArchiveField(`${path}.motifs`)
+    if (motifs.length > 0) snapshot.motifs = motifs
+  }
   // The promises this document keeps for ANOTHER document of the job (ADR 0193). Read
   // exactly as `promises` above is, with one difference that is the record's own shape:
   // `sourceDocumentId` is NOT checked against the archive, because a single-document
@@ -1731,6 +1755,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
     for (const link of document.links ?? []) claimLineageIdentity(document.id, link, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
+    for (const motif of document.motifs ?? []) claim(motif.id, `documents[${index}].motifs`)
     for (const kept of document.keptPromises ?? []) claim(kept.id, `documents[${index}].keptPromises`)
     for (const beat of document.heldBeats ?? []) claim(beat.id, `documents[${index}].heldBeats`)
     for (const comment of document.comments ?? []) {

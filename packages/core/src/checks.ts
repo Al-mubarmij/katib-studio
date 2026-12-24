@@ -90,6 +90,8 @@ export const DECLARABLE_CHECKS = [
   'quote',
   // And for the words the writer marked as needing a source (`sourcesOfLines.ts`, VD-15).
   'source-need',
+  // And for a motif's use that breaks the writer's own rule for it (`motifs.ts`, VD-16).
+  'motif',
 ] as const satisfies readonly CheckId[]
 
 /** The checks no Format declares, because their condition is the text and not the kind. */

@@ -148,7 +148,7 @@ export const LONG_VIDEO_FORMAT: Format = {
    * Article, Newsletter) has no shot list and so no gaps to show (ADR 0002/the
    * feature-availability-is-data rule).
    */
-  timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes', 'exposure'],
+  timelineLanes: ['threads', 'promises', 'motifs', 'held-beats', 'curves', 'takes', 'exposure'],
   previewLenses: ['preview.teleprompter', 'preview.outline'],
   // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
   // 19): a script that leaves the studio to be read on paper, or opened by someone
@@ -225,6 +225,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     'consistency',
     'quote',
     'source-need',
+    'motif',
   ],
   methodTags: ['long-video'],
 }
@@ -283,7 +284,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // Same de-duplication as the Video script above (DA-C): the tree and the Shorts lens
   // already carry `sections` and `reels`. A Short is one cut, so its whole shelf is the
   // two readings that have no other home.
-  timelineLanes: ['promises', 'held-beats', 'takes'],
+  timelineLanes: ['promises', 'motifs', 'held-beats', 'takes'],
   previewLenses: ['preview.teleprompter', 'preview.outline'],
   // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
   // 19): a script that leaves the studio to be read on paper, or opened by someone
@@ -321,6 +322,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
     'consistency',
     'quote',
     'source-need',
+    'motif',
   ],
   methodTags: ['short-video'],
 }

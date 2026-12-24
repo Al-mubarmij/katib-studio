@@ -2,7 +2,11 @@ import { type CSSProperties, type ReactNode, useMemo } from 'react'
 import { formatHeldSeconds, formatSeconds, type DocTakes, type StudioDocument, type TimelineLane } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
+import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { exposureSpans, LANE_EMPTY, LANE_LABELS, laneCards } from './timelineCards'
+import { useFetched } from './useFetched'
+
+const loadMotifs = () => import('./motifsGroup')
 
 /*
  * What each lane holds, in what order, in which words, and what an empty lane says are
@@ -48,6 +52,8 @@ interface TimelineLanesProps {
   lanes: readonly TimelineLane[]
   /** The Editor page owns selection and scrolling; rows only use its established seam. */
   onJump: (sectionId: string) => void
+  /** A motif's tick goes to its words (ADR 0257 VD-16). */
+  onGoToWords?: (words: CanvasBodySelection) => void
   /** Curves already have a shipping derivation; the foundation only gives it a configured home. */
   renderCurve: () => ReactNode
   /**
@@ -119,6 +125,7 @@ export function TimelineLanes({
   document,
   lanes,
   onJump,
+  onGoToWords,
   renderCurve,
   takes,
   tempoWpm,
@@ -143,6 +150,9 @@ export function TimelineLanes({
     [hasExposureLane, document, tempoWpm, declared],
   )
 
+  const marked = declared.includes('motifs') && !!document.motifs
+  const motifs = useFetched(marked, loadMotifs)
+
   if (declared.length === 0) return null
   const context = { takes, tempoWpm, ladderId }
 
@@ -150,6 +160,14 @@ export function TimelineLanes({
     <div className="ed-timeline" aria-label="Timeline lanes">
       {declared.map((lane) => {
         if (lane === 'curves') return <Lane key={lane} lane={lane}>{renderCurve()}</Lane>
+
+        if (lane === 'motifs') {
+          return (
+            <Lane key={lane} lane={lane}>
+              {marked ? motifs && <motifs.MotifsLane onGo={onGoToWords} /> : <p className="w-empty ed-timeline-empty">{LANE_EMPTY.motifs}</p>}
+            </Lane>
+          )
+        }
 
         if (lane === 'exposure') {
           const spans = exposure?.spans ?? []

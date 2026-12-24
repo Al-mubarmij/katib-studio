@@ -521,3 +521,11 @@ Nine chunks are new, each with a row by the ten-per-cent method and a pin in `st
 `Phone studio, all on-demand chunks (gzip)` measured 144.83 kB, 142.56 before, so by ADR 0257's Decision 4 it moves from **142.6 kB** to **145.2 kB**. The new chunk is 1.14 of the rise, and Materials' Kind and Properties' rows the rest. The mark, its words and its acts are the desk's own copy, and the phone adds no style.
 
 No other row moves. `every CSS file` stands at 40.99 of 41 kB with the mark in it: rules written twice in the Comments, Properties and hand-off sheets are one, and a colour nothing used is gone. `Help window chunk` stays under its 27 kB, two sentences in Research and sources shorter.
+
+## Addendum, 2026-12-24 (ADR 0257, VD-16) — a phrase planted on purpose
+
+Three chunks are new, each with a row by the ten-per-cent method and a pin in `startupChunks.test.ts`, and each outside `every JS chunk`: `A motif's uses chunk` **3.2 kB** (2.92 measured), which the desk, a phone, the act and Review writing share, `Motifs on the desk chunk` **2.05 kB** (1.89), the group and the lane, and `Motifs on a phone chunk` **1.25 kB** (1.15). They load with a document's first motif, or at the act. What the start has of it is the field and its place in a file and a shared project: everything a writer loads goes from 340.58 to 340.97 of 347 kB.
+
+`Properties on a phone chunk` measured 9.1 kB, 8.84 before, for the page and the reveal, so it moves from **9 kB** to **9.2 kB**. `Phone studio, all on-demand chunks (gzip)` measured 146.14 kB, 144.84 before, so by ADR 0257's Decision 4 it moves from **145.2 kB** to **146.5 kB**; the new chunk is 1.15 of the rise. The phone adds no style.
+
+No other row moves. No style is added on the desk either: the group wears the Inspector's own rows, and a tick is a segment of the Exposure bar, so `every CSS file` stays at 40.99 of 41 kB. `Shared project chunk` stands at 23.97 of 24 kB: a document's collections are read from the table of where each field lives, where they were a second list of the same names. `Help window chunk` stands at 27 of 27 kB, four notes shorter.

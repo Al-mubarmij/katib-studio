@@ -436,6 +436,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Exact quotes, fetched for a link, chunk (gzip, on demand)', glob: 'dist/assets/useExactQuotes-*.js', module: 'apps/studio/src/pages/editor/useExactQuotes.ts', importer: 'apps/studio/src/pages/editor/sourcesGroup.tsx', reach: "from './useExactQuotes'", phone: false },
   { row: 'Words that need a source chunk (gzip, on demand)', glob: 'dist/assets/sourceNeeds-*.js', module: 'apps/studio/src/pages/editor/sourceNeeds.tsx', importer: 'apps/studio/src/pages/editor/useSourceNeeds.ts', reach: "import('./sourceNeeds')", phone: false },
   { row: 'Words that need a source on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneSourceNeeds-*.js', module: 'apps/studio/src/pages/phone/phoneSourceNeeds.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneSourceNeeds')", phone: true },
+  // A phrase planted on purpose (VD-16, ADR 0257): the reading, the act and the rules' fields, which
+  // both screens and the checks share, fetched with a document's first motif or the act; the desk's
+  // group and the Timeline's lane; and a phone's rows and page.
+  { row: "A motif's uses chunk (gzip, on demand)", glob: 'dist/assets/motifUses-*.js', module: 'apps/studio/src/pages/editor/motifUses.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./motifUses')", phone: false },
+  { row: 'Motifs on the desk chunk (gzip, on demand)', glob: 'dist/assets/motifsGroup-*.js', module: 'apps/studio/src/pages/editor/motifsGroup.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./motifsGroup')", phone: false },
+  { row: 'Motifs on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneMotifs-*.js', module: 'apps/studio/src/pages/phone/phoneMotifs.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneMotifs')", phone: true },
   // The line over a derived document, which most documents never show; it made its room at the start.
   { row: "A derived document's line chunk (gzip, on demand)", glob: 'dist/assets/LineageLine-*.js', module: 'apps/studio/src/pages/editor/LineageLine.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./LineageLine')", phone: false },
   // Exact quotes (VD-5, ADR 0257): what a quote changed by and its two acts, fetched when words go

@@ -90,6 +90,7 @@ import { ContextMenu } from './ContextMenu'
 import { KeywordField } from './KeywordField'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
+import type { MotifsGroupProps } from './motifsGroup'
 import type { SourcesGroupProps } from './sourcesGroup'
 import { useFetched } from './useFetched'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
@@ -394,6 +395,15 @@ function SourcesCard(props: SourcesGroupProps) {
       {any ? null : <p className="w-empty ed-insp-empty">No source passages in this Section.</p>}
     </section>
   )
+}
+
+const loadMotifs = () => import('./motifsGroup')
+
+/** The Motifs card, which arrives with the document's first motif (ADR 0129; ADR 0257 VD-16). */
+function MotifsCard(props: MotifsGroupProps) {
+  const { activeDocument, activeFormat } = useStudio()
+  const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
+  return motifs && <motifs.MotifsGroup {...props} />
 }
 
 /**
@@ -2112,6 +2122,8 @@ export function InspectorTab({
       <TakesGroup section={section} />
 
       <PromisesGroup section={section} />
+
+      <MotifsCard onGo={onGoToWords} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
       <HeldBeatsGroup
         section={section}

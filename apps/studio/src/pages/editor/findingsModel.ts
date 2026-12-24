@@ -66,6 +66,8 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   quote: 'Exact quotes',
   // Words the writer marked (VD-15); the row on the page says the same.
   'source-need': 'Needs a source',
+  // A use of a motif that breaks the writer's own rule for it (VD-16).
+  motif: 'Motifs',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and

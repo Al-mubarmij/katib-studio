@@ -215,6 +215,7 @@ export function Shelf({
               document={document}
               lanes={format?.timelineLanes ?? []}
               onJump={onJump}
+              onGoToWords={({ sectionId, start, end }) => onGoToPlace({ documentId: document.id, sectionId, field: 'body', start, end })}
               renderCurve={() => <TensionStrip />}
               takes={takes}
               // A card's width IS its duration, so it counts at the ONE resolved,

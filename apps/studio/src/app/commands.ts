@@ -2297,6 +2297,18 @@ const REGISTRY: CommandEntry[] = [
       else c.markPromisePayoff(promise.id, sectionId)
     },
   },
+  {
+    // A phrase the writer repeats on purpose (ADR 0257 VD-16), beside the promises: it too is planted
+    // and comes back. It is asked of a selection, as a link is, where the Format declares the lane.
+    id: 'edit.markMotif',
+    needs: 'edit',
+    label: 'Mark as motif',
+    menu: ['Markers'],
+    group: 'promises',
+    enabled: (c) => inEditor(c) && c.editor?.motifsDeclared === true && c.editor.canLinkSourcePassage === true,
+    whyDisabled: (c) => (!inEditor(c) ? 'Open a project first.' : c.editor?.motifsDeclared ? SINGLE_SECTION_SELECTION_WHY : 'This format does not use motifs.'),
+    run: (c) => c.editor?.markMotif?.(),
+  },
   // ---- View --------------------------------------------------------------
   /**
    * THE WAY BACK, IN THE MENU BAR TOO (F6, C-045).

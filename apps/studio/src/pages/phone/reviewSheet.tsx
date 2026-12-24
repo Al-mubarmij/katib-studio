@@ -823,7 +823,8 @@ function Rhythm(props: PhoneReviewProps) {
   )
   const anySentences = perSection.some((entry) => entry.rhythm.count > 0)
   const lanes = useMemo(
-    () => [...new Set(format?.timelineLanes ?? [])].filter((lane): lane is TimelineLane => Object.hasOwn(LANE_LABELS, lane)),
+    // Motifs has its list in Properties, and is a lane on the Timeline alone (ADR 0257 VD-16).
+    () => [...new Set(format?.timelineLanes ?? [])].filter((lane): lane is TimelineLane => lane !== 'motifs' && Object.hasOwn(LANE_LABELS, lane)),
     [format?.timelineLanes],
   )
   const go = (sectionId: string) => {

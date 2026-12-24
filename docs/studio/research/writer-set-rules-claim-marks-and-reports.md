@@ -42,6 +42,16 @@ Source: ProWritingAid help, "How to Use the ProWritingAid Echoes Report", https:
 
 This is the mechanical form behind a repetition window: a distance measured in words. The studio's own echo check (`ECHO_WINDOW = 40` words in `checks.ts`) already is one. No product found sets a minimum distance for a phrase the writer repeats on purpose; that rest rule is a mechanism this studio designs (Charter, adapt and extend), with Echoes as its nearest form. Verdict: MIXED: the form is confirmed on a search summary, the rest rule has no shipped precedent.
 
+**Read first-hand for VD-16 (Opus 5.6 · subagent · 2026-12-24),** at that page, at "How to Use ProWritingAid to Find Repeated Phrases" (https://prowritingaid.com/find-repeated-duplicate-phrases) and at "Getting started With ProWritingAid" (https://help.prowritingaid.com/article/296-getting-started-with-prowritingaid):
+
+- Echoes looks "within a couple of paragraphs". Each repeated phrase is a row in a list at the left, under a count ("9 Close Repeats"), and its places are highlighted in the writing. Arrows on the row go from one place to the next. A phrase can have its highlights hidden, for repeats the writer is happy to keep.
+- Repeats Settings has three: how far apart repeats may be and still be reported, the fewest words a phrase may have, and the fewest times it must appear. The distance is in words on the older page and in characters in the help centre. The report itself gives no distance between two places.
+- All Repeats is sorted by the length of the phrase, longest first.
+
+Its distance is a limit on what is reported, and the writer's rule here is the reverse: what stands nearer than the writer wants is reported. Verdict: CONFIRMED for the list, the count and the two kinds of number; the rule set by the writer for one phrase still has no shipped precedent.
+
+Final Cut Pro's timeline index, read the same day (https://support.apple.com/guide/final-cut-pro/view-your-project-in-the-timeline-index-ver4e30596/mac and https://support.apple.com/guide/final-cut-pro/add-and-remove-markers-verf3fd3b5c/mac): a list beside the timeline with Name, Position and Notes, tags and markers "ordered chronologically"; selecting an item moves the playhead to its beginning; the same markers stand on the timeline. Verdict: CONFIRMED, first-hand.
+
 ## 4. Zotero's reports
 
 Source: Zotero documentation, "Reports", https://www.zotero.org/support/reports, read 2026-10-17.

@@ -184,6 +184,20 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(parsed.project.sharedMaterials).toEqual(bundle.project.sharedMaterials)
   })
 
+  it('keeps the motifs and their rules, live and in History, and opens a file from before them', () => {
+    const bundle = makeBundle()
+    bundle.materials = structuredClone(bundle.project.sharedMaterials)
+    expect(parseKtb(serializeKtb(bundle)).documents[0]).not.toHaveProperty('motifs')
+    const motifs = [{ id: 'motif-1', phrase: 'الباب الأزرق', restSeconds: 90, most: 3, createdAt: '2026-12-24T09:00:00.000Z' }]
+    bundle.documents[0]!.motifs = motifs
+    bundle.versions['doc-1']![0]!.snapshot = structuredClone(bundle.documents[0]!)
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]!.motifs).toEqual(motifs)
+    expect(parsed.versions['doc-1']![0]!.snapshot.motifs).toEqual(motifs)
+    bundle.documents[0]!.motifs = [{ ...motifs[0]!, most: -1 }]
+    expect(() => validateKtbAggregate(bundle)).toThrow('motifs[0].most')
+  })
+
   it('preserves and strictly validates durable range comments in live and History documents', () => {
     const bundle = makeBundle()
     bundle.materials = structuredClone(bundle.project.sharedMaterials)

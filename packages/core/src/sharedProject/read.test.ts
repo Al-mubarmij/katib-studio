@@ -50,6 +50,7 @@ function document(id: string, extra: Partial<StudioDocument> = {}): StudioDocume
     materials: [{ id: 'm1', title: 'Source', sources: [], body: 'Quoted' }],
     links: [{ id: 'l1', materialId: 'm1', sectionId: 's1' } as never],
     promises: [{ id: 'p1', text: 'A promise' } as never],
+    motifs: [{ id: 'mo1', phrase: 'the blue door', restSeconds: 90 } as never],
     keptPromises: [{ id: 'k1' } as never],
     heldBeats: [{ id: 'h1', sectionId: 's1', durationSeconds: 2 } as never],
     breathMarks: [{ id: 'b1', sectionId: 's2', at: 3 } as never],

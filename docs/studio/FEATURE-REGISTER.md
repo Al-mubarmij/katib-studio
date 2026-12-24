@@ -97,7 +97,7 @@ This is the permanent identity and disposition record for every recovered capabi
 | FR-U174 | D | Find a passage with completely different words | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
 | FR-U180 | D | Saved library searches and recent documents | owner-decision | Decision gate — library scope | reconciliation |
 | FR-U120 | D | Clause repair in surrounding voice | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI, out of scope (ADR 0060) |
-| FR-U121 | D | Deliberate echo / cadence stamping | owner-decision | Decision gate — motif overlap | reconciliation |
+| FR-U121 | D | Deliberate echo / cadence stamping | owner-decision | Decision gate — planting only; VD-16 tracks a repeated phrase (ADR 0257) | reconciliation |
 | FR-U273 | D | Craft advice with a source citation | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — needs AI (research lanes), out of scope (ADR 0060) |
 | FR-U181 | D | Cross-piece continuity guard | owner-decision | Decision gate — Charter/salvage conflict | reconciliation |
 | FR-U205 | D | User-visible activity feed | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — a team/governance surface from the show backend; a single-writer local tool has version history (ADR 0001, ADR 0009; ADR 0060) |
