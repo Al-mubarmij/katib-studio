@@ -88,6 +88,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [tablet-navigation-grounding-2026-10-16.md](tablet-navigation-grounding-2026-10-16.md) | 0247 | 2026-10-16 |
 | [tablet-navigation-design-2026-10-16.md](tablet-navigation-design-2026-10-16.md) | 0247 | 2026-10-16 |
 | [video-depth-phase-grounding-2026-10-17.md](video-depth-phase-grounding-2026-10-17.md) | P34 AR5 AR12 | 2026-10-17 |
+| [web-page-design-2026-12-25.md](web-page-design-2026-12-25.md) | C2 0210 | 2026-12-25 |
 
 ## Pattern (1)
 

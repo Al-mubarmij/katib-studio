@@ -90,7 +90,7 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Empty states and honest absence](empty-states-and-honest-absence.md) — grounded P11 (ProjectNodeView). The standard empty-state convention
 - [Settings-window categorization](settings-window-categorization.md) — grounded P11 (PreferencesWindow). Settings-window categorization across Scrivener/Ulysses/VS Code/Premiere (Premiere has 16 categories, correcting a prior note)
 - [In-app help browsing patterns](in-app-help-browsing-patterns.md) — grounded P11 (HelpWindow). The search-list-content help-center pattern (correcting an over-attribution to "VS Code")
-- [Packaging metadata editor and preview](packaging-metadata-editor-preview.md) — grounded P11 (PackagingView layout). Yoast SEO's snippet-preview pattern for a live metadata editor beside its preview
+- [Packaging metadata editor and preview](packaging-metadata-editor-preview.md) — Yoast's live preview beside its fields (P11)
 - [Craft assistant panels](craft-assistant-panels.md) — grounded P11 (CraftTab). Sudowrite's Brainstorm/Story Bible as a partial match
 - [Sentence-rhythm visualization](sentence-rhythm-visualization.md) — grounded P11 (RhythmTab). The 2026-08-22 pass found **no real shipped precedent** for the bar-height strip's form (its bottom-panel PLACEMENT still has none, per `bottom-panels-across-studios.md`)
 - [Hand-off packet naming conventions](handoff-packet-naming-conventions.md) — grounded the hand-off packet folder/file naming fix (ADR 0086)
@@ -202,7 +202,8 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [Ad-Variant Matrix platform contracts](ad-variant-matrix-platforms.md) — whoever rebuilds the ad deliverables (ADR 0201): Google/Microsoft rules, Meta evidence limits, asset entry and bulk handoff precedents. Kept when ADR 0200 was reverted.
 - [What a search ad and a feed ad look like where the reader meets them](ad-card-anatomy.md) — grounds C1 (ADR 0233): a Bing ad seen live, Google's own page read live, and what was not reached. Checked 2026-09-12
 - [What an ad platform actually publishes about the length of a line](ad-copy-published-limits.md) — grounds ADR 0206: Microsoft first-hand, Google on one transcription, Meta with no cap. Checked 2026-09-05.
-- [Landing page copy — its named parts, and what anyone publishes about its lengths](landing-page-copy-conventions.md) — grounds ADR 0211: the trade's own names for a page's parts, and that nobody publishes a length for any of them. Checked 2026-09-05.
+- [Landing page copy — its named parts, and what anyone publishes about its lengths](landing-page-copy-conventions.md) — grounds ADR 0211; nobody publishes a length. 2026-09-05
+- [A web page's first screen, and the ways in](web-page-first-screen-and-ways-in.md) — grounds C2's design; 2026-12-25
 - [A writer's own words — dictionaries, style sheets, termbases and glossaries](writers-own-words-dictionaries-and-glossaries.md) — a DISCOVERY pass on where a writer's own correct-but-unlisted names, terms and chosen spellings go, in both languages.
 - [Renaming a thing on a surface where ONE press already opens it](rename-on-a-single-click-opens-surface.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Where-used lists before an edit](where-used-lists-before-an-edit.md) — JetBrains Find Usages and Rename preview, Sanity references: the container and the gesture are published, the row is not; Contentful unreachable (C0 instrument 6, ADR 0224)

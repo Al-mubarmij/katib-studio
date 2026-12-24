@@ -375,3 +375,9 @@ published LENGTH limit on how much copy the hero block may contain.
   first-hand on the publisher's own page. A session with working egress to
   `copyhackers.com` and `cxl.com` should re-fetch their landing-page-anatomy posts
   directly and upgrade these findings to tier (a) where the text confirms.
+
+**Addendum, 2026-12-25 (Opus 5.6, subagent):** the first and third points above are answered.
+Google's two pages were read first-hand and state no limit on either length, and Meta's,
+WhatsApp's and LinkedIn's pages were read for the shared link; WhatsApp alone publishes a
+number of lines. The wording and the links are in
+[web-page-first-screen-and-ways-in.md](web-page-first-screen-and-ways-in.md) §1 and §2.
