@@ -160,41 +160,41 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 407,
+    line: 413,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 742,
+    line: 750,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 808,
+    line: 816,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1542,
+    line: 1551,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts to cut’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 442,
+    line: 445,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 434,
+    line: 437,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
@@ -308,25 +308,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 995,
+    line: 1005,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1014,
+    line: 1024,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1054,
+    line: 1064,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1079,
+    line: 1089,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -376,21 +376,21 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 736,
+    line: 746,
     classes: 'w-note pv-estimate',
     reason:
       'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 282,
+    line: 285,
     classes: 'w-note ad-lens__note',
     reason:
       'The mock frame’s own line — rule 3 of the packaging preview (ADR 0024): every frame says it is a mock, and this one says what the card is drawn from and who really chooses what shows. It qualifies the drawing directly above it and is meaningless anywhere else, which is the class-(a) test; the general explanation of the lens is Help’s Preview row (ADR 0233).',
   },
   {
     file: 'apps/studio/src/pages/editor/AdCardLens.tsx',
-    line: 283,
+    line: 286,
     classes: 'w-note ad-lens__note',
     reason:
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',

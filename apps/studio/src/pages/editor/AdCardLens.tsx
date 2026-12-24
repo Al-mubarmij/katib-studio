@@ -1,4 +1,4 @@
-import { firstStrongDirection, type Format, type Section, type StudioDocument } from '@katib/core'
+import { firstStrongDirection, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import './adCards.css'
@@ -43,6 +43,8 @@ import './adCards.css'
  */
 interface AdCardLensProps {
   document: StudioDocument
+  /** The open project: how its digits go out is on its record (ADR 0257 VD-19). */
+  project?: Pick<Project, 'metadata'> | null
   /**
    * The live Format. Taken the way `PreviewLens` and `OutlineView` take it, and deliberately
    * not read here: every word this lens draws is either the writer's own or the frame
@@ -262,7 +264,8 @@ function FeedCard({
 
 /** The card the frame declares, drawn from the writer's own lines: the lens's, and a phone's
  *  full screen's under a bar that already names the frame (§6.18). */
-export function AdCard({ document, frame, onPick }: Omit<AdCardLensProps, 'format'>) {
+export function AdCard({ document: typed, project, frame, onPick }: Omit<AdCardLensProps, 'format'>) {
+  const document = inShownNumerals(typed, outgoingOf(project).numerals)
   return frame.kind === 'search-result-card' ? (
     <SearchResultCard document={document} frame={frame} onPick={onPick} />
   ) : (
@@ -270,11 +273,11 @@ export function AdCard({ document, frame, onPick }: Omit<AdCardLensProps, 'forma
   )
 }
 
-export function AdCardLens({ document, frame, onPick }: AdCardLensProps) {
+export function AdCardLens({ document, project, frame, onPick }: AdCardLensProps) {
   return (
     <div className="ad-lens">
       <p className="w-meta ad-lens__label">{frame.label}</p>
-      <AdCard document={document} frame={frame} onPick={onPick} />
+      <AdCard document={document} project={project} frame={frame} onPick={onPick} />
       {/* What the card is drawn from, who chooses what really shows, and what the bars
           stand for — then where those facts come from and when they were read. Both
           sentences are the frame record's own, so the card and the pack cannot say two

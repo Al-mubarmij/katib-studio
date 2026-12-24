@@ -13,7 +13,7 @@
  * the phone design's §7.8 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useMemo, useState } from 'react'
-import { setShortPlanField, shortDuration, shortPosition, shortRows, shortsCsv, type ShortRow } from '@katib/core'
+import { outgoingOf, shownFile, setShortPlanField, shortDuration, shortPosition, shortRows, shortsCsv, type ShortRow } from '@katib/core'
 import { type DeliverablesProfile } from '@katib/packs'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -28,7 +28,7 @@ import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, m
 import type { PhoneNodeProps } from './PhoneShotList'
 import { ShortFrame } from './ShortFrame'
 
-export function PhoneShorts({ document: doc, format, profile, deliverables, node, back, onEdit, onLocateSection }: PhoneNodeProps) {
+export function PhoneShorts({ document: doc, project, format, profile, deliverables, node, back, onEdit, onLocateSection }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const { toggleReel } = useStudio()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
@@ -73,7 +73,7 @@ export function PhoneShorts({ document: doc, format, profile, deliverables, node
       title={node.label}
       back={back}
       helpTopic="shorts"
-      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shortsCsv(doc, labels, format, pace)))]}
+      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, labels, format, pace))))]}
     >
       {rows.length === 0 ? (
         <EmptyLine>Nothing marked yet.</EmptyLine>

@@ -82,6 +82,9 @@ import {
   formatFrontTime,
   formatSeconds,
   inItsVariety,
+  inShownNumerals,
+  outgoingOf,
+  shownFile,
   isArabicCode,
   longestCaptionLine,
   passageLinksForSection,
@@ -101,6 +104,7 @@ import {
   translationNoteFor,
   translatorNotesOf,
   type NumeralSystem,
+  type Project,
   removePronunciationTerm,
   setPronunciationField,
   setShortPlanField,
@@ -244,6 +248,8 @@ export interface DeliverablesViewProps {
   language?: string | null
   /** Which Arabic the script is in, which its files say (ADR 0257 VD-18). */
   scriptVariety?: string
+  /** The open project: how its digits go out is on its record (ADR 0257 VD-19). */
+  project?: Pick<Project, 'metadata'> | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
   onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
   /** Set (or clear, with null) a screen note's authored hold in seconds (ADR 0078). */
@@ -423,6 +429,7 @@ const loadSpeakers = () => import('./SpeakerField')
 
 function ShotList({
   document: doc,
+  project,
   format,
   profile,
   deliverables,
@@ -523,8 +530,8 @@ function ShotList({
       <Head title={node.label} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels, spans)} />
-        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels, spans)} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListCsv(shown, labels, spans))} />
+        <DownloadButton label="Download a readable page" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListHtml(shown, labels, spans))} />
       </div>
 
       {/* The how-to note that used to sit here duplicated the shot-list blurb's own
@@ -697,7 +704,7 @@ function ShotList({
 
 /* ---- captions --------------------------------------------------------------- */
 
-function Captions({ document: doc, scriptVariety, format, profile, node, documentWord }: NodeProps) {
+function Captions({ document: doc, scriptVariety, project, format, profile, node, documentWord }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -707,12 +714,13 @@ function Captions({ document: doc, scriptVariety, format, profile, node, documen
   const translations = useMemo(() => translationsOf(doc), [doc])
   const [languageId, setLanguageId] = useState<string | null>(null)
   const shown = translations.find((item) => item.id === languageId) ?? null
+  const { numerals } = outgoingOf(project)
   const cues = useMemo(
     () =>
       shown
         ? captionsFromSections(translationCaptionBodies(doc, shown), rules)
-        : derivedCaptions(doc, rules),
-    [doc, shown, rules],
+        : derivedCaptions(inShownNumerals(doc, numerals), rules),
+    [doc, shown, rules, numerals],
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   // A shown translation's numeral display profile (LEX-015): the family its caption cue
@@ -773,7 +781,7 @@ function Captions({ document: doc, scriptVariety, format, profile, node, documen
       <div className="dl-actions">
         <DownloadButton
           label="Download the untimed draft"
-          file={() => (shown ? translationCaptionsText(doc, shown, labels) : captionsText(inItsVariety(doc, scriptVariety), labels))}
+          file={() => (shown ? translationCaptionsText(doc, shown, labels) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, labels)))}
         />
       </div>
 
@@ -1347,7 +1355,7 @@ function Translations({
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord }: NodeProps) {
+function Pronunciation({ document: doc, project, deliverables, node, onEdit, documentWord }: NodeProps) {
   const terms = deliverables.terms ?? []
   return (
     <div className="dl-view">
@@ -1361,7 +1369,7 @@ function Pronunciation({ document: doc, deliverables, node, onEdit, documentWord
         >
           Add a term
         </button>
-        <DownloadButton label="Download CSV" file={() => pronunciationCsv(doc)} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, pronunciationCsv)} />
       </div>
 
       {terms.length === 0 ? (
@@ -1512,6 +1520,7 @@ export const SHORT_FIELDS: readonly ShortFieldSpec[] = [...SHORT_SCRIPT_FIELDS, 
 
 function Shorts({
   document: doc,
+  project,
   format,
   profile,
   deliverables,
@@ -1537,7 +1546,7 @@ function Shorts({
       <Head title={node.label} helpTopic="shorts" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shortsCsv(doc, labels, format, pace)} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, labels, format, pace))} />
       </div>
       <p className="w-note dl-facts__src">
         Each duration is counted {basis.sentence}

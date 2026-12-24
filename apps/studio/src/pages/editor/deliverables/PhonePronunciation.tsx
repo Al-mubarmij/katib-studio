@@ -12,7 +12,7 @@
  * the phone design's §7.7 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useEffect, useRef, useState } from 'react'
-import { addPronunciationTerm, pronunciationCsv, removePronunciationTerm, setPronunciationField, type PronunciationTerm } from '@katib/core'
+import { outgoingOf, shownFile, addPronunciationTerm, pronunciationCsv, removePronunciationTerm, setPronunciationField, type PronunciationTerm } from '@katib/core'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { downloadFile } from '@/shared/download'
 import { PhoneField } from '@/shared/phone/controls'
@@ -29,7 +29,7 @@ type TermField = 'term' | 'respelling' | 'transliteration' | 'ipa' | 'variant'
 const isEmpty = (term: PronunciationTerm) =>
   !term.term.trim() && !term.respelling.trim() && !(term.ipa ?? '').trim() && !(term.transliteration ?? '').trim() && !(term.variant ?? '').trim()
 
-export function PhonePronunciation({ document: doc, deliverables, node, back, onEdit }: PhoneNodeProps) {
+export function PhonePronunciation({ document: doc, project, deliverables, node, back, onEdit }: PhoneNodeProps) {
   const terms = deliverables.terms ?? []
   const [openId, setOpenId] = useState<string | null>(null)
   // The term made from the create button, focused on Term and dropped if it stays empty.
@@ -81,7 +81,7 @@ export function PhonePronunciation({ document: doc, deliverables, node, back, on
       title={node.label}
       back={back}
       helpTopic="deliverable.pronunciation"
-      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(pronunciationCsv(doc)))]}
+      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, pronunciationCsv)))]}
     >
       {terms.length === 0 ? (
         <EmptyLine>No terms yet.</EmptyLine>

@@ -1,9 +1,12 @@
 import { Fragment, useMemo } from 'react'
 import {
+  deliverablesOf,
   derivedCaptions,
+  inShownNumerals,
   isSpokenSurface,
   marksOf,
   materialAttribution,
+  outgoingOf,
   screenNotesOfKind,
   screenNoteSource,
   shortRows,
@@ -80,7 +83,13 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
   }, [doc, deliverables])
 }
 
-export function HandoffView(props: HandoffViewProps) {
+export function HandoffView(typed: HandoffViewProps) {
+  // Numbers as the file has them (ADR 0257 VD-19).
+  const { numerals } = outgoingOf(typed.project)
+  const props = useMemo(() => {
+    const document = inShownNumerals(typed.document, numerals)
+    return document === typed.document ? typed : { ...typed, document, deliverables: deliverablesOf(document) }
+  }, [typed, numerals])
   const { document: doc, format, profile, deliverables, node, ownWords, bare = false } = props
   const rows = useHandoff(doc, props)
   // Declared only by a profile that hands captions or a shot list over (ADR 0213); this

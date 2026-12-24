@@ -1325,6 +1325,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     liveDocument,
     useDocumentInHandoff,
     setDocumentAside,
+    changeProject,
     // The open document's shared project, if it is in one: its versions are the server's too (S-7).
     liveRole,
     liveWithoutAccount,
@@ -7331,6 +7332,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             activeId={activeDeliverableId}
             language={projectLanguage.language}
             scriptVariety={scriptVariety}
+            project={activeProject}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
             onSetScreenNoteHold={setScreenNoteHold}
@@ -7455,7 +7457,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <PublishView
             document={activeDocument}
             format={activeFormat}
-            project={activeProject ? { id: activeProject.id, title: activeProject.title } : null}
+            project={activeProject}
+            onChangeProject={changeProject}
+            editLimit={phoneRoleLimit}
             recipe={publishRecipe}
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}

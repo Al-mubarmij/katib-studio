@@ -69,6 +69,7 @@ import {
   DEFAULT_PUBLISH_LANGUAGE,
   deliverySectionTitle,
   formatChromeTemplate,
+  inCalendar,
   localizeDigits,
   type PublishChrome,
   type PublishLanguage,
@@ -301,6 +302,12 @@ export type PublishCheckSpec =
  */
 export interface PublishContext {
   document: StudioDocument
+  /**
+   * The document as typed, where `document` shows its numbers another way (ADR 0257 VD-19): what
+   * the packaging files, a translation's captions and a string's key are read from. Absent, the two
+   * are one.
+   */
+  typed?: StudioDocument
   labels: DeliverableExportLabels
   /** How a section's spoken length is measured, for the chapter list (ADR 0024). */
   chapterClock: ChapterClock
@@ -421,6 +428,7 @@ function copyStringRows(
   document: StudioDocument,
   format?: Format | null,
   sectionTitle: (section: Section) => string = (section) => section.title,
+  typed: StudioDocument = document,
 ): readonly { key: string; section: string; copy: string; note: string }[] {
   // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
   // column carries the slot's label — the kind of control this string lives in — because
@@ -428,13 +436,13 @@ function copyStringRows(
   // the clash suffix: two sections given the same key both go out, in the writer's own
   // order, where the developer can see the clash rather than losing one of them.
   const keyed = hasKeyedStrings(format)
-  const documentKey = slugify(document.title) || 'document'
+  const documentKey = slugify(typed.title) || 'document'
   const used = new Map<string, number>()
   const rows: { key: string; section: string; copy: string; note: string }[] = []
-  for (const section of document.sections) {
+  for (const [index, section] of document.sections.entries()) {
     const copy = section.body.trim()
     if (!copy) continue
-    const title = section.title.trim()
+    const title = (typed.sections[index] ?? section).title.trim()
     // Where the writer minted the key, the stem IS what they typed — not slugified and
     // not prefixed with the document, because both rewrite a name the developer is
     // already using. Everything after this line is the same for both kinds, the clash
@@ -592,8 +600,11 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // studio's own is the worse answer, and this is the same file's own rule about never
   // inventing what the writing already says.
   'publish.copy.strings-csv': (context) => {
-    const rows = copyStringRows(context.document, context.format, (section) =>
-      deliverySectionTitle(section, context.format, context.language),
+    const rows = copyStringRows(
+      context.document,
+      context.format,
+      (section) => deliverySectionTitle(section, context.format, context.language),
+      context.typed,
     )
     if (rows.length === 0) return ''
     const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
@@ -604,7 +615,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     ])
   },
   'publish.copy.strings-json': (context) => {
-    const rows = copyStringRows(context.document, context.format)
+    const rows = copyStringRows(context.document, context.format, undefined, context.typed)
     if (rows.length === 0) return ''
     // A flat key-to-string map, which is the shape every localization file already has;
     // the note and the section title are not in it, because a string file holds strings.
@@ -650,7 +661,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // Gated the same way the chapters file itself is (C-082, ADR 0081): a chapter list
   // counted at a spoken pace is meaningless for a silently-read Newsletter/Thread/
   // Article, so its description ships as the writer wrote it, unchanged.
-  'publish.packaging.description': ({ document, chapterClock, format }) => {
+  'publish.packaging.description': ({ document: shown, typed: document = shown, chapterClock, format }) => {
     const packaging = packagingOf(document)
     if (!isSpokenSurface(format)) return packaging.description
     const chapters = derivedChapters(document, chapterClock, packaging.chapterLabels)
@@ -658,7 +669,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   },
   'publish.packaging.tags': ({ document }) => packagingOf(document).tags,
   'publish.packaging.pinned-comment': ({ document }) => packagingOf(document).pinnedComment,
-  'publish.packaging.chapters': ({ document, chapterClock, format, pace, chrome }) => {
+  'publish.packaging.chapters': ({ document: shown, typed: document = shown, chapterClock, format, pace, chrome }) => {
     // FORMAT-TRUE (C-082, ADR 0081): a chapter list counts at a SPOKEN pace
     // (`chapterClock.speakingWpm`) — nonsensical for a silently-read Newsletter/
     // Thread/Article, which carry `tempoSource: READING_PACE_SOURCE`, not a speaking
@@ -688,14 +699,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // — never a second date formatter, and never printed at all when no premiere is set.
   // Blank when the writer has written neither field, so the packet leaves the file out
   // entirely rather than handing over an empty stub.
-  'publish.deliverables.teaser': ({ document }) => {
+  'publish.deliverables.teaser': ({ document, language }) => {
     const plan = teaserPlanOf(deliverablesOf(document))
     const blocks = [
       plan.picture.trim() ? `Picture\n${plan.picture.trim()}` : '',
       plan.caption.trim() ? `Caption\n${plan.caption.trim()}` : '',
     ].filter((block) => block.length > 0)
     if (blocks.length === 0) return ''
-    const premiere = premiereTimeText(packagingOf(document).premiereAt)
+    // This file's own words are English, and so is its Hijri date.
+    const { premiereAt } = packagingOf(document)
+    const words = premiereTimeText(premiereAt)
+    const premiere = words && inCalendar(words, new Date(premiereAt ?? ''), { ...DEFAULT_PUBLISH_LANGUAGE, calendar: language?.calendar }, true)
     const body = blocks.join('\n\n')
     return premiere ? `${body}\n\nPremiere time: ${premiere}\n` : `${body}\n`
   },
@@ -1225,7 +1239,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // were reversed here and again by the browser, so the first column stood at the left.
 // 2026-12-24c: a paragraph with a direction of its own names its language on the editor's page, as
 // one without always has (ADR 0164).
-const PUBLISH_BUILDER_REVISION = '2026-12-24c'
+// 2026-12-24d: numbers and dates go out the way the writer chose (ADR 0257 VD-19). As typed and
+// Gregorian, the defaults, change no byte.
+const PUBLISH_BUILDER_REVISION = '2026-12-24d'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1335,7 +1351,7 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
 function perTranslationCaptionSerializer(artifactId: string): PublishSerializer | undefined {
   const translationId = translationIdFromCaptionArtifactId(artifactId)
   if (translationId === undefined) return undefined
-  return ({ document, labels, format, chrome }) => {
+  return ({ document: shown, typed: document = shown, labels, format, chrome }) => {
     // The same gate the base file carries (ADR 0156): a translation of prose nobody
     // speaks is still prose nobody speaks, so a text Format ships no per-language
     // caption draft either.
@@ -1796,6 +1812,12 @@ function arabicMonthName(date: Date): string {
 function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguage): string {
   const date = new Date(generatedAt)
   if (Number.isNaN(date.getTime())) return generatedAt
+  return inCalendar(gregorianAt(date, language), date, language, true)
+}
+
+function gregorianAt(date: Date, language: PublishLanguage): string {
+  // Beside a Hijri day, which has its year, this one has its own too.
+  const year = language.calendar ? ('numeric' as const) : undefined
   if (language.code === 'ar') {
     // One `Intl` call for the whole sentence, in the Arabic locale, rather than
     // hand-splicing an Arabic month into an English-locale string — `hour`/`minute`
@@ -1803,6 +1825,7 @@ function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguag
     // natural consequence of using the correct locale, not a separate fix.
     const display = date.toLocaleString('ar', {
       calendar: 'gregory',
+      year,
       month: 'long',
       day: 'numeric',
       hour: 'numeric',
@@ -1819,6 +1842,7 @@ function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguag
     return localizeDigits(safe, language)
   }
   const display = date.toLocaleString([], {
+    year,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -2089,6 +2113,9 @@ export interface PublishArchiveOptions {
    */
   parts: readonly PublishPart[]
   projectTitle: string
+  /** A title as the first page shows it, where its numbers go out another way than typed
+   *  (ADR 0257 VD-19). The folders and files keep the typed one. */
+  shownTitle?: (title: string) => string
   generatedAt: string
   /**
    * The same SHA-256 the packet was assembled with — used here for a DIFFERENT digest,
@@ -2165,6 +2192,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // recipient can tell apart by name alone. Both now carry `rtl`: an RTL delivery's
   // title survives Arabic-preserved (ADR 0107); an LTR delivery keeps the exact ASCII
   // slug it always produced.
+  const { shownTitle = (title: string) => title } = options
   const slug = publishFolderName(options.projectTitle, 'project', undefined, rtl)
   const root = publishFolderName(options.projectTitle, 'project', options.generatedAt, rtl)
   const many = options.parts.length > 1
@@ -2255,7 +2283,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       if (!jobItems.some((known) => known.id === item.id)) jobItems.push(item)
     }
     indexParts.push({
-      documentTitle: part.documentTitle,
+      documentTitle: shownTitle(part.documentTitle),
       folder: documentFolder,
       items: part.items.filter((item) => item.scope !== 'job'),
       manifest,
@@ -2267,7 +2295,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // recipient reads "here is the brief for all of it" once rather than twice.
   if (jobItems.length > 0) {
     indexParts.unshift({
-      documentTitle: options.projectTitle,
+      documentTitle: shownTitle(options.projectTitle),
       job: true,
       folder: '',
       items: jobItems,
@@ -2282,7 +2310,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     path: `${root}/00-START-HERE.html`,
     content: publishIndexHtml({
       recipe: options.recipe,
-      projectTitle: options.projectTitle,
+      projectTitle: shownTitle(options.projectTitle),
       generatedAt: options.generatedAt,
       parts: indexParts,
       language: options.language,

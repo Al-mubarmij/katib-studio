@@ -16,7 +16,6 @@ import {
   publishFiles,
   publishFolderName,
   publishFileContent,
-  inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   isJobScoped,
@@ -29,6 +28,7 @@ import {
   type PaceDefaults,
   type PublishContext,
   type PublishFinding,
+  type Project,
   type PublishPart,
   type PublishRecipe,
   type DocTakes,
@@ -38,7 +38,6 @@ import {
 import {
   isPublishLanguageCatalogued,
   publishChromeFor,
-  publishLanguageFor,
   publishRecipeFor,
   type BriefProfile,
   type DeliverablesProfile,
@@ -53,6 +52,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { exportLabelsFor } from '../deliverables/exportLabels'
+import { OutgoingSelect, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -131,7 +131,11 @@ export interface PublishScopeDocument {
 export interface PublishViewProps {
   document: StudioDocument
   format: Format
-  project: { id: string; title: string } | null
+  project: Pick<Project, 'id' | 'title' | 'metadata'> | null
+  /** Change the project's record: how its digits and dates go out is set here (ADR 0257 VD-19). */
+  onChangeProject?: (change: (project: Project) => Project) => void
+  /** Why the reader may not change the project, or null (ADR 0236 §1.8). */
+  editLimit?: string | null
   /**
    * Every document in the job, in the project's own order (ADR 0037 §3). One entry is
    * the whole of ADR 0027's behaviour; several give the writer the choice.
@@ -366,7 +370,7 @@ function DeskPublishView(props: PublishViewProps) {
     if (declared && isPublishLanguageCatalogued(declared)) return declared
     return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
   })
-  const language = useMemo(() => publishLanguageFor(languageCode), [languageCode])
+  const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
   /**
    * The RECIPE's own words (folder labels, item labels/notes, per-file notes, the
@@ -430,7 +434,7 @@ function DeskPublishView(props: PublishViewProps) {
 
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      document: inItsVariety(target, props.scriptVariety),
+      ...written(target),
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -464,7 +468,7 @@ function DeskPublishView(props: PublishViewProps) {
       sectionNote: deliveryRecipe.sectionNote,
     }),
     [
-      props.scriptVariety,
+      written,
       deliverablesProfile,
       briefProfile,
       brief,
@@ -792,6 +796,7 @@ function DeskPublishView(props: PublishViewProps) {
         recipe: deliveryRecipe,
         parts,
         projectTitle,
+        shownTitle: shownTitle && ((title) => shownTitle(title, doc)),
         generatedAt,
         sha256,
         language,
@@ -818,6 +823,8 @@ function DeskPublishView(props: PublishViewProps) {
     chosenDocuments,
     format,
     projectTitle,
+    shownTitle,
+    doc,
     nowFn,
     formatOf,
     versionPanel,
@@ -867,6 +874,9 @@ function DeskPublishView(props: PublishViewProps) {
             </select>
           </label>
         ) : null}
+        {settings.map((setting) => (
+          <OutgoingSelect key={setting.field} setting={setting} limit={props.editLimit ?? null} />
+        ))}
         {/* The file-naming paragraph that used to sit here (what a filename looks like,
             and why it is plain ASCII) moved to the "handoff" Help page: no surveyed tool
             prints a standing explanation permanently under its title

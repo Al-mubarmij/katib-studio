@@ -91,6 +91,15 @@ describe('printScript puts the manuscript — not the screen — on the page', (
     expect(document.title).toBe('Katib Studio')
   })
 
+  it('names the file by the title as typed when the sheet shows it another way (ADR 0257 VD-19)', () => {
+    const { view } = fakeWindow()
+    printScript(makeDoc('عام ١٩٨٦'), { fileTitle: 'عام 1986' }, view)
+
+    expect(document.title).toContain('1986')
+    expect(document.getElementById(PRINT_SHEET_ID)?.textContent).toContain('١٩٨٦')
+    view.dispatchEvent(new Event('afterprint'))
+  })
+
   it('takes the sheet away again when printing is over', () => {
     const { view } = fakeWindow()
     printScript(makeDoc('Beirut'), {}, view)

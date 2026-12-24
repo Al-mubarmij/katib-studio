@@ -1,6 +1,6 @@
 # ADR 0068 — A numeral display profile per Arabic translation (LEX-015)
 
-- Status: accepted
+- Status: accepted; the script itself has the same choice, and By the words around, by ADR 0257 VD-19 (2026-12-24)
 - Date: 2026-08-21
 - Phase: Phase 3 — Arabic & translation, wave 1 (Atlas **LEX-015**)
 - Supersedes / relates: folds into **ADR 0067 (LANG-011)** — same commit, same Arabic gate;

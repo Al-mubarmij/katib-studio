@@ -28,17 +28,17 @@ import {
   publishArchive,
   publishBytes,
   publishFiles,
-  inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   publishPreflight,
   versionPanelFrom,
+  type Outgoing,
   type PublishContext,
   type PublishFinding,
   type PublishPart,
   type StudioDocument,
 } from '@katib/core'
-import { isPublishLanguageCatalogued, publishChromeFor, publishLanguageFor, publishRecipeFor } from '@katib/packs'
+import { isPublishLanguageCatalogued, publishChromeFor, publishRecipeFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
@@ -49,6 +49,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
+import { useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -61,7 +62,7 @@ export interface PhonePublishProps extends PublishViewProps {
   phone: PhonePublishSeam
 }
 
-type Screen = { kind: 'overview' } | { kind: 'language' } | { kind: 'package-for' }
+type Screen = { kind: 'overview' } | { kind: 'language' } | { kind: 'package-for' } | { kind: keyof Outgoing }
 
 type Outcome =
   | { kind: 'idle' }
@@ -87,7 +88,6 @@ export function PhonePublish(props: PhonePublishProps) {
     pace,
     packagingProfile,
     projectLanguage,
-    scriptVariety,
     versions,
     dirty,
     now: nowFn,
@@ -107,7 +107,7 @@ export function PhonePublish(props: PhonePublishProps) {
     () => (deliverablesProfile?.languages ?? []).filter((option) => isPublishLanguageCatalogued(option.code)),
     [deliverablesProfile],
   )
-  const language = useMemo(() => publishLanguageFor(languageCode), [languageCode])
+  const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
   const deliveryRecipe = useMemo(() => publishRecipeFor(recipe, languageCode), [recipe, languageCode])
 
@@ -138,7 +138,7 @@ export function PhonePublish(props: PhonePublishProps) {
 
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      document: inItsVariety(target, scriptVariety),
+      ...written(target),
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
@@ -151,7 +151,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [scriptVariety, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, doc.id, takes, takesStore],
+    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])
@@ -310,6 +310,7 @@ export function PhonePublish(props: PhonePublishProps) {
         recipe: deliveryRecipe,
         parts,
         projectTitle,
+        shownTitle: shownTitle && ((title) => shownTitle(title, doc)),
         generatedAt,
         sha256,
         language,
@@ -322,7 +323,7 @@ export function PhonePublish(props: PhonePublishProps) {
     } catch {
       setOutcome({ kind: 'refused', reasons: ['Sorry, something unexpected stopped it. Try again.'] })
     }
-  }, [chosenDocuments, contextFor, deliveryRecipe, selection, formatOf, format, nowFn, pace, projectTitle, language, chrome, packagingProfile, versionPanel, chapterClock])
+  }, [chosenDocuments, contextFor, deliveryRecipe, selection, formatOf, format, nowFn, pace, projectTitle, shownTitle, doc, language, chrome, packagingProfile, versionPanel, chapterClock])
 
   const back: TopBarBack = { accessibleName: backTo('Hand off'), onBack: () => setScreen({ kind: 'overview' }) }
 
@@ -335,6 +336,23 @@ export function PhonePublish(props: PhonePublishProps) {
           value={languageCode}
           onChoose={(id) => {
             setLanguageCode(id)
+            setScreen({ kind: 'overview' })
+          }}
+        />
+      </InstrumentScreen>
+    )
+  }
+
+  const setting = settings.find(({ field }) => field === screen.kind)
+  if (setting) {
+    return (
+      <InstrumentScreen key={setting.field} title={setting.label} back={back} helpTopic="handoff" pushed>
+        <OptionList
+          legend={setting.label}
+          options={setting.options}
+          value={setting.value}
+          onChoose={(id) => {
+            setting.choose(id)
             setScreen({ kind: 'overview' })
           }}
         />
@@ -374,6 +392,9 @@ export function PhonePublish(props: PhonePublishProps) {
         {languageOptions.length > 1 ? (
           <ChoiceRow label="Delivery language" answer={languageOptions.find((option) => option.code === languageCode)?.label ?? languageCode} onPress={() => setScreen({ kind: 'language' })} />
         ) : null}
+        {settings.map(({ field, label, options, value }) => (
+          <ChoiceRow key={field} label={label} answer={options.find(({ id }) => id === value)?.label} limit={props.editLimit} onPress={() => setScreen({ kind: field })} />
+        ))}
         {(recipe.turnoverPresets ?? []).length > 0 ? <ChoiceRow label="Package for" answer={packageForAnswer ?? '—'} onPress={() => setScreen({ kind: 'package-for' })} /> : null}
       </ListGroup>
 

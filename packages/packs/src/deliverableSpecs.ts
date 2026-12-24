@@ -119,6 +119,13 @@ export interface NumeralSystemOption {
   sample: string
 }
 
+/** One answer to how the script's numbers, or the studio's dates, go out (ADR 0257 VD-19). `''` is
+ *  the default, which a project keeps nothing for. */
+export interface OutgoingOption {
+  id: string
+  label: string
+}
+
 /* ---- captions -------------------------------------------------------------- */
 
 export interface CaptionNorms {
@@ -317,6 +324,9 @@ export interface DeliverablesProfile {
    * shown only when the picked language is Arabic. Data; core's `toNumerals` does the map.
    */
   numeralSystems: readonly NumeralSystemOption[]
+  /** How the script's numbers and the studio's dates may go out, for the hand-off's settings. */
+  scriptNumerals: readonly OutgoingOption[]
+  calendars: readonly OutgoingOption[]
   /** The caption draft's published norms. Declared only by a kind that is spoken. */
   captions?: CaptionNorms
   /**
@@ -514,6 +524,19 @@ const NUMERAL_SYSTEMS: readonly NumeralSystemOption[] = [
   { id: 'arabext', label: 'Extended (Eastern)', sample: '۰۱۲۳۴۵۶۷۸۹' },
 ]
 
+/** The script's own numbers: as typed, by the words around (Word's Context), or in one family. */
+const SCRIPT_NUMERALS: readonly OutgoingOption[] = [
+  { id: '', label: 'As typed' },
+  { id: 'context', label: 'By the words around' },
+  ...NUMERAL_SYSTEMS,
+]
+
+const CALENDARS: readonly OutgoingOption[] = [
+  { id: '', label: 'Gregorian' },
+  { id: 'hijri', label: 'Hijri' },
+  { id: 'both', label: 'Gregorian and Hijri' },
+]
+
 /**
  * The long-video (YouTube documentary/explainer) deliverable set, as of the
  * 2026-08-16 research pass. Every `source` below names a real published document;
@@ -650,6 +673,8 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE = {
   languages: WRITTEN_LANGUAGES,
   arabicRegisters: ARABIC_REGISTERS,
   numeralSystems: NUMERAL_SYSTEMS,
+  scriptNumerals: SCRIPT_NUMERALS,
+  calendars: CALENDARS,
   shotColumns: {
     ordinal: '#',
     section: 'Section',
@@ -839,6 +864,8 @@ export const CAMPAIGN_DELIVERABLES_PROFILE = {
   languages: WRITTEN_LANGUAGES,
   arabicRegisters: ARABIC_REGISTERS,
   numeralSystems: NUMERAL_SYSTEMS,
+  scriptNumerals: SCRIPT_NUMERALS,
+  calendars: CALENDARS,
 } satisfies DeliverablesProfile
 
 const PROFILES: Record<string, DeliverablesProfile> = {

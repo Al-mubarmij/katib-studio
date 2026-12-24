@@ -110,6 +110,7 @@
       "!dist/assets/spellingForms-*.js",
       "!dist/assets/passageChecks-*.js",
       "!dist/assets/passageVariety-*.js",
+      "!dist/assets/shownNumerals-*.js",
       "!dist/assets/jobFindings-*.js",
       "!dist/assets/checks-*.js",
       "!dist/assets/printScript-*.js",
@@ -205,7 +206,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "41 kB",
+    "limit": "42.2 kB",
     "gzip": true
   },
   {
@@ -217,7 +218,7 @@
   {
     "name": "Send a page's comments coming back chunk (gzip, on demand)",
     "path": "dist/assets/bringComments-*.js",
-    "limit": "0.8 kB",
+    "limit": "900 B",
     "gzip": true
   },
   {
@@ -1003,6 +1004,12 @@
     "gzip": true
   },
   {
+    "name": "How numbers go out chunk (gzip, on demand)",
+    "path": "dist/assets/shownNumerals-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
     "name": "The checks chunk (gzip, on demand)",
     "path": "dist/assets/checks-*.js",
     "limit": "8 kB",
@@ -1213,7 +1220,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "146.5 kB",
+    "limit": "147 kB",
     "gzip": true
   },
   {

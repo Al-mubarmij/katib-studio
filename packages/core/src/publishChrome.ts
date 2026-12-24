@@ -48,7 +48,12 @@ export interface PublishLanguage {
   /** BCP 47 code. `'en'` and `'ar'` are catalogued; anything else falls back to English. */
   code: string
   dir: 'ltr' | 'rtl'
+  /** The calendar the studio's own dates are in, where it is not the Gregorian alone. */
+  calendar?: OutgoingCalendar
 }
+
+/** Hijri dates, or each date in both calendars (ADR 0257 VD-19). */
+export type OutgoingCalendar = 'hijri' | 'both'
 
 /** Absent means English — exactly what every packet has always shipped. */
 export const DEFAULT_PUBLISH_LANGUAGE: PublishLanguage = { code: 'en', dir: 'ltr' }
@@ -397,7 +402,38 @@ export function deliverySectionTitle(
 /** A day as the packet's language writes it: "17 October 2026". The calendar is named because an
  *  Arabic locale can be the Hijri one (ADR 0104). */
 export const deliveryDate = (iso: string, language: PublishLanguage): string =>
-  localizeDigits(
-    new Date(iso).toLocaleDateString(language.code === 'ar' ? 'ar' : 'en-GB', { calendar: 'gregory', numberingSystem: 'latn', day: 'numeric', month: 'long', year: 'numeric' }),
+  inCalendar(
+    localizeDigits(new Date(iso).toLocaleDateString(language.code === 'ar' ? 'ar' : 'en-GB', { calendar: 'gregory', ...WHOLE_DAY }), language),
+    new Date(iso),
     language,
   )
+
+const WHOLE_DAY = { numberingSystem: 'latn', day: 'numeric', month: 'long', year: 'numeric' } as const
+
+/** A day in the Hijri calendar: "15 Rajab 1448 AH", «١٥ رجب ١٤٤٨ هـ». Umm al-Qura's, Saudi Arabia's
+ *  own; a browser without it gives another calendar and says nothing, so it is asked, and the civil
+ *  one by arithmetic, a day or two apart at most, stands in. Built from its parts, because Safari
+ *  puts a comma in the Arabic one and the others do not. */
+function hijriDay(date: Date, language: PublishLanguage): string {
+  const arabic = language.code === 'ar'
+  const format = (calendar: string) => new Intl.DateTimeFormat(arabic ? 'ar' : 'en-GB', { calendar, ...WHOLE_DAY })
+  const own = format('islamic-umalqura')
+  const parts = (own.resolvedOptions().calendar === 'islamic-umalqura' ? own : format('islamic-civil')).formatToParts(date)
+  const part = (type: string) => parts.find((found) => found.type === type)?.value ?? ''
+  return localizeDigits(`${part('day')} ${part('month')} ${part('year')} ${arabic ? 'هـ' : 'AH'}`, language)
+}
+
+/**
+ * A date the studio writes on what goes out, given its Gregorian words: as they are, in the Hijri
+ * calendar, or in both (ADR 0257 VD-19). Arabic puts the Hijri day first and joins the two with
+ * «الموافق». `timed` where the words end with the time of day, which a Hijri date then keeps.
+ */
+export function inCalendar(gregorian: string, date: Date, language: PublishLanguage, timed = false): string {
+  if (!language.calendar || Number.isNaN(date.getTime())) return gregorian
+  const arabic = language.code === 'ar'
+  const hijri = hijriDay(date, language)
+  if (language.calendar === 'both') return arabic ? `${hijri} الموافق ${gregorian}` : `${gregorian} (${hijri})`
+  if (!timed) return hijri
+  const time = date.toLocaleTimeString(arabic ? 'ar' : [], { hour: 'numeric', minute: '2-digit' })
+  return `${hijri}${arabic ? '،' : ','} ${localizeDigits(time, language)}`
+}

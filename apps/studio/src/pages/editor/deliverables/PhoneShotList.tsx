@@ -14,7 +14,7 @@
  * the phone design's §7.2 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useMemo, useRef, useState } from 'react'
-import { formatFrontTime, handoffSpans, shotListCsv, shotListHtml, shotListRows, spanEndSeconds, type ShotListRow } from '@katib/core'
+import { outgoingOf, shownFile, formatFrontTime, handoffSpans, shotListCsv, shotListHtml, shotListRows, spanEndSeconds, type ShotListRow } from '@katib/core'
 import { NO_SHOT_COLUMNS, deliverablesVocabOverlayFor, type DeliverablesProfile } from '@katib/packs'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { downloadFile } from '@/shared/download'
@@ -64,6 +64,7 @@ function groupBySection(rows: readonly ShotListRow[], sections: readonly { id: s
 }
 
 export function PhoneShotList(props: PhoneNodeProps) {
+  const { numerals } = outgoingOf(props.project)
   const { document: doc, format, profile, deliverables, node, documentWord, language, back, ownWords, onEdit, onEditShotRow, onRemoveShotRow, onLocateSection } = props
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   const columns: ShotColumns = deliverablesVocabOverlayFor(profile.id, language)?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS
@@ -129,8 +130,8 @@ export function PhoneShotList(props: PhoneNodeProps) {
       back={back}
       helpTopic="deliverable.shot-list"
       rows={[
-        menuAct('download-csv', 'Download CSV', () => downloadFile(shotListCsv(doc, labels, spans))),
-        menuAct('download-page', 'Download a readable page', () => downloadFile(shotListHtml(doc, labels, spans))),
+        menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, numerals, (shown) => shotListCsv(shown, labels, spans)))),
+        menuAct('download-page', 'Download a readable page', () => downloadFile(shownFile(doc, numerals, (shown) => shotListHtml(shown, labels, spans)))),
       ]}
     >
       {rows.length === 0 ? (

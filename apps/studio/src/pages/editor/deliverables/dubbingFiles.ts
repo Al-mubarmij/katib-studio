@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { documentIsPredominantlyArabic, dubbingCounts, dubbingCsv, dubbingDapt, dubbingEstimate, dubbingScript, dubbingTable, exportPresetFacts, inItsVariety, translationsOf, type DubbingEvent, type DubbingFileOptions, type DubbingLanguage, type DubbingScript, type Section, type Translation } from '@katib/core'
+import { documentIsPredominantlyArabic, dubbingCounts, dubbingCsv, dubbingDapt, dubbingEstimate, dubbingScript, dubbingTable, exportPresetFacts, inItsVariety, inShownNumerals, outgoingOf, translationsOf, type DubbingEvent, type DubbingFileOptions, type DubbingLanguage, type DubbingScript, type Section, type Translation } from '@katib/core'
 import { publishLanguageFor } from '@katib/packs'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice } from '@/features/session/notice'
@@ -22,10 +22,11 @@ export const dubbingWordTable = (title: string, script: DubbingScript, options: 
 
 /** The dubbing script as both screens read it (ADR 0257 VD-14): its events, the words of its table in
  *  the project's language, as the shot list's are, and its files, which are the hand-off's own. */
-export function useDubbing({ document: doc, format, profile, language, scriptVariety }: Pick<DeliverablesViewProps, 'document' | 'format' | 'profile' | 'language' | 'scriptVariety'>) {
+export function useDubbing({ document: doc, format, profile, language, scriptVariety, project }: Pick<DeliverablesViewProps, 'document' | 'format' | 'profile' | 'language' | 'scriptVariety' | 'project'>) {
   const { pace } = usePreferences()
   const { showNotice } = useStudio()
-  const script = useMemo(() => dubbingScript(inItsVariety(doc, scriptVariety), format, pace, (translation) => translationCodeIn(profile, translation)), [doc, scriptVariety, format, pace, profile])
+  const { numerals } = outgoingOf(project)
+  const script = useMemo(() => dubbingScript(inShownNumerals(inItsVariety(doc, scriptVariety), numerals), format, pace, (translation) => translationCodeIn(profile, translation)), [doc, scriptVariety, numerals, format, pace, profile])
   const sections = useMemo(() => {
     const groups = new Map<Section, DubbingEvent[]>()
     for (const event of script.events) groups.set(event.section, [...(groups.get(event.section) ?? []), event])

@@ -39,6 +39,7 @@ import {
 } from 'react'
 import { autoDir, Bidi, cn } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
+import { sayDimmedReason } from '../dimmedReason'
 import { ownDirection } from './rows'
 import './phone.css'
 
@@ -300,6 +301,9 @@ export interface ChoiceRowProps {
   answer: ReactNode
   /** Push the option list. */
   onPress: () => void
+  /** Why the reader may not change it, where their role keeps them from it: the row is greyed, and a
+   *  press says so (ADR 0236 §1.8). */
+  limit?: string | null
 }
 
 /**
@@ -353,13 +357,20 @@ function useAnswerBelow(mainRef: RefObject<HTMLElement | null>, reserve: number,
  * A choice as a row: the answer trailing when label and answer fit one line, else the answer
  * as line 2 (64px). Measured on the screen, so the rule holds in either language and size.
  */
-export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
+export function ChoiceRow({ label, answer, onPress, limit = null }: ChoiceRowProps) {
+  const why = useId()
   const mainRef = useRef<HTMLButtonElement>(null)
   // Room for both on one line: the row less its padding, the chevron and the gaps.
   const below = useAnswerBelow(mainRef, 16 + 16 + 18 + 8 + 12, [label, answer])
   return (
-    <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1')}>
-      <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} onClick={onPress}>
+    <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', limit && 'is-disabled')}>
+      <button
+        type="button"
+        ref={mainRef}
+        className={cn('phone-item__main phone-choice', below && 'phone-choice--below')}
+        onClick={limit ? () => sayDimmedReason(limit) : onPress}
+        {...(limit && { 'aria-disabled': true, 'aria-describedby': why })}
+      >
         <span className="phone-item__text">
           <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
           {below ? (
@@ -377,6 +388,11 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
           <ChevronRightIcon size={18} />
         </span>
       </button>
+      {limit ? (
+        <span id={why} hidden>
+          {limit}
+        </span>
+      ) : null}
     </li>
   )
 }

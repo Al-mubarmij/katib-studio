@@ -1134,6 +1134,7 @@ function handoffPage(): HelpPage {
           { term: 'Project copy (.ktb)', note: 'File > Download a copy (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
           { term: 'Export', note: 'File > Export. One document as one file — which shapes are on offer depends on the document’s own format: a Script or a Short also offers PDF and Microsoft Word, beside plain text, Markdown and the rest.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
+          { term: 'Numerals and Dates', note: 'The digits your script’s numbers have in the prompter, Preview and every file, and the calendar of the studio’s own dates. The script keeps what you typed.' },
           { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, as a link that expires, for somebody to read and comment on.' },
         ],
       },
@@ -1148,7 +1149,7 @@ function handoffPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'It is called Hand off rather than Publish because nothing here is made public: everywhere else you have written, “publish” means a page anyone can find. It is not called Package either, because this studio already has a Packaging node meaning the title and description — one word with two meanings in one File menu is worse than the problem it solves.',
+        text: 'It is called Hand off and not Publish because nothing here is made public.',
       },
     ],
   }

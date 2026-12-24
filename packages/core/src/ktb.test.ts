@@ -6,6 +6,7 @@ import {
   KtbFormatError,
   type KtbBundle,
 } from './ktbFormat'
+import { outgoingOf, withOutgoing } from './shownNumerals'
 import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import {
   addCommentReply,
@@ -127,6 +128,16 @@ describe('constants', () => {
 })
 
 describe('serializeKtb', () => {
+  it('a copy keeps how numbers and dates go out, and its documents as they were typed (ADR 0257 VD-19)', () => {
+    const plain = makeBundle()
+    const project = withOutgoing(withOutgoing(plain.project, 'numerals', 'context'), 'calendar', 'both')
+    const back = parseKtb(serializeKtb({ ...plain, project }))
+    expect(outgoingOf(back.project)).toEqual({ numerals: 'context', calendar: 'both' })
+    expect(back.documents).toEqual(parseKtb(serializeKtb(plain)).documents)
+    const again = withOutgoing(withOutgoing(back.project, 'numerals', ''), 'calendar', '')
+    expect(serializeKtb({ ...back, project: again })).toBe(serializeKtb(parseKtb(serializeKtb(plain))))
+  })
+
   it('produces pretty, 2-space-indented JSON', () => {
     const text = serializeKtb(makeBundle())
     expect(text).toContain('\n  "')

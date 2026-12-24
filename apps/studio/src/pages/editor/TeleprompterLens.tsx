@@ -19,6 +19,8 @@ import {
   paceValueBasis,
   spokenWpm,
   exactQuotesIn,
+  inShownNumerals,
+  outgoingOf,
   isQuoted,
   readingAidsIn,
   stripArabicDiacritics,
@@ -374,7 +376,10 @@ function GuideMark({ guide, language, type }: { guide: AutocueGuide; language: P
  * pointer reveal and outside click stay the desk's.
  */
 export function usePrompter(phone = false) {
-  const { activeDocument, activeFormat } = useStudio()
+  const { activeDocument: typed, activeProject, activeFormat } = useStudio()
+  const { numerals } = outgoingOf(activeProject)
+  // The script as it goes out: its numbers as the writer chose (ADR 0257 VD-19).
+  const activeDocument = useMemo(() => typed && inShownNumerals(typed, numerals), [typed, numerals])
   const { pace, requestPaceFocus, preferences, setPreferences } = usePreferences()
   // The type each language is read in (ADR 0257 VD-10), kept for this reader on this device; the
   // view options below are the session's.

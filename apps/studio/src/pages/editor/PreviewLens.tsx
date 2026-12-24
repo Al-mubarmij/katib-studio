@@ -16,7 +16,10 @@ import {
   scriptCaptionBodies,
   translationCaptionBodies,
   translationsOf,
+  inShownNumerals,
+  outgoingOf,
   type Format,
+  type Project,
   type StudioDocument,
   type TextRun,
 } from '@katib/core'
@@ -110,6 +113,8 @@ interface PreviewLensProps {
   profile: DeliverablesProfile | null
   /** The studio's one speaking clock, in words a minute (resolved by the caller via `spokenWpm`). */
   tempo: number
+  /** The open project: how its digits go out is on its record (ADR 0257 VD-19). */
+  project?: Pick<Project, 'metadata'> | null
   /** Leave the lens and put the caret in this section — the same as every read lens. */
   onPick: (id: string) => void
   /** The play driver, injected at integration; the orchestrator wires it to the teleprompter engine. */
@@ -218,6 +223,8 @@ interface PreviewInput {
   profile: DeliverablesProfile | null
   tempo: number
   playDriver?: PreviewPlayDriver
+  /** The open project: how its digits go out is on its record (ADR 0257 VD-19). */
+  project?: Pick<Project, 'metadata'> | null
 }
 
 /** The layers' names, in the desk's words: the gear's rows and a phone's switches. */
@@ -235,7 +242,9 @@ export const LAYER_LABEL: Record<PreviewLayer, string> = {
  * this one implementation, and both draw the stage through `PreviewStage`. Size and Full
  * screen are the desk's own.
  */
-export function usePreview({ document: doc, format, profile, tempo, playDriver }: PreviewInput) {
+export function usePreview({ document: typed, format, profile, tempo, playDriver, project }: PreviewInput) {
+  const { numerals } = outgoingOf(project)
+  const doc = useMemo(() => inShownNumerals(typed, numerals), [typed, numerals])
   const [currentSeconds, setCurrentSeconds] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [visible, setVisible] = useState<Record<PreviewLayer, boolean>>({
@@ -515,8 +524,9 @@ export function PreviewStage({
   )
 }
 
-export function PreviewLens({ document: doc, format, profile, tempo, onPick, playDriver }: PreviewLensProps) {
-  const preview = usePreview({ document: doc, format, profile, tempo, playDriver })
+export function PreviewLens({ onPick, ...input }: PreviewLensProps) {
+  const { profile } = input
+  const preview = usePreview(input)
   const {
     currentSeconds,
     playing,

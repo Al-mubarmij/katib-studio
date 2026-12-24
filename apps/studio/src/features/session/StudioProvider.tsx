@@ -985,6 +985,9 @@ export interface StudioValue {
    * project record, like every other project-level fact; an unknown id changes nothing.
    */
   setProjectLanguage: (choiceId: string) => void
+  /** One change to the open project's own record, and one step of Undo; the same project back is
+   *  no change. */
+  changeProject: (change: (project: Project) => Project) => void
   /**
    * The one line of why on this document (ADR 0232) — typed, so it coalesces into one
    * undo step per document the way every other field in this studio does. Emptying it
@@ -2281,18 +2284,23 @@ export function StudioProvider({
     [commitSnapshot, projectOf],
   )
 
-  const setDocumentAside = useCallback(
-    (id: string, aside: boolean) => {
+  const changeProject = useCallback(
+    (change: (project: Project) => Project) => {
       const doc = activeDocRef.current
       if (!doc) return
       const project = projectOf(doc)
       if (!project) return
-      const nextProject = withDocumentSetAside(project, id, aside, liveDocumentRef.current)
+      const nextProject = change(project)
       if (nextProject === project) return
       const filed = takesRef.current
       commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
     },
     [commitSnapshot, projectOf],
+  )
+
+  const setDocumentAside = useCallback(
+    (id: string, aside: boolean) => changeProject((project) => withDocumentSetAside(project, id, aside, liveDocumentRef.current)),
+    [changeProject],
   )
 
   /**
@@ -3656,15 +3664,19 @@ export function StudioProvider({
   const exportActiveDocument = useCallback(async (preset: ExportPresetId) => {
     const open = activeDocRef.current
     if (!open) return
-    // Each Arabic paragraph in a dialect says so in the file (ADR 0257 VD-18).
-    const written = async () =>
-      (await import('@katib/core/passageVariety')).inItsVariety(open, scriptVarietyOf(projectLanguageChoiceFor(projectOf(open))))
+    // Each Arabic paragraph in a dialect says so in the file, and its numbers go out as the writer
+    // chose (ADR 0257 VD-18, VD-19). The file's own name is the typed title's.
+    const written = async () => {
+      const [{ inItsVariety }, { inShownNumerals, outgoingOf }] = await Promise.all([import('@katib/core/passageVariety'), import('@katib/core/shownNumerals')])
+      const project = projectOf(open)
+      return inShownNumerals(inItsVariety(open, scriptVarietyOf(projectLanguageChoiceFor(project))), outgoingOf(project).numerals)
+    }
     const { route, mime } = exportPresetFacts(preset)
 
     if (isTextExportPreset(preset)) {
       try {
         const { exportDocument } = await import('@katib/core/textExports')
-        downloadFile(exportDocument(await written(), preset))
+        downloadFile({ ...exportDocument(await written(), preset), filename: exportFilename(open, preset) })
       } catch {
         setNotice(errorNotice('Sorry, that file could not be made.'))
       }
@@ -3674,7 +3686,7 @@ export function StudioProvider({
     if (route === 'print') {
       try {
         const { printScript } = await import('@/shared/printScript')
-        printScript(await written(), { sectionNote: sectionNoteSpecOf(open) })
+        printScript(await written(), { sectionNote: sectionNoteSpecOf(open), fileTitle: open.title })
       } catch {
         // A browser that refuses to open a print dialog (or has none) must say so
         // rather than leave a menu row that visibly does nothing.
@@ -6804,6 +6816,7 @@ export function StudioProvider({
     setDocumentAside,
     projectLanguage,
     setProjectLanguage,
+    changeProject,
     setDocumentReason,
     editProjectTerms,
     renameTermEverywhere,

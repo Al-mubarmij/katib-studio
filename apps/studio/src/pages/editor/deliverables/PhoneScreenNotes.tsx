@@ -16,6 +16,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
+  outgoingOf,
+  shownFile,
   GRAPHIC_HOLD_FALLBACK_SECONDS,
   handoffSpans,
   materialAttribution,
@@ -112,6 +114,7 @@ interface ScreenNoteInstrumentProps extends PhoneNodeProps {
 
 function ScreenNoteInstrument({
   document: doc,
+  project,
   format,
   profile,
   deliverables,
@@ -214,9 +217,9 @@ function ScreenNoteInstrument({
       rows={[
         menuAct('download', kind === 'quote-card' ? 'Download the text list' : 'Download CSV', () =>
           downloadFile(
-            kind === 'quote-card'
-              ? quoteCardsText(doc, labels, undefined, undefined, spans)
-              : onScreenTextCsv(doc, labels, undefined, undefined, spans),
+            shownFile(doc, outgoingOf(project).numerals, (shown) =>
+              kind === 'quote-card' ? quoteCardsText(shown, labels, undefined, undefined, spans) : onScreenTextCsv(shown, labels, undefined, undefined, spans),
+            ),
           ),
         ),
       ]}

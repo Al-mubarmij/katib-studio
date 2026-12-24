@@ -26,6 +26,7 @@ import {
   type PublishVersionPanel,
 } from './publish'
 import { type StudioDocument } from './document'
+import { inShownNumerals } from './shownNumerals'
 import { type DocTakes, type Take } from './takes'
 import { emptyPackaging, packagingOf } from './packaging'
 import {
@@ -1920,5 +1921,63 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
     )
     expect(html).not.toContain('<script>alert(1)</script>')
     expect(html).toContain('&lt;script&gt;')
+  })
+})
+
+describe('numbers and dates that go out another way than they were typed (ADR 0257 VD-19)', () => {
+  const typed = makeDocument({
+    title: 'عام 1986',
+    sections: [
+      { id: 's1', title: 'الجزء 1', body: 'في 26 أبريل 1986 انفجر المفاعل 4.' },
+      { id: 's2', title: 'الجزء 2', body: 'بعد 36 ساعة، https://example.com/1986.' },
+    ],
+    deliverables: {},
+    translations: [{ id: 'fr', language: 'French', code: 'fr', sections: { s1: 'Le 26 avril 1986.', s2: 'Après 36 heures.' } }],
+    packaging: { ...emptyPackaging(), description: 'عام 1986 في 4 فصول', tags: '1986', pinnedComment: 'الجزء 2 قريبًا', premiereAt: '2026-12-24T18:00' },
+  })
+  const wrote = (artifactId: string, context: PublishContext) => PUBLISH_SERIALIZERS[artifactId]!(context)
+
+  for (const numerals of ['latn', 'arab', 'arabext', 'context'] as const)
+    it(`${numerals}: what is posted, its chapters’ stamps, a translation and a string’s key stay as typed`, () => {
+      const as = CONTEXT(typed)
+      const out = { ...CONTEXT(inShownNumerals(typed, numerals)), typed }
+      for (const id of ['titles', 'thumbnail-text', 'description', 'tags', 'pinned-comment', 'chapters']) expect(wrote(`publish.packaging.${id}`, out)).toBe(wrote(`publish.packaging.${id}`, as))
+      expect(wrote('publish.packaging.chapters', out)).toContain('00:00')
+      const item: PublishItem = { ...RECIPE.items[2]!, id: 'captions', files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions.txt' }] }
+      const captions = (context: PublishContext) => publishFiles({ recipe: { ...RECIPE, items: [item] }, context, selection: new Set(['captions']) }).map(({ content }) => content)
+      expect(captions(out)).toHaveLength(2)
+      expect(captions(out)[1]).toBe(captions(as)[1])
+      if (numerals !== 'latn') expect(captions(out)[0]).not.toBe(captions(as)[0])
+      expect(Object.keys(JSON.parse(wrote('publish.copy.strings-json', out)))).toEqual(Object.keys(JSON.parse(wrote('publish.copy.strings-json', as))))
+      if (numerals !== 'latn') expect(wrote('publish.script.teleprompter', out)).toContain('https://example.com/1986')
+    })
+
+  it('the first page has the title shown, over folders named as typed, and the chosen calendar', async () => {
+    const items = RECIPE.items.slice(0, 1)
+    const context = CONTEXT(typed)
+    const options = { recipe: { ...RECIPE, items }, context, selection: new Set(['script']) }
+    const assembly = await assembleProductionPacket({ document: typed, format: FORMAT, definitionId: RECIPE.id, registry: buildPublishRegistry(options), generatedAt: NOW, sha256 })
+    const archive = await publishArchive({
+      recipe: options.recipe,
+      parts: [{ documentTitle: typed.title, packet: assembly.packet as ProductionPacket, items }],
+      projectTitle: typed.title,
+      shownTitle: (title) => inShownNumerals({ ...typed, title }, 'context').title,
+      generatedAt: NOW,
+      sha256,
+      language: { code: 'en', dir: 'ltr', calendar: 'both' },
+    })
+    const bytes = new TextDecoder().decode(archive.bytes)
+    expect(bytes).toContain('<h1 dir="auto">عام ١٩٨٦</h1>')
+    expect(bytes).toMatch(/2026[^<]*\(3 Rabiʻ I 1448 AH\)/)
+    expect(archive.paths.every((path) => path.includes('1986') && !path.includes('١٩٨٦'))).toBe(true)
+    expect(archive.filename).toContain('1986')
+  })
+
+  it('a premiere’s day is in the chosen calendar too, and as it was without one', () => {
+    const plan = makeDocument({ packaging: typed.packaging, deliverables: { teaser: { picture: 'A dark room', caption: 'Soon' } } })
+    const teaser = (language?: PublishLanguage) => wrote('publish.deliverables.teaser', { ...CONTEXT(plan), language })
+    expect(teaser({ code: 'en', dir: 'ltr' })).toBe(teaser())
+    expect(teaser()).toContain(`Premiere time: ${premiereTimeText('2026-12-24T18:00')}\n`)
+    expect(teaser({ code: 'ar', dir: 'rtl', calendar: 'both' })).toContain('(15 Rajab 1448 AH)')
   })
 })

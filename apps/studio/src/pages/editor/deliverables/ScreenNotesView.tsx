@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  outgoingOf,
+  shownFile,
   handoffSpans,
   GRAPHIC_HOLD_FALLBACK_SECONDS,
   materialAttribution,
@@ -61,6 +63,7 @@ interface ScreenNotesViewProps extends DeliverablesViewProps {
 
 export function ScreenNotesView({
   document: doc,
+  project,
   format,
   profile,
   deliverables,
@@ -153,9 +156,9 @@ export function ScreenNotesView({
           className="ed-control dl-btn"
           onClick={() =>
             downloadFile(
-              kind === 'quote-card'
-                ? quoteCardsText(doc, labels, undefined, undefined, spans)
-                : onScreenTextCsv(doc, labels, undefined, undefined, spans),
+              shownFile(doc, outgoingOf(project).numerals, (shown) =>
+                kind === 'quote-card' ? quoteCardsText(shown, labels, undefined, undefined, spans) : onScreenTextCsv(shown, labels, undefined, undefined, spans),
+              ),
             )
           }
         >

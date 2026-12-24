@@ -509,6 +509,7 @@ export function ProseCanvas({
     takesForSection,
     liveRole,
     projectLanguage,
+    activeProject,
   } = useStudio()
   const contentLanguage = projectLanguage.language
 
@@ -1340,6 +1341,7 @@ export function ProseCanvas({
               activeFormat?.aspectRatio !== undefined ? (
                 <PreviewLens
                   document={activeDocument}
+                  project={activeProject}
                   format={activeFormat}
                   profile={deliverableProfile}
                   tempo={tempo}
@@ -1348,6 +1350,7 @@ export function ProseCanvas({
               ) : previewFrame ? (
                 <AdCardLens
                   document={activeDocument}
+                  project={activeProject}
                   format={activeFormat}
                   frame={previewFrame}
                   onPick={pickSection}

@@ -58,6 +58,8 @@ describe('every shipped deliverables profile', () => {
       languages: [],
       arabicRegisters: [],
       numeralSystems: [],
+      scriptNumerals: [],
+      calendars: [],
     }
     expect(profileDataGaps(broken)).toEqual([
       'deliverable.shot-list needs shotColumns',

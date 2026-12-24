@@ -170,3 +170,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [the-language-of-a-passage](the-language-of-a-passage.md) | VD-18 0257 | 2026-12-24 |
 | [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) | VD-15 0257 | 2026-12-24 |
 | [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) | VD-16 0257 | 2026-12-24 |
+| [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) | VD-19 0257 | 2026-12-24 |

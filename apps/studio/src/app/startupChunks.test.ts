@@ -506,6 +506,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // over a script that says so of one; and what a file says of it, fetched with the files.
   { row: 'What the checks ask of each passage chunk (gzip, on demand)', module: 'passageChecks', takes: 'asEachPassageAsks' },
   { row: 'Which Arabic a passage is in chunk (gzip, on demand)', module: 'passageVariety', takes: 'inItsVariety' },
+  // How numbers go out (VD-19), fetched with the prompter, Preview and the files.
+  { row: 'How numbers go out chunk (gzip, on demand)', module: 'shownNumerals', takes: 'inShownNumerals' },
   // The checks themselves, fetched when they run (Review writing, and Packaging's own rows): what a
   // finding's place and its fix need stays at the start (`findingPlace.ts`).
   { row: 'The checks chunk (gzip, on demand)', module: 'checks', takes: 'runChecks' },

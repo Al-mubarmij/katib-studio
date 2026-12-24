@@ -35,12 +35,13 @@ const CLEANUP_FALLBACK_MS = 120_000
 
 /**
  * `options` carries the note the writer left for the next person, when the project's
- * hand-off recipe declares one (ADR 0209). `view` stays last: it is the test's injection
+ * hand-off recipe declares one (ADR 0209), and `fileTitle` the title as typed, where `doc` shows its
+ * numbers another way (ADR 0257 VD-19). `view` stays last: it is the test's injection
  * seam, not something a caller in the app ever passes.
  */
 export function printScript(
   doc: StudioDocument,
-  options: ManuscriptNoteOptions = {},
+  options: ManuscriptNoteOptions & { fileTitle?: string } = {},
   view: Window = window,
 ): void {
   const page = view.document
@@ -61,7 +62,7 @@ export function printScript(
   // print dialog's Save-as-PDF step, so the file lands named after the script rather
   // than after the app. Restored the moment printing is over.
   const previousTitle = page.title
-  page.title = fileNameStem(doc.title)
+  page.title = fileNameStem(options.fileTitle ?? doc.title)
 
   // One record rather than two `let`s: `cleanUp` has to be able to cancel the very
   // timer that would otherwise call it, and the timer cannot exist until `cleanUp`

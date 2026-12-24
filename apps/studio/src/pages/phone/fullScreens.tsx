@@ -415,7 +415,7 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
 /* ---- Preview (mock 33) ------------------------------------------------------------------ */
 
 function PreviewScreen({ profile, frame, tempo, onDone }: LensScreenProps) {
-  const { activeDocument, activeFormat } = useStudio()
+  const { activeDocument, activeProject, activeFormat } = useStudio()
   const lenses = useLenses()
   const video = activeFormat?.aspectRatio !== undefined
   // The frame's name (§6.18): "Video" for a video's player, the ad frame's own label else.
@@ -428,7 +428,7 @@ function PreviewScreen({ profile, frame, tempo, onDone }: LensScreenProps) {
         <VideoPreview document={activeDocument} profile={profile} tempo={tempo} onPick={onDone} />
       ) : frame ? (
         <div className="phone-preview__card">
-          <lenses.AdCard document={activeDocument} frame={frame} onPick={onDone} />
+          <lenses.AdCard document={activeDocument} project={activeProject} frame={frame} onPick={onDone} />
           <p className="w-note phone-preview__note">{frame.note}</p>
           <p className="w-note phone-preview__note">{frame.noteSource}</p>
         </div>
@@ -450,9 +450,9 @@ function VideoPreview({
   tempo: number
   onPick: (sectionId: string) => void
 }) {
-  const { activeFormat } = useStudio()
+  const { activeProject, activeFormat } = useStudio()
   const { usePreview, PreviewStage, NOTHING_TO_PREVIEW, LAYER_LABEL } = useLenses()
-  const preview = usePreview({ document, format: activeFormat, profile, tempo })
+  const preview = usePreview({ document, project: activeProject, format: activeFormat, profile, tempo })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [page, setPage] = useState<PreviewChoice | null>(null)
   const {

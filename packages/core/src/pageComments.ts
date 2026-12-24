@@ -23,6 +23,7 @@
  */
 import { restoreRangeComments, type RangeComment, type StudioDocument } from './document'
 import type { PageComment } from './handoffPage'
+import { foldDigitsToWestern } from './numerals'
 import { captureDurableTextRange, reanchorDurableTextRange, TEXT_RANGE_CONTEXT, type DurableTextRange } from './textRange'
 
 /** The sent page a comment came from: its id on the server, and who it was sent to. */
@@ -55,7 +56,17 @@ export interface PageCommentsBrought {
 /** Context longer than the studio keeps is left out, never cut through a character. */
 const fits = (context: string) => (context.length <= TEXT_RANGE_CONTEXT ? context : '')
 
-function anchorFor(comment: PageComment, body: string, id: string): DurableTextRange {
+/** The page may have shown its numbers another way than they are typed (ADR 0257 VD-19), so the words
+ *  are looked for with every digit alike, and the comment holds the ones on the document. */
+function anchorFor(left: PageComment, typed: string, id: string): DurableTextRange {
+  const alike = (text: string) => foldDigitsToWestern(text).replaceAll('\u200E', '')
+  const comment = { ...left, quote: alike(left.quote), prefix: alike(left.prefix), suffix: alike(left.suffix) }
+  const anchor = anchorIn(comment, foldDigitsToWestern(typed), id)
+  if (anchor.state === 'attached') return captureDurableTextRange(typed, anchor.start, anchor.end, id) ?? anchor
+  return { ...anchor, quote: left.quote, prefix: fits(left.prefix), suffix: fits(left.suffix) }
+}
+
+function anchorIn(comment: PageComment, body: string, id: string): DurableTextRange {
   const same = captureDurableTextRange(body, comment.start, comment.end, id)
   if (same && same.quote === comment.quote && same.prefix === comment.prefix && same.suffix === comment.suffix) return same
   const given: DurableTextRange = {

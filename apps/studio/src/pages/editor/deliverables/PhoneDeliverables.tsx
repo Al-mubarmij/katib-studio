@@ -36,6 +36,9 @@ import {
   teaserPlanOf,
   toNumerals,
   inItsVariety,
+  inShownNumerals,
+  outgoingOf,
+  shownFile,
   translationCaptionsText,
   translationCaptionBodies,
   translationsOf,
@@ -168,7 +171,7 @@ function DeliverablesList({ nodes, document: doc, deliverables, profile, phone, 
 
 /* ---- captions (§7.5) ------------------------------------------------------------------ */
 
-function PhoneCaptions({ document: doc, scriptVariety, format, profile, node, documentWord, back }: PhoneNodeProps) {
+function PhoneCaptions({ document: doc, scriptVariety, project, format, profile, node, documentWord, back }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -176,10 +179,11 @@ function PhoneCaptions({ document: doc, scriptVariety, format, profile, node, do
   const [languageId, setLanguageId] = useState<string | null>(null)
   const [choosing, setChoosing] = useState(false)
   const shown = translations.find((item) => item.id === languageId) ?? null
+  const { numerals } = outgoingOf(project)
   // The same chunker for the script and each language (de-personalization #6).
   const cues = useMemo(
-    () => (shown ? captionsFromSections(translationCaptionBodies(doc, shown), rules) : derivedCaptions(doc, rules)),
-    [doc, shown, rules],
+    () => (shown ? captionsFromSections(translationCaptionBodies(doc, shown), rules) : derivedCaptions(inShownNumerals(doc, numerals), rules)),
+    [doc, shown, rules, numerals],
   )
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const numeralSystem = shown?.numerals ?? null
@@ -211,7 +215,7 @@ function PhoneCaptions({ document: doc, scriptVariety, format, profile, node, do
       helpTopic="deliverable.captions"
       rows={[
         menuAct('download-draft', 'Download the untimed draft', () =>
-          downloadFile(shown ? translationCaptionsText(doc, shown, labels) : captionsText(inItsVariety(doc, scriptVariety), labels)),
+          downloadFile(shown ? translationCaptionsText(doc, shown, labels) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, labels))),
         ),
       ]}
     >

@@ -27,10 +27,19 @@ Source: Microsoft Learn, "WdArabicNumeral enumeration (Word)", https://learn.mic
 
 Word names "Arabic" for 0-9 and "Hindi" for ٠-٩ (ALReq's own ruling on these names is in the corpus). User reports (Microsoft Q&A, ProZ, search summary 2026-10-17) say the setting is Word's display and does not travel with the file: the same document shows Latin digits on another machine. The studio's `toNumerals` is the same kind of thing, a display map over stored ASCII digits.
 
+Added for VD-19. Source: the pages themselves, read 2026-12-24, except where said.
+
+- What Context does with a number at the start of a line. DirectWrite's `DWRITE_NUMBER_SUBSTITUTION_METHOD_CONTEXTUAL` (https://learn.microsoft.com/en-us/windows/win32/api/dwrite/ne-dwrite-dwrite_number_substitution_method): by "the nearest preceding strong character or (if there is none) the reading direction of the paragraph". Uniscribe's `SCRIPT_DIGITSUBSTITUTE_CONTEXT` says the same of "the language of the prior letters", and `LOCALE_IDIGITSUBSTITUTION` 0 falls back on the locale with the reading order.
+- Word has it at File ▸ Options ▸ Advanced ▸ Show document content ▸ Numeral (Microsoft Q&A answers).
+- The order numbers are read in, from UAX #9 (https://www.unicode.org/reports/tr9/) and the character table: European digits after an Arabic letter count as Arabic ones (W2). A single `. , / :` between two numbers of one kind joins them (W4), and so does `+` or `-` between European ones alone. So 2020-2024 is one run left to right, and ٢٠٢٠-٢٠٢٤ is two, right to left.
+- YouTube Help, "Video chapters" (https://support.google.com/youtube/answer/9884579): the first stamp is 00:00, at least three, in order, ten seconds or more each. No other digits are named.
+
 ## 3. Hijri dates
 
 - Word's DATE field takes a `\h` switch, "use of the Hijri/Lunar calendar" (Microsoft Support, "Field codes: Date field", search summary, 2026-10-17). SoftMaker TextMaker shows the same choice as a Gregorian or Islamic calendar setting in its Date/Time dialog (help.softmaker.com, search summary).
 - JavaScript's `Intl` names the calendars; MDN's `Intl.Locale.prototype.getCalendars()` example gives `ar-EG` as `["gregory", "coptic", "islamic", "islamic-civil", "islamic-tbla"]` (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale/getCalendars, read 2026-10-17). Whether `islamic-umalqura` is supported in each engine is not verified; `Intl.supportedValuesOf('calendar')` answers it in one check.
+- Asked 2026-12-24, for VD-19: Chromium 151, Firefox 153 and WebKit 26.5 all have `islamic-umalqura`, and all give 24 December 2026 as 15 Rajab 1448. `islamic-civil` gives the 14th. In Arabic WebKit alone puts «،» after the month, so a date is built from `formatToParts`.
+- No newsroom's style guide was found for the two calendars together. «هـ الموافق» between the Hijri and the Gregorian day is the common written form (Arabic Wikisource's date template, search summary, 2026-12-24).
 
 ## 4. The proofing language of a passage
 

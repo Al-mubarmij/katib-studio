@@ -1,7 +1,8 @@
 # ADR 0104 — Hand-off packet localization tail: RTL manifest table + Arabic month names
 
 - Status: accepted; Piece A withdrawn 2026-12-24, when ADR 0101 §3 was corrected: a browser
-  orders the table by the page's direction, and reversing the cells as well undid it
+  orders the table by the page's direction, and reversing the cells as well undid it. Its dates stay
+  Gregorian unless the writer chooses Hijri or both, by ADR 0257 VD-19 (2026-12-24)
 - Date: 2026-08-23
 - Builds on: ADR 0101 (the foundation — `PublishLanguage`/`PublishChrome`, `dir="rtl"`,
   `tablePage()`'s own reversed table columns, Arabic-Indic digits), ADR 0102 (pack

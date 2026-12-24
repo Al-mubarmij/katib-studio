@@ -14,6 +14,7 @@
     "./jobFindings": "./src/jobFindings.ts",
     "./passageChecks": "./src/passageChecks.ts",
     "./passageVariety": "./src/passageVariety.ts",
+    "./shownNumerals": "./src/shownNumerals.ts",
     "./pageComments": "./src/pageComments.ts",
     "./canvasSchema": "./src/canvasSchema.ts",
     "./passageLanguage": "./src/passageLanguage.ts",
