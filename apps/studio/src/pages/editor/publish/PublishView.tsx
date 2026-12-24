@@ -12,13 +12,14 @@ import {
   publishPreflight,
   publishArchiveFilename,
   publishEntryFilename,
+  publishBytes,
+  publishFiles,
   publishFolderName,
   publishFileContent,
   inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   isJobScoped,
-  selectedPublishItems,
   versionPanelFrom,
   type Brief,
   type LexiconEntry,
@@ -649,51 +650,28 @@ function DeskPublishView(props: PublishViewProps) {
   // ticking this costs, before you commit to it. Serialized text only — the archive
   // stores rather than compresses, so this is honest within a few hundred bytes of
   // headers rather than a guess at a compression ratio.
-  const bytesFor = useCallback(
-    (target: StudioDocument, skipJobItems = false): number => {
-      const encoder = new TextEncoder()
-      const targetContext = contextFor(target)
-      let total = 0
-      for (const item of selectedPublishItems({ recipe: deliveryRecipe, context: targetContext, selection })) {
-        if (skipJobItems && isJobScoped(item)) continue
-        for (const file of item.files) {
-          total += encoder.encode(publishFileContent(file.artifactId, targetContext)).length
-        }
-      }
-      return total
-    },
+  const filesFor = useCallback(
+    (target: StudioDocument) => publishFiles({ recipe: deliveryRecipe, context: contextFor(target), selection }),
     [contextFor, deliveryRecipe, selection],
   )
 
-  const estimatedBytes = useMemo(
-    () =>
-      chosenDocuments.reduce(
-        // A job item is written once, so only the first document's copy of it counts.
-        (total, target, index) => total + bytesFor(target, index > 0),
-        0,
-      ),
-    [chosenDocuments, bytesFor],
+  // Everything the folder will hold: a job item is written once, so only the first document's
+  // copy of it counts.
+  const chosenFiles = useMemo(
+    () => chosenDocuments.flatMap((target, index) => filesFor(target).filter(({ item }) => index === 0 || !isJobScoped(item))),
+    [chosenDocuments, filesFor],
   )
+  const estimatedBytes = useMemo(() => publishBytes(chosenFiles), [chosenFiles])
 
   /**
-   * How many FILES the whole folder will hold — job items once, the rest per document.
+   * How many FILES the whole folder will hold, with the page that opens it (`00-START-HERE.html`).
    *
    * Files, not items, and that is the fix rather than a detail (F4, C-040). This line
    * used to count logical ITEMS while the line after the run counted physical FILES,
    * so "25 items" was answered by "43 files" and read as a wrong number when it was
-   * two different questions shown as if comparable. One item can write several files —
-   * the same `item.files` loop `bytesFor` walks for the size — so counting them here
-   * makes the before and the after answer the same question.
+   * two different questions shown as if comparable. Both now count `publishFiles`.
    */
-  const chosenFileCount = useMemo(
-    () =>
-      chosenDocuments.reduce((total, target, index) => {
-        const items = selectedPublishItems({ recipe: deliveryRecipe, context: contextFor(target), selection })
-        const counted = index === 0 ? items : items.filter((item) => !isJobScoped(item))
-        return total + counted.reduce((files, item) => files + item.files.length, 0)
-      }, 0),
-    [chosenDocuments, deliveryRecipe, contextFor, selection],
-  )
+  const chosenFileCount = chosenFiles.length && chosenFiles.length + 1
 
   // The date that will land in the folder's own name once Hand off actually runs
   // (ADR 0086) — read the same way `run()` reads `generatedAt`, so what this preview
@@ -800,10 +778,7 @@ function DeskPublishView(props: PublishViewProps) {
           documentTitle: target.title,
           packet: assembly.packet,
           // Expanded with one caption file per document translation (B10, ADR 0106), so
-          // `publishArchive`'s folder mapping finds each translation's file — the archive
-          // build is the ONE caller that needs the expansion; every other read of the
-          // selection in this view (`bytesFor`, `chosenFileCount`, the preflight report)
-          // still reads the plain `selectedPublishItems`.
+          // `publishArchive`'s folder mapping finds each translation's file.
           items: publishItemsForArchive(options),
           // A spoken document states its own runtime on the index (C-083, ADR 0105),
           // computed from the SAME speaking clock the chapters file uses (chapterClock),
@@ -1021,7 +996,7 @@ function DeskPublishView(props: PublishViewProps) {
                       {target === null
                         ? 'Still reading this one.'
                         : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(
-                            bytesFor(target),
+                            publishBytes(filesFor(target)),
                           )}`}
                     </p>
                   </div>

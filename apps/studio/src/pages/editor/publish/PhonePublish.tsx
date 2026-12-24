@@ -26,12 +26,12 @@ import {
   isJobScoped,
   isSpokenSurface,
   publishArchive,
-  publishFileContent,
+  publishBytes,
+  publishFiles,
   inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   publishPreflight,
-  selectedPublishItems,
   versionPanelFrom,
   type PublishContext,
   type PublishFinding,
@@ -197,40 +197,17 @@ export function PhonePublish(props: PhonePublishProps) {
     setOutcome({ kind: 'idle' })
   }, [])
 
-  // The size, as the desk's own `bytesFor` computes it (Premiere's Project Manager
-  // precedent): serialized text only, honest within a few hundred bytes of headers.
-  const bytesFor = useCallback(
-    (target: StudioDocument, skipJobItems = false): number => {
-      const encoder = new TextEncoder()
-      const targetContext = contextFor(target)
-      let total = 0
-      for (const item of selectedPublishItems({ recipe: deliveryRecipe, context: targetContext, selection })) {
-        if (skipJobItems && isJobScoped(item)) continue
-        for (const file of item.files) {
-          total += encoder.encode(publishFileContent(file.artifactId, targetContext)).length
-        }
-      }
-      return total
-    },
+  // The files and the size, as the desk's own Hand off counts them (`PublishView.tsx`).
+  const filesFor = useCallback(
+    (target: StudioDocument) => publishFiles({ recipe: deliveryRecipe, context: contextFor(target), selection }),
     [contextFor, deliveryRecipe, selection],
   )
-
-  const estimatedBytes = useMemo(
-    () => chosenDocuments.reduce((total, target, index) => total + bytesFor(target, index > 0), 0),
-    [chosenDocuments, bytesFor],
+  const chosenFiles = useMemo(
+    () => chosenDocuments.flatMap((target, index) => filesFor(target).filter(({ item }) => index === 0 || !isJobScoped(item))),
+    [chosenDocuments, filesFor],
   )
-
-  // Files, not items (F4, C-040): a job item is written once, so only the first
-  // document's copy of it counts, the same fix the desk's own count carries.
-  const chosenFileCount = useMemo(
-    () =>
-      chosenDocuments.reduce((total, target, index) => {
-        const items = selectedPublishItems({ recipe: deliveryRecipe, context: contextFor(target), selection })
-        const counted = index === 0 ? items : items.filter((item) => !isJobScoped(item))
-        return total + counted.reduce((files, item) => files + item.files.length, 0)
-      }, 0),
-    [chosenDocuments, deliveryRecipe, contextFor, selection],
-  )
+  const estimatedBytes = useMemo(() => publishBytes(chosenFiles), [chosenFiles])
+  const chosenFileCount = chosenFiles.length && chosenFiles.length + 1
 
   const jobItemIds = useMemo(() => recipe.items.filter(isJobScoped).map((item) => item.id), [recipe])
 
@@ -408,7 +385,7 @@ export function PhonePublish(props: PhonePublishProps) {
               <ListRow
                 key={entry.id}
                 title={entry.title || 'Untitled'}
-                detail={target === null ? 'Still reading this one.' : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(bytesFor(target))}`}
+                detail={target === null ? 'Still reading this one.' : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(publishBytes(filesFor(target)))}`}
                 checked={target !== null && scope.has(entry.id)}
                 checkAt="leading"
                 disabled={target === null}

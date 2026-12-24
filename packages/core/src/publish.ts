@@ -1269,9 +1269,8 @@ export function selectedPublishItems(options: PublishRegistryOptions): PublishIt
  * both read the SAME `translationCaptionArtifactId` scheme.
  *
  * `selectedPublishItems` itself stays UNCHANGED on purpose: it has other callers (the
- * preflight report, the Hand-off view's own size/file-count preview) that read it as the
- * plain, narrow answer to "what was ticked and has content" and must not gain a
- * runtime-variable file count as a side effect they never asked for.
+ * preflight report, the checklist) that read it as the plain, narrow answer to "what was
+ * ticked and has content". What the folder will hold, file by file, is `publishFiles`.
  *
  * A document with NO translations returns the exact array `selectedPublishItems` already
  * computed — so the archive built from it is byte-identical to what shipped before this
@@ -1351,6 +1350,38 @@ function daptSerializer(artifactId: string): PublishSerializer | undefined {
   }
 }
 
+/** One file of the folder: the item it belongs to, and its words now. */
+export interface WrittenPublishFile {
+  item: PublishItem
+  file: PublishFile
+  serialize: PublishSerializer
+  content: string
+}
+
+/**
+ * The files one document puts in the folder: every ticked item's own and one more for each
+ * translation, without those that have nothing in them. The folder is built from this list, and
+ * the Hand off page counts and measures it, so the number before the button is the number after.
+ *
+ * Emptiness is decided FILE by file, not item by item. An item can be half full
+ * — quote cards written but none of them anchored, say — and the engine fails
+ * the whole packet on one empty artifact. Leaving the empty half out is what
+ * keeps one missing list from costing the writer the other six.
+ */
+export function publishFiles(options: PublishRegistryOptions): WrittenPublishFile[] {
+  return publishItemsForArchive(options).flatMap((item) =>
+    item.files.flatMap((file) => {
+      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId)
+      const content = serialize?.(options.context) ?? ''
+      return serialize && content.trim() ? [{ item, file, serialize, content }] : []
+    }),
+  )
+}
+
+/** What those files weigh together, in bytes: the archive stores them, and does not compress. */
+export const publishBytes = (files: readonly WrittenPublishFile[]): number =>
+  files.reduce((total, { content }) => total + new TextEncoder().encode(content).length, 0)
+
 /**
  * Turn the recipe and the writer's choices into a registry the packet engine accepts.
  *
@@ -1361,33 +1392,22 @@ function daptSerializer(artifactId: string): PublishSerializer | undefined {
  * plainly does (ADR 0027).
  */
 export function buildPublishRegistry(options: PublishRegistryOptions): ProductionPacketRegistry {
-  const items = publishItemsForArchive(options)
-  const artifacts: ProductionArtifactDefinition[] = []
-  for (const item of items) {
-    for (const file of item.files) {
-      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId)
-      if (!serialize) continue
-      // Emptiness is decided FILE by file, not item by item. An item can be half full
-      // — quote cards written but none of them anchored, say — and the engine fails
-      // the whole packet on one empty artifact. Leaving the empty half out is what
-      // keeps one missing list from costing the writer the other six.
-      if (serialize(options.context).trim().length === 0) continue
-      artifacts.push({
-        id: file.artifactId,
-        label: `${item.label} — ${file.filename}`,
-        revision: PUBLISH_BUILDER_REVISION,
-        inputs: ['document'],
-        build: () => ({
-          filename: file.filename,
-          mime: publishMimeFor(file.filename),
-          // The engine hands back a detached clone of the document; the serializers
-          // are pure, so reading the live one and the clone gives the same bytes. The
-          // clone is what is used, so a builder cannot reach past what it declared.
-          content: serialize(options.context),
-        }),
-      })
-    }
-  }
+  const artifacts = publishFiles(options).map(
+    ({ item, file, serialize }): ProductionArtifactDefinition => ({
+      id: file.artifactId,
+      label: `${item.label} — ${file.filename}`,
+      revision: PUBLISH_BUILDER_REVISION,
+      inputs: ['document'],
+      build: () => ({
+        filename: file.filename,
+        mime: publishMimeFor(file.filename),
+        // The engine hands back a detached clone of the document; the serializers
+        // are pure, so reading the live one and the clone gives the same bytes. The
+        // clone is what is used, so a builder cannot reach past what it declared.
+        content: serialize(options.context),
+      }),
+    }),
+  )
   const definition: DeliverableSetDefinition = {
     id: options.recipe.id,
     label: options.recipe.label,

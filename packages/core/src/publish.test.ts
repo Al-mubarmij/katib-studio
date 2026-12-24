@@ -13,6 +13,7 @@ import {
   publishArchiveFilename,
   publishEntryFilename,
   publishFileContent,
+  publishFiles,
   publishFolderName,
   publishIndexHtml,
   publishItemHasContent,
@@ -330,6 +331,8 @@ async function publish(
     generatedAt: NOW,
     sha256,
   })
+  // What the Hand off page says before the button is what the folder holds: these and its opening page.
+  expect(publishFiles(options).length + 1).toBe(archive.paths.length)
   const index = new TextDecoder().decode(archive.bytes)
   return { packet, items, paths: archive.paths, bytes: archive.bytes, filename: archive.filename, index }
 }
@@ -1634,6 +1637,7 @@ describe('per-language caption files in the Hand-off packet', () => {
       generatedAt: NOW,
       sha256,
     })
+    expect(publishFiles(options).length + 1).toBe(archive.paths.length)
     return { paths: archive.paths, bytes: archive.bytes, index: new TextDecoder().decode(archive.bytes) }
   }
 
