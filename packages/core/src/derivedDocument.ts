@@ -138,8 +138,9 @@ function bodySlotIndex(skeleton: readonly SkeletonPart[]): number {
   return skeleton.findIndex((slot) => slot.role !== undefined && slot.max === undefined)
 }
 
-/** Copy one section's words, verbatim, under a fresh identity. */
-function copySection(
+/** Copy one section's words, verbatim, under a fresh identity, with what was said of them: the
+ *  marks, each paragraph's settings and the lanes. A Short made from a section copies it so too. */
+export function copySection(
   section: Section,
   role: string | undefined,
   mintId: () => string,

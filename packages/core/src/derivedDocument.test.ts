@@ -568,6 +568,26 @@ describe('sectionLinks — every derived section keeps a birth record', () => {
     const hook = made.sections.find((s) => s.body === 'Watch this.')!
     expect(links[hook.id]).toBeUndefined()
   })
+
+  it('a promoted Short keeps what was said of the section: its bold, its paragraphs and its lanes', () => {
+    const source = script()
+    const section = {
+      ...source.sections[2]!,
+      marks: [{ start: 0, end: 4, kind: 'bold' as const }],
+      paragraphDirections: [{ start: 0, end: 23, dir: 'rtl' as const }],
+      threads: ['Speed'],
+    }
+    const made = promoteShortToDocument({
+      source,
+      section,
+      plan: { title: '', hook: '', coverLine: '', caption: '' },
+      format: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections[0]).toMatchObject({ marks: section.marks, paragraphDirections: section.paragraphDirections, threads: ['Speed'] })
+    expect(made.sections[0]!.marks![0]).not.toBe(section.marks[0])
+  })
 })
 
 describe('a derived or promoted document in the project\'s language (ADR 0243 §2)', () => {

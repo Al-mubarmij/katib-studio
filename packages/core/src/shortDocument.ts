@@ -47,6 +47,7 @@
  */
 import { type Format } from './types'
 import { type DocumentAncestry, type Section, type StudioDocument } from './document'
+import { copySection } from './derivedDocument'
 import { type ShortPlan } from './documentDeliverables'
 import { roleWordIn } from './structureInLanguage'
 import {
@@ -131,13 +132,8 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
       body: hook,
     })
   }
-  const copiedId = mintId()
-  sections.push({
-    id: copiedId,
-    title: section.title,
-    body: section.body,
-    ...(section.paragraphDirections && { paragraphDirections: section.paragraphDirections.map((span) => ({ ...span })) }),
-  })
+  const copied = copySection(section, undefined, mintId)
+  sections.push(copied)
   const packaging = promotedPackaging(plan)
   // The writer's own Packaging title candidate is a real title field (ADR 0030) — kept.
   // The marked SECTION's own title used to be the next fallback, which is exactly the
@@ -159,7 +155,7 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
     // script section it came from and the exact words it was cut from. The HOOK gets
     // no entry — it was typed by the writer into the plan, never cut from the script.
     sectionLinks: {
-      [copiedId]: {
+      [copied.id]: {
         sourceSectionId: section.id,
         sourceTitle: section.title,
         sourceText: section.body,
