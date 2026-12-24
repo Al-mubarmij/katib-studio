@@ -123,11 +123,13 @@ for (const direction of ['ltr', 'rtl'] as const) {
       await page.keyboard.press('Escape')
       await expect(menu).toHaveCount(0)
 
-      // A paragraph low in the window: no room under the pointer, and room above it.
+      // A paragraph low in the window: no room under the pointer, and room above it. The menu is
+      // taller than the usual test window allows.
+      await page.setViewportSize({ width: page.viewportSize()!.width, height: 1000 })
       const height = menuBox.bottom - menuBox.top
       await paragraph.click()
       await page.keyboard.press('End')
-      for (let line = 0; line < 26; line += 1) await page.keyboard.press('Enter')
+      for (let line = 0; line < 40; line += 1) await page.keyboard.press('Enter')
       await page.keyboard.type('last')
       const lastLine = page.locator('.ProseMirror p', { hasText: 'last' }).last()
       await lastLine.dblclick({ position: { x: 12, y: 10 } })
