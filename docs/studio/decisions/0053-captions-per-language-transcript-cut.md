@@ -76,6 +76,9 @@ separated by a blank line (`PARAGRAPH_BREAK`), a single `\n` being ⇧⏎'s soft
 (ADR 0036 §4); `splitBody`/`joinBody` round-trip the exact blank runs. The editor pairs at
 that unit, splitting with that one canonical splitter — a soft-wrapped line stays one row.
 
+**2026-12-24.** A row left empty between two others is stored as one space (`translationRows.ts`). Two blank lines
+together are one cut, so an empty paragraph had no place in the string and the rows after it moved up.
+
 **Nothing about the data changes.** `Translation = { id, language, sections }` stands; a
 section's translation is still one string. Reading splits it; writing patches one paragraph's
 chunk and rejoins, preserving every other chunk's own separator, so round-tripping reformats

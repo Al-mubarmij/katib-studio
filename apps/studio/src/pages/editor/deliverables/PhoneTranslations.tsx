@@ -35,8 +35,8 @@ import {
 } from '@katib/core'
 import { registerLabel } from '@katib/packs'
 import { Bidi, passageLang, translationDir } from '@katib/ui'
-import { PARAGRAPH_BREAK } from '../canvas/schema'
-import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
+import { splitBody } from '../canvas/sync'
+import { translationRows, withTranslationRow } from './translationRows'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
 import { LanguageRows } from '@/shared/phone/LanguageRows'
@@ -235,15 +235,9 @@ function LanguagePage(props: LanguagePageProps) {
         const languageNote = translationNoteFor(translation, section.id)
         const languageNoteOpen = revealedLanguageNotes.has(section.id) || languageNote.trim() !== ''
         const sourceChunks = section.body.trim() ? splitBody(section.body) : []
-        const storedChunks = splitBody(translation.sections[section.id] ?? '')
+        const storedChunks = translationRows(translation.sections[section.id] ?? '')
         const rowCount = Math.max(sourceChunks.length, storedChunks.length, 1)
-        const setParagraph = (i: number, text: string) => {
-          const next: BodyChunk[] = [...storedChunks]
-          while (next.length <= i) next.push({ text: '', sep: PARAGRAPH_BREAK })
-          const current = next[i] ?? { text: '', sep: PARAGRAPH_BREAK }
-          next[i] = { ...current, text }
-          onSetTranslationSection(translation.id, section.id, joinBody(next), section.body)
-        }
+        const setParagraph = (i: number, text: string) => onSetTranslationSection(translation.id, section.id, withTranslationRow(storedChunks, i, text), section.body)
         return (
           <section className="phone-tr-section" key={section.id} data-tr-section={section.id}>
             <TypedHeading>{label}</TypedHeading>

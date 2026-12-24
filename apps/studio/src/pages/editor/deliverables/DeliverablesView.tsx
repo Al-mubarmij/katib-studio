@@ -67,8 +67,8 @@
  * and is the header's one remaining device.
  */
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { PARAGRAPH_BREAK } from '../canvas/schema'
-import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
+import { splitBody } from '../canvas/sync'
+import { translationRows, withTranslationRow } from './translationRows'
 import { type AnchoredRecordRef } from '../canvas/chrome'
 // The shot list's Start/End columns (ADR 0089) read these two pure, React-free
 import {
@@ -854,8 +854,8 @@ function Captions({ document: doc, format, profile, node, documentWord }: NodePr
  * paragraph's own trailing separator, and a single `\n` inside one is a soft break
  * (⇧⏎, ADR 0036 §4) that stays inside its one row — rendered, never split, because
  * `.dl-tr-source`'s `white-space: pre-wrap` already shows it as a line break in place.
- * Reading and writing both go through the same splitter the editor uses, so nothing a
- * writer typed into a translation is reformatted by round-tripping it here.
+ * Reading and writing both go through the same splitter the editor uses (`translationRows.ts`),
+ * so nothing a writer typed into a translation is reformatted by round-tripping it here.
  *
  * Renders as a flat run of grid CELLS (source, target, source, target…), one child
  * pair per row — the caller places them inside its own CSS grid so every source lands
@@ -912,7 +912,7 @@ function TranslationSectionRows({
   }
 
   const sourceChunks = splitBody(section.body)
-  const storedChunks = splitBody(translation.sections[section.id] ?? '')
+  const storedChunks = translationRows(translation.sections[section.id] ?? '')
   const rowCount = Math.max(sourceChunks.length, storedChunks.length)
 
   return (
@@ -994,17 +994,7 @@ function TranslationSectionRows({
                 rows={2}
                 aria-label={`${label}, paragraph ${i + 1}, in this language`}
                 value={target?.text ?? ''}
-                onChange={(event) => {
-                  // Extend the chunk list to reach row i, a fresh paragraph break for any
-                  // row padded in along the way — then patch ONLY this row's text, keeping
-                  // its own separator (a longer blank run survives untouched) exactly as
-                  // `sync.ts`'s own round trip requires.
-                  const next: BodyChunk[] = [...storedChunks]
-                  while (next.length <= i) next.push({ text: '', sep: PARAGRAPH_BREAK })
-                  const current = next[i] ?? { text: '', sep: PARAGRAPH_BREAK }
-                  next[i] = { ...current, text: event.target.value }
-                  onSetSection(section.id, joinBody(next))
-                }}
+                onChange={(event) => onSetSection(section.id, withTranslationRow(storedChunks, i, event.target.value))}
               />
             </div>
           </Fragment>
