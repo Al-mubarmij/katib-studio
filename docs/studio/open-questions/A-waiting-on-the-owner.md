@@ -12,6 +12,12 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A31. The web page's own instruments are drawn and wait for your go (roadmap C2; NEW, 2026-12-25)
+
+The design is `reference/web-page-design-2026-12-25.md`, with twelve pictures beside it: the page as it stands
+on a phone with its first screen marked, the button, the ways in from search and from a shared link, and what each
+one arrives from. My view is at its end. **Recommended:** go, with C2a first. Nothing in the studio changes until you say.
+
 ### A30. The copies of version history and files need two buckets only you can make (ADR 0240 G-4; NEW, 2026-10-16)
 
 The server runs without its copies until they exist. Version history and files are kept in one place each, and a restore uses each project's own 30 days. Two things need your Cloudflare login, from `apps/share`:

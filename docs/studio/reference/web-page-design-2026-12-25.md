@@ -144,3 +144,10 @@ I did not see:
 - A live Google result page, or a link shared in WhatsApp. Both frames follow the companies' published words.
 - Adobe's own help page for the dotted line, which refuses automated reading. I read its text in search results, and a Figma request that describes it.
 - Whether today's browsers all copy an Arabic address as codes. C2c must check it before As pasted is built.
+
+## The main session's view (2026-12-25)
+
+Build C2a first. It is the instrument a page of prose cannot give, and only choice 4 bears on it. Two things in the drawings should change before C2b and C2c:
+
+- **A button's words should be the big line.** In pictures 01 and 02 the heading is where the button goes and the words a reader presses are small under it. The words are the writing and the place is the note, so the heading should be the words and the line under it the place.
+- **The three lines say their names twice in Arabic.** In picture 09 the badge says Search title and the heading says it again. The badge is enough, and the line itself should be the heading. Three labelled blanks at the foot of a page are also close to a form, which the owner has rejected: an unwritten one should show the page's own words, as Preview does.
