@@ -27,6 +27,7 @@ import {
   sizePxOf,
   speedFactor,
   stepSizePt,
+  startOf,
   stepSpeed,
 } from './teleprompterView'
 
@@ -241,6 +242,13 @@ describe('a face and a size for each language (ADR 0257 VD-10)', () => {
       { header: 'ar', lines: ['ar', 'ar'], cues: ['en'] },
       { header: 'en', lines: ['en', 'en'], cues: [] },
     ])
+  })
+
+  it('starts a line with no letter from the side of the words it goes with', () => {
+    expect(startOf('1986.', 'ar')).toBe('rtl')
+    expect(startOf('1986.', 'en')).toBe('ltr')
+    expect(startOf('سنة 1986.', 'ar')).toBe('auto')
+    expect(startOf('NASA في 1986.', 'ar')).toBe('auto')
   })
 
   it('sets the other script’s words apart whole, and loses nothing', () => {

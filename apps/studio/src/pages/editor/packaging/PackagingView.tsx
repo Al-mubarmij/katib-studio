@@ -857,7 +857,7 @@ function OptionsField({
                     id={countId}
                   />
                 ) : (
-                  <span className="w-meta pk-count is-quiet">
+                  <span className="w-meta pk-count">
                     {words === 0 ? '' : `${words} ${words === 1 ? 'word' : 'words'}`}
                   </span>
                 )}

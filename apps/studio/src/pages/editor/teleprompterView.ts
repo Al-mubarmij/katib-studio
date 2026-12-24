@@ -248,6 +248,10 @@ export function blockLanguages(blocks: readonly AutocueBlock[]) {
   return blocks.map(({ header, lines, cues }) => ({ header: next(header), lines: lines.map(({ text }) => next(text)), cues: cues.map(next) }))
 }
 
+/** The side a line starts from: its own first letter's, and for a line with no letter ("1986.") that of the words it goes with. */
+export const startOf = (text: string, language: PassageLanguage) =>
+  arabicLetterCounts(text).letters > 0 ? 'auto' : language === 'ar' ? 'rtl' : 'ltr'
+
 /** From the first letter of the other script to its last, with what stands between them. */
 const OTHER_SCRIPT: Record<PassageLanguage, RegExp> = {
   ar: /(\p{sc=Latn}(?:[^\p{scx=Arab}]*[\p{sc=Latn}\d])?\p{M}*)/u,

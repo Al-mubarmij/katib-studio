@@ -260,6 +260,15 @@ describe('the Packaging node (ADR 0024)', () => {
     expect(count.textContent).toContain('100')
   })
 
+  it('shows how many words a thumbnail text has, beside the convention', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input').find((field) => field.getAttribute('aria-label')?.startsWith('Thumbnail text'))!, 'سر السوق القديم')
+    const count = all<HTMLElement>('.pk-option .pk-count').find((shown) => shown.textContent === '3 words')
+    expect(count).toBeDefined()
+    // A quiet count is drawn in no ink at all.
+    expect(count!.className).not.toContain('is-quiet')
+  })
+
   it('counts what a reader counts, so Arabic and emoji are not double-counted', async () => {
     await openPackaging()
     const first = all<HTMLInputElement>('.pk-option__field .pk-input')[0]!

@@ -260,7 +260,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 788,
+    line: 786,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:432), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',

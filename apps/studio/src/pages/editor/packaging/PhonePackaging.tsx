@@ -388,7 +388,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
       <CandidateList
         heading="Title"
         addLabel="Add another title"
-        footer="About 60 characters usually show — an estimate."
+        footer={`About ${profile.title.visibleEstimate ?? 0} characters usually show — an estimate.`}
         optionKind="title"
         test={profile.test?.label}
         options={packaging.titles}
@@ -400,7 +400,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
       <CandidateList
         heading="Thumbnail text"
         addLabel="Add another thumbnail text"
-        footer="3–5 words is the convention."
+        footer={`${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the convention.`}
         optionKind="thumbnailText"
         test={profile.test?.label}
         options={packaging.thumbnailTexts}
@@ -609,7 +609,7 @@ function CandidateRecord({
             isTitle && counts ? (
               <CharacterCount counts={counts} cap={profile.title} destination={profile.label} id={`pk-phone-${optionKind}-count`} />
             ) : words > 0 ? (
-              <span className="w-meta pk-count is-quiet">{`${words} ${words === 1 ? 'word' : 'words'}`}</span>
+              <span className="w-meta pk-count">{`${words} ${words === 1 ? 'word' : 'words'}`}</span>
             ) : undefined
           }
         />
@@ -664,7 +664,6 @@ function DescriptionScreen({
   const [sponsorOpen, setSponsorOpen] = useState(false)
   const counts = capCounts(packaging.description, profile.description)
   const binding = bindingCount(counts)
-  const several = counts.length > 1
   const foldIndex = descriptionFoldIndex(packaging.description, profile.description.foldEstimate)
   const countLine = counts
     .map((count) => `${chromeCount(count.used)} ${count.countedIn === 'bytes' ? 'UTF-8 bytes' : 'characters'}`)
@@ -714,7 +713,6 @@ function DescriptionScreen({
         <span className="w-meta pk-description-count">{binding.over ? `${chromeCount(binding.overBy)} too many` : countLine}</span>
       </div>
       <CapSource caps={[profile.description, ...(profile.description.alsoCapped ?? [])]} />
-      {several ? null : null}
       <div className="pk-fold">
         <p className="w-label pk-fold__label">Before “Show more” — an estimate.</p>
         <p className="w-prose pk-fold__text">

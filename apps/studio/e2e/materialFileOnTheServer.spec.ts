@@ -78,7 +78,7 @@ for (const language of ['en', 'ar'] as const) {
 
       await addFileMaterial(first.page, { name: 'map.png', mimeType: 'image/png', buffer: png })
       await expect(pane(first.page)).toBeVisible()
-      await expect(pane(first.page).locator('.mr-page__file')).toHaveText('map.png')
+      await expect(pane(first.page).locator('.mr-page__file')).toHaveText('PNG image · 12 bytes')
       await shot(first.page, `${language}-added-on-first`, browserName)
 
       // The server holds the bytes, under the material's own key, once the upload lands.
@@ -91,7 +91,7 @@ for (const language of ['en', 'ar'] as const) {
       const second = await openProject(browser, server, ben, id, language)
       await second.page.locator('.ed-statusbar').getByRole('button', { name: 'Materials', exact: true }).click()
       await expect(pane(second.page)).toBeVisible()
-      await expect(pane(second.page).locator('.mr-page__file')).toHaveText('map.png')
+      await expect(pane(second.page).locator('.mr-page__file')).toHaveText('PNG image · 12 bytes')
       await shot(second.page, `${language}-opened-on-second`, browserName)
 
       await pane(second.page).getByRole('button', { name: /More actions/ }).click()

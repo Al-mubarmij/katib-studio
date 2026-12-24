@@ -67,6 +67,7 @@ import {
   scriptParts,
   sectionIndexAt,
   sizePxOf,
+  startOf,
   speedFactor,
   stepSizePt,
   stepSpeed,
@@ -1010,7 +1011,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
         {blocks.map((block, blockIndex) => (
           <section className="tp-block" key={block.sectionId} data-section={block.sectionId} data-section-index={blockIndex}>
             {block.header ? (
-              <h2 className="tp-cue" style={inType(type, languages[blockIndex]!.header, HEADING_SCALE)} {...autoDir(block.header)}>
+              <h2 className="tp-cue" style={inType(type, languages[blockIndex]!.header, HEADING_SCALE)} {...autoDir(block.header)} dir={startOf(block.header, languages[blockIndex]!.header)}>
                 {!onPick ? (
                   <>[{faced(block.header, languages[blockIndex]!.header)}]</>
                 ) : (
@@ -1036,7 +1037,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
                 className="tp-line"
                 style={inType(type, languages[blockIndex]!.lines[index]!)}
                 data-tp-language={languages[blockIndex]!.lines[index]}
-                dir={line.dir ?? 'auto'}
+                dir={line.dir ?? startOf(line.text, languages[blockIndex]!.lines[index]!)}
                 lang={passageLang(line.text)}
                 key={index}
                 data-tp-words={countWords(line.text)}
@@ -1059,6 +1060,7 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
                 key={`cue-${index}`}
                 style={inType(type, languages[blockIndex]!.cues[index]!, BEAT_SCALE)}
                 {...autoDir(shown(cue, diacritics))}
+                dir={startOf(cue, languages[blockIndex]!.cues[index]!)}
                 data-tp-words={countWords(cue)}
               >
                 {faced(cue, languages[blockIndex]!.cues[index]!)}
