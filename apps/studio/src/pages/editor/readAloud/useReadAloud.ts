@@ -4,9 +4,10 @@
  * cannot read, pause or say what is missing in different ways.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { PassageLanguage } from '@katib/core'
+import { guideSaidIn, type PassageLanguage } from '@katib/core'
 import type { EditorView } from 'prosemirror-view'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { useSpokenGuide } from '../spokenGuide'
 import { NOT_YET, Reader, type ReaderOptions, type ReaderState } from './reader'
 import { SETTINGS_KEY, parseSettings, voiceName, voicesFor, type ReadAloudSettings } from './voices'
 
@@ -61,12 +62,22 @@ export function useReadAloud(
   })
   const [state, setState] = useState(NOT_YET)
   const [reader, setReader] = useState<Reader | null>(null)
+  // Read as it stands when each stretch is cut, so a respelling written while it reads is heard.
+  const spoken = useSpokenGuide()
+  const guide = useRef(spoken)
+  guide.current = spoken
   const opened = useRef({ page, titles, onClose, fromScreen, room, settings })
   useEffect(() => {
     const { page: open, onClose: close, ...rest } = opened.current
     const view = open.current?.view.current
     if (!view) return
-    const made = new Reader({ ...rest, view, onState: setState, onGone: close })
+    const made = new Reader({
+      ...rest,
+      view,
+      speakAs: (text, language) => guideSaidIn(text, language, guide.current),
+      onState: setState,
+      onGone: close,
+    })
     setReader(made)
     return () => made.close()
   }, [])

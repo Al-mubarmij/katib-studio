@@ -124,7 +124,7 @@
       "!dist/assets/ReadAloudBar-*.js",
       "!dist/assets/phoneReadAloud-*.js",
       "!dist/assets/RehearsalBar-*.js",
-      "!dist/assets/useSettingsCard-*.js",
+      "!dist/assets/spokenGuide-*.js",
       "!dist/assets/phoneRehearsal-*.js",
       "!dist/assets/YourRead-*.js",
       "!dist/assets/phoneYourRead-*.js",
@@ -790,9 +790,9 @@
     "gzip": true
   },
   {
-    "name": "Settings card chunk (gzip, on demand)",
-    "path": "dist/assets/useSettingsCard-*.js",
-    "limit": "0.7 kB",
+    "name": "Settings card and pronunciation guide chunk (gzip, on demand)",
+    "path": "dist/assets/spokenGuide-*.js",
+    "limit": "3.2 kB",
     "gzip": true
   },
   {

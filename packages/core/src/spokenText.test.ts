@@ -93,7 +93,7 @@ describe('spokenStretches', () => {
 
   it('takes a spoken form for a word and still points at the written one', () => {
     const doc = docOf({ body: 'سافر خالد أمس.' })
-    const [stretch] = spokenStretches(doc, { speakAs: (word) => (word === 'خالد' ? 'خَالِد' : null) })
+    const [stretch] = spokenStretches(doc, { speakAs: () => [{ start: 5, end: 9, text: 'خَالِد', from: [0, 0, 1, 2, 2, 3] }] })
     expect(stretch!.text).toBe('سافر خَالِد أمس.')
     const at = stretch!.text.indexOf('خَالِد')
     expect(spokenWordAt(stretch!, at, 6)).toEqual({ start: 5, end: 9 })

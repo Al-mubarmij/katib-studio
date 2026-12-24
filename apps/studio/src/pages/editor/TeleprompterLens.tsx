@@ -19,9 +19,13 @@ import {
   paceValueBasis,
   spokenWpm,
   exactQuotesIn,
+  isQuoted,
+  readingAidsIn,
   stripArabicDiacritics,
+  withAids,
   withoutDiacritics,
   type RangeAnchor,
+  type ReadingAid,
   type AutocueBlock,
   type AutocueBreath,
   type AutocueGuide,
@@ -78,6 +82,7 @@ import {
   type RehearsalMove,
 } from './teleprompterView'
 import { MicrophoneIcon, StopwatchIcon } from './rehearsal/icons'
+import { useSpokenGuide } from './spokenGuide'
 import type { RehearsalActs } from './rehearsal/useRehearsal'
 import './teleprompter.css'
 
@@ -251,6 +256,13 @@ function BreathGlyph() {
 const shown = (text: string, diacritics: DiacriticsId) =>
   diacritics === 'hide' ? stripArabicDiacritics(text) : text
 
+/**
+ * The reading aids that may be drawn on a line: not the ones in an exact quote, which is its
+ * source's words letter for letter (ADR 0257 VD-5, VD-11).
+ */
+const outsideQuotes = (aids: readonly ReadingAid[], offsets: readonly number[], quotes: readonly RangeAnchor[]) =>
+  quotes.length === 0 ? aids : aids.filter(({ start, end }) => !isQuoted(quotes, offsets[start] ?? -1, (offsets[end - 1] ?? -1) + 1))
+
 /** Words of both languages in one line, each in its own face at the line's size (VD-10). */
 function Faced({ text, language, type }: { text: string; language: PassageLanguage; type: PrompterType }) {
   if (type.ar.face.family === type.en.face.family) return text
@@ -272,6 +284,7 @@ function Runs({
   guides,
   offsets,
   quotes,
+  aids,
   diacritics,
   language,
   type,
@@ -282,6 +295,7 @@ function Runs({
   offsets: readonly number[]
   /** The section's exact quotes, whose diacritics stay (ADR 0257 VD-5). */
   quotes: readonly RangeAnchor[]
+  aids: readonly ReadingAid[]
   diacritics: DiacriticsId
   language: PassageLanguage
   type: PrompterType
@@ -291,9 +305,12 @@ function Runs({
     <>
       {lineSegments(runs, breaths, guides).map((segment, index) => {
         if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
+        // The aid has said it: the pronouncer would print the same word again beside it.
+        if (segment.kind === 'guide' && aids.some(({ start, end, said }) => start < at && at <= end && said === segment.guide.respelling.trim())) return null
         if (segment.kind === 'guide') return <GuideMark key={`guide-${segment.guide.id}`} guide={segment.guide} language={language} type={type} />
-        const words =
-          diacritics === 'hide' ? withoutDiacritics(segment.text, offsets.slice(at, at + segment.text.length), quotes) : segment.text
+        const words = withAids(segment.text, at, aids, (rest, from) =>
+          diacritics === 'hide' ? withoutDiacritics(rest, offsets.slice(from, from + rest.length), quotes) : rest,
+        )
         at += segment.text.length
         const text = <Faced text={words} language={language} type={type} />
         if (segment.marks.length === 0) return <span key={index}>{text}</span>
@@ -410,6 +427,26 @@ export function usePrompter(phone = false) {
 
   const hasDiacritics = useMemo(() => blocksCarryDiacritics(blocks), [blocks])
   const languages = useMemo(() => blockLanguages(blocks), [blocks])
+  // The guide's words in each text of the script, found once and not at every tick of the clock.
+  const guide = useSpokenGuide()
+  const aidsIn = useMemo(() => {
+    const held = new Map<string, readonly ReadingAid[]>()
+    return (text: string) => {
+      const aids = held.get(text) ?? readingAidsIn(text, guide, view.diacritics === 'hide')
+      held.set(text, aids)
+      return aids
+    }
+  }, [guide, view.diacritics])
+  const quotesIn = useCallback((sectionId: string) => (activeDocument ? exactQuotesIn(activeDocument, sectionId) : []), [activeDocument])
+  const hasReadingAids = useMemo(
+    () =>
+      blocks.some(
+        ({ sectionId, header, lines, cues }) =>
+          [header, ...cues].some((text) => aidsIn(text).length > 0) ||
+          lines.some(({ text, offsets }) => outsideQuotes(aidsIn(text), offsets, quotesIn(sectionId)).length > 0),
+      ),
+    [blocks, aidsIn, quotesIn],
+  )
 
   // Resolved before the early return below, because a hook may not sit behind a
   // conditional — the same shape `ReelsLens` takes for the same reason.
@@ -887,7 +924,10 @@ export function usePrompter(phone = false) {
     hasDocument: activeDocument !== null,
     blocks,
     nothingToRead,
-    hasDiacritics,
+    // The settings' named choices, without one that would change nothing here (ADR 0163).
+    choices: VIEW_CHOICES.filter(({ id }) => (id !== 'diacritics' || hasDiacritics) && (id !== 'readingAids' || hasReadingAids)),
+    aidsIn,
+    quotesIn,
     playAvailability,
     playing,
     countdown,
@@ -954,11 +994,16 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
     languages,
     type,
     diacritics,
+    readingAids,
+    aidsIn,
+    quotesIn,
     pause,
     timed,
   } = prompter
-  const { activeDocument } = useStudio()
-  const faced = (text: string, language: PassageLanguage) => <Faced text={shown(text, diacritics)} language={language} type={type} />
+  const aidsOn = (text: string) => (readingAids === 'show' ? aidsIn(text) : [])
+  const faced = (text: string, language: PassageLanguage) => (
+    <Faced text={withAids(text, 0, aidsOn(text), (rest) => shown(rest, diacritics))} language={language} type={type} />
+  )
 
   // The reading area: the empty prompter says so in the words it always has, while the
   // transport stays put with Play greyed for the same reason, the studio's
@@ -1047,7 +1092,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
                   breaths={line.breaths}
                   guides={line.guides}
                   offsets={line.offsets}
-                  quotes={activeDocument ? exactQuotesIn(activeDocument, block.sectionId) : []}
+                  quotes={quotesIn(block.sectionId)}
+                  aids={outsideQuotes(aidsOn(line.text), line.offsets, quotesIn(block.sectionId))}
                   diacritics={diacritics}
                   language={languages[blockIndex]!.lines[index]!}
                   type={type}
@@ -1096,7 +1142,7 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
     setType,
     view,
     setView,
-    hasDiacritics,
+    choices,
     settingsOpen,
     setSettingsOpen,
     basis,
@@ -1303,8 +1349,8 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
 
               <span className="ed-gear__sep" aria-hidden="true" />
 
-              {VIEW_CHOICES.map((row) =>
-                (row.id === 'speedId' && rehearsing) || (row.id === 'diacritics' && !hasDiacritics) ? null : (
+              {choices.map((row) =>
+                row.id === 'speedId' && rehearsing ? null : (
                   <div key={row.id} className="ed-gear__row">
                     <span className="w-label">{row.label}</span>
                     <ChipRadioGroup<string>

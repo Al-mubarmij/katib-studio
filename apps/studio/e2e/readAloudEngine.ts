@@ -259,7 +259,8 @@ export const PIECE = {
       { title: 'The bread', body: 'Then the ovens are lit. The first loaves come out black.' },
       { title: 'The road', body: 'By noon the road is empty.' },
     ],
-    respelling: 'MAR-kit',
+    // In letters its voice does not read, so it is said as written (VD-11; readingAids.spec.ts has the rest).
+    respelling: 'ماركت',
     term: 'market',
     material: 'Notes nobody should hear',
     typed: ' slowly',
@@ -273,7 +274,7 @@ export const PIECE = {
       { title: 'الخبز', body: 'ثم تُشعل الأفران. وتخرج الأرغفة الأولى سوداء.' },
       { title: 'الطريق', body: 'عند الظهر يخلو الطريق.' },
     ],
-    respelling: 'السُّوق',
+    respelling: 'as-SOOQ',
     term: 'السوقُ',
     material: 'ملاحظات لا يسمعها أحد',
     typed: ' الآن',
@@ -286,7 +287,7 @@ export const DOCUMENT_ID = 'read-aloud-one'
 export async function writePiece(
   page: Page,
   language: ReadAloudLanguage,
-  options: { sections?: readonly { title: string; body: string }[]; formatId?: string } = {},
+  options: { sections?: readonly { title: string; body: string }[]; formatId?: string; more?: object } = {},
 ): Promise<void> {
   const words = PIECE[language]
   await page.goto('/')
@@ -307,6 +308,7 @@ export async function writePiece(
     deliverables: { terms: [{ id: 't1', term: words.term, respelling: words.respelling }] },
     createdAt: now,
     updatedAt: now,
+    ...options.more,
   })
   await putRecord(page, 'projects', {
     id: 'read-aloud-project',

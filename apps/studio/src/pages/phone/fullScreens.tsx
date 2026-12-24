@@ -305,7 +305,7 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
   }
   const choiceRow = (choice: PrompterChoice) => {
     const { title, options, value } = pageOf(choice)
-    return <ChoiceRow label={title} answer={options.find((option) => option.id === value)?.label ?? ''} onPress={() => setPage(choice)} />
+    return <ChoiceRow key={choice} label={title} answer={options.find((option) => option.id === value)?.label ?? ''} onPress={() => setPage(choice)} />
   }
   const switchRow = (label: string, id: 'showCue' | 'focusMode' | 'countdownEnabled' | 'mirrored') => (
     <SwitchRow label={label} checked={p.view[id]} onChange={(on) => p.setView((was) => ({ ...was, [id]: on }))} />
@@ -400,11 +400,8 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
                 </>
               )}
               {switchRow('Mirror', 'mirrored')}
-              {rehearsing ? null : choiceRow('speedId')}
-              {choiceRow('lineSpacingId')}
-              {choiceRow('readingTheme')}
-              {choiceRow('align')}
-              {p.hasDiacritics ? choiceRow('diacritics') : null}
+              {/* A phone's column is its screen's width, so Column width is left out. */}
+              {p.choices.map(({ id }) => (id === 'measureId' || (rehearsing && id === 'speedId') ? null : choiceRow(id)))}
             </ListGroup>
           </>
         )}

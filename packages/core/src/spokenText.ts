@@ -51,11 +51,18 @@ export interface SpokenOptions {
   /** Say each section's title before its body. */
   titles?: boolean
   /**
-   * THE SEAM FOR A SPOKEN FORM (VD-11: the pronunciation guide's vocalised spelling). Given a
-   * written word, the form to say instead, or null to say it as written. What is marked on the
-   * page stays the written word, because the spoken form's characters map onto it.
+   * What to say in place of the words of a stretch (the pronunciation guide's, `readingAids.ts`).
+   * It is asked of a whole stretch, because a term can be two words. What is marked on the page
+   * stays the written word, because the spoken form's characters map onto it.
    */
-  speakAs?: (word: string, sectionId: string, at: WrittenRange) => string | null
+  speakAs?: (text: string, language: PassageLanguage) => readonly SpokenAs[]
+}
+
+/** A part of a stretch, `[start, end)`, and what is said there. */
+export interface SpokenAs extends WrittenRange {
+  text: string
+  /** For each character of `text`, the character of the part it stands for, from its start. */
+  from: readonly number[]
 }
 
 /** A longer sentence is cut at a comma or a space: about a quarter of a minute of speech. */
@@ -140,24 +147,19 @@ function cutAtLanguages(piece: Piece): { piece: Piece; language: PassageLanguage
 /** A word: letters, their marks and digits, with an apostrophe or a hyphen inside it. */
 const WORD = /[\p{L}\p{M}\p{N}_]+(?:['’.\-‑][\p{L}\p{M}\p{N}_]+)*/gu
 
-function respell(piece: Piece, sectionId: string, speakAs: NonNullable<SpokenOptions['speakAs']>): Piece {
+function respell(piece: Piece, parts: readonly SpokenAs[]): Piece {
   let text = ''
   const offsets: number[] = []
-  let from = 0
+  let at = 0
   const keep = (to: number) => {
-    text += piece.text.slice(from, to)
-    offsets.push(...piece.offsets.slice(from, to))
+    text += piece.text.slice(at, to)
+    offsets.push(...piece.offsets.slice(at, to))
   }
-  for (const found of piece.text.matchAll(WORD)) {
-    const end = found.index + found[0].length
-    const start = piece.offsets[found.index] ?? 0
-    const last = piece.offsets[end - 1] ?? start
-    const spoken = speakAs(found[0], sectionId, { start, end: last + 1 })
-    if (!spoken) continue
-    keep(found.index)
-    text += spoken
-    for (let i = 0; i < spoken.length; i += 1) offsets.push(i === spoken.length - 1 ? last : Math.min(start + i, last))
-    from = end
+  for (const part of parts) {
+    keep(part.start)
+    text += part.text
+    offsets.push(...part.from.map((from) => piece.offsets[part.start + from] ?? 0))
+    at = part.end
   }
   keep(piece.text.length)
   return { text, offsets }
@@ -175,7 +177,7 @@ export function spokenStretches(doc: StudioDocument, options: SpokenOptions = {}
           for (const { piece, language } of cutAtLanguages(short)) {
             // A stretch with nothing to say in it (a row of dashes) is not given to a voice.
             if (!/[\p{L}\p{N}]/u.test(piece.text)) continue
-            const said = options.speakAs ? respell(piece, section.id, options.speakAs) : piece
+            const said = options.speakAs ? respell(piece, options.speakAs(piece.text, language)) : piece
             stretches.push({ sectionId: section.id, field, language, ...said, sentenceStart })
           }
         }

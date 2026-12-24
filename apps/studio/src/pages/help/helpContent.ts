@@ -954,15 +954,15 @@ function pronunciationPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'A plain list of terms with a respelling and, if you want it, the exact IPA. The respelling is for whoever reads the script aloud; the IPA is for anyone who reads that notation.',
+        text: 'A list of terms, each with a respelling for whoever reads the script aloud and, if you want it, the exact IPA.',
       },
       {
         kind: 'para',
-        text: 'Write the respelling the way broadcasters do: split the word into syllables with hyphens, and put the STRESSED syllable in capitals — chur-NOH-bil, SOHN-ya. That is only a hint to help you write it clearly; the studio never changes your capitals, never checks them, and never guesses a pronunciation from spelling — a guessed pronunciation of a name is exactly the confident wrong answer this studio refuses to give.',
+        text: 'Write the respelling the way broadcasters do: split the word into syllables with hyphens, and put the stressed syllable in capitals, as in chur-NOH-bil. For an Arabic word, write the same word with its diacritics: الخُرْطُوم for الخرطوم. Nothing is guessed from spelling.',
       },
       {
         kind: 'para',
-        text: 'Variant is an optional field for the reading’s variety — “British”, “US”, “Indian”, or how one particular person says their own name. It is free text on purpose: the world’s Englishes and dialects are an open, growing list, not a fixed menu.',
+        text: 'Variant is an optional field for the reading’s variety: “British”, “US”, “Indian”, or how one person says their own name.',
       },
       {
         kind: 'para',
@@ -971,6 +971,10 @@ function pronunciationPage(): HelpPage {
       {
         kind: 'para',
         text: 'To place a guide where it is read, select the word at its first mention in the script and add a pronunciation from the Insert menu or the toolbar. The respelling then stands in small print right after the word, and shows in the teleprompter too — the broadcaster’s own habit of putting the pronouncer in parentheses at first mention. Rewrite that word and the inline guide lets go, but the term stays in this list.',
+      },
+      {
+        kind: 'para',
+        text: 'Reading aids, under the teleprompter’s gear, shows an Arabic word with those diacritics everywhere it appears. Read Aloud says a word the way it is written here, in the language of its line. The script and every export keep the word as you wrote it.',
       },
     ],
   }
@@ -1416,7 +1420,7 @@ const FORMATTING: HelpPage = {
 
 /**
  * THE TELEPROMPTER LENS (ADR 0036 §1; view options ADR 0083). Every figure here is
- * measured or labelled (R10). The view options — speed, reading aids, mirror and
+ * measured or labelled (R10). The view options — speed, cue line, mirror and
  * readability — sit behind a settings gear; Mirror is a paint-only flip the owner decided
  * IN on 2026-08-23, reversing the earlier "no mirror mode" (ADR 0083).
  */

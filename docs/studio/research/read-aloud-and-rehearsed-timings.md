@@ -78,6 +78,13 @@ Source: W3C, "Pronunciation Lexicon Specification (PLS) Version 1.0", https://ww
 
 A fully or partly vocalised Arabic word is an orthographic substitution of the bare word in exactly this sense, so a writer's vocalised spelling can be kept as an alias, read by a speech engine, and shown on a prompter without touching the stored text. Verdict: CONFIRMED, first-hand.
 
+**Read and measured 2026-12-24 (VD-11, Opus 5.6 · subagent).**
+
+- PLS: the processor must generate an alias's pronunciation itself, so an alias is read by the voice's own rules for its letters. The spec's examples are respellings: "lead" as "led", "Thailand" as "tie land". Capitals are listed as graphemes of their own. Two readings of one written word in one lexeme cannot be told apart by the voice (§5.5).
+- Apple calls the pair Phrase and Substitution (https://support.apple.com/en-us/111800) and asks which languages it is for. NVDA calls it Pattern and Replacement, with "Whole word" (https://download.nvaccess.org/documentation/userGuide.html).
+- Samantha, this Mac's English voice, gives the same sound to the byte for a respelling with its stress in capitals and without: "chur-NOH-bil", "khar-TOOM", "ee-za-TOO-tee", "KEEV", "TOR-ee", "BEN-guh". So capitals are not spelled out, and she does not stress them either.
+- Majed, its Arabic voice, reads diacritics: كُتُب, عِدْن and كَتَّبَ each sound different from the bare word, and كَتَبَ is how he says كتب bare. الخُرْطُوم sounds the same as الخرطوم.
+
 ## 5. What YouTube measures as a video's opening
 
 Source: YouTube Help, "Measure key moments for audience retention", https://support.google.com/youtube/answer/9314415, read first-hand 2026-12-23 for VD-12, in English and Arabic, by Opus 5.6 as a subagent (a search summary on 2026-10-17); with answer 12942217 for the typical-intro figure, from that summary only.

@@ -177,6 +177,13 @@ export const DIACRITICS = [
 export type DiacriticsId = (typeof DIACRITICS)[number]['id']
 
 /**
+ * READING AIDS: the pronunciation guide's vocalised words, drawn over the words they are for
+ * (ADR 0257 VD-11), in the form of the Diacritics row beside it. The record is
+ * `reference/patterns/reading-aids-over-a-word.md`.
+ */
+export type ReadingAidsId = DiacriticsId
+
+/**
  * THE TYPE, ONCE FOR EACH LANGUAGE (AR5, ADR 0257 VD-10): Word's two rows, a font and a size for
  * each script, over the faces `packages/ui` ships. The first face of each is the one the prompter
  * always had (the interface's sans, whose Latin letters are IBM Plex Sans), so nothing changes
@@ -279,6 +286,7 @@ export const VIEW_AS_IT_OPENS = {
   readingTheme: 'dark' as ReadingThemeId,
   align: 'start' as AlignId,
   diacritics: 'show' as DiacriticsId,
+  readingAids: 'hide' as ReadingAidsId,
 }
 export type PrompterView = typeof VIEW_AS_IT_OPENS
 
@@ -290,6 +298,7 @@ export const VIEW_CHOICES = [
   { id: 'readingTheme', label: 'Reading theme', options: READING_THEMES },
   { id: 'align', label: 'Text alignment', options: ALIGNMENTS },
   { id: 'diacritics', label: 'Diacritics', options: DIACRITICS },
+  { id: 'readingAids', label: 'Reading aids', options: DIACRITICS },
 ] as const satisfies readonly { id: keyof PrompterView; label: string; legend?: string; options: readonly { id: string; label: string }[] }[]
 export type ViewChoiceId = (typeof VIEW_CHOICES)[number]['id']
 

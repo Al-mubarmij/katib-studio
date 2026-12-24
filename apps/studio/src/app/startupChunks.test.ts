@@ -453,7 +453,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // screen, which a phone's prompter has too; and the kept read, in
   // the Inspector and in a phone's Properties, fetched where a document has one, with the clock's
   // arithmetic, which the Outline and the rehearsal use too.
-  { row: 'Settings card chunk (gzip, on demand)', glob: 'dist/assets/useSettingsCard-*.js', module: 'apps/studio/src/shared/useSettingsCard.ts', importer: 'apps/studio/src/pages/editor/TeleprompterLens.tsx', reach: "from '@/shared/useSettingsCard'", phone: false },
+  // What the prompter and Read Aloud share: the pronunciation guide's words (VD-11) with core's
+  // `readingAids.ts`, and the settings card, which the bundler puts in one chunk.
+  { row: 'Settings card and pronunciation guide chunk (gzip, on demand)', glob: 'dist/assets/spokenGuide-*.js', module: 'apps/studio/src/pages/editor/spokenGuide.ts', importer: 'apps/studio/src/pages/editor/readAloud/useReadAloud.ts', reach: "from '../spokenGuide'", phone: false },
   { row: 'Rehearse timings chunk (gzip, on demand)', glob: 'dist/assets/RehearsalBar-*.js', module: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', importer: 'apps/studio/src/pages/editor/TeleprompterLens.tsx', reach: "import('./rehearsal/RehearsalBar')", phone: false },
   { row: 'Rehearse timings on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneRehearsal-*.js', module: 'apps/studio/src/pages/phone/phoneRehearsal.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "import('@/pages/phone/phoneRehearsal')", phone: true },
   { row: 'Screen stays awake chunk (gzip, on demand)', glob: 'dist/assets/useWakeLock-*.js', module: 'apps/studio/src/shared/useWakeLock.ts', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "from '@/shared/useWakeLock'", phone: false },

@@ -1,6 +1,6 @@
 # ADR 0161 — the pronouncer stands where the word is
 
-- Status: accepted
+- Status: accepted. **ADR 0257 VD-11** (2026-12-24) adds one case: with Reading aids on, a word drawn in its vocalised form has no pronouncer beside it, because the two would be the same word twice.
 - Date: 2026-09-04
 - Closes: the owner's report, 2026-09-03 — "the pronunciation in the teleprompter appears
   at the end of the paragraph and not after the pronounced word."
