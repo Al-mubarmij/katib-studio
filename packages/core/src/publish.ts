@@ -1221,7 +1221,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // passed with zero modified assertions before a single new test was written.
 // 2026-12-24: a video script that has a translation carries `dubbing-script/`, one CSV and one DAPT
 // file for each language (ADR 0257 VD-14). A script with no translation is unchanged.
-const PUBLISH_BUILDER_REVISION = '2026-12-24'
+// 2026-12-24b: an Arabic page's tables keep their cells in their own order (ADR 0101 §3). They
+// were reversed here and again by the browser, so the first column stood at the left.
+const PUBLISH_BUILDER_REVISION = '2026-12-24b'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1839,16 +1841,7 @@ function publishGeneratedAtDisplay(generatedAt: string, language: PublishLanguag
 export function publishIndexHtml(options: PublishIndexOptions): string {
   const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
   const chrome = options.chrome ?? DEFAULT_PUBLISH_CHROME
-  // Same reversal technique `deliverableExports.ts`'s `tablePage()` already uses for
-  // every OTHER packet table (ADR 0101 §3f, closing ADR 0101 "what remains" #3): a live
-  // W3C issue (w3c/html#820, `research/rtl-and-localization.md`) documents that
-  // `dir="rtl"` alone is honoured for a table's COLUMN order by Blink/WebKit but not by
-  // Gecko/legacy Edge, which apply it only per cell — so this hand-built manifest table
-  // reverses its own header/row cell arrays in code for RTL, rather than trusting the
-  // browser to flip them. Returns the SAME array reference when not RTL — no allocation,
-  // no behaviour change, for the default (English) path.
   const rtl = language.dir === 'rtl'
-  const reorder = <T,>(cells: readonly T[]): readonly T[] => (rtl ? [...cells].reverse() : cells)
   const documentParts = options.parts.filter((part) => part.job !== true)
   const many = documentParts.length > 1
   const sections = options.parts
@@ -1902,7 +1895,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                     `<td>${escapeHtml(capLine ? `${described} ${capLine}` : described)}</td>`,
                     `<td class="sha"><code>${escapeHtml(entry?.digest ?? '')}</code></td>`,
                   ]
-                  return `<tr>${reorder(cells).join('')}</tr>`
+                  return `<tr>${cells.join('')}</tr>`
                 }),
             )
             .join('\n')
@@ -1921,7 +1914,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
           return [
             `<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`,
             `<p class="note">${escapeHtml(folder.label)}</p>`,
-            `<table><thead><tr>${reorder(headerCells).join('')}</tr></thead><tbody>`,
+            `<table><thead><tr>${headerCells.join('')}</tr></thead><tbody>`,
             rows,
             '</tbody></table>',
           ].join('\n')

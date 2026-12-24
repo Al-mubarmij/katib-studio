@@ -270,7 +270,7 @@ describe('the shot list HTML view', () => {
 // A synthetic RTL language + chrome, held local to this test rather than the real
 // Arabic catalog (`@katib/packs`'s `PUBLISH_CHROME_AR`) — core must not depend on
 // packs, and what THIS file needs to prove is the MECHANISM (dir/lang attributes,
-// reversed columns, digit localization), not one language's specific wording. The real
+// column order, digit localization), not one language's specific wording. The real
 // catalog's own wiring is exercised end to end in `PublishView.test.tsx`.
 const RTL_LANGUAGE: PublishLanguage = { code: 'ar', dir: 'rtl' }
 const RTL_CHROME: PublishChrome = {
@@ -305,25 +305,24 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     expect(html).not.toContain('The shot list: one row per marked passage')
   })
 
-  it('reverses the table’s own column order for RTL, per §3f — never relies on dir="rtl" alone', () => {
+  it('keeps the cells in their own order on an Arabic page: its direction puts the first at the right (ADR 0101 §3)', () => {
     const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
     const html = shotListHtml(document, LABELS, spansOf(), RTL_LANGUAGE, RTL_CHROME).content
     const headerRow = html.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? ''
     const headers = [...headerRow.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((match) => match[1])
-    // The English-language path (the chrome/labels-1a scope this pass does NOT touch)
-    // reads: #, Section, Passage, Start, End, Delivery, Visual, Footage type, Source,
-    // Notes. RTL reverses the whole array, in code — not left to the browser.
+    // Every engine starts a right-to-left table at the right (`e2e/packetTables.spec.ts`), so
+    // cells reversed here would read left to right.
     expect(headers).toEqual([
-      'Notes',
-      'Source',
-      'Footage type',
-      'Visual',
-      'Delivery',
-      'End',
-      'Start',
-      'Passage',
-      'Section',
       '#',
+      'Section',
+      'Passage',
+      'Start',
+      'End',
+      'Delivery',
+      'Visual',
+      'Footage type',
+      'Source',
+      'Notes',
     ])
   })
 
@@ -339,8 +338,7 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     ).content
     // ordinal "1" -> "١" (U+0661); the derived ~00:09/~00:14 timecodes localize too.
     // Still typed dir="ltr" (a digit run's own order, not its glyphs, is what that
-    // attribute governs) — reversal moves the CELL to the row's other end (§3f above),
-    // it does not touch which digits are drawn inside it.
+    // attribute governs).
     expect(html).toContain('<td class="num" dir="ltr">١</td>')
     expect(html).toContain('<td class="num" dir="ltr">~٠٠:٠٩</td>')
     expect(html).toContain('<td class="num" dir="ltr">~٠٠:١٤</td>')

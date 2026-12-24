@@ -726,7 +726,7 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
 
   // ---- ADR 0104: closing ADR 0101's own "what remains" #3 and #5 ----------------
 
-  it('reverses the manifest table’s own column order for RTL, mirroring tablePage() (ADR 0104, closing ADR 0101 §3)', () => {
+  it('keeps the manifest table’s cells in their own order on an Arabic page, as tablePage() does (ADR 0101 §3)', () => {
     const items: PublishItem[] = [
       {
         id: 'script',
@@ -759,12 +759,9 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
     const rtlHeaders = [...(rtl.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? '').matchAll(
       /<th scope="col">(.*?)<\/th>/g,
     )].map((match) => match[1])
-    // The whole array reversed, in code — the same `reorder` technique
-    // `deliverableExports.ts`'s `tablePage()` already uses (ADR 0101 §3f); not left to
-    // the browser, which Gecko/legacy Edge would get wrong (w3c/html#820).
-    expect(rtlHeaders).toEqual(['SHA-256', 'What it is', 'File'])
+    expect(rtlHeaders).toEqual(['File', 'What it is', 'SHA-256'])
     const rtlBodyRow = rtl.match(/<tbody>\s*<tr>(.*?)<\/tr>/)?.[1] ?? ''
-    expect(rtlBodyRow.indexOf('class="sha"')).toBeLessThan(rtlBodyRow.indexOf('class="file"'))
+    expect(rtlBodyRow.indexOf('class="file"')).toBeLessThan(rtlBodyRow.indexOf('class="sha"'))
   })
 
   it('localizes the month name in the date sentence to Arabic Gregorian — never Hijri, never Latin (ADR 0104, closing ADR 0101 §5)', async () => {

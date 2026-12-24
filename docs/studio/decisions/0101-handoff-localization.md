@@ -104,25 +104,21 @@ Arabic speaker.** Every string in it needs owner verification before a real deli
 goes out in Arabic. Stated here, in the file's own header comment, and in
 `HANDOFF.md`.
 
-### 3. `dir` on every generated page, and reversed table columns for RTL (assessment §3f)
+### 3. `dir` on every generated page, which also orders its tables (assessment §3f)
 
 `tablePage()`, `publishIndexHtml()` and `editorHandoffHtml()` each set
 `lang="${code}"` and, for `dir==='rtl'`, add `dir="rtl"` to the `<html>` tag — omitted
 entirely for `ltr` (matching the exact bytes every page already had for English; no
-page grows a `dir="ltr"` attribute it never had). `tablePage()` additionally **reverses
-its header/row arrays in code** when the language is RTL, rather than relying on the
-`dir` attribute alone: a live W3C issue ([w3c/html#820](https://github.com/w3c/html/issues/820),
-new corpus entry in `research/rtl-and-localization.md`) documents that Blink/WebKit
-honour `dir="rtl"` for a table's own column order but Gecko/legacy Edge apply it only
-per-cell — and a packet's static HTML pages are opened by an unknown recipient in an
-unknown renderer. `ltrColumns` indices stay in the caller's original semantic order
-(e.g. "column 0 is the ordinal") and `tablePage` remaps them to their post-reversal
-display position, so no call site needed to know about direction.
+page grows a `dir="ltr"` attribute it never had). The page's direction is also what
+orders a table's columns: the cells are written in their own order, and the browser puts
+the first at the right. Measured on 2026-12-24 in Chromium 151, Firefox 153 and WebKit
+26.5, and held in all three by `apps/studio/e2e/packetTables.spec.ts`.
 
-**Known remaining gap, named rather than left silent:** `publishIndexHtml`'s own small
-manifest table (File / What it is / SHA-256) is built by hand, not through
-`tablePage()`, and was not brought under the same reversal logic in this pass — it
-still relies on `dir="rtl"` alone. Flagged in the new corpus entry and here.
+_Until 2026-12-24 `tablePage()`, and `publishIndexHtml()` after ADR 0104, also reversed
+the cells in code, because an old W3C issue
+([w3c/html#820](https://github.com/w3c/html/issues/820)) said Firefox did not order a
+table by direction. It does, so every Arabic table was reversed twice and read from the
+left._
 
 ### 4. Arabic-Indic numerals, partially (LEX-015)
 
@@ -196,8 +192,8 @@ follow-up) should let the writer override it regardless.
    catalog overlay, a judgment call the assessment left open, §4 point 1).
 2. **A language picker on the Hand-off surface.** The default (predominantly-Arabic →
    Arabic) exercises the machinery but gives the writer no override.
-3. **`publishIndexHtml`'s own manifest table** — not reversed for RTL (see §3 above).
-   _Closed by ADR 0104 (2026-08-23)._
+3. **`publishIndexHtml`'s own manifest table** — _nothing remains: the page's direction
+   orders it (§3 above)._
 4. **Chapter times / `paceBasis`** — not localized (see §4 above; a real cross-surface
    decision, not a build detail).
 5. **Month names in the index page's date sentence** — digits localize, the month name

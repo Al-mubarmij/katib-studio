@@ -336,30 +336,21 @@ export interface TablePageOptions {
 /**
  * A self-contained HTML page holding one table. Pure — no styling decisions leak out.
  *
- * RTL (ADR 0101, assessment §3f): a live W3C issue (`w3c/html#820`) documents that
- * `dir="rtl"` on a `<table>` is honoured for column ORDER by Blink/WebKit but not by
- * Gecko/legacy Edge, which apply it only per cell. A packet page is opened by an
- * unknown recipient in an unknown renderer, so the header/row arrays are reversed HERE,
- * in code, for an RTL language — the correct visual order is baked into the bytes
- * rather than left to the browser to (maybe) flip. `ltrColumns` indices stay in the
- * CALLER's original, semantic order (e.g. "column 0 is always the ordinal") — this
- * function remaps them to their new display position.
+ * RTL (ADR 0101 §3): the cells stay in their own order and the page's `dir="rtl"` puts the
+ * first column at the right, in every engine (`e2e/packetTables.spec.ts`). Reversing them
+ * here as well would turn the table back to left to right.
  */
 export function tablePage(options: TablePageOptions): string {
   const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
   const rtl = language.dir === 'rtl'
-  const columnCount = options.header.length
-  // Returns the SAME array reference when not RTL — no allocation, no behaviour change,
-  // for the default (English) path.
-  const reorder = <T,>(cells: readonly T[]): readonly T[] => (rtl ? [...cells].reverse() : cells)
-  const ltr = new Set((options.ltrColumns ?? []).map((index) => (rtl ? columnCount - 1 - index : index)))
-  const head = reorder(options.header)
+  const ltr = new Set(options.ltrColumns ?? [])
+  const head = options.header
     .map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`)
     .join('')
   const body = options.rows
     .map(
       (row) =>
-        `<tr>${reorder(row)
+        `<tr>${row
           .map((cell, index) =>
             typeof cell !== 'string'
               ? `<td>${cell.html}</td>`

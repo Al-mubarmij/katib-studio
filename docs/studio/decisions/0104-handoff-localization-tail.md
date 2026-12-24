@@ -1,6 +1,7 @@
 # ADR 0104 — Hand-off packet localization tail: RTL manifest table + Arabic month names
 
-- Status: accepted
+- Status: accepted; Piece A withdrawn 2026-12-24, when ADR 0101 §3 was corrected: a browser
+  orders the table by the page's direction, and reversing the cells as well undid it
 - Date: 2026-08-23
 - Builds on: ADR 0101 (the foundation — `PublishLanguage`/`PublishChrome`, `dir="rtl"`,
   `tablePage()`'s own reversed table columns, Arabic-Indic digits), ADR 0102 (pack
@@ -41,20 +42,10 @@ filename question — is untouched by this ADR.
 
 ## Decision
 
-### Piece A — reverse the manifest table's own column order for RTL, mirroring `tablePage()`
+### Piece A — withdrawn
 
-`publishIndexHtml` (`packages/core/src/publish.ts`) now computes `rtl = language.dir
-=== 'rtl'` and a local `reorder` helper — the exact same shape `tablePage()` already
-uses (`const reorder = <T,>(cells) => (rtl ? [...cells].reverse() : cells)`, same name,
-same behaviour: returns the SAME array reference when not RTL, no allocation on the
-default path). The header row and every body row were restructured from one long
-template-literal string into an array of per-cell HTML strings, then joined through
-`reorder(...).join('')` — so the reversed bytes are IDENTICAL, cell for cell, to what
-the old hand-concatenated string produced, just in a different order for RTL. Nothing
-else about the table changed: no new `dir` attribute was added to individual `<td>`s
-(unlike `tablePage()`'s own `ltrColumns` feature) — that is a separate, un-asked-for
-enhancement; this table's own column order was the one thing ADR 0101 named as a gap,
-and column order is the one thing this pass fixes.
+The manifest table's cells were reversed in code for an Arabic page. They now keep their
+own order, as every packet table's do (ADR 0101 §3).
 
 ### Piece B — localize the month name to Arabic Gregorian, never Hijri, never Latin
 
