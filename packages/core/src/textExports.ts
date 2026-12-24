@@ -24,6 +24,7 @@ import {
   type Section,
   type StudioDocument,
 } from './document'
+import { langAttr } from './deliveredWords'
 import { handoffNoteOf } from './handoffNotes'
 import { materialUsageForDocument } from './lineage'
 import {
@@ -206,8 +207,9 @@ const EMAIL_P_STYLE = 'margin:0 0 16px; font-size:16px; line-height:1.6; color:#
  */
 export function toEmailHtml(doc: StudioDocument): string {
   const documentRtl = documentIsPredominantlyArabic(doc)
+  const language = documentRtl ? 'ar' : 'en'
   const parts: string[] = [
-    `<h1 style="${EMAIL_H1_STYLE}" dir="${blockDirection(documentRtl, doc.title.trim())}">${escapeHtml(doc.title)}</h1>`,
+    `<h1 style="${EMAIL_H1_STYLE}" dir="${blockDirection(documentRtl, doc.title.trim())}"${langAttr(doc.title, language)}>${escapeHtml(doc.title)}</h1>`,
   ]
   for (const section of doc.sections) {
     const title = section.title.trim()
@@ -215,7 +217,7 @@ export function toEmailHtml(doc: StudioDocument): string {
     if (!title && paragraphs.length === 0) continue
     if (title) {
       parts.push(
-        `<h2 style="${EMAIL_H2_STYLE}" dir="${blockDirection(documentRtl, title)}">${escapeHtml(title)}</h2>`,
+        `<h2 style="${EMAIL_H2_STYLE}" dir="${blockDirection(documentRtl, title)}"${langAttr(title, language)}>${escapeHtml(title)}</h2>`,
       )
     }
     const directions = paragraphDirectionsOf(section)
@@ -226,7 +228,7 @@ export function toEmailHtml(doc: StudioDocument): string {
       // inline like every other visual choice in this file. Bold, italic and underline
       // need nothing: <strong>, <em> and <u> style themselves everywhere.
       parts.push(
-        `<p style="${EMAIL_P_STYLE}" dir="${dir}"${set?.lang ? ` lang="${set.lang}"` : ''}>${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
+        `<p style="${EMAIL_P_STYLE}" dir="${dir}"${langAttr(p.text, language, set?.lang)}>${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) {
@@ -238,7 +240,7 @@ export function toEmailHtml(doc: StudioDocument): string {
   const htmlDir = documentRtl ? 'rtl' : 'ltr'
   return [
     '<!DOCTYPE html>',
-    `<html lang="${documentRtl ? 'ar' : 'en'}" dir="${htmlDir}">`,
+    `<html lang="${language}" dir="${htmlDir}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0">',

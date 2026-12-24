@@ -62,6 +62,11 @@ export const inQuotes = (text: string, isolate = isolateIfPresent): string => (i
  * these words (ADR 0257 VD-18), which a reading of their letters never gives.
  */
 export function autoDirAttrs(text: string, language: PublishLanguage, dialect?: string): string {
-  const code = dialect ?? languageOfText(text, language.code)
-  return code ? ` dir="auto" lang="${code}"` : ' dir="auto"'
+  return ` dir="auto"${langAttr(text, language.code, dialect)}`
+}
+
+/** The language of words whose direction is already settled, where it is not the page's. */
+export function langAttr(text: string, pageLanguage: string, dialect?: string): string {
+  const code = dialect ?? languageOfText(text, pageLanguage)
+  return code ? ` lang="${code}"` : ''
 }

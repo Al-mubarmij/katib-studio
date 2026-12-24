@@ -153,7 +153,8 @@ describe('the exports that lay text out', () => {
     const set = updateSection(doc, id, { paragraphDirections: [{ start: 0, end: 1, dir: 'ltr' }] })
     const split = editorHandoffHtml(set, LABELS).content
     expect(split.match(/<pre class="script"/g)).toHaveLength(2)
-    expect(split).toContain('<pre class="script" dir="ltr">')
+    // Its direction is the writer's; its language is still what its words are in (ADR 0164).
+    expect(split).toContain('<pre class="script" dir="ltr" lang="ar">')
     // The paragraph nobody set is still inferred, now on its own words rather than on the
     // section's first strong character.
     expect(split).toContain('<pre class="script" dir="auto" lang="ar">')

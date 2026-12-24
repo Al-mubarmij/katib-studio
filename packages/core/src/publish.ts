@@ -1223,7 +1223,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // file for each language (ADR 0257 VD-14). A script with no translation is unchanged.
 // 2026-12-24b: an Arabic page's tables keep their cells in their own order (ADR 0101 §3). They
 // were reversed here and again by the browser, so the first column stood at the left.
-const PUBLISH_BUILDER_REVISION = '2026-12-24b'
+// 2026-12-24c: a paragraph with a direction of its own names its language on the editor's page, as
+// one without always has (ADR 0164).
+const PUBLISH_BUILDER_REVISION = '2026-12-24c'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

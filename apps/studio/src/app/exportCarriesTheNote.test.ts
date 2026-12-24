@@ -72,7 +72,7 @@ describe('File ▸ Export ▸ PDF carries the note (ADR 0209)', () => {
     const html = manuscriptPrintHtml(aNotedMessage(AR_NOTE), {
       sectionNote: sectionNoteOf(CAMPAIGN_PROJECT_TYPE.publishRecipeId),
     })
-    expect(html).toContain(`<p class="pr-note" dir="rtl"><strong>Notes: </strong>${AR_NOTE}</p>`)
+    expect(html).toContain(`<p class="pr-note" dir="rtl" lang="ar"><strong>Notes: </strong>${AR_NOTE}</p>`)
   })
 
   it('a video project’s sheet is byte for byte the sheet it always was', () => {

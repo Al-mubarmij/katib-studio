@@ -21,7 +21,7 @@
  */
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
-import { autoDirAttrs, inQuotes, isolateIfPresent } from './deliveredWords'
+import { autoDirAttrs, inQuotes, isolateIfPresent, langAttr } from './deliveredWords'
 import type { DubbingWords } from './dubbingScript'
 import { type Translation } from './translations'
 import { quoteOfCard, quotesOffCards, quotesOffCardsHtml, translationCaptionBodies, translationLines, translationsHtml, writtenTranslations } from './quoteTranslations'
@@ -966,7 +966,7 @@ function handoffSectionHtml(
         const text = section.body.slice(range.start, range.end)
         if (!text.trim()) continue
         const set = paragraphSpanAt(directions, range.start)
-        const attrs = set?.dir ? ` dir="${set.dir}"${set.lang ? ` lang="${set.lang}"` : ''}` : autoDirAttrs(text, language, set?.lang)
+        const attrs = set?.dir ? ` dir="${set.dir}"${langAttr(text, language.code, set.lang)}` : autoDirAttrs(text, language, set?.lang)
         const local = marks
           .filter((mark) => mark.end > range.start && mark.start < range.end)
           .map((mark) => ({

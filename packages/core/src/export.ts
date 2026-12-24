@@ -27,6 +27,7 @@ import {
   type StudioDocument,
 } from './document'
 import { type BreathMark } from './breathMarks'
+import { langAttr } from './deliveredWords'
 import { handoffNoteOf } from './handoffNotes'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import {
@@ -782,7 +783,9 @@ export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNot
       // A single line break inside a paragraph is the writer's own soft break (⇧⏎), and
       // it survives onto paper the same way it survives into the email export.
       const inner = runsToHtml(block.runs, inlineMarkStyle).replace(/\n/g, '<br>')
-      return `<${tag} class="${className}" dir="${dir}"${block.lang ? ` lang="${block.lang}"` : ''}>${inner}</${tag}>`
+      // The sheet stands in the studio's own page, which is in English.
+      const lang = langAttr(block.runs.map((run) => run.text).join(''), 'en', block.lang)
+      return `<${tag} class="${className}" dir="${dir}"${lang}>${inner}</${tag}>`
     })
     .join('\n')
 }

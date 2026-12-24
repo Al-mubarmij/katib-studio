@@ -920,7 +920,7 @@ describe('manuscriptPrintHtml — the note on paper (ADR 0209)', () => {
       sections: [{ id: 's1', title: 'المقدمة', body: AR_BODY, handoffNote: AR_BODY }],
     })
     expect(manuscriptPrintHtml(doc, NOTES)).toContain(
-      `<p class="pr-note" dir="rtl"><strong>Notes: </strong>${AR_BODY}</p>`,
+      `<p class="pr-note" dir="rtl" lang="ar"><strong>Notes: </strong>${AR_BODY}</p>`,
     )
   })
 
@@ -948,7 +948,7 @@ describe('manuscriptPrintHtml — the print sheet’s own body (ADR 0143)', () =
 
   it('states dir="rtl" on an Arabic block, so the page needs no new RTL mechanism', () => {
     const doc = makeDoc({ title: AR_TITLE, sections: [] })
-    expect(manuscriptPrintHtml(doc)).toBe(`<h1 class="pr-title" dir="rtl">${AR_TITLE}</h1>`)
+    expect(manuscriptPrintHtml(doc)).toBe(`<h1 class="pr-title" dir="rtl" lang="ar">${AR_TITLE}</h1>`)
   })
 
   it('escapes the writer’s own characters, so the string is safe to set as innerHTML', () => {
@@ -1043,7 +1043,7 @@ describe('toEmailHtml — direction (an Arabic newsletter opens right-to-left, n
     expect(html).toContain('dir="rtl">المقدمة</h2>')
     expect(html).toContain(`dir="rtl">${AR_BODY}</p>`)
     // … but the English quotation stays left-to-right, exactly as `manuscriptBlocks` reads it.
-    expect(html).toContain('dir="ltr">A quote in English, kept as written.</p>')
+    expect(html).toContain('dir="ltr" lang="en">A quote in English, kept as written.</p>')
   })
 
   it('an Arabic paragraph that opens on a digit stays dir="rtl" rather than flipping', () => {

@@ -268,7 +268,7 @@ describe('the files', () => {
     const d = inItsVariety(doc([{ body: BODY, paragraphDirections: on(BODY, { [EGYPTIAN]: { lang: 'arz' }, [STANDARD]: { dir: 'rtl' } }) }]), undefined)
     const out = files(d)
     expect(out.handoff).toContain(`lang="arz">${EGYPTIAN}`)
-    expect(out.handoff).toContain(`dir="rtl">${STANDARD}`)
+    expect(out.handoff).toContain(`dir="rtl" lang="ar">${STANDARD}`)
     expect(out.captions).toBe(files(doc([{ body: BODY }])).captions)
     expect(out.dapt).toContain('daptm:langSrc="ar"')
     expect(count(out.dapt, 'xml:lang="arz"')).toBe(1)
