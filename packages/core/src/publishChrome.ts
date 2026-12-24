@@ -428,7 +428,9 @@ function hijriDay(date: Date, language: PublishLanguage): string {
  * calendar, or in both (ADR 0257 VD-19). Arabic puts the Hijri day first and joins the two with
  * «الموافق». `timed` where the words end with the time of day, which a Hijri date then keeps.
  */
-export function inCalendar(gregorian: string, date: Date, language: PublishLanguage, timed = false): string {
+export function inCalendar(written: string, date: Date, language: PublishLanguage, timed = false): string {
+  // Safari's comma between an Arabic month and its year, which the other browsers do not write.
+  const gregorian = written.replace(/،(?= [\d٠-٩]{4}(?![\d٠-٩]))/u, '')
   if (!language.calendar || Number.isNaN(date.getTime())) return gregorian
   const arabic = language.code === 'ar'
   const hijri = hijriDay(date, language)

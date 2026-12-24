@@ -52,7 +52,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { OutgoingSelect, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -1148,7 +1148,7 @@ function DeskPublishView(props: PublishViewProps) {
             {chosenDocuments.length}{' '}
             {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
             {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
-            <code>{rootFolder}/</code> inside <Bidi>{archiveName}</Bidi>
+            <code>{rootFolder}/</code> inside <ArchiveName name={archiveName} />
           </p>
           {sendPage.offered ? (
             <Tooltip label={sendPage.ready ? undefined : 'Nothing written yet'}>
@@ -1191,7 +1191,7 @@ function DeskPublishView(props: PublishViewProps) {
                   lands. `handoffMessage` is that sentence, shared by every download in
                   the studio so none of them can quietly claim more. */}
               <p className="w-value pb-outcome__line">
-                <Bidi>{outcome.handoff.filename}</Bidi>{' '}
+                <ArchiveName name={outcome.handoff.filename} />{' '}
                 {handoffMessage(outcome.handoff, outcome.paths.length)}
               </p>
               <ul className="w-meta pb-outcome__paths">

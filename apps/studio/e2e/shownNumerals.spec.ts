@@ -74,6 +74,10 @@ for (const language of LANGUAGES) {
       await expect(dates(page).locator('option')).toHaveText(['Gregorian', 'Hijri', 'Gregorian and Hijri'])
       await expect(numerals(page).locator('option:checked')).toHaveText('As typed')
       await expect(dates(page).locator('option:checked')).toHaveText('Gregorian')
+      // The folder's name ends in a date, which an Arabic title used to turn round on the screen.
+      const named = page.locator('.pb-run bdi', { hasText: '.zip' }).first()
+      const date = /\d{4}-\d\d-\d\d\.zip/.exec(await named.innerText())![0]
+      expect(await fromTheLeft(named, date)).toBe(date)
       await shot(page, `${language}-hand-off`)
       await numerals(page).selectOption('By the words around')
       await dates(page).selectOption('Hijri')

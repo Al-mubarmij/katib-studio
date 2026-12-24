@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { outgoingOf, type Project } from '@katib/core'
 import { listDeliverablesProfiles } from '@katib/packs'
-import { OutgoingSelect, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useOutgoing } from './outgoing'
 
 const PROFILE = listDeliverablesProfiles()[0]!
 const WHY = 'You can view this project but not change it.'
@@ -37,6 +37,15 @@ afterEach(() => {
   act(() => root?.unmount())
   host.remove()
 })
+it('writes the folder’s date from the left, after an Arabic title too, and changes no letter', () => {
+  host = document.createElement('div')
+  root = createRoot(host)
+  const name = 'ثلاثة موانئ 1956 — 2026-12-24.zip'
+  act(() => root!.render(<ArchiveName name={name} />))
+  expect(host.textContent).toBe(name)
+  expect(host.querySelector('[dir="ltr"]')?.textContent).toBe('2026-12-24.zip')
+})
+
 const press = (on: HTMLElement, event: Event): boolean => {
   let went = true
   act(() => void (went = on.dispatchEvent(event)))

@@ -9,6 +9,7 @@
 import { useId, useMemo } from 'react'
 import { inShownNumerals, inItsVariety, outgoingOf, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
+import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import type { PublishViewProps } from './PublishView'
 
@@ -43,6 +44,20 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
   })
   const settings = deliverablesProfile ? [setting('numerals', 'Numerals', deliverablesProfile.scriptNumerals), setting('calendar', 'Dates', deliverablesProfile.calendars)] : []
   return { language, written, shownTitle, settings }
+}
+
+/** The folder's file name. An Arabic title would turn the date after it round (24-12-2026.zip), so
+ *  the date and the ending stand on their own, left to right and on one line. */
+export function ArchiveName({ name }: { name: string }) {
+  const tail = /[\d-]*\.\w+$/.exec(name)?.index ?? name.length
+  return (
+    <Bidi text={name}>
+      {name.slice(0, tail)}
+      <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>
+        {name.slice(tail)}
+      </bdi>
+    </Bidi>
+  )
 }
 
 /** The keys that open a select or pick in it. */

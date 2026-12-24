@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { inCalendar } from './publishChrome'
 import {
   assembleProductionPacket,
   type ProductionPacket,
@@ -1925,6 +1926,12 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
 })
 
 describe('numbers and dates that go out another way than they were typed (ADR 0257 VD-19)', () => {
+  it('writes an Arabic day as every browser does, without Safari’s comma after the month', () => {
+    const day = new Date('2026-12-24T12:00:00Z')
+    expect(inCalendar('٢٤ ديسمبر، ٢٠٢٦، ٣:٣٥ م', day, { code: 'ar', dir: 'rtl' }, true)).toBe('٢٤ ديسمبر ٢٠٢٦، ٣:٣٥ م')
+    expect(inCalendar('٢٤ ديسمبر، ٣:٣٥ م', day, { code: 'ar', dir: 'rtl' }, true)).toBe('٢٤ ديسمبر، ٣:٣٥ م')
+  })
+
   const typed = makeDocument({
     title: 'عام 1986',
     sections: [

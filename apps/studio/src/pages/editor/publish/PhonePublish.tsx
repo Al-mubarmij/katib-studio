@@ -39,7 +39,6 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { isPublishLanguageCatalogued, publishChromeFor, publishRecipeFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -49,7 +48,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { useOutgoing } from './outgoing'
+import { ArchiveName, useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -455,7 +454,7 @@ export function PhonePublish(props: PhonePublishProps) {
 
       {outcome.kind === 'done' ? (
         <p className="w-value pb-phone__outcome">
-          <Bidi>{outcome.handoff.filename}</Bidi> {handoffMessage(outcome.handoff, outcome.paths.length)}
+          <ArchiveName name={outcome.handoff.filename} /> {handoffMessage(outcome.handoff, outcome.paths.length)}
         </p>
       ) : null}
       {outcome.kind === 'refused' ? (
