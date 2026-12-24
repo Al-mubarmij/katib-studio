@@ -73,7 +73,7 @@ const CONSTRAINT_PROSE: Record<
     name: 'A cap on the sentence',
     summary: 'Say it in this many words a sentence, or fewer.',
     attribution:
-      'Constrained writing at its plainest — a limit chosen before the words. No single originator; the hard-enforced caps that ship anywhere are submission editors, not writing tools.',
+      'A limit chosen before the words, as submission forms set one. No single originator.',
     unitLabel: 'words a sentence',
   },
   avoid: {
@@ -86,18 +86,18 @@ const CONSTRAINT_PROSE: Record<
     name: 'Every sentence a question',
     summary: 'Nothing in the piece may be a statement.',
     attribution:
-      'Padgett Powell wrote a whole novel of questions (The Interrogative Mood, 2009). An existence proof, not a school.',
+      'Padgett Powell wrote a whole novel of questions (The Interrogative Mood, 2009).',
   },
   'say-instead': {
     name: 'Words you say instead',
     summary:
-      'The words this job does not use, the word it uses instead, and why. It holds in every document of the job.',
+      'The words this project does not use, the word it uses instead, and why. It holds in every document of the project.',
     attribution:
-      'After the house style guides technical writers keep as checkable rules: Vale, where one rule is a small record and a style is a folder of them, and ASD-STE100, whose dictionary approves one meaning per word. Both report the span and name the rule; neither scores.',
+      'After the house style guides technical writers keep as checkable rules: Vale, where one rule is a small record and a style is a folder of them, and ASD-STE100, whose dictionary approves one meaning per word.',
   },
   'review-list': {
     name: 'Words to check',
-    summary: 'Words to look at before this goes out, and why. It holds in every document of the job.',
+    summary: 'Words to look at before this goes out, and why. It holds in every document of the project.',
     attribution: 'After Vale’s existence rule, which reports each use of a listed word.',
   },
 }
