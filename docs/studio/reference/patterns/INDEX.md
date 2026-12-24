@@ -164,3 +164,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [a-face-and-a-size-for-each-language.md](a-face-and-a-size-for-each-language.md) | VD-10 0257 | 2026-12-23 |
 | [a-translation-under-its-original.md](a-translation-under-its-original.md) | VD-6 0257 | 2026-12-23 |
 | [a-set-of-candidates-to-test.md](a-set-of-candidates-to-test.md) | VD-12 0257 | 2026-12-23 |
+| [who-speaks-a-line.md](who-speaks-a-line.md) | VD-13 0257 | 2026-12-24 |

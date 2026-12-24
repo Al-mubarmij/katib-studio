@@ -270,9 +270,9 @@ for (const size of PHONE_SIZES) {
         await expect(passage.locator('.phone-item__chevron')).toBeVisible()
         expect(await styleOf(passage.locator('.phone-item__line1'), 'font-size')).toBe('17px')
         const choices = page.locator('.phone-shot__choices .phone-item')
-        await expect(choices.locator('.phone-choice__label')).toHaveText(['Delivery', 'Footage type'])
-        await expect(choices.locator('.phone-choice__answer')).toHaveText(['—', '—'])
-        for (let i = 0; i < 2; i++) near((await boxOf(choices.nth(i))).height, 48, `choice ${i}`)
+        await expect(choices.locator('.phone-choice__label')).toHaveText(['Speaker', 'Delivery', 'Footage type'])
+        await expect(choices.locator('.phone-choice__answer')).toHaveText(['—', '—', '—'])
+        for (let i = 0; i < 3; i++) near((await boxOf(choices.nth(i))).height, 48, `choice ${i}`)
         const visual = await expectField(page, 'Visual')
         await expect(visual).toHaveValue(/^Map of the Red Sea/)
         await expectField(page, 'Source')
@@ -281,14 +281,14 @@ for (const size of PHONE_SIZES) {
         expect(await moreRows(page)).toEqual(['Remove this shot', 'Studio help'])
 
         // A choice pushes its answers; the chosen one comes back on the row and the list's row.
-        await choices.nth(0).locator('.phone-item__main').tap()
+        await choices.nth(1).locator('.phone-item__main').tap()
         await expect(bar(page).getByRole('heading', { level: 1 })).toHaveText('Delivery')
         const answers = page.getByRole('radio')
         await expect(answers.first()).toHaveAccessibleName('—')
         await expect(answers).toHaveCount(8)
         await chooseAnswer(page, 'Voice-over')
         await expect(bar(page).getByRole('heading', { level: 1 })).toHaveText('Shot 1')
-        await expect(choices.nth(0).locator('.phone-choice__answer')).toHaveText('Voice-over')
+        await expect(choices.nth(1).locator('.phone-choice__answer')).toHaveText('Voice-over')
 
         // Typing: the field takes the words' direction; Return moves Visual → Source → Notes → done.
         await visual.fill(typed.visual)

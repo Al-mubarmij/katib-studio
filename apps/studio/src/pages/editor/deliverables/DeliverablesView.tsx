@@ -147,6 +147,7 @@ import { phoneDeliverableDrawsBar } from './phoneScreens'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
 import { useCompactShell } from '@/shared/useCompactShell'
+import { useFetched } from '../useFetched'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { WriteBackHint } from '@/shared/WriteBackHint'
 
@@ -407,6 +408,8 @@ interface NodeProps extends DeliverablesViewProps {
 
 /* ---- the shot list, as anchored passages ----------------------------------- */
 
+const loadSpeakers = () => import('./SpeakerField')
+
 function ShotList({
   document: doc,
   format,
@@ -420,6 +423,8 @@ function ShotList({
   newShotRowId,
   onNewShotRowRevealed,
   language,
+  ownWords,
+  onEdit,
 }: NodeProps) {
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   // A profile declares these only if it is shot (ADR 0213), and the shot-list node is
@@ -431,6 +436,9 @@ function ShotList({
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   const deliveryMarks = profile.deliveryMarks ?? []
   const hasDelivery = deliveryMarks.length > 0
+  // Who speaks each row (ADR 0257 VD-13), where the profile has a word for it.
+  const speakers = useFetched(columns.speaker !== undefined && rows.length > 0, loadSpeakers)
+  const offers = useMemo(() => speakers?.speakerOffers(doc, ownWords) ?? [], [speakers, doc, ownWords])
   // Each row's estimated Start/End (ADR 0089) is the same DERIVED coverage span the
   // Preview lens already computes (`shotCoverage`, ADR 0078) — never a second formula.
   // `spokenWpm` is the studio's own pace ladder (ADR 0042 §1: this script's own runtime
@@ -446,11 +454,12 @@ function ShotList({
     [doc, format, pace, profile.defaultGraphicHoldSeconds],
   )
   const coverageById = spans.shots
-  // The columns a passage row fills: # · Passage · Start · End · Delivery · Visual ·
+  // The columns a passage row fills: # · Passage · Start · End · Speaker · Delivery · Visual ·
   // Footage type · Source · Notes · (remove). Delivery is per-ROW (`FR-U264`, ADR 0058 —
   // the AV audio-column shape), sitting right after the passage as it does in the CSV, and the
-  // whole column disappears when the production declares no delivery vocabulary.
-  const rowColumns = hasDelivery ? 10 : 9
+  // whole column disappears when the production declares no delivery vocabulary. Speaker is before
+  // it, as a script has the name over how the line is said.
+  const rowColumns = 9 + Number(hasDelivery) + Number(columns.speaker !== undefined)
 
   // One group per SECTION THAT HAS ROWS, in script order — the standard grouped-by-scene
   // shot list, populated on demand: no surveyed tool draws an empty scene group
@@ -491,7 +500,7 @@ function ShotList({
   useEffect(() => {
     if (!newShotRowId) return
     const field = listRef.current?.querySelector<HTMLElement>(
-      `[data-shot-row-id="${newShotRowId}"] input, [data-shot-row-id="${newShotRowId}"] select`,
+      `[data-shot-row-id="${newShotRowId}"] :is(input:not([role]), select)`,
     )
     field?.scrollIntoView({ block: 'center' })
     field?.focus()
@@ -527,6 +536,9 @@ function ShotList({
                 <th scope="col" className="w-label" lang={passageLang(columns.passage)}>{columns.passage}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.start)}>{columns.start}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.end)}>{columns.end}</th>
+                {columns.speaker !== undefined && (
+                  <th scope="col" className="w-label" lang={passageLang(columns.speaker)}>{columns.speaker}</th>
+                )}
                 {hasDelivery && (
                   <th scope="col" className="w-label" lang={passageLang(columns.delivery)}>{columns.delivery}</th>
                 )}
@@ -583,6 +595,15 @@ function ShotList({
                     <td className="w-meta dl-table__num dl-table__time">
                       {coverageById.has(entry.id) ? formatFrontTime(spanEndSeconds(coverageById.get(entry.id)!)) : '—'}
                     </td>
+                    {columns.speaker !== undefined && (
+                      <td>
+                        {speakers ? (
+                          <speakers.SpeakerField row={entry.row} label={columns.speaker} offers={offers} deliverables={deliverables} onEdit={onEdit} />
+                        ) : (
+                          <Bidi>{entry.row.speaker}</Bidi>
+                        )}
+                      </td>
+                    )}
                     {hasDelivery && (
                       <td>
                         {/* How THIS passage is performed (`FR-U264`, ADR 0058) — the same

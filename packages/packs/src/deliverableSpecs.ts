@@ -351,6 +351,9 @@ export interface DeliverablesProfile {
     source: string
     notes: string
     delivery: string
+    /** Who speaks the passage (ADR 0257 VD-13). A production that declares no word for it has
+     *  no Speaker on its rows and none in its files. */
+    speaker?: string
   }
   /** Where the shot list's one-row-per-marked-passage shape comes from. */
   shotListNote?: string
@@ -660,6 +663,8 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE = {
     // (voice-over, off camera), and R3's own framing for FR-U264 is the presenter's
     // DELIVERY, not the camera department's plan. Per SECTION since the ADR 0025 addendum.
     delivery: 'Delivery',
+    // The quote card's word for the same person.
+    speaker: 'Speaker',
   },
   // "Cover line" rather than "Thumbnail": YouTube's own Help calls the per-Short
   // picture a COVER and documents a frame picker for it, and this studio holds the

@@ -91,6 +91,8 @@ export interface DeliverableExportLabels {
     source: string
     notes: string
     delivery: string
+    /** Who speaks the passage. Declared only by a production that names them (ADR 0257 VD-13). */
+    speaker?: string
   }
   /** Turn a footage-type id into the writer-facing label. */
   footageTypeLabel: (id: string) => string
@@ -226,6 +228,9 @@ function shotTable(
   // marked passage stating its own mode; the column disappears entirely when the
   // production declares no vocabulary.
   const delivery = labels.hasDeliveryMarks
+  // Who speaks, then how: a script's own order, the character's name over the parenthetical.
+  // The column is there once a row has a speaker (ADR 0257 VD-13).
+  const speaker = deliverables.shots?.some((row) => row.speaker) ? columns.speaker : undefined
   // No clock, no columns (ADR 0172). A Format whose words are never spoken has no running
   // time to place a shot on, and a caller with no clock in scope would otherwise print two
   // permanently empty cells — the exact shape the packet shipped for two weeks, and the
@@ -240,6 +245,7 @@ function shotTable(
       // Start/End sit right beside the passage they time — the fact the reader wants
       // next after WHAT the shot is, before HOW it is delivered (ADR 0089).
       ...(timed ? [columns.start, columns.end] : []),
+      ...(speaker ? [speaker] : []),
       ...(delivery ? [columns.delivery] : []),
       columns.visual,
       columns.footageType,
@@ -254,6 +260,7 @@ function shotTable(
       entry.sectionTitle,
       entry.passage,
       ...(timed ? spanCells(spans.shots.get(entry.id), language, chrome) : []),
+      ...(speaker ? [entry.row.speaker ?? ''] : []),
       ...(delivery ? [mark ? labels.deliveryMarkLabel(mark) : ''] : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
@@ -401,8 +408,8 @@ export function shotListHtml(
       rows,
       // Ordinal (0), then Start/End (3, 4) when the table is timed — both `~mm:ss`
       // timecodes, typed LTR even in an Arabic table, the same reasoning the ordinal
-      // already carries. Indices 3/4 hold whether or not Delivery is present, because
-      // Delivery is only ever APPENDED after them (`shotTable`, above).
+      // already carries. Indices 3/4 hold whether or not Speaker and Delivery are present,
+      // because both are only ever APPENDED after them (`shotTable`, above).
       ltrColumns: spans ? [0, 3, 4] : [0],
       language,
     }),
@@ -1006,7 +1013,7 @@ function handoffSectionHtml(
   // One facts table per marked passage — a section can carry several shot rows now,
   // and each states its OWN delivery (`FR-U264`, ADR 0058), never one for the section.
   for (const shot of shots) {
-    if (!(shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim() || shot.row.delivery)) {
+    if (!(shot.row.visual.trim() || shot.row.footageType || shot.row.source.trim() || shot.row.notes.trim() || shot.row.delivery || (shot.row.speaker && labels.shotColumns.speaker))) {
       continue
     }
     const rows: string[] = []
@@ -1029,7 +1036,8 @@ function handoffSectionHtml(
         `<tr><th scope="row">${escapeHtml(labels.shotColumns.end)}</th><td dir="ltr">${escapeHtml(shotEnd)}</td></tr>`,
       )
     }
-    // Delivery right after the passage, before what is seen over it — the CSV's order.
+    // Speaker and Delivery right after the passage, before what is seen over it — the CSV's order.
+    if (labels.shotColumns.speaker) add(labels.shotColumns.speaker, shot.row.speaker ?? '')
     add(
       labels.shotColumns.delivery,
       labels.hasDeliveryMarks && shot.row.delivery ? labels.deliveryMarkLabel(shot.row.delivery) : '',

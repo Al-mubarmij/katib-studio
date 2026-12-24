@@ -753,7 +753,11 @@
   flex: 1;
   min-inline-size: 0;
 }
-.ed-dock-collapse {
+/* The quiet square of an icon, wherever one stands. */
+.ed-dock-collapse,
+.ed-move,
+.ed-find-disclose,
+.ed-section-tool {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -902,20 +906,6 @@ body.ed-resizing-rows {
   margin-block-end: var(--w-space-1);
 }
 
-.ed-move {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
 .ed-move:hover:not(:disabled) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-card);
@@ -1049,20 +1039,6 @@ body.ed-resizing-rows {
 /* The Replace disclosure — the same quiet square as the other find buttons, its
    chevron rotating a quarter-turn to point down when the row is open. It aligns with
    the FIRST row's height, so the fold sits where the eye expects it. */
-.ed-find-disclose {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
-}
 .ed-find-disclose:hover {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
@@ -1326,20 +1302,6 @@ body.ed-resizing-rows {
      run found a click on ordinary blank canvas silently inserting a section this way. */
   pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
-}
-.ed-section-tool {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  color: var(--w-ink-faint);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--w-radius-control);
-  cursor: pointer;
 }
 .ed-section-tool:hover {
   color: var(--w-ink-primary);

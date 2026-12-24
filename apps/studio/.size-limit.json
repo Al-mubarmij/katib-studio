@@ -114,6 +114,9 @@
       "!dist/assets/quoteTranslationForm-*.js",
       "!dist/assets/phoneQuoteTranslations-*.js",
       "!dist/assets/LanguageRows-*.js",
+      "!dist/assets/speakers-*.js",
+      "!dist/assets/SpeakerField-*.js",
+      "!dist/assets/phoneSpeaker-*.js",
       "!dist/assets/editsInPlace-*.js",
       "!dist/assets/jobWideActs-*.js",
       "!dist/assets/PhoneKeywords-*.js",
@@ -949,6 +952,24 @@
     "gzip": true
   },
   {
+    "name": "Who speaks a row chunk (gzip, on demand)",
+    "path": "dist/assets/speakers-*.js",
+    "limit": "0.62 kB",
+    "gzip": true
+  },
+  {
+    "name": "A shot row's speaker chunk (gzip, on demand)",
+    "path": "dist/assets/SpeakerField-*.js",
+    "limit": "1.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "A shot's speaker on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneSpeaker-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
     "name": "A name's places on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTermPlaces-*.js",
     "limit": "1.45 kB",
@@ -1025,6 +1046,7 @@
       "dist/assets/PhoneTermPlaces-*.js",
       "dist/assets/phoneQuoteTranslations-*.js",
       "dist/assets/LanguageRows-*.js",
+      "dist/assets/phoneSpeaker-*.js",
       "dist/assets/PhoneKeywords-*.js",
       "dist/assets/PhoneSequence-*.js",
       "dist/assets/FullScreen-*.js",
@@ -1053,7 +1075,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "138.6 kB",
+    "limit": "140.1 kB",
     "gzip": true
   },
   {

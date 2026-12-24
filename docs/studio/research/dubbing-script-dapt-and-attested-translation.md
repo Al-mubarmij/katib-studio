@@ -51,6 +51,20 @@ Read first-hand 2026-12-23, by Opus 5.6 as a subagent.
 
 The form built from these is `reference/patterns/a-translation-under-its-original.md`.
 
+## 3b. Who speaks a line: naming a speaker, and renaming one (added 2026-12-24, VD-13)
+
+Read first-hand 2026-12-24, by Opus 5.6 as a subagent, unless a line says otherwise.
+
+- Descript, "Speaker labels", https://help.descript.com/script-editing/speaker-labels.md, and "Speakers", https://help.descript.com/script-editing/speakers.md: a label opens the speakers of the project, with "New speaker" for a name. A rename is its own act, from any label with the name, and changes every one in the project; "Replace with speaker throughout project" makes two one. A label holds for its paragraph and those after it until the next label. CONFIRMED.
+- Microsoft, "Edit speakers in Azure AI Video Indexer", https://learn.microsoft.com/en-us/azure/azure-video-indexer/edit-speakers: "Assign a new speaker" and another speaker from the list change the one line; "Rename selected speaker" changes every line with the name. Names should be unique. CONFIRMED.
+- Final Draft, on SmartType, https://www.finaldraft.com/blog/using-final-draft-smarttype-maximizing-efficiency-and-consistency-in-your-final-draft-workflow: the list of characters is made from the script's own names and offered as one is typed. CONFIRMED. That Return takes the offered name is from search results only (kb.finaldraft.com refuses automated reading), so UNCONFIRMED.
+- W3C, ARIA Authoring Practices, "Combobox", https://www.w3.org/WAI/ARIA/apg/patterns/combobox/: Down opens and moves, Enter takes, Escape closes, focus stays in the field; with manual selection what was typed stands. CONFIRMED.
+- Happy Scribe's and Adobe Premiere's speaker pages refuse automated reading and were not read.
+
+What the three agree on: a name chosen for a line is that line's, and a rename is a separate act that reaches every line. They differ on whether a name runs on to the next lines. Descript's does; Video Indexer's does not, and neither does Netflix's one character to an event (`arabic-read-aloud-and-handoff.md`). The studio's row says who speaks its own passage only.
+
+The form built from these is `reference/patterns/who-speaks-a-line.md`.
+
 ## Found along the way
 
 - DAPT's `zxx` for text with no language fits the studio's on-screen text that is a number or a name only.

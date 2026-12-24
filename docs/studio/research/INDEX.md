@@ -177,7 +177,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [iPad: document apps, screen by screen](ipad-document-apps-real-screens.md) — Pages, Notes, Docs, Word; 2026-10-09
 - [iPad: studio apps, screen by screen](ipad-studio-apps-real-screens.md) — Ulysses, Scrivener, Final Cut, Logic, Obsidian; 2026-10-09
 - [iPad: how apps reach every screen](../reference/tablet-navigation-grounding-2026-10-16.md) — the HIG's sidebar, tab bar and split view pages word for word, thirteen apps' navigators, and our tablet walked at twelve widths; 2026-10-16
-- [Dubbing scripts in DAPT, and a translation that is signed for](dubbing-script-dapt-and-attested-translation.md) — W3C DAPT first-hand, Weblate's states; P34-dub, P34-attest; 2026-10-17
+- [Dubbing scripts in DAPT, and a translation that is signed for](dubbing-script-dapt-and-attested-translation.md) — W3C DAPT first-hand, Weblate's states, naming and renaming a speaker; P34-dub, P34-attest; 2026-10-17, 2026-12-24
 - [Hearing the script read, and timing a rehearsal](read-aloud-and-rehearsed-timings.md) — Word's Read Aloud, PowerPoint's Rehearse Timings, Web Speech, PLS alias, YouTube's 30 s; P34-read; 2026-10-17
 - [A page per name, its mentions, merging, spelling variants](names-mentions-merges-and-spelling-variants.md) — Obsidian, Logseq, PerfectIt; P34-names, P34-ledger; 2026-10-17
 - [Writer-set word rules, citation needed, echoes, reports](writer-set-rules-claim-marks-and-reports.md) — Vale, Wikipedia, ProWritingAid, Zotero; P34-voice, -source, -motif, -brief; 2026-10-17

@@ -830,9 +830,9 @@ function shotListPage(): HelpPage {
   return {
     id: 'deliverable.shot-list',
     title: 'Shot list',
-    summary: 'One row per marked passage: what to show, where it comes from, and how it is performed.',
+    summary: 'One row per marked passage: who says it and how, what to show, and where it comes from.',
     section: 'Deliverables',
-    keywords: ['b-roll', 'footage', 'av script', 'paper edit', 'camera'],
+    keywords: ['b-roll', 'footage', 'av script', 'paper edit', 'camera', 'speaker'],
     blocks: [
       { kind: 'para', text: profile.shotListNote },
       {
@@ -844,7 +844,7 @@ function shotListPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: `The column is called “${profile.shotColumns.footageType}”, not “shot type”, and the difference matters: in a shot list “shot type” already means the camera angle, and framing is “shot size”. This column is the other axis entirely — where the picture comes from — so it takes a different word and cannot be mistaken for a camera spec the studio has no business having an opinion about.`,
+        text: `“${profile.shotColumns.footageType}” is where the picture comes from. In a shot list “shot type” already means the camera angle, and “shot size” the framing.`,
       },
       {
         kind: 'list',
@@ -855,7 +855,7 @@ function shotListPage(): HelpPage {
         // with ADR 0058, which also moved Delivery onto the row (the AV-script grain —
         // every documented form carries the performance mode per row, never per scene).
         kind: 'para',
-        text: 'It is one row per passage YOU mark — as many or as few as the piece needs — grouped by section for reading order. Each row carries its own Delivery (how that passage is performed). What the studio still refuses to have an opinion about is the camera: a camera plan is the director’s document, made later, from this one.',
+        text: 'The rows are grouped by section. Each has its own Speaker and Delivery: who says the passage, and how. Speaker offers the names on the rows and the quote cards, then Names and terms. Where a row’s speaker has other rows, a new name typed over it can be either of two things: New speaker changes this row, and Rename changes every row and quote card with the old name.',
       },
     ],
   }

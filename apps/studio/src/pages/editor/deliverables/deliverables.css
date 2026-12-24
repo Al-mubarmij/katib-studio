@@ -125,7 +125,8 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.dl-locator:focus-visible {
+.dl-locator:focus-visible,
+.dl-overview__row:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
@@ -154,7 +155,9 @@
 }
 /* ---- the overview ---------------------------------------------------------- */
 
-.dl-overview {
+.dl-overview,
+.dl-cues,
+.dl-terms {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -179,10 +182,6 @@
 .dl-overview__row:hover {
   background-color: var(--w-surface-sunken);
 }
-.dl-overview__row:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 /* The row's SUBJECT and the studio's line about it — `.w-subject` and `.w-note`. */
 
 /* ---- the shot list table ---------------------------------------------------- */
@@ -197,7 +196,6 @@
 .dl-table {
   border-collapse: collapse;
   inline-size: 100%;
-  min-inline-size: 44rem;
 }
 .dl-table th,
 .dl-table td {
@@ -224,8 +222,13 @@
 }
 /* The marked passage a shot covers — a readable column, wrapping (ADR 0025 addendum). */
 .dl-table__passage {
-  inline-size: 16rem;
+  min-inline-size: 16rem;
   font-weight: var(--w-weight-regular);
+}
+/* A field shows a name or a few words of what is typed in it; past the panel's width the
+   table scrolls in its box (above). Left to share what the passage leaves, a field came to 33px. */
+.dl-table :is(.dl-input, .dl-select) {
+  min-inline-size: 8rem;
 }
 
 /* ---- the shot list's section groups (ADR 0025 addendum; trimmed by ADR 0058) ----
@@ -263,15 +266,6 @@
 
 /* ---- captions --------------------------------------------------------------- */
 
-.dl-cues {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-inline-size: var(--w-max-content);
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-}
 .dl-cue {
   display: flex;
   gap: var(--w-space-3);
@@ -305,15 +299,6 @@
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-.dl-terms {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-inline-size: var(--w-max-content);
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-2);
-}
 .dl-term {
   display: grid;
   /* Term · Say it like · Transliteration · IPA · Variant · Remove (ADR 0073 adds Variant). */
@@ -345,7 +330,8 @@
   }
 }
 
-.dl-shorts {
+.dl-shorts,
+.dl-notes {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -576,15 +562,6 @@
   }
 }
 
-.dl-notes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-inline-size: var(--w-max-content);
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-4);
-}
 .dl-note-card {
   display: flex;
   flex-direction: column;

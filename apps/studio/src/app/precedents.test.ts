@@ -471,6 +471,11 @@ const FROM_PATTERN: readonly string[] = [
   // intro and its A/B test), outside the suffix net: the desk's group, and the time and way back both
   // screens show.
   'pages/editor/packaging/HookTakes.tsx',
+  // Who speaks a shot row (VD-13, ADR 0257), from `who-speaks-a-line.md` (Final Draft's names as one
+  // is typed, Descript's New speaker and rename), outside the suffix net: the desk's field and the
+  // screens a phone's Speaker row opens.
+  'pages/editor/deliverables/SpeakerField.tsx',
+  'pages/editor/deliverables/phoneSpeaker.tsx',
 ]
 
 interface LegacyRow {

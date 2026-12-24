@@ -57,6 +57,7 @@ describe('exportLabelsFor — Arabic (ADR 0102)', () => {
       source: 'المصدر',
       notes: 'ملاحظات',
       delivery: 'الإلقاء',
+      speaker: 'المتحدث',
     })
     expect(labels.shortColumns.title).toBe('العنوان')
     expect(labels.shortColumns.position).toBe('يظهر عند')

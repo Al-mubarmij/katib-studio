@@ -151,7 +151,7 @@ export function HandoffView(props: HandoffViewProps) {
                   each states its OWN delivery (`FR-U264`, ADR 0058), right after the
                   passage as the CSV orders it. */}
               {shots.map((shot) =>
-                shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes || shot.row.delivery ? (
+                shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes || shot.row.delivery || (shot.row.speaker && shotColumns.speaker) ? (
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
                       <dt>{shotColumns.passage}</dt>
@@ -164,6 +164,12 @@ export function HandoffView(props: HandoffViewProps) {
                         {shot.detached ? <Bidi> (detached; check the line)</Bidi> : null}
                       </dd>
                     </div>
+                    {shot.row.speaker && shotColumns.speaker && (
+                      <div>
+                        <dt>{shotColumns.speaker}</dt>
+                        <dd {...autoDir(shot.row.speaker)}>{shot.row.speaker}</dd>
+                      </div>
+                    )}
                     {(profile.deliveryMarks ?? []).length > 0 && shot.row.delivery && (
                       <div>
                         <dt>{shotColumns.delivery}</dt>

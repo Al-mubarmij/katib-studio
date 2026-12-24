@@ -100,6 +100,8 @@ export interface ShotRow {
    * the same rule a term's `ipa` follows).
    */
   delivery?: string
+  /** Who speaks these words (ADR 0257 VD-13; `speakers.ts`). Absent when nobody is named. */
+  speaker?: string
   createdAt: string // ISO
 }
 
@@ -380,6 +382,8 @@ function readShots(value: unknown): ShotRow[] | undefined {
     // Residue-free like it is written: only a non-blank id lands on the row.
     const delivery = readText(raw.delivery).trim()
     if (delivery) row.delivery = delivery
+    const speaker = readText(raw.speaker).trim()
+    if (speaker) row.speaker = speaker
     rows.push(row)
   }
   return rows.length > 0 ? rows : undefined

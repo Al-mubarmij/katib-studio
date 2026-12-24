@@ -254,13 +254,13 @@ describe('the shot list', () => {
     expect(host.querySelectorAll('.dl-shot-group')).toHaveLength(2)
   })
 
-  it('names the type column "Footage type", never "Shot type"; Start/End and Delivery follow the passage', () => {
+  it('names the type column "Footage type", never "Shot type"; Start/End, Speaker and Delivery follow the passage', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list')
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    // Start/End (ADR 0089) sit right after the passage they time; Delivery follows,
-    // right after the passage as the CSV orders it (ADR 0058).
-    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    // Start/End (ADR 0089) sit right after the passage they time; who says it and how follow,
+    // as the CSV orders them (ADR 0058; ADR 0257 VD-13).
+    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Speaker', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
     expect(headers).not.toContain('Shot type')
     expect(headers).not.toContain('Camera')
   })
@@ -300,7 +300,7 @@ describe('the shot list', () => {
     // The pack's own Arabic shot-list words (`LONG_VIDEO_VOCAB_AR`, the ones its files
     // already carry); "#" is a sign and "Remove" is the interface's own word.
     expect(heads.map((th) => th.textContent)).toEqual([
-      '#', 'المقطع', 'البداية', 'النهاية', 'الإلقاء', 'الصورة', 'نوع اللقطة', 'المصدر', 'ملاحظات', 'Remove',
+      '#', 'المقطع', 'البداية', 'النهاية', 'المتحدث', 'الإلقاء', 'الصورة', 'نوع اللقطة', 'المصدر', 'ملاحظات', 'Remove',
     ])
     expect(heads.find((th) => th.textContent === 'المقطع')?.getAttribute('lang')).toBe('ar')
     expect(heads.find((th) => th.textContent === 'Remove')?.hasAttribute('lang')).toBe(false)
@@ -314,7 +314,18 @@ describe('the shot list', () => {
     const { document } = withShot(doc(), 's1', 0, 3)
     render(document, 'deliverable.shot-list', { profile: { ...PROFILE, deliveryMarks: [] } })
     const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
-    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Speaker', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+  })
+
+  it('a production with no word for the Speaker has none on its rows, whatever a row holds (ADR 0257 VD-13)', () => {
+    const { document } = withShot(doc(), 's1', 0, 3)
+    document.deliverables!.shots![0]!.speaker = 'Sara'
+    const { speaker: _speaker, ...shotColumns } = PROFILE.shotColumns
+    render(document, 'deliverable.shot-list', { profile: { ...PROFILE, shotColumns } })
+    const headers = [...host.querySelectorAll('.dl-table thead th')].map((th) => th.textContent)
+    expect(headers).toEqual(['#', 'Passage', 'Start', 'End', 'Delivery', 'Visual', 'Footage type', 'Source', 'Notes', 'Remove'])
+    expect(host.querySelector('.dl-shot-table')!.textContent).not.toContain('Sara')
+    expect(host.querySelector<HTMLTableCellElement>('.dl-shot-group__head')!.colSpan).toBe(headers.length)
   })
 
   it('states each row’s estimated Start/End — a derived coverage span, honestly labelled', () => {

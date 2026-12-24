@@ -47,16 +47,22 @@ export const ownDirection = (text: ReactNode) => (typeof text === 'string' ? aut
 /** The dot between a row's facts, drawn and not read (`shared/FactsDot.tsx`). */
 export { FactsDot }
 
-/** A row's facts on its line 2, parted by the dot, each in its own direction. */
+/** Facts in a row, parted by the dot, each in its own direction: an Arabic name among them does not
+ *  turn the numbers before it round. */
+export function Facts({ facts }: { facts: readonly string[] }) {
+  return facts.map((fact, index) => (
+    <span key={`${index}-${fact}`}>
+      {index > 0 ? <FactsDot /> : null}
+      <Bidi>{fact}</Bidi>
+    </span>
+  ))
+}
+
+/** A row's facts on its line 2. */
 export function RowFacts({ id, facts }: { id?: string; facts: readonly string[] }) {
   return (
     <span id={id} className="phone-item__line2">
-      {facts.map((fact, index) => (
-        <span key={`${index}-${fact}`}>
-          {index > 0 ? <FactsDot /> : null}
-          <Bidi>{fact}</Bidi>
-        </span>
-      ))}
+      <Facts facts={facts} />
     </span>
   )
 }

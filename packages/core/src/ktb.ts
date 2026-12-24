@@ -300,6 +300,8 @@ function parseDeliverables(
       // field as '', so an archive written before the field validates unchanged.
       const delivery = text(record.delivery, `${rowPath}.delivery`).trim()
       if (delivery) row.delivery = delivery
+      const speaker = text(record.speaker, `${rowPath}.speaker`).trim()
+      if (speaker) row.speaker = speaker
       return row
     })
     if (shots.length > 0) next.shots = shots

@@ -98,7 +98,7 @@ export function TypedHeading({ children }: { children: string }) {
 
 /** Two lines under a row's title, where the row has them: the second is the third's place
  *  when there is no second, so a row is never one line with a third. */
-export function underLines(second: string | undefined, third: string | undefined): { detail?: string; extra?: string } {
+export function underLines(second: string | undefined, third: ReactNode): { detail?: ReactNode; extra?: ReactNode } {
   if (second) return third ? { detail: second, extra: third } : { detail: second }
   return third ? { detail: third } : {}
 }

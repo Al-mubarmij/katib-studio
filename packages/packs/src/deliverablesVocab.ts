@@ -83,6 +83,7 @@ export const LONG_VIDEO_VOCAB_AR: DeliverablesVocabOverlay = {
     source: 'المصدر',
     notes: 'ملاحظات',
     delivery: 'الإلقاء',
+    speaker: 'المتحدث',
   },
   shortColumns: {
     ordinal: '#',

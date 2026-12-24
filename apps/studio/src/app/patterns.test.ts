@@ -531,16 +531,23 @@ const PATTERNS: SharedPattern[] = [
     // the honest reading of "one pattern, one implementation": the CONTRACT (options
     // that are never focused, `aria-activedescendant` naming the active one, arrows
     // and Enter answered by whatever holds the keyboard) is written once per shape and
-    // a THIRD copy fails the build.
+    // another copy fails the build.
+    //
+    // The third home is the third shape (ADR 0257 VD-13): a field in a form, which keeps what
+    // is typed and also offers names and two acts on them. A dialog's search box keeps
+    // nothing, the page's menu has no field, and the browser's own list (`KeywordField`)
+    // shows only what the field already says and holds no act. Another such field takes this
+    // one's list and keys out of it first.
     //
     // The roles are the whole signature, the same way `role="tooltip"` is above: a
     // hand-rolled autocomplete anywhere else would have to write these three.
     roles: ['combobox', 'listbox', 'option'],
     classes: [],
-    from: 'CommandPalette (app/CommandPalette.tsx) for a search over the whole registry in a modal dialog, or AtMenu (pages/editor/canvas/AtMenu.tsx) for the caret-anchored menu inside the writing (ADR 0145)',
+    from: 'CommandPalette (app/CommandPalette.tsx) for a search over the whole registry in a modal dialog, AtMenu (pages/editor/canvas/AtMenu.tsx) for the caret-anchored menu inside the writing (ADR 0145), or SpeakerField (pages/editor/deliverables/SpeakerField.tsx) for a field that keeps what is typed (ADR 0257 VD-13)',
     homes: [
       /^apps\/studio\/src\/app\/CommandPalette\.tsx$/,
       /^apps\/studio\/src\/pages\/editor\/canvas\/AtMenu\.tsx$/,
+      /^apps\/studio\/src\/pages\/editor\/deliverables\/SpeakerField\.tsx$/,
     ],
   },
   {
