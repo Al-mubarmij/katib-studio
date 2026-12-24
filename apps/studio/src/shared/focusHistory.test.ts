@@ -60,6 +60,22 @@ describe('the shell remembers where the keyboard was', () => {
     expect(lastFocusedElement()).toBe(create)
   })
 
+  it('holds the pressed control when the press focuses the panel around it, and the panel when a key does', () => {
+    stop = watchFocusHistory()
+    const panel = document.createElement('div')
+    panel.tabIndex = 0
+    document.body.append(panel)
+    const copy = button('Copy rules')
+    panel.append(copy)
+    copy.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    panel.focus()
+    expect(lastFocusedElement()).toBe(copy)
+    copy.dispatchEvent(new Event('pointerup', { bubbles: true }))
+    panel.blur()
+    panel.focus()
+    expect(lastFocusedElement()).toBe(panel)
+  })
+
   it('forgets a control that has left the page, rather than handing back a detached node', () => {
     stop = watchFocusHistory()
     const row = button('Studio help')

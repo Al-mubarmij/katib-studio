@@ -150,11 +150,11 @@ export function StudioWindow({
     // ADR 0130 — mounts after the shell has gone `inert` for the modal, which has already
     // blurred the pressed control to `document.body`; reading the body here is how the
     // keyboard used to be dropped on the first open of the session.
+    // Safari does not focus a button it presses: the page or the scrolling panel around it
+    // holds the keyboard, and the button inside is what the writer comes back to.
     const active = document.activeElement
-    previouslyFocused.current =
-      active instanceof HTMLElement && active !== document.body
-        ? active
-        : lastFocusedElement(panelRef.current)
+    const last = lastFocusedElement(panelRef.current)
+    previouslyFocused.current = active instanceof HTMLElement && active !== document.body && !active.contains(last) ? active : last
     // The first control INSIDE THE BODY, so the keyboard lands somewhere useful — the
     // search box in Help, the category rail in Preferences. Deliberately not the close
     // button, which is first in document order and which the N6 walkthrough caught
