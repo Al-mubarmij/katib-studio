@@ -225,7 +225,7 @@ for (const size of PHONE_SIZES) {
       const menu = sheet.getByRole('menu', { name: 'Insert' })
       await expect(menu).toBeVisible()
       const names = await rowNames(menu)
-      expect(names.slice(0, 11)).toEqual([
+      expect(names.slice(0, 12)).toEqual([
         'Add comment',
         'Link source passage',
         'Needs a source',
@@ -242,8 +242,8 @@ for (const size of PHONE_SIZES) {
       // The registry's own truncation (`commands.ts`'s `shortenForLabel`, 24 chars) cuts this
       // title short here, same as everywhere else it is quoted in a menu row — verified
       // against real behaviour, not the WIP draft's untruncated guess.
-      expect(names.slice(11, 14)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that g…" here'])
-      expect(names.slice(14)).toEqual(['Add take to "The sound change that g…"', 'Add Held Beat to "The sound change that g…"'])
+      expect(names.slice(12, 15)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that g…" here'])
+      expect(names.slice(15)).toEqual(['Add take to "The sound change that g…"', 'Add Held Beat to "The sound change that g…"'])
       // Rows of 48; a dimmed row gives its reason as its second line, 64 tall.
       const first = menu.getByRole('menuitem', { name: 'Add comment' })
       expect((await boxOf(first)).height).toBeCloseTo(48, 0)

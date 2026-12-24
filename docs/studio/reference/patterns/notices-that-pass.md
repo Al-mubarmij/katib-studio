@@ -109,7 +109,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, that project could not be renamed. | stays | Renaming or naming a project | `StudioProvider.tsx`, `renameProject`, `nameProject` |
 | Sorry, your project could not be exported. | stays | File > Download a copy (.ktb)… | `StudioProvider.tsx`, `exportProject` |
 | Sorry, that file could not be made. | stays | File > Export | `StudioProvider.tsx`, `exportActiveDocument` |
-| Sorry, the checks could not run. Try again. | stays | Review writing | `EditorPage.tsx`, `runChecksOver` |
+| Sorry, the checks could not load. | stays, with Reload | Review writing | `EditorPage.tsx`, `runChecksOver` |
 | Sorry, this browser could not open its print dialog. | stays | Export as PDF | `StudioProvider.tsx`, `exportActiveDocument` |
 | Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `StudioProvider.tsx`, `exportActiveDocument` |
 | Sorry, the Word file could not be made. | stays | The same, when it fails | `StudioProvider.tsx`, `exportActiveDocument` |

@@ -3296,7 +3296,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const run = ++checksRunRef.current
     const engine = await import('@katib/core/checks').catch(() => null)
     if (run !== checksRunRef.current || activeDocumentRef.current?.id !== doc.id) return
-    if (!engine) return showNotice(errorNotice('Sorry, the checks could not run. Try again.'))
+    // A browser remembers a part it could not fetch, so a second press would fail as this one did.
+    if (!engine) return showNotice({ ...errorNotice('Sorry, the checks could not load.'), action: { label: 'Reload', run: () => window.location.reload() } })
     const { briefTerms, runChecks } = engine
     // The project's own names and terms (ADR 0186), read through a ref for the same
     // reason the document is: this runs on an explicit press, and a dep on the list
