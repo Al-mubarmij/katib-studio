@@ -153,14 +153,14 @@ for (const size of PHONE_SIZES) {
       expect(Math.abs(header.y - (stage.y + stage.height * 0.4)), 'the section stands at the reading line').toBeLessThan(40)
       await shoot(page, '31-prompter-paused', size.width)
 
-      // The settings: Rehearse timings (VD-8), then the desk's rows in the desk's order, Column width left out.
+      // The settings: Rehearse timings (VD-8), Record the read (VD-9), then the desk's rows in the desk's order, Column width left out.
       await top.getByRole('button', { name: 'Teleprompter settings' }).tap()
       const sheet = sheetOf(page)
       await expect(sheet).toBeVisible()
       await settled(page)
       await expect(sheet.locator('.phone-sheet__title')).toHaveText('Teleprompter settings')
       const labels = (await sheet.locator('.phone-item__line1').allInnerTexts()).map((text) => text.trim())
-      expect(labels.slice(0, 10)).toEqual(['Rehearse timings', 'Size', 'Cue line', 'Focus current line', 'Countdown before play', 'Mirror', 'Speed', 'Line spacing', 'Reading theme', 'Text alignment'])
+      expect(labels.slice(0, 11)).toEqual(['Rehearse timings', 'Record the read', 'Size', 'Cue line', 'Focus current line', 'Countdown before play', 'Mirror', 'Speed', 'Line spacing', 'Reading theme', 'Text alignment'])
       expect(labels).not.toContain('Column width')
       await expect(sheet.locator('.phone-stepper__value')).toHaveText('24 pt')
       await shoot(page, '32-prompter-settings', size.width)
