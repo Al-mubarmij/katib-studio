@@ -23,6 +23,10 @@ async function openScene(page: Page, scene: string, language: ContentLanguage, e
 const styleOf = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property)
 
+/** Where an element's words start: a line cut short with an ellipsis has room at its sides for the
+ *  letters that reach past them, inside its box. */
+const wordsStart = async (locator: Locator) => (await boxOf(locator)).x + Number.parseFloat(await styleOf(locator, 'padding-left'))
+
 const near = (actual: number, expected: number, what: string, slack = 1) =>
   expect(Math.abs(actual - expected), `${what}: ${actual} against ${expected}`).toBeLessThanOrEqual(slack)
 
@@ -38,7 +42,7 @@ for (const size of PHONE_SIZES) {
         near(rootBox.height, 48, 'the root bar')
         near(rootBox.x, 0, 'the bar starts at the edge')
         near(rootBox.width, size.width, 'the bar runs the width')
-        near((await boxOf(root.locator('.phone-bar__title-line'))).x, GUTTER, 'the root title')
+        near(await wordsStart(root.locator('.phone-bar__title-line')), GUTTER, 'the root title')
         const more = root.getByRole('button', { name: 'More' })
         const moreBox = await boxOf(more)
         near(moreBox.width, 48, 'More is 48 wide')
@@ -54,7 +58,7 @@ for (const size of PHONE_SIZES) {
         near(backBox.width, 48, 'Back is 48 wide')
         expect(await back.textContent(), 'no word on Back').toBe('')
         const title = bar.locator('.phone-bar__title-line')
-        near((await boxOf(title)).x, 52, 'the title 4px after Back')
+        near(await wordsStart(title), 52, 'the title 4px after Back')
         // The words keep their own direction inside a line that keeps the bar's: an Arabic
         // title still starts 4px after Back (mock 46), never at the icons' side.
         const words = title.locator('bdi')
@@ -87,7 +91,7 @@ for (const size of PHONE_SIZES) {
         near((await boxOf(first)).x, 0, 'a plain row starts at the edge')
         near((await boxOf(first)).width, size.width, 'a plain row runs the width')
         const line1 = first.locator('.phone-item__line1')
-        near((await boxOf(line1)).x, GUTTER, 'line 1 starts 16 in', 1)
+        near(await wordsStart(line1), GUTTER, 'line 1 starts 16 in')
         near(Number.parseFloat(await styleOf(line1, 'font-size')), 17, 'line 1 is 17')
         near(Number.parseFloat(await styleOf(first.locator('.phone-item__line2'), 'font-size')), 15, 'line 2 is 15')
         expect(await line1.evaluate((element) => getComputedStyle(element).direction)).toBe(directionFor(language))
