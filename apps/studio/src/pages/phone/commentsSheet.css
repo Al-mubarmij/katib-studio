@@ -59,25 +59,31 @@
   font-size: var(--w-text-meta);
   line-height: 18px;
   color: var(--w-ink-secondary);
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-comments-row__text {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: clip;
+  padding-block-end: 3px;
+  margin-block-end: -3px;
   font-size: var(--w-text-body);
   line-height: 22px;
   color: var(--w-ink-primary);
   text-align: start;
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-comments-row__quote {
   display: block;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--w-text-body-sm);
@@ -85,6 +91,8 @@
   color: var(--w-ink-secondary);
   text-align: start;
   unicode-bidi: plaintext;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 
 /* ---- A thread (mock 21) --------------------------------------------------------------- */
@@ -110,11 +118,13 @@
   display: grid;
 }
 .phone-comment-card .ed-comment-name {
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-comment-card .ed-comment-time {
   font-size: var(--w-text-meta);

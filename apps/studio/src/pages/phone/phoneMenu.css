@@ -173,10 +173,12 @@
   flex: none;
   font-size: var(--w-text-body-sm);
   max-inline-size: 45%;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--w-ink-secondary);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-menu .ed-menu-arrow {
   display: inline-flex;

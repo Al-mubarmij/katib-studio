@@ -64,12 +64,14 @@
   min-inline-size: 0;
   margin: 0;
   padding-block-start: var(--w-space-2);
-  overflow: hidden;
+  overflow-x: clip;
   font-size: var(--w-text-meta);
   line-height: 18px;
   color: var(--w-ink-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 /* The close glyph beside line 1, its 48px target reaching over line 2's end. */
 .phone-finding-bar__close {
@@ -119,12 +121,15 @@
   padding-block: 10px;
 }
 .phone-rhythm__title {
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   color: var(--w-ink-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 /* One bar a sentence, up to 28 wide and 4 to 32 tall, 2 apart until there are too many to part.
    The first sentence stands at the chrome's leading end, as on the desk's strip. */

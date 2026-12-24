@@ -43,9 +43,11 @@
    script or a focus, and a long line (a section with its takes and sources) would slide. */
 .ed-section-line__words {
   min-inline-size: 0;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .ed-section-line__role,
 .ed-section-line__tag {

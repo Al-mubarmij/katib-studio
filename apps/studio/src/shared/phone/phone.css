@@ -145,12 +145,14 @@
   flex: 1;
   min-inline-size: 0;
   margin: 0;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--w-text-body);
   font-weight: var(--w-weight-semibold);
   line-height: 1.3;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-sheet__spacer {
   flex: 1;
@@ -289,10 +291,12 @@
 /* The previous screen's title beside the chevron: on a tablet only, until its own design. */
 .phone-bar__back-label {
   min-inline-size: 0;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--w-text-body);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 @media (width < 37.5rem), (height < 30rem) {
   .phone-bar__back-label {
@@ -327,19 +331,23 @@
    language; the `<bdi>` inside it isolates the words in their own. */
 .phone-bar__title-line {
   display: block;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: start;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-bar__state {
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--w-text-meta);
   font-weight: var(--w-weight-regular);
   line-height: 18px;
   color: var(--w-ink-secondary);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 
 .phone-bar__acts {
@@ -542,15 +550,21 @@ label.phone-item__main:active {
   display: flex;
   flex-direction: column;
 }
+/* A line that is cut short is cut at its ends only: the dots and marks under a final Arabic letter
+   («ي») hang below a line this tight, and a cut on every side takes them off. Text that may take
+   two lines has to be cut below as well, so it keeps 3px for them. The arm of a first «ك» reaches
+   past the line's own side, so every one keeps 3px there. */
 .phone-item__line1,
 .phone-item__line2,
 .phone-item__line3 {
   display: block;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: start;
   unicode-bidi: plaintext;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 /* A line of parts, each in its own direction, runs the screen's way. WebKit would take the line's
    from a name inside a part, where the others pass over it. */
@@ -567,6 +581,9 @@ label.phone-item__main:active {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow: clip;
+  padding-block-end: 3px;
+  margin-block-end: -3px;
   white-space: normal;
 }
 /* A name's place is all on the screen, its line or its whole paragraph, and its spellings are
@@ -598,10 +615,12 @@ label.phone-item__main:active {
 .phone-item__value {
   flex: none;
   max-inline-size: 55%;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--w-ink-secondary);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-item__count {
   flex: none;
@@ -888,6 +907,9 @@ label.phone-item__main:active {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow: clip;
+  padding-block-end: 3px;
+  margin-block-end: -3px;
 }
 
 /* A choice whose answer goes under its label. */

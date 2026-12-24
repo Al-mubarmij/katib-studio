@@ -89,26 +89,30 @@
 .phone-linking__title {
   grid-column: 2;
   grid-row: 1;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: center;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-primary);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-linking__quote {
   grid-column: 1 / -1;
   grid-row: 2;
   align-self: start;
   display: block;
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   color: var(--w-ink-secondary);
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 
 /* ---- the Keyword sheet: the words, the chips, the field at a phone's size ----------------- */
@@ -116,7 +120,8 @@
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  margin: 0 var(--w-gutter-phone) var(--w-space-3);
+  margin: 0 var(--w-gutter-phone) calc(var(--w-space-3) - 3px);
+  padding-block-end: 3px;
   overflow: hidden;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);

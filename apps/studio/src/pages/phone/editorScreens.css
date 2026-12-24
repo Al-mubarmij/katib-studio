@@ -161,10 +161,12 @@
   font-weight: var(--w-weight-semibold);
   line-height: 22px;
   color: var(--w-ink-primary);
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: start;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .tablet-sidebar-head > .phone-bar__name-input {
   flex: 1 1 auto;

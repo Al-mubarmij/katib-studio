@@ -29,16 +29,20 @@
 }
 .phone-outline__length {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--w-ink-primary);
   font-variant-numeric: tabular-nums;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__length-text {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__length-rest {
   color: var(--w-ink-secondary);
@@ -51,9 +55,12 @@
   color: var(--w-accent-nile);
 }
 .phone-outline__filter-word {
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__length:focus-visible,
 .phone-outline__filter:focus-visible {
@@ -84,9 +91,12 @@
 }
 .phone-outline__small-line {
   display: block;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__role,
 .phone-outline__tag {
@@ -108,13 +118,17 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow: clip;
+  padding-block-end: 3px;
+  margin-block-end: -3px;
   font-size: var(--w-text-body);
   font-weight: var(--w-weight-semibold);
   line-height: 22px;
   color: var(--w-ink-primary);
   text-align: start;
   unicode-bidi: plaintext;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__opening-line {
   display: flex;
@@ -127,11 +141,13 @@
 .phone-outline__opening {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: start;
   unicode-bidi: plaintext;
+  padding-inline: 3px;
+  margin-inline: -3px;
 }
 .phone-outline__section-length {
   flex: none;
