@@ -11,6 +11,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// Fetched with a section's first link; read here so that the wait below is the page's own.
+import '../sourcesGroup'
 import type * as ProseMirrorView from 'prosemirror-view'
 import type { EditorView } from 'prosemirror-view'
 import { listFormats } from '@katib/packs'
@@ -233,9 +235,14 @@ describe('the Inspector\'s "Go to source" takes the same way back (ADR 0244 §5)
       (element) => element.querySelector('.pt-label')?.textContent?.trim() === title,
     )
     browserClick(row)
-    if (!document.querySelector('[aria-label^="Go to source for"]')) act(() => bridge?.toggleProperties())
-    const goToSource = document.querySelector<HTMLButtonElement>('[aria-label^="Go to source for"]')
-    if (!goToSource) throw new Error('the Inspector shows no "Go to source"')
+    if (!document.querySelector('[aria-label="Sources"]')) act(() => bridge?.toggleProperties())
+    // The Sources card is fetched with a section's first link (ADR 0129).
+    const goToSource = await vi.waitFor(async () => {
+      await act(async () => {})
+      const button = document.querySelector<HTMLButtonElement>('[aria-label^="Go to source for"]')
+      if (!button) throw new Error('the Inspector shows no "Go to source"')
+      return button
+    })
 
     browserClick(goToSource)
     await paneShown()

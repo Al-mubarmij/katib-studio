@@ -9,7 +9,7 @@ import {
   type ScreenNote,
   type ShotListRow,
   type StudioDocument,
-  type TermPlace,
+  type WordsPlace,
   type LexiconEntry,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
@@ -186,6 +186,9 @@ function FindingAnswers({
   onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => unknown
   onAddOwnWord?: (word: string) => void
 }) {
+  // The writer's own mark on a claim (ADR 0257 VD-15) is not set aside: a source linked to the
+  // words, or Remove on its row, answers it.
+  if (finding.check === 'source-need') return <span className="ed-findings-actions" />
   return (
     <span className="ed-findings-actions">
       {onIgnore ? (
@@ -279,7 +282,7 @@ interface FindingsPanelProps {
   names?: {
     document: StudioDocument
     terms: readonly LexiconEntry[]
-    onGoToPlace: (place: TermPlace) => void
+    onGoToPlace: (place: WordsPlace) => void
     onChange: (change: (document: StudioDocument) => StudioDocument) => string | null
   }
   sourceLinks?: MaterialPassageLink[]
@@ -635,7 +638,11 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
               <button
                 type="button"
                 className="ed-findings-row"
-                onClick={() => onJump(f.sectionId)}
+                onClick={() => {
+                  // The writer's own mark goes to its words (ADR 0257 VD-15).
+                  if (f.check === 'source-need' && f.at && names) names.onGoToPlace({ documentId: names.document.id, sectionId: f.sectionId, field: 'body', ...f.at })
+                  else onJump(f.sectionId)
+                }}
               >
                 <span className="w-stamp w-stamp--accent ed-findings-kind">
                   {checkLabel(f)}

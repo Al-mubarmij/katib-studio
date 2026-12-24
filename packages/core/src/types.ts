@@ -61,6 +61,8 @@ export type CheckId =
   | 'consistency'
   // An exact quote whose words are no longer its source's (ADR 0257 VD-5, `exactQuotes.ts`).
   | 'quote'
+  // Words the writer marked as needing a source (ADR 0257 VD-15, `sourcesOfLines.ts`).
+  | 'source-need'
   // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
   // every other, so the Findings panel groups, filters and counts them with no special
   // case; what differs is where they come from. They are NEITHER declarable NOR

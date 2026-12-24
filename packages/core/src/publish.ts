@@ -49,6 +49,7 @@ import { DAPT_MIME, daptLeaf, dubbingCsv, dubbingDapt, dubbingScript, languageSt
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
+  tablePage,
   captionsText,
   editorHandoffHtml,
   onScreenTextCsv,
@@ -92,6 +93,7 @@ import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // already reads every other document field it needs straight off `StudioDocument`, and
 // `translationsOf` accepts the same shape (B10, ADR 0106).
 import { translationsOf } from './translations'
+import { sourcesTable } from './sourcesTable'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
 // an `Intl`-rendered Arabic month name actually came out in Arabic script, rather than
@@ -504,6 +506,9 @@ function candidateLines(
   ].join('\n')
 }
 
+const tableOfSources = ({ document, chrome, language, format }: PublishContext) =>
+  sourcesTable(document, { chrome: chrome ?? DEFAULT_PUBLISH_CHROME, language: language ?? DEFAULT_PUBLISH_LANGUAGE, format })
+
 /**
  * The serializers, by artifact id. Every one of them is a function of the context and
  * nothing else — no clock, no DOM, no store — so the same document always produces
@@ -548,6 +553,18 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   'publish.script.sources': ({ document }) => {
     const sources = sourceLines(document.materials ?? [])
     return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
+  },
+  // What each line rests on, for a fact-checker (ADR 0257 VD-15): nothing where the script has
+  // neither a linked line nor one marked as needing a source.
+  'publish.script.sources-table-csv': (context) => {
+    const table = tableOfSources(context)
+    return table ? toCsv([table.header, ...table.rows]) : ''
+  },
+  'publish.script.sources-table-html': (context) => {
+    const table = tableOfSources(context)
+    if (!table) return ''
+    const { pageTitle, note } = (context.chrome ?? DEFAULT_PUBLISH_CHROME).sourcesTable
+    return tablePage({ documentTitle: context.document.title, pageTitle, note, language: context.language, ...table })
   },
 
   // ---- the copy as keyed strings (ADR 0195) -------------------------------------

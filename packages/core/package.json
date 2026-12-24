@@ -10,6 +10,7 @@
     "./craftCatalogue": "./src/craftCatalogue.ts",
     "./textExports": "./src/textExports.ts",
     "./handoffPage": "./src/handoffPage.ts",
+    "./checks": "./src/checks.ts",
     "./jobFindings": "./src/jobFindings.ts",
     "./passageChecks": "./src/passageChecks.ts",
     "./passageVariety": "./src/passageVariety.ts",

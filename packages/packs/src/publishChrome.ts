@@ -34,9 +34,13 @@ import {
   type PublishChrome,
   type PublishLanguage,
 } from '@katib/core'
+import { MATERIAL_KINDS } from './materialKinds'
 
-/** The English catalog — re-exported, not retyped, so there is one English source of truth. */
-export const PUBLISH_CHROME_EN: PublishChrome = DEFAULT_PUBLISH_CHROME
+const kindNames = (code?: string) => Object.fromEntries(MATERIAL_KINDS.map(({ id, label, labels }) => [id, (code && labels[code]) || label]))
+const withKinds = (chrome: PublishChrome): PublishChrome => ({ ...chrome, sourcesTable: { ...chrome.sourcesTable, kinds: kindNames() } })
+
+/** The English catalog — core's own, not retyped, with the names of the pack's kinds of source. */
+export const PUBLISH_CHROME_EN: PublishChrome = /* @__PURE__ */ withKinds(DEFAULT_PUBLISH_CHROME)
 
 export const PUBLISH_LANGUAGE_AR: PublishLanguage = { code: 'ar', dir: 'rtl' }
 
@@ -69,6 +73,17 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     translationHeader: 'الترجمة',
     translationByTemplate: 'الترجمة: {name}، {date}',
     translationDraft: 'الترجمة: مسودة',
+  },
+  sourcesTable: {
+    pageTitle: 'جدول المصادر',
+    note: 'السطور المرتبطة بمصدر، ثم السطور التي تحتاج إلى مصدر.',
+    lineHeader: 'السطر',
+    sourcesHeader: 'المصادر',
+    // Arabic Wikipedia's own words for the mark ("بحاجة لمصدر").
+    needsHeader: 'بحاجة لمصدر',
+    reasonHeader: 'السبب',
+    // Marked pure, both of them: these words are the hand-off's, and stay out of the studio's start.
+    kinds: /* @__PURE__ */ kindNames('ar'),
   },
   pronunciation: {
     pageTitle: 'النطق',

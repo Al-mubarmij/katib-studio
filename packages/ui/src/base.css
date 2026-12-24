@@ -170,10 +170,8 @@
   --w-find-hit-edge: var(--w-ink-faint);
   /* An open comment keeps its quiet amber wash and gains an edge in the same amber at
      full strength, 5.52:1 Paper and 7.78:1 Ink; the wash alone read 1.24 and 1.36:1
-     (§3.4). A resolved comment keeps only the fainter wash: a trace of the record, not a
-     sign a reader must find. */
+     (§3.4). A resolved comment draws nothing. */
   --w-comment-wash: color-mix(in srgb, var(--w-chart-4) 16%, transparent);
-  --w-comment-wash-resolved: color-mix(in srgb, var(--w-chart-4) 7%, transparent);
   --w-comment-edge: var(--w-chart-4);
 
   /*

@@ -7,7 +7,8 @@
  * links taken from it); reference/patterns/linking-a-passage-to-the-writing.md, the
  * studio's exact link and its states; reference/patterns/an-attached-file-in-a-list.md,
  * the acts on a material behind its ⋮; reference/patterns/the-window-splitter.md, the
- * divider; and reference/patterns/acting-on-words-selected-in-a-source.md, the acts that
+ * divider; reference/patterns/a-claim-that-needs-its-source.md, its
+ * kind; and reference/patterns/acting-on-words-selected-in-a-source.md, the acts that
  * appear at words selected in the source (Zotero's reader popup). ADR 0244 rebuilt this
  * file from those records, and every word it shows is in one of them (ADR 0237).
  */
@@ -66,7 +67,9 @@ import {
   type MaterialPassageLink,
   type MaterialSource,
 } from '@katib/core'
+import { MATERIAL_KINDS } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
+import { ChoiceRow } from '../InspectorTab'
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -177,6 +180,8 @@ export interface MaterialPatch {
   body?: string
   /** A material added from a web address: its address (ADR 0244 §2). */
   address?: string
+  /** What kind of source it is, or none (ADR 0257 VD-15). */
+  kind?: string
 }
 
 /** The acts on a kept file (`an-attached-file-in-a-list.md` rows 6, 8 and 9; ADR 0244 §1). */
@@ -769,6 +774,7 @@ function MaterialSourceRow({
 function MaterialSources({
   material,
   idPrefix,
+  onEdit,
   onAddSource,
   onEditSource,
   onMoveSource,
@@ -776,6 +782,7 @@ function MaterialSources({
 }: {
   material: MaterialItem
   idPrefix: string
+  onEdit: MaterialReaderProps['onEdit']
   onAddSource: MaterialReaderProps['onAddSource']
   onEditSource: MaterialReaderProps['onEditSource']
   onMoveSource: MaterialReaderProps['onMoveSource']
@@ -785,6 +792,8 @@ function MaterialSources({
   return (
     <section className="mr-sources">
       <h3 className="w-label mr-sources__title">Sources</h3>
+      {/* What kind of source it is, if the writer says (ADR 0257 VD-15). */}
+      <ChoiceRow id={`${idPrefix}-kind`} label="Kind" none="No kind" value={material.kind} choices={MATERIAL_KINDS} onChoose={(kind) => onEdit(material.id, { kind: kind ?? undefined })} />
       {sources.length > 0 && (
         <ul className="mr-sources__list">
           {sources.map((source, index) => (
@@ -1032,6 +1041,7 @@ function MaterialBody({
       <MaterialSources
         material={material}
         idPrefix={idPrefix}
+        onEdit={reader.onEdit}
         onAddSource={reader.onAddSource}
         onEditSource={reader.onEditSource}
         onMoveSource={reader.onMoveSource}

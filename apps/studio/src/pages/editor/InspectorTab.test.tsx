@@ -15,7 +15,8 @@ import {
   type Section,
   type StudioDocument,
 } from '@katib/core'
-import { HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { SourcesGroup } from './sourcesGroup'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -1112,6 +1113,8 @@ const settle = async () => {
   await act(async () => {
     await Promise.resolve()
     await Promise.resolve()
+    // What reads them is fetched with the first lane (ADR 0129).
+    await import('@katib/core/jobFindings')
     await Promise.resolve()
   })
 }

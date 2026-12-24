@@ -39,7 +39,9 @@ import {
   marksOf,
   paragraphDirectionsOf,
   sameTextMarks,
+  sourceNeedsOf,
   validHeldBeats,
+  type RangeAnchor,
   type Section,
   type ParagraphDirectionSpan,
   type TextMark,
@@ -64,6 +66,7 @@ import { type OutlineSettings } from '../outlineColumns'
 import type { RehearsalKind, RehearsalMove } from '../teleprompterView'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 import type { OutlineFilter } from '../outlineFilter'
+import { useSourceNeeds } from '../useSourceNeeds'
 
 /**
  * The read lenses, fetched on the first press of one (ADR 0188).
@@ -420,6 +423,9 @@ interface ProseCanvasProps {
   lineage?: ReactNode
 }
 
+/** An anchored record's place on the page: its id, its words' range, and whether they are there. */
+const placed = ({ id, anchor: { sectionId, start, end, state } }: { id: string; anchor: RangeAnchor }) => ({ id, sectionId, start, end, attached: state === 'attached' })
+
 export function ProseCanvas({
   scrollRef,
   registerSection,
@@ -716,6 +722,9 @@ export function ProseCanvas({
   }, [activeDocument])
 
   const outlineOpen = phone && phoneOutline?.open === true
+  const deliverables = useMemo(() => (activeDocument ? deliverablesOf(activeDocument) : null), [activeDocument])
+  const sourceNeeds = useMemo(() => sections.flatMap((section) => sourceNeedsOf(section).map((need) => ({ ...need, sectionId: section.id, attached: true }))), [sections])
+  const sourceNeedMark = useSourceNeeds(sourceNeeds.length > 0)?.sourceNeedMark
 
   const chrome = useMemo<CanvasChrome>(
     // A read lens replaces the page, so nothing is drawn over it while one is up.
@@ -725,71 +734,26 @@ export function ProseCanvas({
       sections: sectionInfo,
       handlers,
       marks: marks ?? ALL_MARKS_SHOWN,
-      // The third member of the anchored family finally draws (ADR 0025). The record
-      // and its detachment rules are untouched — what changed is that the page now says
-      // a range is spoken for.
-      screenNotes: (activeDocument ? (deliverablesOf(activeDocument).screenNotes ?? []) : []).map((note) => ({
-        id: note.id,
-        sectionId: note.anchor.sectionId,
-        start: note.anchor.start,
-        end: note.anchor.end,
-        attached: note.anchor.state === 'attached',
-      })),
-      // The fourth member (ADR 0054, closing B9(1)): shot passages, read exactly the
-      // way the screen notes above are — same record store, same attached gate. Each
-      // carries its row's delivery as the pack's WORDS (`FR-U264`, ADR 0058), resolved
-      // through the page's lookup, so the chrome can stand the marker at the passage.
-      shots: (activeDocument ? (deliverablesOf(activeDocument).shots ?? []) : []).map((shot) => {
-        const delivery = shot.delivery ? (deliveryLabels?.(shot.delivery) ?? '') : ''
-        return {
-          id: shot.id,
-          sectionId: shot.anchor.sectionId,
-          start: shot.anchor.start,
-          end: shot.anchor.end,
-          attached: shot.anchor.state === 'attached',
-          ...(delivery ? { delivery } : {}),
-        }
+      // The anchored records, each at its own words (`placed`, below): a detached one has no
+      // words left and draws nothing (ADR 0025, ADR 0054, ADR 0072).
+      screenNotes: (deliverables?.screenNotes ?? []).map(placed),
+      // A shot carries its row's delivery as the pack's words (`FR-U264`, ADR 0058), resolved
+      // through the page's lookup, so its marker stands at the passage.
+      shots: (deliverables?.shots ?? []).map((shot) => {
+        const delivery = shot.delivery && deliveryLabels?.(shot.delivery)
+        return { ...placed(shot), ...(delivery ? { delivery } : {}) }
       }),
-      comments: (activeDocument?.comments ?? []).map((comment) => ({
-        // The id rides along so the drawn mark is a followable pointer (ADR 0054) —
-        // a click on the tint can name the exact card to light in the Inspector.
-        id: comment.id,
-        sectionId: comment.anchor.sectionId,
-        start: comment.anchor.start,
-        end: comment.anchor.end,
-        state: comment.state,
-        attached: comment.anchor.state === 'attached',
-      })),
-      passageLinks: (activeDocument?.passageLinks ?? []).map((link) => ({
-        id: link.id,
-        sectionId: link.manuscript.sectionId,
-        start: link.manuscript.start,
-        end: link.manuscript.end,
-        attached: link.manuscript.state === 'attached',
-      })),
-      // The fifth member (LEX-037, ADR 0072): do-not-translate passages, read exactly the
-      // way the screen notes above are — same record store, same attached gate.
-      doNotTranslate: (activeDocument ? (deliverablesOf(activeDocument).doNotTranslate ?? []) : []).map((mark) => ({
-        id: mark.id,
-        sectionId: mark.anchor.sectionId,
-        start: mark.anchor.start,
-        end: mark.anchor.end,
-        attached: mark.anchor.state === 'attached',
-      })),
-      // Inline pronunciation guides (ADR 0073). A term is document-wide until it is
-      // anchored to its first mention; only the ANCHORED ones draw, so an unanchored term
-      // (no `anchor`) is skipped here exactly as its standing-list entry stays put.
-      pronunciation: (activeDocument ? (deliverablesOf(activeDocument).terms ?? []) : [])
-        .filter((term) => term.anchor)
-        .map((term) => ({
-          id: term.id,
-          sectionId: term.anchor!.sectionId,
-          start: term.anchor!.start,
-          end: term.anchor!.end,
-          attached: term.anchor!.state === 'attached',
-          respelling: term.respelling,
-          ...(term.variant ? { variant: term.variant } : {}),
-        })),
+      comments: (activeDocument?.comments ?? []).map((comment) => ({ ...placed(comment), state: comment.state })),
+      passageLinks: (activeDocument?.passageLinks ?? []).map(({ id, manuscript }) => placed({ id, anchor: manuscript })),
+      // Words that need a source (ADR 0257 VD-15), and what draws the mark after them.
+      sourceNeeds,
+      sourceNeedMark,
+      doNotTranslate: (deliverables?.doNotTranslate ?? []).map(placed),
+      // The pronunciation guides (ADR 0073): a term is document-wide until it is anchored to
+      // its first mention, and only an anchored one draws.
+      pronunciation: (deliverables?.terms ?? []).flatMap(({ id, anchor, respelling, variant }) =>
+        anchor ? { ...placed({ id, anchor }), respelling, ...(variant ? { variant } : {}) } : [],
+      ),
       // Breath marks (ADR 0091 piece 2) — a plain top-level field, not a Deliverables
       // list, so they are read directly off the document rather than through
       // `deliverablesOf`.
@@ -810,6 +774,9 @@ export function ProseCanvas({
       readingView,
     }),
     [
+      deliverables,
+      sourceNeeds,
+      sourceNeedMark,
       phone,
       phoneLine,
       readingView,

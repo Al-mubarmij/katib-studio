@@ -295,7 +295,7 @@ export function reanchorDurableTextRange(
  * changed in several places reads as one region spanning them all (the named limit of
  * ADR 0139's addendum).
  */
-function oneEdit(previousText: string, nextText: string): { from: number; toOld: number; toNew: number } {
+export function oneEdit(previousText: string, nextText: string): { from: number; toOld: number; toNew: number } {
   const shorter = Math.min(previousText.length, nextText.length)
   let p = 0
   while (p < shorter && previousText[p] === nextText[p]) p += 1

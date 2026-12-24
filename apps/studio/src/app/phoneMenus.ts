@@ -539,6 +539,7 @@ const INSERT: readonly Entry[] = [
     ids: [
       'edit.addComment',
       'edit.linkSourcePassage',
+      'edit.markSourceNeed',
       'edit.addToTerms',
       'edit.addOnScreenText',
       'edit.addQuoteCard',

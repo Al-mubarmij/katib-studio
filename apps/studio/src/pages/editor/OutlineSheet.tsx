@@ -46,13 +46,14 @@ import {
   openingLine,
   runtimeMinutesForText,
   runtimeTargetOf,
+  needsInWords,
   sectionReadOf,
   targetReadout,
   type Section,
 } from '@katib/core'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
-import { autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn } from '@katib/ui'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { ChevronDownIcon } from '@/shared/icons'
@@ -143,10 +144,12 @@ export interface CanvasOutlineSheetProps extends Omit<OutlineSheetProps, 'entrie
   length: string
 }
 
-/** A kept read after the section's other facts (ADR 0257 VD-8). */
+/** After the section's other facts: how many of its words need a source (ADR 0257 VD-15), and a
+ *  kept read (VD-8). */
 function lineWithRead(line: OutlineEntry['line'], section: Section): OutlineEntry['line'] {
   const read = sectionReadOf(section)
-  return read ? { ...line, facts: [...line.facts, `read ${readTime(section, read)}`] } : line
+  const needs = needsInWords(section)
+  return { ...line, facts: [...line.facts, ...(needs ? [needs] : []), ...(read ? [`read ${readTime(section, read)}`] : [])] }
 }
 
 /**
@@ -392,7 +395,7 @@ function SmallLine({ line }: { line: OutlineEntry['line'] }) {
             className={`phone-outline__${part.kind}`}
             lang={part.kind === 'role' && firstStrongDirection(part.text) === 'rtl' ? 'ar' : undefined}
           >
-            {part.text}
+            <Bidi>{part.text}</Bidi>
           </span>
         </span>
       ))}

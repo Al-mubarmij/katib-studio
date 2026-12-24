@@ -43,6 +43,7 @@ import {
   type MaterialPassageLink,
   type MaterialSource,
 } from '@katib/core'
+import { MATERIAL_KINDS } from '@katib/packs'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
@@ -54,8 +55,10 @@ import { chooseFile } from '@/shared/chooseFile'
 import { useHelpLink } from '@/shared/helpLink'
 import { CloseSmallIcon, LanesIcon } from '@/shared/icons'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
-import { useHistoryLayer } from '@/shared/phone/historyStack'
+import { ChoiceRow, FactRow, OptionList } from '@/shared/phone/controls'
+import { HistoryLayer, useHistoryLayer } from '@/shared/phone/historyStack'
 import { ClipboardIcon, DocumentIcon, GlobeIcon, SourcesIcon } from '@/shared/phone/icons'
+import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList, RowFacts } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
@@ -582,6 +585,11 @@ function pageMenu({
 
 /* ---- Sources and passages (mock 64) ------------------------------------------------------ */
 
+const SOURCES_AND_PASSAGES = 'Sources and passages'
+/** What kind of source it is, if the writer says (ADR 0257 VD-15): the desk's words. */
+const KIND = 'Kind'
+const NO_KIND = 'No kind'
+
 /**
  * The sheet at the large height: SOURCES (a field a source, "Add another source", and "Edit"
  * in the bar to order them by drag where there are two or more), the passages marked in this
@@ -605,52 +613,75 @@ function SourcesSheet({
   const { material } = page
   const sources = sourcesOf(material)
   const [ordering, setOrdering] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const orderable = sources.length >= 2 && limit === null
   const ordered = ordering && orderable
+  // One sheet in one place in both, so it stands still as its content changes.
+  if (choosing)
+    return (
+      <>
+        <Sheet open title={KIND} heights={['large']} onClose={onClose} back={{ accessibleName: backTo(SOURCES_AND_PASSAGES), onBack: () => setChoosing(false) }} heading>
+          <OptionList
+            legend={KIND}
+            options={[{ id: '', label: NO_KIND }, ...MATERIAL_KINDS]}
+            value={material.kind ?? ''}
+            onChoose={(kind, how) => {
+              page.onEdit(material.id, { kind: kind || undefined })
+              if (how === 'tap') setChoosing(false)
+            }}
+          />
+        </Sheet>
+        <HistoryLayer onBack={() => setChoosing(false)} />
+      </>
+    )
+  const kind = MATERIAL_KINDS.find(({ id }) => id === material.kind)?.label ?? NO_KIND
   return (
-    <Sheet
-      open
-      title="Sources and passages"
-      heights={['large']}
-      onClose={onClose}
-      act={orderable ? { label: ordered ? 'Done' : 'Edit', onAct: () => setOrdering(!ordered) } : undefined}
-      className="phone-material-sources"
-    >
-      <SourceFields material={material} sources={sources} idPrefix={idPrefix} limit={limit} ordering={ordered} reader={page} />
-      <MarkedRows
-        reader={page}
-        limit={limit}
-        onGo={(passage) => {
-          onClose()
-          state.showWords(passage.material.start, passage.material.end)
-        }}
-      />
-      <LinkRows
-        links={page.passageLinks}
-        documentWord={page.documentWord}
-        limit={limit}
-        selection={state.selection}
-        onJump={(link) => {
-          onClose()
-          page.onJumpPassage(link)
-        }}
-        onUnlink={page.onUnlinkPassage}
-        onReattach={
-          page.onRepinPassage
-            ? (link, words) => page.onRepinPassage?.(link.id, material.id, words.start, words.end)
-            : undefined
-        }
-      />
-      <SectionRows
-        links={page.sectionLinks ?? []}
-        limit={limit}
-        onJump={(sectionId) => {
-          onClose()
-          page.onJumpSection?.(sectionId)
-        }}
-        onUnlink={(linkId) => page.onUnlinkSection?.(linkId)}
-      />
-    </Sheet>
+    <>
+      <Sheet
+        open
+        title={SOURCES_AND_PASSAGES}
+        heights={['large']}
+        onClose={onClose}
+        act={orderable ? { label: ordered ? 'Done' : 'Edit', onAct: () => setOrdering(!ordered) } : undefined}
+        className="phone-material-sources"
+      >
+        <SourceFields material={material} sources={sources} idPrefix={idPrefix} limit={limit} ordering={ordered} reader={page} />
+        <ListGroup>{limit === null ? <ChoiceRow label={KIND} answer={kind} onPress={() => setChoosing(true)} /> : <FactRow label={KIND} value={kind} />}</ListGroup>
+        <MarkedRows
+          reader={page}
+          limit={limit}
+          onGo={(passage) => {
+            onClose()
+            state.showWords(passage.material.start, passage.material.end)
+          }}
+        />
+        <LinkRows
+          links={page.passageLinks}
+          documentWord={page.documentWord}
+          limit={limit}
+          selection={state.selection}
+          onJump={(link) => {
+            onClose()
+            page.onJumpPassage(link)
+          }}
+          onUnlink={page.onUnlinkPassage}
+          onReattach={
+            page.onRepinPassage
+              ? (link, words) => page.onRepinPassage?.(link.id, material.id, words.start, words.end)
+              : undefined
+          }
+        />
+        <SectionRows
+          links={page.sectionLinks ?? []}
+          limit={limit}
+          onJump={(sectionId) => {
+            onClose()
+            page.onJumpSection?.(sectionId)
+          }}
+          onUnlink={(linkId) => page.onUnlinkSection?.(linkId)}
+        />
+      </Sheet>
+    </>
   )
 }
 

@@ -27,6 +27,7 @@ const anchor = (id: string, sectionId: string, quote: string): RangeAnchor => ({
 const LABELS: AnchoredRecordKindLabels = {
   comment: 'Comment',
   sourcePassage: 'Source passage',
+  sourceNeed: 'Needs a source',
   onScreenText: 'On-screen text',
   quoteCard: 'Quote card',
   shotList: 'Shot list',

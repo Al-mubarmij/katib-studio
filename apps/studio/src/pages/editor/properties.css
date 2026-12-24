@@ -569,7 +569,8 @@
   padding-block: var(--w-space-3);
   border-block-end: 1px solid var(--w-line-hairline);
 }
-.ed-held-fact {
+.ed-held-fact,
+.ed-held-field {
   display: grid;
   gap: var(--w-space-1);
 }
@@ -622,10 +623,6 @@
   display: grid;
   gap: var(--w-space-2);
   padding-block: var(--w-space-2);
-}
-.ed-held-field {
-  display: grid;
-  gap: var(--w-space-1);
 }
 /* Type and flatness from `.ed-input` (app/controls.css); these two carried no size at all,
    so Tailwind's `font: inherit` preflight left them at the page's 16px. */

@@ -111,7 +111,16 @@
       "!dist/assets/passageChecks-*.js",
       "!dist/assets/passageVariety-*.js",
       "!dist/assets/jobFindings-*.js",
+      "!dist/assets/checks-*.js",
       "!dist/assets/printScript-*.js",
+      "!dist/assets/sourcesGroup-*.js",
+      "!dist/assets/sourceNeeds-*.js",
+      "!dist/assets/phoneSourceNeeds-*.js",
+      "!dist/assets/sourcesOfLines-*.js",
+      "!dist/assets/materialKinds-*.js",
+      "!dist/assets/useExactQuotes-*.js",
+      "!dist/assets/LineageLine-*.js",
+      "!dist/assets/rehearsal-*.js",
       "!dist/assets/exactQuotes-*.js",
       "!dist/assets/quoteTranslations-*.js",
       "!dist/assets/quotePlace-*.js",
@@ -919,6 +928,48 @@
     "gzip": true
   },
   {
+    "name": "Sources in the Inspector chunk (gzip, on demand)",
+    "path": "dist/assets/sourcesGroup-*.js",
+    "limit": "2.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Words that need a source chunk (gzip, on demand)",
+    "path": "dist/assets/sourceNeeds-*.js",
+    "limit": "0.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Words that need a source on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/phoneSourceNeeds-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "What lines rest on chunk (gzip, on demand)",
+    "path": "dist/assets/sourcesOfLines-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "Kinds of source chunk (gzip, on demand)",
+    "path": "dist/assets/materialKinds-*.js",
+    "limit": "0.52 kB",
+    "gzip": true
+  },
+  {
+    "name": "Exact quotes, fetched for a link, chunk (gzip, on demand)",
+    "path": "dist/assets/useExactQuotes-*.js",
+    "limit": "0.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "A derived document's line chunk (gzip, on demand)",
+    "path": "dist/assets/LineageLine-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
     "name": "What the checks ask of each passage chunk (gzip, on demand)",
     "path": "dist/assets/passageChecks-*.js",
     "limit": "0.95 kB",
@@ -931,6 +982,12 @@
     "gzip": true
   },
   {
+    "name": "The checks chunk (gzip, on demand)",
+    "path": "dist/assets/checks-*.js",
+    "limit": "8 kB",
+    "gzip": true
+  },
+  {
     "name": "The job's own findings chunk (gzip, on demand)",
     "path": "dist/assets/jobFindings-*.js",
     "limit": "1.4 kB",
@@ -940,6 +997,12 @@
     "name": "Printing the script chunk (gzip, on demand)",
     "path": "dist/assets/printScript-*.js",
     "limit": "0.45 kB",
+    "gzip": true
+  },
+  {
+    "name": "The rehearsal's clock chunk (gzip, on demand)",
+    "path": "dist/assets/rehearsal-*.js",
+    "limit": "0.95 kB",
     "gzip": true
   },
   {
@@ -1095,6 +1158,7 @@
       "dist/assets/fullScreens-*.js",
       "dist/assets/PhoneTerms-*.js",
       "dist/assets/PhoneTermPlaces-*.js",
+      "dist/assets/phoneSourceNeeds-*.js",
       "dist/assets/phoneQuoteTranslations-*.js",
       "dist/assets/LanguageRows-*.js",
       "dist/assets/phoneSpeaker-*.js",
@@ -1127,7 +1191,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "142.6 kB",
+    "limit": "145.2 kB",
     "gzip": true
   },
   {

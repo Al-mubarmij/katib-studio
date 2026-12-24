@@ -370,26 +370,30 @@ const RESEARCH: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, its body — add as much as you like, including a whole paper — and, below the text, every place it came from. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size in the middle of the screen.',
+      text: 'A source lives under Materials: a title, its text and, below it, every place it came from. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size.',
     },
     {
       kind: 'para',
-      text: 'View > Read beside, or Materials in the status bar, opens one source in a pane beside the manuscript, so you can read it while you write. Its title stays at the top while the text scrolls under it. The text is there to read and to select from; to change it, choose Edit from the ⋮ beside its title, and Done when you have finished. When the window is too narrow for the source and the writing side by side, the Navigator steps aside, then Properties; each comes back by itself when there is room again, or from its own button.',
+      text: 'View > Read beside, or Materials in the status bar, opens one source in a pane beside the manuscript. To change its text, choose Edit from the ⋮ beside its title, and Done when you have finished. When the window is too narrow for the source and the writing side by side, the Navigator steps aside, then Properties; each comes back when there is room again, or from its own button.',
     },
     {
       kind: 'facts',
       items: [
         {
           term: 'Linking a section to a source',
-          note: 'Edit > Link to source says “this part of the script rests on that source”. It is attribution — a record of what you drew on. It is never a fact check, and nothing here says whether a claim is true.',
+          note: 'Edit > Link to source says “this part of the script rests on that source”.',
         },
         {
           term: 'Linking exact words',
-          note: 'Select words in the script, start Link source passage, then select the matching words in the source. Both ends survive editing on their own, and if one drifts too far the studio says so rather than quietly pointing at the wrong words.',
+          note: 'Select words in the script, start Link source passage, then select the matching words in the source. Both ends survive editing on their own, and Review writing says when one no longer matches. With those words selected, Properties says what they rest on: an interview, a report, or whichever Kind you chose below the source’s text.',
+        },
+        {
+          term: 'Marking what still needs a source',
+          note: 'Select the words and choose Markers > Needs a source. The mark stays after them, with its date and a reason if you add one, until you link a source there or remove it. Review writing lists the marks, and Hand off has a table of every linked line and every mark.',
         },
         {
           term: 'Putting a source’s words in',
-          note: 'Select words in a source and press Insert into the writing, which appears beside them, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, as an exact quote: Review writing says when they no longer match the source, and Replace all and the Arabic tools leave them alone. One undo takes the words and the link back together.',
+          note: 'Select words in a source and press Insert into the writing, or use a marked passage’s own row below the text. They land where the cursor is, replacing anything you had selected, as an exact quote: Review writing says when they no longer match the source, and Replace all and the Arabic tools leave them alone. One undo takes the words and the link back together.',
         },
         {
           term: 'Used and unused',

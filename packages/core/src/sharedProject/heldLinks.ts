@@ -8,25 +8,38 @@
  *
  * So a link that does not stand in the body as it is now is moved from the last document read, in
  * which it did, by the change between the two. One that stands is left alone: its record is right.
+ * Words that still need a source (VD-15) are held in place the same way.
  */
 import type { StudioDocument } from '../document'
+import { placeSourceNeeds, sourceNeedAfterEdit } from '../sourceNeeds'
 import { reanchorDurableTextRangeAfterEdit } from '../textRange'
 
 export function linksHeldInPlace(previous: StudioDocument | undefined, next: StudioDocument): StudioDocument {
-  if (!previous?.passageLinks || !next.passageLinks) return next
-  const bodyOf = (doc: StudioDocument, id: string) => doc.sections.find((section) => section.id === id)?.body
+  if (!previous) return next
+  const sectionOf = (doc: StudioDocument, id: string) => doc.sections.find((section) => section.id === id)
   let moved = false
-  const passageLinks = next.passageLinks.map((link) => {
+  const sections = next.sections.map((section) =>
+    placeSourceNeeds(section, (need) => {
+      const was = sectionOf(previous, section.id)
+      const before = was?.[`need:${need.id}`]
+      if (need.state !== 'attached' || section.body.slice(need.start, need.end) === need.quote || !before) return need
+      const held = sourceNeedAfterEdit(before, was?.body, section.body)
+      if (held.state !== 'attached') return need
+      moved = true
+      return { ...need, ...held }
+    }),
+  )
+  const passageLinks = next.passageLinks?.map((link) => {
     const { sectionId, state, start, end, quote } = link.manuscript
-    const body = bodyOf(next, sectionId)
+    const body = sectionOf(next, sectionId)?.body
     if (state !== 'attached' || body === undefined || body.slice(start, end) === quote) return link
     const before = previous.passageLinks?.find(({ id }) => id === link.id)?.manuscript
-    const old = bodyOf(previous, sectionId)
+    const old = sectionOf(previous, sectionId)?.body
     if (before?.sectionId !== sectionId || old === undefined) return link
     const held = reanchorDurableTextRangeAfterEdit(before, old, body, { cut: link.exact ? 'keep' : 'detach' })
     if (held.state !== 'attached') return link
     moved = true
     return { ...link, manuscript: { ...held, sectionId } }
   })
-  return moved ? { ...next, passageLinks } : next
+  return moved ? { ...next, sections, ...(passageLinks && { passageLinks }) } : next
 }

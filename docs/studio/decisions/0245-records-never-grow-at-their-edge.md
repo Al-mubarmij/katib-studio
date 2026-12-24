@@ -1,6 +1,6 @@
 # ADR 0245 — Records never grow at their edge, and formatting has two ways out
 
-- **Status:** Accepted (2026-09-26). Point 2 amended 2026-12-23 by ADR 0257 (VD-5): where a record's words are is read from the edit and not searched for, and an edit across the edge of an exact quote keeps it. Replaces ADR 0139 §2 (text typed at a range's end joins it), which is rewritten there to point here. ADR 0139 §1 (the click model) stands. Its addendum's inside rule stands, narrowed by point 2.
+- **Status:** Accepted (2026-09-26). Point 2 amended 2026-12-23 by ADR 0257 (VD-5): where a record's words are is read from the edit and not searched for, and an edit across the edge of an exact quote keeps it; and 2026-12-24 (VD-15), a mark that needs a source is a record too, kept by the same rule. Replaces ADR 0139 §2 (text typed at a range's end joins it), which is rewritten there to point here. ADR 0139 §1 (the click model) stands. Its addendum's inside rule stands, narrowed by point 2.
 - **Date:** 2026-09-26
 - **Numbering:** 0245, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Authority:** the owner, 2026-09-26, choosing between their own two statements on the evidence (ADR 0222 §2).
@@ -28,13 +28,13 @@ On 2026-09-26 the owner chose between the two statements. They picked "Stay plai
    - Enter starts the new paragraph plain.
    - A plain paste takes the formatting at the caret.
    - The pressed button, or its key, turns a kind off before typing.
-2. **A record about words never takes text typed at either edge.** This covers comments, source-passage links, on-screen text and quote cards, shot passages, "keep as-is" (do-not-translate) passages, and pronunciation first mentions.
+2. **A record about words never takes text typed at either edge.** This covers comments, source-passage links, on-screen text and quote cards, shot passages, "keep as-is" (do-not-translate) passages, pronunciation first mentions, and words that need a source.
    - An insertion landing exactly at a record's start or end stays outside. That holds for typing, Enter and paste.
    - **The one exception:** a combining mark typed at the end, such as an Arabic vowel sign or an accent, extends the record's last letter, so it joins.
    - **An edit strictly inside the words follows them:** typing, deleting or replacing inside widens or narrows the record and keeps it attached.
    - Enter inside keeps one record across both paragraphs.
    - Deleting every word detaches the record, and it is kept.
-   - An edit that crosses an edge detaches it. **The exception is an exact quote** (ADR 0257 VD-5): it keeps the words that are left, while at least half of it is, so its check can say what changed. Its first or last word deleted and typed again is its own, told from a word typed beside it by the space the old one left.
+   - An edit that crosses an edge detaches it. **The exception is an exact quote** (ADR 0257 VD-5): it keeps the words that are left, while at least half of it is, so its check can say what changed. Its first or last word deleted and typed again is its own, told from a word typed beside it by the space the old one left. A mark that needs a source keeps the words that are left in the same way, and goes when none are, since it says something of those words and of nothing else (ADR 0257 VD-15).
    - Where the words are now is read from the old text, the new text and the record's place in the old one. The search by the words around them is only for what a place cannot say: an edit across an edge, or several places changed at once. Before 2026-12-23 every edit ended in that search, and a record whose words were all of its section, or stood twice in it, let go at the first letter changed inside.
    - Where a string diff can read an insertion as either inside or at the edge, the edge reading is taken, which means outside.
    - **In the core:** end growth leaves the re-anchoring chain, and the inside rule refuses an insertion exactly at `end`, as it already refuses one exactly at `start`.

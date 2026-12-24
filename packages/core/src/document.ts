@@ -110,6 +110,7 @@ import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
 import { type SectionRead } from './sectionRead'
+import { placeSourceNeeds, sourceNeedAfterEdit, withoutSourceNeeds, type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -239,6 +240,8 @@ export interface Section {
   /** How long it took read aloud, kept from a rehearsal (ADR 0257 VD-8). Optional and
    *  residue-free; read through `sectionReadOf` (`sectionRead.ts`). */
   read?: SectionRead
+  /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
+  [need: `need:${string}`]: SourceNeed
 }
 
 /**
@@ -329,6 +332,9 @@ export interface MaterialItem {
    * sources every credit reads (`materialSourceTexts`).
    */
   address?: string
+  /** What kind of source it is, where the writer says (ADR 0257 VD-15): an id of the pack's list
+   *  (`materialKinds.ts`), never a judgment of it. */
+  kind?: string
 }
 
 /**
@@ -1652,8 +1658,15 @@ export function addMaterialPassageLink(
     manuscript: manuscriptOwned,
     createdAt: stamp.now,
   }
-  return { ...doc, passageLinks: [...(doc.passageLinks ?? []), link] }
+  return answered({ ...doc, passageLinks: [...(doc.passageLinks ?? []), link] }, manuscriptOwned)
 }
+
+/** The document with the marks that asked for a source at these words taken off: one is linked
+ *  there now (ADR 0257 VD-15). */
+const answered = (doc: StudioDocument, { sectionId, start, end }: Pick<RangeAnchor, 'sectionId' | 'start' | 'end'>): StudioDocument => ({
+  ...doc,
+  sections: doc.sections.map((section) => (section.id === sectionId ? withoutSourceNeeds(section, start, end) : section)),
+})
 
 export function removeMaterialPassageLink(doc: StudioDocument, linkId: string): StudioDocument {
   if (!(doc.passageLinks ?? []).some((link) => link.id === linkId)) return doc
@@ -1727,7 +1740,9 @@ export function reattachMaterialPassageEndpoint(
       ? { ...link, material: { ...pinned, materialId: ownerId } }
       : { ...link, manuscript: { ...pinned, sectionId: ownerId } }
   })
-  return changed ? { ...doc, passageLinks } : doc
+  if (!changed) return doc
+  const next = { ...doc, passageLinks }
+  return endpoint === 'manuscript' ? answered(next, { sectionId: ownerId, start, end }) : next
 }
 
 export function materialPassageLinkIntegrity(doc: StudioDocument): MaterialPassageLinkIntegrityIssue[] {
@@ -1973,7 +1988,7 @@ export function updateSection(
       if (directions.length > 0) next.paragraphDirections = directions
       else delete next.paragraphDirections
     }
-    return next
+    return body === s.body ? next : placeSourceNeeds(next, (need) => sourceNeedAfterEdit(need, s.body, body))
   })
   if (!changed) return doc
   let next = { ...doc, sections }
@@ -3205,7 +3220,7 @@ export function materialCredit(material: MaterialItem): string {
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: { title?: string; sources?: MaterialSource[]; body?: string; file?: MaterialFile; address?: string },
+  patch: { title?: string; sources?: MaterialSource[]; body?: string; file?: MaterialFile; address?: string; kind?: string },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false

@@ -94,9 +94,16 @@
 }
 
 /* ---- the card ---------------------------------------------------------- */
-.ed-comment {
+/* The column is the card's own width, never its widest field's: WebKit gives a text field a width
+   of its own, and the field ran out of the panel. */
+.ed-comment,
+.ed-comment-edit,
+.ed-sources-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--w-space-2);
+}
+.ed-comment {
   padding-block: var(--w-space-3);
   padding-inline: var(--w-space-3);
   border: 1px solid var(--w-line-hairline);
@@ -140,10 +147,6 @@
 .ed-comment-quote {
   color: var(--w-ink-secondary);
 }
-.ed-comment-edit {
-  display: grid;
-  gap: var(--w-space-2);
-}
 /* The box for a new comment: a card with a field in it, flat, one line under the field. */
 .ed-comment-compose textarea,
 .ed-comment-edit textarea {
@@ -154,7 +157,8 @@
   background: transparent;
   border-block-end: 1px solid var(--w-line-control);
 }
-.ed-comment-buttons {
+.ed-comment-buttons,
+.ed-comment-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--w-space-2);

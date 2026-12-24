@@ -120,6 +120,7 @@ export function buildSectionLine(
       const span = document.createElement('span')
       span.className = 'ed-section-line__fact'
       speaksTheInterface(span)
+      span.dir = 'auto'
       span.textContent = fact
       parts.push(span)
     }

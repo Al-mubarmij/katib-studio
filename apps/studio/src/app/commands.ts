@@ -2132,6 +2132,18 @@ const REGISTRY: CommandEntry[] = [
    * the wrong one.
    */
   {
+    // The writer's own mark on a claim (ADR 0257 VD-15), Wikipedia's "Citation needed" in the
+    // studio's word for a source. It changes no word, and is asked of a selection, as a link is.
+    id: 'edit.markSourceNeed',
+    needs: 'edit',
+    label: 'Needs a source',
+    menu: ['Markers'],
+    group: 'sources',
+    enabled: (c) => inEditor(c) && c.editor?.canLinkSourcePassage === true,
+    whyDisabled: (c) => (inEditor(c) ? SINGLE_SECTION_SELECTION_WHY : 'Open a project first.'),
+    run: (c) => c.editor?.markSourceNeed?.(),
+  },
+  {
     id: 'edit.toggleReel',
     needs: 'edit',
     // "Mark this moment as a Short" (surface brief 002). Same "acts on the section you

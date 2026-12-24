@@ -64,6 +64,8 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   consistency: 'Names and terms',
   // A passage quoted from a material whose words are no longer its source's (VD-5).
   quote: 'Exact quotes',
+  // Words the writer marked (VD-15); the row on the page says the same.
+  'source-need': 'Needs a source',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and

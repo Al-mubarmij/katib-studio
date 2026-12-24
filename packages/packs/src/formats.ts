@@ -224,6 +224,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     'must-not-say',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['long-video'],
 }
@@ -319,6 +320,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
     'must-not-say',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['short-video'],
 }
@@ -389,6 +391,7 @@ export const NEWSLETTER_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['newsletter'],
 }
@@ -512,6 +515,7 @@ export const THREAD_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['thread', 'social'],
 }
@@ -583,6 +587,7 @@ export const ARTICLE_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['article'],
 }
@@ -761,6 +766,7 @@ export const MESSAGE_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'message'],
 }
@@ -925,6 +931,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1024,6 +1031,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1111,6 +1119,7 @@ export const META_AD_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1242,6 +1251,7 @@ export const NAMING_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'naming'],
 }
@@ -1370,6 +1380,7 @@ export const LINE_SHEET_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'line'],
 }
@@ -1538,6 +1549,7 @@ export const LANDING_PAGE_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1701,6 +1713,7 @@ export const WEB_PAGE_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'web-page'],
 }
@@ -1895,6 +1908,7 @@ export const MICROCOPY_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'microcopy'],
 }
@@ -2152,6 +2166,7 @@ export const SALES_PAGE_FORMAT: Format = {
     'superlative',
     'consistency',
     'quote',
+    'source-need',
   ],
   methodTags: ['campaign', 'sales-page'],
 }

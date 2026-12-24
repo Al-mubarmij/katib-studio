@@ -429,6 +429,15 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'One name in two forms chunk (gzip, on demand)', glob: 'dist/assets/spellingForms-*.js', module: 'apps/studio/src/pages/editor/spellingForms.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./spellingForms')", phone: false },
   // The printed script (ADR 0143), fetched at the press; it made room at the start for VD-18.
   { row: 'Printing the script chunk (gzip, on demand)', glob: 'dist/assets/printScript-*.js', module: 'apps/studio/src/shared/printScript.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('@/shared/printScript')", phone: false },
+  // What each line rests on (VD-15, ADR 0257): the Inspector's Sources card, fetched with a section's
+  // first link or mark, and the exact quotes' door it shares with a phone; the mark, its act and the
+  // line that says what the words rest on; and a phone's rows and page.
+  { row: 'Sources in the Inspector chunk (gzip, on demand)', glob: 'dist/assets/sourcesGroup-*.js', module: 'apps/studio/src/pages/editor/sourcesGroup.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./sourcesGroup')", phone: false },
+  { row: 'Exact quotes, fetched for a link, chunk (gzip, on demand)', glob: 'dist/assets/useExactQuotes-*.js', module: 'apps/studio/src/pages/editor/useExactQuotes.ts', importer: 'apps/studio/src/pages/editor/sourcesGroup.tsx', reach: "from './useExactQuotes'", phone: false },
+  { row: 'Words that need a source chunk (gzip, on demand)', glob: 'dist/assets/sourceNeeds-*.js', module: 'apps/studio/src/pages/editor/sourceNeeds.tsx', importer: 'apps/studio/src/pages/editor/useSourceNeeds.ts', reach: "import('./sourceNeeds')", phone: false },
+  { row: 'Words that need a source on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneSourceNeeds-*.js', module: 'apps/studio/src/pages/phone/phoneSourceNeeds.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneSourceNeeds')", phone: true },
+  // The line over a derived document, which most documents never show; it made its room at the start.
+  { row: "A derived document's line chunk (gzip, on demand)", glob: 'dist/assets/LineageLine-*.js', module: 'apps/studio/src/pages/editor/LineageLine.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./LineageLine')", phone: false },
   // Exact quotes (VD-5, ADR 0257): what a quote changed by and its two acts, fetched when words go
   // in from a material, when the checks run over a document that has a quote, or with the source
   // links.
@@ -478,15 +487,22 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
 ]
 
 /** Chunks named after a module of core's: the acts that rewrite words in place (VD-5), and a quote's
- *  translations with the captions and the lines handed off that read them and where a quote stands (VD-6). `takes` is one function of each. */
-const CORE_CHUNKS: readonly { row: string; module: string; takes: string }[] = [
+ *  translations with the captions and the lines handed off that read them, and where a quote stands (VD-6), and what lines rest on (VD-15)
+ *  with the packs' kinds of source and the rehearsal's day. `takes` is one function of each. */
+const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?: 'packs' }[] = [
   { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
   { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
   { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },
+  { row: 'What lines rest on chunk (gzip, on demand)', module: 'sourcesOfLines', takes: 'restsOn' },
+  { row: 'Kinds of source chunk (gzip, on demand)', module: 'materialKinds', takes: 'MATERIAL_KINDS', home: 'packs' },
+  { row: "The rehearsal's clock chunk (gzip, on demand)", module: 'rehearsal', takes: 'dayOf' },
   // Which Arabic a passage is in (VD-18): what the checks ask of each passage, fetched when they run
   // over a script that says so of one; and what a file says of it, fetched with the files.
   { row: 'What the checks ask of each passage chunk (gzip, on demand)', module: 'passageChecks', takes: 'asEachPassageAsks' },
   { row: 'Which Arabic a passage is in chunk (gzip, on demand)', module: 'passageVariety', takes: 'inItsVariety' },
+  // The checks themselves, fetched when they run (Review writing, and Packaging's own rows): what a
+  // finding's place and its fix need stays at the start (`findingPlace.ts`).
+  { row: 'The checks chunk (gzip, on demand)', module: 'checks', takes: 'runChecks' },
   // The job's own findings (ADR 0193), fetched when the checks run and when a lane section is
   // selected; it made room at the start for VD-18.
   { row: "The job's own findings chunk (gzip, on demand)", module: 'jobFindings', takes: 'findJobObservations' },
@@ -741,7 +757,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     }
   })
 
-  it.each(CORE_CHUNKS)('$row is a module of core’s, loaded with the first who takes from it (VD-5, VD-6, ADR 0257)', ({ row: name, module, takes }) => {
+  it.each(CORE_CHUNKS)('$row is a module of core’s, loaded with the first who takes from it (VD-5, VD-6, ADR 0257)', ({ row: name, module, takes, home = 'core' }) => {
     // A chunk of core's own, shared by several on-demand parts. The walk above follows core's index
     // whole, so what is pinned is that no file of the studio's on the startup path takes one of its
     // functions.
@@ -750,9 +766,9 @@ describe('the startup path holds only what a writer needs before choosing anythi
     expect(row?.path).toBe(glob)
     expect(row?.limit).toBeDefined()
     expect(budget.find((entry) => entry.name === 'every JS chunk (gzip)')?.path).toContain(`!${glob}`)
-    const acts = [...readFileSync(join(REPO_ROOT, `packages/core/src/${module}.ts`), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]!)
+    const acts = [...readFileSync(join(REPO_ROOT, `packages/${home}/src/${module}.ts`), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]!)
     expect(acts).toContain(takes)
-    const taken = new RegExp(`^import \\{[^}]*\\b(?:${acts.join('|')})\\b[^}]*\\} from '@katib/core'`, 'm')
+    const taken = new RegExp(`^import \\{[^}]*\\b(?:${acts.join('|')})\\b[^}]*\\} from '@katib/${home}'`, 'm')
     const atStart = [...loadedWalk.staticFiles].filter((file) => file.includes('/apps/studio/src/') && taken.test(readFileSync(file, 'utf8')))
     expect(atStart).toEqual([])
   })

@@ -67,7 +67,7 @@ const BRIEF_FIELDS = LONG_VIDEO_BRIEF_PROFILE.fields.map((field) => ({
 /**
  * Everything a writer can put in a document, in one document — sections, materials, a
  * brief, comments, packaging, shot rows, screen notes, quote cards, pronunciation
- * terms, a marked short, a teaser and a translation. It is deliberately maximal: this guard is about
+ * terms, a marked short, a teaser, a translation and words that need a source. It is deliberately maximal: this guard is about
  * what a FORMAT can produce, so anything still empty here is empty for a reason that is
  * not the writer's.
  */
@@ -85,7 +85,13 @@ function fullyWrittenDocument(format: Format): StudioDocument {
         body: 'It was not the reactor that failed first.',
         reel: true,
       },
-      { id: 's2', title: 'Context', body: 'The test began at midnight.' },
+      {
+        id: 's2',
+        title: 'Context',
+        body: 'The test began at midnight.',
+        // Words marked as needing a source (ADR 0257 VD-15), which the sources table lists.
+        'need:n1': { id: 'n1', start: 15, end: 26, quote: 'at midnight', prefix: 'The test began ', suffix: '.', state: 'attached', on: '2026-12-24' },
+      },
     ],
     materials: [
       { id: 'm1', title: 'INSAG-7', sources: [{ id: 's1', text: 'IAEA' }], body: 'Working notes about the report.' },

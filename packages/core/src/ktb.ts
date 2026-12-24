@@ -56,6 +56,7 @@ import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
 import { type SectionRead } from './sectionRead'
+import { type SourceNeed } from './sourceNeeds'
 import { isTranslationsEmpty, translationsOf } from './translations'
 import {
   KTB_FORMAT_VERSION,
@@ -817,6 +818,8 @@ function parseSection(value: unknown, path: string): Section {
   // The section's kept read (ADR 0257 VD-8), as it came: every surface reads it through
   // `sectionReadOf`, to which a damaged one is none.
   if (value.read) section.read = value.read as SectionRead
+  // The words of it that still need a source (VD-15), the same way (`sourceNeedsOf`).
+  for (const [key, need] of Object.entries(value)) if (key.startsWith('need:')) section[key as `need:${string}`] = need as SourceNeed
   return section
 }
 
@@ -1196,6 +1199,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       if (file !== undefined) legacy.file = file
       const address = optionalString(material.address, `${materialPath}.address`)
       if (address !== undefined) legacy.address = address
+      const kind = optionalString(material.kind, `${materialPath}.kind`)
+      if (kind !== undefined) legacy.kind = kind
       for (const key of LEGACY_MATERIAL_KEYS) {
         const value = optionalString(material[key], `${materialPath}.${key}`)
         if (value !== undefined) legacy[key] = value
@@ -1689,6 +1694,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       body: requiredString(value.body, `${path}.body`),
       ...(sharedSources === undefined ? {} : { sources: sharedSources }),
       source: optionalString(value.source, `${path}.source`),
+      ...(typeof value.kind === 'string' ? { kind: value.kind } : {}),
     } as MaterialItem & LegacyMaterialFields)
     if (sharedIds.has(material.id)) invalidArchiveField(`${path}.id`)
     sharedIds.add(material.id)

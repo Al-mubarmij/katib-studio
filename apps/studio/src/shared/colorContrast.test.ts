@@ -242,7 +242,7 @@ const COLOR_MIX_OKLAB =
 
 /**
  * `color-mix(in srgb, X P%, transparent)` — the second mix form the token files carry:
- * the comment's fills (`--w-comment-wash`, `--w-comment-wash-resolved`, base.css). CSS
+ * the comment's fill (`--w-comment-wash`, base.css). CSS
  * resolves it to X at alpha P/100, and what a reader actually sees is that translucent
  * colour COMPOSITED over whatever sits underneath — for these tokens, always the
  * manuscript (`.ed-manuscript`, editor.css: `--w-surface-card`). Both the `in srgb`
@@ -481,7 +481,6 @@ const TEXT_PAIRS: Pair[] = [
   // The body ink over a comment's fill: the fill is a translucent amber over the card,
   // resolved through the srgb branch above.
   { fg: '--w-ink-primary', bg: '--w-comment-wash' },
-  { fg: '--w-ink-primary', bg: '--w-comment-wash-resolved' },
   // Dimmed text is drawn in an ink, never at an opacity the guard cannot read (contrast
   // audit 2026-09-25, §3.9): focus mode, the thread filter and a receded preview label
   // take `--w-ink-faint` (above); the prompter's focus takes each stage's quiet ink,

@@ -109,6 +109,18 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       nature: 'out',
       files: [{ artifactId: 'publish.script.sources', filename: 'script-with-sources.md' }],
     },
+    // What each line rests on (ADR 0257 VD-15): only for a script with a link or a mark in it.
+    {
+      id: 'sources-table',
+      label: 'Sources table',
+      note: 'Each line linked to a source, with its sources and their kinds, then the lines that need one.',
+      folder: '01-script',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.script.sources-table-csv', filename: 'sources-table.csv', note: 'The sources table as a spreadsheet.' },
+        { artifactId: 'publish.script.sources-table-html', filename: 'sources-table.html', note: 'The same table as a page.' },
+      ],
+    },
     {
       id: 'packaging',
       label: 'Packaging text',

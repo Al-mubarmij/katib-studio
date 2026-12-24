@@ -26,6 +26,13 @@ Source: Wikipedia, "Template:Citation needed", https://en.wikipedia.org/wiki/Tem
 
 The writer's own mark that a line still needs a source is a mature, dated, reasoned inline form; the templates that judge a source are a different kind and are not this studio's (ADR 0004). Verdict: CONFIRMED, first-hand.
 
+**Read again for VD-15 (Opus 5.6 · subagent · 2026-12-24),** at the template's page, the span form's page (https://en.wikipedia.org/wiki/Template:Citation_needed_span) and one example put through Wikipedia's own parser (its `action=parse` address):
+
+- The mark is "[citation needed]", a superscript link in square brackets, straight after the words. The month and year are not in the mark: they close its tooltip, after the reason ("Who counted? (December 2026)"). With no reason the tooltip is the template's own sentence.
+- The span form wraps the exact words. They are drawn in a softer grey with a thin light border, and the mark follows the last of them. It is for "a block of multiple unsourced facts, or to single out one unsourced fact among sourced ones", and not for several paragraphs or a list.
+- Arabic Wikipedia's template (قالب:بحاجة لمصدر) shows "[بحاجة لمصدر]". Its parameters are تاريخ and السبب.
+- The mark opens the page about citations. It has no form of its own: a reason is written in the source.
+
 ## 3. ProWritingAid's Echoes window
 
 Source: ProWritingAid help, "How to Use the ProWritingAid Echoes Report", https://prowritingaid.com/art/345/How-to-use----The-Repeats-Check.aspx, search summary, 2026-10-17.
@@ -44,5 +51,13 @@ Source: Zotero documentation, "Reports", https://www.zotero.org/support/reports,
 - "Reports are simple HTML pages", opened in their own window, saved with File ▸ Save… and printed with File ▸ Print…. Items sort by title, or by the collection's current column order. The fields cannot be chosen inside Zotero.
 
 A brief assembled from what the writer has already gathered, for reading before writing, has this precedent: a read-only page generated from chosen items, printable and savable, with nothing generated beyond the items themselves. Verdict: CONFIRMED, first-hand.
-</content>
-</invoke>
+
+## 5. Zotero's item types
+
+Sources: Zotero documentation, "Item Types and Fields", https://www.zotero.org/support/kb/item_types_and_fields; "Adding Items to Zotero", https://www.zotero.org/support/adding_items_to_zotero; and Zotero's own list in Arabic, https://api.zotero.org/itemTypes?locale=ar. All read 2026-12-24 (Opus 5.6 · subagent).
+
+- 38 types, chosen by "how items should be cited". Among them Interview, Report, Book, Journal Article, Newspaper Article, Magazine Article, Webpage, Video Recording, Audio Recording, Dataset, Statute and Letter. "Document" is one the page advises against, and a note is not a source.
+- The type is a field of the item, in the pane on the right, and can be changed there afterwards. No page read shows the control itself.
+- The Arabic list has مقابلة, تقرير, كتاب, مقالة في دورية, مقالة في جريدة, مقالة في مجلة, صفحة ويب, تسجيل فيديو, تسجيل صوتي, مجموعة البيانات, قانون and خطاب.
+
+Verdict: CONFIRMED, first-hand. Nothing in a type says how good a source is.

@@ -62,6 +62,7 @@ import {
   sectionsWithThread,
   setTargetMinutes,
   setTargetWpm,
+  sourceNeedsOf,
   statesAPace,
   takePreview,
   targetReadout,
@@ -78,7 +79,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
-import { roleLabel, useLaneCarriers } from '@/pages/editor/InspectorTab'
+import { relativeTime, roleLabel, shortCommentText, useLaneCarriers } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { useFetched } from '@/pages/editor/useFetched'
@@ -132,7 +133,7 @@ const HIDE_PROPERTIES = 'Hide properties'
 export type PhonePropertiesReveal =
   | { kind: 'role'; token: number }
   | { kind: 'runtime-target'; token: number }
-  | { kind: 'source-link'; id: string; token: number }
+  | { kind: 'source-link'; id: string; token: number; focus?: boolean }
   | { kind: 'promises'; token: number }
   | { kind: 'held-beats'; token: number }
   | { kind: 'worries'; token: number }
@@ -147,6 +148,7 @@ type Page =
   | { kind: 'status' }
   | { kind: 'takes' }
   | { kind: 'why'; takeId: string }
+  | { kind: 'need'; needId: string; focus: boolean }
   | { kind: 'keyword'; keyword: string }
   | { kind: 'source'; linkId: string }
   | { kind: 'translate'; linkId: string }
@@ -171,6 +173,9 @@ export interface PhonePropertiesProps {
   onHeldBeatComposerOpenChange: (open: boolean) => void
   onJumpPassage: (link: MaterialPassageLink) => void
   onJumpSourcePassage: (link: MaterialPassageLink) => void
+  /** For words that need a source (ADR 0257 VD-15): go to them, or begin a link from them. */
+  onGoToWords: (words: CanvasBodySelection) => void
+  onLinkWords: (words: CanvasBodySelection) => void
   /** Go to a section on the page: its heading at the top, with no caret, as the Outline's rows go. */
   onJumpToSection: (sectionId: string) => void
   passageSelection: CanvasBodySelection | null
@@ -181,29 +186,9 @@ export interface PhonePropertiesProps {
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 const titleOfSection = (section: Pick<Section, 'title'>): string => section.title.trim() || 'Untitled section'
 
-/** Words cut to a row's length, as the desk's Takes card cuts them. */
-function shortText(value: string, max: number): string {
-  const compact = value.replace(/\s+/g, ' ').trim()
-  return compact.length > max ? `${compact.slice(0, max)}…` : compact
-}
-
-/** "3 minutes ago", as the desk's Takes card says it. */
-function relativeTime(iso: string): string {
-  const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return ''
-  const seconds = Math.round((Date.now() - then) / 1000)
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-  if (seconds < 60) return rtf.format(-seconds, 'second')
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return rtf.format(-minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return rtf.format(-hours, 'hour')
-  return rtf.format(-Math.round(hours / 24), 'day')
-}
-
 /** A take as the desk's menu names it: the writer's name for it, else when it was left and its words. */
 const takeLabel = (take: Take): string =>
-  take.name.length > 0 ? take.name : `${relativeTime(take.createdAt)} · ${shortText(take.preview, 40) || '—'}`
+  take.name.length > 0 ? take.name : `${relativeTime(take.createdAt)} · ${shortCommentText(take.preview, 40) || '—'}`
 
 /** "Sep 26, 6:47 PM", the desk's Created and Updated. */
 function formatDate(iso: string): string {
@@ -245,6 +230,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         return `Sections tagged “${at.keyword}”`
       case 'source':
         return materialTitle(at.linkId)
+      case 'need':
+        return 'Needs a source'
       case 'translate':
         return 'Add a translation'
       case 'held':
@@ -291,6 +278,12 @@ export function PhoneProperties(props: PhonePropertiesProps) {
       return
     }
     onTab('inspector')
+    // Words that need a source have a page of their own, and the reason is on it (VD-15).
+    if (reveal.kind === 'source-link' && activeDocument?.sections.some((each) => each[`need:${reveal.id}`])) {
+      setPages([{ kind: 'need', needId: reveal.id, focus: reveal.focus === true }])
+      onRevealed()
+      return
+    }
     setPages([])
     const frame = requestAnimationFrame(() => {
       const body = bodyRef.current
@@ -393,7 +386,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
       <TakesGroup section={section} push={props.push} />
       {section ? <KeywordsGroup section={section} push={props.push} /> : null}
       {section ? <CarriedGroup section={section} onClose={props.onClose} /> : null}
-      {section ? <SourcesGroup section={section} push={props.push} /> : null}
+      {section ? <SourcesGroup section={section} selection={props.passageSelection} push={props.push} /> : null}
       <PromisesGroup section={section} />
       {section ? <HeldBeatsGroup section={section} openHeld={props.openHeld} /> : null}
       {section && props.sectionNote ? <NoteGroup section={section} spec={props.sectionNote} /> : null}
@@ -515,13 +508,18 @@ function CarriedGroup({ section, onClose }: { section: Section; onClose: () => v
   )
 }
 
+const loadNeeds = () => import('./phoneSourceNeeds')
+
 /** SOURCES: a row a link, the material, its quote and where each end stands (mock 23b). */
-function SourcesGroup({ section, push }: { section: Section; push: (page: Page) => void }) {
+function SourcesGroup({ section, selection, push }: { section: Section; selection: CanvasBodySelection | null; push: (page: Page) => void }) {
   const { activeDocument } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section.id)
+  const marked = sourceNeedsOf(section).length > 0
+  const needs = useFetched(marked || links.length > 0, loadNeeds)
   return (
     <ListGroup heading="Sources">
-      {links.length === 0 ? <ListRow title="No source passages in this Section." className="phone-item--none" /> : null}
+      {needs && <needs.NeedRows section={section} selection={selection} onOpen={(needId) => push({ kind: 'need', needId, focus: false })} />}
+      {links.length === 0 && !marked ? <ListRow title="No source passages in this Section." className="phone-item--none" /> : null}
       {links.map((link) => {
         const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
         return (
@@ -946,6 +944,7 @@ interface PageBodyProps {
 function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken }: PageBodyProps) {
   const { section } = props
   const { activeDocument, activeFormat: format, setSectionRole, setSectionStage, setStatus } = useStudio()
+  const needs = useFetched(page.kind === 'need', loadNeeds)
   switch (page.kind) {
     case 'role': {
       if (!section) return null
@@ -1011,6 +1010,8 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
     case 'source':
     case 'translate':
       return <SourcePage key="source" linkId={page.linkId} props={props} pop={pop} adding={page.kind === 'translate'} onAdd={() => push({ kind: 'translate', linkId: page.linkId })} />
+    case 'need':
+      return needs && <needs.NeedPage needId={page.needId} focus={page.focus} onClose={props.onClose} onGo={props.onGoToWords} onLink={props.onLinkWords} pop={pop} />
     case 'held':
       return (
         <div className="phone-properties__form">
@@ -1061,7 +1062,7 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
         <ListGroup>
           <ListRow
             title="In the section now"
-            detail={shortText(takePreview(section.body), 60) || 'Empty'}
+            detail={shortCommentText(takePreview(section.body), 60) || 'Empty'}
             checked
             trailing={
               current ? (
@@ -1100,9 +1101,9 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
                 <MoreButton
                   place="row"
                   items={[why(take.id), { kind: 'action', id: 'restore', label: 'Restore', run: () => restoreTake(take.id) }]}
-                  label={`More actions for ${take.name || shortText(take.preview, 40)}`}
+                  label={`More actions for ${take.name || shortCommentText(take.preview, 40)}`}
                   hint="More actions"
-                  menuLabel={take.name || shortText(take.preview, 40) || 'Take'}
+                  menuLabel={take.name || shortCommentText(take.preview, 40) || 'Take'}
                 />
               }
             />
@@ -1122,9 +1123,9 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
                     ...(section ? [{ kind: 'action' as const, id: 'use', label: 'Use here', run: () => chooseTake(section.id, take.id) }] : []),
                     { kind: 'action', id: 'remove', label: 'Remove', run: () => removeTake(take.id) },
                   ]}
-                  label={`More actions for ${shortText(take.preview, 40)}`}
+                  label={`More actions for ${shortCommentText(take.preview, 40)}`}
                   hint="More actions"
-                  menuLabel={shortText(take.preview, 40) || 'Take'}
+                  menuLabel={shortCommentText(take.preview, 40) || 'Take'}
                   destructive={['remove']}
                 />
               }

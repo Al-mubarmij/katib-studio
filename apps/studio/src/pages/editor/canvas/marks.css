@@ -84,6 +84,13 @@
   text-underline-offset: 0.2em;
   text-decoration-color: var(--w-chart-2);
 }
+/* Words that need a source (ADR 0257 VD-15): a thin border, as Wikipedia draws round the words of
+   its own mark, so the rung's underline stays free for the marks they may also carry. The mark
+   itself follows them (`.ed-needs-source`, below). */
+.pc-needs-source {
+  outline: 1px solid var(--w-line-control);
+  outline-offset: 1px;
+}
 /* DETACHED endpoints draw nothing on the manuscript, and that is a decision rather than
    an omission: a detached endpoint has no range left to draw over — that is what makes
    it detached. It is listed in Findings, and re-attached from there or from the
@@ -191,6 +198,8 @@
  * The triple has its own rule because on a triple-classed span the two pair rules
  * tie at (0,2,0) and order would decide again.
  */
+.pc-screen-note.pc-do-not-translate,
+.pc-screen-note.pc-shot-passage.pc-do-not-translate,
 .pc-screen-note.pc-shot-passage {
   text-decoration-line: underline;
   text-decoration-style: dotted;
@@ -199,13 +208,11 @@
   text-decoration-color: var(--w-chart-6);
 }
 .pc-source-passage.pc-screen-note,
-.pc-source-passage.pc-shot-passage {
-  text-decoration-line: underline;
-  text-decoration-style: solid;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: var(--w-chart-2);
-}
+.pc-source-passage.pc-shot-passage,
+.pc-source-passage.pc-do-not-translate,
+.pc-source-passage.pc-screen-note.pc-do-not-translate,
+.pc-source-passage.pc-shot-passage.pc-do-not-translate,
+.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate,
 .pc-source-passage.pc-screen-note.pc-shot-passage {
   text-decoration-line: underline;
   text-decoration-style: solid;
@@ -222,7 +229,8 @@
  * the do-not-translate mark gets a rule at its own specificity (pairs 0,2,0; triples 0,3,0;
  * the quad 0,4,0), restating the HIGHEST present rung's voice, so the winner is decided by
  * arithmetic and never by file order. Where the do-not-translate mark is the ONLY underline,
- * its own single-class rule above draws it.
+ * its own single-class rule above draws it. Those of them won by the source link or the screen
+ * note are listed with that voice, above.
  */
 .pc-shot-passage.pc-do-not-translate {
   text-decoration-line: underline;
@@ -230,24 +238,6 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   text-decoration-color: var(--w-chart-3);
-}
-.pc-screen-note.pc-do-not-translate,
-.pc-screen-note.pc-shot-passage.pc-do-not-translate {
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: var(--w-chart-6);
-}
-.pc-source-passage.pc-do-not-translate,
-.pc-source-passage.pc-screen-note.pc-do-not-translate,
-.pc-source-passage.pc-shot-passage.pc-do-not-translate,
-.pc-source-passage.pc-screen-note.pc-shot-passage.pc-do-not-translate {
-  text-decoration-line: underline;
-  text-decoration-style: solid;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: var(--w-chart-2);
 }
 
 /*
@@ -535,8 +525,10 @@
  * (the screen-note register) sets it apart from the delivery marker's own colour without
  * claiming a marks-ladder rung — it is a widget, not an underline.
  */
-.ed-pronunciation-marker {
+.ed-pronunciation-marker,
+.ed-needs-source {
   display: inline;
+  unicode-bidi: isolate;
   /* Never broken in half: the respelling's own syllable hyphens are line-break
      opportunities, so a pronouncer near the end of a line can split mid-syllable across
      two lines. It moves whole instead — the same rule `.tp-guide` states. */
@@ -551,7 +543,8 @@
   cursor: pointer;
 }
 .ed-pronunciation-marker:hover,
-.ed-pronunciation-marker:focus-visible {
+.ed-pronunciation-marker:focus-visible,
+.ed-needs-source:hover {
   color: var(--w-chart-6);
   text-decoration: underline;
 }

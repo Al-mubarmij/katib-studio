@@ -467,7 +467,9 @@ export function buildSectionTools(
       `${info.label} is linked to ${count} ${count === 1 ? 'source' : 'sources'}: ${info.sources.join(', ')}`,
       () => handlers.onPick(id),
     )
+    // "2 sources" in an Arabic heading's line still reads from the left.
     chip.textContent = `${count} ${count === 1 ? 'source' : 'sources'}`
+    chip.dir = 'auto'
     row.append(chip)
   }
 
@@ -478,6 +480,7 @@ export function buildSectionTools(
       () => handlers.onPick(id),
     )
     chip.textContent = `${info.takes} takes`
+    chip.dir = 'auto'
     row.append(chip)
   }
 

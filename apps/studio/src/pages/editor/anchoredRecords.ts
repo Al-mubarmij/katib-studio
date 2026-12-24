@@ -25,6 +25,7 @@ import { type AnchoredRecordRef } from './canvas/chrome'
 export interface AnchoredRecordKindLabels {
   comment: string
   sourcePassage: string
+  sourceNeed: string
   onScreenText: string
   quoteCard: string
   shotList: string
@@ -61,6 +62,9 @@ export function anchoredChooserRows(
       kindLabel = labels.sourcePassage
       quote = (document.passageLinks ?? []).find((link) => link.id === record.id)?.manuscript
         .quote
+    } else if (record.kind === 'sourceNeed') {
+      kindLabel = labels.sourceNeed
+      quote = document.sections.flatMap((section) => section[`need:${record.id}`] ?? [])[0]?.quote
     } else if (record.kind === 'screenNote') {
       const note = (deliverables.screenNotes ?? []).find((item) => item.id === record.id)
       // The note's own kind decides the word — the whole reason this module names

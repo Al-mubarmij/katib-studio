@@ -30,6 +30,9 @@ export interface TermPlace extends Match {
   at: number
 }
 
+/** As much of a place as it takes to go to it. */
+export type WordsPlace = Pick<TermPlace, 'documentId' | 'sectionId' | 'field' | 'start' | 'end'>
+
 /** The places of one section, under its document. */
 export interface TermPlaceGroup {
   documentId: string

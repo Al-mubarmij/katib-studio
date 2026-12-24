@@ -52,7 +52,6 @@ import {
   documentCharacterCount,
   formatLengthFigure,
   briefField,
-  briefTerms,
   readBackConfirmedOn,
   materialUsageForDocument,
   clockTempos,
@@ -76,12 +75,10 @@ import {
   projectIsNamed,
   projectTypeIdOf,
   documentIsPredominantlyArabic,
-  runChecks,
   addLexiconEntry,
   lexiconHasWord,
   lexiconWords,
   type LexiconEntry,
-  type TermPlace,
   sourceRoleLabelFor,
   applyFindingFix,
   dismissFinding,
@@ -109,7 +106,11 @@ import {
   type TextMarkKind,
   chromeCount,
   isDefaultProject,
+  derivedStampOf,
+  sourceNeedsOf,
   type ArabicStemLexicon,
+  type RangeAnchor,
+  type WordsPlace,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -256,6 +257,8 @@ const KeywordBoardView = lazy(() =>
 )
 const BriefView = lazy(() => import('./projectViews').then((m) => ({ default: m.BriefView })))
 const SequenceView = lazy(() => import('./projectViews').then((m) => ({ default: m.SequenceView })))
+// A derived document's own line, and only its (ADR 0129).
+const LineageLine = lazy(() => import('./LineageLine').then((m) => ({ default: m.LineageLine })))
 const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 /** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
  *  with `prosemirror-changeset` inside it. */
@@ -358,11 +361,11 @@ import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { savedEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
-import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
+import { loadSourceNeeds } from './useSourceNeeds'
 import './editor.css'
 
 /**
@@ -378,7 +381,8 @@ type PropertiesRevealTarget =
   | { kind: 'role'; sectionId: string }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
-  | { kind: 'source-link'; id: string; sectionId: string }
+  // A source link's row, or that of words that need a source; `focus` takes the caret to its reason.
+  | { kind: 'source-link'; id: string; sectionId: string; focus?: boolean }
   // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
   // sixth caller of the one reveal seam, landing on the Promises card.
   | { kind: 'promises'; sectionId: string }
@@ -1098,6 +1102,8 @@ export interface EditorCommandBridge {
   /** Begin an exact source-passage pointer from a valid manuscript selection. */
   linkSourcePassage?: () => void
   canLinkSourcePassage?: boolean
+  /** Mark the selected words as needing a source (ADR 0257 VD-15). */
+  markSourceNeed?: () => void
   /**
    * Show one Material in the pane beside the writing, or close the pane when it already
    * shows that one (ADR 0244 §3: the pane shows one material).
@@ -1475,6 +1481,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => ({
       comment: 'Comment',
       sourcePassage: 'Source passage',
+      sourceNeed: 'Needs a source',
       onScreenText: deliverablesProfile
         ? (deliverableNodeFor(deliverablesProfile, 'deliverable.on-screen-text')?.label ??
           'On-screen text')
@@ -2955,7 +2962,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
   const goToTermPlace = useCallback(
-    ({ documentId, sectionId, field, start, end }: TermPlace) => {
+    ({ documentId, sectionId, field, start, end }: WordsPlace) => {
       const reveal = () => revealSection(sectionId, { at: start, to: end, title: field === 'title', pulse: false })
       if (documentId === activeDocId) reveal()
       else void openDocument(documentId).then(reveal)
@@ -3071,7 +3078,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
   const revealSourceLink =
     propertiesReveal?.target.kind === 'source-link'
-      ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
+      ? { ...propertiesReveal.target, token: propertiesReveal.token }
       : null
   // The Held Beats card is section-scoped, not id-scoped (there is one card per
   // selected section, not one row per beat) — so the reveal it self-lights on names
@@ -3088,7 +3095,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const phonePropertiesReveal = useMemo((): PhonePropertiesReveal | null => {
     if (!propertiesReveal || !isCompact) return null
     const { target, token } = propertiesReveal
-    return target.kind === 'source-link' ? { kind: 'source-link', id: target.id, token } : { kind: target.kind, token }
+    return { ...target, token }
   }, [propertiesReveal, isCompact])
   const parkAWorry = useCallback(
     () => revealInProperties({ kind: 'worries' }),
@@ -3151,6 +3158,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Whether the checks have been run at all, for the one reader that must not START them:
   // adding a word must not turn "Not run yet" into a full list nobody asked for.
   const checksRef = useRef<CheckFinding[] | null>(checks)
+  /** The run in hand: one started later is the one that answers. */
+  const checksRunRef = useRef(0)
   useEffect(() => {
     checksRef.current = checks
   }, [checks])
@@ -3282,7 +3291,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * MouseEvent and the checks would run over an event object. (Found in a browser pass,
    * not by a test — jsdom never wired the click.)
    */
-  const runChecksOver = useCallback((doc: StudioDocument, terms = projectTermsRef.current) => {
+  const runChecksOver = useCallback(async (doc: StudioDocument, terms = projectTermsRef.current) => {
+    // The checks come with their first run (ADR 0129).
+    const run = ++checksRunRef.current
+    const engine = await import('@katib/core/checks').catch(() => null)
+    if (run !== checksRunRef.current || activeDocumentRef.current?.id !== doc.id) return
+    if (!engine) return showNotice(errorNotice('Sorry, the checks could not run. Try again.'))
+    const { briefTerms, runChecks } = engine
     // The project's own names and terms (ADR 0186), read through a ref for the same
     // reason the document is: this runs on an explicit press, and a dep on the list
     // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
@@ -3347,28 +3362,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // The quotes that changed (VD-5) come the same way, where the document has one.
     // What each passage is asked (VD-18) too, where the writer has set anything on one, or
     // said which Arabic the script is in.
+    // The words that need a source (VD-15) too, where the writer marked some. They are the writer's
+    // own marks and no check of the words, so a passage that is not to be checked keeps them.
     const nothing = () => undefined
     const passages =
       (scriptVariety || doc.sections.some((section) => section.paragraphDirections)) && import('@katib/core/passageChecks').catch(nothing)
     const arabic = documentHasArabic(doc) && loadArabicStemLexicon().catch(nothing)
     const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
     const quotes = doc.passageLinks?.some((link) => link.exact) && import('./exactQuotes').catch(nothing)
-    const run = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
-    if (!arabic && !forms && !quotes && !passages) withJob(judged(run()))
+    const needs = inputs.format?.checkIds?.includes('source-need') && doc.sections.some((section) => sourceNeedsOf(section).length > 0) && loadSourceNeeds().catch(nothing)
+    const ask = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
+    if (!arabic && !forms && !quotes && !passages && !needs) withJob(judged(ask()))
     else
-      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined]).then(([stems, found, quoted, asked]) => {
-        const own = [...run(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
+      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined, needs || undefined]).then(([stems, found, quoted, asked, marked]) => {
+        const own = [...ask(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
         const all = quoted?.checkQuotes(doc, inputs.format, own) ?? own
-        withJob(judged(asked?.asEachPassageAsks(doc, all, scriptVariety, (read) => runChecks(read, { ...inputs, arabicStems: stems })) ?? all))
+        const heard = asked?.asEachPassageAsks(doc, all, scriptVariety, (read) => runChecks(read, { ...inputs, arabicStems: stems })) ?? all
+        withJob(judged([...heard, ...(marked?.findSourceNeeds(doc) ?? [])]))
       })
-  }, [brief, briefProfile, jobConstraints, jobObservationsFor, scriptVariety])
+  }, [brief, briefProfile, jobConstraints, jobObservationsFor, scriptVariety, showNotice])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
     // it — every keystroke, for a read that only happens on an explicit run.
     const doc = activeDocumentRef.current
-    if (doc) runChecksOver(doc)
+    if (doc) void runChecksOver(doc)
   }, [runChecksOver])
 
   /** The same, where the checks have been run at all: what they ask of the writing has changed. */
@@ -3392,7 +3411,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // Over `after`, never off the ref: React has not committed the edit yet, so the ref
       // still holds the document from before and a re-run off it would put the row the
       // writer just fixed straight back into the list.
-      runChecksOver(after)
+      void runChecksOver(after)
       return null
     },
     [applyDocumentOperation, runChecksOver],
@@ -3459,7 +3478,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       editProjectTerms(() => next)
       showNotice({ kind: 'info', text: addedToTerms(trimmed) })
       const doc = activeDocumentRef.current
-      if (doc && checksRef.current !== null) runChecksOver(doc, next)
+      if (doc && checksRef.current !== null) void runChecksOver(doc, next)
     },
     [editProjectTerms, runChecksOver, showNotice],
   )
@@ -4870,6 +4889,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           revealInProperties({ kind: 'source-link', id: link.id, sectionId: link.manuscript.sectionId })
           return
         }
+        case 'sourceNeed': {
+          const section = activeDocument.sections.find((each) => each[`need:${record.id}`])
+          if (section) revealInProperties({ kind: 'source-link', id: record.id, sectionId: section.id })
+          return
+        }
         case 'screenNote': {
           const note = (deliverablesOf(activeDocument).screenNotes ?? []).find((n) => n.id === record.id)
           if (!note) return
@@ -4937,13 +4961,33 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * material's own page. So the pane opens on the material read last, or the first one,
    * if it was not showing, and takes the banner and the caret (ADR 0244 §3).
    */
-  const openPassageTarget = useCallback(() => {
-    const selection = rangeActions.current?.read() ?? null
+  const openPassageTarget = useCallback((words?: CanvasBodySelection) => {
+    const selection = words ?? rangeActions.current?.read() ?? null
     if (!selection) return
     setPassageTarget(selection)
     if (!besideShowing) toggleBesidePane()
     setReaderFocusToken((token) => token + 1)
   }, [besideShowing, toggleBesidePane])
+
+  /** Mark the selected words as needing a source (ADR 0257 VD-15); the writer stays put. */
+  const markSourceNeed = useCallback(() => {
+    const selection = rangeActions.current?.read()
+    if (!selection) return
+    void loadSourceNeeds().then(({ markWords }) => {
+      const document = activeDocumentRef.current
+      if (document)
+        markWords(selection, {
+          document,
+          apply: (run) => {
+            applyDocumentOperation(run)
+            // Back to the words from the menu, as a posted comment does; a phone's menu goes back itself.
+            if (!isCompactRef.current) requestAnimationFrame(() => rangeActions.current?.focus(selection.sectionId, selection.start, selection.end))
+          },
+          say: showNotice,
+          reveal: (id, focus) => revealInProperties({ kind: 'source-link', id, sectionId: selection.sectionId, focus }),
+        })
+    })
+  }, [applyDocumentOperation, revealInProperties, showNotice])
 
   /**
    * Finish the link from a selection in a Material — ADR 0020's completion step,
@@ -5851,7 +5895,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         if (settings.dir === undefined) setTimeout(recheck)
       },
       spokenSurface,
-      linkSourcePassage: openPassageTarget,
+      linkSourcePassage: () => openPassageTarget(),
+      markSourceNeed,
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
       toggleBesidePane,
@@ -5905,6 +5950,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }),
     [
       handoffStanding,
+      markSourceNeed,
       parkAWorry,
       moveRehearsal,
       selectedId,
@@ -6217,13 +6263,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const tempo = spokenTempo
 
   /** A source link's "Go to passage", from Properties on the desk and on a phone alike. */
-  const jumpToPassage = (link: MaterialPassageLink) => {
+  const goToWords = ({ sectionId, start, end, state }: Pick<RangeAnchor, 'sectionId' | 'start' | 'end'> & Partial<RangeAnchor>) => {
     transitionReadLens('manuscript')
     requestAnimationFrame(() => {
-      if (link.manuscript.state === 'attached') rangeActions.current?.focus(link.manuscript.sectionId, link.manuscript.start, link.manuscript.end)
-      else rangeActions.current?.focusSection(link.manuscript.sectionId)
+      if (state === 'detached') rangeActions.current?.focusSection(sectionId)
+      else rangeActions.current?.focus(sectionId, start, end)
     })
   }
+  const jumpToPassage = (link: MaterialPassageLink) => goToWords(link.manuscript)
   /** A source link's "Go to source": the source beside the writing, at the words (ADR 0244
    *  §5). A detached source end opens the material's own page on its link row instead, where
    *  "Reattach source" is. */
@@ -7013,9 +7060,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerEndKeyboardSheet={registerEndKeyboardSheet}
           readingView={phoneReadingView}
           scrollMargin={isCompact ? PHONE_PAGE_MARGIN : undefined}
-          // Only a derived document has one; `LineageLine` returns null for every other,
-          // so this costs an unstamped document nothing (ADR 0038).
-          lineage={<LineageLine />}
+          // Only a derived document has one (ADR 0038).
+          lineage={
+            activeDocument && derivedStampOf(activeDocument) ? (
+              <Suspense fallback={null}>
+                <LineageLine />
+              </Suspense>
+            ) : null
+          }
         />
         {/* THE PANE BESIDE THE WRITING (ADR 0031; ADR 0244 §3): one material, a flex
             sibling of the manuscript inside the same stage, so the two divide the middle
@@ -7424,6 +7476,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               heldBeatComposerOpen={heldBeatComposerOpen}
               onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
               onJumpPassage={jumpToPassage}
+              onGoToWords={goToWords}
+              onLinkWords={openPassageTarget}
               onJumpSourcePassage={jumpToSourcePassage}
               // As the Outline's rows go (§6.10): the heading at the top, no caret, no keyboard.
               onJumpToSection={scrollToSection}
@@ -7471,6 +7525,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             commentReplyHere={replyInCommentsTab}
             commentLinkTo={commentLinkTo}
             onJumpPassage={jumpToPassage}
+            onGoToWords={goToWords}
+            onLinkWords={openPassageTarget}
             onJumpSourcePassage={jumpToSourcePassage}
             // The Keywords card's click-through to every section a keyword is on
             // (ADR 0079, IDE-001/002) — the same jump a locator row in the project

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type ScreenNote, type Section, type ShotListRow, type StudioDocument, type LexiconEntry, type TermPlace } from '@katib/core'
+import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type ScreenNote, type Section, type ShotListRow, type StudioDocument, type LexiconEntry, type WordsPlace } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -61,7 +61,7 @@ interface ShelfProps {
   onRestoreDismissal?: (key: string) => void
   /** A name in two forms (ADR 0257 VD-4), as `FindingsPanel` takes it. */
   terms: readonly LexiconEntry[]
-  onGoToPlace: (place: TermPlace) => void
+  onGoToPlace: (place: WordsPlace) => void
   onChangeWords: (change: (document: StudioDocument) => StudioDocument) => string | null
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their

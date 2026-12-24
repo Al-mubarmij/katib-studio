@@ -15,6 +15,7 @@ import {
   isSpokenSurface,
   runtimeMinutesForText,
   readTotal,
+  needsInWords,
   sectionReadOf,
   type Format,
   type SectionRead,
@@ -91,6 +92,8 @@ interface Row {
   minutes: number
   read: SectionRead | undefined
   sources: string[]
+  /** How many of its words need a source (ADR 0257 VD-15). */
+  needs: string | null
   keywords: string[]
 }
 
@@ -153,6 +156,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
       minutes: runtimeMinutesForText(section.body, tempo),
       read: sectionReadOf(section),
       sources: (linkedBy.get(section.id) ?? []).map((id) => titles.get(id) ?? 'Untitled material'),
+      needs: needsInWords(section),
       keywords: section.threads ?? [],
     }))
   }, [sections, coverage, titles, marker, tempo])
@@ -370,6 +374,8 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
       case 'source':
         return (
           <td key={id} className="w-meta ed-outline-cell">
+            {/* First, so a long list of names never cuts it off. */}
+            {row.needs ? <span className="ed-outline-item">{row.needs}</span> : null}
             {row.sources.length > 0 ? (
               row.sources.map((title, at) => (
                 <span key={`${at}-${title}`} className="ed-outline-item">
@@ -377,7 +383,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
                 </span>
               ))
             ) : (
-              <span className="ed-outline-bare">No source linked</span>
+              <span className="ed-outline-item ed-outline-bare">No source linked</span>
             )}
           </td>
         )

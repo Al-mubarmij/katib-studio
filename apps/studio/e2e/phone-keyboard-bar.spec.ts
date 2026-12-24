@@ -228,6 +228,7 @@ for (const size of PHONE_SIZES) {
       expect(names.slice(0, 11)).toEqual([
         'Add comment',
         'Link source passage',
+        'Needs a source',
         'Add to Names and terms',
         'Add on-screen text',
         'Add quote card',

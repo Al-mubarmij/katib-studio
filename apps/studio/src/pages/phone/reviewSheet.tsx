@@ -722,6 +722,8 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
   const { liveRole } = useStudio()
   const quotes = useExactQuotes(finding.quote !== undefined)
   const quoteActs = roleLimit(liveRole, 'edit') === null ? quotes?.quoteActs(finding.quote) : []
+  // Neither that nor the writer's own mark on a claim (VD-15) is set aside: linking or removing answers it.
+  const ownAnswers = finding.quote !== undefined || finding.check === 'source-need'
   const words = finding.quote ? '' : change ? change.place.was : finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
   const fix = finding.fix ? findingFixLabel(finding.fix) : null
   const changeTo = (places: readonly FormPlace[], kept: string) => answered(onChangeWords((doc) => writeAsForm(doc, places, kept)))
@@ -776,12 +778,12 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
             {label}
           </button>
         ))}
-        {finding.quote ? null : (
+        {ownAnswers ? null : (
           <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => answered(onIgnoreFinding(finding, 'instance'))}>
             Ignore
           </button>
         )}
-        {more.length > 0 && !finding.quote ? (
+        {more.length > 0 && !ownAnswers ? (
           <button
             ref={moreRef}
             type="button"

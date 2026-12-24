@@ -109,6 +109,9 @@ interface PropertiesPanelProps {
   onWorriesRevealed?: () => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  /** For words that need a source (ADR 0257 VD-15): go to them, or begin a link from them. */
+  onGoToWords?: (words: CanvasBodySelection) => void
+  onLinkWords?: (words: CanvasBodySelection) => void
   onJumpToSection?: (sectionId: string) => void
   onRepinManuscriptPassage?: (linkId: string, sectionId: string, start: number, end: number) => void
   passageSelection?: CanvasBodySelection | null
@@ -118,7 +121,7 @@ interface PropertiesPanelProps {
    * still standing; `onRevealed` reports the row has lit so the page can put the
    * request down. Threaded, not owned — the dock decides nothing.
    */
-  revealSourceLink?: { id: string; token: number } | null
+  revealSourceLink?: { id: string; token: number; focus?: boolean } | null
   onSourceLinkRevealed?: () => void
   /** The per-section note this project's hand-off recipe declares, if it declares one. */
   sectionNote?: { label: string; blurb: string; hint: string }
@@ -172,6 +175,8 @@ export function PropertiesPanel({
   onWorriesRevealed,
   onJumpPassage,
   onJumpSourcePassage,
+  onGoToWords,
+  onLinkWords,
   onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection,
@@ -248,6 +253,8 @@ export function PropertiesPanel({
             onHeldBeatsRevealed={onHeldBeatsRevealed}
             onJumpPassage={onJumpPassage}
             onJumpSourcePassage={onJumpSourcePassage}
+            onGoToWords={onGoToWords}
+            onLinkWords={onLinkWords}
             onJumpToSection={onJumpToSection}
             onRepinManuscriptPassage={onRepinManuscriptPassage}
             passageSelection={passageSelection}

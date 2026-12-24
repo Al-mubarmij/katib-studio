@@ -89,6 +89,17 @@ export interface PublishChrome {
     translationByTemplate: string
     translationDraft: string
   }
+  /** What each line rests on, and the lines that still need a source (ADR 0257 VD-15). */
+  sourcesTable: {
+    pageTitle: string
+    note: string
+    lineHeader: string
+    sourcesHeader: string
+    needsHeader: string
+    reasonHeader: string
+    /** The kinds a material may have, by id: the pack's (`materialKinds.ts`). */
+    kinds: Readonly<Record<string, string>>
+  }
   pronunciation: {
     pageTitle: string
     note: string
@@ -232,6 +243,15 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     translationHeader: 'Translation',
     translationByTemplate: 'Translation: {name}, {date}',
     translationDraft: 'Translation: Draft',
+  },
+  sourcesTable: {
+    pageTitle: 'sources table',
+    note: 'The lines linked to a source, then the lines that need one.',
+    lineHeader: 'Line',
+    sourcesHeader: 'Sources',
+    needsHeader: 'Needs a source',
+    reasonHeader: 'Reason',
+    kinds: {},
   },
   pronunciation: {
     pageTitle: 'pronunciation',

@@ -17,6 +17,7 @@
  * The arithmetic behind the drawing lives in `find.ts` and `focus.ts`, both pure and
  * both tested. This file only assembles.
  */
+import type { SourceNeed } from '@katib/core'
 import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin, Selection } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
@@ -86,7 +87,7 @@ export const ALL_MARKS_SHOWN: CanvasMarkVisibility = {
  * the record in it. This is what a click on a marked range resolves to — the page above
  * decides where each kind opens; the canvas only says what was under the pointer.
  */
-export type AnchoredRecordKind = 'comment' | 'sourceLink' | 'screenNote' | 'shotRow' | 'doNotTranslate'
+export type AnchoredRecordKind = 'comment' | 'sourceLink' | 'sourceNeed' | 'screenNote' | 'shotRow' | 'doNotTranslate'
 export interface AnchoredRecordRef {
   kind: AnchoredRecordKind
   id: string
@@ -103,6 +104,13 @@ export interface CanvasChrome {
   marks?: CanvasMarkVisibility
   comments?: readonly { id: string; sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
   passageLinks?: readonly { id: string; sectionId: string; start: number; end: number; attached: boolean }[]
+  /**
+   * Words the writer marked as needing a source (ADR 0257 VD-15): a thin border round them, and
+   * the mark after the last of them, both shown and hidden with the source links. `sourceNeedMark`
+   * draws the mark; it is fetched with the first one, and until it arrives the border stands alone.
+   */
+  sourceNeeds?: readonly (SourceNeed & { sectionId: string; attached: boolean })[]
+  sourceNeedMark?: (need: SourceNeed, onOpen: (at: { x: number; y: number }) => void) => HTMLElement
   /**
    * On-screen text and quote-card anchors (ADR 0025) — the third member of the one
    * anchored family. It reached N1 drawing NOTHING: `CanvasChrome` was never given
@@ -241,45 +249,10 @@ const UNKNOWN_SECTION: SectionToolsInfo = {
  * happens when a match moves or a take is recorded, and not on every React render.
  */
 export function chromeSignature(chrome: CanvasChrome): string {
-  const find = chrome.find
-    ? `${chrome.find.current}/${chrome.find.matches
-        .map((m) => `${m.sectionId}.${m.field}.${m.start}.${m.end}`)
-        .join(',')}`
-    : ''
-  const sections = [...chrome.sections]
-    .map(
-      ([id, s]) =>
-        `${id}.${s.label}.${s.reel ? 1 : 0}.${s.takes}.${JSON.stringify(s.sources)}.${s.offLane ? 1 : 0}.${s.roleWord ?? ''}.${s.capLine ?? ''}`,
-    )
-    .join(',')
-  const comments = (chrome.comments ?? []).map((comment) => `${comment.id}.${comment.sectionId}.${comment.start}.${comment.end}.${comment.state}.${comment.attached ? 1 : 0}`).join(',')
-  const passageLinks = (chrome.passageLinks ?? []).map((link) => `${link.id}.${link.sectionId}.${link.start}.${link.end}.${link.attached ? 1 : 0}`).join(',')
-  const screenNotes = (chrome.screenNotes ?? []).map((note) => `${note.id}.${note.sectionId}.${note.start}.${note.end}.${note.attached ? 1 : 0}`).join(',')
-  // A shot's delivery rides in the fingerprint (ADR 0058): changing a row's mark must
-  // redraw its per-passage marker, exactly as the per-section signature once did.
-  const shots = (chrome.shots ?? []).map((shot) => `${shot.id}.${shot.sectionId}.${shot.start}.${shot.end}.${shot.attached ? 1 : 0}.${shot.delivery ?? ''}`).join(',')
-  const doNotTranslate = (chrome.doNotTranslate ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.start}.${mark.end}.${mark.attached ? 1 : 0}`).join(',')
-  // The pronunciation guide's respelling and variant ride the fingerprint (ADR 0073):
-  // editing the respelling must redraw the inline widget, the way a shot's delivery does.
-  const pronunciation = (chrome.pronunciation ?? []).map((g) => `${g.id}.${g.sectionId}.${g.start}.${g.end}.${g.attached ? 1 : 0}.${g.respelling}.${g.variant ?? ''}`).join(',')
-  // The breath marks' own fingerprint (ADR 0091 piece 2): a set of ids and positions —
-  // adding, removing or remapping one must redraw, the same posture pronunciation takes.
-  const breathMarks = (chrome.breathMarks ?? []).map((mark) => `${mark.id}.${mark.sectionId}.${mark.position}`).join(',')
-  // The promise counts ride the fingerprint (ADR 0133 addendum): marking a setup or a
-  // payoff must draw its badge, and removing the last one must take it away.
-  const promises = (chrome.promises ?? []).map((p) => `${p.sectionId}.${p.setups}.${p.payoffs}`).join(',')
-  // The Held Beat counts ride the fingerprint too (register row 49): adding or removing
-  // a beat must redraw its section's badge, count and all.
-  const heldBeats = (chrome.heldBeats ?? []).map((h) => `${h.sectionId}.${h.count}`).join(',')
-  // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
-  // — otherwise the editor would keep painting the marks the writer just hid.
-  const marks = chrome.marks ?? ALL_MARKS_SHOWN
-  const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  // The picked comment rides the fingerprint (ADR 0237 C-4): picking a card must redraw
-  // its words stronger, and picking another must take that back.
-  const picked = chrome.pickedCommentId ?? ''
-  const composing = chrome.composing ? `${chrome.composing.sectionId}.${chrome.composing.start}.${chrome.composing.end}` : ''
-  return `${chrome.phone ? 'p' : ''}${chrome.phoneLine ? 'l' : ''}${chrome.readingView ? 'r' : ''}${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}|${picked}|${composing}`
+  const { sections, phoneLine, sourceNeedMark, handlers: _handlers, ...drawn } = chrome
+  // Everything here is a plain fact (a place, a count, a word or a switch); the functions among
+  // them are left out by `stringify`, and the two parts fetched later count once they are here.
+  return JSON.stringify([!!phoneLine, !!sourceNeedMark, [...sections], drawn])
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -367,35 +340,19 @@ export function anchoredMarkDecorations(doc: PMNode, chrome: CanvasChrome): Deco
       decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-comment is-picked' }))
     }
   }
-  if (marks.sourceLinks) {
-    for (const link of chrome.passageLinks ?? []) {
-      if (!link.attached) continue
-      for (const range of matchRanges(doc, { sectionId: link.sectionId, field: 'body', start: link.start, end: link.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-source-passage', title }, { passageLink: link.id }))
-      }
-    }
-  }
-  if (marks.screenNotes) {
-    for (const note of chrome.screenNotes ?? []) {
-      if (!note.attached) continue
-      for (const range of matchRanges(doc, { sectionId: note.sectionId, field: 'body', start: note.start, end: note.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-screen-note', title }, { screenNote: note.id }))
-      }
-    }
-  }
-  if (marks.shotPassages) {
-    for (const shot of chrome.shots ?? []) {
-      if (!shot.attached) continue
-      for (const range of matchRanges(doc, { sectionId: shot.sectionId, field: 'body', start: shot.start, end: shot.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-shot-passage', title }, { shotRow: shot.id }))
-      }
-    }
-  }
-  if (marks.doNotTranslate) {
-    for (const mark of chrome.doNotTranslate ?? []) {
-      if (!mark.attached) continue
-      for (const range of matchRanges(doc, { sectionId: mark.sectionId, field: 'body', start: mark.start, end: mark.end })) {
-        decorations.push(Decoration.inline(range.from, range.to, { class: 'pc-do-not-translate', title }, { doNotTranslate: mark.id }))
+  const ranges = [
+    [marks.sourceLinks, chrome.passageLinks, 'pc-source-passage', 'passageLink'],
+    [marks.sourceLinks, chrome.sourceNeeds, 'pc-needs-source', 'sourceNeed'],
+    [marks.screenNotes, chrome.screenNotes, 'pc-screen-note', 'screenNote'],
+    [marks.shotPassages, chrome.shots, 'pc-shot-passage', 'shotRow'],
+    [marks.doNotTranslate, chrome.doNotTranslate, 'pc-do-not-translate', 'doNotTranslate'],
+  ] as const
+  for (const [shown, records, className, key] of ranges) {
+    if (!shown) continue
+    for (const { id, sectionId, start, end, attached } of records ?? []) {
+      if (!attached) continue
+      for (const range of matchRanges(doc, { sectionId, field: 'body', start, end })) {
+        decorations.push(Decoration.inline(range.from, range.to, { class: className, title }, { [key]: id }))
       }
     }
   }
@@ -460,6 +417,7 @@ export function anchoredRecordsAt(set: DecorationSet, pos: number): AnchoredReco
     const spec = decoration.spec as Record<string, unknown>
     add('comment', spec.comment)
     add('sourceLink', spec.passageLink)
+    add('sourceNeed', spec.sourceNeed)
     add('screenNote', spec.screenNote)
     add('shotRow', spec.shotRow)
     add('doNotTranslate', spec.doNotTranslate)
@@ -718,6 +676,22 @@ export function chromePlugin(box: ChromeBox): Plugin {
                 ignoreSelection: true,
               },
             ),
+          )
+        }
+
+        // ---- "needs a source", after the last of the words (ADR 0257 VD-15) ----
+        const { sourceNeedMark, sourceNeeds = [] } = chrome
+        for (const need of sourceNeeds) {
+          if (!sourceNeedMark || !(chrome.marks ?? ALL_MARKS_SHOWN).sourceLinks) break
+          const last = matchRanges(doc, { ...need, field: 'body' }).at(-1)
+          if (!last) continue
+          decorations.push(
+            Decoration.widget(last.to, () => sourceNeedMark(need, (at) => box.current.onOpenAnchoredRecords?.([{ kind: 'sourceNeed', id: need.id }], at)), {
+              key: `need:${need.id}:${need.on}:${need.reason ?? ''}`,
+              side: 1,
+              stopEvent: () => true,
+              ignoreSelection: true,
+            }),
           )
         }
 

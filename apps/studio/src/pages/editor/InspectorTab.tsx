@@ -58,6 +58,7 @@ import {
   type Format,
   type HeldBeat,
   type MaterialPassageLink,
+  sourceNeedsOf,
   type Section,
   keptPromisesOf,
   type KeptPromise,
@@ -89,7 +90,8 @@ import { ContextMenu } from './ContextMenu'
 import { KeywordField } from './KeywordField'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
-import { useExactQuotes } from './useExactQuotes'
+import type { SourcesGroupProps } from './sourcesGroup'
+import { useFetched } from './useFetched'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import './takes.css'
@@ -162,6 +164,9 @@ interface InspectorTabProps {
   onHeldBeatsRevealed?: () => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
+  /** For words that need a source (ADR 0257 VD-15): go to them, or begin a link from them. */
+  onGoToWords?: (words: CanvasBodySelection) => void
+  onLinkWords?: (words: CanvasBodySelection) => void
   /** Jump the manuscript to another section — the Keywords card's click-through to
    *  every section a keyword is on (ADR 0079, IDE-001/002), the studio's one jump
    *  mechanism (`locateSection`). */
@@ -174,7 +179,7 @@ interface InspectorTabProps {
    * anchor→card emphasis, in this studio's own pulse voice. The token makes a repeat
    * click light it again; `onRevealed` reports the row has lit.
    */
-  revealSourceLink?: { id: string; token: number } | null
+  revealSourceLink?: { id: string; token: number; focus?: boolean } | null
   onSourceLinkRevealed?: () => void
   /**
    * The per-section note this project's hand-off recipe declares (ADR 0195), or nothing
@@ -340,7 +345,7 @@ export function ThreadsGroup({
   )
 }
 
-function shortCommentText(value: string, max = 48): string {
+export function shortCommentText(value: string, max = 48): string {
   const compact = value.replace(/\s+/g, ' ').trim()
   return compact.length > max ? `${compact.slice(0, max)}…` : compact
 }
@@ -362,7 +367,7 @@ function shortCommentText(value: string, max = 48): string {
  * during render is idempotent — a re-render that is thrown away costs, at worst, two more
  * rows on screen.
  */
-function useRevealFloor(sectionId: string | undefined, revealIndex: number): number {
+export function useRevealFloor(sectionId: string | undefined, revealIndex: number): number {
   const floor = useRef(0)
   const forSection = useRef(sectionId)
   if (forSection.current !== sectionId) {
@@ -373,121 +378,20 @@ function useRevealFloor(sectionId: string | undefined, revealIndex: number): num
   return floor.current
 }
 
-export function SourcesGroup({
-  section,
-  selection,
-  onJump,
-  onJumpSource,
-  onRepin,
-  reveal = null,
-  onRevealed,
-}: {
-  section: Section | null
-  selection: CanvasBodySelection | null
-  onJump?: (link: MaterialPassageLink) => void
-  onJumpSource?: (link: MaterialPassageLink) => void
-  onRepin?: (linkId: string, sectionId: string, start: number, end: number) => void
-  /** Light this source link's row — the clicked mark's way in (ADR 0054). */
-  reveal?: { id: string; token: number } | null
-  onRevealed?: () => void
-}) {
-  const { activeDocument, unlinkMaterialPassage } = useStudio()
-  const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
-  const quotes = useExactQuotes(links.length > 0)
-  const groupRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
-  /** The same latched bound the Comments card keeps, for the same reason (ADR 0140). */
-  const revealFloor = useRevealFloor(
-    section?.id,
-    reveal ? links.findIndex((link) => link.id === reveal.id) : -1,
-  )
-  useEffect(() => {
-    const target = pendingRemovalFocusRef.current
-    if (target === undefined) return
-    pendingRemovalFocusRef.current = undefined
-    // As in Comments: a neighbour past the bound is not rendered, and the heading is the
-    // honest fallback rather than stranding the keyboard on `<body>` (ADR 0140).
-    const next =
-      target === null
-        ? null
-        : ([...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
-            .find((item) => item.dataset.passageLinkId === target)
-            ?.querySelector<HTMLButtonElement>('button') ?? null)
-    if (next) next.focus()
-    else headingRef.current?.focus()
-  }, [links])
-  // The row lights when its solid underline is clicked — the same scroll-then-pulse
-  // the Comments card above takes, in the same one voice (ADR 0054 §5). No focus move.
-  useEffect(() => {
-    if (!reveal) return
-    const row = [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
-      .find((item) => item.dataset.passageLinkId === reveal.id)
-    if (!row) return
-    row.scrollIntoView({ block: 'nearest' })
-    startPulse(row)
-    onRevealed?.()
-  }, [reveal, links, onRevealed])
+const loadSources = () => import('./sourcesGroup')
+
+/** The Sources card, which arrives with the section's first linked words or mark (ADR 0129). */
+function SourcesCard(props: SourcesGroupProps) {
+  const { section } = props
+  const { activeDocument } = useStudio()
+  const any = section !== null && (sourceNeedsOf(section).length > 0 || (activeDocument?.passageLinks ?? []).some((link) => link.manuscript.sectionId === section.id))
+  const sources = useFetched(any, loadSources)
   if (!section) return null
+  if (sources) return <sources.SourcesGroup {...props} />
   return (
-    <section ref={groupRef} className="ed-insp-card" aria-label="Sources">
-      <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Sources</h3>
-      {links.length === 0 ? <p className="w-empty ed-insp-empty">No source passages in this Section.</p> : null}
-      <BoundedList
-        as="div"
-        className="ed-sources-list"
-        what="source passages"
-        items={links}
-        showAtLeast={revealFloor}
-        render={(link: MaterialPassageLink, index) => {
-        const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
-        const materialLabel = material?.title.trim() || 'Untitled material'
-        const subject = `source “${shortCommentText(link.material.quote)}” in ${materialLabel} and manuscript “${shortCommentText(link.manuscript.quote)}”, link ${index + 1}`
-        return (
-          <article key={link.id} className="ed-comment" data-passage-link-id={link.id}>
-            {/* The Material's own NAME, made the click-through to its definition (ADR
-                0079, IDE-001/002 — the reverse of `MaterialReader`'s existing jump FROM
-                a Material TO its every use): it sat here as inert text beside a working
-                "Go to source" button that already opens the same reader, so this reuses
-                that exact route rather than adding a second one. */}
-            {/* A link whose material was removed keeps its detached source end (ADR 0244
-                §6): its quote stays below, and there is no source left to go to, so the
-                name is not a way there and "Go to source" is not offered. */}
-            <p>
-              {material ? (
-                <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
-                  {material.title.trim() || 'Untitled material'}
-                </button>
-              ) : (
-                <span className="ed-insp-source-title">Untitled material</span>
-              )}{' '}
-              · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
-            </p>
-            <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
-            <Bidi className="w-prose ed-comment-quote" text={link.manuscript.quote}>Manuscript: “{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}”</Bidi>
-            <div className="ed-comment-actions">
-              <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
-              {material ? (
-                <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
-              ) : null}
-              {link.manuscript.state === 'detached' ? (
-                <button
-                  type="button"
-                  disabled={!selection || selection.sectionId !== section.id}
-                  aria-label={`Reattach manuscript for ${subject}`}
-                  onClick={() => selection && onRepin?.(link.id, section.id, selection.start, selection.end)}
-                >Reattach manuscript</button>
-              ) : null}
-              <button type="button" aria-label={`Unlink ${subject}`} onClick={() => {
-                pendingRemovalFocusRef.current = links[index + 1]?.id ?? links[index - 1]?.id ?? null
-                unlinkMaterialPassage(link.id)
-              }}>Unlink</button>
-            </div>
-            {quotes && <quotes.LinkQuote link={link} subject={subject} />}
-          </article>
-        )
-      }}
-      />
+    <section className="ed-insp-card" aria-label="Sources">
+      <h3 className="w-card-title ed-insp-card-title">Sources</h3>
+      {any ? null : <p className="w-empty ed-insp-empty">No source passages in this Section.</p>}
     </section>
   )
 }
@@ -497,7 +401,7 @@ export function SourcesGroup({
  * Mirrors the Cuts tray's readout, so every "when did this happen" line in the
  * docks reads the same way.
  */
-function relativeTime(iso: string): string {
+export function relativeTime(iso: string): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ''
   const seconds = Math.round((Date.now() - then) / 1000)
@@ -1722,7 +1626,7 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 
 /** One of a list, or none of it, with a value the list does not hold kept as its own option:
  *  the Role row and the Awareness row. */
-function ChoiceRow({ id, label, none, value = '', choices, onChoose }: { id: string; label: string; none: string; value?: string; choices: readonly { id: string; label: string }[]; onChoose: (value: string | null) => void }) {
+export function ChoiceRow({ id, label, none, value = '', choices, onChoose }: { id: string; label: string; none: string; value?: string; choices: readonly { id: string; label: string }[]; onChoose: (value: string | null) => void }) {
   return (
     <div className="ed-insp-row">
       <label className="w-label ed-insp-key" htmlFor={id}>
@@ -2155,6 +2059,8 @@ export function InspectorTab({
   onHeldBeatsRevealed,
   onJumpPassage,
   onJumpSourcePassage,
+  onGoToWords,
+  onLinkWords,
   onJumpToSection,
   onRepinManuscriptPassage,
   passageSelection = null,
@@ -2199,7 +2105,7 @@ export function InspectorTab({
       {/* Beside Keywords, because it reads the very mark that card writes (ADR 0224). */}
       <PillarCarriersGroup section={section} />
 
-      <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
+      <SourcesCard section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onGoToWords={onGoToWords} onLinkWords={onLinkWords} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
       <HandoffNoteGroup section={section} spec={sectionNote} />
 

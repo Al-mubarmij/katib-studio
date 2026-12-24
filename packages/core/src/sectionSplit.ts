@@ -128,6 +128,7 @@ import { marksOf, normaliseTextMarks, type TextMark } from './textMarks'
 import { translationsOf, type Translation } from './translations'
 import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
 import { joinedRead } from './sectionRead'
+import { placeSourceNeeds, sourceNeedAt, type SourceNeed } from './sourceNeeds'
 import { type SectionSlot } from './types'
 import {
   captureDurableTextRange,
@@ -340,8 +341,16 @@ export function splitSectionAt(
     )
   }
 
+  // Words that still need a source go with the half that holds more of them, and the mark
+  // keeps to that half's (ADR 0257 VD-15). Marks whose words are gone stay with the first.
+  const inSecond = ({ state, start, end }: SourceNeed) => state === 'attached' && start + end >= 2 * at
   const sections = [...doc.sections]
-  sections.splice(index, 1, first, second)
+  sections.splice(
+    index,
+    1,
+    placeSourceNeeds(first, (need) => (inSecond(need) ? null : need.state === 'attached' ? sourceNeedAt(need, firstBody, need.start, Math.min(need.end, at)) : need)),
+    placeSourceNeeds(section, (need) => (inSecond(need) ? sourceNeedAt(need, secondBody, Math.max(0, need.start - at), need.end - at) : null), second),
+  )
   let next: StudioDocument = { ...doc, sections }
 
   /* --- range comments --- */
@@ -507,8 +516,11 @@ export function joinSectionWithNext(
     ])
   }
 
+  // Each section's marks that ask for a source, on their own words in the joined text.
+  const moved = (by: number) => (need: SourceNeed) => (need.state === 'attached' ? sourceNeedAt(need, mergedBody, need.start + by, need.end + by) : need)
+
   const sections = [...doc.sections]
-  sections.splice(index, 2, merged)
+  sections.splice(index, 2, placeSourceNeeds(secondSection, moved(shift), placeSourceNeeds(first, moved(0), merged)))
   let next: StudioDocument = { ...doc, sections }
 
   const carry = (anchor: RangeAnchor): RangeAnchor =>

@@ -8,13 +8,13 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  applyFindingFix,
   findArabicHygiene,
   findArabicSpelling,
   findFiller,
   findPackagingArabicHygiene,
   type CheckFinding,
 } from './checks'
+import { applyFindingFix } from './findingPlace'
 import { stemLexicon } from './arabicSpelling'
 import { createDocument, updateSection } from './document'
 import { emptyPackaging, packagingOf, updatePackagingOption } from './packaging'

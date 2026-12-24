@@ -107,6 +107,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'النص مع مصادره',
       note: 'النص نفسه مع ذكر مصادره أسفل كل جزء: ما هو كل مصدر ومن أين جاء. ملاحظاتك الخاصة عن هذه المصادر ليست مُدرَجة هنا. المصادر إسنادات فقط، ولم يُتحقق من صحة أي شيء.',
     },
+    'sources-table': {
+      label: 'جدول المصادر',
+      note: 'كل سطر مرتبط بمصدر، مع مصادره وأنواعها، ثم السطور التي تحتاج إلى مصدر.',
+    },
     packaging: {
       label: 'نصوص التغليف',
       // "العلامات" — YouTube's own official Arabic help string for "tags" — corrected
@@ -175,6 +179,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     // the item's note beside both files, the duplication the pass removed.
     'publish.script.teleprompter': 'السكريبت كنص للبرومبتر.',
     'publish.script.master': 'السكريبت كمستند.',
+    'publish.script.sources-table-csv': 'جدول المصادر كملف جدول بيانات.',
+    'publish.script.sources-table-html': 'الجدول نفسه كصفحة.',
     'publish.packaging.titles': 'خيارات لعنوان الفيديو.',
     'publish.packaging.thumbnail-text': 'الكلمات التي تُكتب على الصورة المصغّرة.',
     'publish.packaging.description': 'وصف الفيديو.',
@@ -240,6 +246,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.script.teleprompter': 'برومبتر',
       'publish.script.master': 'السكريبت',
       'publish.script.sources': 'النص-مع-المصادر',
+      'publish.script.sources-table-csv': 'جدول-المصادر',
+      'publish.script.sources-table-html': 'جدول-المصادر',
       'publish.packaging.titles': 'العناوين',
       'publish.packaging.thumbnail-text': 'نص-المصغرة',
       'publish.packaging.description': 'الوصف',
