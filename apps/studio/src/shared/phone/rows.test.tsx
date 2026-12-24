@@ -52,6 +52,16 @@ describe('rows (§3.4)', () => {
     ])
   })
 
+  it('reads each fact of a line in its own direction, and the dot between them not at all', () => {
+    const el = mount(
+      <PlainList label="Deliverables">
+        <ListRow title="Translations" detail="العربية · French" onPress={() => {}} />
+      </PlainList>,
+    )
+    expect([...el.querySelectorAll('.phone-item__line2 bdi')].map((fact) => fact.textContent)).toEqual(['العربية', 'French'])
+    expect(computeAccessibleName(el.querySelector('button')!)).not.toContain('·')
+  })
+
   it('trails a value, a count, a tick and a chevron, in that order, and opens on a tap', async () => {
     const press = vi.fn()
     const el = mount(

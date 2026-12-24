@@ -25,14 +25,15 @@ export function FactsDot() {
 /**
  * A line a caller joined with " · ", its dots drawn and not read. A phone row's lines are its
  * button's name, and a bar's state line is its heading's, so every such line passes through
- * here; anything but a string with a dot in it passes as it is.
+ * here; anything but a string with a dot in it passes as it is. Each fact reads its own way, so an
+ * Arabic name among them does not turn the numbers beside it round.
  */
 export function factsLine(line: ReactNode): ReactNode {
   if (typeof line !== 'string' || !line.includes(' · ')) return line
   return line.split(' · ').map((fact, index) => (
     <Fragment key={index}>
       {index > 0 ? <FactsDot /> : null}
-      {fact}
+      <Bidi>{fact}</Bidi>
     </Fragment>
   ))
 }
