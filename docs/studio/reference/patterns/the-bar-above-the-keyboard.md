@@ -63,6 +63,7 @@ _Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 
 - **Focus:**
   - A tap on the row never takes focus from the page. The keyboard stays up and the selection stays (device check K3).
   - Rows 2 and 6 open their sheets in the keyboard's place. Closing a sheet puts the caret back where it was.
+  - With no on-screen keyboard to stand in for, the sheet takes a keyboard's height of its own, and the bar rides up on it.
 - **Role:** one APG toolbar, named "Formatting", one tab stop, the arrows move within it.
 
 ## Steps

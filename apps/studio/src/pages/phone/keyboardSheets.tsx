@@ -56,6 +56,7 @@ import { CommentIcon, PlusIcon } from '@/shared/icons'
 import { KeyboardIcon, RedoIcon, UndoIcon } from '@/shared/phone/icons'
 import { ChoiceRow, OptionList, SwitchRow } from '@/shared/phone/controls'
 import { usePageHasFocus } from '@/shared/phone/pageHasFocus'
+import { KEYBOARD_AT_LEAST } from '@/shared/phone/visualViewportFrame'
 import { backTo } from '@/shared/phone/phoneWords'
 import { Tooltip } from '@/shared/Tooltip'
 import './keyboardSheets.css'
@@ -100,6 +101,9 @@ export interface KeyboardToolbarProps {
 /** A press that keeps the writer's selection and the keyboard: every button on this bar. */
 const keepSelection = (event: { preventDefault: () => void }) => event.preventDefault()
 
+/** An iPhone's keyboard, with its row of suggestions. */
+const KEYBOARD_HEIGHT = 336
+
 /** The marks that stay on the bar itself, beside "Aa"; the Format sheet draws the rest. */
 const KEYBOARD_BAR_MARKS: readonly TextMarkKind[] = ['bold', 'italic']
 
@@ -143,7 +147,11 @@ export function KeyboardToolbar({
   // (head comment).
   const openSheet = (which: 'format' | 'insert') => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    setFrozenTop(layerRef.current?.getBoundingClientRect().top ?? null)
+    const bar = layerRef.current?.getBoundingClientRect()
+    const screen = window.innerHeight
+    // With a hardware keyboard no room is given back: the sheet takes a keyboard's height itself.
+    const room = bar && screen - bar.bottom < KEYBOARD_AT_LEAST ? Math.min(KEYBOARD_HEIGHT, screen / 2) : 0
+    setFrozenTop(bar ? bar.top - room : null)
     setSheet(which)
     onSheetOpenChange?.(true)
   }

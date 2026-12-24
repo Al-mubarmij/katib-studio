@@ -36,7 +36,7 @@ export const FRAME_KEYBOARD = '--visual-keyboard'
 export const FRAME_ATTRIBUTE = 'data-visual-frame'
 
 /** A keyboard is at least this tall; a smaller gap is the browser's own bars moving. */
-const KEYBOARD_AT_LEAST = 120
+export const KEYBOARD_AT_LEAST = 120
 
 let watchers = 0
 let stop: (() => void) | null = null
