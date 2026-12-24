@@ -81,6 +81,7 @@ import {
   doNotTranslateForSection,
   formatFrontTime,
   formatSeconds,
+  inItsVariety,
   isArabicCode,
   longestCaptionLine,
   passageLinksForSection,
@@ -241,6 +242,8 @@ export interface DeliverablesViewProps {
    * words in it, the ones its files already carry. Absent, Automatic or both: English.
    */
   language?: string | null
+  /** Which Arabic the script is in, which its files say (ADR 0257 VD-18). */
+  scriptVariety?: string
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
   onEditScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
   /** Set (or clear, with null) a screen note's authored hold in seconds (ADR 0078). */
@@ -694,7 +697,7 @@ function ShotList({
 
 /* ---- captions --------------------------------------------------------------- */
 
-function Captions({ document: doc, format, profile, node, documentWord }: NodeProps) {
+function Captions({ document: doc, scriptVariety, format, profile, node, documentWord }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -770,7 +773,7 @@ function Captions({ document: doc, format, profile, node, documentWord }: NodePr
       <div className="dl-actions">
         <DownloadButton
           label="Download the untimed draft"
-          file={() => (shown ? translationCaptionsText(doc, shown, labels) : captionsText(doc, labels))}
+          file={() => (shown ? translationCaptionsText(doc, shown, labels) : captionsText(inItsVariety(doc, scriptVariety), labels))}
         />
       </div>
 

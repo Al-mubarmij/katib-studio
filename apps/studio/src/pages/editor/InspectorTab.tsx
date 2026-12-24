@@ -17,7 +17,6 @@ import {
   countWords,
   cutTakesFor,
   documentThreads,
-  findLaneCarriers,
   projectIdOf,
   projectTypeIdOf,
   sourceRoleLabelFor,
@@ -68,6 +67,7 @@ import {
   roleWordIn,
   chromeCount,
 } from '@katib/core'
+import type { findLaneCarriers } from '@katib/core/jobFindings'
 import { ladderFor, projectTypeFor } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -2020,7 +2020,8 @@ export function useLaneCarriers(section: Section | null): {
     liveDocument,
     readDocument,
   } = useStudio()
-  const [job, setJob] = useState<readonly { document: StudioDocument; title: string }[] | null>(null)
+  // The job's documents, and the reading itself, which is fetched with them (ADR 0129).
+  const [job, setJob] = useState<{ rows: { document: StudioDocument; title: string }[]; findLaneCarriers: typeof findLaneCarriers } | null>(null)
 
   const projectType = activeProject ? projectTypeFor(projectTypeIdOf(activeProject)) : null
   const laneRole = activeFormat?.laneRole
@@ -2050,16 +2051,17 @@ export function useLaneCarriers(section: Section | null): {
       return
     }
     let alive = true
-    void Promise.all(
-      siblings.map((row) =>
+    void Promise.all([
+      import('@katib/core/jobFindings'),
+      ...siblings.map((row) =>
         readDocument(row.id).then(
           (found) => (found ? { document: found, title: row.title } : null),
           () => null,
         ),
       ),
-    ).then((loaded) => {
-      if (alive) setJob(loaded.filter((row): row is { document: StudioDocument; title: string } => row !== null))
-    })
+    ]).then(([{ findLaneCarriers }, ...loaded]) => {
+      if (alive) setJob({ rows: loaded.filter((row) => row !== null), findLaneCarriers })
+    }, () => {})
     return () => {
       alive = false
     }
@@ -2090,10 +2092,10 @@ export function useLaneCarriers(section: Section | null): {
    */
   const carriers = useMemo<readonly LaneCarrier[]>(() => {
     if (job === null || activeDocument === null || lane === '') return []
-    return findLaneCarriers(
+    return job.findLaneCarriers(
       {
         observations: projectType?.jobObservations ?? [],
-        documents: [{ document: activeDocument, title: activeDocument.title }, ...job],
+        documents: [{ document: activeDocument, title: activeDocument.title }, ...job.rows],
         sourceDocumentId: activeDocument.id,
         ...(laneRole === undefined ? {} : { laneRole }),
         ...(activeFormat?.proofRole === undefined ? {} : { proofRole: activeFormat.proofRole }),

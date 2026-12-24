@@ -15,7 +15,9 @@
  * project take (the seeded section titles, the role word beside a heading, the
  * deliverables' column heads) and the one the hand-off starts on. Every Arabic variety
  * takes `ar`, the key the pack's words are declared under. Automatic and both take none:
- * the words stay as they are today and the hand-off reads the writing.
+ * the words stay as they are today and the hand-off reads the writing. The variety itself
+ * says which Arabic the script is in (`scriptVarietyOf`, ADR 0257 VD-18): to the checks, to
+ * every file and to Read Aloud.
  */
 import { projectLanguagesOf, type ProjectLanguageCarrier } from '@katib/core'
 import { ARABIC_REGISTERS, WRITTEN_LANGUAGES } from './deliverableSpecs'
@@ -87,6 +89,10 @@ export function projectLanguageChoiceFor(project: ProjectLanguageCarrier | null 
     ) ?? AUTOMATIC_PROJECT_LANGUAGE
   )
 }
+
+/** Which Arabic a project set to this choice has its script in, a BCP 47 tag (ADR 0257 VD-18), or
+ *  none said. */
+export const scriptVarietyOf = ({ id, language }: ProjectLanguageChoice): string | undefined => (language === 'ar' ? id : undefined)
 
 /** The choice with this id, or undefined when no row has it. */
 export function projectLanguageChoiceById(id: string): ProjectLanguageChoice | undefined {

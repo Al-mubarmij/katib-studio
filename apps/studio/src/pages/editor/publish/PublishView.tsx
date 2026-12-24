@@ -14,6 +14,7 @@ import {
   publishEntryFilename,
   publishFolderName,
   publishFileContent,
+  inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   isJobScoped,
@@ -182,6 +183,8 @@ export interface PublishViewProps {
    * the writing, as it always was.
    */
   projectLanguage?: string | null
+  /** Which Arabic its script is in, which the files say as `lang` (ADR 0257 VD-18). */
+  scriptVariety?: string
   /**
    * The OPEN document's saved versions, newest or oldest first — order does not matter,
    * `versionPanelFrom` sorts by `createdAt` itself. Only a recipe that declares a version
@@ -426,7 +429,7 @@ function DeskPublishView(props: PublishViewProps) {
 
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      document: target,
+      document: inItsVariety(target, props.scriptVariety),
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -460,6 +463,7 @@ function DeskPublishView(props: PublishViewProps) {
       sectionNote: deliveryRecipe.sectionNote,
     }),
     [
+      props.scriptVariety,
       deliverablesProfile,
       briefProfile,
       brief,

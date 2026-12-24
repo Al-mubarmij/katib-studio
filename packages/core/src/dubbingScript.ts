@@ -25,10 +25,11 @@ import { CSV_MIME, toCsv } from './csv'
 import { inQuotes } from './deliveredWords'
 import { spanWithinSection } from './derivedSpans'
 import { sectionPlayableRuntimeMinutes, type MaterialPassageLink, type Section, type StudioDocument } from './document'
-import { escapeHtml, fileNameStem, languageStems, type ExportedFile } from './export'
+import { escapeHtml, fileNameStem, slugify, type ExportedFile } from './export'
 import { formatFrontTime } from './packaging'
 import type { PaceDefaults } from './pace'
 import { bodyParagraphRanges } from './paragraphDirection'
+import { dialectOfPassage, dialectOfScript, STANDARD_ARABIC } from './passageVariety'
 import { languageOfText, primaryLanguage } from './passageLanguage'
 import { DEFAULT_PUBLISH_LANGUAGE, deliverySectionTitle, formatChromeTemplate, localizeDigits, type PublishLanguage } from './publishChrome'
 import { quotePlace } from './quotePlace'
@@ -107,6 +108,8 @@ export interface DubbingEvent {
   /** The shot rows name its speaker on some of its words and nobody on the rest. */
   part: boolean
   original: string
+  /** The dialect it is in, a BCP 47 tag, where the writer said one (VD-18). */
+  dialect?: string
   /** By translation id. */
   lines: Readonly<Record<string, DubbingLine>>
 }
@@ -122,6 +125,8 @@ export interface DubbingScript {
   read: boolean
   /** The language the writing is in. */
   original: 'ar' | 'en'
+  /** The one dialect the whole of it is in, where there is one. */
+  dialect?: string
 }
 
 const nfc = (text: string) => text.normalize('NFC')
@@ -228,6 +233,7 @@ export function dubbingScript(
         speakers,
         part: speakers.length === 1 && said.length > 1,
         original,
+        dialect: dialectOfPassage(section, from, to),
         lines,
       })
     }
@@ -251,6 +257,7 @@ export function dubbingScript(
     caution,
     read: reads.some(Boolean),
     original: writingLanguage(doc),
+    dialect: dialectOfScript(doc),
   }
 }
 
@@ -329,6 +336,18 @@ export const dubbingCsv = (doc: StudioDocument, script: DubbingScript, options: 
 
 export const DAPT_MIME = 'application/ttml+xml'
 
+/** The languages of a set of files, each as a part of a file's name and none the same as another: the
+ *  name as it is written, in Arabic letters too, else its code. */
+export function languageStems(languages: readonly { name: string; code?: string }[]): string[] {
+  return languages.reduce<string[]>((stems, { name, code }) => {
+    const named = fileNameStem(name)
+    const stem = named === 'untitled' && code ? slugify(code) : named
+    let own = stem
+    for (let n = 2; stems.includes(own); n += 1) own = `${stem}-${n}`
+    return [...stems, own]
+  }, [])
+}
+
 /** The end of a DAPT file's name: `dubbing-script-arabic.ttml`. */
 export const daptLeaf = ({ languages }: DubbingScript, into: DubbingLanguage): string =>
   `dubbing-script-${languageStems(languages.map(({ name, tag }) => ({ name, code: tag })))[languages.findIndex(({ id }) => id === into.id)]}.ttml`
@@ -350,7 +369,8 @@ export function dubbingDapt(doc: StudioDocument, script: DubbingScript, into: Du
   const say = (tag: string, from: string, text: string) =>
     `      <p xml:lang="${xml(tag)}" daptm:langSrc="${from}"${isArabicCode(tag) || arabicScriptShare(text) > 0.5 ? ' tts:direction="rtl"' : ''}>${text.split('\n').filter((line) => line.trim()).map((line) => xml(line.trim())).join('<br/>')}</p>`
   const events = script.events.map((event) => {
-    const from = languageOfText(event.original, script.original) ?? script.original
+    const written = languageOfText(event.original, script.original) ?? script.original
+    const from = (written === STANDARD_ARABIC && event.dialect) || written
     const line = event.lines[into.id]!.words
     // Standard Arabic and Egyptian are two languages here, `ar` and `arz`.
     const same = primaryLanguage(from) === primaryLanguage(into.tag)
@@ -373,7 +393,7 @@ export function dubbingDapt(doc: StudioDocument, script: DubbingScript, into: Du
     '    xmlns:daptm="http://www.w3.org/ns/ttml/profile/dapt#metadata"',
     '    ttp:contentProfiles="http://www.w3.org/ns/ttml/profile/dapt1.0/content"',
     `    xml:lang="${xml(into.tag)}"`,
-    `    daptm:langSrc="${script.original}"`,
+    `    daptm:langSrc="${script.dialect ?? script.original}"`,
     '    daptm:scriptRepresents="audio.dialogue"',
     '    daptm:scriptType="preRecording">',
     '  <head>',

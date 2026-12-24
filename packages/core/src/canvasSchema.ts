@@ -5,7 +5,7 @@
  * Worker with no DOM and must build, step and check a shared project's documents against
  * the very schema the studio's canvas uses, so the schema lives where both can import it,
  * as the subpath `@katib/core/canvasSchema`. It imports only `prosemirror-model` and
- * `textMarks.ts`, and nothing here runs a DOM call when the module loads: every `toDOM`
+ * `textMarks.ts` and `paragraphDirection.ts`, and nothing here runs a DOM call when the module loads: every `toDOM`
  * is a function inside a data object, called only when a view renders
  * (`reference/shared-projects-grounding-2026-09-23.md` part C §3). The studio's
  * `shared/canvas/schema.ts` re-exports this file, so no studio import changed.
@@ -33,6 +33,7 @@
  *    same string, so nothing a writer typed is quietly reformatted (Charter: nothing is
  *    lost). See the studio's `sync.ts`.
  */
+import { paragraphSettings } from './paragraphDirection'
 import { markClassName, TEXT_MARK_KINDS, type TextMarkKind } from './textMarks'
 import {
   Schema,
@@ -198,20 +199,37 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
    * One paragraph of body prose. `sep` is the exact blank run that followed it, and
    * `dir` is the writer's own text direction for it (ADR 0175) — `''` means they have
    * not said, which renders as `dir="auto"`, the browser's first-strong-character rule
-   * and the default every surveyed product ships. Both ride as node attributes for the
-   * same reason: ProseMirror carries an attribute through a split, a join and a paste
-   * without anything here having to track it.
+   * and the default every surveyed product ships. `lang` is which Arabic the writer says it
+   * is in and `unchecked` is "Do not check" (ADR 0257 VD-18).
+   *
+   * All ride as node attributes, which ProseMirror carries through an edit, a split inside the
+   * words and a join. Enter at a paragraph's end is `keymap.ts`'s. A copy and a paste go through
+   * the DOM, so they need the rule below. It reads only what `toDOM` writes, so a paragraph from
+   * another page or program sets nothing here; and `lang` goes out in the copy for the program
+   * that takes it, where the page itself draws its own over it (`passageLanguage.ts`), so what
+   * comes back is read from `data-lang`. `definingForContent` keeps a paragraph's settings
+   * when it lands in an empty one; pasted into words that stand already, it takes theirs.
    */
   paragraph: {
     content: 'inline*',
     // `split` and `join` (S-17): the value of a suggestion that the blank line after this
     // paragraph be added, or taken away. A boundary is not a character a mark can sit on.
-    attrs: { sep: { default: PARAGRAPH_BREAK }, dir: { default: '' }, split: { default: '' }, join: { default: '' } },
-    toDOM: (node): DOMOutputSpec => [
-      'p',
-      { class: 'pc-para', dir: typeof node.attrs.dir === 'string' && node.attrs.dir ? node.attrs.dir : 'auto' },
-      0,
-    ],
+    attrs: { sep: { default: PARAGRAPH_BREAK }, dir: { default: '' }, lang: { default: '' }, unchecked: { default: false }, split: { default: '' }, join: { default: '' } },
+    definingForContent: true,
+    parseDOM: [{ tag: 'p.pc-para', getAttrs: ({ dir, dataset }: { dir: string; dataset: { lang?: string; unchecked?: string } }) => paragraphSettings({ dir, lang: dataset.lang, unchecked: dataset.unchecked === '' }) }],
+    toDOM: (node): DOMOutputSpec => {
+      const lang = attrString(node, 'lang')
+      return [
+        'p',
+        {
+          class: 'pc-para',
+          dir: attrString(node, 'dir') || 'auto',
+          ...(lang && { lang, 'data-lang': lang }),
+          ...(node.attrs.unchecked ? { 'data-unchecked': '' } : {}),
+        },
+        0,
+      ]
+    },
   },
 
   text: { group: 'inline' },
@@ -333,7 +351,7 @@ export const canvasSchema = new Schema<CanvasNodeName, CanvasMarkName>({ nodes, 
  * every older document as it is (ProseMirror fills a missing attribute from its `default`), so
  * its upgrade below is the identity.
  */
-export const CANVAS_SCHEMA_VERSION = 2
+export const CANVAS_SCHEMA_VERSION = 3
 
 /** One version's upgrade from the version before it, over JSON: each node, and each mark. */
 export interface CanvasUpgrade {
@@ -345,8 +363,9 @@ export interface CanvasUpgrade {
 
 /** Each version's upgrade, by the version it reaches: `2` takes version-1 JSON to version 2.
  *  Version 2 (S-17) only added the two suggestion marks and the paragraph's `split` and `join`,
- *  with defaults, so its upgrade is the identity. */
-const CANVAS_UPGRADES: Readonly<Record<number, CanvasUpgrade>> = { 2: {} }
+ *  with defaults, so its upgrade is the identity; version 3 (VD-18) the paragraph's `lang` and
+ *  `unchecked`, the same way. */
+const CANVAS_UPGRADES: Readonly<Record<number, CanvasUpgrade>> = { 2: {}, 3: {} }
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

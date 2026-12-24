@@ -31,6 +31,7 @@ import {
   type ExportPresetId,
   type ForeignPromise,
 } from '@katib/core'
+import { ARABIC_REGISTERS } from '@katib/packs'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
@@ -38,6 +39,7 @@ import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/
 import { OUTLINE_COLUMNS } from '@/pages/editor/outlineColumns'
 import {
   ADD_COMMENT_SHORTCUT,
+  ARABIC_PARAGRAPH_WHY,
   ARABIC_OPERATION_LABELS,
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
@@ -565,6 +567,14 @@ export type CommandEntry = Command | ((ctx: CommandContext) => Command[])
 
 /** In the editor and nowhere else — the library greys these out rather than hiding them. */
 const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
+/** What the rows that set a paragraph share: a body paragraph in reach, since the title and a section
+ *  heading take none of its settings. */
+const setsParagraph = {
+  menu: ['Edit'],
+  group: 'paragraph',
+  enabled: (c) => c.editor?.paragraph?.available === true,
+  whyDisabled: (c) => (inEditor(c) ? PARAGRAPH_DIRECTION_WHY : 'Open a project first.'),
+} satisfies Partial<Command>
 
 /**
  * THE REGISTRY. Order here is the order on screen: within a menu, rows appear in this
@@ -1497,16 +1507,27 @@ const REGISTRY: CommandEntry[] = [
     id: `edit.paragraphDirection.${dir}`,
     needs: 'edit',
     label,
-    menu: ['Edit'],
-    group: 'paragraph',
-    enabled: (c) => inEditor(c) && c.editor?.canSetParagraphDirection === true,
-    whyDisabled: (c) => (inEditor(c) ? PARAGRAPH_DIRECTION_WHY : 'Open a project first.'),
+    ...setsParagraph,
     // Second press goes home: the row for the direction the paragraph already carries
     // hands it back to auto, the same behaviour the two toolbar buttons have and the
     // only way to reach auto again once a direction is set.
     run: (c) =>
-      c.editor?.setParagraphDirection?.(c.editor.paragraphDirection === dir ? null : dir),
+      c.editor?.setParagraph?.({ dir: c.editor.paragraph?.dir === dir ? '' : dir }),
   }))),
+  /**
+   * "DO NOT CHECK" (ADR 0257 VD-18): Word's "Do not check spelling or grammar" on the words
+   * chosen, LibreOffice's Language ▸ For Paragraph ▸ None. A setting of the paragraph, so it
+   * stands with the paragraph's other rows; in any language, and a second press takes it off
+   * (`reference/patterns/the-language-of-a-passage.md`).
+   */
+  {
+    id: 'edit.doNotCheck',
+    needs: 'edit',
+    label: 'Do not check',
+    ...setsParagraph,
+    checked: (c) => c.editor?.paragraph?.unchecked === true,
+    run: (c) => c.editor?.setParagraph?.({ unchecked: !c.editor.paragraph?.unchecked }),
+  },
   /**
    * THE ARABIC OPERATIONS (ADR 0174) — the doing half of ADR 0163's six detectors.
    *
@@ -1543,6 +1564,24 @@ const REGISTRY: CommandEntry[] = [
       enabled: (c) => inEditor(c) && c.editor?.hasArabic === true,
       whyDisabled: (c) => (inEditor(c) ? noArabicTextWhy(documentWordOf(c)) : 'Open a project first.'),
       run: (c) => c.editor?.runArabicOperation?.(op),
+    }),
+  ),
+  /**
+   * WHICH ARABIC THE PASSAGE IS IN (ADR 0257 VD-18): the names a translation chooses its Arabic
+   * by, on the paragraphs chosen. The ✓ is on what the passage itself says; with none, it is in
+   * what the script is in (File ▸ Language), and a second press hands it back to that.
+   */
+  ...ARABIC_REGISTERS.map(
+    ({ id, label }): Command => ({
+      id: `edit.arabic.variety.${id}`,
+      needs: 'edit',
+      label,
+      menu: ['Edit', 'Arabic'],
+      group: 'arabicVariety',
+      enabled: (c) => inEditor(c) && c.editor?.paragraph?.arabic === true,
+      checked: (c) => c.editor?.paragraph?.lang === id,
+      whyDisabled: (c) => (!inEditor(c) ? 'Open a project first.' : c.editor?.hasArabic ? ARABIC_PARAGRAPH_WHY : noArabicTextWhy(documentWordOf(c))),
+      run: (c) => c.editor?.setParagraph?.({ lang: c.editor.paragraph?.lang === id ? '' : id }),
     }),
   ),
   /**

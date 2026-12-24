@@ -47,10 +47,10 @@
  *    (its own stack) — see `features/session/undoRoute.ts`. The canvas simply hands its
  *    history up through `onHistory` and answers when asked.
  */
-import { type TextMarkKind } from '@katib/core'
+import { languageOfText, type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, redoNoScroll, undo, undoNoScroll } from 'prosemirror-history'
-import { type ResolvedPos } from 'prosemirror-model'
+import { type Node as PMNode, type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
@@ -68,6 +68,7 @@ import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
 import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth, selectTheWriting } from './keymap'
+import { passageLanguageKey } from './passageLanguage'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, boundaryLength, canvasSchema, CANVAS_MARK_NAMES, writtenLength } from './schema'
 import { headingMarkersPlugin } from './headingMarkers'
@@ -114,15 +115,13 @@ export interface ProseCanvasWiring {
    */
   onActiveMarksChange?: (marks: readonly { kind: TextMarkKind; value?: string }[]) => void
   /**
-   * Which direction the caret's paragraph is set to, PUSHED the same way and for the
-   * same reason the active marks are (ADR 0175): the answer changes when the caret moves
-   * between paragraphs, which is not a document change, so nothing else would notice.
-   * `null` means the paragraph is on auto; `available` is false wherever there is no body
-   * paragraph to set — the title and a section heading carry no direction of their own.
+   * What the caret's paragraph is set to, PUSHED the same way and for the same reason the
+   * active marks are (ADR 0175): the answer changes when the caret moves between
+   * paragraphs, which is not a document change, so nothing else would notice.
    */
-  onParagraphDirectionChange?: (
-    state: { dir: 'rtl' | 'ltr' | null; available: boolean },
-  ) => void
+  onParagraphChange?: (state: ParagraphState) => void
+  /** Which Arabic the script is in (ADR 0257 VD-18), for the browser's own spelling check. */
+  scriptVariety?: string
   /**
    * How far the current selection REACHES, which is a different question from whether a
    * command may act on it. A selection that crosses a section boundary carries none of
@@ -559,7 +558,7 @@ export interface ProseCanvasHandle {
    * carries through a split, a join and a paste with nothing here having to track it.
    * `quiet` is `toggleMark`'s own.
    */
-  setParagraphDirection: (dir: 'rtl' | 'ltr' | null, options?: { quiet?: boolean }) => void
+  setParagraph: (settings: ParagraphChange, options?: { quiet?: boolean }) => void
   /** The writing takes the keyboard back, the selection where it was (a phone's sheet closed). */
   focusWriting: () => void
   /** Bring the caret into the page's view, while the writing has the keyboard. */
@@ -848,17 +847,17 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     report(marks)
   }, [])
 
-  // What the studio was last told the two direction buttons should show. Same signature
+  // What the studio was last told the paragraph's controls should show. Same signature
   // discipline as `publishActiveMarks` above, for the same reason.
-  const directionSignature = useRef<string | null>(null)
-  const publishParagraphDirection = useCallback(() => {
-    const report = wiringRef.current.onParagraphDirectionChange
+  const paragraphSignature = useRef<string | null>(null)
+  const publishParagraph = useCallback(() => {
+    const report = wiringRef.current.onParagraphChange
     if (!report) return
     const view = viewRef.current
-    const state = view ? readParagraphDirectionState(view.state) : { dir: null, available: false }
-    const signature = `${state.dir ?? ''}:${state.available}`
-    if (signature === directionSignature.current) return
-    directionSignature.current = signature
+    const state = view ? readParagraphState(view.state) : NO_PARAGRAPH
+    const signature = JSON.stringify(state)
+    if (signature === paragraphSignature.current) return
+    paragraphSignature.current = signature
     report(state)
   }, [])
 
@@ -924,8 +923,8 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishHistory(navigated)
     publishBodySelection()
     publishActiveMarks()
-    publishParagraphDirection()
-  }, [publishHistory, publishBodySelection, publishActiveMarks, publishParagraphDirection])
+    publishParagraph()
+  }, [publishHistory, publishBodySelection, publishActiveMarks, publishParagraph])
 
   // A shared document's page is built on the shared state, never patched from `doc`.
   const sharedRef = useRef<LiveManuscript | null>(null)
@@ -1100,6 +1099,13 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   useEffect(() => {
     viewRef.current?.setProps({})
   }, [editable])
+
+  // Which Arabic the script is in, told to the page as it opens and as the writer changes it.
+  const script = wiring.scriptVariety
+  useEffect(() => {
+    const view = viewRef.current
+    if (view && passageLanguageKey.getState(view.state)?.script !== script) view.dispatch(view.state.tr.setMeta(passageLanguageKey, { script }))
+  }, [mountKey, script])
 
   // Something OUTSIDE the canvas changed the document. Bring the change in section by
   // section, so the writer's cursor survives it — see `patch.ts` for the rules, including
@@ -1361,15 +1367,15 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   const clearFormatting = useCallback((options?: { quiet?: boolean }) => format(clearFormattingTransaction, options), [format])
 
   /**
-   * Set the direction of every paragraph the selection touches (ADR 0175). A collapsed
-   * caret sets the one paragraph it sits in, which is how Word, Docs and Pages all
-   * behave: direction is a paragraph property, so a caret in the paragraph is enough to
-   * name it.
+   * Set the direction, the Arabic or "Do not check" of every paragraph the selection touches
+   * (ADR 0175, ADR 0257 VD-18). A collapsed caret sets the one paragraph it sits in, which is
+   * how Word, Docs and Pages all behave: these are paragraph properties, so a caret in the
+   * paragraph is enough to name it.
    */
-  const setParagraphDirectionOnCanvas = useCallback((dir: 'rtl' | 'ltr' | null, options?: { quiet?: boolean }) => {
+  const setParagraph = useCallback((settings: ParagraphChange, options?: { quiet?: boolean }) => {
     const view = viewRef.current
     if (!view) return
-    const tr = paragraphDirectionTransaction(view.state, dir)
+    const tr = paragraphTransaction(view.state, settings)
     if (tr) view.dispatch(tr)
     // The keyboard goes back to the writing either way: a mouse click on the button took
     // it, and a paragraph already set to the pressed direction is still a press. Not from
@@ -1446,7 +1452,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     placeCaretNear,
     toggleMark,
     clearFormatting,
-    setParagraphDirection: setParagraphDirectionOnCanvas,
+    setParagraph,
     focusWriting,
     revealCaret,
     takeAtMenu,
@@ -1492,9 +1498,35 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
  *    EMPTY stored set (not null), so the next character is plain, and the character
  *    after that inherits from the plain one.
  */
+/** What to set on a paragraph. A value of its own default ('' and false) takes the setting off. */
+export interface ParagraphChange {
+  dir?: 'rtl' | 'ltr' | ''
+  /** Which Arabic it is in: a tag of the pack's `ARABIC_REGISTERS`. */
+  lang?: string
+  /** "Do not check". */
+  unchecked?: boolean
+}
+
+/** What the paragraphs the selection touches are set to: each value where it is true of all of
+ *  them (`lang`, of all the Arabic ones), and its default where they differ. */
+export interface ParagraphState {
+  dir: 'rtl' | 'ltr' | null
+  lang: string
+  unchecked: boolean
+  /** One of them is Arabic, so there is something to say the variety of. */
+  arabic: boolean
+  /** False where there is no body paragraph to set: the title and a section heading carry none. */
+  available: boolean
+}
+
+export const NO_PARAGRAPH: ParagraphState = { dir: null, lang: '', unchecked: false, arabic: false, available: false }
+
+const isArabic = (node: PMNode) => languageOfText(node.textContent, '') === 'ar'
+
 /**
- * Set — or clear, with `null` — the direction of every paragraph the selection touches
- * (ADR 0175), as a transaction the caller dispatches. Exported and pure for the same
+ * Set, or take off, what `settings` names on every paragraph the selection touches (ADR 0175;
+ * ADR 0257 VD-18), as a transaction the caller dispatches. Which Arabic is said of the Arabic
+ * ones alone. Exported and pure for the same
  * reason `markToggleTransaction` below is: the interesting behaviour is which nodes it
  * touches and when it declines to make one, and that is testable without a view.
  *
@@ -1503,17 +1535,15 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
  * enough to name it. Null when nothing would change, so a press on a paragraph already
  * set that way costs no history step.
  */
-export function paragraphDirectionTransaction(
-  state: EditorState,
-  dir: 'rtl' | 'ltr' | null,
-): Transaction | null {
+export function paragraphTransaction(state: EditorState, settings: ParagraphChange): Transaction | null {
   const { from, to } = state.selection
   const tr = state.tr
   let touched = false
   state.doc.nodesBetween(from, to, (node, pos) => {
     if (node.type.name !== 'paragraph') return
-    if (node.attrs.dir === (dir ?? '')) return
-    tr.setNodeMarkup(pos, undefined, { ...node.attrs, dir: dir ?? '' })
+    if (settings.lang && !isArabic(node)) return
+    if (Object.entries(settings).every(([name, value]) => node.attrs[name] === value)) return
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...settings })
     touched = true
   })
   return touched ? tr : null
@@ -1595,7 +1625,7 @@ export function clearFormattingTransaction(state: EditorState): Transaction | nu
  * it is why there is no second pending-state store anywhere in this file.
  */
 /**
- * WHAT THE TWO DIRECTION BUTTONS SHOULD SHOW (ADR 0175).
+ * WHAT THE PARAGRAPH'S CONTROLS SHOULD SHOW (ADR 0175, ADR 0257 VD-18).
  *
  * `available` is false wherever there is no body paragraph in reach — the document
  * title and a section heading are not paragraphs and carry no direction of their own, so
@@ -1605,21 +1635,25 @@ export function clearFormattingTransaction(state: EditorState): Transaction | nu
  * true of all of them, so neither button draws as pressed, and pressing one sets them
  * all — the same answer Word gives for a mixed selection.
  */
-export function readParagraphDirectionState(
-  state: EditorState,
-): { dir: 'rtl' | 'ltr' | null; available: boolean } {
+export function readParagraphState(state: EditorState): ParagraphState {
   const { from, to } = state.selection
-  const values = new Set<string>()
-  let available = false
+  const all: PMNode[] = []
   state.doc.nodesBetween(from, to, (node) => {
-    if (node.type.name !== 'paragraph') return
-    available = true
-    values.add(typeof node.attrs.dir === 'string' ? node.attrs.dir : '')
+    if (node.type.name === 'paragraph') all.push(node)
   })
-  if (!available) return { dir: null, available: false }
-  if (values.size !== 1) return { dir: null, available: true }
-  const only = [...values][0]
-  return { dir: only === 'rtl' || only === 'ltr' ? only : null, available: true }
+  const arabic = all.filter(isArabic)
+  const shared = (nodes: PMNode[], name: string): unknown => {
+    const value: unknown = nodes[0]?.attrs[name]
+    return nodes.every((node) => node.attrs[name] === value) ? value : undefined
+  }
+  const dir = shared(all, 'dir')
+  return {
+    dir: dir === 'rtl' || dir === 'ltr' ? dir : null,
+    lang: (shared(arabic, 'lang') as string | undefined) ?? '',
+    unchecked: shared(all, 'unchecked') === true,
+    arabic: arabic.length > 0,
+    available: all.length > 0,
+  }
 }
 
 export function readActiveMarks(state: EditorState): { kind: TextMarkKind; value?: string }[] {

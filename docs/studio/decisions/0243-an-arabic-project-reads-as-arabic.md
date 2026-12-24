@@ -1,6 +1,6 @@
 # ADR 0243 — An Arabic project reads as Arabic: its language is known, remembered and shown, and its page starts from Arabic's own structure
 
-- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface.
+- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface. The variety chosen in point 1 also says which Arabic the script is in, to the checks, the files and Read Aloud, by ADR 0257 VD-18 (2026-12-24).
 - **Date:** 2026-09-25
 - **Numbering:** 0243, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0183 (the two languages are equals), ADR 0125 (logical CSS), ADR 0240 §5 (each passage marked with its language), ADR 0219 (a delivery's section titles in the delivery's language), ADR 0203 (a project in both languages), ADR 0002 (packs are data), ADR 0242 (the section heading's own direction), ADR 0246 (proved on screen).

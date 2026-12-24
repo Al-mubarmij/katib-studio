@@ -11,8 +11,7 @@
  *
  * DRAWN, NEVER STORED. The mark is a decoration: nothing enters the document, the undo
  * history, the clipboard (decorations are not serialised) or the wire of a shared
- * project, and the schema is unchanged. The fact is already in the text; a stored value
- * would be a second copy of it.
+ * project. The fact is already in the text; a stored value would be a second copy of it.
  *
  * WHERE EACH MARK SITS.
  *  · The title and each paragraph: a node decoration, so `<h1>` and `<p>` carry `lang`.
@@ -20,6 +19,9 @@
  *    also holds the role's word, which says its own language (`headingLine.ts`, ADR 0243
  *    §2) and must not take the title's: an English role beside an Arabic title stays
  *    English, and an Arabic role beside an English title stays Arabic.
+ *
+ * A PASSAGE IN A DIALECT, AND ONE SET TO "DO NOT CHECK" (ADR 0257 VD-18), also tell the
+ * browser's own spelling check to leave them (`spellcheck="false"`).
  *
  * WHAT IT COSTS PER KEYSTROKE (ADR 0153). The set is built once, over the whole page,
  * when the page opens. After that a transaction re-reads only the textblocks its steps
@@ -35,9 +37,15 @@ import { Plugin, PluginKey, type Transaction } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'
 import { languageOfText } from '@katib/core'
 
-interface PassageLanguageState {
-  /** The language every mark below was decided against. */
+/** What every mark is decided against. */
+interface PassageLanguageGround {
+  /** The language of what the page stands in. */
   inherited: string
+  /** Which Arabic the script is in, where the writer said (ADR 0257 VD-18). */
+  script?: string
+}
+
+interface PassageLanguageState extends PassageLanguageGround {
   set: DecorationSet
 }
 
@@ -53,22 +61,28 @@ function pageLanguage(): string {
 }
 
 /** The mark one textblock needs at `pos`, or none. */
-function marksFor(block: PMNode, pos: number, inherited: string): Decoration[] {
-  const lang = languageOfText(block.textContent, inherited)
-  if (!lang) return []
-  const spec: PassageLanguageSpec = { passageLanguage: lang }
+function marksFor(block: PMNode, pos: number, { inherited, script }: PassageLanguageGround): Decoration[] {
+  const read = languageOfText(block.textContent, inherited)
+  const said = block.attrs.lang as string | undefined
+  // The paragraph's element says the variety the writer gave it. On the page it says plain
+  // Arabic over that, which the page's own Arabic type and a screen reader's voice go by.
+  const lang = read ?? (said ? inherited : null)
+  // The browser's own check reads every Arabic against one dictionary, the standard's.
+  const unread = block.attrs.unchecked === true || ((said || script || 'ar') !== 'ar' && (read ?? inherited) === 'ar')
+  if (!lang && !unread) return []
+  const spec: PassageLanguageSpec = { passageLanguage: lang ?? '' }
   if (block.type.name === 'heading') {
-    return [Decoration.inline(pos + 1, pos + 1 + block.content.size, { lang }, spec)]
+    return lang ? [Decoration.inline(pos + 1, pos + 1 + block.content.size, { lang }, spec)] : []
   }
-  return [Decoration.node(pos, pos + block.nodeSize, { lang }, spec)]
+  return [Decoration.node(pos, pos + block.nodeSize, { ...(lang && { lang }), ...(unread && { spellcheck: 'false' }) }, spec)]
 }
 
 /** The whole page's marks: once, when the page opens or what it inherits changes. */
-function buildAll(doc: PMNode, inherited: string): DecorationSet {
+function buildAll(doc: PMNode, ground: PassageLanguageGround): DecorationSet {
   const decorations: Decoration[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
-    decorations.push(...marksFor(node, pos, inherited))
+    decorations.push(...marksFor(node, pos, ground))
     return false
   })
   return DecorationSet.create(doc, decorations)
@@ -99,13 +113,15 @@ export function touchedTextblocks(tr: Transaction): { node: PMNode; pos: number 
 }
 
 function applyTransaction(tr: Transaction, value: PassageLanguageState): PassageLanguageState {
-  const asked = tr.getMeta(passageLanguageKey) as string | undefined
-  const inherited = asked ?? value.inherited
-  if (inherited !== value.inherited) return { inherited, set: buildAll(tr.doc, inherited) }
+  const asked = tr.getMeta(passageLanguageKey) as Partial<PassageLanguageGround> | undefined
+  if (asked) {
+    const ground = { inherited: value.inherited, script: value.script, ...asked }
+    return { ...ground, set: buildAll(tr.doc, ground) }
+  }
   if (!tr.docChanged) return value
   let set = value.set.map(tr.mapping, tr.doc)
   const touched = touchedTextblocks(tr)
-  if (touched.length === 0) return { inherited, set }
+  if (touched.length === 0) return { ...value, set }
   const stale: Decoration[] = []
   const fresh: Decoration[] = []
   for (const { node, pos } of touched) {
@@ -113,10 +129,10 @@ function applyTransaction(tr: Transaction, value: PassageLanguageState): Passage
     // `find` also returns marks that only TOUCH the range; a neighbour's mark ends
     // exactly where this block starts, so only a real overlap is this block's.
     for (const mark of set.find(pos, end)) if (mark.from < end && mark.to > pos) stale.push(mark)
-    fresh.push(...marksFor(node, pos, inherited))
+    fresh.push(...marksFor(node, pos, value))
   }
   set = set.remove(stale).add(tr.doc, fresh)
-  return { inherited, set }
+  return { ...value, set }
 }
 
 export function passageLanguagePlugin(): Plugin<PassageLanguageState> {
@@ -125,7 +141,7 @@ export function passageLanguagePlugin(): Plugin<PassageLanguageState> {
     state: {
       init: (_config, state) => {
         const inherited = pageLanguage()
-        return { inherited, set: buildAll(state.doc, inherited) }
+        return { inherited, set: buildAll(state.doc, { inherited }) }
       },
       apply: (tr, value) => applyTransaction(tr, value),
     },
@@ -139,7 +155,7 @@ export function passageLanguagePlugin(): Plugin<PassageLanguageState> {
       if (nearest !== passageLanguageKey.getState(view.state)?.inherited) {
         queueMicrotask(() => {
           if (view.isDestroyed) return
-          view.dispatch(view.state.tr.setMeta(passageLanguageKey, nearest).setMeta('addToHistory', false))
+          view.dispatch(view.state.tr.setMeta(passageLanguageKey, { inherited: nearest }).setMeta('addToHistory', false))
         })
       }
       return {}

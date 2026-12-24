@@ -108,6 +108,10 @@
       "!dist/assets/TermsView-*.js",
       "!dist/assets/PhoneTermPlaces-*.js",
       "!dist/assets/spellingForms-*.js",
+      "!dist/assets/passageChecks-*.js",
+      "!dist/assets/passageVariety-*.js",
+      "!dist/assets/jobFindings-*.js",
+      "!dist/assets/printScript-*.js",
       "!dist/assets/exactQuotes-*.js",
       "!dist/assets/quoteTranslations-*.js",
       "!dist/assets/quotePlace-*.js",
@@ -915,6 +919,30 @@
     "gzip": true
   },
   {
+    "name": "What the checks ask of each passage chunk (gzip, on demand)",
+    "path": "dist/assets/passageChecks-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Which Arabic a passage is in chunk (gzip, on demand)",
+    "path": "dist/assets/passageVariety-*.js",
+    "limit": "0.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "The job's own findings chunk (gzip, on demand)",
+    "path": "dist/assets/jobFindings-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Printing the script chunk (gzip, on demand)",
+    "path": "dist/assets/printScript-*.js",
+    "limit": "0.45 kB",
+    "gzip": true
+  },
+  {
     "name": "Exact quotes chunk (gzip, on demand)",
     "path": "dist/assets/exactQuotes-*.js",
     "limit": "3.9 kB",
@@ -983,7 +1011,7 @@
   {
     "name": "Dubbing script's files chunk (gzip, on demand)",
     "path": "dist/assets/dubbingFiles-*.js",
-    "limit": "0.95 kB",
+    "limit": "1.05 kB",
     "gzip": true
   },
   {

@@ -40,7 +40,7 @@ import {
   type ExportedFile,
   type TextExportPresetId,
 } from './export'
-import { paragraphDirectionAt, paragraphDirectionsOf } from './paragraphDirection'
+import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
 import { marksOf } from './textMarks'
 import { translationNoteFor, translationsOf, type Translation } from './translations'
 
@@ -220,12 +220,13 @@ export function toEmailHtml(doc: StudioDocument): string {
     }
     const directions = paragraphDirectionsOf(section)
     for (const p of paragraphs) {
-      const dir = blockDirection(documentRtl, p.text, paragraphDirectionAt(directions, p.start))
+      const set = paragraphSpanAt(directions, p.start)
+      const dir = blockDirection(documentRtl, p.text, set?.dir)
       // Email clients strip <style> blocks, so a mark that needs a colour carries it
       // inline like every other visual choice in this file. Bold, italic and underline
       // need nothing: <strong>, <em> and <u> style themselves everywhere.
       parts.push(
-        `<p style="${EMAIL_P_STYLE}" dir="${dir}">${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
+        `<p style="${EMAIL_P_STYLE}" dir="${dir}"${set?.lang ? ` lang="${set.lang}"` : ''}>${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) {

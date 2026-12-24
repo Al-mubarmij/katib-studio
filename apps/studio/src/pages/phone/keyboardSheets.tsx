@@ -411,6 +411,7 @@ function KeyboardMenuRows({
             ) : (
               <span className="ed-menu-label">{item.label}</span>
             )}
+            {item.checked !== undefined && <RowTick checked={item.checked} />}
           </MenuRow>
         )
       })}
@@ -459,6 +460,15 @@ function EmbeddedMenu({
   )
 }
 
+/** A row's tick, at its trailing end; an unticked row keeps the tick's room. */
+function RowTick({ checked }: { checked: boolean }) {
+  return (
+    <span className={cn('phone-item__check', !checked && 'is-off')} aria-hidden="true">
+      <CheckIcon size={20} />
+    </span>
+  )
+}
+
 /** A direction row: the label, a trailing check when it is the paragraph's own. */
 function DirectionRow({
   label,
@@ -485,9 +495,7 @@ function DirectionRow({
         <span className="phone-item__text">
           <span className="phone-item__line1">{label}</span>
         </span>
-        <span className={cn('phone-item__check', !checked && 'is-off')} aria-hidden="true">
-          <CheckIcon size={20} />
-        </span>
+        <RowTick checked={checked} />
       </button>
     </li>
   )

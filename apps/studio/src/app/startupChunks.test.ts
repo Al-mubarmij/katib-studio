@@ -427,6 +427,8 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // fetched when the checks run over a project with names, or with the desk's Findings, a phone's
   // or a name's page, which share it.
   { row: 'One name in two forms chunk (gzip, on demand)', glob: 'dist/assets/spellingForms-*.js', module: 'apps/studio/src/pages/editor/spellingForms.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./spellingForms')", phone: false },
+  // The printed script (ADR 0143), fetched at the press; it made room at the start for VD-18.
+  { row: 'Printing the script chunk (gzip, on demand)', glob: 'dist/assets/printScript-*.js', module: 'apps/studio/src/shared/printScript.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('@/shared/printScript')", phone: false },
   // Exact quotes (VD-5, ADR 0257): what a quote changed by and its two acts, fetched when words go
   // in from a material, when the checks run over a document that has a quote, or with the source
   // links.
@@ -481,6 +483,13 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string }[] = [
   { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
   { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
   { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },
+  // Which Arabic a passage is in (VD-18): what the checks ask of each passage, fetched when they run
+  // over a script that says so of one; and what a file says of it, fetched with the files.
+  { row: 'What the checks ask of each passage chunk (gzip, on demand)', module: 'passageChecks', takes: 'asEachPassageAsks' },
+  { row: 'Which Arabic a passage is in chunk (gzip, on demand)', module: 'passageVariety', takes: 'inItsVariety' },
+  // The job's own findings (ADR 0193), fetched when the checks run and when a lane section is
+  // selected; it made room at the start for VD-18.
+  { row: "The job's own findings chunk (gzip, on demand)", module: 'jobFindings', takes: 'findJobObservations' },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */

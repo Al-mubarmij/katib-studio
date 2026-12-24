@@ -91,9 +91,10 @@ test('Export > PDF prints the manuscript, and the print stylesheet hides everyth
   await typeInCanvas(page, LINE)
   await exportRow(page, 'PDF (.pdf)')
 
-  expect(
-    await page.evaluate(() => (window as unknown as { __printCalls?: number }).__printCalls ?? 0),
-  ).toBe(1)
+  // Printing is fetched on the click, so the call follows it.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __printCalls?: number }).__printCalls ?? 0))
+    .toBe(1)
 
   // The sheet is still there — `afterprint` never fires against a stubbed dialog — so
   // the real cascade can be read off it.

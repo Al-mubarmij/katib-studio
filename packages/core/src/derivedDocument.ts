@@ -163,6 +163,9 @@ function copySection(
     // Structurally cloned so the two documents can never share one array: editing the
     // newsletter's bold must not reach into the script's.
     ...(marks.length > 0 ? { marks: marks.map((mark) => ({ ...mark })) } : {}),
+    // What was said of a paragraph goes with its words: its direction, which Arabic it is in
+    // and Do not check (VD-18).
+    ...(section.paragraphDirections && { paragraphDirections: section.paragraphDirections.map((span) => ({ ...span })) }),
     // THE LANES TRAVEL (ADR 0193). A thread is the writer's own plain label on their own
     // words (`Section.threads`), so a copy of those words carries the labels they were
     // written under - the same reason the marks above travel, and the same clone so the

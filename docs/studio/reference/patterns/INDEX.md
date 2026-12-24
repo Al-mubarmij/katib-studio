@@ -167,3 +167,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [who-speaks-a-line](who-speaks-a-line.md) | VD-13 0257 | 2026-12-24 |
 | [reading-aids-over-a-word](reading-aids-over-a-word.md) | VD-11 0257 | 2026-12-24 |
 | [a-dubbing-script](a-dubbing-script.md) | VD-14 0257 | 2026-12-24 |
+| [the-language-of-a-passage](the-language-of-a-passage.md) | VD-18 0257 | 2026-12-24 |

@@ -28,6 +28,7 @@ import {
   type TextMark,
   type TextRun as MarkedRun,
 } from '@katib/core'
+import { regionalArabic } from '@katib/packs'
 
 /**
  * THE WORD SERIALIZER — `File > Export > Microsoft Word (.docx)` (ADR 0143).
@@ -139,13 +140,17 @@ const DOCUMENT_STYLES = {
 }
 
 /** One run of the writer's text, wearing whatever marks it carries (ADR 0035 §6). */
-function runOptions(run: MarkedRun, rtl: boolean): IRunOptions {
+function runOptions(run: MarkedRun, rtl: boolean, lang?: string): IRunOptions {
   const options: {
     -readonly [K in keyof IRunOptions]: IRunOptions[K]
   } = { text: run.text }
   // `rightToLeft` belongs on the RUN (`w:rtl`); `bidirectional` belongs on the
   // paragraph (`w:bidi`). Word writes both for Arabic text and so do we.
   if (rtl) options.rightToLeft = true
+  // A dialect the writer said is Word's proofing language there (`w:lang w:bidi`), by the country
+  // Word knows it as (ADR 0257 VD-18).
+  const [region] = lang ? regionalArabic(lang) : []
+  if (region) options.language = { bidirectional: region }
   for (const mark of run.marks) applyMark(options, mark)
   // A highlight is a solid fill, and the words on it take the ink made for it, a Text
   // colour word included: the canvas draws it so (`marks.css`) and so do the email and
@@ -189,7 +194,7 @@ export function blockParagraph(block: ManuscriptBlock): Paragraph {
   const options: {
     -readonly [K in keyof IParagraphOptions]: IParagraphOptions[K]
   } = {
-    children: block.runs.map((run) => new TextRun(runOptions(run, block.rtl))),
+    children: block.runs.map((run) => new TextRun(runOptions(run, block.rtl, block.lang))),
   }
   const heading = BLOCK_HEADING[block.kind]
   if (heading) options.heading = heading

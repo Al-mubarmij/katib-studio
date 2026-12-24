@@ -43,10 +43,11 @@ function schemaWithAlign(): Schema {
 describe('upgradeCanvasJSON', () => {
   it('reads JSON written at the current version as it is', () => {
     const json = makeDoc('One').toJSON() as unknown
-    expect(CANVAS_SCHEMA_VERSION).toBe(2)
+    expect(CANVAS_SCHEMA_VERSION).toBe(3)
     expect(upgradeCanvasJSON(json, CANVAS_SCHEMA_VERSION)).toBe(json)
-    // Version 2 (S-17) only added marks and attributes with defaults: version-1 JSON reads as it is.
+    // Versions 2 (S-17) and 3 (VD-18) only added marks and attributes with defaults: older JSON reads as it is.
     expect(upgradeCanvasJSON(json, 1)).toEqual(json)
+    expect(upgradeCanvasJSON(json, 2)).toEqual(json)
     expect(CANVAS_VERSIONING).toEqual({ version: CANVAS_SCHEMA_VERSION, upgrade: upgradeCanvasJSON })
   })
 
@@ -63,7 +64,7 @@ describe('upgradeCanvasJSON', () => {
     const doc = makeDoc('One')
     const read = next.nodeFromJSON(doc.toJSON())
     read.check()
-    expect(read.child(1).child(1).attrs).toEqual({ sep: '\n\n', dir: '', split: '', join: '', align: 'start' })
+    expect(read.child(1).child(1).attrs).toEqual({ sep: '\n\n', dir: '', lang: '', unchecked: false, split: '', join: '', align: 'start' })
 
     // A step made under version 1 that carries a paragraph in its slice.
     const step = new Transform(doc).split(paragraphEnd(doc) - 1).steps[0]!.toJSON() as unknown

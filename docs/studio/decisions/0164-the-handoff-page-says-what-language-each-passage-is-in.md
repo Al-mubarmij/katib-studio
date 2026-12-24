@@ -1,6 +1,6 @@
 # ADR 0164 — The hand-off page says what language each passage is in
 
-- **Status:** Accepted
+- **Status:** Accepted; a passage in a dialect the writer said has that dialect's tag, not `ar`, by ADR 0257 VD-18 (2026-12-24)
 - **Date:** 2026-09-04
 - **Extends:** ADR 0101 (the packet chrome catalog and its RTL tables) and ADR 0094's
   bidi isolation. Supersedes nothing.

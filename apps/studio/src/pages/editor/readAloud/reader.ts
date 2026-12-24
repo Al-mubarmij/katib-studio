@@ -85,6 +85,8 @@ export interface ReaderOptions {
   /** A Format whose headings are words to read, not cues to a presenter. */
   titles: boolean
   speakAs?: SpokenOptions['speakAs']
+  /** Which Arabic the script is in, where the writer said (ADR 0257 VD-18). */
+  variety: () => string | undefined
   /** Start at the first words on screen where the caret is not. */
   fromScreen: boolean
   /** The part of the window the writing shows in. */
@@ -228,7 +230,7 @@ export class Reader {
   /* ---- The voice ------------------------------------------------------------------------ */
 
   private speak(stretch: SpokenStretch, shown = false): void {
-    const voice = this.voiceOf(stretch.language)
+    const voice = this.voiceOf(stretch.language, stretch.variety)
     if (!voice) return
     const saying = new SpeechSynthesisUtterance(stretch.text)
     const live: Live = { stretch, saying, started: false, words: 0, timers: [] }
@@ -319,8 +321,9 @@ export class Reader {
     this.play()
   }
 
-  voiceOf(language: PassageLanguage): SpeechSynthesisVoice | null {
-    return chosenVoice(this.voices, language, this.settings)
+  /** `variety` is the passage's own; without one it is in the script's. */
+  voiceOf(language: PassageLanguage, variety = this.options.variety()): SpeechSynthesisVoice | null {
+    return chosenVoice(this.voices, language, this.settings, variety)
   }
 
   allVoices(): readonly SpeechSynthesisVoice[] {

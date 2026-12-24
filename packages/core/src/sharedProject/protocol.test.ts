@@ -202,7 +202,7 @@ const WRITTEN = {
       title: { content: 'inline*', group: null, marks: null, inline: false, attrs: NO_ATTRS },
       section: { content: 'heading paragraph+', group: null, marks: null, inline: false, attrs: { id: { default: '' }, role: { default: '' } } },
       heading: { content: 'inline*', group: null, marks: null, inline: false, attrs: { marker: { default: '' } } },
-      paragraph: { content: 'inline*', group: null, marks: null, inline: false, attrs: { sep: { default: '\n\n' }, dir: { default: '' }, split: { default: '' }, join: { default: '' } } },
+      paragraph: { content: 'inline*', group: null, marks: null, inline: false, attrs: { sep: { default: '\n\n' }, dir: { default: '' }, lang: { default: '' }, unchecked: { default: false }, split: { default: '' }, join: { default: '' } } },
       text: { content: null, group: 'inline', marks: null, inline: false, attrs: NO_ATTRS },
       hardBreak: { content: null, group: 'inline', marks: null, inline: true, attrs: NO_ATTRS },
     },
@@ -265,6 +265,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   // Suggestions (S-17): the insertion and deletion marks, a paragraph's split and join, and
   // each person's colour in the join's answer.
   { protocol: 5, schemaVersion: 2, schema: 'd0e4c6dd4e95aa38a2a48ad57218a9e99b4f1b2d58364dd08336935a70478dc0', wire: 'a4f70e752a37d49e3895a19a4cc849c61442917200e475d6095a9d020c87ccc8' },
+  // Which Arabic a paragraph is in, and "Do not check" (VD-18).
+  { protocol: 6, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'a4f70e752a37d49e3895a19a4cc849c61442917200e475d6095a9d020c87ccc8' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -319,8 +321,10 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     expect(protocolAnswer(null)).toBe(protocolAnswer('1'))
     expect(protocolAnswer('1')).toBe('update-required')
     // And from 5 (S-17) a studio that cannot read a suggestion is told to update.
-    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(5)
+    // and from 6 (VD-18) one that would drop which Arabic a paragraph is in.
+    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(6)
     expect(protocolAnswer('4')).toBe('update-required')
+    expect(protocolAnswer('5')).toBe('update-required')
     expect(protocolAnswer(String(MIN_SHARED_PROJECT_PROTOCOL - 1))).toBe('update-required')
     expect(protocolAnswer(String(SHARED_PROJECT_PROTOCOL + 1))).toBe('server-behind')
     for (const bad of ['', 'one', '-1', '1.5', '1e3', ' 1']) expect(protocolAnswer(bad), bad).toBe('bad')

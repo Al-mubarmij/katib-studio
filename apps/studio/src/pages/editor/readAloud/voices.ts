@@ -9,6 +9,7 @@
  * editor's layout is, never in the project.
  */
 import type { PassageLanguage } from '@katib/core'
+import { regionalArabic } from '@katib/packs'
 
 export interface ReadAloudSettings {
   /** 1 is the voice's own pace. */
@@ -60,13 +61,21 @@ export function voicesFor(all: readonly SpeechSynthesisVoice[], language: Passag
     .map(({ voice }) => voice)
 }
 
+/** The writer's own choice, else a voice from where `variety` is spoken (ADR 0257 VD-18), else the first. */
 export function chosenVoice(
   all: readonly SpeechSynthesisVoice[],
   language: PassageLanguage,
   settings: ReadAloudSettings,
+  variety?: string,
 ): SpeechSynthesisVoice | null {
   const here = voicesFor(all, language)
-  return here.find((voice) => voice.voiceURI === settings.voices[language]) ?? here[0] ?? null
+  const spokenThere = language === 'ar' && variety ? regionalArabic(variety) : []
+  return (
+    here.find((voice) => voice.voiceURI === settings.voices[language]) ??
+    here.find((voice) => spokenThere.some((tag) => tag.toLowerCase() === voice.lang.toLowerCase().replace('_', '-'))) ??
+    here[0] ??
+    null
+  )
 }
 
 /** The voice's own name, with its country where the name does not say it. */

@@ -23,6 +23,7 @@
  */
 import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
 import { autocueBlocks } from './export'
+import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
 import type { PassageLanguage } from './passageLanguage'
 import { arabicLetterCounts } from './searchNormalization'
 
@@ -33,6 +34,8 @@ export interface SpokenStretch {
   sectionId: string
   field: SpokenField
   language: PassageLanguage
+  /** Which Arabic its paragraph is in, where the writer said so of it (ADR 0257 VD-18). */
+  variety?: string
   /** What the voice is given. */
   text: string
   /** Where each character of `text` came from in the section's title or body. */
@@ -173,12 +176,13 @@ export function spokenStretches(doc: StudioDocument, options: SpokenOptions = {}
     const add = (field: SpokenField, whole: Piece, source: string) => {
       const sentenceStart = whole.offsets[0] ?? 0
       for (const paragraph of cutAtParagraphs(whole, source)) {
+        const variety = field === 'body' ? paragraphSpanAt(paragraphDirectionsOf(section), paragraph.offsets[0] ?? 0)?.lang : undefined
         for (const short of cutToLength(paragraph)) {
           for (const { piece, language } of cutAtLanguages(short)) {
             // A stretch with nothing to say in it (a row of dashes) is not given to a voice.
             if (!/[\p{L}\p{N}]/u.test(piece.text)) continue
             const said = options.speakAs ? respell(piece, options.speakAs(piece.text, language)) : piece
-            stretches.push({ sectionId: section.id, field, language, ...said, sentenceStart })
+            stretches.push({ sectionId: section.id, field, language, ...(variety && language === 'ar' && { variety }), ...said, sentenceStart })
           }
         }
       }

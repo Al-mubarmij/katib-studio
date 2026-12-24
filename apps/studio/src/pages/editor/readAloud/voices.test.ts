@@ -34,6 +34,16 @@ describe('the voices Read Aloud may use', () => {
     expect(chosenVoice([daniel, { ...samantha, default: true }], 'en', plain)?.name).toBe('Samantha')
   })
 
+  it('takes a voice of the passage’s own Arabic where the device has one, and says the same as before where it has not (VD-18)', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ar-SA'])
+    const all = [voice('Majed', 'ar-SA'), voice('Hoda', 'ar-EG'), voice('Laila', 'ar-EG')]
+    expect(chosenVoice(all, 'ar', plain, 'arz')?.name).toBe('Hoda')
+    // A voice the writer chose is the one that reads, whatever the passage says.
+    expect(chosenVoice(all, 'ar', { speed: 1, voices: { ar: 'Laila' } }, 'arz')?.name).toBe('Laila')
+    for (const none of ['ary', 'ar', undefined]) expect(chosenVoice(all, 'ar', plain, none)?.name, String(none)).toBe('Majed')
+    expect(chosenVoice(all, 'ar', { speed: 1, voices: { ar: 'Laila' } }, 'ary')?.name).toBe('Laila')
+  })
+
   it('leaves out the novelty voices and puts the synthetic ones last (Firefox lists by letter)', () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US'])
     const all = ['Albert', 'Bells', 'Eddy (English (US))', 'Samantha', 'Zarvox'].map((name) => voice(name, 'en-US'))

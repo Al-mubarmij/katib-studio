@@ -1,6 +1,6 @@
 import { inflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { type ManuscriptNoteOptions, type Section, type StudioDocument } from '@katib/core'
+import { inItsVariety, type ManuscriptNoteOptions, type Section, type StudioDocument } from '@katib/core'
 import { scriptDocxBytes, tableDocxBytes } from './exportDocx'
 
 /**
@@ -296,6 +296,22 @@ describe('the Word export reads right-to-left in Arabic (docx issue 3419)', () =
   it('marks the runs themselves right-to-left, the way Word writes Arabic words', async () => {
     const xml = await documentXml(makeDoc(AR_TITLE, [{ id: 's1', title: '', body: AR_BODY }]))
     expect(xml).toContain('<w:rtl/>')
+  })
+
+  it('names the Arabic a passage is in as Word knows it, and none where nobody said (ADR 0257 VD-18)', async () => {
+    const body = `${AR_BODY}\n\n${AR_BODY}`
+    const told = makeDoc(AR_TITLE, [{ id: 's1', title: '', body, paragraphDirections: [{ start: 0, end: AR_BODY.length, lang: 'arz' }] }])
+    const [egyptian, unsaid] = (await documentXml(told)).split('<w:p>').filter((part) => part.includes(AR_BODY.slice(0, 5)))
+    expect(egyptian).toContain('<w:lang w:bidi="ar-EG"/>')
+    expect(unsaid).not.toContain('w:lang')
+    const whole = await documentXml(inItsVariety(told, 'afb'))
+    expect([...whole.matchAll(/w:lang w:bidi="([^"]+)"/g)].map(([, tag]) => tag)).toEqual(['ar-EG', 'ar-KW'])
+    // Do not check, the standard by name and a script nobody said it of write the file they always wrote.
+    const plain = makeDoc(AR_TITLE, [{ id: 's1', title: '', body }])
+    const quiet = makeDoc(AR_TITLE, [{ id: 's1', title: '', body, paragraphDirections: [{ start: 0, end: AR_BODY.length, unchecked: true, lang: 'ar' }] }])
+    for (const same of [quiet, inItsVariety(plain, 'ar'), inItsVariety(plain, undefined)]) {
+      expect(await documentXml(same)).toBe(await documentXml(plain))
+    }
   })
 
   it('leaves an English script alone — no bidi, no forced alignment', async () => {

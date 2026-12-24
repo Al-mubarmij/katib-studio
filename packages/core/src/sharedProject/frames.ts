@@ -88,14 +88,17 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  *
  * Protocol 5 (S-17, ADR 0236) adds the suggestion marks and the paragraph's `split` and `join`,
  * canvas schema 2, and each person's colour to the join's answer (`ProjectFrame.colors`).
+ *
+ * Protocol 6 (VD-18, ADR 0257) adds the paragraph's `lang` and `unchecked`, canvas schema 3.
  */
-export const SHARED_PROJECT_PROTOCOL = 5
+export const SHARED_PROJECT_PROTOCOL = 6
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
  *  one that says none, is closed with 4426 and told to update. Raised to 5 with it (S-17): a
- *  copy on 4 or below cannot read a suggestion's marks, so it updates before it opens a project. */
-export const MIN_SHARED_PROJECT_PROTOCOL = 5
+ *  copy on 4 or below cannot read a suggestion's marks, so it updates before it opens a project.
+ *  And to 6 (VD-18): a copy on 5 would drop which Arabic a paragraph is in from what it writes. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 6
 
 /**
  * The close code the server ends a socket with when the studio is older than the server serves

@@ -58,9 +58,10 @@ export const inQuotes = (text: string, isolate = isolateIfPresent): string => (i
  *
  * The rule, its deliberate asymmetry and its stated limits are `languageOfText`'s, in
  * `passageLanguage.ts`: one rule for this page, the canvas and every surface of the
- * studio that shows the writer's words (ADR 0240 §5).
+ * studio that shows the writer's words (ADR 0240 §5). `dialect` is what the writer said of
+ * these words (ADR 0257 VD-18), which a reading of their letters never gives.
  */
-export function autoDirAttrs(text: string, language: PublishLanguage): string {
-  const code = languageOfText(text, language.code)
+export function autoDirAttrs(text: string, language: PublishLanguage, dialect?: string): string {
+  const code = dialect ?? languageOfText(text, language.code)
   return code ? ` dir="auto" lang="${code}"` : ' dir="auto"'
 }

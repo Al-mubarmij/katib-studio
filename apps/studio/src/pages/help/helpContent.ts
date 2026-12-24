@@ -454,6 +454,10 @@ const CRAFT: HelpPage = {
           note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers, names in two spellings — and lists what it found in Findings. Findings is also where a link whose anchor has come loose shows up; a comment whose words were deleted stays in the Comments tab.',
         },
         {
+          term: 'Which Arabic (Edit > Arabic)',
+          note: 'Says which Arabic a paragraph is in; File > Language says it of the script. A dialect is not checked against standard spelling, and its files name it. Do not check, in Edit, stops every check on a paragraph.',
+        },
+        {
           term: 'Rhythm (Shelf > Rhythm)',
           note: 'The sentence-length strip, and the format’s own timeline of sections, keywords, promises, held beats and shorts.',
         },
@@ -1132,7 +1136,7 @@ function handoffPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'PDF opens your browser’s own print dialogue — choose “Save as PDF” there, the same as printing any page. Word (.docx) opens in Microsoft Word or a compatible app, already carrying your bold, italic, highlights and right-to-left Arabic; the first time you export to Word in a session, a short “Preparing the Word file…” line shows while it loads.',
+        text: 'PDF opens your browser’s own print dialogue — choose “Save as PDF” there, the same as printing any page. Word (.docx) opens in Microsoft Word or a compatible app, already carrying your bold, italic, highlights and right-to-left Arabic.',
       },
       {
         kind: 'para',

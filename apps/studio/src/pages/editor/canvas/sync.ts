@@ -18,7 +18,8 @@
  */
 import {
   normaliseTextMarks,
-  paragraphDirectionAt,
+  paragraphSettings,
+  paragraphSpanAt,
   readParagraphDirections,
   sameTextMarks,
   textRuns,
@@ -38,8 +39,8 @@ export interface CanvasSectionInput {
   /** The writer's formatting, as spans over `body` (ADR 0035). Absent means none. */
   marks?: readonly TextMark[]
   /**
-   * The paragraphs the writer took off auto (ADR 0175), as spans over `body`. Absent
-   * means every paragraph infers its own direction.
+   * The paragraphs the writer set something on (ADR 0175, VD-18), as spans over `body`.
+   * Absent means every paragraph infers its own direction.
    */
   paragraphDirections?: readonly ParagraphDirectionSpan[]
 }
@@ -178,7 +179,7 @@ export function bodyParagraphs(
   for (const chunk of splitBody(body)) {
     paragraphs.push(
       nodes.paragraph.create(
-        { sep: chunk.sep, dir: paragraphDirectionAt(dirs, offset) ?? '' },
+        { sep: chunk.sep, ...paragraphSettings({ ...paragraphSpanAt(dirs, offset) }) },
         paragraphContent(chunk.text, spans, offset),
       ),
     )
@@ -311,10 +312,8 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
       } else chunks.push({ text: read.text, sep })
       split = !!attrString(block, 'split')
       marks.push(...read.marks)
-      const dir = attrString(block, 'dir')
-      if (dir === 'rtl' || dir === 'ltr') {
-        directions.push({ start: offset, end: offset + read.text.length, dir })
-      }
+      // One with nothing set is dropped where the spans are read, below.
+      directions.push({ start: offset, end: offset + read.text.length, ...paragraphSettings(block.attrs) })
       offset += read.text.length + boundaryLength(block)
     })
 
@@ -467,7 +466,7 @@ export function canvasSnapshotsMatch(
 }
 
 /** Do the page and a document hold the same body: its words, their formatting, and each
- *  paragraph's direction? */
+ *  paragraph's direction, dialect and "Do not check"? */
 export function sameBody(left: CanvasSection, right: CanvasSectionInput): boolean {
   return (
     left.body === right.body &&

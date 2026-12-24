@@ -26,6 +26,7 @@ import type { DubbingWords } from './dubbingScript'
 import { type Translation } from './translations'
 import { quoteOfCard, quotesOffCards, quotesOffCardsHtml, translationCaptionBodies, translationLines, translationsHtml, writtenTranslations } from './quoteTranslations'
 import { handoffNoteOf } from './handoffNotes'
+import { dialectOf, dialectOfScript } from './passageVariety'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import { type LexiconEntry } from './lexicon'
@@ -72,8 +73,8 @@ import {
 import { marksOf, textRuns } from './textMarks'
 import {
   bodyParagraphRanges,
-  paragraphDirectionAt,
   paragraphDirectionsOf,
+  paragraphSpanAt,
 } from './paragraphDirection'
 
 /** The pack-supplied words these files need. Passed in so core imports no pack. */
@@ -94,6 +95,8 @@ export interface DeliverableExportLabels {
     /** Who speaks the passage. Declared only by a production that names them (ADR 0257 VD-13). */
     speaker?: string
   }
+  /** A dialect's tag as the language list names it, "Arabic (Egyptian)" (ADR 0257 VD-18). */
+  variety?: (tag: string) => string | undefined
   /** Turn a footage-type id into the writer-facing label. */
   footageTypeLabel: (id: string) => string
   /** Turn a delivery-mark id into the writer-facing label (`FR-U264`, ADR 0036). */
@@ -655,9 +658,12 @@ function captionFile(
   labels: DeliverableExportLabels,
   translationLanguage: string | null,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  dialect?: string,
 ): ExportedFile {
   const draft = captionTranscript(cues)
-  const suffix = translationLanguage ? ` (${translationLanguage})` : ''
+  // A plain text file has no `lang` to carry, so its first line says which Arabic it is (VD-18).
+  const named = (dialect && labels.variety?.(dialect)) || translationLanguage
+  const suffix = named ? ` (${named})` : ''
   const header = [
     // The title is the writer's own free text and can be mixed Arabic+English; isolated
     // (P10 item 3, ADR 0094) so it cannot reorder the fixed chrome words around it.
@@ -681,7 +687,7 @@ export function captionsText(
   labels: DeliverableExportLabels,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  return captionFile(doc, derivedCaptions(doc, labels.captions), labels, null, chrome)
+  return captionFile(doc, derivedCaptions(doc, labels.captions), labels, null, chrome, dialectOfScript(doc))
 }
 
 /**
@@ -697,7 +703,7 @@ export function translationCaptionsText(
 ): ExportedFile {
   const cues = captionsFromSections(translationCaptionBodies(doc, translation), labels.captions)
   const translationLanguage = translation.language.trim() || 'translation'
-  return captionFile(doc, cues, labels, translationLanguage, chrome)
+  return captionFile(doc, cues, labels, translationLanguage, chrome, dialectOf({ lang: translation.register }, undefined))
 }
 
 /* ---- pronunciation ---------------------------------------------------------- */
@@ -949,18 +955,27 @@ function handoffSectionHtml(
     // set one, `dir="auto"` where they did not, which is the same inference each of those
     // paragraphs would have had on its own. A section with no override is byte-identical
     // to what this function produced before the field existed.
-    const directions = paragraphDirectionsOf(section)
-    if (directions.length === 0) {
+    //
+    // A dialect is the same (ADR 0257 VD-18): `inItsVariety` has put it on the paragraphs in
+    // one, and a section all in one dialect stays one <pre>.
+    const directions = paragraphDirectionsOf(section).filter(({ dir, lang }) => dir || lang)
+    const written = bodyParagraphRanges(section.body).filter(({ start, end }) => section.body.slice(start, end).trim())
+    const [first] = directions
+    const alike = !first || written.every(({ start }) => {
+      const span = paragraphSpanAt(directions, start)
+      return span && !span.dir && span.lang === first.lang
+    })
+    if (alike) {
       parts.push(
-        `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+        `<pre class="script"${autoDirAttrs(section.body, language, first?.lang)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
       )
     } else {
       const marks = marksOf(section)
       for (const range of bodyParagraphRanges(section.body)) {
         const text = section.body.slice(range.start, range.end)
         if (!text.trim()) continue
-        const set = paragraphDirectionAt(directions, range.start)
-        const attrs = set ? ` dir="${set}"` : autoDirAttrs(text, language)
+        const set = paragraphSpanAt(directions, range.start)
+        const attrs = set?.dir ? ` dir="${set.dir}"${set.lang ? ` lang="${set.lang}"` : ''}` : autoDirAttrs(text, language, set?.lang)
         const local = marks
           .filter((mark) => mark.end > range.start && mark.start < range.end)
           .map((mark) => ({
@@ -1187,7 +1202,7 @@ export function editorHandoffHtml(
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.captionsHeading)}</h2>`,
       `<p class="note">${escapeHtml(labels.captions.untimedNote)}</p>`,
-      `<pre class="script"${autoDirAttrs(captions, language)}>${escapeHtml(captions)}</pre>`,
+      `<pre class="script"${autoDirAttrs(captions, language, dialectOfScript(doc))}>${escapeHtml(captions)}</pre>`,
     )
   }
 

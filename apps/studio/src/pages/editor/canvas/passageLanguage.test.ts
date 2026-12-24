@@ -191,7 +191,7 @@ describe('the mark is drawn, never stored (ADR 0240 §5)', () => {
     const plain = EditorState.create({ doc: docToProse(PAGE) })
     const editor = mount(PAGE)
     expect(editor.state.doc.toJSON()).toEqual(plain.doc.toJSON())
-    expect(JSON.stringify(editor.state.doc.toJSON())).not.toContain('lang')
+    expect(JSON.stringify(editor.state.doc.toJSON())).not.toMatch(/"lang":"[^"]/)
 
     // A keystroke makes exactly the step the writer's key made, and no other.
     const tr = editor.state.tr.insertText('!', 2)

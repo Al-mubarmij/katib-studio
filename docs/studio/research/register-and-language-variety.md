@@ -154,3 +154,11 @@ That decision is about the bilingual source/target grid, not the language-manage
 the fix here keeps exactly one language's grid on screen at a time, picked by clicking a row
 in the new list, so the grid stays full width and the owner's stated reason for that still
 holds. The list sits ABOVE the grid, never beside it, so it never spends the grid's width.
+
+## Where each Arabic is spoken, for programs that name Arabic by country — checked 2026-12-24
+
+A Word file and a device's voices say `ar-EG`, not `arz`, so VD-18 needs each dialect's countries (`packages/packs/src/arabicRegions.ts`).
+
+- IANA's language subtag registry: `arz` Egyptian, `apc` Levantine, `afb` Gulf, `ary` Moroccan, each with `ar` as its macrolanguage.
+- Unicode CLDR, likely subtags: `arz` goes to EG, `apc` to SY, `afb` to KW, `ary` to MA. Its territory data counts `arz` speakers in EG, `apc` in SY, LB, JO and PS, `ary` in MA, and has none for `afb`.
+- Glottolog lists the dialects of `afb` by Kuwait, Bahrain, Qatar and the Emirates. Neither source places it in Saudi Arabia or Oman under that name, so the studio does not either.

@@ -27,6 +27,7 @@ import {
   isSpokenSurface,
   publishArchive,
   publishFileContent,
+  inItsVariety,
   publishItemHasContent,
   publishItemsForArchive,
   publishPreflight,
@@ -86,6 +87,7 @@ export function PhonePublish(props: PhonePublishProps) {
     pace,
     packagingProfile,
     projectLanguage,
+    scriptVariety,
     versions,
     dirty,
     now: nowFn,
@@ -136,7 +138,7 @@ export function PhonePublish(props: PhonePublishProps) {
 
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      document: target,
+      document: inItsVariety(target, scriptVariety),
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
@@ -149,7 +151,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, doc.id, takes, takesStore],
+    [scriptVariety, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])

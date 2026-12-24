@@ -340,6 +340,9 @@ export const noArabicTextWhy = (documentWord: string): string =>
  */
 export const PARAGRAPH_DIRECTION_WHY = 'Put the cursor in a paragraph first.'
 
+/** Why the rows that say which Arabic a passage is in are greyed (ADR 0257 VD-18). */
+export const ARABIC_PARAGRAPH_WHY = 'Put the cursor in an Arabic paragraph first.'
+
 /**
  * What the writer is told when a finding's fix could not be applied (ADR 0176). Findings
  * are a snapshot: the writer keeps typing after Run, and by the time a button is pressed

@@ -1,6 +1,6 @@
 # ADR 0173 — The two Arabic spelling questions a word list can answer, and the two it cannot
 
-- **Status:** Accepted
+- **Status:** Accepted; the word-list questions are not asked of a passage in a dialect the writer said, by ADR 0257 VD-18 (2026-12-24)
 - **Date:** 2026-09-04
 - **Authority:** owner directive, relayed 2026-09-04: verify the claim that no Arabic
   lexicon has been published before it stands as the reason the build stops at the character

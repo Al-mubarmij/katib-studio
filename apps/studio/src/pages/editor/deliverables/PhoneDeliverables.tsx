@@ -35,6 +35,7 @@ import {
   spokenWpm,
   teaserPlanOf,
   toNumerals,
+  inItsVariety,
   translationCaptionsText,
   translationCaptionBodies,
   translationsOf,
@@ -167,7 +168,7 @@ function DeliverablesList({ nodes, document: doc, deliverables, profile, phone, 
 
 /* ---- captions (§7.5) ------------------------------------------------------------------ */
 
-function PhoneCaptions({ document: doc, format, profile, node, documentWord, back }: PhoneNodeProps) {
+function PhoneCaptions({ document: doc, scriptVariety, format, profile, node, documentWord, back }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -210,7 +211,7 @@ function PhoneCaptions({ document: doc, format, profile, node, documentWord, bac
       helpTopic="deliverable.captions"
       rows={[
         menuAct('download-draft', 'Download the untimed draft', () =>
-          downloadFile(shown ? translationCaptionsText(doc, shown, labels) : captionsText(doc, labels)),
+          downloadFile(shown ? translationCaptionsText(doc, shown, labels) : captionsText(inItsVariety(doc, scriptVariety), labels)),
         ),
       ]}
     >

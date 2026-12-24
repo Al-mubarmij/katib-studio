@@ -5,6 +5,7 @@ import {
   deliveryMarkLabel,
   dubbingWordsFor,
   footageTypeLabel,
+  projectLanguageChoiceById,
   screenNoteSpecFor,
   NO_CAPTION_NORMS,
   NO_SHORT_COLUMNS,
@@ -41,6 +42,7 @@ export function exportLabelsFor(
   const captions = profile.captions ?? NO_CAPTION_NORMS
   return {
     shotColumns: overlay?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS,
+    variety: (tag) => projectLanguageChoiceById(tag)?.label,
     footageTypeLabel: (id) => overlay?.footageTypes[id] ?? footageTypeLabel(profile, id),
     deliveryMarkLabel: (id) => overlay?.deliveryMarks[id] ?? deliveryMarkLabel(profile, id),
     hasDeliveryMarks: (profile.deliveryMarks ?? []).length > 0,

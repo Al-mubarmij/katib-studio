@@ -26,13 +26,14 @@ import { applyTextEdits, type TextEdit } from './arabicOperations'
 import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
 import { arabicTokenKey } from './arabicText'
 import type { CheckFinding } from './checks'
-import { updateSection, type StudioDocument } from './document'
+import { updateSection, type Section, type StudioDocument } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
 import { ATTACHED, joinedSafely } from './joinedLetters'
 import type { LexiconEntry } from './lexicon'
 import { foldDigitsToWestern } from './numerals'
 import type { TermRenameInput, TermRenameResult } from './renameTerm'
+import { paragraphDirectionsOf } from './paragraphDirection'
 import { ARABIC_SCRIPT, normalizeSearchText, rawSpanForNormalizedRange } from './searchNormalization'
 import { termPlaceIn, type TermPlace } from './termPlaces'
 
@@ -140,7 +141,7 @@ function intoForms(document: StudioDocument, found: readonly Found[], listed: re
 /** What stands in one section, each of its two fields normalised once for every name asked of it. */
 interface ReadField {
   sectionId: string
-  /** The exact quotes in it, whose words are not read. */
+  /** What in it is not read (`notRead`). */
   quotes: readonly { start: number; end: number }[]
   field: MatchField
   text: string
@@ -152,11 +153,17 @@ export interface ReadDocument {
   fields: readonly ReadField[]
 }
 
+/** What no form is read from or changed in: an exact quote (VD-5), and a passage set to "Do not check" (VD-18). */
+const notRead = (doc: StudioDocument, section: Section): { start: number; end: number }[] => [
+  ...exactQuotesIn(doc, section.id),
+  ...paragraphDirectionsOf(section).filter(({ unchecked }) => unchecked),
+]
+
 /** A document's titles and bodies, in reading order, ready to be asked for names. */
 export const readForNames = (document: StudioDocument): ReadDocument => ({
   document,
   fields: document.sections.flatMap((section) =>
-    (['title', 'body'] as const).map((field) => ({ sectionId: section.id, quotes: field === 'body' ? exactQuotesIn(document, section.id) : [], field, text: section[field], folded: normalizeSearchText(section[field]) })),
+    (['title', 'body'] as const).map((field) => ({ sectionId: section.id, quotes: field === 'body' ? notRead(document, section) : [], field, text: section[field], folded: normalizeSearchText(section[field]) })),
   ),
 })
 
@@ -366,7 +373,7 @@ export function wordsInTwoForms(doc: StudioDocument, entries: readonly LexiconEn
   for (const section of doc.sections) {
     for (const field of ['title', 'body'] as const) {
       const text = section[field]
-      const quotes = field === 'body' ? exactQuotesIn(doc, section.id) : []
+      const quotes = field === 'body' ? notRead(doc, section) : []
       for (const { 0: was, index } of text.matchAll(WORDS)) {
         if (!ARABIC_SCRIPT.test(was) || isQuoted(quotes, index, index + was.length)) continue
         const key = fold(was)

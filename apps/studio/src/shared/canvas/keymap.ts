@@ -62,7 +62,7 @@
  *
  * Pure — no React, no view — so these rules are unit-tested rather than clicked at.
  */
-import { baseKeymap } from 'prosemirror-commands'
+import { baseKeymap, chainCommands, splitBlockAs } from 'prosemirror-commands'
 import { history, redoDepth, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import type { Node as PMNode } from 'prosemirror-model'
@@ -97,6 +97,16 @@ export const enterMovesOn: Command = (state, dispatch) => {
   if (here !== 'title' && here !== 'heading') return false
   return walkIntoBody(state, dispatch)
 }
+
+/**
+ * Enter at a paragraph's end starts the next one as this one is set: its direction, which "carries
+ * to the next paragraph" in Pages, and with it the Arabic it is in and "Do not check" (ADR 0257
+ * VD-18). Left to itself ProseMirror starts a plain one. Inside the words it copies them already.
+ */
+const nextParagraphAsThis = splitBlockAs(({ type, attrs }, atEnd) => {
+  const { dir, lang, unchecked } = attrs as Record<string, unknown>
+  return atEnd && type.name === 'paragraph' ? { type, attrs: { dir, lang, unchecked } } : null
+})
 
 /**
  * ArrowDown from a heading walks into that section's first body paragraph — a heading
@@ -293,7 +303,7 @@ export function baseCanvasPlugins(): Plugin[] {
     // visible timeline — and no chord bound twice on the same keypress.
     history(),
     keymap({
-      Enter: enterMovesOn,
+      Enter: chainCommands(enterMovesOn, nextParagraphAsThis),
       // The soft break (ADR 0036 §4). It sits ABOVE the base keymap deliberately: the
       // base map binds Shift-Enter to the same split Enter does, which inside an
       // `isolating` section would either do nothing or cut a heading in two.

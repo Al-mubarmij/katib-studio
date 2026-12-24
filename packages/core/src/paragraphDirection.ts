@@ -35,19 +35,34 @@
  * paragraph into two, both halves fall inside the one span and inherit the direction
  * rather than half of them reverting to auto.
  *
+ * ── WHAT ELSE A PARAGRAPH SAYS OF ITSELF (ADR 0257 VD-18) ───────────────────────
+ *
+ * The same span holds which Arabic the paragraph is in, where the writer said so, and
+ * "Do not check". They are settings of one paragraph exactly as its direction is, kept
+ * through a split, a join and an edit by the same code, so they are one record and not
+ * three. The stored key keeps its first name, `paragraphDirections`.
+ *
  * PURE: no clock, no DOM, no I/O.
  */
 
 /** The two directions a writer can set. Auto is the absence of a value, never 'auto'. */
 export type ParagraphDirection = 'rtl' | 'ltr'
 
-/** One paragraph the writer has taken off auto. */
-export interface ParagraphDirectionSpan {
+/** What a writer set on one paragraph; each absent where they set nothing. */
+export interface ParagraphSettings {
+  dir?: ParagraphDirection
+  /** Which Arabic it is in, a BCP 47 tag from the pack's `arabicRegisters`. */
+  lang?: string
+  /** "Do not check". */
+  unchecked?: true
+}
+
+/** One paragraph the writer has set something on. */
+export interface ParagraphDirectionSpan extends ParagraphSettings {
   /** Inclusive UTF-16 offset of the paragraph's first character. */
   start: number
   /** Exclusive UTF-16 offset of the paragraph's end. */
   end: number
-  dir: ParagraphDirection
 }
 
 /** Anything carrying the field — a `Section`, or a section-shaped value from a file. */
@@ -90,8 +105,14 @@ export function paragraphRangeAt(
   return ranges[ranges.length - 1] ?? null
 }
 
-const isDirection = (value: unknown): value is ParagraphDirection =>
-  value === 'rtl' || value === 'ltr'
+/** The settings a stored value, or a page's paragraph, really holds: nothing else survives. */
+export function paragraphSettings({ dir, lang, unchecked }: Record<string, unknown>): ParagraphSettings {
+  return {
+    ...((dir === 'rtl' || dir === 'ltr') && { dir }),
+    ...(typeof lang === 'string' && /^[a-z]{2,3}(-[a-z\d]{2,8})*$/i.test(lang) && { lang }),
+    ...(unchecked === true && { unchecked }),
+  }
+}
 
 /**
  * Read a stored value tolerantly and snap it to this body's paragraphs — the same
@@ -113,16 +134,16 @@ export function readParagraphDirections(
   const out: ParagraphDirectionSpan[] = []
   for (const raw of value) {
     if (typeof raw !== 'object' || raw === null) continue
-    const span = raw as { start?: unknown; dir?: unknown }
-    const { start, dir } = span
+    const { start, ...rest } = raw as Record<string, unknown>
     if (typeof start !== 'number' || !Number.isFinite(start)) continue
-    if (!isDirection(dir)) continue
+    const settings = paragraphSettings(rest)
+    if (Object.keys(settings).length === 0) continue
     const index = ranges.findIndex((range) => start >= range.start && start <= range.end)
     const range = ranges[index]
     if (!range || range.end === range.start) continue
     if (claimed.has(index)) continue
     claimed.add(index)
-    out.push({ start: range.start, end: range.end, dir })
+    out.push({ start: range.start, end: range.end, ...settings })
   }
   return out.sort((a, b) => a.start - b.start)
 }
@@ -135,26 +156,27 @@ export function paragraphDirectionsOf(
 }
 
 /**
- * The direction of the paragraph containing `offset`, or null for auto.
+ * What is set on the paragraph containing `offset`, or nothing.
  *
  * Containment, not equality, is the lookup — that is what lets a downstream splitter cut
  * one written paragraph into two and have both halves answer the same way.
  */
-export function paragraphDirectionAt(
+export const paragraphSpanAt = (
   spans: readonly ParagraphDirectionSpan[],
   offset: number,
-): ParagraphDirection | null {
-  for (const span of spans) {
-    if (offset >= span.start && offset <= span.end) return span.dir
-  }
-  return null
-}
+): ParagraphDirectionSpan | undefined => spans.find((span) => offset >= span.start && offset <= span.end)
+
+/** The direction of the paragraph containing `offset`, or null for auto. */
+export const paragraphDirectionAt = (
+  spans: readonly ParagraphDirectionSpan[],
+  offset: number,
+): ParagraphDirection | null => paragraphSpanAt(spans, offset)?.dir ?? null
 
 /**
  * Set — or clear, with `null` — the direction of the paragraph containing `offset`.
  *
- * Clearing returns the paragraph to auto by DELETING its span rather than storing a
- * third value, which is what keeps an untouched document byte-identical to one written
+ * Clearing returns the paragraph to auto by removing the value rather than storing a
+ * third one, which is what keeps an untouched document byte-identical to one written
  * before the field existed. It is also the second-press-goes-home behaviour the studio's
  * own lens and tree rows already ship: pressing the direction the paragraph is already
  * set to hands it back to the browser's inference.
@@ -167,11 +189,10 @@ export function setParagraphDirection(
 ): ParagraphDirectionSpan[] {
   const range = paragraphRangeAt(body, offset)
   if (!range || range.end === range.start) return [...spans]
-  const others = spans.filter((span) => !(offset >= span.start && offset <= span.end))
-  if (dir === null) return others.sort((a, b) => a.start - b.start)
-  return [...others, { start: range.start, end: range.end, dir }].sort(
-    (a, b) => a.start - b.start,
-  )
+  const held = paragraphSpanAt(spans, offset)
+  const others = spans.filter((span) => span !== held)
+  // What else is set on the paragraph stays.
+  return readParagraphDirections([{ ...held, ...range, dir }, ...others], body)
 }
 
 /**

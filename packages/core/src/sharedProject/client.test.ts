@@ -345,6 +345,7 @@ describe("SharedProjectClient — the device's copy carries its schema version (
     const next = CANVAS_SCHEMA_VERSION + 1
     const upgrades: Record<number, CanvasUpgrade> = {
       2: {},
+      3: {},
       [next]: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), align: 'end' } } : json) },
     }
     const froms: number[] = []

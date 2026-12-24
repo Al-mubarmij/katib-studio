@@ -40,6 +40,12 @@ Source: Microsoft Support, "Turn spell check on or off in Word for the web" and 
 - The same dialog has "Do not check spelling or grammar" for the selection.
 - Office Watch (search summary) says Word's checkers do not tell dialects apart. Arabic varieties appear in Word's language list; that their proofing differs was not verified.
 
+Added for VD-18. Source: the pages themselves, read 2026-12-24.
+
+- Microsoft Support, "Set up or change the languages used to check spelling and grammar" (https://support.microsoft.com/en-us/word/set-up-or-change-the-languages-used-to-check-spelling-and-grammar): the path is Review ▸ Language ▸ Set Proofing Language, on the selected text; "Do not check spelling or grammar" leaves the selection unmarked; "Detect Language Automatically" is a box in the same window. The web app's path is Review ▸ Editor ▸ Set Proofing Language.
+- LibreOffice Help, "Language" (https://help.libreoffice.org/latest/en-US/text/shared/01/06010500.html): Tools ▸ Language has For Selection, For Paragraph and For all Text, each a submenu of languages; "Choose None to exclude the current paragraph from spellchecking". The row's words are "None (Do not check spelling)", and "Reset to Default Language" takes it off (`framework/inc/strings.hrc` in its code).
+- Word knows Arabic by country and not by dialect: Microsoft Learn's `WdLanguageID` lists Arabic for Egypt (3073), Syria, Lebanon, Jordan, Kuwait, the UAE, Bahrain, Qatar, Oman, Morocco and others, and "no proofing" (1024). In a `.docx` the language of right-to-left words is `w:lang`'s `w:bidi`.
+
 ## 5. A range whose words cannot be edited
 
 Source: Microsoft Learn, `ContentControl.LockContents` and `LockContentControl`, and the Word JavaScript API's `lockContents` ("true means the user can't edit the contents"), search summary, 2026-10-17.

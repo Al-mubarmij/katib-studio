@@ -225,7 +225,7 @@ for (const size of PHONE_SIZES) {
       const menu = sheet.getByRole('menu', { name: 'Insert' })
       await expect(menu).toBeVisible()
       const names = await rowNames(menu)
-      expect(names.slice(0, 10)).toEqual([
+      expect(names.slice(0, 11)).toEqual([
         'Add comment',
         'Link source passage',
         'Add to Names and terms',
@@ -233,6 +233,7 @@ for (const size of PHONE_SIZES) {
         'Add quote card',
         'Add to shot list',
         'Keep as-is (do not translate)',
+        'Do not check',
         'Add pronunciation guide',
         'Save this line',
         'Park a worry',
@@ -240,8 +241,8 @@ for (const size of PHONE_SIZES) {
       // The registry's own truncation (`commands.ts`'s `shortenForLabel`, 24 chars) cuts this
       // title short here, same as everywhere else it is quoted in a menu row — verified
       // against real behaviour, not the WIP draft's untruncated guess.
-      expect(names.slice(10, 13)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that g…" here'])
-      expect(names.slice(13)).toEqual(['Add take to "The sound change that g…"', 'Add Held Beat to "The sound change that g…"'])
+      expect(names.slice(11, 14)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that g…" here'])
+      expect(names.slice(14)).toEqual(['Add take to "The sound change that g…"', 'Add Held Beat to "The sound change that g…"'])
       // Rows of 48; a dimmed row gives its reason as its second line, 64 tall.
       const first = menu.getByRole('menuitem', { name: 'Add comment' })
       expect((await boxOf(first)).height).toBeCloseTo(48, 0)
@@ -421,7 +422,7 @@ test.describe('the Safari page of an iPhone 13 with the keyboard up (390×753), 
 })
 
 test.describe('an Arabic page', () => {
-  test('the bar and its sheets under today’s English chrome; Format ▸ Arabic holds the six operations, live on Arabic text', async ({ page }) => {
+  test('the bar and its sheets under today’s English chrome; Format ▸ Arabic holds the six operations and which Arabic it is, live on Arabic text', async ({ page }) => {
     await withKeyboard(page)
     await openArabicProject(page)
     const height = page.viewportSize()!.height
@@ -448,6 +449,11 @@ test.describe('an Arabic page', () => {
       'Use Arabic punctuation',
       'Arabic-Indic digits',
       'Western digits',
+      'Modern Standard (Fusha)',
+      'Egyptian',
+      'Levantine',
+      'Gulf',
+      'Moroccan / Maghrebi',
     ])
     for (const row of await rows.getByRole('menuitem').all()) await expect(row).not.toHaveAttribute('aria-disabled', 'true')
     await sheet.getByRole('button', { name: 'Back to Format' }).tap()

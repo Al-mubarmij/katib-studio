@@ -252,6 +252,7 @@ import {
   liveDocumentFormatFor,
   projectLanguageChoiceById,
   projectLanguageChoiceFor,
+  scriptVarietyOf,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
   type ProjectLanguageChoice,
@@ -279,7 +280,6 @@ import { rebaseChange } from './ownChange'
 import type { BackCatalogueFileResult, readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
-import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
@@ -3654,14 +3654,17 @@ export function StudioProvider({
    * nothing.
    */
   const exportActiveDocument = useCallback(async (preset: ExportPresetId) => {
-    const doc = activeDocRef.current
-    if (!doc) return
+    const open = activeDocRef.current
+    if (!open) return
+    // Each Arabic paragraph in a dialect says so in the file (ADR 0257 VD-18).
+    const written = async () =>
+      (await import('@katib/core/passageVariety')).inItsVariety(open, scriptVarietyOf(projectLanguageChoiceFor(projectOf(open))))
     const { route, mime } = exportPresetFacts(preset)
 
     if (isTextExportPreset(preset)) {
       try {
         const { exportDocument } = await import('@katib/core/textExports')
-        downloadFile(exportDocument(doc, preset))
+        downloadFile(exportDocument(await written(), preset))
       } catch {
         setNotice(errorNotice('Sorry, that file could not be made.'))
       }
@@ -3670,7 +3673,8 @@ export function StudioProvider({
 
     if (route === 'print') {
       try {
-        printScript(doc, { sectionNote: sectionNoteSpecOf(doc) })
+        const { printScript } = await import('@/shared/printScript')
+        printScript(await written(), { sectionNote: sectionNoteSpecOf(open) })
       } catch {
         // A browser that refuses to open a print dialog (or has none) must say so
         // rather than leave a menu row that visibly does nothing.
@@ -3683,8 +3687,8 @@ export function StudioProvider({
     const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
     try {
       const { scriptDocxBytes } = await import('@/shared/exportDocx')
-      const bytes = await scriptDocxBytes(doc, { sectionNote: sectionNoteSpecOf(doc) })
-      downloadBytes({ filename: exportFilename(doc, preset), mime, bytes })
+      const bytes = await scriptDocxBytes(await written(), { sectionNote: sectionNoteSpecOf(open) })
+      downloadBytes({ filename: exportFilename(open, preset), mime, bytes })
       window.clearTimeout(spinner)
       // Clear the loading line — but only if it is still the line on screen, so an
       // unrelated notice that arrived while the encoder downloaded is left alone.
@@ -3693,7 +3697,7 @@ export function StudioProvider({
       window.clearTimeout(spinner)
       setNotice(errorNotice('Sorry, the Word file could not be made.'))
     }
-  }, [sectionNoteSpecOf])
+  }, [projectOf, sectionNoteSpecOf])
 
   /**
    * The automatic backup engine (ADR 0115) — called from `save()`'s success branch,

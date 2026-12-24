@@ -32,8 +32,10 @@ import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import {
   paragraphDirectionAt,
   paragraphDirectionsOf,
+  paragraphSpanAt,
   type ParagraphDirection,
   type ParagraphDirectionSpan,
+  type ParagraphSettings,
 } from './paragraphDirection'
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
@@ -634,6 +636,8 @@ export interface ManuscriptBlock {
    * inherits the document's own direction rather than guessing.
    */
   rtl: boolean
+  /** The dialect it is in, a BCP 47 tag, where the writer said one (ADR 0257 VD-18). */
+  lang?: string
 }
 
 /**
@@ -685,11 +689,12 @@ export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOp
     // The writer's own direction for this block, where they set one (ADR 0175). Given,
     // it WINS over the share reading above: an override exists precisely because the
     // detector got this paragraph wrong.
-    set?: ParagraphDirection | null,
+    // And the dialect it is in, where the writer said one (ADR 0257 VD-18).
+    set?: ParagraphSettings,
   ) => {
     if (!text) return
-    const rtl = blockDirection(documentRtl, text, set) === 'rtl'
-    blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl })
+    const rtl = blockDirection(documentRtl, text, set?.dir) === 'rtl'
+    blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl, ...(set?.lang && { lang: set.lang }) })
   }
 
   // THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0209). Same place the deck puts it —
@@ -727,7 +732,7 @@ export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOp
         'paragraph',
         paragraph.text,
         paragraph.runs,
-        paragraphDirectionAt(directions, paragraph.start),
+        paragraphSpanAt(directions, paragraph.start),
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) push('cue', cue)
@@ -777,7 +782,7 @@ export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNot
       // A single line break inside a paragraph is the writer's own soft break (⇧⏎), and
       // it survives onto paper the same way it survives into the email export.
       const inner = runsToHtml(block.runs, inlineMarkStyle).replace(/\n/g, '<br>')
-      return `<${tag} class="${className}" dir="${dir}">${inner}</${tag}>`
+      return `<${tag} class="${className}" dir="${dir}"${block.lang ? ` lang="${block.lang}"` : ''}>${inner}</${tag}>`
     })
     .join('\n')
 }
@@ -887,18 +892,6 @@ export function fileNameStem(title: string): string {
     .filter((char) => /[a-z0-9-]/.test(char) || (ARABIC_SCRIPT.test(char) && LETTER_MARK_OR_DIGIT.test(char)))
     .join('')
   return kept.replace(/-+/g, '-').replace(/^-|-$/g, '') || 'untitled'
-}
-
-/** The languages of a set of files, each as a part of a file's name and none the same as another: the
- *  name as it is written, in Arabic letters too, else its code. */
-export function languageStems(languages: readonly { name: string; code?: string }[]): string[] {
-  return languages.reduce<string[]>((stems, { name, code }) => {
-    const named = fileNameStem(name)
-    const stem = named === 'untitled' && code ? slugify(code) : named
-    let own = stem
-    for (let n = 2; stems.includes(own); n += 1) own = `${stem}-${n}`
-    return [...stems, own]
-  }, [])
 }
 
 /**

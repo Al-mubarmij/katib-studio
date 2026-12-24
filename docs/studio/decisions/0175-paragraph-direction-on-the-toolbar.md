@@ -1,6 +1,7 @@
 # ADR 0175 — Paragraph direction, on the toolbar
 
-- **Status:** Accepted; its direction reaches section headings by ADR 0242 point 1 (2026-09-26)
+- **Status:** Accepted; its direction reaches section headings by ADR 0242 point 1 (2026-09-26); the same record of a
+  paragraph also keeps which Arabic it is in and Do not check, and Enter, a copy and a paste carry all three, by ADR 0257 VD-18 (2026-12-24)
 - **Date:** 2026-09-04
 - **Authority:** owner, 2026-09-04: *"shouldn't arabic tools (at least some of them) be
   applicable to be on the toolbar!?"* ADR 0174 answered the first half of that question —

@@ -45,7 +45,7 @@ import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind, shotListRows, teaserPlanOf } from './documentDeliverables'
 import { handoffSpans, type HandoffSpans } from './derivedSpans'
-import { DAPT_MIME, daptLeaf, dubbingCsv, dubbingDapt, dubbingScript, type DubbingFileOptions, type DubbingScript } from './dubbingScript'
+import { DAPT_MIME, daptLeaf, dubbingCsv, dubbingDapt, dubbingScript, languageStems, type DubbingFileOptions, type DubbingScript } from './dubbingScript'
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
@@ -84,7 +84,7 @@ import {
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
-import { escapeHtml, languageStems, slugify } from './export'
+import { escapeHtml, slugify } from './export'
 import { toAutocue, toMarkdown } from './textExports'
 import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'

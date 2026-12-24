@@ -78,7 +78,6 @@ import {
   documentIsPredominantlyArabic,
   runChecks,
   addLexiconEntry,
-  findJobObservations,
   lexiconHasWord,
   lexiconWords,
   type LexiconEntry,
@@ -104,7 +103,6 @@ import {
   type JobObservationId,
   type JobWords,
   type MaterialPassageLink,
-  type ParagraphDirection,
   type RangeComment,
   type Section,
   type StudioDocument,
@@ -131,6 +129,7 @@ import {
   findPublishRecipe,
   projectTypeFor,
   screenNoteSpecFor,
+  scriptVarietyOf,
   type DeliverablesProfile,
 } from '@katib/packs'
 import { cn } from '@katib/ui'
@@ -348,7 +347,7 @@ import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
-import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
+import { useClipboardReadable, type CanvasBodySelection, type ParagraphChange, type ParagraphState } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
 import type { PhonePropertiesReveal } from '@/pages/phone/propertiesSheet'
@@ -1034,16 +1033,14 @@ export interface EditorCommandBridge {
    */
   spokenSurface?: boolean
   /**
-   * The two paragraph-direction rows (ADR 0175). `paragraphDirection` is what the
-   * caret's paragraph carries — null for auto, the browser's own first-strong inference,
-   * which is what every paragraph carried before this unit. `canSetParagraphDirection`
-   * is the real condition: a BODY paragraph in reach, since the document title and a
-   * section heading are not paragraphs and carry no direction of their own. Optional
+   * The rows that set a paragraph: its direction (ADR 0175), which Arabic it is in and
+   * "Do not check" (ADR 0257 VD-18). `paragraph` is what the caret's paragraph carries, and
+   * its `available` is the real condition: a BODY paragraph in reach, since the document
+   * title and a section heading are not paragraphs and carry none of the three. Optional
    * like `canFormat`: an absent value greys the rows.
    */
-  paragraphDirection?: ParagraphDirection | null
-  canSetParagraphDirection?: boolean
-  setParagraphDirection?: (dir: ParagraphDirection | null) => void
+  paragraph?: ParagraphState
+  setParagraph?: (settings: ParagraphChange) => void
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
   /**
@@ -1320,6 +1317,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // hand-off's first Delivery language.
     projectLanguage,
   } = useStudio()
+  const scriptVariety = scriptVarietyOf(projectLanguage)
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
   // panel sizes, the saved layout) and the crash backup's read side, both reached
   // through it instead of `localStorage`/`@/shared/persistence/crashBackup` directly.
@@ -1669,22 +1667,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [hasSelection, setHasSelection] = useState(false)
   const clipboardReadable = useClipboardReadable()
   /*
-   * PARAGRAPH DIRECTION (ADR 0175), on the same two-part seam formatting uses above and
+   * THE PARAGRAPH'S SETTINGS (ADR 0175), on the same two-part seam formatting uses above and
    * for the same reason: only the canvas can set it, and only the canvas knows what the
    * caret's paragraph carries, but the Edit menu and the command palette have to reach
    * both.
    */
-  const paragraphDirectionSetter = useRef<((dir: ParagraphDirection | null) => void) | null>(null)
-  const registerParagraphDirection = useCallback(
-    (set: ((dir: ParagraphDirection | null) => void) | null) => {
-      paragraphDirectionSetter.current = set
-    },
-    [],
-  )
-  const [paragraphDirectionState, setParagraphDirectionState] = useState<{
-    dir: ParagraphDirection | null
-    available: boolean
-  }>({ dir: null, available: false })
+  const paragraphSetter = useRef<((settings: ParagraphChange) => void) | null>(null)
+  const registerParagraph = useCallback((set: typeof paragraphSetter.current) => { paragraphSetter.current = set }, [])
+  const [paragraph, setParagraphState] = useState<ParagraphState>()
   const [sourceJumpLinkId, setSourceJumpLinkId] = useState<string | null>(null)
   const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
@@ -3271,6 +3261,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ),
       )
       const documents = loaded.filter((row): row is { document: StudioDocument; title: string } => row !== null)
+      const { findJobObservations } = await import('@katib/core/jobFindings')
       return findJobObservations({
         observations: plan.observations,
         documents,
@@ -3354,18 +3345,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // Names in two forms (ADR 0257 VD-4) are read over the project's own list, by a module
     // fetched here; everything lands at once, so a finding never leaves the list and returns.
     // The quotes that changed (VD-5) come the same way, where the document has one.
+    // What each passage is asked (VD-18) too, where the writer has set anything on one, or
+    // said which Arabic the script is in.
     const nothing = () => undefined
+    const passages =
+      (scriptVariety || doc.sections.some((section) => section.paragraphDirections)) && import('@katib/core/passageChecks').catch(nothing)
     const arabic = documentHasArabic(doc) && loadArabicStemLexicon().catch(nothing)
     const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
     const quotes = doc.passageLinks?.some((link) => link.exact) && import('./exactQuotes').catch(nothing)
     const run = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
-    if (!arabic && !forms && !quotes) withJob(judged(run()))
+    if (!arabic && !forms && !quotes && !passages) withJob(judged(run()))
     else
-      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined]).then(([stems, found, quoted]) => {
+      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined]).then(([stems, found, quoted, asked]) => {
         const own = [...run(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
-        withJob(judged(quoted?.checkQuotes(doc, inputs.format, own) ?? own))
+        const all = quoted?.checkQuotes(doc, inputs.format, own) ?? own
+        withJob(judged(asked?.asEachPassageAsks(doc, all, scriptVariety, (read) => runChecks(read, { ...inputs, arabicStems: stems })) ?? all))
       })
-  }, [brief, briefProfile, jobConstraints, jobObservationsFor])
+  }, [brief, briefProfile, jobConstraints, jobObservationsFor, scriptVariety])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -3374,6 +3370,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     const doc = activeDocumentRef.current
     if (doc) runChecksOver(doc)
   }, [runChecksOver])
+
+  /** The same, where the checks have been run at all: what they ask of the writing has changed. */
+  const recheck = useCallback(() => {
+    if (checksRef.current !== null) runChecksNow()
+  }, [runChecksNow])
+  useEffect(recheck, [scriptVariety]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** One press in Findings, from any of its rows: the document changed in one step of Undo and
    *  the checks run again over it, or the sentence for a press that changed nothing. */
@@ -5842,10 +5844,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       paste: (plain?: boolean) => clipboardActions.current?.paste(plain),
       deleteSelection: () => clipboardActions.current?.deleteSelection(),
       selectAll: () => clipboardActions.current?.selectAll(),
-      paragraphDirection: paragraphDirectionState.dir,
-      canSetParagraphDirection: paragraphDirectionState.available,
-      setParagraphDirection: (dir: ParagraphDirection | null) =>
-        paragraphDirectionSetter.current?.(dir),
+      paragraph,
+      setParagraph: (settings: ParagraphChange) => {
+        paragraphSetter.current?.(settings)
+        // What the checks ask of the paragraph has changed, so Findings asks again.
+        if (settings.dir === undefined) setTimeout(recheck)
+      },
       spokenSurface,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
@@ -5977,7 +5981,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canFormatSelection,
       hasSelection,
       clipboardReadable,
-      paragraphDirectionState,
+      paragraph,
+      recheck,
       manuscriptOnScreen,
       backTarget,
       openPassageTarget,
@@ -6870,8 +6875,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onCanFormatChange={setCanFormatSelection}
           onHasSelectionChange={setHasSelection}
           registerClipboardActions={registerClipboardActions}
-          registerParagraphDirection={registerParagraphDirection}
-          onParagraphDirectionChange={setParagraphDirectionState}
+          registerParagraph={registerParagraph}
+          onParagraphChange={setParagraphState}
           deliveryLabels={deliveryLabelFor}
           onOpenDelivery={openShotRow}
           onOpenPronunciation={openPronunciation}
@@ -7245,6 +7250,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             packagingProfile={packagingProfile}
             activeId={activeDeliverableId}
             language={projectLanguage.language}
+            scriptVariety={scriptVariety}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}
             onSetScreenNoteHold={setScreenNoteHold}
@@ -7388,6 +7394,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             dirty={dirty}
             versions={historyVersions}
             projectLanguage={projectLanguage.language}
+            scriptVariety={scriptVariety}
             // The phone's own screen (ADR 0247 P3D): Back to the project's own screen, the
             // same seam Packaging's and Deliverables' phone screens already use.
             phone={phoneBackToProject}

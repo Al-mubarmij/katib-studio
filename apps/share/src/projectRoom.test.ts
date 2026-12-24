@@ -932,6 +932,7 @@ describe.skipIf(!DatabaseSync)('the project server keeps the schema version of w
     const next = CANVAS_SCHEMA_VERSION + 1
     const upgrades: Record<number, CanvasUpgrade> = {
       2: {},
+      3: {},
       [next]: { node: (json) => (json.type === 'paragraph' ? { ...json, attrs: { ...(json.attrs as object), dir: 'rtl' } } : json) },
     }
     const canvas = {

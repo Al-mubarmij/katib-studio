@@ -41,12 +41,11 @@ import {
   sameTextMarks,
   validHeldBeats,
   type Section,
-  type ParagraphDirection,
   type ParagraphDirectionSpan,
   type TextMark,
   type TextMarkKind,
 } from '@katib/core'
-import { type DeliverablesProfile, type PreviewFrame } from '@katib/packs'
+import { scriptVarietyOf, type DeliverablesProfile, type PreviewFrame } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { PlusIcon } from '@/shared/icons'
 import {
@@ -109,11 +108,14 @@ export interface CanvasOutline {
   length: string
 }
 import {
+  NO_PARAGRAPH,
   useProseCanvas,
   type AtMenuOpen,
   type CanvasBodySelection,
   type CanvasChangeMeta,
   type CanvasSelectionSpan,
+  type ParagraphChange,
+  type ParagraphState,
 } from './useProseCanvas'
 import { AtMenu } from './AtMenu'
 import { type AtMenuBox } from './atTrigger'
@@ -196,18 +198,13 @@ interface ProseCanvasProps {
     } | null,
   ) => void
   /**
-   * Hand the PARAGRAPH DIRECTION setter up, and report what the caret's paragraph
-   * currently carries (ADR 0175) — the same pair `registerFormatting` and
-   * `onCanFormatChange` above make, for the same reason: the Edit menu's two rows and
-   * this bar's two buttons must reach one engine call and grey on one condition.
+   * Hand the PARAGRAPH's setter up, and report what the caret's paragraph currently
+   * carries (ADR 0175, ADR 0257 VD-18) — the same pair `registerFormatting` and
+   * `onCanFormatChange` above make, for the same reason: the Edit menu's rows and this
+   * bar's two buttons must reach one engine call and grey on one condition.
    */
-  registerParagraphDirection?: (
-    set: ((dir: ParagraphDirection | null) => void) | null,
-  ) => void
-  onParagraphDirectionChange?: (state: {
-    dir: ParagraphDirection | null
-    available: boolean
-  }) => void
+  registerParagraph?: (set: ((settings: ParagraphChange) => void) | null) => void
+  onParagraphChange?: (state: ParagraphState) => void
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /**
    * Start a comment on the current body selection — the persistent toolbar's own Comment
@@ -431,8 +428,8 @@ export function ProseCanvas({
   onCanFormatChange,
   onHasSelectionChange,
   registerClipboardActions,
-  registerParagraphDirection,
-  onParagraphDirectionChange,
+  registerParagraph,
+  onParagraphChange,
   registerRangeActions,
   onBodySelectionChange,
   onAddComment,
@@ -875,10 +872,7 @@ export function ProseCanvas({
    * pushed by the same mechanism: the answer changes when the caret merely MOVES between
    * paragraphs, which is neither a document change nor a selection the page can see.
    */
-  const [paragraphDirection, setParagraphDirectionState] = useState<{
-    dir: ParagraphDirection | null
-    available: boolean
-  }>({ dir: null, available: false })
+  const [paragraph, setParagraphState] = useState<ParagraphState>(NO_PARAGRAPH)
 
   /*
    * The last-used swatch for the two valued marks, owned HERE rather than inside the
@@ -947,7 +941,7 @@ export function ProseCanvas({
     placeCaretNear,
     toggleMark,
     clearFormatting,
-    setParagraphDirection,
+    setParagraph,
     focusWriting,
     revealCaret,
     takeAtMenu,
@@ -971,7 +965,8 @@ export function ProseCanvas({
     onBodySelectionChange: handleBodySelectionChange,
     onSelectionSpanChange: handleSelectionSpanChange,
     onActiveMarksChange: setActiveMarkList,
-    onParagraphDirectionChange: setParagraphDirectionState,
+    onParagraphChange: setParagraphState,
+    scriptVariety: scriptVarietyOf(projectLanguage),
     atMenu: atMenuBox.current,
     onAtMenuChange: setAtMenuOpen,
     // The caret lands in the writing when a document opens — unless the manuscript is
@@ -1114,15 +1109,16 @@ export function ProseCanvas({
     registerClearFormatting(clearFormatting)
     return () => registerClearFormatting(null)
   }, [registerClearFormatting, clearFormatting])
-  // The direction pair's own half of the same seam (ADR 0175).
+  // The paragraph's own half of the same seam (ADR 0175). On a phone the row pressed is in a
+  // sheet that stands in the keyboard's place, so the press leaves the keyboard down.
   useEffect(() => {
-    if (!registerParagraphDirection) return
-    registerParagraphDirection(setParagraphDirection)
-    return () => registerParagraphDirection(null)
-  }, [registerParagraphDirection, setParagraphDirection])
+    if (!registerParagraph) return
+    registerParagraph((settings) => setParagraph(settings, { quiet: phone }))
+    return () => registerParagraph(null)
+  }, [registerParagraph, setParagraph, phone])
   useEffect(() => {
-    onParagraphDirectionChange?.(paragraphDirection)
-  }, [onParagraphDirectionChange, paragraphDirection])
+    onParagraphChange?.(paragraph)
+  }, [onParagraphChange, paragraph])
   useEffect(() => {
     if (!registerRangeActions) return
     registerRangeActions({
@@ -1182,7 +1178,7 @@ export function ProseCanvas({
   /**
    * THE BAR ON THE KEYBOARD, AND ITS TWO SHEETS (`FormattingToolbar.tsx`'s head comment; the
    * phone design's §6.4 and §6.6) — built here, not passed whole from the shell, because the
-   * quiet routes are this hook's own (`toggleMark`, `setParagraphDirection`, `clearFormatting`,
+   * quiet routes are this hook's own (`toggleMark`, `setParagraph`, `clearFormatting`,
    * `options: { quiet: true }`) and `onReturn` is this hook's own way back to the writing
    * (`focusWriting`, then `revealCaret` once the keyboard has room again).
    */
@@ -1205,7 +1201,7 @@ export function ProseCanvas({
   const formatSheetSpec: KeyboardFormatSheet | undefined = phone
     ? {
         onToggleMarkQuietly: (kind, value) => toggleMark(kind, value, { quiet: true }),
-        onSetDirectionQuietly: (dir) => setParagraphDirection(dir, { quiet: true }),
+        onSetDirectionQuietly: (dir) => setParagraph({ dir: dir ?? '' }, { quiet: true }),
         onClearFormattingQuietly: () => clearFormatting({ quiet: true }),
         arabicMenu: arabicMenu ?? (() => ({ label: 'Arabic', items: [] })),
         onReturn: () => {
@@ -1255,12 +1251,12 @@ export function ProseCanvas({
           }}
           selectionToken={selectionSpan.token}
           direction={{
-            value: paragraphDirection.dir,
+            value: paragraph.dir,
             availability: {
-              enabled: paragraphDirection.available && editLimit === null,
+              enabled: paragraph.available && editLimit === null,
               whyDisabled: editLimit ?? PARAGRAPH_DIRECTION_WHY,
             },
-            onSet: setParagraphDirection,
+            onSet: (dir) => setParagraph({ dir: dir ?? '' }),
           }}
           keyboard={phone ? keyboardBar : undefined}
           formatSheet={phone ? formatSheetSpec : undefined}

@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { guideSaidIn, type PassageLanguage } from '@katib/core'
 import type { EditorView } from 'prosemirror-view'
+import { scriptVarietyOf } from '@katib/packs'
+import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useSpokenGuide } from '../spokenGuide'
 import { NOT_YET, Reader, type ReaderOptions, type ReaderState } from './reader'
-import { SETTINGS_KEY, parseSettings, voiceName, voicesFor, type ReadAloudSettings } from './voices'
+import { SETTINGS_KEY, chosenVoice, parseSettings, voiceName, voicesFor, type ReadAloudSettings } from './voices'
 
 export const READ_ALOUD_LABEL = 'Read Aloud'
 export const READ_ALOUD_SETTINGS_LABEL = 'Read Aloud settings'
@@ -66,6 +68,8 @@ export function useReadAloud(
   const spoken = useSpokenGuide()
   const guide = useRef(spoken)
   guide.current = spoken
+  const variety = useRef<string>(undefined)
+  variety.current = scriptVarietyOf(useStudio().projectLanguage)
   const opened = useRef({ page, titles, onClose, fromScreen, room, settings })
   useEffect(() => {
     const { page: open, onClose: close, ...rest } = opened.current
@@ -75,6 +79,7 @@ export function useReadAloud(
       ...rest,
       view,
       speakAs: (text, language) => guideSaidIn(text, language, guide.current),
+      variety: () => variety.current,
       onState: setState,
       onGone: close,
     })
@@ -109,8 +114,8 @@ export function useReadAloud(
     setVoice: (language, uri) => keep({ ...settings, voices: { ...settings.voices, [language]: uri } }),
     voiceChoices: state.languages.flatMap((language) => {
       const options = voicesFor(voices, language).map((voice) => ({ id: voice.voiceURI, label: voiceName(voice) }))
-      const chosen = options.find((option) => option.id === settings.voices[language]) ?? options[0]
-      return chosen ? [{ language, options, value: chosen.id }] : []
+      const chosen = chosenVoice(voices, language, settings, variety.current)
+      return chosen ? [{ language, options, value: chosen.voiceURI }] : []
     }),
   }
 }

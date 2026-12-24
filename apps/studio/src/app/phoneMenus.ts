@@ -544,6 +544,7 @@ const INSERT: readonly Entry[] = [
       'edit.addQuoteCard',
       'edit.addShotRow',
       'edit.addDoNotTranslate',
+      'edit.doNotCheck',
       'edit.addPronunciation',
       'edit.saveLine',
       'edit.parkWorry',

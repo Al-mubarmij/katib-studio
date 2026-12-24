@@ -136,6 +136,7 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
     id: copiedId,
     title: section.title,
     body: section.body,
+    ...(section.paragraphDirections && { paragraphDirections: section.paragraphDirections.map((span) => ({ ...span })) }),
   })
   const packaging = promotedPackaging(plan)
   // The writer's own Packaging title candidate is a real title field (ADR 0030) — kept.

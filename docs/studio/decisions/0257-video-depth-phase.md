@@ -44,7 +44,7 @@ The roadmap's phase-3/4 rows for the video type, P34-read to P34-attest with AR5
 | VD-15 | P34-source | "Needs a source", cleared by linking one; what each line rests on; a sources table in the hand-off; never a verdict | planned |
 | VD-16 | P34-motif | Mark as motif: its uses with times and gaps, the writer's own rest rules in Findings, exempt from Echo, a Timeline lane | planned |
 | VD-17 | P34-voice | A "Check before air" review list beside the shipped wording rules, and copying rules from another project | planned |
-| VD-18 | P34-dialect | An Arabic variety per script and per passage, "Do not check", and the variety as `lang` in every output | planned |
+| VD-18 | P34-dialect | An Arabic variety per script and per passage, "Do not check", and the variety as `lang` in every output | landed 2026-12-24. The script's Arabic is File ▸ Language's, which already named the four dialects. A passage is a paragraph: which Arabic it is in and Do not check are kept with its direction (`paragraphDirection.ts`, ADR 0175), so typing, a split, a join, a take, a `.ktb` and a shared edit treat the three alike. They did not all keep a direction: Enter at a paragraph's end and a copy and a paste dropped it, and now carry the three. A file written before this one is read to the byte. Edit ▸ Arabic has the five names a translation chooses by, and Do not check stands with the direction rows; on a phone they are in Format ▸ Arabic, which is Edit ▸ Arabic there, and in "+". In a dialect nothing is asked that a list of standard or of one Arabic's words answers: the word list, filler, weak openings and echo. Marks, spacing, names and what the job asks for are asked as before (`passageChecks.ts`). Do not check is a second run of the checks without those words, so a passage left out does not count towards a finding elsewhere either. The files take the dialect from one reading of the document (`passageVariety.ts`): `arz` on a page and in a DAPT file, `ar-EG` in Word, which knows Arabic by country, and its name in the first line of the captions, which are plain text. The form is `reference/patterns/the-language-of-a-passage.md` |
 | VD-19 | P34-digits | The script's digit profile, with timecodes, chapter stamps and IDs never changed; hand-off dates Gregorian, Hijri or both | planned |
 | VD-20 | P34-brief | A prep sheet in Zotero's report form: the brief, materials, marked passages, names, keywords and back-catalogue hits, printable | planned |
 | VD-21 | P34-docx | Drag a selection from the material reader onto the page, landing as Insert passage does; drag a material onto a section to link it (ADR 0239's I-11 is the same drag) | planned |
@@ -138,6 +138,16 @@ Decided on real writing, 2026-12-23. The measure ran the pass over every word on
 - The account's name is the one signed. An account with no name, like a writer who is not signed in, types one, and it is kept on that device. Nothing checks who is typing.
 - A copy of the app older than VD-6 keeps the translations of a shared project and shows none of them. From a `.ktb` it opens it keeps them on the document's own links, and drops them from the links in versions and cuts.
 - The Word file and the PDF are the script's, and have no quote cards, so no translation.
+
+- A passage is a whole paragraph, as in LibreOffice's For Paragraph; Word sets any run of words. A line of dialect inside a standard paragraph is said by making it a paragraph.
+- Do not check is of the body's paragraphs. A section's title, the document's name, Packaging and the translations have no such mark. An empty paragraph keeps nothing once the project is saved, as with its direction.
+- What the job asks for stays the job's: a line that must be said counts as said in a passage not to be checked, and a comparison of two documents of one project reads the whole of both.
+- Findings follows a passage's Arabic and Do not check as they are set, and the script's as it is chosen. After an Undo of either it is as it was until the checks run again, as after an Undo of any words.
+- The dialect goes out on the script's own words. A section's title, notes, materials and the dubbing script's Word and CSV tables carry none, and those tables do not name the original's dialect; the DAPT file does. Do not check is told to nobody: it is not in Word's file, whose own mark for it is `w:noProof`.
+- Word's country for each dialect is the one CLDR gives it: Egypt, Syria, Kuwait, Morocco. No copy of Word was opened to see what its checker does with them.
+- Read Aloud takes a voice from the dialect's own countries where the device has one, unless the writer chose a voice. A Mac has one Arabic voice, so this was heard with made-up voices alone.
+- The Arabic of `File ▸ Language ▸ Arabic and English` cannot be said for the script, only for each passage.
+- A copy of the app older than VD-18 opens a `.ktb` and keeps the direction, and drops the other two when it saves. In a shared project it is asked to load the new version first, because it could not keep them (protocol 6): the share server is deployed before the app.
 
 ## Consequences
 
