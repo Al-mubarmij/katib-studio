@@ -673,66 +673,68 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
     <div
       ref={rootRef}
       className="ed-menubar"
-      role="menubar"
-      aria-label="Main menu"
       inert={inert}
       onBlur={onRootBlur}
     >
-      {menus.map((menu) => {
-        const isOpen = openTop === menu.id
-        return (
-          <div key={menu.id} className="ed-menu">
-            <button
-              type="button"
-              role="menuitem"
-              aria-haspopup="menu"
-              aria-expanded={isOpen}
-              className={cn('ed-menuitem', 'ed-menuitem--top', 'ed-menu-top', isOpen && 'is-open')}
-              tabIndex={menu.id === tabStop ? 0 : -1}
-              ref={(el) => {
-                topRefs.current.set(menu.id, el)
-              }}
-              onFocus={() => setTabStop(menu.id)}
-              onClick={() => {
-                if (isOpen) close()
-                else {
+      {/* The menus alone: the corner's buttons are no part of the menu bar, and a menu bar holds
+          only menus. The bar lays both out. */}
+      <div role="menubar" aria-label="Main menu" style={{ display: 'contents' }}>
+        {menus.map((menu) => {
+          const isOpen = openTop === menu.id
+          return (
+            <div key={menu.id} className="ed-menu">
+              <button
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+                className={cn('ed-menuitem', 'ed-menuitem--top', 'ed-menu-top', isOpen && 'is-open')}
+                tabIndex={menu.id === tabStop ? 0 : -1}
+                ref={(el) => {
+                  topRefs.current.set(menu.id, el)
+                }}
+                onFocus={() => setTabStop(menu.id)}
+                onClick={() => {
+                  if (isOpen) close()
+                  else {
+                    setOpenTop(menu.id)
+                    setOpenSubPath([])
+                    setTabStop(menu.id)
+                  }
+                }}
+                onMouseEnter={() => {
+                  // Hover-to-switch, the universal menu-bar behaviour: once ANY menu is
+                  // open, sliding the pointer along the bar walks through them. (With
+                  // nothing open, hovering is just hovering.)
+                  if (openTop === null || openTop === menu.id) return
+                  // Move the keyboard cursor with the pointer FIRST. The menu we are
+                  // leaving is about to unmount, and if focus were still sitting inside
+                  // it, losing it would look like "tabbed out of the menu bar" and shut
+                  // the whole thing again.
+                  topRefs.current.get(menu.id)?.focus()
                   setOpenTop(menu.id)
                   setOpenSubPath([])
                   setTabStop(menu.id)
-                }
-              }}
-              onMouseEnter={() => {
-                // Hover-to-switch, the universal menu-bar behaviour: once ANY menu is
-                // open, sliding the pointer along the bar walks through them. (With
-                // nothing open, hovering is just hovering.)
-                if (openTop === null || openTop === menu.id) return
-                // Move the keyboard cursor with the pointer FIRST. The menu we are
-                // leaving is about to unmount, and if focus were still sitting inside
-                // it, losing it would look like "tabbed out of the menu bar" and shut
-                // the whole thing again.
-                topRefs.current.get(menu.id)?.focus()
-                setOpenTop(menu.id)
-                setOpenSubPath([])
-                setTabStop(menu.id)
-              }}
-              onKeyDown={(e) => onTopKeyDown(menu.id, e)}
-            >
-              {menu.label}
-            </button>
-            {isOpen ? (
-              <MenuDropPortal
-                anchorEl={topRefs.current.get(menu.id) ?? null}
-                mode="below"
-                className={`ed-menu-drop ${FLOAT_DROP_CLASS}`}
-                label={menu.label}
-                onPlaced={applyPendingFocus}
+                }}
+                onKeyDown={(e) => onTopKeyDown(menu.id, e)}
               >
-                {menu.items.map((item) => renderItem(menu.id, [], item))}
-              </MenuDropPortal>
-            ) : null}
-          </div>
-        )
-      })}
+                {menu.label}
+              </button>
+              {isOpen ? (
+                <MenuDropPortal
+                  anchorEl={topRefs.current.get(menu.id) ?? null}
+                  mode="below"
+                  className={`ed-menu-drop ${FLOAT_DROP_CLASS}`}
+                  label={menu.label}
+                  onPlaced={applyPendingFocus}
+                >
+                  {menu.items.map((item) => renderItem(menu.id, [], item))}
+                </MenuDropPortal>
+              ) : null}
+            </div>
+          )
+        })}
+      </div>
       {corner ? <div className="ed-menubar__corner">{corner}</div> : null}
     </div>
   )
