@@ -96,9 +96,8 @@ for (const size of PHONE_SIZES) {
         expect(text.x + text.width).toBeLessThanOrEqual(size.width - 15.5)
       })
 
-      // PH-2: the first line sits just under the bar, once the bar above the keyboard takes
-      // the desk toolbar's place.
-      test.fixme(`${language}: the page starts under the bar (PH-2)`, async ({ page }) => {
+      // PH-2: the first line sits just under the bar; the formatting bar stands above the keyboard.
+      test(`${language}: the page starts under the bar (PH-2)`, async ({ page }) => {
         await openStudio(page)
         await projectNamed(page, words.title)
         await openProjectByTouch(page, words.title)
