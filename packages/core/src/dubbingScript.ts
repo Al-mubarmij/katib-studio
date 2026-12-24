@@ -25,7 +25,7 @@ import { CSV_MIME, toCsv } from './csv'
 import { inQuotes } from './deliveredWords'
 import { spanWithinSection } from './derivedSpans'
 import { sectionPlayableRuntimeMinutes, type MaterialPassageLink, type Section, type StudioDocument } from './document'
-import { escapeHtml, fileNameStem, slugify, type ExportedFile } from './export'
+import { escapeHtml, fileNameStem, languageStems, type ExportedFile } from './export'
 import { formatFrontTime } from './packaging'
 import type { PaceDefaults } from './pace'
 import { bodyParagraphRanges } from './paragraphDirection'
@@ -330,7 +330,8 @@ export const dubbingCsv = (doc: StudioDocument, script: DubbingScript, options: 
 export const DAPT_MIME = 'application/ttml+xml'
 
 /** The end of a DAPT file's name: `dubbing-script-arabic.ttml`. */
-export const daptLeaf = ({ name, tag }: DubbingLanguage): string => `dubbing-script-${slugify(name || tag)}.ttml`
+export const daptLeaf = ({ languages }: DubbingScript, into: DubbingLanguage): string =>
+  `dubbing-script-${languageStems(languages.map(({ name, tag }) => ({ name, code: tag })))[languages.findIndex(({ id }) => id === into.id)]}.ttml`
 
 /** Characters XML 1.0 has no way to write. */
 // eslint-disable-next-line no-control-regex
@@ -392,5 +393,5 @@ export function dubbingDapt(doc: StudioDocument, script: DubbingScript, into: Du
     '</tt>',
     '',
   ].join('\n')
-  return { filename: `${fileNameStem(doc.title)}-${daptLeaf(into)}`, mime: DAPT_MIME, content: script.events.length > 0 ? content : '' }
+  return { filename: `${fileNameStem(doc.title)}-${daptLeaf(script, into)}`, mime: DAPT_MIME, content: script.events.length > 0 ? content : '' }
 }

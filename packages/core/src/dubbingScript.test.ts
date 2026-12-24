@@ -188,7 +188,7 @@ describe('the files', () => {
   it('a translation from before the language picker is told as undetermined, or by the name the pack knows', () => {
     expect(events.languages[1]).toMatchObject({ tag: 'und', name: 'Klingon' })
     expect(dubbingScript(d, FORMAT, undefined, () => 'tlh').languages[1]!.tag).toBe('tlh')
-    expect(daptLeaf(events.languages[1]!)).toBe('dubbing-script-klingon.ttml')
+    expect(daptLeaf(events, events.languages[1]!)).toBe('dubbing-script-klingon.ttml')
   })
   it('says which Arabic, and keeps standard Arabic beside it as another language', () => {
     const into = script(doc(BODY, [translation('ar', 'ar', 'Arabic', 'أهلا.\n\nالنيل علي.', { register: 'arz' })]))

@@ -1685,6 +1685,21 @@ describe('per-language caption files in the Hand-off packet', () => {
     }
   })
 
+  it('names a language by its own name, in Arabic letters too, and never two alike', async () => {
+    const sections = { s1: 'الحياة في ليلة واحدة.' }
+    const { paths } = await publishWithCaptions(
+      makeDocument({
+        translations: [
+          { id: 'a', language: 'العربية', code: 'ar', sections },
+          { id: 'b', language: 'العربية', sections },
+          { id: 'c', language: '中文', code: 'zh-Hans', sections },
+        ],
+      }),
+    )
+    const files = paths.flatMap((path) => /captions-(.+)-untimed\.txt$/.exec(path)?.[1] ?? [])
+    expect(files).toEqual(['العربية', 'العربية-2', 'zh-hans'])
+  })
+
   it('drops a translation with no caption content — no empty file', async () => {
     const withOneEmptyTranslation = makeDocument({
       translations: [

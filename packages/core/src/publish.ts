@@ -84,7 +84,7 @@ import {
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
-import { escapeHtml, slugify } from './export'
+import { escapeHtml, languageStems, slugify } from './export'
 import { toAutocue, toMarkdown } from './textExports'
 import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -1267,9 +1267,10 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
   return items.map((item) => {
     const dubbingFile = item.files.find((file) => file.artifactId === 'publish.deliverables.dubbing-script')
     if (dubbingFile) {
-      const files = (dubbingFor(options.context)?.script.languages ?? []).map((into): PublishFile => ({
+      const script = dubbingFor(options.context)?.script
+      const files = (script?.languages ?? []).map((into): PublishFile => ({
         artifactId: `${DAPT_ARTIFACT_PREFIX}${into.id}`,
-        filename: daptLeaf(into),
+        filename: daptLeaf(script!, into),
         subfolder: dubbingFile.subfolder,
         arabicName: dubbingFile.arabicName,
         subfolderArabicName: dubbingFile.subfolderArabicName,
@@ -1278,12 +1279,13 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
     }
     const captionsFile = item.files.find((file) => file.artifactId === 'publish.deliverables.captions')
     if (!captionsFile) return item
-    const perTranslationFiles: PublishFile[] = translations.map((translation) => ({
+    const stems = languageStems(translations.map(({ language, code }) => ({ name: language || 'translation', code })))
+    const perTranslationFiles: PublishFile[] = translations.map((translation, index) => ({
       artifactId: translationCaptionArtifactId(translation.id),
       // The BARE leaf name, matching the shape of the base `captions-untimed.txt`
       // (`publishRecipes.ts`) — `publishArchive`'s own `publishEntryFilename` prepends
       // the project slug to this, exactly as it does for every other recipe file.
-      filename: `captions-${slugify(translation.language || 'translation')}-untimed.txt`,
+      filename: `captions-${stems[index]}-untimed.txt`,
       subfolder: 'captions',
       // Carries the SAME bilingual terms the static captions file was overlaid with
       // (ADR 0107) — built here, not looked up fresh, because a per-translation file

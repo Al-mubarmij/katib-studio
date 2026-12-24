@@ -889,6 +889,18 @@ export function fileNameStem(title: string): string {
   return kept.replace(/-+/g, '-').replace(/^-|-$/g, '') || 'untitled'
 }
 
+/** The languages of a set of files, each as a part of a file's name and none the same as another: the
+ *  name as it is written, in Arabic letters too, else its code. */
+export function languageStems(languages: readonly { name: string; code?: string }[]): string[] {
+  return languages.reduce<string[]>((stems, { name, code }) => {
+    const named = fileNameStem(name)
+    const stem = named === 'untitled' && code ? slugify(code) : named
+    let own = stem
+    for (let n = 2; stems.includes(own); n += 1) own = `${stem}-${n}`
+    return [...stems, own]
+  }, [])
+}
+
 /**
  * What the app layer needs to know about a preset without owning the registry:
  * which mechanism delivers it, what the file is called, and what to call the row.

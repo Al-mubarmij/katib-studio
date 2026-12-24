@@ -67,7 +67,6 @@ import {
   escapeHtml,
   runsToHtml,
   fileNameStem,
-  slugify,
   type ExportedFile,
 } from './export'
 import { marksOf, textRuns } from './textMarks'
@@ -669,7 +668,7 @@ function captionFile(
     chrome.captionDraft.deleteBeforeUploading,
   ].join('\n')
   const content = draft ? `${header}\n\n${draft}` : ''
-  const langSlug = translationLanguage ? `-${slugify(translationLanguage)}` : ''
+  const langSlug = translationLanguage ? `-${fileNameStem(translationLanguage)}` : ''
   return {
     filename: `${fileNameStem(doc.title)}-captions${langSlug}-untimed.txt`,
     mime: 'text/plain',
