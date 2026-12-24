@@ -127,6 +127,13 @@ function finder(phrase: string, stems: OwnWords['stems']): (text: string, words:
   }
 }
 
+/** The places of a phrase in any text, by the same rule: a prep sheet asks where a name was said
+ *  before (ADR 0257 VD-20). */
+export function phraseFinder(phrase: string, stems?: OwnWords['stems']): (text: string) => { start: number; end: number }[] {
+  const find = finder(phrase, stems)
+  return (text) => find(text, wordsIn(text))
+}
+
 /** Each of the document's motifs with every use of it, in the order they are said. */
 export function readMotifs(doc: StudioDocument, format: Format | null | undefined, wpm: number, stems?: OwnWords['stems']): MotifReading {
   const chapters = new Map(spanChapters(doc, format, wpm).map((chapter) => [chapter.sectionId, chapter]))

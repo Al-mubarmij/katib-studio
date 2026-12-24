@@ -335,6 +335,16 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
     },
     {
+      id: 'prep-sheet',
+      label: 'Prep sheet',
+      note: 'The brief, your materials with the passages you marked, the names and the keywords, on one page.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      // The project's, as the brief is: made from every document it has.
+      scope: 'job',
+      files: [{ artifactId: 'publish.internal.prep-sheet', filename: 'prep-sheet.html' }],
+    },
+    {
       id: 'research',
       label: 'Research',
       note: 'Your sources and the working notes you kept about them.',

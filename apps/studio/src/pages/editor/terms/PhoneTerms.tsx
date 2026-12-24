@@ -46,6 +46,8 @@ import type { TermsViewProps } from './TermsView'
 export interface PhoneTermsSeam {
   /** Back from the list: the project's own screen. */
   back: TopBarBack
+  /** Back from a record opened from another page, a prep sheet's, and not from the list. */
+  fromRecord?: TopBarBack
 }
 
 export interface PhoneTermsProps extends TermsViewProps {
@@ -101,7 +103,7 @@ export function PhoneTerms(props: PhoneTermsProps) {
         focusNote={open?.from !== undefined && open.place === undefined}
         notify={notify}
         onStep={(by) => setOpenId(entries[index + by]?.id ?? entry.id)}
-        onClose={close}
+        back={phone.fromRecord ?? { accessibleName: backTo(LIST_TITLE), onBack: close }}
         onEditWord={(word) => onEdit((current) => updateLexiconEntry(current, entry.id, { word }), `lexicon:${entry.id}:word`)}
         onEditNote={(note) => onEdit((current) => updateLexiconEntry(current, entry.id, { note }), `lexicon:${entry.id}:note`)}
         onRemove={() => {
@@ -149,7 +151,7 @@ interface TermRecordProps {
   /** The notice of an act that is taken back from it, with its Undo. */
   notify: (text: string) => void
   onStep: (by: -1 | 1) => void
-  onClose: () => void
+  back: TopBarBack
   onEditWord: (word: string) => void
   onEditNote: (note: string) => void
   onRemove: () => void
@@ -165,7 +167,7 @@ function TermRecord({
   focusNote,
   notify,
   onStep,
-  onClose,
+  back,
   onEditWord,
   onEditNote,
   onRemove,
@@ -192,7 +194,7 @@ function TermRecord({
     <InstrumentScreen
       key="record"
       title={name}
-      back={{ accessibleName: backTo(LIST_TITLE), onBack: onClose }}
+      back={back}
       helpTopic="names-and-terms"
       pushed
       rows={[menuAct(REMOVE_ROW, `Remove ${now || 'this word'}`, onRemove)]}

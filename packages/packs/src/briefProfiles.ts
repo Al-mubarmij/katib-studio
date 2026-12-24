@@ -43,6 +43,7 @@
  * what the studio offers — the craft drawer puts the sheets that suit the chosen stage
  * first — which is a different act from scoring.
  */
+import type { PrepPart } from '@katib/core'
 import { READER_AWARENESS_LADDER } from './ladders'
 
 export type BriefFieldShape = 'line' | 'block' | 'choice'
@@ -148,6 +149,11 @@ export interface BriefProfile {
    * field shows no confirm control at all.
    */
   readBackFieldId?: string
+  /**
+   * The parts of the prep sheet made from this job (ADR 0257 VD-20), in the order it has them; a
+   * profile with none has no sheet. Their words are `prepSheetWords.ts`'s.
+   */
+  prepSheet?: readonly PrepPart[]
 }
 
 /**
@@ -221,6 +227,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
   ],
   promiseFieldId: 'key-message',
   storySpineFieldId: 'angle',
+  prepSheet: ['brief', 'materials', 'names', 'keywords', 'said'],
 }
 
 /**

@@ -480,6 +480,9 @@ const FROM_PATTERN: readonly string[] = [
   // for each person's words), outside the suffix net on a phone: the desk's table, and the list and
   // the event a phone has.
   'pages/editor/deliverables/DubbingScriptView.tsx',
+  // The prep sheet (VD-20, ADR 0257), from `a-prep-sheet.md` (Zotero's report of a collection, with
+  // Obsidian's unlinked mentions under a name the writer ticks).
+  'pages/editor/brief/PrepSheetView.tsx',
   'pages/editor/deliverables/PhoneDubbingScript.tsx',
 ]
 

@@ -231,6 +231,8 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     // written here (`clockTempos`, ADR 0042).
     chapterClock: { speakingWpm: clockTempos(format).speakingWpm },
     briefFields: BRIEF_FIELDS,
+    // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
+    prepSheet: '<p>The prep sheet</p>',
     format,
   }
 }

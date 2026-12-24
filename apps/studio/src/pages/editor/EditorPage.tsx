@@ -185,6 +185,7 @@ import {
   type EditorWidthId,
   type TextSizeId,
 } from '@/features/preferences/preferences'
+import { placeOf, usePrepVisit, type HeldPrep } from './brief/usePrepVisit'
 import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './ProjectBar'
 import { DocumentNameField } from './DocumentNameField'
 import { NAVIGATOR_ID, NavigatorDock } from './NavigatorDock'
@@ -1152,6 +1153,11 @@ interface EditorPageProps {
    * shows the browser's own menu everywhere, which is what it did before N5.
    */
   contextMenu?: ContextMenuSeam
+  /** Opens a project through the server, at a document (S-6b): where a prep sheet's place in one
+   *  leads (ADR 0257 VD-20). */
+  onOpenShared?: (sharedId: string, documentId: string) => void
+  /** The person signed in, whose account's projects this device has copies of. */
+  personId?: string | null
 }
 
 /**
@@ -1221,7 +1227,7 @@ function fileDropTarget(event: ReactDragEvent): 'materials' | 'pane' | null {
   return null
 }
 
-export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
+export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personId }: EditorPageProps) {
   const {
     activeDocument,
     activeFormat,
@@ -1337,7 +1343,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
   // panel sizes, the saved layout) and the crash backup's read side, both reached
   // through it instead of `localStorage`/`@/shared/persistence/crashBackup` directly.
-  const { viewState, crashBackup } = useStudioStorage()
+  const { viewState, crashBackup, documents: ownDocuments, live } = useStudioStorage()
 
   // The writer's own settings (N6): how wide the writing runs, what right-click does in
   // the manuscript, and the pace every clock on this page counts at.
@@ -1943,6 +1949,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * opens where they left it; on a phone, the document's Back returns to it.
    */
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null)
+  const [prepHeld, setPrepHeld] = useState<HeldPrep | null>(null)
   const openTermEntry = openTerm && projectTerms.find((entry) => entry.id === openTerm.id)
   useEffect(() => {
     if (phoneScreen !== 'project') return
@@ -3909,6 +3916,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           setActiveDeliverableId(null)
           // Names and terms pressed while a name's page shows is its list.
           if (action.view === 'terms' && projectView === 'terms') setOpenTerm(null)
+          // The Brief pressed while its prep sheet shows is its fields.
+          if (action.view === 'brief') setPrepHeld(null)
           break
         case 'open-deliverable':
           if (action.documentId !== activeDocId) {
@@ -5218,6 +5227,30 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     openMaterial(pendingMaterial)
   }, [pendingMaterial, activeDocument, openMaterial])
 
+  /** The prep sheet over the Brief, and the way back to it (ADR 0257 VD-20). After the resets above,
+   *  for their reason: it shows the Brief again once its document has opened. */
+  const prep = usePrepVisit({
+    held: prepHeld,
+    setHeld: setPrepHeld,
+    documentId: activeDocument?.id,
+    sharedId: activeProject?.sharedId,
+    now: placeOf(activeDocId ?? '', projectView, projectView === 'material' ? activeMaterialId : projectView === 'terms' ? openTerm?.id : null),
+    away: isCompact && phoneScreen === 'project',
+    showBrief: () => {
+      setProjectView('brief')
+      setActiveDeliverableId(null)
+    },
+    openDocument,
+    openShared: onOpenShared,
+    homeOf: async (id) =>
+      !personId || (await ownDocuments.get(id).catch(() => undefined))
+        ? undefined
+        : (await live.copiedDocuments(personId).catch(() => [])).find(({ document }) => document.id === id)?.sharedId,
+    goTo: goToTermPlace,
+  })
+  const backToPrep = prep.back
+  const prepShows = prep.visit !== null
+
   /**
    * EVERY ADDED MATERIAL OPENS IN THE PANE (ADR 0244 §2), beside the writing, and the
    * caret lands where the writer's next act is: the text of a pasted one, which opens
@@ -5476,6 +5509,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * Sources and verdicts: `docs/studio/research/sub-surfaces-and-the-way-back.md`.
    */
   const backTarget = useMemo<ProjectBarBack>(() => {
+    if (backToPrep) return backToPrep
+    if (prepShows) {
+      const title = briefProfile?.label ?? 'Brief'
+      return { label: title, accessibleName: `Back to ${title}`, onBack: () => setPrepHeld(null) }
+    }
     if (projectView === null) {
       return { label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }
     }
@@ -5502,7 +5540,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         setActiveDeliverableId(null)
       },
     }
-  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, closeDocument])
+  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, closeDocument, backToPrep, prepShows, briefProfile])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -6434,7 +6472,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     isCompact && termWord && openTerm?.place !== undefined && (projectView === null || projectView === 'deliverables')
       ? { label: termWord, accessibleName: `Back to “${termWord}”`, onBack: () => setProjectView('terms') }
       : undefined
-  const backToProjectOrPushedList = backToTerm ?? (pushedList
+  const backToProjectOrPushedList = (isCompact ? backToPrep : undefined) ?? backToTerm ?? (pushedList
     ? {
         label: pushedList.title,
         accessibleName: `Back to ${pushedList.title}`,
@@ -6496,7 +6534,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ) : phoneInstrumentBar ? null : isCompact ? (
         <DocumentTopBar
           title={documentTitle}
-          back={backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle }}
+          back={backToPrep ?? backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle }}
           titleField={
             renamingDocument === 'bar' ? (
               <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
@@ -6591,7 +6629,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       )}
       <ScreenLayer onBack={closeDocument} />
       {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
-      {backToTerm && projectView === null ? <ScreenLayer onBack={backToTerm.onBack} /> : null}
+      {backToTerm && projectView === null && !backToPrep ? <ScreenLayer onBack={backToTerm.onBack} /> : null}
+      {isCompact && backToPrep && projectView !== 'terms' ? <ScreenLayer onBack={backToPrep.onBack} /> : null}
     </Suspense>
   ) : null
   /**
@@ -7193,7 +7232,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         <div
           className="ed-project-stage"
           role="main"
-          aria-label={projectStageLabel(projectView, activeDeliverableId, deliverablesProfile)}
+          aria-label={prepShows ? `${projectViewTitle('brief')} > Prep sheet` : projectStageLabel(projectView, activeDeliverableId, deliverablesProfile)}
         >
         {/* THE SAME `crashBanner` VALUE, RENDERED A SECOND TIME (ADR 0041, second
             addendum; register found-item F5). The banner states a project-wide fact,
@@ -7243,7 +7282,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 else void openDocument(id).then(() => setPendingPronunciation(true))
               },
             }}
-            phone={phoneBackToProject}
+            phone={backToPrep ? { ...phoneBackToProject, fromRecord: backToPrep } : phoneBackToProject}
           />
         ) : projectView === 'keywords' ? (
           <KeywordBoardView
@@ -7268,7 +7307,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             /* The open document's keywords as they stand, so an undo of a rename, or a
                keyword put on or taken off while the board shows, re-reads the job. */
             openDocumentKeywords={keywordSuggestions}
-            phone={phoneBackToProject}
+            phone={backToPrep ? { back: backToPrep } : phoneBackToProject}
           />
         ) : projectView === 'brief' && briefProfile ? (
           <BriefView
@@ -7288,6 +7327,27 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // The phone's own screen (ADR 0247 P3E): Back to the project's own screen, the
             // same seam Packaging's and Hand off's phone screens already use.
             phone={phoneBackToProject}
+            // The prep sheet (ADR 0257 VD-20), where the profile has one.
+            prep={
+              briefProfile.prepSheet && {
+                visit: prep.visit,
+                onVisit: prep.onVisit,
+                project: activeProject,
+                document: activeDocument,
+                read: loadTheJob,
+                names: projectTerms,
+                language: projectLanguage.language,
+                onOpenMaterial: (documentId, materialId, entry) =>
+                  prep.leaveFor(entry, placeOf(documentId, 'material', materialId), () => openMaterialInDocument(documentId, materialId)),
+                onOpenName: (id, entry) =>
+                  prep.leaveFor(entry, placeOf(activeDocument.id, 'terms', id), () => {
+                    setOpenTerm({ id })
+                    setProjectView('terms')
+                  }),
+                onOpenKeywords: (entry) => prep.leaveFor(entry, placeOf(activeDocument.id, 'keywords'), () => setProjectView('keywords')),
+                onOpenPlace: prep.leaveForPlace,
+              }
+            }
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
@@ -7425,7 +7485,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             phone={
               isCompact
                 ? {
-                    back: pushedList
+                    back: pushedList || backToPrep
                       ? backToProjectOrPushedList
                       : besideOpen
                         ? { accessibleName: `Back to “${documentTitle}”`, onBack: () => setProjectView(null) }

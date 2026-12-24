@@ -632,7 +632,11 @@ const BRIEF: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Three near-universal brief fields are deliberately not here: objective, tone of voice, and mandatories. That is a decision, not a gap — the first two are the same question the one idea and the angle already ask, and the third belongs to a client relationship this studio does not model.',
+      text: 'Prep sheet lays out what the project already holds, to read or print before you write: this brief, your materials with the words you marked, the names and terms, and the keywords. Tick a name or a keyword to see where your other projects say it.',
+    },
+    {
+      kind: 'para',
+      text: 'Three usual brief fields are left out: objective, tone of voice, and mandatories. The one idea and the angle already ask the first two.',
     },
   ],
 }

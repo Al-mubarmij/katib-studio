@@ -1,7 +1,9 @@
 import {
   PRINT_SHEET_CLASS,
+  blocksPrintHtml,
   manuscriptPrintHtml,
   fileNameStem,
+  type ManuscriptBlock,
   type ManuscriptNoteOptions,
   type StudioDocument,
 } from '@katib/core'
@@ -44,6 +46,19 @@ export function printScript(
   options: ManuscriptNoteOptions & { fileTitle?: string } = {},
   view: Window = window,
 ): void {
+  // `manuscriptPrintHtml` escapes every character of the writer's text through core's
+  // own `escapeHtml` — the same function every file this studio hands somebody goes
+  // through — so this string is markup the studio built, not text a writer typed.
+  printSheet(manuscriptPrintHtml(doc, options), options.fileTitle ?? doc.title, view)
+}
+
+/** Print another sheet of the same blocks, a prep sheet's (ADR 0257 VD-20), as a file of this name.
+ *  It stands in the studio's own page, which is in English. */
+export function printBlocks(blocks: readonly ManuscriptBlock[], title: string): void {
+  printSheet(blocksPrintHtml(blocks, 'en'), title, window)
+}
+
+function printSheet(html: string, title: string, view: Window): void {
   const page = view.document
 
   // A previous print that was somehow not cleaned up must not produce two sheets.
@@ -52,17 +67,14 @@ export function printScript(
   const sheet = page.createElement('div')
   sheet.id = PRINT_SHEET_ID
   sheet.className = PRINT_SHEET_CLASS
-  // `manuscriptPrintHtml` escapes every character of the writer's text through core's
-  // own `escapeHtml` — the same function every file this studio hands somebody goes
-  // through — so this string is markup the studio built, not text a writer typed.
-  sheet.innerHTML = manuscriptPrintHtml(doc, options)
+  sheet.innerHTML = html
   page.body.appendChild(sheet)
 
   // Chrome, Edge and Safari all offer `document.title` as the suggested filename in the
   // print dialog's Save-as-PDF step, so the file lands named after the script rather
   // than after the app. Restored the moment printing is over.
   const previousTitle = page.title
-  page.title = fileNameStem(options.fileTitle ?? doc.title)
+  page.title = fileNameStem(title)
 
   // One record rather than two `let`s: `cleanUp` has to be able to cancel the very
   // timer that would otherwise call it, and the timer cannot exist until `cleanUp`

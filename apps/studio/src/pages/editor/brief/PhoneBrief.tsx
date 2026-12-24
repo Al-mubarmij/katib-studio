@@ -78,7 +78,7 @@ function choiceAnswerLabel(field: BriefField, value: string): string {
 }
 
 export function PhoneBrief(props: PhoneBriefProps) {
-  const { profile, brief, onEdit, onImportFile, readBackConfirmedOn, onConfirmReadBack, phone } = props
+  const { profile, brief, onEdit, onImportFile, readBackConfirmedOn, onConfirmReadBack, phone, prep } = props
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
 
   const write = useCallback(
@@ -137,7 +137,7 @@ export function PhoneBrief(props: PhoneBriefProps) {
       title={profile.label}
       back={phone.back}
       helpTopic="brief"
-      rows={[menuAct('brief.fillFromFile', 'Fill from a file…', runImport)]}
+      rows={[menuAct('brief.fillFromFile', 'Fill from a file…', runImport), ...(prep ? [menuAct('brief.prepSheet', 'Prep sheet', () => prep.onVisit({ ticked: [] }))] : [])]}
     >
       {groupFields(profile.fields).map((group, index) =>
         group.kind === 'choices' ? (

@@ -537,3 +537,17 @@ One chunk is new, with a row by the ten-per-cent method and a pin in `startupChu
 `Hand-off surfaces chunk` measured 41.67 kB, 40.75 before, for the two settings, the Hijri day and the first page's titles, so it moves from **41 kB** to **42.2 kB**. `Send a page's comments coming back chunk` measured 840 B, 757 before: a page sent with its numbers shown another way has its comments found on the words as typed. It moves from **800 B** to **900 B**. `Phone studio, all on-demand chunks (gzip)` measured 146.63 kB, 146.18 before, so by ADR 0257's Decision 4 it moves from **146.5 kB** to **147 kB**: two rows in Hand off, and a row that can stand greyed with its reason.
 
 No other row moves. `every CSS file` stands two bytes under its 41 kB with two rules added, the labels of Hand off's settings in line and a select's greyed text, so the next unit that adds a style wins its bytes back first. `Help window chunk` stands at 26.95 of 27, the note on what Hand off is called made shorter for the new one.
+
+## Addendum, 2026-12-24 (ADR 0257, VD-20) — the prep sheet
+
+Four chunks are new, each with a row by the ten-per-cent method and a pin in `startupChunks.test.ts`, and each outside `every JS chunk`: `Prep sheet chunk` **2.15 kB** (2.02 measured), `Prep sheet on a phone chunk` **2.15 kB** (2), `What a prep sheet reads chunk` **2.3 kB** (2.06), which the two share, and `What a prep sheet gathers chunk` **3.1 kB** (2.91), which Hand off fetches too. Hand off asks for it with `import()` and not by name: a chunk it named would be named again in every part that takes something from Hand off.
+
+`Where a phrase is said chunk` **2.2 kB** (1.99) is not new code. It is the motif's finder, which the sheet's search shares, and `A motif's uses chunk` goes down with it, from **3.2 kB** to **1.4 kB** (1.27).
+
+The start pays for nothing: the print sheet's HTML left `export.ts`, which every writer loads, for `printHtml.ts`, which comes with the first print or the first sheet, and `entry JS` goes from 195.9 to 195.75 of 196 kB. Everything a writer loads goes from 341.42 to 342.28 of 347 for the sheet's place in the editor and the way back to it, and `every JS chunk` from 490.78 to 493.36 of 495.7. `Printing the script chunk` measured 487 B, 401 before, and moves from **450 B** to **540 B**. `Hand off on a phone chunk` measured 3.82 kB, 3.78 before, and moves from **3.8 kB** to **4 kB**.
+
+`Phone studio, all on-demand chunks (gzip)` measured 148.94 kB, 146.63 before, so by ADR 0257's Decision 4 it moves from **147 kB** to **149.3 kB**. The new chunk is 2 of the rise. The phone's groups, rows and pairs are the ones it had, and neither screen adds a style.
+
+`Hand-off surfaces chunk` measured 42.29 kB, 41.67 before: the sheet's row, and the folder's name with its date kept in order (ADR 0104). It moves from **42.2 kB** to **42.6 kB**. `A shot's speaker on a phone chunk` measured 1,251 B with nothing of its own changed, and moves from **1.25 kB** to **1.3 kB**.
+
+No other row moves. `Help window chunk` stands at 26.98 of 27, with the reasons for three fields the brief does not have made one line.

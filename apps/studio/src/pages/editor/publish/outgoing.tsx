@@ -6,11 +6,12 @@
  * Precedent: Word's Numeral option (Arabic, Hindi, Context, System) and the Hijri calendar of its
  * dates, in the select this view's Delivery language already is.
  */
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { inShownNumerals, inItsVariety, outgoingOf, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
+import type { prepPageOf } from '../brief/prepFile'
 import type { PublishViewProps } from './PublishView'
 
 export interface OutgoingSetting {
@@ -58,6 +59,25 @@ export function ArchiveName({ name }: { name: string }) {
       </bdi>
     </Bidi>
   )
+}
+
+/** The project's prep sheet as the folder has it (VD-20), from every document that has been read.
+ *  What makes it is fetched here, so the rest of the folder does not carry it (ADR 0129). */
+export function useHandedPrepSheet(
+  { briefProfile, brief, ownWords, project, projectDocuments }: Pick<PublishViewProps, 'briefProfile' | 'brief' | 'ownWords' | 'project' | 'projectDocuments'>,
+  documentOf: (id: string) => StudioDocument | null,
+  languageCode: string,
+): string | undefined {
+  const [make, setMake] = useState<{ prepPageOf: typeof prepPageOf }>()
+  const wanted = briefProfile?.prepSheet !== undefined
+  useEffect(() => {
+    if (wanted) void import('../brief/prepFile').then(setMake, () => undefined)
+  }, [wanted])
+  return useMemo(() => {
+    if (!make || !briefProfile) return undefined
+    const documents = projectDocuments.flatMap(({ id }) => documentOf(id) ?? []).map((document) => ({ document, title: document.title }))
+    return make.prepPageOf({ profile: briefProfile, brief, documents, names: ownWords, project }, languageCode)
+  }, [make, briefProfile, brief, ownWords, project, projectDocuments, documentOf, languageCode])
 }
 
 /** The keys that open a select or pick in it. */

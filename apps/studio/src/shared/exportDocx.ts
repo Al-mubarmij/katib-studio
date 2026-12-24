@@ -1,6 +1,7 @@
 import {
   AlignmentType,
   Document,
+  ExternalHyperlink,
   HeadingLevel,
   LineRuleType,
   Packer,
@@ -191,10 +192,11 @@ function hex(value: string | undefined): string {
 
 /** ONE manuscript block as a `docx` paragraph. Exported for the test to read. */
 export function blockParagraph(block: ManuscriptBlock): Paragraph {
+  const runs = block.runs.map((run) => new TextRun(runOptions(run, block.rtl, block.lang)))
   const options: {
     -readonly [K in keyof IParagraphOptions]: IParagraphOptions[K]
   } = {
-    children: block.runs.map((run) => new TextRun(runOptions(run, block.rtl, block.lang))),
+    children: block.href ? [new ExternalHyperlink({ link: block.href, children: runs })] : runs,
   }
   const heading = BLOCK_HEADING[block.kind]
   if (heading) options.heading = heading
@@ -235,6 +237,12 @@ export async function scriptDocxBytes(
   options?: ManuscriptNoteOptions,
 ): Promise<Uint8Array> {
   return base64Bytes(await Packer.toBase64String(scriptDocument(doc, options)))
+}
+
+/** Blocks that are not a script's as a Word file, in the script's own styles: a prep sheet's
+ *  (ADR 0257 VD-20). */
+export async function blocksDocxBytes(title: string, blocks: readonly ManuscriptBlock[]): Promise<Uint8Array> {
+  return base64Bytes(await Packer.toBase64String(new Document({ title, styles: DOCUMENT_STYLES, sections: [{ children: blocks.map(blockParagraph) }] })))
 }
 
 /* ---- a table, for the dubbing script (ADR 0257 VD-14) --------------------------------- */

@@ -48,7 +48,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, useOutgoing } from './outgoing'
+import { ArchiveName, useHandedPrepSheet, useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -135,9 +135,11 @@ export function PhonePublish(props: PhonePublishProps) {
 
   const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
 
+  const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
+      prepSheet,
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
@@ -150,7 +152,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, doc.id, takes, takesStore],
+    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, prepSheet, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])

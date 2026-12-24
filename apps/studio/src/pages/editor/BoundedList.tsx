@@ -54,6 +54,8 @@ export interface BoundedListProps<T> {
    * which is the one way a bound on a list can lie.
    */
   showAtLeast?: number
+  /** The control as another shape draws it: a phone's list has it as a row, with a row's target. */
+  more?: (label: string, name: string, toggle: () => void) => ReactNode
 }
 
 export function BoundedList<T>({
@@ -64,6 +66,7 @@ export function BoundedList<T>({
   className,
   limit = BOUNDED_LIST_LIMIT,
   showAtLeast = 0,
+  more,
 }: BoundedListProps<T>) {
   const [open, setOpen] = useState(false)
   const listId = useId()
@@ -71,6 +74,11 @@ export function BoundedList<T>({
   // What the bound WOULD hide, computed whether or not the list is open — the control
   // has to survive its own click, and its count is what it will tuck away again.
   const over = Math.max(0, items.length - bound)
+  const label = open ? 'Show fewer' : `Show ${over} more`
+  // The visible words are the count; the spoken name says what is being counted, because a
+  // screen-reader user meets this control without the card's heading in the same breath.
+  const name = `${label} ${what}`
+  const toggle = () => setOpen((was) => !was)
   const rows = items.slice(0, open ? items.length : bound).map((item, index) => render(item, index))
 
   return (
@@ -88,21 +96,20 @@ export function BoundedList<T>({
           {rows}
         </div>
       )}
-      {over > 0 ? (
+      {over === 0 ? null : more ? (
+        more(label, name, toggle)
+      ) : (
         <button
           type="button"
           className="ed-link ed-list-more"
           aria-expanded={open}
           aria-controls={listId}
-          // The visible words are the count; the spoken name says what is being counted,
-          // because a screen-reader user meets this control without the card's heading
-          // in the same breath.
-          aria-label={open ? `Show fewer ${what}` : `Show ${over} more ${what}`}
-          onClick={() => setOpen((was) => !was)}
+          aria-label={name}
+          onClick={toggle}
         >
-          {open ? 'Show fewer' : `Show ${over} more`}
+          {label}
         </button>
-      ) : null}
+      )}
     </>
   )
 }

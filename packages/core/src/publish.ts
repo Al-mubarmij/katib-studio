@@ -372,6 +372,12 @@ export interface PublishContext {
    * shipped before the field existed — which is what keeps the video packet untouched.
    */
   sectionNote?: { label: string }
+  /**
+   * The project's prep sheet as a page (`prepSheetHtml`, ADR 0257 VD-20), without what the writer's
+   * other projects say: that is theirs, and no folder carries it. The caller makes it, because the
+   * sheet is fetched on its own. Absent or empty where there is none.
+   */
+  prepSheet?: string
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -807,6 +813,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       .filter((block) => block.length > 0)
     return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
   },
+  'publish.internal.prep-sheet': ({ prepSheet }) => prepSheet ?? '',
   'publish.internal.research': ({ document }) => {
     const blocks = (document.materials ?? [])
       .map((material) => {
@@ -1241,7 +1248,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // one without always has (ADR 0164).
 // 2026-12-24d: numbers and dates go out the way the writer chose (ADR 0257 VD-19). As typed and
 // Gregorian, the defaults, change no byte.
-const PUBLISH_BUILDER_REVISION = '2026-12-24d'
+// 2026-12-24e: a video project's folder can carry its prep sheet (ADR 0257 VD-20), held back unless
+// the writer ticks it. A folder without it changes no byte.
+const PUBLISH_BUILDER_REVISION = '2026-12-24e'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

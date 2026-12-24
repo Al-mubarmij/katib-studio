@@ -3,10 +3,12 @@ import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { backTo } from '@/shared/phone/phoneWords'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
 import type { PhoneBriefSeam } from './PhoneBrief'
+import type { PrepSheetSeam } from './usePrepSheet'
 
 // Under 600, the phone's own screen (ADR 0247 P3E; the phone design's §7.13), fetched only
 // there (ADR 0129's budget); the desk never loads it — the same lazy seam `PublishView`
@@ -14,6 +16,9 @@ import type { PhoneBriefSeam } from './PhoneBrief'
 // this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of the
 // real one below.
 const PhoneBrief = lazy(() => import('./PhoneBrief').then((m) => ({ default: m.PhoneBrief })))
+// The prep sheet (ADR 0257 VD-20), fetched when it is opened.
+const PrepSheetView = lazy(() => import('./PrepSheetView').then((m) => ({ default: m.PrepSheetView })))
+const PhonePrepSheet = lazy(() => import('./PhonePrepSheet').then((m) => ({ default: m.PhonePrepSheet })))
 
 /**
  * The BRIEF node's view (ADR 0026) — the few plain lines this video is decided by,
@@ -116,6 +121,9 @@ export interface BriefViewProps {
   onConfirmReadBack: () => void
   /** Under 600, the phone's own screen (ADR 0247 P3E); absent on the desk. */
   phone?: PhoneBriefSeam
+  /** The prep sheet made from this job (ADR 0257 VD-20), which shows in the Brief's place while the
+   *  writer looks at it; absent where the profile has none. */
+  prep?: PrepSheetSeam
 }
 
 /**
@@ -126,6 +134,18 @@ export interface BriefViewProps {
  */
 export function BriefView(props: BriefViewProps) {
   const compact = useCompactShell()
+  const { prep, profile, brief } = props
+  if (prep?.visit) {
+    return (
+      <Suspense fallback={null}>
+        {compact && props.phone ? (
+          <PhonePrepSheet profile={profile} brief={brief} seam={prep} back={{ accessibleName: backTo(profile.label), onBack: () => prep.onVisit(null) }} />
+        ) : (
+          <PrepSheetView profile={profile} brief={brief} seam={prep} />
+        )}
+      </Suspense>
+    )
+  }
   if (compact && props.phone) {
     return (
       <Suspense fallback={null}>
@@ -145,6 +165,7 @@ function DeskBriefView({
   onImportFile,
   readBackConfirmedOn,
   onConfirmReadBack,
+  prep,
 }: BriefViewProps) {
   return (
     <div className="br-view">
@@ -171,6 +192,11 @@ function DeskBriefView({
         )}
       </header>
 
+      {prep ? (
+        <button type="button" className="ed-control" onClick={() => prep.onVisit({ ticked: [] })}>
+          Prep sheet
+        </button>
+      ) : null}
       <BriefFileImport profile={profile} onImportFile={onImportFile} />
 
       <div className="br-fields">

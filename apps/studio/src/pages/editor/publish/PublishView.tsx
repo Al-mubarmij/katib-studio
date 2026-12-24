@@ -52,7 +52,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, OutgoingSelect, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useHandedPrepSheet, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -432,9 +432,11 @@ function DeskPublishView(props: PublishViewProps) {
     [doc, loaded],
   )
 
+  const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
+      prepSheet,
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -479,6 +481,7 @@ function DeskPublishView(props: PublishViewProps) {
       language,
       chrome,
       deliveryRecipe,
+      prepSheet,
       doc.id,
       takes,
       takesStore,

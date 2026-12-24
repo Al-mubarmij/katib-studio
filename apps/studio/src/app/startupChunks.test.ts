@@ -442,6 +442,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: "A motif's uses chunk (gzip, on demand)", glob: 'dist/assets/motifUses-*.js', module: 'apps/studio/src/pages/editor/motifUses.ts', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./motifUses')", phone: false },
   { row: 'Motifs on the desk chunk (gzip, on demand)', glob: 'dist/assets/motifsGroup-*.js', module: 'apps/studio/src/pages/editor/motifsGroup.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./motifsGroup')", phone: false },
   { row: 'Motifs on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneMotifs-*.js', module: 'apps/studio/src/pages/phone/phoneMotifs.tsx', importer: 'apps/studio/src/pages/phone/propertiesSheet.tsx', reach: "import('./phoneMotifs')", phone: true },
+  // The prep sheet (VD-20, ADR 0257): the desk's page and the phone's screen, each fetched when it is
+  // opened from the Brief; what both read and search; and what it gathers, with the words of its
+  // files, which Hand off fetches too.
+  { row: 'Prep sheet chunk (gzip, on demand)', glob: 'dist/assets/PrepSheetView-*.js', module: 'apps/studio/src/pages/editor/brief/PrepSheetView.tsx', importer: 'apps/studio/src/pages/editor/brief/BriefView.tsx', reach: "import('./PrepSheetView')", phone: false },
+  { row: 'Prep sheet on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePrepSheet-*.js', module: 'apps/studio/src/pages/editor/brief/PhonePrepSheet.tsx', importer: 'apps/studio/src/pages/editor/brief/BriefView.tsx', reach: "import('./PhonePrepSheet')", phone: true },
+  { row: 'What a prep sheet reads chunk (gzip, on demand)', glob: 'dist/assets/usePrepSheet-*.js', module: 'apps/studio/src/pages/editor/brief/usePrepSheet.ts', importer: 'apps/studio/src/pages/editor/brief/PrepSheetView.tsx', reach: "from './usePrepSheet'", phone: false },
+  { row: 'What a prep sheet gathers chunk (gzip, on demand)', glob: 'dist/assets/prepFile-*.js', module: 'apps/studio/src/pages/editor/brief/prepFile.ts', importer: 'apps/studio/src/pages/editor/publish/outgoing.tsx', reach: "import('../brief/prepFile')", phone: false },
   // The line over a derived document, which most documents never show; it made its room at the start.
   { row: "A derived document's line chunk (gzip, on demand)", glob: 'dist/assets/LineageLine-*.js', module: 'apps/studio/src/pages/editor/LineageLine.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./LineageLine')", phone: false },
   // Exact quotes (VD-5, ADR 0257): what a quote changed by and its two acts, fetched when words go
@@ -506,6 +513,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // over a script that says so of one; and what a file says of it, fetched with the files.
   { row: 'What the checks ask of each passage chunk (gzip, on demand)', module: 'passageChecks', takes: 'asEachPassageAsks' },
   { row: 'Which Arabic a passage is in chunk (gzip, on demand)', module: 'passageVariety', takes: 'inItsVariety' },
+  // Where a phrase is said (VD-16), which a motif's uses and a prep sheet's search share (VD-20).
+  { row: 'Where a phrase is said chunk (gzip, on demand)', module: 'motifs', takes: 'phraseFinder' },
   // How numbers go out (VD-19), fetched with the prompter, Preview and the files.
   { row: 'How numbers go out chunk (gzip, on demand)', module: 'shownNumerals', takes: 'inShownNumerals' },
   // The checks themselves, fetched when they run (Review writing, and Packaging's own rows): what a

@@ -1009,7 +1009,7 @@ function AppShellInner() {
             // spinner exists for — spec §1.5). One honest status line, the same shape
             // as the library's own "Loading your projects…".
             <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-              <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} />
+              <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} onOpenShared={openSharedProject} personId={signedInAs} />
             </Suspense>
           ) : (
             <LibraryPage

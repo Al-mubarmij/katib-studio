@@ -2,9 +2,9 @@
 
 _A pattern record is an established UI pattern, its layout and its words, written down from published UI and UX sources on `TEMPLATE.md`; a journey record is the whole path a person takes through those surfaces, on `journeys/TEMPLATE.md` (ADR 0237). A surface that cites a record shows only its words, and `apps/studio/src/app/precedents.test.ts` checks it._
 
-_A new record gets a row here in the commit that creates it, or the reachability guard in `apps/studio/src/app/records-reachability.test.ts` fails. The path in a row is relative to this folder. A record a later one replaces carries a one-line banner naming its successor, or moves to `../../../_archive/<date>/` with `git mv` (ADR 0241)._
+_A new record gets a row here in the commit that creates it, or `apps/studio/src/app/records-reachability.test.ts` fails. Paths are relative to this folder. A record a later one replaces carries a one-line banner naming its successor, or moves to `../../../_archive/<date>/` with `git mv` (ADR 0241)._
 
-_`Feeds` is the unit or ADR the record serves._
+_`Feeds`: the unit or ADR it serves._
 
 | File | Feeds | Date |
 |---|---|---|
@@ -171,3 +171,4 @@ _`Feeds` is the unit or ADR the record serves._
 | [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) | VD-15 0257 | 2026-12-24 |
 | [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) | VD-16 0257 | 2026-12-24 |
 | [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) | VD-19 0257 | 2026-12-24 |
+| [a-prep-sheet](a-prep-sheet.md) | VD-20 0257 | 2026-12-24 |

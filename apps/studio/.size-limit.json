@@ -118,6 +118,11 @@
       "!dist/assets/sourceNeeds-*.js",
       "!dist/assets/phoneSourceNeeds-*.js",
       "!dist/assets/motifUses-*.js",
+      "!dist/assets/motifs-*.js",
+      "!dist/assets/PrepSheetView-*.js",
+      "!dist/assets/PhonePrepSheet-*.js",
+      "!dist/assets/usePrepSheet-*.js",
+      "!dist/assets/prepFile-*.js",
       "!dist/assets/motifsGroup-*.js",
       "!dist/assets/phoneMotifs-*.js",
       "!dist/assets/sourcesOfLines-*.js",
@@ -206,7 +211,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "42.2 kB",
+    "limit": "42.6 kB",
     "gzip": true
   },
   {
@@ -754,7 +759,7 @@
   {
     "name": "Hand off on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePublish-*.js",
-    "limit": "3.8 kB",
+    "limit": "4 kB",
     "gzip": true
   },
   {
@@ -952,7 +957,37 @@
   {
     "name": "A motif's uses chunk (gzip, on demand)",
     "path": "dist/assets/motifUses-*.js",
-    "limit": "3.2 kB",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Where a phrase is said chunk (gzip, on demand)",
+    "path": "dist/assets/motifs-*.js",
+    "limit": "2.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Prep sheet chunk (gzip, on demand)",
+    "path": "dist/assets/PrepSheetView-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "Prep sheet on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhonePrepSheet-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a prep sheet reads chunk (gzip, on demand)",
+    "path": "dist/assets/usePrepSheet-*.js",
+    "limit": "2.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a prep sheet gathers chunk (gzip, on demand)",
+    "path": "dist/assets/prepFile-*.js",
+    "limit": "3.1 kB",
     "gzip": true
   },
   {
@@ -1024,7 +1059,7 @@
   {
     "name": "Printing the script chunk (gzip, on demand)",
     "path": "dist/assets/printScript-*.js",
-    "limit": "0.45 kB",
+    "limit": "0.54 kB",
     "gzip": true
   },
   {
@@ -1084,7 +1119,7 @@
   {
     "name": "A shot's speaker on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneSpeaker-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.3 kB",
     "gzip": true
   },
   {
@@ -1179,6 +1214,7 @@
       "dist/assets/phoneWords-*.js",
       "dist/assets/localActs-*.js",
       "dist/assets/pageHasFocus-*.js",
+      "dist/assets/PhonePrepSheet-*.js",
       "dist/assets/PhoneBrief-*.js",
       "dist/assets/reviewSheet-*.js",
       "dist/assets/ActsRow-*.js",
@@ -1220,7 +1256,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "147 kB",
+    "limit": "149.3 kB",
     "gzip": true
   },
   {

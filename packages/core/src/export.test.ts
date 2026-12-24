@@ -8,12 +8,12 @@ import {
   fileNameStem,
   isTextExportPreset,
   manuscriptBlocks,
-  manuscriptPrintHtml,
   MARK_HIGHLIGHT_HEX,
   MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
   slugify,
 } from './export'
+import { manuscriptPrintHtml } from './printHtml'
 import {
   exportDocument,
   toAutocue,

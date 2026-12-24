@@ -62,6 +62,14 @@ Source: Zotero documentation, "Reports", https://www.zotero.org/support/reports,
 
 A brief assembled from what the writer has already gathered, for reading before writing, has this precedent: a read-only page generated from chosen items, printable and savable, with nothing generated beyond the items themselves. Verdict: CONFIRMED, first-hand.
 
+Read further on 2026-12-24, for VD-20: the page Zotero makes, in its own code (`chrome/content/zotero/xpcom/report.js`, github.com/zotero/zotero), and two neighbours.
+
+- An item is its title, then a table whose first row is the item's type. A field with no value is skipped, and a part with none (notes, tags, attachments, related items) is not written, heading included. Nothing says that a part is empty.
+- An address is a link only where it starts with http or https; any other is words.
+- Obsidian's Backlinks (https://obsidian.md/help/plugins/backlinks) lists "Unlinked mentions", where the rest of a vault says a note's name, by note, with the words around each. It looks for one note's name at a time, never for all of them.
+- Apple's Notes prints the open note from its menu on an iPhone (https://support.apple.com/guide/iphone/export-or-print-notes-iphdf551cfa2/ios), and the print window is where a PDF is made.
+- No product was found with one control called both print and save as PDF. Datalore's Print opens the browser's window, which offers the PDF (https://jetbrains.com/help/datalore/save-reports.html).
+
 ## 5. Zotero's item types
 
 Sources: Zotero documentation, "Item Types and Fields", https://www.zotero.org/support/kb/item_types_and_fields; "Adding Items to Zotero", https://www.zotero.org/support/adding_items_to_zotero; and Zotero's own list in Arabic, https://api.zotero.org/itemTypes?locale=ar. All read 2026-12-24 (Opus 5.6 · subagent).
