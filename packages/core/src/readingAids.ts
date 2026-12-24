@@ -8,10 +8,7 @@
  *
  * WHERE A TERM STANDS: whole words, letter for letter, the longest term first. و ف ب ك ل and ال
  * joined to its front stay as they are written, and لل is ل with an article that lost its alef.
- * A word that only looks like a term with a letter joined to it («وسام», for و and «سام») is left
- * alone. Three things tell it: the word list, the project's other names, and the length, since a
- * short term behind one letter is another word too often («كريم» for ك and «ريم»): three letters
- * or fewer take ال and what stands before it, and no letter alone (ADR 0257 has the measure).
+ * A word that only looks like a term with a letter joined to it is left alone (`joinedLetters.ts`).
  *
  * THE WRITER'S OWN MARKS on the page are another reading wherever they and the guide's do not
  * agree («كَتَبَ», «كُتُب»), so such a word stays as written. The last letter is the sentence's: a
@@ -22,21 +19,13 @@
 import type { ArabicStemLexicon } from './arabicSpelling'
 import { arabicTokenKey, isArabicDiacritic, TATWEEL } from './arabicText'
 import type { PronunciationTerm } from './documentDeliverables'
+import { ATTACHED, joinedSafely } from './joinedLetters'
 import type { PassageLanguage } from './passageLanguage'
 import { ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
 import type { SpokenAs } from './spokenText'
 
 const SHADDA = '\u0651'
 const WORD_LETTER = /[\p{L}\p{M}\p{N}_]/u
-/** What Arabic writes joined to the front of a word; the س of a verb is never one of them. */
-const ATTACHED = /^[وف]?(?:لل|[بكل]?(?:ال)?)$/u
-/**
- * What is written onto a word's end: the pronouns, which make «كلها» a word of «كل» and not ك with
- * «لها», and ا, ات and ة, which make «فعليا» one of «فعلي» and not ف with «عليا».
- */
-const ENDING = /(?:ها|هم|هن|كم|كن|نا|ه|ات|ا|ة)$/u
-/** The words a name of two words opens with, which no letter in front turns into another name. */
-const OPENS_A_NAME = /^(?:أم|أبو|أبا|أبي|آل|ابن|بنت|عبد|ذو) /u
 
 interface Letter {
   letter: string
@@ -67,24 +56,6 @@ function lettersOf(text: string): Letter[] {
     at = end
   }
   return letters
-}
-
-/** Is a word of these letters, whole or less its ending, one of the list's or of the project's names? */
-const isOwnWord = (word: string, { stems, names }: Guide): boolean =>
-  names.has(word) || !!stems?.has(word) || (ENDING.test(word) && !!stems?.has(word.replace(ENDING, '')))
-
-/**
- * Can the letters in front of a term be read as joined to it, and not as the start of another
- * word? «وكلها» is و and «كلها», so each shorter way of cutting the front off is asked too.
- */
-function joinedSafely(lead: string, letters: string, article: boolean, guide: Guide): boolean {
-  if (!ARABIC_SCRIPT.test(letters) || OPENS_A_NAME.test(letters)) return true
-  const term = letters.split(' ')[0]!
-  if (!guide.stems || term.length < (article ? 2 : 4)) return false
-  for (let at = 0; at < lead.length; at += 1) {
-    if (ATTACHED.test(lead.slice(0, at)) && isOwnWord(lead.slice(at) + term, guide)) return false
-  }
-  return true
 }
 
 /** One term of the guide, ready to be looked for. */

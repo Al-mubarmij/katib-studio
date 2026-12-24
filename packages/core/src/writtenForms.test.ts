@@ -27,7 +27,7 @@ const doc = (...sections: Array<string | Partial<Section>>): StudioDocument => (
 })
 
 /** Words the shipped list knows that open with a letter Arabic also attaches. */
-const stems = stemLexicon(['كريم', 'وسام', 'باسم', 'لبنان', 'فعل', 'أعلام', 'إعلام'])
+const stems = stemLexicon(['وسام', 'باسم', 'لبنان', 'فعل', 'أعلام', 'إعلام'])
 
 const counts = (forms: readonly WrittenForm[]) => Object.fromEntries(forms.map((form) => [form.text, form.places.length]))
 const formsIn = (text: string | StudioDocument, ...spellings: string[]) =>
@@ -90,7 +90,9 @@ describe('whole words only', () => {
   })
 
   it('refuses a word the list knows, another name of the project, and the س of a verb', () => {
-    expect(formsIn('كريم وريم وسام باسم', 'ريم')).toEqual({ ريم: 1 })
+    // The word list does not know «كريم» (ADR 0257), so a name this short takes no letter alone.
+    expect(formsIn('كريم وريم ريم والريم', 'ريم')).toEqual({ ريم: 2 })
+    expect(formsIn('وليام ودنقلا', 'دنقلا')).toEqual({ دنقلا: 1 })
     expect(formsIn('وسام ثم سام', 'سام')).toEqual({ سام: 1 })
     expect(formsIn('سعيد ثم عيد', 'عيد')).toEqual({ عيد: 1 })
     expect(formsIn('إلهام ثم هام', 'هام')).toEqual({ هام: 1 })

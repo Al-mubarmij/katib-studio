@@ -57,13 +57,15 @@ Decided on real writing, 2026-12-23. The measure ran the pass over every word on
 - **Not counted:** diacritics and tatweel, which would have given between 9 and 509 words in every Arabic text; the style of a digit; a capital a sentence, a title or a line in capitals asks for; and, in the pass over every word, the capitals of a single word, which would have given 376 in the three English articles and 28 in one script. PerfectIt compares capitals by phrase for the same reason. ى with ي and ة with ه stay apart, as in the shipped fold.
 - **The count of the pass as built:** 2 in an Arabic script of 6,616 words, 1 in its translation into Arabic of 6,706, 0 in its translation into English of 10,053, 1 in another writer's script of 3,340. In the public Arabic articles 123, about one word in a thousand (0 to 24 an article); in the English ones 3, 13 and 17. Words Arabic keeps apart by the hamza alone (إن, أن) are told apart by the shipped word list, and its gaps leave a few false pairs, so it stays a pass the writer asks for and never part of Run.
 
-## When a joined letter is part of the word (VD-11)
+## When a joined letter is part of the word (VD-11, VD-4)
 
 «كريم» is a name and not ك with «ريم», and a wrong vowel mark in front of a presenter is worse than none. Measured 2026-12-24 on fourteen public Arabic Wikipedia articles, 113,684 words, by taking every word that opens with و ف ب ك ل or ال and whose rest also stands alone there:
 
 - **The word list alone is not enough.** It knows 50,563 stems and not كريم, وليد, بسام or كندا. Behind one letter, a rest of two letters was mostly another word (فقط, بحر, كرد), and a rest of three often enough (لولا, كلما, بعيد).
 - **So a term of three letters or fewer takes ال and what stands before it, and no letter alone.** From four letters on, one letter is read as joined, unless the word list or the project's names have the whole word, the word less its ending («كلها» less ها, «فعليا» less ا), or a shorter cut of its front («وكلها»). In the 113,684 words that reads 9,397 words as joined, 4,868 different ones, all read through by eye. Four are another word: وسائل, كوبري, بليغا and وورلد, 31 places, none a name. A term would have to be «سائل», «وبري», «ليغا» or «ورلد» to meet them, and a word added to the project's names is then left as written.
 - A name of two words that opens with أم, أبو, ابن, عبد, آل, بنت or ذو is told by its second word, so «وأم درمان» is read as joined.
+
+- **One rule, two readers** (`joinedLetters.ts`). VD-4's names pass read any joined word the list did not know as the name with a letter in front, so Change all on «ريم» could have changed «كريم». Since 2026-12-24 it takes this rule. «وريم» is then not counted among that name's places, and Find still finds it.
 
 ## Stated limits
 

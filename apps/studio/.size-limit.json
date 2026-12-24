@@ -1075,7 +1075,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "140.1 kB",
+    "limit": "140.5 kB",
     "gzip": true
   },
   {

@@ -15,8 +15,8 @@
  *
  * WHOLE WORDS ONLY. Arabic attaches و ف ب ك ل and ال to a name, and they are not part of it: they
  * stay when it is changed. A word that only looks like a name with a letter attached («كريم» for
- * ك and «ريم») is refused when the word list knows it, and so with no list no single letter is
- * read as attached. لل is ل with an article that has lost its alef.
+ * ك and «ريم») is refused (`joinedLetters.ts`), and with no word list no single letter is read as
+ * attached. لل is ل with an article that has lost its alef.
  *
  * AN EXACT QUOTE IS NO PLACE OF A NAME HERE (VD-5): its spelling is its source's.
  *
@@ -29,6 +29,7 @@ import type { CheckFinding } from './checks'
 import { updateSection, type StudioDocument } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
+import { ATTACHED, joinedSafely } from './joinedLetters'
 import type { LexiconEntry } from './lexicon'
 import { foldDigitsToWestern } from './numerals'
 import type { TermRenameInput, TermRenameResult } from './renameTerm'
@@ -58,8 +59,6 @@ export interface KnownWords {
 
 const BIDI_CONTROLS = /\p{Bidi_Control}/gu
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}\u0640]/u
-/** What Arabic writes joined to the front of a name. The س of a verb is never one of them. */
-const ATTACHED = /^[وف]?(?:لل|[بكل]?(?:ال)?)$/u
 
 /** The letters of these words: no diacritics, no tatweel, no bidi controls. */
 const lettersOf = (raw: string): string => arabicTokenKey(raw).replace(BIDI_CONTROLS, '')
@@ -207,8 +206,9 @@ function isWholeName(text: string, start: number, end: number, afterLam: boolean
   if (afterLam ? !/^[وف]?ل$/u.test(before) : !ATTACHED.test(before)) return false
   // The whole word as it is written, and whether it is one of its own.
   const word = before + lettersOf(runAfter(text, start))
-  if (otherNames?.has(word)) return false
-  return stems ? !stems.has(word) : afterLam || before.endsWith('ال')
+  const article = afterLam || /[ال]ل$/u.test(before)
+  if (!stems) return article && !otherNames?.has(word)
+  return joinedSafely(before, lettersOf(text.slice(start, end)), article, { stems, names: otherNames })
 }
 
 /** The project's other names, letters only, as `KnownWords` asks for them. */
