@@ -291,6 +291,13 @@ export function promiseBadgeKey(sectionId: string, kind: 'setup' | 'payoff'): st
   return `promise:${kind}:${sectionId}`
 }
 
+const leftToRight = (word: string): HTMLElement => {
+  const span = document.createElement('span')
+  span.dir = 'ltr'
+  span.textContent = word
+  return span
+}
+
 /**
  * THE PROMISE BADGE (ADR 0133 addendum; owner register issue 6, second half).
  *
@@ -310,7 +317,8 @@ export function promiseBadgeKey(sectionId: string, kind: 'setup' | 'payoff'): st
  * every other piece of furniture beside the writing. Its own `dir` keeps the English
  * word out of the heading's `dir="auto"` first-strong scan, so a badge at the start of
  * an Arabic heading cannot flip the whole line's direction (the confirmed @-mention
- * bidi hazard, `research/inline-slash-commands.md` §7).
+ * bidi hazard, `research/inline-slash-commands.md` §7). The word carries it, not the button,
+ * whose own direction is the title's: the space at its end stands towards the title.
  */
 export function buildPromiseBadge(
   sectionId: string,
@@ -322,9 +330,8 @@ export function buildPromiseBadge(
   button.className = `pc-promise pc-promise--${kind}`
   button.tabIndex = -1
   speaksTheInterface(button)
-  button.dir = 'ltr'
   const word = kind === 'setup' ? 'Setup' : 'Payoff'
-  button.textContent = word
+  button.append(leftToRight(word))
   const label = `${word} — open the Promises card`
   button.title = label
   button.setAttribute('aria-label', label)
@@ -380,9 +387,8 @@ export function buildHeldBeatBadge(
   button.className = 'pc-held-beat'
   button.tabIndex = -1
   speaksTheInterface(button)
-  button.dir = 'ltr'
   const word = count === 1 ? 'Held Beat' : `Held Beats · ${count}`
-  button.textContent = word
+  button.append(leftToRight(word))
   const label = `${word} — open the Held Beats card`
   button.title = label
   button.setAttribute('aria-label', label)
