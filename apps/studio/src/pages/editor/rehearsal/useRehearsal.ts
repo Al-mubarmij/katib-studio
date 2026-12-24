@@ -236,7 +236,8 @@ export function useRehearsal({ prompter, onMove, acts, phone = false, recorder }
       }
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
       const scroller = scrollRef.current
-      const line = scroller ? parseFloat(getComputedStyle(scroller).lineHeight) : 0
+      // A line of the section being read, whose language has its own size.
+      const line = scroller ? parseFloat(getComputedStyle(scroller.querySelector('.tp-line--current') ?? scroller).lineHeight) : 0
       switch (event.key) {
         case ' ':
           // A control with the keyboard on it answers for itself.

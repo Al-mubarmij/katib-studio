@@ -297,10 +297,12 @@ for (const language of LANGUAGES) {
 test('from the Teleprompter’s own control, at the size chosen there, and back to it', async ({ page }) => {
   await open(page, 'en')
   await page.getByRole('button', { name: 'Teleprompter' }).click()
-  await page.getByRole('button', { name: 'Decrease type size' }).click()
+  await page.locator('.tp-gear').click()
+  await page.getByRole('button', { name: 'Decrease English type size' }).click()
+  await page.locator('.tp-gear').click()
   await page.getByRole('button', { name: 'Rehearse timings' }).click()
   await expect(sectionTime(page)).toBeVisible()
-  await expect(page.locator('.tp-head')).toContainText('44 pt')
+  await expect(page.locator('.tp-line').first()).toHaveCSS('font-size', '59px')
   await expectAtTop(page, 0)
   // Nothing scrolls by itself: the script waits for the reader.
   const place = () => page.locator('.tp-scroll').evaluate((scroller) => scroller.scrollTop)

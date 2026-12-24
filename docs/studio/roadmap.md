@@ -79,7 +79,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 69 | AR2 | arabic | Arabic word lists for the five English-only checks | deviated | Cliché and Filter word stay empty on purpose, with both reasons in the code | 0171 | 2026-09-04 |
 | 70 | AR3 | arabic | The Arabic sentence abbreviation list | deviated | The caption draft reads the list; the teleprompter, Rhythm, the sentence constraints and the opening line wait on room in the start's 345 kB | 0163 0251 | 2026-10-09 |
 | 71 | AR4 | arabic | ʿarūḍ as a craft method, and the per-project-type gate craft lacks | planned | — | 0163 | — |
-| 72 | AR5 | arabic | A prompter reading face and size per language | active | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); built as VD-10 (ADR 0257) | 0257 | — |
+| 72 | AR5 | arabic | A prompter reading face and size per language | landed | grounded 2026-10-17 (`reference/video-depth-phase-grounding-2026-10-17.md`); VD-10 landed 2026-12-24: a font and a size for Arabic and for English in the Teleprompter's settings, on desk and phone (ADR 0257) | 0257 | 2026-12-24 |
 | 73 | AR6 AR8 AR9 | arabic | Lexical orthography help, the Arabic tools a writer runs, paragraph direction | landed | — | 0173 0174 0175 | 2026-09-04 |
 | 74 | AR7 | arabic | Automatic diacritization, blocked until a bundled model is acceptable | planned | — | 0163 | — |
 | 75 | AR10 | arabic | The findings offer their fix | landed | — | 0176 | 2026-09-04 |

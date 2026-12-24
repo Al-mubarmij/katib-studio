@@ -161,5 +161,6 @@ _`Feeds` is the unit or ADR the record serves._
 | [an-exact-quote-against-its-source.md](an-exact-quote-against-its-source.md) | VD-5 0257 | 2026-12-23 |
 | [timing-a-rehearsal.md](timing-a-rehearsal.md) | VD-8 0257 | 2026-12-23 |
 | [recording-a-read.md](recording-a-read.md) | VD-9 0257 | 2026-12-23 |
+| [a-face-and-a-size-for-each-language.md](a-face-and-a-size-for-each-language.md) | VD-10 0257 | 2026-12-23 |
 | [a-translation-under-its-original.md](a-translation-under-its-original.md) | VD-6 0257 | 2026-12-23 |
 | [a-set-of-candidates-to-test.md](a-set-of-candidates-to-test.md) | VD-12 0257 | 2026-12-23 |

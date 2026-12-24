@@ -1,6 +1,6 @@
 # ADR 0084 — Teleprompter font-size stepper: a continuous pt range, not three steps
 
-- Status: accepted
+- Status: accepted. **ADR 0257 VD-10** (2026-12-24) changes two things here: there is a size for Arabic and one for English, each with its font, and the two steppers stand in the settings gear, not in the head. They are kept for the reader on the device. The form of the stepper, its range, its step and the 48pt it opens at stand.
 - Date: 2026-08-23
 - Phase: a self-contained, display-only fix to the teleprompter read lens (ADR 0036 §1,
   ADR 0083). Not a numbered roadmap phase — the same "self-contained capability
@@ -96,8 +96,9 @@ the control's accessible name changed; the readout carries `aria-live="polite"` 
 screen-reader user hears the new value on every press, and each button has its own
 `aria-label` ("Decrease type size" / "Increase type size").
 
-**Where it lives.** In the head, in the exact place the three chips were — not moved
-into the settings gear. Size is a primary reading control (the research treats it as the
+**Where it lives.** _(Superseded 2026-12-24, ADR 0257 VD-10: two rows in the settings gear, a
+font and a size for each language. As built here:)_ In the head, in the exact place the three
+chips were — not moved into the settings gear. Size is a primary reading control (the research treats it as the
 first thing a reader adjusts), so it stays visible at all times, the same posture ADR
 0083 already gave it.
 
@@ -116,7 +117,8 @@ second update beyond swapping the id-union type for `number`.
 - **Nothing else about the lens.** No other ADR 0083 control (speed, cue line,
   focus/dim, countdown, clocks, keyboard, auto-hide, mirror, line spacing, column width,
   reading theme, alignment, section jump) is touched.
-- **No persistence.** The size stays session-only `useState`, matching every other view
+- **No persistence.** _(Superseded 2026-12-24, ADR 0257 VD-10: kept with the reader's preferences on
+  the device, never with the document.)_ The size stays session-only `useState`, matching every other view
   option's no-persistence (ADR 0036/0083).
 - **Text characters, not a new icon.** The − and + glyphs are plain Unicode text
   characters inside the existing button primitive, not a new inline `<svg>` — the

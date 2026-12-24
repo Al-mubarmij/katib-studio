@@ -26,6 +26,7 @@ import {
   type AutocueBreath,
   type AutocueGuide,
   type AutocueLine,
+  type PassageLanguage,
   type TextRun,
   chromeCount,
 } from '@katib/core'
@@ -40,38 +41,40 @@ import { keyAnswered } from '@/shared/answeredKeys'
 import { useSettingsCard } from '@/shared/useSettingsCard'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
-  ALIGNMENT_OPTIONS,
-  DIACRITICS_OPTIONS,
-  LINE_SPACING_OPTIONS,
-  MEASURE_OPTIONS,
+  BEAT_SCALE,
+  HEADING_SCALE,
+  PROMPTER_TYPE,
   READING_POSITION,
-  READING_THEME_OPTIONS,
   SIZE_DEFAULT_PT,
   SIZE_MAX_PT,
   SIZE_MIN_PT,
   SPEEDS,
-  SPEED_OPTIONS,
+  VIEW_AS_IT_OPENS,
+  VIEW_CHOICES,
+  blockLanguages,
   clockAt,
   CONTROLS_REVEAL_IDLE_MS,
   currentLineIndex,
   equivalentWpm,
+  inType,
   lineHeightOf,
   measureChOf,
   playSeconds,
   playheadStep,
+  prompterTypeOf,
+  readAt,
+  readStretches,
+  scriptParts,
   sectionIndexAt,
   sizePxOf,
   speedFactor,
   stepSizePt,
   stepSpeed,
-  type AlignId,
   type DiacriticsId,
-  type LineSpacingId,
-  type MeasureId,
+  type PrompterType,
+  type ReadStretch,
   type RehearsalKind,
   type RehearsalMove,
-  type ReadingThemeId,
-  type SpeedId,
 } from './teleprompterView'
 import { MicrophoneIcon, StopwatchIcon } from './rehearsal/icons'
 import type { RehearsalActs } from './rehearsal/useRehearsal'
@@ -247,6 +250,21 @@ function BreathGlyph() {
 const shown = (text: string, diacritics: DiacriticsId) =>
   diacritics === 'hide' ? stripArabicDiacritics(text) : text
 
+/** Words of both languages in one line, each in its own face at the line's size (VD-10). */
+function Faced({ text, language, type }: { text: string; language: PassageLanguage; type: PrompterType }) {
+  if (type.ar.face.family === type.en.face.family) return text
+  const { fontFamily } = inType(type, language === 'ar' ? 'en' : 'ar')
+  return scriptParts(text, language).map((part, index) =>
+    index % 2 ? (
+      <span key={index} style={{ fontFamily }}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  )
+}
+
 function Runs({
   runs,
   breaths,
@@ -254,6 +272,8 @@ function Runs({
   offsets,
   quotes,
   diacritics,
+  language,
+  type,
 }: {
   runs: readonly TextRun[]
   breaths?: readonly AutocueBreath[]
@@ -262,16 +282,19 @@ function Runs({
   /** The section's exact quotes, whose diacritics stay (ADR 0257 VD-5). */
   quotes: readonly RangeAnchor[]
   diacritics: DiacriticsId
+  language: PassageLanguage
+  type: PrompterType
 }) {
   let at = 0
   return (
     <>
       {lineSegments(runs, breaths, guides).map((segment, index) => {
         if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
-        if (segment.kind === 'guide') return <GuideMark key={`guide-${segment.guide.id}`} guide={segment.guide} />
-        const text =
+        if (segment.kind === 'guide') return <GuideMark key={`guide-${segment.guide.id}`} guide={segment.guide} language={language} type={type} />
+        const words =
           diacritics === 'hide' ? withoutDiacritics(segment.text, offsets.slice(at, at + segment.text.length), quotes) : segment.text
         at += segment.text.length
+        const text = <Faced text={words} language={language} type={type} />
         if (segment.marks.length === 0) return <span key={index}>{text}</span>
         // The writer's own emphasis, in the classes the whole studio shares — prompter
         // emphasis is real practice, and this is the same `markClassName` the canvas and
@@ -307,20 +330,22 @@ function Runs({
  * isolation primitive (ADR 0094), not a second copy. The span around it stays in the
  * line's direction and is not isolated itself (`.tp-guide` says why).
  */
-function GuideMark({ guide }: { guide: AutocueGuide }) {
+function GuideMark({ guide, language, type }: { guide: AutocueGuide; language: PassageLanguage; type: PrompterType }) {
   return (
     <span
       className="tp-guide"
       title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term}
     >
-      <Bidi>({guide.respelling})</Bidi>
+      <Bidi text={guide.respelling}>
+        (<Faced text={guide.respelling} language={language} type={type} />)
+      </Bidi>
     </span>
   )
 }
 
 /**
  * THE PROMPTER ITSELF — everything the lens does but the controls it draws around the stage:
- * the size, Play and its countdown, the view options, the measured estimate, the reading
+ * the type, Play and its countdown, the view options, the measured estimate, the reading
  * walk and the keys. The desk's head (`TeleprompterLens`, below) and a phone's full screen
  * (`pages/phone/fullScreens.tsx`, the phone design's §6.17) each draw their own controls over
  * this one implementation, and both read through `PrompterStage`.
@@ -332,7 +357,9 @@ function GuideMark({ guide }: { guide: AutocueGuide }) {
  */
 export function usePrompter(phone = false) {
   const { activeDocument, activeFormat } = useStudio()
-  const { pace, requestPaceFocus } = usePreferences()
+  const { pace, requestPaceFocus, preferences, setPreferences } = usePreferences()
+  // The type each language is read in (ADR 0257 VD-10), kept for this reader on this device; the
+  // view options below are the session's.
   // 48pt is the default because it is the floor of R10's band AND the figure its
   // broadcast source calls "a safe starting range" — and because this lens lives in the
   // studio's centre pane rather than on a 1080 canvas, so a larger default would put
@@ -340,7 +367,15 @@ export function usePrompter(phone = false) {
   // says so rather than leaving the writer to wonder. The value is now a plain pt
   // NUMBER, stepped by SIZE_STEP_PT and clamped to SIZE_MIN_PT/SIZE_MAX_PT (ADR 0084),
   // not one of three named ids.
-  const [size, setSize] = useState<number>(phone ? SIZE_MIN_PT : SIZE_DEFAULT_PT)
+  const chosen = preferences.prompterType
+  const type = useMemo(() => prompterTypeOf(chosen, phone ? SIZE_MIN_PT : SIZE_DEFAULT_PT), [chosen, phone])
+  const setType = useCallback(
+    (language: PassageLanguage, change: { face?: string; size?: number }) =>
+      setPreferences({
+        prompterType: { ...chosen, [language]: { ...chosen?.[language], ...change } },
+      }),
+    [chosen, setPreferences],
+  )
   const [playing, setPlaying] = useState(false)
   // The pre-roll count before the scroll starts (null = not counting), ADR 0083 §4.
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -348,23 +383,15 @@ export function usePrompter(phone = false) {
   // beat after the writer last moved the pointer or pressed a key while playing, which
   // is what actually unlocks `.tp-head--reading`'s hover — see the class's own comment.
   const [controlsRevealed, setControlsRevealed] = useState(false)
-  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [estimate, setEstimate] = useState<
     { words: number; seconds: number; perLine: number } | null
   >(null)
 
-  // ── The view options (ADR 0083), all session-only, matching Size's own no-persistence.
-  const [speedId, setSpeedId] = useState<SpeedId>('1')
-  const [showCue, setShowCue] = useState(true)
-  const [focusMode, setFocusMode] = useState(false)
-  const [countdownEnabled, setCountdownEnabled] = useState(true)
-  const [mirrored, setMirrored] = useState(false)
-  const [lineSpacingId, setLineSpacingId] = useState<LineSpacingId>('standard')
-  const [measureId, setMeasureId] = useState<MeasureId>('standard')
-  const [readingTheme, setReadingTheme] = useState<ReadingThemeId>('dark')
-  const [align, setAlign] = useState<AlignId>('start')
-  const [diacritics, setDiacritics] = useState<DiacriticsId>('show')
+  // ── The view options (ADR 0083), all session-only.
+  const [view, setView] = useState(VIEW_AS_IT_OPENS)
+  const { speedId, focusMode, countdownEnabled, lineSpacingId, measureId } = view
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Rehearse timings (ADR 0257 VD-8): the section being timed, in full ink among quiet ones. The
   // script stands still then, and the keys are the rehearsal's (`rehearsal/useRehearsal.ts`).
@@ -381,6 +408,7 @@ export function usePrompter(phone = false) {
   )
 
   const hasDiacritics = useMemo(() => blocksCarryDiacritics(blocks), [blocks])
+  const languages = useMemo(() => blockLanguages(blocks), [blocks])
 
   // Resolved before the early return below, because a hook may not sit behind a
   // conditional — the same shape `ReelsLens` takes for the same reason.
@@ -423,22 +451,15 @@ export function usePrompter(phone = false) {
   // per-frame reading walk read current state without re-subscribing. Assigning a ref
   // during render is safe here — these are pure mirrors of state, with no side effect.
   const lastClockRef = useRef(0)
-  const playingRef = useRef(playing)
-  const countdownRef = useRef(countdown)
-  const countdownEnabledRef = useRef(countdownEnabled)
-  const settingsOpenRef = useRef(settingsOpen)
+  const clockTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // What was on the reading line, and how far through it; and when each line is read.
+  const placeRef = useRef<{ el: Element; part: number } | null>(null)
+  const stretchesRef = useRef<ReadStretch[]>([])
   const sectionRef = useRef(0)
-  const blocksCountRef = useRef(0)
-  const nothingToReadRef = useRef(nothingToRead)
-  const timedRef = useRef(timed)
-  timedRef.current = timed
-  playingRef.current = playing
-  countdownRef.current = countdown
-  countdownEnabledRef.current = countdownEnabled
-  settingsOpenRef.current = settingsOpen
   sectionRef.current = currentSection
-  blocksCountRef.current = blocks.length
-  nothingToReadRef.current = nothingToRead
+  const latest = { playing, countdown, countdownEnabled, settingsOpen, nothingToRead, timed, sections: blocks.length }
+  const latestRef = useRef(latest)
+  latestRef.current = latest
 
   /**
    * MEASURE the lens, rather than assert anything about it. Every figure below comes out
@@ -450,17 +471,27 @@ export function usePrompter(phone = false) {
   const measure = useCallback(() => {
     const scroller = scrollRef.current
     if (!scroller) return
-    const lineEls = scroller.querySelectorAll<HTMLElement>('.tp-line')
-    const lineHeight = parseFloat(getComputedStyle(scroller).lineHeight)
-    if (!Number.isFinite(lineHeight) || lineHeight <= 0 || lineEls.length === 0) {
-      setEstimate(null)
-      return
+    // Laid out anew, by a size, a face, a font that has just arrived or the pane's width: what
+    // was on the reading line stays on it.
+    const place = placeRef.current
+    if (place?.el.isConnected) {
+      const box = scroller.getBoundingClientRect()
+      const now = place.el.getBoundingClientRect()
+      const moved = now.top + place.part * now.height - (box.top + box.height * READING_POSITION)
+      if (Math.abs(moved) > 1) scroller.scrollTop += Math.ceil(moved)
     }
+    const lineEls = scroller.querySelectorAll<HTMLElement>('.tp-line')
+    const top = scroller.firstElementChild?.getBoundingClientRect().top ?? 0
+    const spoken: Parameters<typeof readStretches>[0][number][] = []
     let visualLines = 0
     let counted = 0
+    let height = 0
     lineEls.forEach((el) => {
-      const rows = Math.max(1, Math.round(el.getBoundingClientRect().height / lineHeight))
+      const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
+      const box = el.getBoundingClientRect()
+      const rows = Math.max(1, Math.round(box.height / lineHeight))
       visualLines += rows
+      height += rows * lineHeight
       // The line's own spoken word count, written on the element from the record
       // (`data-tp-words`) rather than read back out of the DOM: the line now holds
       // furniture as well as words — a pronouncer standing after its word, a breath
@@ -468,14 +499,17 @@ export function usePrompter(phone = false) {
       // the attribute could only be one this file did not render, so it falls back to
       // reading the text rather than silently counting zero.
       const stated = Number(el.dataset.tpWords)
-      counted += Number.isFinite(stated) ? stated : countWords(el.textContent ?? '')
+      const words = Number.isFinite(stated) ? stated : countWords(el.textContent ?? '')
+      counted += words
+      if (!el.matches('.tp-cue-line')) spoken.push({ top: box.top - top, language: el.dataset.tpLanguage === 'ar' ? 'ar' : 'en', words })
     })
-    if (visualLines === 0) {
+    stretchesRef.current = readStretches(spoken, scroller.scrollHeight - scroller.clientHeight)
+    if (!(height > 0)) {
       setEstimate(null)
       return
     }
     const wordsPerLine = counted / visualLines
-    const linesVisible = Math.max(1, Math.floor(scroller.clientHeight / lineHeight))
+    const linesVisible = Math.max(1, Math.floor(scroller.clientHeight / (height / visualLines)))
     const visible = Math.round(wordsPerLine * linesVisible)
     setEstimate({
       words: visible,
@@ -484,27 +518,28 @@ export function usePrompter(phone = false) {
     })
   }, [tempo])
 
-  // A spacing or width change re-triggers measure() the same way a size change does,
+  // A spacing or width change re-triggers measure() the same way a change of type does,
   // because both change the line height and the wrapping the estimate is measured from.
   useLayoutEffect(() => {
     measure()
-  }, [measure, size, blocks, lineSpacingId, measureId])
+  }, [measure, type, blocks, lineSpacingId, measureId])
 
   // Re-measure whenever the PANE changes size, not only the window: opening or closing a
   // side dock changes this lens's width without the window moving an inch, and a figure
-  // that claims to be measured has to actually keep being measured.
+  // that claims to be measured has to actually keep being measured. The sections are watched
+  // too: a face that arrives after it was chosen wraps their lines anew.
   useEffect(() => {
     const scroller = scrollRef.current
     const onResize = () => measure()
     window.addEventListener('resize', onResize)
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure())
-    if (scroller && observer) observer.observe(scroller)
+    if (scroller && observer) for (const el of [scroller, ...scroller.children]) observer.observe(el)
     return () => {
       window.removeEventListener('resize', onResize)
       observer?.disconnect()
     }
-  }, [measure])
+  }, [measure, blocks])
 
   /**
    * THE READING WALK — the one place that reads "where the eye is" and updates everything
@@ -547,17 +582,23 @@ export function usePrompter(phone = false) {
         sectionRef.current = index
         setCurrentSection(index)
       }
+      const items = Array.from(blockEls[index]?.children ?? [])
+      const el = items[sectionIndexAt(items.map((item) => item.getBoundingClientRect().top), readingY)]
+      const box = el?.getBoundingClientRect()
+      placeRef.current = el && box?.height ? { el, part: (readingY - box.top) / box.height } : null
     }
 
     // The live clock (§5): a fraction of the way through, throttled to ~4/sec because a
-    // text readout nobody reads at 60fps does not need a state update every frame.
-    const distance = scroller.scrollHeight - scroller.clientHeight
-    const fraction = distance > 0 ? scroller.scrollTop / distance : 0
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
-    if (now - lastClockRef.current > 250) {
+    // text readout nobody reads at 60fps does not need a state update every frame. The last
+    // move always tells: a jump right after another is not left with the time before it.
+    const now = performance.now()
+    const tell = () => {
       lastClockRef.current = now
-      setReadFraction(fraction)
+      setReadFraction(readAt(stretchesRef.current, scroller.scrollTop).at)
     }
+    clearTimeout(clockTimerRef.current)
+    if (now - lastClockRef.current > 250) tell()
+    else clockTimerRef.current = setTimeout(tell, 250)
   }, [focusMode, timed])
 
   // One scroll listener drives the reading walk, rAF-throttled — it fires both while a
@@ -585,12 +626,14 @@ export function usePrompter(phone = false) {
   // line lights up immediately rather than only after the next scroll.
   useEffect(() => {
     updateReading()
-  }, [updateReading, blocks, size, lineSpacingId, measureId])
+  }, [updateReading, blocks, type, lineSpacingId, measureId])
 
   /**
    * PLAY. The whole scrollable distance is covered in exactly the time the speaking clock
    * says the script takes, so the scroll rate IS the labelled pace rather than a
    * pixels-per-second knob — which is also how every prompter R10 cites sets its speed.
+   * Where a script has two sizes, that rate is each language's own (`readStretches`), so the
+   * words keep to the pace whatever they cost in pixels.
    * The speed multiplier (§1) scales that rate and nothing else; `seconds` stays the
    * honest total, so the readout's wpm figure is untouched.
    *
@@ -610,27 +653,28 @@ export function usePrompter(phone = false) {
     if (!playing) return
     const scroller = scrollRef.current
     if (!scroller) return
-    const distance = scroller.scrollHeight - scroller.clientHeight
+    // Read as it goes: a new size while it plays makes the script longer or shorter.
+    const end = () => scroller.scrollHeight - scroller.clientHeight
     const seconds = tempo > 0 ? (words / tempo) * 60 : 0
     // Belt and braces, deliberately kept although it should now be unreachable: the
     // reading-line padding gives any script with words real scroll distance (ADR 0132
     // §3), and a zero-word script greys Play before this loop can ever start (ADR 0132
     // addendum 4, register F3) — so nothing left can reach this silent stop.
-    if (distance <= 0 || seconds <= 0) {
+    if (end() <= 0 || seconds <= 0) {
       setPlaying(false)
       return
     }
-    const pxPerMs = (distance / (seconds * 1000)) * speedFactor(speedId)
     let position = scroller.scrollTop
     let last: number | null = null
     let frame = 0
     const step = (now: number) => {
       if (last !== null) {
-        position = playheadStep(position, scroller.scrollTop, now - last, pxPerMs, distance)
+        const pxPerMs = (readAt(stretchesRef.current, position).rate / (seconds * 1000)) * speedFactor(speedId)
+        position = playheadStep(position, scroller.scrollTop, now - last, pxPerMs, end())
         scroller.scrollTop = position
       }
       last = now
-      if (position >= distance - 1) {
+      if (position >= end() - 1) {
         setPlaying(false)
         return
       }
@@ -659,16 +703,16 @@ export function usePrompter(phone = false) {
     // A greyed Play does nothing — its reason is on the control (ADR 0047). One guard
     // here covers the click AND the Space shortcut, which share this handler; it also
     // stops the shortcut leaving `playing` stuck on with no scroller mounted.
-    if (nothingToReadRef.current) return
-    if (countdownRef.current !== null) {
+    if (latestRef.current.nothingToRead) return
+    if (latestRef.current.countdown !== null) {
       setCountdown(null)
       return
     }
-    if (playingRef.current) {
+    if (latestRef.current.playing) {
       setPlaying(false)
       return
     }
-    if (countdownEnabledRef.current) {
+    if (latestRef.current.countdownEnabled) {
       setCountdown(3)
       return
     }
@@ -715,7 +759,7 @@ export function usePrompter(phone = false) {
   // The adjacent section, clamped to the script.
   const jumpSection = useCallback(
     (direction: 1 | -1) => {
-      const total = blocksCountRef.current
+      const total = latestRef.current.sections
       if (total <= 0) return
       goToSection(Math.min(total - 1, Math.max(0, sectionRef.current + direction)))
     },
@@ -727,11 +771,8 @@ export function usePrompter(phone = false) {
   // call, so a writer who keeps moving the pointer never sees it vanish mid-motion.
   const revealControls = useCallback(() => {
     setControlsRevealed(true)
-    if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
-    revealTimerRef.current = setTimeout(() => {
-      revealTimerRef.current = null
-      setControlsRevealed(false)
-    }, CONTROLS_REVEAL_IDLE_MS)
+    clearTimeout(revealTimerRef.current)
+    revealTimerRef.current = setTimeout(() => setControlsRevealed(false), CONTROLS_REVEAL_IDLE_MS)
   }, [])
 
   // Only while PLAYING — the bar is always visible otherwise, so there is nothing to
@@ -741,20 +782,14 @@ export function usePrompter(phone = false) {
   useEffect(() => {
     if (!playing || phone) {
       setControlsRevealed(false)
-      if (revealTimerRef.current !== null) {
-        clearTimeout(revealTimerRef.current)
-        revealTimerRef.current = null
-      }
+      clearTimeout(revealTimerRef.current)
       return
     }
     const onMove = () => revealControls()
     document.addEventListener('mousemove', onMove)
     return () => {
       document.removeEventListener('mousemove', onMove)
-      if (revealTimerRef.current !== null) {
-        clearTimeout(revealTimerRef.current)
-        revealTimerRef.current = null
-      }
+      clearTimeout(revealTimerRef.current)
     }
   }, [playing, phone, revealControls])
 
@@ -767,11 +802,11 @@ export function usePrompter(phone = false) {
    */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (timedRef.current !== null) return
+      if (latestRef.current.timed !== null) return
       // Any key that reaches here is activity, so it also revives the auto-hidden bar
       // (§7) — a key press is exactly the second trigger the fix asks for, and this is
       // the one listener already reading every keydown while the lens is mounted.
-      if (playingRef.current) revealControls()
+      if (latestRef.current.playing) revealControls()
       const target = event.target as HTMLElement | null
       if (
         target &&
@@ -786,7 +821,7 @@ export function usePrompter(phone = false) {
         case 'Escape':
           // The desk's open settings answered it already. On a phone Escape closes the settings
           // and then leaves, and the full screen answers it.
-          if (settingsOpenRef.current) setSettingsOpen(false)
+          if (latestRef.current.settingsOpen) setSettingsOpen(false)
           else if (!phone && !keyAnswered(event)) backToTop()
           break
         case 'Home':
@@ -797,12 +832,12 @@ export function usePrompter(phone = false) {
         case '+':
         case '=':
           event.preventDefault()
-          setSpeedId((id) => stepSpeed(id, 1))
+          setView((was) => ({ ...was, speedId: stepSpeed(was.speedId, 1) }))
           break
         case 'ArrowDown':
         case '-':
           event.preventDefault()
-          setSpeedId((id) => stepSpeed(id, -1))
+          setView((was) => ({ ...was, speedId: stepSpeed(was.speedId, -1) }))
           break
         case '[':
         case 'PageUp':
@@ -822,7 +857,8 @@ export function usePrompter(phone = false) {
     return () => document.removeEventListener('keydown', onKey)
   }, [togglePlay, backToTop, jumpSection, revealControls, phone])
 
-  const px = sizePxOf(size)
+  // The column is measured in the larger of the sizes this script uses.
+  const px = sizePxOf(Math.max(SIZE_MIN_PT, ...languages.flatMap(({ lines }) => lines.map((language) => type[language].size))))
   const measureCh = measureChOf(measureId)
   const lineHeightValue = lineHeightOf(lineSpacingId)
   const factor = speedFactor(speedId)
@@ -863,28 +899,12 @@ export function usePrompter(phone = false) {
     currentSection,
     elapsed,
     remaining,
-    size,
-    setSize,
-    speedId,
-    setSpeedId,
-    showCue,
-    setShowCue,
-    focusMode,
-    setFocusMode,
-    countdownEnabled,
-    setCountdownEnabled,
-    mirrored,
-    setMirrored,
-    lineSpacingId,
-    setLineSpacingId,
-    measureId,
-    setMeasureId,
-    readingTheme,
-    setReadingTheme,
-    align,
-    setAlign,
-    diacritics,
-    setDiacritics,
+    type,
+    setType,
+    languages,
+    ...view,
+    view,
+    setView,
     settingsOpen,
     setSettingsOpen,
     timed,
@@ -930,11 +950,14 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
     lineHeightValue,
     align,
     blocks,
+    languages,
+    type,
     diacritics,
     pause,
     timed,
   } = prompter
   const { activeDocument } = useStudio()
+  const faced = (text: string, language: PassageLanguage) => <Faced text={shown(text, diacritics)} language={language} type={type} />
 
   // The reading area: the empty prompter says so in the words it always has, while the
   // transport stays put with Play greyed for the same reason, the studio's
@@ -987,16 +1010,16 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
         {blocks.map((block, blockIndex) => (
           <section className="tp-block" key={block.sectionId} data-section={block.sectionId} data-section-index={blockIndex}>
             {block.header ? (
-              <h2 className="tp-cue" {...autoDir(block.header)}>
+              <h2 className="tp-cue" style={inType(type, languages[blockIndex]!.header, HEADING_SCALE)} {...autoDir(block.header)}>
                 {!onPick ? (
-                  `[${shown(block.header, diacritics)}]`
+                  <>[{faced(block.header, languages[blockIndex]!.header)}]</>
                 ) : (
                   <button
                     type="button"
                     className="tp-cue-open"
                     onClick={() => onPick(block.sectionId)}
                   >
-                    [{shown(block.header, diacritics)}]
+                    [{faced(block.header, languages[blockIndex]!.header)}]
                   </button>
                 )}
               </h2>
@@ -1011,6 +1034,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
               // a prompter line is a sentence out of that paragraph.
               <p
                 className="tp-line"
+                style={inType(type, languages[blockIndex]!.lines[index]!)}
+                data-tp-language={languages[blockIndex]!.lines[index]}
                 dir={line.dir ?? 'auto'}
                 lang={passageLang(line.text)}
                 key={index}
@@ -1023,6 +1048,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
                   offsets={line.offsets}
                   quotes={activeDocument ? exactQuotesIn(activeDocument, block.sectionId) : []}
                   diacritics={diacritics}
+                  language={languages[blockIndex]!.lines[index]!}
+                  type={type}
                 />
               </p>
             ))}
@@ -1030,10 +1057,11 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
               <p
                 className="tp-line tp-cue-line"
                 key={`cue-${index}`}
+                style={inType(type, languages[blockIndex]!.cues[index]!, BEAT_SCALE)}
                 {...autoDir(shown(cue, diacritics))}
                 data-tp-words={countWords(cue)}
               >
-                {shown(cue, diacritics)}
+                {faced(cue, languages[blockIndex]!.cues[index]!)}
               </p>
             ))}
           </section>
@@ -1062,28 +1090,10 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
     nothingToRead,
     elapsed,
     remaining,
-    size,
-    setSize,
-    speedId,
-    setSpeedId,
-    showCue,
-    setShowCue,
-    focusMode,
-    setFocusMode,
-    countdownEnabled,
-    setCountdownEnabled,
-    mirrored,
-    setMirrored,
-    lineSpacingId,
-    setLineSpacingId,
-    measureId,
-    setMeasureId,
-    readingTheme,
-    setReadingTheme,
-    align,
-    setAlign,
-    diacritics,
-    setDiacritics,
+    type,
+    setType,
+    view,
+    setView,
     hasDiacritics,
     settingsOpen,
     setSettingsOpen,
@@ -1092,6 +1102,28 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
     readoutDetail,
     requestPaceFocus,
   } = prompter
+
+  const step = (id: PassageLanguage, label: string, way: 1 | -1) => (
+    <button
+      type="button"
+      className="ed-control tp-size-step"
+      aria-label={`${way > 0 ? 'Increase' : 'Decrease'} ${label} type size`}
+      onClick={() => setType(id, { size: stepSizePt(type[id].size, way) })}
+      disabled={type[id].size === (way > 0 ? SIZE_MAX_PT : SIZE_MIN_PT)}
+    >
+      {way > 0 ? '+' : '−'}
+    </button>
+  )
+  const toggle = (label: string, id: 'showCue' | 'focusMode' | 'countdownEnabled' | 'mirrored') => (
+    <button
+      type="button"
+      className="ed-control tp-layer"
+      aria-pressed={view[id]}
+      onClick={() => setView((was) => ({ ...was, [id]: !was[id] }))}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div className="tp-lens">
@@ -1157,34 +1189,6 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
             </Tooltip>
           </>
         )}
-        {/* The type-size STEPPER (ADR 0084) — a numeric pt readout between − and +
-            buttons, the Google Docs / Word font-size control's own shape, over a wide
-            24–120pt range rather than three named steps. The group keeps the exact
-            aria-label the three old chips carried, so nothing about its accessible
-            name changed. */}
-        <span className="tp-sizes" role="group" aria-label="Prompter type size">
-          <button
-            type="button"
-            className="ed-control tp-size-step"
-            aria-label="Decrease type size"
-            onClick={() => setSize((pt) => stepSizePt(pt, -1))}
-            disabled={size <= SIZE_MIN_PT}
-          >
-            −
-          </button>
-          <span className="tp-size-readout" aria-live="polite">
-            {size} pt
-          </span>
-          <button
-            type="button"
-            className="ed-control tp-size-step"
-            aria-label="Increase type size"
-            onClick={() => setSize((pt) => stepSizePt(pt, 1))}
-            disabled={size >= SIZE_MAX_PT}
-          >
-            +
-          </button>
-        </span>
         {rehearsing ? null : (
           <>
             <span className="tp-sections" role="group" aria-label="Jump to section">
@@ -1257,123 +1261,62 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
             <SettingsIcon />
           </button>
           {settingsOpen ? (
-            <div className="ed-gear__card tp-settings__menu" role="group" aria-label="Teleprompter settings">
+            <div className="ed-gear__card" role="group" aria-label="Teleprompter settings">
+              {/* The type, a row for each language: its font, and its size in the − n pt + of Docs'
+                  and Word's own font-size control (ADR 0084). */}
+              {PROMPTER_TYPE.map(({ id, label, faces }) => (
+                <div key={id} className="ed-gear__row">
+                  <span className="w-label tp-language">{label}</span>
+                  <select
+                    className="ed-control tp-face"
+                    aria-label={`${label} font`}
+                    value={type[id].face.id}
+                    onChange={(event) => setType(id, { face: event.target.value })}
+                  >
+                    {faces.map((face) => (
+                      <option key={face.id} value={face.id}>
+                        {face.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="tp-sizes">
+                    {step(id, label, -1)}
+                    <span className="tp-size-readout" aria-live="polite">
+                      {type[id].size} pt
+                    </span>
+                    {step(id, label, 1)}
+                  </span>
+                </div>
+              ))}
+              <span className="ed-gear__sep" aria-hidden="true" />
               {/* A script that stands still has no reading line, countdown or speed. */}
               {rehearsing ? null : (
                 <>
-                  <button
-                    type="button"
-                    className="ed-control tp-layer"
-                    aria-pressed={showCue}
-                    onClick={() => setShowCue((on) => !on)}
-                  >
-                    Cue line
-                  </button>
-                  <button
-                    type="button"
-                    className="ed-control tp-layer"
-                    aria-pressed={focusMode}
-                    onClick={() => setFocusMode((on) => !on)}
-                  >
-                    Focus current line
-                  </button>
-                  <button
-                    type="button"
-                    className="ed-control tp-layer"
-                    aria-pressed={countdownEnabled}
-                    onClick={() => setCountdownEnabled((on) => !on)}
-                  >
-                    Countdown before play
-                  </button>
+                  {toggle('Cue line', 'showCue')}
+                  {toggle('Focus current line', 'focusMode')}
+                  {toggle('Countdown before play', 'countdownEnabled')}
                 </>
               )}
-              <button
-                type="button"
-                className="ed-control tp-layer"
-                aria-pressed={mirrored}
-                onClick={() => setMirrored((on) => !on)}
-              >
-                Mirror
-              </button>
+              {toggle('Mirror', 'mirrored')}
 
               <span className="ed-gear__sep" aria-hidden="true" />
 
-              {rehearsing ? null : (
-                <div className="ed-gear__row">
-                  <span className="w-label">Speed</span>
-                  <ChipRadioGroup
-                    legend="Scroll speed"
-                    name="tp-speed"
-                    options={SPEED_OPTIONS}
-                    value={speedId}
-                    onChange={setSpeedId}
-                    className="tp-choice"
-                    optionClassName="tp-choice-btn"
-                  />
-                </div>
+              {VIEW_CHOICES.map((row) =>
+                (row.id === 'speedId' && rehearsing) || (row.id === 'diacritics' && !hasDiacritics) ? null : (
+                  <div key={row.id} className="ed-gear__row">
+                    <span className="w-label">{row.label}</span>
+                    <ChipRadioGroup<string>
+                      legend={'legend' in row ? row.legend : row.label}
+                      name={`tp-${row.id}`}
+                      options={row.options}
+                      value={view[row.id]}
+                      onChange={(id) => setView((was) => ({ ...was, [row.id]: id }))}
+                      className="tp-choice"
+                      optionClassName="tp-choice-btn"
+                    />
+                  </div>
+                ),
               )}
-              <div className="ed-gear__row">
-                <span className="w-label">Line spacing</span>
-                <ChipRadioGroup
-                  legend="Line spacing"
-                  name="tp-line-spacing"
-                  options={LINE_SPACING_OPTIONS}
-                  value={lineSpacingId}
-                  onChange={setLineSpacingId}
-                  className="tp-choice"
-                  optionClassName="tp-choice-btn"
-                />
-              </div>
-              <div className="ed-gear__row">
-                <span className="w-label">Column width</span>
-                <ChipRadioGroup
-                  legend="Column width"
-                  name="tp-measure"
-                  options={MEASURE_OPTIONS}
-                  value={measureId}
-                  onChange={setMeasureId}
-                  className="tp-choice"
-                  optionClassName="tp-choice-btn"
-                />
-              </div>
-              <div className="ed-gear__row">
-                <span className="w-label">Reading theme</span>
-                <ChipRadioGroup
-                  legend="Reading theme"
-                  name="tp-theme"
-                  options={READING_THEME_OPTIONS}
-                  value={readingTheme}
-                  onChange={setReadingTheme}
-                  className="tp-choice"
-                  optionClassName="tp-choice-btn"
-                />
-              </div>
-              <div className="ed-gear__row">
-                <span className="w-label">Text alignment</span>
-                <ChipRadioGroup
-                  legend="Text alignment"
-                  name="tp-align"
-                  options={ALIGNMENT_OPTIONS}
-                  value={align}
-                  onChange={setAlign}
-                  className="tp-choice"
-                  optionClassName="tp-choice-btn"
-                />
-              </div>
-              {hasDiacritics ? (
-                <div className="ed-gear__row">
-                  <span className="w-label">Diacritics</span>
-                  <ChipRadioGroup
-                    legend="Diacritics"
-                    name="tp-diacritics"
-                    options={DIACRITICS_OPTIONS}
-                    value={diacritics}
-                    onChange={setDiacritics}
-                    className="tp-choice"
-                    optionClassName="tp-choice-btn"
-                  />
-                </div>
-              ) : null}
             </div>
           ) : null}
         </span>

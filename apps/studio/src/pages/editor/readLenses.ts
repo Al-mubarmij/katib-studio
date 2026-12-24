@@ -22,4 +22,4 @@ export { usePrompter, PrompterStage, RehearsalBar, type Prompter } from './Telep
 export { usePreview, PreviewStage, LAYER_LABEL, NOTHING_TO_PREVIEW, type Preview } from './PreviewLens'
 export { useSideBySide, reasonFor, type SideBySideRow } from './SideBySideLens'
 export { AdCard } from './AdCardLens'
-export { ALIGNMENTS, DIACRITICS, LINE_SPACINGS, READING_THEMES, SIZE_MAX_PT, SIZE_MIN_PT, SPEEDS, stepSizePt } from './teleprompterView'
+export { PROMPTER_TYPE, SIZE_MAX_PT, SIZE_MIN_PT, VIEW_CHOICES, stepSizePt, type ViewChoiceId } from './teleprompterView'

@@ -32,7 +32,8 @@ the real figure.
 
 ## What was built — the 13 features
 
-All state is session-only, matching the type size's own no-persistence (the per-document
+All state is session-only _(but each language's font and size, kept for the reader on the device
+since ADR 0257 VD-10)_, matching the type size's own no-persistence (the per-document
 persistence ADR 0036 refused stays refused). Controls live either in the always-visible
 head row or behind a **flat settings gear**, transcribed from the Preview lens's own gear
 (ADR 0076): toggles above a divider, named-step chip-radio rows below.

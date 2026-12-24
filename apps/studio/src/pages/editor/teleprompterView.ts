@@ -14,6 +14,8 @@
  * width: a small useful range exposed as named steps a writer can repeat, not a slider
  * that invites landing on a measure nobody chose.
  */
+import { arabicLetterCounts, languageOfText, type AutocueBlock, type PassageLanguage } from '@katib/core'
+import type { StudioPreferences } from '@/features/preferences/preferences'
 
 /**
  * The reading line: the fraction of the reading surface's height where the eye rests and
@@ -174,13 +176,118 @@ export const DIACRITICS = [
 ] as const
 export type DiacriticsId = (typeof DIACRITICS)[number]['id']
 
-/** ChipRadioGroup option lists — id + label only, so the extra fields never leak into the control. */
-export const SPEED_OPTIONS = SPEEDS.map((step) => ({ id: step.id, label: step.label }))
-export const LINE_SPACING_OPTIONS = LINE_SPACINGS.map((step) => ({ id: step.id, label: step.label }))
-export const MEASURE_OPTIONS = MEASURES.map((step) => ({ id: step.id, label: step.label }))
-export const READING_THEME_OPTIONS = READING_THEMES.map((step) => ({ id: step.id, label: step.label }))
-export const ALIGNMENT_OPTIONS = ALIGNMENTS.map((step) => ({ id: step.id, label: step.label }))
-export const DIACRITICS_OPTIONS = DIACRITICS.map((step) => ({ id: step.id, label: step.label }))
+/**
+ * THE TYPE, ONCE FOR EACH LANGUAGE (AR5, ADR 0257 VD-10): Word's two rows, a font and a size for
+ * each script, over the faces `packages/ui` ships. The first face of each is the one the prompter
+ * always had (the interface's sans, whose Latin letters are IBM Plex Sans), so nothing changes
+ * until the reader changes it. The record is
+ * `reference/patterns/a-face-and-a-size-for-each-language.md`.
+ */
+export const PROMPTER_TYPE = [
+  {
+    id: 'ar',
+    label: 'Arabic',
+    faces: [
+      { id: 'plex', label: 'IBM Plex Sans Arabic', family: 'var(--w-font-ui)' },
+      { id: 'naskh', label: 'Noto Naskh Arabic', family: "'Noto Naskh Arabic', var(--w-font-ui)" },
+    ],
+  },
+  {
+    id: 'en',
+    label: 'English',
+    faces: [
+      { id: 'plex', label: 'IBM Plex Sans', family: 'var(--w-font-ui)' },
+      { id: 'newsreader', label: 'Newsreader', family: "'Newsreader', var(--w-font-ui)" },
+    ],
+  },
+] as const satisfies readonly { id: PassageLanguage; label: string; faces: readonly PrompterFace[] }[]
+
+export interface PrompterFace {
+  id: string
+  label: string
+  /** The CSS it is asked for by. */
+  family: string
+}
+
+/** The type the prompter reads in: each language's face, and its size in points. */
+export type PrompterType = Record<PassageLanguage, { face: PrompterFace; size: number }>
+
+/** What this reader chose, as the Preferences store keeps it; anything it cannot use is let go. */
+export function prompterTypeOf(kept: StudioPreferences['prompterType'], size: number): PrompterType {
+  const of = (language: PassageLanguage) => {
+    const chosen = kept?.[language]
+    const { faces } = PROMPTER_TYPE.find(({ id }) => id === language)!
+    return {
+      face: faces.find(({ id }) => id === chosen?.face) ?? faces[0],
+      size: typeof chosen?.size === 'number' ? clampSizePt(chosen.size) : size,
+    }
+  }
+  return { ar: of('ar'), en: of('en') }
+}
+
+/** A section's heading and a held beat stand smaller than the copy: they are not read aloud. */
+export const HEADING_SCALE = 0.4
+export const BEAT_SCALE = 0.55
+
+/** What a line of this language wears. */
+export function inType(type: PrompterType, language: PassageLanguage, scale = 1): { fontFamily: string; fontSize: string } {
+  return { fontFamily: type[language].face.family, fontSize: `${sizePxOf(type[language].size) * scale}px` }
+}
+
+/**
+ * The language of each thing the prompter shows, from its own letters (`languageOfText`, the
+ * studio's one reading). A line with no letters goes with the line before it, as Read Aloud
+ * gives a number to the words it follows.
+ */
+export function blockLanguages(blocks: readonly AutocueBlock[]) {
+  const texts = blocks.flatMap(({ header, lines, cues }) => [header, ...lines.map(({ text }) => text), ...cues])
+  const read = (text: string | null | undefined) =>
+    text && arabicLetterCounts(text).letters > 0 ? (languageOfText(text, '') ?? 'en') : null
+  let last: PassageLanguage = texts.map(read).find((language) => language !== null) ?? 'en'
+  const next = (text: string | null | undefined) => (last = read(text) ?? last)
+  return blocks.map(({ header, lines, cues }) => ({ header: next(header), lines: lines.map(({ text }) => next(text)), cues: cues.map(next) }))
+}
+
+/** From the first letter of the other script to its last, with what stands between them. */
+const OTHER_SCRIPT: Record<PassageLanguage, RegExp> = {
+  ar: /(\p{sc=Latn}(?:[^\p{scx=Arab}]*[\p{sc=Latn}\d])?\p{M}*)/u,
+  en: /(\p{scx=Arab}(?:[^\p{sc=Latn}]*\p{scx=Arab})?\u200d?)/u,
+}
+
+/**
+ * A line's text cut where its script changes, so that a word of the other language takes its own
+ * face: every second part is the other language's. A run is never cut inside, so Arabic letters
+ * stay joined.
+ */
+export function scriptParts(text: string, language: PassageLanguage): string[] {
+  return text.split(OTHER_SCRIPT[language])
+}
+
+/** The view options (ADR 0083), as they stand when the prompter opens. */
+export const VIEW_AS_IT_OPENS = {
+  speedId: '1' as SpeedId,
+  showCue: true,
+  focusMode: false,
+  countdownEnabled: true,
+  mirrored: false,
+  lineSpacingId: 'standard' as LineSpacingId,
+  measureId: 'standard' as MeasureId,
+  readingTheme: 'dark' as ReadingThemeId,
+  align: 'start' as AlignId,
+  diacritics: 'show' as DiacriticsId,
+}
+export type PrompterView = typeof VIEW_AS_IT_OPENS
+
+/** The options that are one of a few, in the settings' own order, on the desk and a phone. */
+export const VIEW_CHOICES = [
+  { id: 'speedId', label: 'Speed', legend: 'Scroll speed', options: SPEEDS },
+  { id: 'lineSpacingId', label: 'Line spacing', options: LINE_SPACINGS },
+  { id: 'measureId', label: 'Column width', options: MEASURES },
+  { id: 'readingTheme', label: 'Reading theme', options: READING_THEMES },
+  { id: 'align', label: 'Text alignment', options: ALIGNMENTS },
+  { id: 'diacritics', label: 'Diacritics', options: DIACRITICS },
+] as const satisfies readonly { id: keyof PrompterView; label: string; legend?: string; options: readonly { id: string; label: string }[] }[]
+export type ViewChoiceId = (typeof VIEW_CHOICES)[number]['id']
 
 /** The multiplier factor for a speed id (1 if the id is unknown). */
 export function speedFactor(id: SpeedId): number {
@@ -236,6 +343,52 @@ export function clockAt(totalSeconds: number, fraction: number): { elapsed: numb
   const clamped = Math.min(1, Math.max(0, fraction))
   const elapsed = totalSeconds * clamped
   return { elapsed, remaining: Math.max(0, totalSeconds - elapsed) }
+}
+
+/** One spoken line's share of the scroll, in pixels, and of the read's time, from 0 to 1. */
+export interface ReadStretch {
+  from: number
+  to: number
+  start: number
+  /** Pixels a whole read would cover at this line's speed. */
+  rate: number
+}
+
+/**
+ * WHEN EACH LINE IS READ, with two sizes in one script (ADR 0257 VD-10). The pace is in words, and
+ * the larger language spends more pixels on each, so each language scrolls at its own even speed:
+ * all its words take their share of the time, and all its lines share that. A script in one
+ * language is one even speed from top to bottom, as it always was. What stands between two lines
+ * (a gap, a heading) goes with the line before it.
+ *
+ * `top` is how far the scroll has gone when the line reaches the reading line.
+ */
+export function readStretches(
+  lines: readonly { top: number; language: PassageLanguage; words: number }[],
+  distance: number,
+): ReadStretch[] {
+  const pixels = { ar: 0, en: 0 }
+  const words = { ar: 0, en: 0 }
+  const cut = lines.map(({ language, top, words: said }, index) => {
+    const from = index === 0 ? 0 : Math.min(top, distance)
+    const to = Math.min(lines[index + 1]?.top ?? distance, distance)
+    pixels[language] += to - from
+    words[language] += said
+    return { language, from, to }
+  })
+  let start = 0
+  return cut.map(({ language, from, to }) => {
+    const rate = (pixels[language] * (words.ar + words.en)) / (words[language] || 1)
+    const stretch = { from, to, start, rate }
+    if (rate > 0) start += (to - from) / rate
+    return stretch
+  })
+}
+
+/** How far through the read's time a scroll position is, 0 to 1, and the speed there. */
+export function readAt(stretches: readonly ReadStretch[], position: number): { at: number; rate: number } {
+  const { from, start, rate } = stretches.find(({ to }) => position < to) ?? stretches.at(-1) ?? { from: 0, start: 0, rate: 0 }
+  return { at: rate > 0 ? Math.min(1, start + (position - from) / rate) : 0, rate }
 }
 
 /**

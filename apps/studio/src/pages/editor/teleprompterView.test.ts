@@ -1,3 +1,4 @@
+import type { AutocueBlock } from '@katib/core'
 import { describe, expect, it } from 'vitest'
 import {
   ALIGNMENTS,
@@ -9,6 +10,7 @@ import {
   SIZE_STEP_PT,
   SPEEDS,
   MANUAL_SCROLL_EPSILON_PX,
+  blockLanguages,
   clampSizePt,
   clockAt,
   currentLineIndex,
@@ -18,6 +20,10 @@ import {
   playSeconds,
   playheadStep,
   sectionIndexAt,
+  prompterTypeOf,
+  readAt,
+  readStretches,
+  scriptParts,
   sizePxOf,
   speedFactor,
   stepSizePt,
@@ -210,5 +216,69 @@ describe('the named-step lookups fall back to today’s shipped values', () => {
 
   it('alignment is logical Start/Center, not physical left/right (bidi)', () => {
     expect(ALIGNMENTS.map((step) => step.id)).toEqual(['start', 'center'])
+  })
+})
+
+describe('a face and a size for each language (ADR 0257 VD-10)', () => {
+  it('opens as the prompter was, and keeps only a face and a size it has', () => {
+    const type = prompterTypeOf(undefined, 48)
+    expect([type.ar.size, type.en.size]).toEqual([48, 48])
+    expect(type.ar.face.family).toBe(type.en.face.family)
+    expect(prompterTypeOf(undefined, 24).ar.size).toBe(24)
+    const kept = prompterTypeOf({ ar: { face: 'naskh', size: 56 }, en: { face: 'comic', size: 9000 } }, 48)
+    expect(kept.ar).toMatchObject({ face: { label: 'Noto Naskh Arabic' }, size: 56 })
+    expect(kept.en).toMatchObject({ face: { label: 'IBM Plex Sans' }, size: SIZE_MAX_PT })
+    expect(prompterTypeOf({ ar: 'large', en: null } as never, 48)).toEqual(type)
+  })
+
+  it('reads each line’s language from its letters, and gives a line with none the one before it', () => {
+    const line = (text: string) => ({ text }) as AutocueBlock['lines'][number]
+    const blocks = [
+      { sectionId: 'a', header: '1986', lines: [line('عادت NASA إلى القمر.'), line('2024.')], cues: ['(pause)'] },
+      { sectionId: 'b', header: 'The gate', lines: [line('12.'), line('سوق, said the man at the old gate.')], cues: [] },
+    ] as unknown as AutocueBlock[]
+    expect(blockLanguages(blocks)).toEqual([
+      { header: 'ar', lines: ['ar', 'ar'], cues: ['en'] },
+      { header: 'en', lines: ['en', 'en'], cues: [] },
+    ])
+  })
+
+  it('sets the other script’s words apart whole, and loses nothing', () => {
+    const cut = scriptParts
+    expect(cut('مع Blue Origin 9, في 2024.', 'ar')).toEqual(['مع ', 'Blue Origin 9', ', في 2024.'])
+    expect(cut('They say سُوقُ الخُضارِ, all day.', 'en')).toEqual(['They say ', 'سُوقُ الخُضارِ', ', all day.'])
+    expect(cut('No other script.', 'en')).toEqual(['No other script.'])
+    const mixed = 'قال «Café Noir» ثم BBC و CNN.'
+    expect(cut(mixed, 'ar').join('')).toBe(mixed)
+  })
+})
+
+describe('when each line is read, with two sizes in one script (ADR 0257 VD-10)', () => {
+  it('one language is one even speed, whatever its lines hold', () => {
+    const even = readStretches([{ top: 40, language: 'en', words: 1 }, { top: 100, language: 'en', words: 19 }], 200)
+    for (const position of [0, 30, 100, 150, 200]) {
+      expect(readAt(even, position).at).toBeCloseTo(position / 200)
+      expect(readAt(even, position).rate).toBeCloseTo(200)
+    }
+  })
+
+  it('each language takes the time of its words and not of its pixels', () => {
+    const two = readStretches(
+      [
+        { top: 10, language: 'ar', words: 30 },
+        { top: 600, language: 'en', words: 10 },
+        { top: 700, language: 'en', words: 20 },
+      ],
+      800,
+    )
+    expect(readAt(two, 600).at).toBeCloseTo(0.5)
+    expect(readAt(two, 700).at).toBeCloseTo(0.75)
+    expect(readAt(two, 800).at).toBe(1)
+    expect(readAt(two, 0).rate / readAt(two, 650).rate).toBeCloseTo(3)
+  })
+
+  it('nothing to read is no time', () => {
+    expect(readAt([], 10).at).toBe(0)
+    expect(readAt([], 10).rate).toBe(0)
   })
 })

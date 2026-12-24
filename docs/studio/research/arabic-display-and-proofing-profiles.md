@@ -10,6 +10,8 @@ Grounds roadmap rows AR5, P34-digits, P34-dialect, P34-quote and P34-typing (`..
 - **Firefox keeps one set per language group.** Settings ▸ Fonts ▸ Advanced: "Fonts for" picks a language group or script, then Proportional (serif or sans-serif) with its size, Serif, Sans-serif, Monospace, and a minimum font size (Mozilla Support, "Change the fonts and colors websites use", https://support.mozilla.org/en-US/kb/change-fonts-and-colors-websites-use, search summary, 2026-10-17; the page itself did not load this pass).
 - **Pages' Presenter Mode** offers background colour, font size and line spacing, and no font choice (Apple, Pages for iPhone, "Use presenter mode", https://support.apple.com/guide/pages-iphone/use-presenter-mode-tan9564fba6b/ios, read 2026-10-17).
 
+- **Read first-hand 2026-12-23 (Opus 5.6 · subagent, for VD-10):** Firefox's window from its own words (`fonts.ftl`: "Fonts for" Arabic, Latin and the rest, each with "Size"); Microsoft Learn's "Complex script font sizes are listed on the Font tab" and "the Complex scripts font list in the Font dialog box"; SoftMaker's and LibreOffice's help, each with a font and a size for the Western and for the complex script, and SoftMaker's rule that in a mixed text each script's letters take their own font. The addresses are in `../reference/patterns/a-face-and-a-size-for-each-language.md`. Microsoft's own page on the Font dialog does not name the complex-script rows.
+
 Verdict: CONFIRMED that mature software holds a face and a size per script and per language group; no prompter found does so per language.
 
 ## 2. The shape of digits in Arabic text

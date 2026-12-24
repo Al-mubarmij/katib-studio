@@ -1,9 +1,9 @@
 /*
  * THE TELEPROMPTER LENS (ADR 0036 §1).
  *
- * Everything here is a READING surface, and the two numbers that decide how it reads —
- * the type size and the column measure — are set inline from the component, because they
- * are the two things R10 found every real prompter makes adjustable and the two the
+ * Everything here is a READING surface, and what decides how it reads — each language's face
+ * and size, and the column measure — is set inline from the component, because they
+ * are the things R10 found every real prompter makes adjustable and the ones the
  * live estimate is measured from. What lives here is the shape around them.
  *
  * The stored text is never rewrapped: the measure below is a CSS `max-inline-size` in
@@ -35,8 +35,8 @@
   gap: var(--w-space-2);
 }
 
-/* The type-size stepper (ADR 0084): − readout + over a 24–120pt range, replacing the
-   three fixed-step chips. `.tp-size-step` reuses the shared `.ed-control` button; only
+/* The type-size stepper (ADR 0084), one in each language's row of the settings (ADR 0257
+   VD-10): − readout + over a 24–120pt range. `.tp-size-step` reuses the shared `.ed-control` button; only
    the readout and its centring are new here. */
 .tp-sizes {
   display: inline-flex;
@@ -46,7 +46,16 @@
 
 .tp-size-step {
   min-inline-size: 1.75rem;
-  text-align: center;
+}
+
+.tp-language {
+  min-inline-size: 3.5em; /* the two rows in line */
+}
+
+.tp-face {
+  inline-size: 12rem;
+  min-inline-size: 0; /* in a narrow pane it gives way first */
+  padding-inline: var(--w-space-1);
 }
 
 .tp-size-readout {
@@ -124,6 +133,8 @@
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
   scroll-behavior: auto;
+  /* The lens keeps the place itself when the type changes (`measure`), in every engine. */
+  overflow-anchor: none;
 }
 
 /* Mirror (§8): a paint-time flip on the independently-scrolling layer. It does not touch
@@ -141,7 +152,6 @@
    writing. */
 .tp-cue {
   margin: 0 0 0.4em;
-  font-size: 0.4em;
   font-weight: var(--w-weight-medium);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -207,7 +217,6 @@
 /* A held-beat pause cue. It IS in the prompter feed on purpose — a pause the presenter
    has to take is not a camera instruction — but it is not copy, so it is quieter. */
 .tp-cue-line {
-  font-size: 0.55em;
   color: var(--w-ink-secondary);
 }
 
@@ -457,9 +466,6 @@
 
 /* ── The settings gear (ADR 0083): `editor.css`'s `.ed-gear`, opening down from the head ── */
 
-.tp-settings__menu .tp-layer {
-  justify-content: flex-start;
-}
 .tp-layer[aria-pressed='true'] {
   background-color: var(--w-surface-sunken);
   box-shadow: inset 0 0 0 1px var(--w-accent-nile);

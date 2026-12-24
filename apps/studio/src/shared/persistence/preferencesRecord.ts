@@ -54,6 +54,8 @@ export interface StudioPreferences {
   textSize: TextSizeId
   rightClick: RightClickChoice
   theme: ThemeChoice
+  /** The prompter's font and size for each language (ADR 0257 VD-10). Absent = as it opens. */
+  prompterType?: Partial<Record<'ar' | 'en', { face?: string; size?: number }>>
 }
 
 /**
@@ -95,5 +97,7 @@ export function parsePreferences(raw: unknown, width: unknown): StudioPreference
   }
   if (readingWpm !== undefined) out.readingWpm = readingWpm
   if (speakingWpm !== undefined) out.speakingWpm = speakingWpm
+  // As it was kept: the prompter knows its own faces and sizes, and lets go of any other.
+  if (source.prompterType) out.prompterType = source.prompterType
   return out
 }

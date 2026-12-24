@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { stripArabicDiacritics, type AutocueBlock } from '@katib/core'
 import { blocksCarryDiacritics } from './TeleprompterLens'
-import { DIACRITICS, DIACRITICS_OPTIONS } from './teleprompterView'
+import { DIACRITICS } from './teleprompterView'
 
 const block = (...lines: string[]): AutocueBlock => ({
   sectionId: 's1',
@@ -19,7 +19,7 @@ const block = (...lines: string[]): AutocueBlock => ({
 describe('the Diacritics steps', () => {
   it('offers Show and Hide, and nothing between them', () => {
     expect(DIACRITICS.map((step) => step.id)).toEqual(['show', 'hide'])
-    expect(DIACRITICS_OPTIONS).toEqual([
+    expect(DIACRITICS).toEqual([
       { id: 'show', label: 'Show' },
       { id: 'hide', label: 'Hide' },
     ])

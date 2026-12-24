@@ -10,6 +10,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
+import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
@@ -139,11 +140,14 @@ async function openScript() {
   host = window.document.createElement('div')
   window.document.body.append(host)
   root = createRoot(host)
+  const storage = createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })
   act(() => root?.render(
-    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
-      <Probe />
-      <EditorPage onCommandBridge={(value) => { bridge = value }} />
-    </StudioProvider>,
+    <PreferencesProvider storage={storage}>
+      <StudioProvider storage={storage}>
+        <Probe />
+        <EditorPage onCommandBridge={(value) => { bridge = value }} />
+      </StudioProvider>
+    </PreferencesProvider>,
   ))
   await act(async () => { await studio().createProjectOfType('project.long-video') })
 }
@@ -255,15 +259,20 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     expect(q<HTMLElement>('.pc-mount').hidden).toBe(false)
   })
 
-  it('starts at 48pt and steps the type size up and down with the ± stepper (ADR 0084)', async () => {
+  it('starts at 48pt in both languages and steps each on its own (ADR 0084, ADR 0257 VD-10)', async () => {
     await openPrompter()
-    expect(q('.tp-size-readout').textContent).toBe('48 pt')
-    const before = q<HTMLElement>('.tp-scroll').style.fontSize
-    act(() => button('Increase type size').click())
-    expect(q('.tp-size-readout').textContent).toBe('52 pt')
-    expect(q<HTMLElement>('.tp-scroll').style.fontSize).not.toBe(before)
-    act(() => button('Decrease type size').click())
-    expect(q('.tp-size-readout').textContent).toBe('48 pt')
+    act(() => q<HTMLButtonElement>('.tp-gear').click())
+    const sizes = () => all('.tp-size-readout').map((el) => el.textContent)
+    expect(sizes()).toEqual(['48 pt', '48 pt'])
+    expect(q<HTMLElement>('.tp-line').style.fontSize).toBe('64px')
+    act(() => button('Increase English type size').click())
+    expect(sizes()).toEqual(['48 pt', '52 pt'])
+    expect(q<HTMLElement>('.tp-line').style.fontSize).toBe('69px')
+    act(() => button('Increase Arabic type size').click())
+    expect(sizes()).toEqual(['52 pt', '52 pt'])
+    expect(q<HTMLElement>('.tp-line').style.fontSize).toBe('69px')
+    act(() => button('Decrease English type size').click())
+    expect(sizes()).toEqual(['52 pt', '48 pt'])
   })
 
   it('labels its pace an estimate and names the wpm, rather than printing a spec', async () => {

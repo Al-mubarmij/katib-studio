@@ -28,6 +28,8 @@
  * a sixth. **Nothing goes in here to fill a category out.** Where a category has
  * nothing real behind it the window says so in plain words, exactly as
  * `ProjectNodeView` already does for a project node with no pack record behind it.
+ * (Since added, each by its own ADR: the last is the prompter's type for each language,
+ * which is set in the prompter and has no row in the window, ADR 0257 VD-10.)
  *
  * WHAT IS DELIBERATELY NOT HERE:
  *  · **No autosave interval, backup folder or backup frequency.** Scrivener's Backup

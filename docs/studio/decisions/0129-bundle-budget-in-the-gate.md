@@ -465,3 +465,11 @@ The rehearsal the recorder is on grew by its states, its question's words and th
 ## Addendum, 2026-12-24 (ADR 0257, VD-12) — Packaging on a phone re-measured
 
 `Packaging on a phone chunk` moves from **5.3 kB** to **5.7 kB** (5.38 measured, 5.08 before): the hook's takes, the A/B test mark on a candidate and its refusal. The group's time and its way back to the section are one copy, `HookTakes.tsx`, which both screens fetch, and the one new style is the desk's greyed mark; `every CSS file` stands at 40.97 of 41 kB. No other row moves. The start has the profile's two numbers in it and stands at 346.88 of 347 kB, `every JS chunk` at 649.12 of 650. `Help window chunk` stays under its 27 kB with the two facts in it: the Packaging page gave up three sentences that argued for its counters.
+
+## Addendum, 2026-12-24 (ADR 0257, VD-10) — a font and a size for each language in the prompter
+
+Rows moved: `Read lenses chunk` from **17.8 kB** to **18.8 kB** (17.94 measured, 16.71 before) and `Settings card chunk` from **0.6 kB** to **0.7 kB** (0.63 measured). The first is the reading of a line's language, its two runs, the two rows and the pace by words. The second is the card held to its pane and scrolling in a short one.
+
+Won back first: the view options are one list for desk and phone, the prompter keeps them in one state, and the Help page's two facts are shorter. Everything a writer loads stands at 347.0 of 347 kB, `every CSS file` at 41.0 of 41 and `Phone studio, all on-demand chunks` at 138.52 of 138.6: the next unit that adds to one of the three wins its bytes back first.
+
+`Read lenses chunk` leaves the total `every JS chunk`. It was the one chunk with a row of its own that was still counted there as well, against the rule every addendum since 2026-12-23 states, and the total stood at 650.43 of 650 kB with it. The total's limit goes down with it, from **650 kB** to **633.3 kB**: what is left is the chunk's 16.71 kB before this unit taken off, so the room in it is what it was, and it stands at 632.48. The older rows that are still counted twice (Word export, the Arabic stem list, Help, the Craft tab and others) stay so; each that leaves takes its size off the limit in the same way.

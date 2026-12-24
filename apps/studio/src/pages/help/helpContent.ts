@@ -1451,8 +1451,8 @@ const TELEPROMPTER: HelpPage = {
           note: 'The same, with your microphone on. Play each section back from the Inspector. The last recording is kept, in this browser only.',
         },
         {
-          term: '− 48 pt +',
-          note: 'The type size, from 24pt to 120pt, 4pt a press. It starts at 48pt; the right size depends on how far you are from the screen.',
+          term: 'Font and size',
+          note: 'Under the gear, one of each for Arabic and for English, from 24pt to 120pt. The right size depends on how far you are from the screen.',
         },
         {
           term: '“About N words a screen”',
@@ -1460,11 +1460,11 @@ const TELEPROMPTER: HelpPage = {
         },
         {
           term: 'Mirror',
-          note: 'Flips the reading surface left-to-right, for reading through a beam-splitter glass. It is under the settings gear.',
+          note: 'Under the gear. Flips the script left to right, for reading through a beam-splitter glass.',
         },
         {
           term: 'View options (the gear)',
-          note: 'A scroll speed over your pace, with the words a minute it comes to, a cue line, focus on the current line, a countdown before the scroll, live elapsed and remaining clocks, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
+          note: 'A scroll speed over your pace, with the words a minute it comes to, a cue line, focus on the current line, a countdown before the scroll, line spacing, column width, a dark or light reading theme and text alignment. Space plays or pauses; Home or Escape goes back to the top; the arrows change speed and the brackets jump section.',
         },
       ],
     },

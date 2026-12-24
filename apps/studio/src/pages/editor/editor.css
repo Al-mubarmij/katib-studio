@@ -995,6 +995,7 @@ body.ed-resizing-rows {
   flex-direction: column;
   gap: 2px;
   min-inline-size: 16rem;
+  overflow-y: auto; /* `useSettingsCard` holds it inside the pane */
   padding: var(--w-space-2);
   background-color: var(--w-surface-page);
   border: 1px solid var(--w-line-hairline);
@@ -1009,6 +1010,7 @@ body.ed-resizing-rows {
   padding-block: var(--w-space-1);
 }
 .ed-gear__sep {
+  flex: none;
   block-size: 1px;
   margin-block: var(--w-space-1);
   background-color: var(--w-line-hairline);

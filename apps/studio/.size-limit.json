@@ -130,9 +130,10 @@
       "!dist/assets/KeptRecording-*.js",
       "!dist/assets/phoneKeptRecording-*.js",
       "!dist/assets/recordingsStore-*.js",
-      "!dist/assets/CutsTab-*.js"
+      "!dist/assets/CutsTab-*.js",
+      "!dist/assets/readLenses-*.js"
     ],
-    "limit": "650 kB",
+    "limit": "633.3 kB",
     "gzip": true
   },
   {
@@ -216,7 +217,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "17.8 kB",
+    "limit": "18.8 kB",
     "gzip": true
   },
   {
@@ -788,7 +789,7 @@
   {
     "name": "Settings card chunk (gzip, on demand)",
     "path": "dist/assets/useSettingsCard-*.js",
-    "limit": "0.6 kB",
+    "limit": "0.7 kB",
     "gzip": true
   },
   {

@@ -37,7 +37,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from '@/pages/editor/canvas/sync'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import type * as ReadLenses from '@/pages/editor/readLenses'
-import type { Prompter } from '@/pages/editor/readLenses'
+import type { Prompter, ViewChoiceId } from '@/pages/editor/readLenses'
 import type { RehearsalActs } from '@/pages/editor/rehearsal/useRehearsal'
 import type { RehearsalKind, RehearsalMove } from '@/pages/editor/teleprompterView'
 import { useHelpLink } from '@/shared/helpLink'
@@ -281,32 +281,40 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
   )
 }
 
-type PrompterChoice = 'speed' | 'lineSpacing' | 'readingTheme' | 'align' | 'diacritics'
+type PrompterChoice = 'ar' | 'en' | ViewChoiceId
 
 /** The settings sheet (mock 32): the desk's rows in the desk's order and words. */
 function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prompter; rehearsing: boolean; onRehearse: (kind: RehearsalKind) => void }) {
   const [page, setPage] = useState<PrompterChoice | null>(null)
-  const { ALIGNMENTS, DIACRITICS, LINE_SPACINGS, READING_THEMES, SIZE_MAX_PT, SIZE_MIN_PT, SPEEDS, stepSizePt } = useLenses()
+  const { PROMPTER_TYPE, SIZE_MAX_PT, SIZE_MIN_PT, VIEW_CHOICES, stepSizePt } = useLenses()
   const p = prompter
-  const choices: Record<PrompterChoice, { title: string; legend: string; options: readonly { id: string; label: string }[]; value: string; set: (id: string) => void }> = {
-    speed: { title: 'Speed', legend: 'Scroll speed', options: SPEEDS, value: p.speedId, set: (id) => p.setSpeedId(id as typeof p.speedId) },
-    lineSpacing: { title: 'Line spacing', legend: 'Line spacing', options: LINE_SPACINGS, value: p.lineSpacingId, set: (id) => p.setLineSpacingId(id as typeof p.lineSpacingId) },
-    readingTheme: { title: 'Reading theme', legend: 'Reading theme', options: READING_THEMES, value: p.readingTheme, set: (id) => p.setReadingTheme(id as typeof p.readingTheme) },
-    align: { title: 'Text alignment', legend: 'Text alignment', options: ALIGNMENTS, value: p.align, set: (id) => p.setAlign(id as typeof p.align) },
-    diacritics: { title: 'Diacritics', legend: 'Diacritics', options: DIACRITICS, value: p.diacritics, set: (id) => p.setDiacritics(id as typeof p.diacritics) },
+  // What each choice's page shows: a language's font, or one of the view options.
+  const pageOf = (choice: PrompterChoice): { title: string; legend: string; options: readonly { id: string; label: string }[]; value: string; set: (id: string) => void } => {
+    if (choice === 'ar' || choice === 'en') {
+      const { label, faces } = PROMPTER_TYPE.find(({ id }) => id === choice)!
+      return { title: 'Font', legend: `${label} font`, options: faces, value: p.type[choice].face.id, set: (face) => p.setType(choice, { face }) }
+    }
+    const row = VIEW_CHOICES.find(({ id }) => id === choice)!
+    return {
+      title: row.label,
+      legend: 'legend' in row ? row.legend : row.label,
+      options: row.options,
+      value: p.view[choice],
+      set: (id) => p.setView((was) => ({ ...was, [choice]: id })),
+    }
   }
-  const answer = (choice: PrompterChoice) => {
-    const { options, value } = choices[choice]
-    return options.find((option) => option.id === value)?.label ?? ''
+  const choiceRow = (choice: PrompterChoice) => {
+    const { title, options, value } = pageOf(choice)
+    return <ChoiceRow label={title} answer={options.find((option) => option.id === value)?.label ?? ''} onPress={() => setPage(choice)} />
   }
-  const choiceRow = (choice: PrompterChoice) => (
-    <ChoiceRow label={choices[choice].title} answer={answer(choice)} onPress={() => setPage(choice)} />
+  const switchRow = (label: string, id: 'showCue' | 'focusMode' | 'countdownEnabled' | 'mirrored') => (
+    <SwitchRow label={label} checked={p.view[id]} onChange={(on) => p.setView((was) => ({ ...was, [id]: on }))} />
   )
   const close = () => {
     setPage(null)
     p.setSettingsOpen(false)
   }
-  const shown = page ? choices[page] : null
+  const shown = page ? pageOf(page) : null
   return (
     <>
       <Sheet
@@ -349,6 +357,28 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
                 ))}
               </ListGroup>
             )}
+            {PROMPTER_TYPE.map(({ id, label }) => {
+              const { size } = p.type[id]
+              return (
+                <ListGroup key={id} heading={label}>
+                  {choiceRow(id)}
+                  <ListRow
+                    title="Size"
+                    trailing={
+                      <Stepper
+                        value={`${size} pt`}
+                        decrementLabel={`Decrease ${label} type size`}
+                        incrementLabel={`Increase ${label} type size`}
+                        canDecrement={size > SIZE_MIN_PT}
+                        canIncrement={size < SIZE_MAX_PT}
+                        onDecrement={() => p.setType(id, { size: stepSizePt(size, -1) })}
+                        onIncrement={() => p.setType(id, { size: stepSizePt(size, 1) })}
+                      />
+                    }
+                  />
+                </ListGroup>
+              )
+            })}
             <ListGroup
               footer={
                 rehearsing ? null : <>
@@ -361,31 +391,17 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
                 </>
               }
             >
-              <ListRow
-                title="Size"
-                trailing={
-                  <Stepper
-                    value={`${p.size} pt`}
-                    decrementLabel="Decrease type size"
-                    incrementLabel="Increase type size"
-                    canDecrement={p.size > SIZE_MIN_PT}
-                    canIncrement={p.size < SIZE_MAX_PT}
-                    onDecrement={() => p.setSize((pt) => stepSizePt(pt, -1))}
-                    onIncrement={() => p.setSize((pt) => stepSizePt(pt, 1))}
-                  />
-                }
-              />
               {/* A script that stands still has no reading line, countdown or speed. */}
               {rehearsing ? null : (
                 <>
-                  <SwitchRow label="Cue line" checked={p.showCue} onChange={p.setShowCue} />
-                  <SwitchRow label="Focus current line" checked={p.focusMode} onChange={p.setFocusMode} />
-                  <SwitchRow label="Countdown before play" checked={p.countdownEnabled} onChange={p.setCountdownEnabled} />
+                  {switchRow('Cue line', 'showCue')}
+                  {switchRow('Focus current line', 'focusMode')}
+                  {switchRow('Countdown before play', 'countdownEnabled')}
                 </>
               )}
-              <SwitchRow label="Mirror" checked={p.mirrored} onChange={p.setMirrored} />
-              {rehearsing ? null : choiceRow('speed')}
-              {choiceRow('lineSpacing')}
+              {switchRow('Mirror', 'mirrored')}
+              {rehearsing ? null : choiceRow('speedId')}
+              {choiceRow('lineSpacingId')}
               {choiceRow('readingTheme')}
               {choiceRow('align')}
               {p.hasDiacritics ? choiceRow('diacritics') : null}
