@@ -133,7 +133,9 @@ export const markAfterWords = (page: Page, language: ClaimsLanguage): Promise<{ 
     if (parts.some((part) => part.top > parts[0]!.bottom - 2 || part.bottom < parts[0]!.top + 2)) throw new Error('the mark is broken over two lines')
     // The comma or stop after the mark keeps to its line.
     const next = document.createTreeWalker(button.closest('.pc-para')!, NodeFilter.SHOW_TEXT)
-    next.currentNode = button.lastChild!
+    let end: Node = button
+    while (end.lastChild) end = end.lastChild
+    next.currentNode = end
     const after = next.nextNode()
     if (/^[.,،؛؟!?;:]/.test(after?.textContent ?? '')) {
       range.setStart(after!, 0)

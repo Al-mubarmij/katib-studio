@@ -527,18 +527,12 @@
  */
 .ed-pronunciation-marker,
 .ed-needs-source {
-  display: inline;
-  unicode-bidi: isolate;
   /* Never broken in half: the respelling's own syllable hyphens are line-break
      opportunities, so a pronouncer near the end of a line can split mid-syllable across
      two lines. It moves whole instead — the same rule `.tp-guide` states. */
   white-space: nowrap;
   margin-inline-start: 0.2em;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--w-ink-secondary);
-  font-family: inherit;
   font-size: 0.85em;
   cursor: pointer;
 }
@@ -559,13 +553,8 @@
  * cue, the "serious register" the corpus calls for.
  */
 .ed-breath-marker {
-  display: inline;
   margin-inline-start: 0.15em;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--w-ink-secondary);
-  font-family: inherit;
   font-size: 0.9em;
   cursor: pointer;
 }

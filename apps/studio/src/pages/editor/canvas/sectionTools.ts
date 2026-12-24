@@ -30,6 +30,31 @@ export function speaksTheInterface(element: HTMLElement): void {
   if (lang) element.lang = lang
 }
 
+/**
+ * A mark that stands in a line of the writing, after the word or at the place it is about: a
+ * pronunciation guide, a breath mark, "[needs a source]". It is text and not a `<button>`,
+ * because a line may break on either side of one of those, and the comma after the mark fell
+ * alone to the next line. The mark keeps the LINE's direction, so its gap is on the word's side
+ * in both, and the words in it take their own (`.tp-guide` in `teleprompter.css` is the same).
+ */
+export function markInTheLine(className: string, words: string, label: string, onPress: (event: MouseEvent) => void): HTMLElement {
+  const mark = document.createElement('span')
+  mark.setAttribute('role', 'button')
+  mark.className = className
+  mark.tabIndex = -1
+  speaksTheInterface(mark)
+  mark.append(document.createElement('bdi'))
+  mark.firstElementChild!.textContent = words
+  mark.title = label
+  mark.setAttribute('aria-label', label)
+  mark.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onPress(event)
+  })
+  return mark
+}
+
 /** What the row needs to know about one section. All of it comes from the provider. */
 export interface SectionToolsInfo {
   /** The section's title, or "Untitled section" — used for the spoken labels. */
@@ -210,7 +235,7 @@ export function pronunciationMarkerKey(termId: string, label: string): string {
  * revealed on hover, furniture beside the writing, never painted over one character of the
  * script. So it needs no marks-ladder rung (the ladder is full; §C1 of the corpus).
  *
- * It is a real `<button>` and opens the pronunciation TERM it points at, on the same
+ * It is a button (`markInTheLine`) and opens the pronunciation TERM it points at, on the same
  * reasoning the delivery marker opens its shot row: a guide that does nothing is a guide
  * that lies about being a control. `tabindex="-1"` keeps it off the Tab path THROUGH the
  * manuscript, like every other piece of furniture. The label is the respelling in
@@ -222,23 +247,8 @@ export function buildPronunciationMarker(
   variant: string | undefined,
   onOpen?: (termId: string) => void,
 ): HTMLElement {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'ed-pronunciation-marker'
-  button.tabIndex = -1
-  speaksTheInterface(button)
-  button.dir = 'auto'
-  button.textContent = `(${respelling})`
   const variety = variant?.trim() ? ` [${variant.trim()}]` : ''
-  const label = `Say it like ${respelling}${variety} — open the pronunciation entry`
-  button.title = label
-  button.setAttribute('aria-label', label)
-  button.addEventListener('mousedown', (event) => {
-    // Never let the press throw the caret out of a sentence.
-    event.preventDefault()
-    onOpen?.(termId)
-  })
-  return button
+  return markInTheLine('ed-pronunciation-marker', `(${respelling})`, `Say it like ${respelling}${variety} — open the pronunciation entry`, () => onOpen?.(termId))
 }
 
 /** The breath mark's own widget key — one per mark, so it redraws only when the set changes. */
@@ -259,21 +269,7 @@ export function breathMarkKey(id: string): string {
  * than opening a record, because a breath mark has no other home to open.
  */
 export function buildBreathMarkMarker(id: string, onRemove?: (id: string) => void): HTMLElement {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'ed-breath-marker'
-  button.tabIndex = -1
-  speaksTheInterface(button)
-  button.textContent = '/'
-  const label = 'Breath mark — click to remove'
-  button.title = label
-  button.setAttribute('aria-label', label)
-  button.addEventListener('mousedown', (event) => {
-    // Never let the press throw the caret out of a sentence.
-    event.preventDefault()
-    onRemove?.(id)
-  })
-  return button
+  return markInTheLine('ed-breath-marker', '/', 'Breath mark — click to remove', () => onRemove?.(id))
 }
 
 /** One promise badge's own widget key — per section and kind, so a badge redraws only

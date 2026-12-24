@@ -14,7 +14,7 @@ import { dayOf, markSourceNeed, needAt, needSays, restsOn, type Section, type So
 import { MATERIAL_KINDS } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { Notice } from '@/features/session/notice'
-import { speaksTheInterface } from './canvas/sectionTools'
+import { markInTheLine } from './canvas/sectionTools'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
 
 export { findSourceNeeds, needSays, removeSourceNeed, setSourceNeedReason } from '@katib/core'
@@ -24,22 +24,10 @@ export const ADD_A_REASON = 'Add a reason'
 
 /** The mark, after the last of its words: a press opens its row, as the guide after a word does. */
 export function sourceNeedMark(need: SourceNeed, onOpen: (at: { x: number; y: number }) => void): HTMLElement {
-  // Text in the line, not a <button>: a line may break on either side of one of those, and the comma
-  // after the mark fell alone to the next line.
-  const button = document.createElement('span')
-  button.setAttribute('role', 'button')
-  button.className = 'ed-needs-source'
-  button.tabIndex = -1
-  speaksTheInterface(button)
-  button.textContent = '[needs a source]'
-  button.title = `${needSays(need)} — open in Properties`
-  button.setAttribute('aria-label', `${NEEDS_A_SOURCE}: ${button.title}`)
-  button.addEventListener('mousedown', (event) => {
-    // Never let the press throw the caret out of a sentence.
-    event.preventDefault()
-    onOpen({ x: event.clientX, y: event.clientY })
-  })
-  return button
+  const title = `${needSays(need)} — open in Properties`
+  const mark = markInTheLine('ed-needs-source', '[needs a source]', title, (event) => onOpen({ x: event.clientX, y: event.clientY }))
+  mark.setAttribute('aria-label', `${NEEDS_A_SOURCE}: ${title}`)
+  return mark
 }
 
 /** Mark the selected words, in one step of Undo, and offer the reason; words marked already show
