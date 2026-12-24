@@ -538,7 +538,9 @@ for (const language of ['en', 'ar'] as const) {
 
         // ---- A second device, at a desk, opens the file the phone added and downloads it. ----
         if (pictures) {
-          const desk = await browser.newContext({ viewport: DESK, locale: words.locale, ...STAND_IN_BROWSER })
+          // A desk's own device: a context takes the project's phone otherwise, and a wide touch screen is a tablet.
+          const deskDevice = playwright.devices[browserName === 'webkit' ? 'Desktop Safari' : 'Desktop Chrome']
+          const desk = await browser.newContext({ ...deskDevice, viewport: DESK, locale: words.locale, ...STAND_IN_BROWSER })
           server.signIn(desk, other)
           await server.attach(desk)
           const deskPage = await desk.newPage()
