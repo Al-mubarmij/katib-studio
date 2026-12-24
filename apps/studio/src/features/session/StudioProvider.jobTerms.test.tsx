@@ -17,6 +17,7 @@ import {
   changeFormInDocuments,
   mergeLexiconEntries,
   projectLexiconOf,
+  setBriefField,
   splitLexiconSpelling,
   type DocumentRepository,
   type DocumentSummary,
@@ -304,5 +305,32 @@ describe('a merge and a split of the list alone', () => {
     expect(names()).toEqual(NAMES)
     expect(body()).toBe('The old Khartum station, in Khartoum.')
     expect(harness!.repository.docs.get('email')?.sections[0]?.body).toBe('From Khartum.')
+  })
+})
+
+describe('an act pressed before the last one is painted', () => {
+  it('a merge right after an undo works on the names the undo put back', async () => {
+    await withNames()
+    await renameAndMerge()
+    // One turn, with no paint between the two, as a quick press after Undo is.
+    act(() => {
+      harness!.studio().undo()
+      harness!.studio().editProjectTerms((entries) => mergeLexiconEntries(entries, 'a', () => 'Khartum'))
+    })
+    expect(names()).toEqual(MERGED)
+    expect(body()).toBe('The old Khartum station, in Khartoum.')
+  })
+
+  it('two changes to the names, and two to the brief, all stand', async () => {
+    await withNames()
+    act(() => {
+      const studio = harness!.studio()
+      studio.editProjectTerms((entries) => entries.filter(({ id }) => id !== 'b'))
+      studio.editProjectTerms((entries) => [...entries, { id: 'c', word: 'Omdurman' }])
+      studio.editProjectBrief((brief) => setBriefField(brief, 'audience', 'Riders'))
+      studio.editProjectBrief((brief) => setBriefField(brief, 'goal', 'One ride'))
+    })
+    expect(names().map(({ word }) => word)).toEqual(['Khartoum', 'Omdurman'])
+    expect(harness!.studio().projectBrief.fields).toMatchObject({ audience: 'Riders', goal: 'One ride' })
   })
 })

@@ -1502,6 +1502,10 @@ export interface EditOptions {
   historyNavigation?: boolean
 }
 
+/** The wording rules a project has: its own, or the ones its type seeds while it has none. */
+const constraintsOf = (project: Project): readonly ActiveConstraint[] =>
+  resolveJobConstraints(project, projectTypeFor(projectTypeIdOf(project)).constraints ?? [])
+
 export function StudioProvider({
   storage,
   children,
@@ -1849,7 +1853,7 @@ export function StudioProvider({
     }
   }, [activeProjectRecord, documents, projects])
   /**
-   * The resolved live id as a ref, for the same reason `jobConstraintsRef` is one: the
+   * The resolved live id as a ref: the
    * set-aside act runs long after the callback that offered it was built, and it must
    * refuse against the live document as it stands NOW, not as it stood at that render.
    */
@@ -1866,25 +1870,7 @@ export function StudioProvider({
    * with no stored list and a type that seeds nothing runs under no constraints at all,
    * which is every project on disk today.
    */
-  const jobConstraints = useMemo(
-    () =>
-      activeProjectRecord
-        ? resolveJobConstraints(
-            activeProjectRecord,
-            projectTypeFor(projectTypeIdOf(activeProjectRecord)).constraints ?? [],
-          )
-        : [],
-    [activeProjectRecord],
-  )
-  const jobConstraintsRef = useRef<readonly ActiveConstraint[]>(jobConstraints)
-  useEffect(() => {
-    jobConstraintsRef.current = jobConstraints
-  }, [jobConstraints])
-
-  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
-  useEffect(() => {
-    projectTermsRef.current = projectTerms
-  }, [projectTerms])
+  const jobConstraints = useMemo(() => (activeProjectRecord ? constraintsOf(activeProjectRecord) : []), [activeProjectRecord])
 
   /** The one brief the whole job is decided by — what every reader here is handed. */
   const projectBrief = useMemo(
@@ -2227,7 +2213,7 @@ export function StudioProvider({
       if (!doc) return
       const project = projectOf(doc)
       if (!project) return
-      const current = projectBriefRef.current
+      const current = projectBriefOf(project) ?? projectBriefRef.current
       const next = updater(current)
       if (next === current) return
       const nextProject = withProjectBrief(project, next)
@@ -2422,7 +2408,7 @@ export function StudioProvider({
       if (!doc) return
       const project = projectOf(doc)
       if (!project) return
-      const current = projectTermsRef.current
+      const current = projectLexiconOf(project)
       const next = updater(current)
       if (next === current) return
       const nextProject = withProjectLexicon(project, next)
@@ -2455,7 +2441,7 @@ export function StudioProvider({
       if (!project) return
       const nextProject = withProjectConstraints(
         project,
-        setConstraintIn(jobConstraintsRef.current, id, value),
+        setConstraintIn(constraintsOf(project), id, value),
       )
       if (nextProject === project) return
       const filed = takesRef.current
