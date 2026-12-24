@@ -5,6 +5,7 @@ import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { FailedLine } from '@/shared/NoticeToast'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { materialName } from '../materials/materialName'
 import type { PhoneKeywordsSeam } from './PhoneKeywords'
@@ -112,6 +113,7 @@ function DeskKeywordBoardView({
   openDocumentId,
   openDocumentKeywords,
 }: KeywordBoardViewProps) {
+  const edits = useWrites()
   const [rows, setRows] = useState<readonly JobKeywordRow[] | null>(null)
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({})
   const [running, setRunning] = useState<string | null>(null)
@@ -211,9 +213,8 @@ function DeskKeywordBoardView({
                     {...autoDir(draft)}
                     value={draft}
                     aria-label={`Keyword: ${row.keyword}`}
-                    onChange={(event) =>
-                      setDrafts((current) => ({ ...current, [row.keyword]: event.target.value }))
-                    }
+                    {...edits.type((event) =>
+                      setDrafts((current) => ({ ...current, [row.keyword]: event.target.value })))}
                   />
                   {onRenameEverywhere ? (
                     /* The accessible name carries the word this press acts on, reading
@@ -223,8 +224,7 @@ function DeskKeywordBoardView({
                       type="button"
                       className="ed-control kb-btn"
                       aria-label={`Rename in every document: ${now || row.keyword}`}
-                      disabled={!canRename || running === row.keyword}
-                      onClick={() => rename(row.keyword, now)}
+                      {...edits.press(() => rename(row.keyword, now), !canRename || running === row.keyword)}
                     >
                       Rename in every document
                     </button>

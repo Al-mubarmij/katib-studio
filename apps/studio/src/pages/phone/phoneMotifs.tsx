@@ -8,10 +8,11 @@
  * `reference/patterns/controls-on-a-phone.md`.
  */
 import { formatFrontTime, formatSeconds, type StoryMotif } from '@katib/core'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
-import { removeMotif, ruleKey, RULES, ruleSays, useMotifReading, useRuleField, usesInWords } from '@/pages/editor/motifUses'
+import { removeMotif, ruleKey, RULES, useMotifReading, useRuleField, usesInWords } from '@/pages/editor/motifUses'
+import { useWrites } from '@/shared/projectLimit'
 import { Facts, ListGroup, ListRow } from '@/shared/phone/rows'
 
 export function MotifRows({ onOpen }: { onOpen: (motifId: string) => void }) {
@@ -27,13 +28,14 @@ export function MotifRows({ onOpen }: { onOpen: (motifId: string) => void }) {
 
 /** A rule in its row, as the runtime target's: the whole row is the field's label. */
 function RuleRow({ motif, says }: { motif: StoryMotif; says: (typeof RULES)[number] }) {
+  const edits = useWrites()
   const field = useRuleField(motif, says.rule)
   const id = `phone-motif-${says.rule}`
   return (
-    <li className="phone-item phone-item--1">
-      <label className="phone-item__main phone-properties__number" htmlFor={id}>
+    <li className={cn('phone-item phone-item--1', edits.limit && 'is-disabled')}>
+      <label className="phone-item__main phone-properties__number" htmlFor={id} {...edits.around}>
         <span className="phone-item__line1">{says.before}</span>
-        <input id={id} className="phone-properties__number-field" type="text" inputMode={says.rule === 'most' ? 'numeric' : undefined} enterKeyHint="done" autoComplete="off" dir="ltr" placeholder={says.placeholder} {...field} />
+        <input id={id} className="phone-properties__number-field" type="text" inputMode={says.rule === 'most' ? 'numeric' : undefined} enterKeyHint="done" autoComplete="off" dir="ltr" placeholder={says.placeholder} {...field} {...edits.type(field.onChange)} />
         <span className="phone-properties__unit">{says.after}</span>
       </label>
     </li>
@@ -42,12 +44,11 @@ function RuleRow({ motif, says }: { motif: StoryMotif; says: (typeof RULES)[numb
 
 /** One motif's page. */
 export function MotifPage({ motifId, onClose, onGo, pop }: { motifId: string; onClose: () => void; onGo: (words: CanvasBodySelection) => void; pop: () => void }) {
-  const { applyDocumentOperation, liveRole } = useStudio()
+  const { applyDocumentOperation } = useStudio()
   const found = useMotifReading()?.motifs.find(({ motif }) => motif.id === motifId)
   if (!found) return null
   const { motif, uses } = found
-  const may = roleLimit(liveRole, 'edit') === null
-  const rules = may ? [] : RULES.flatMap((says) => ruleSays(says, motif) ?? [])
+
   return (
     <>
       <ListGroup heading={usesInWords(uses.length)}>
@@ -63,31 +64,22 @@ export function MotifPage({ motifId, onClose, onGo, pop }: { motifId: string; on
           />
         ))}
       </ListGroup>
-      {may ? (
-        <ListGroup>
-          {RULES.map((says) => (
-            <RuleRow key={ruleKey(motif, says.rule)} motif={motif} says={says} />
-          ))}
-        </ListGroup>
-      ) : rules.length > 0 ? (
-        <ListGroup>
-          {rules.map((rule) => (
-            <ListRow key={rule} title={rule} />
-          ))}
-        </ListGroup>
-      ) : null}
-      {may ? (
-        <ListGroup>
-          <ListRow
-            title="Remove"
-            tone="destructive"
-            onPress={() => {
-              applyDocumentOperation((doc) => removeMotif(doc, motifId))
-              pop()
-            }}
-          />
-        </ListGroup>
-      ) : null}
+      <ListGroup>
+        {RULES.map((says) => (
+          <RuleRow key={ruleKey(motif, says.rule)} motif={motif} says={says} />
+        ))}
+      </ListGroup>
+      <ListGroup>
+        <ListRow
+          title="Remove"
+          tone="destructive"
+          writes
+          onPress={() => {
+            applyDocumentOperation((doc) => removeMotif(doc, motifId))
+            pop()
+          }}
+        />
+      </ListGroup>
     </>
   )
 }

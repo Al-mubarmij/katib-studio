@@ -57,6 +57,7 @@ import {
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
+import { useWrites } from '@/shared/projectLimit'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { type BuiltContextMenu, type ScreenBarActs } from '../ContextMenu'
@@ -680,12 +681,13 @@ export function ProseCanvas({
       onEditRole,
       onOpenDelivery,
       onOpenPronunciation,
-      onRemoveBreathMark,
+      // Without it the mark is greyed: a role that may not change the page may not take one off.
+      ...(canChange ? { onRemoveBreathMark } : {}),
       onOpenPromises,
       onOpenHeldBeats,
       ...(phone && onOpenSectionMenu ? { onOpenSectionMenu } : {}),
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises, onOpenHeldBeats, phone, onOpenSectionMenu],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, canChange, onOpenPromises, onOpenHeldBeats, phone, onOpenSectionMenu],
   )
 
   // The promise marks' canvas trace (ADR 0133 addendum): how many setups and payoffs
@@ -897,6 +899,7 @@ export function ProseCanvas({
   // A viewer's and a commenter's page cannot be typed into or formatted (S-6b; ADR 0236
   // §1.8), and says why where a control greys; the one roles table decides (`roleLimit`).
   const editLimit = roleLimit(liveRole, 'edit')
+  const edits = useWrites()
 
   const {
     mountRef,
@@ -1375,8 +1378,8 @@ export function ProseCanvas({
             </Suspense>
           ) : null}
 
-          {!lensOn && editLimit === null && (
-            <button type="button" className="ed-add-section" onClick={() => addSectionHere()}>
+          {!lensOn && (
+            <button type="button" className="ed-add-section" {...edits.press(() => addSectionHere())}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />
               </span>

@@ -11,13 +11,14 @@
  *  · up to three titles and three thumbnail texts take the A/B test mark, and a fourth is off with
  *    its reason; the hand-off lists the set under its own heading, the chosen one first;
  *  · a Short has neither; the marks are there after a save and a reload, in a project file, and in
- *    a shared project, where a viewer's press changes nothing.
+ *    a shared project, where a viewer's marks are greyed.
  *
  * The phone's checks are `phone-packaging-hook.spec.ts`.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { extractZip } from './helpers'
 import { HOOK, REFUSED, TIMES, hookPackaging, hookParts, setPace, writeHookProject, type HookLanguage, type HookOptions } from './packagingHookSeed'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
@@ -314,7 +315,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(takes(page).nth(2).getByRole('radio')).toBeFocused()
     })
 
-    test('a shared project: an editor’s marks and take reach everyone, Undo sets back only their own, and a viewer’s press changes nothing', async ({ browser, baseURL }) => {
+    test('a shared project: an editor’s marks and take reach everyone, Undo sets back only their own, and a viewer’s marks are greyed', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, editor, viewer] = ['maya', 'nour', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson]
@@ -357,11 +358,14 @@ for (const language of ['en', 'ar'] as const) {
         await expect(testMark(page, 'Title', 2)).toBeChecked()
       }
 
-      // A viewer's press goes the way it goes on Chosen beside it: back to what the project has.
+      // A viewer's marks are greyed, and a press on one changes nothing.
       const chosen = (page: Page) => list(page, 'Title').getByRole('radio')
-      await chosen(watching).nth(2).click()
-      await testMark(watching, 'Title', 3).click()
-      await takes(watching).nth(2).getByRole('radio').click()
+      await expectGreyed(chosen(watching))
+      await expectGreyed(list(watching, 'Title').getByRole('checkbox'))
+      await expectGreyed(takes(watching).getByRole('radio'))
+      await chosen(watching).nth(2).click({ force: true })
+      await testMark(watching, 'Title', 3).click({ force: true })
+      await takes(watching).nth(2).getByRole('radio').click({ force: true })
       // The editor's next mark arrives after all three, so what stands then is what is kept.
       await testMark(theirs, 'Title', 4).click()
       for (const page of [hers, watching]) await expect(testMark(page, 'Title', 4)).toBeChecked()

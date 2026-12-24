@@ -82,6 +82,7 @@ import {
 import { chooseFile } from '@/shared/chooseFile'
 import { useKebabMenu, withoutOrphanSeparators } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
+import { useWrites } from '@/shared/projectLimit'
 import { useInlineRename } from '@/shared/useInlineRename'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ContextMenu } from '../ContextMenu'
@@ -521,6 +522,7 @@ function MaterialAddress({
   idPrefix: string
   onEdit: MaterialReaderProps['onEdit']
 }) {
+  const edits = useWrites()
   if (material.address === undefined) return null
   return (
     <input
@@ -533,7 +535,7 @@ function MaterialAddress({
       autoComplete="off"
       aria-label="Web address"
       value={material.address}
-      onChange={(event) => onEdit(material.id, { address: event.target.value })}
+      {...edits.type((event) => onEdit(material.id, { address: event.target.value }))}
     />
   )
 }
@@ -561,6 +563,7 @@ function MarkedPassages({
   onInsertPassage: MaterialReaderProps['onInsertPassage']
   insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
 }) {
+  const edits = useWrites()
   if (marked.length === 0) return null
   const label = materialName(material)
   const byKeyword = new Map<string, MarkedPassage[]>()
@@ -618,7 +621,7 @@ function MarkedPassages({
                     type="button"
                     className="ed-control"
                     aria-label={`Remove keyword ${keyword} from “${passage.material.quote}” in ${label}`}
-                    onClick={() => onUnmarkPassage(passage.id, keyword)}
+                    {...edits.press(() => onUnmarkPassage(passage.id, keyword))}
                   >
                     Remove keyword
                   </button>
@@ -652,6 +655,7 @@ function PassageLinks({
   selection: PageSelection | null
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
 }) {
+  const edits = useWrites()
   // The word at the head of a sentence: "Script attached", "Message detached".
   const Word = documentWord.charAt(0).toLocaleUpperCase() + documentWord.slice(1)
   if (links.length === 0) return null
@@ -690,9 +694,8 @@ function PassageLinks({
                 <button
                   type="button"
                   className="ed-control"
-                  disabled={!selection}
                   aria-label={`Reattach source for “${link.manuscript.quote}” in ${label}, link ${index + 1}`}
-                  onClick={() => selection && onRepinPassage(link.id, material.id, selection.start, selection.end)}
+                  {...edits.press(() => selection && onRepinPassage(link.id, material.id, selection.start, selection.end), !selection)}
                 >
                   Reattach source
                 </button>
@@ -701,7 +704,7 @@ function PassageLinks({
                 type="button"
                 className="ed-control"
                 aria-label={`Unlink “${link.material.quote}” in ${label} from the ${documentWord}, link ${index + 1}`}
-                onClick={() => onUnlinkPassage(link.id)}
+                {...edits.press(() => onUnlinkPassage(link.id))}
               >
                 Unlink
               </button>
@@ -741,6 +744,7 @@ function MaterialSourceRow({
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
+  const edits = useWrites()
   // The row's ordinal is its accessible name, not visible text: one field per row, and
   // the ordinal is what tells a screen reader one row from the next.
   const position = `${index + 1} of ${count}`
@@ -753,10 +757,10 @@ function MaterialSourceRow({
         {...autoDir(source.text)}
         placeholder="Link or citation"
         aria-label={`Source ${position}`}
-        onChange={(event) => onEditSource(material.id, source.id, event.target.value)}
+        {...edits.type((event) => onEditSource(material.id, source.id, event.target.value))}
         // Zotero's own shortcut on this control: Shift-Enter adds the next row.
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && event.shiftKey) {
+          if (event.key === 'Enter' && event.shiftKey && edits.limit === null) {
             event.preventDefault()
             onAddSource(material.id)
           }
@@ -767,8 +771,7 @@ function MaterialSourceRow({
           type="button"
           className="ed-move"
           aria-label={`Move source ${position} up`}
-          disabled={index === 0}
-          onClick={() => onMoveSource(material.id, source.id, -1)}
+          {...edits.press(() => onMoveSource(material.id, source.id, -1), index === 0)}
         >
           <ChevronUpIcon />
         </button>
@@ -776,8 +779,7 @@ function MaterialSourceRow({
           type="button"
           className="ed-move"
           aria-label={`Move source ${position} down`}
-          disabled={index === count - 1}
-          onClick={() => onMoveSource(material.id, source.id, 1)}
+          {...edits.press(() => onMoveSource(material.id, source.id, 1), index === count - 1)}
         >
           <ChevronDownIcon />
         </button>
@@ -785,7 +787,7 @@ function MaterialSourceRow({
           type="button"
           className="ed-move"
           aria-label={`Remove source ${position}`}
-          onClick={() => onRemoveSource(material.id, source.id)}
+          {...edits.press(() => onRemoveSource(material.id, source.id))}
         >
           <CloseSmallIcon />
         </button>
@@ -811,6 +813,7 @@ function MaterialSources({
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
+  const edits = useWrites()
   const sources = sourcesOf(material)
   return (
     <section className="mr-sources">
@@ -835,7 +838,7 @@ function MaterialSources({
           ))}
         </ul>
       )}
-      <button type="button" className="ed-control mr-sources__add" onClick={() => onAddSource(material.id)}>
+      <button type="button" className="ed-control mr-sources__add" {...edits.press(() => onAddSource(material.id))}>
         Add another source
       </button>
     </section>
@@ -845,8 +848,10 @@ function MaterialSources({
 /* ---- the material's ⋮: its acts (`an-attached-file-in-a-list.md` rows 5 and 11) ---- */
 
 function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; state: ReaderState; name: string }) {
+  const edits = useWrites()
   const shown = withoutOrphanSeparators(
     menuRows({
+      edits,
       material: reader.material,
       editable: state.editable,
       editing: state.editing,
@@ -894,6 +899,7 @@ function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; st
  * and after a separator, Remove (`a-material-in-the-project-tree.md` row 4).
  */
 function menuRows({
+  edits,
   material,
   editable,
   editing,
@@ -901,6 +907,7 @@ function menuRows({
   onRemove,
   fileActs,
 }: {
+  edits: ReturnType<typeof useWrites>
   material: MaterialItem
   editable: boolean
   editing: boolean
@@ -917,7 +924,7 @@ function menuRows({
           run: () => fileActs.open(material.id),
         },
         { kind: 'action', id: 'material.download', label: 'Download', run: () => fileActs.download(material.id) },
-        {
+        edits.row({
           kind: 'action',
           id: 'material.replace',
           label: 'Replace with a new version',
@@ -926,7 +933,7 @@ function menuRows({
             void chooseFile().then((next) => {
               if (next) fileActs.replace(material.id, next)
             }),
-        },
+        }),
       ]
     : []
   // A material added from a web address opens its page in a new tab, cut from the studio
@@ -946,14 +953,14 @@ function menuRows({
   return [
     ...addressRows,
     ...fileRows,
-    ...(editable && !editing ? [{ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: onStartEditing }] : []),
+    ...(editable && !editing ? [edits.row({ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: onStartEditing })] : []),
     { kind: 'separator', id: 'material.remove-separator' },
-    {
-      kind: 'action',
+    edits.row({
+      kind: 'action' as const,
       id: 'material.remove',
       label: `Remove "${materialName(material)}"`,
       run: () => void onRemove(material.id),
-    },
+    }),
   ]
 }
 
@@ -962,7 +969,8 @@ function menuRows({
 export function useReaderState(material: MaterialItem, reveal: PageReveal | null | undefined) {
   const editable = materialEditable(material)
   // A new material with nothing in it yet opens ready for its text.
-  const [editing, setEditing] = useState(() => editable && material.body === '')
+  const [asked, setEditing] = useState(() => editable && material.body === '')
+  const editing = useWrites().limit === null && asked
   const [selection, setSelection] = useState<PageSelection | null>(null)
   /** A selection being dragged out in the read page: its acts wait for the release. */
   const [selecting, setSelecting] = useState(false)
@@ -1190,6 +1198,7 @@ export type MaterialViewProps = MaterialReaderProps & {
 }
 
 function DeskMaterialView(props: MaterialViewProps) {
+  const edits = useWrites()
   const { material, onEdit, reveal, sectionLinks = [], onJumpSection, onUnlinkSection, sourceJumpLinkId = null, onSourceJumpHandled } =
     props
   const viewRef = useRef<HTMLDivElement>(null)
@@ -1214,7 +1223,7 @@ function DeskMaterialView(props: MaterialViewProps) {
             {...autoDir(material.title)}
             aria-label="Title"
             placeholder="e.g. a report or interview"
-            onChange={(event) => onEdit(material.id, { title: event.target.value })}
+            {...edits.type((event) => onEdit(material.id, { title: event.target.value }))}
           />
         </h2>
         <MaterialMenu reader={props} state={state} name={materialName(material)} />
@@ -1253,7 +1262,7 @@ function DeskMaterialView(props: MaterialViewProps) {
                   type="button"
                   className="mr-section-link__remove"
                   aria-label={`Unlink ${materialName(material)} from ${link.title}`}
-                  onClick={() => onUnlinkSection?.(link.linkId)}
+                  {...edits.press(() => onUnlinkSection?.(link.linkId))}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -1285,6 +1294,7 @@ export interface PaneMaterialProps extends MaterialReaderProps {
 
 /** One material in the pane beside the writing (ADR 0031, ADR 0244 §3), named by the pane. */
 export function PaneMaterial(props: PaneMaterialProps) {
+  const edits = useWrites()
   const { material, onEdit, passageTarget, onClose, onOpenFull, takeFocus, onFocusTaken, reveal } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   const idPrefix = `mr-pane-${material.id}`
@@ -1313,7 +1323,7 @@ export function PaneMaterial(props: PaneMaterialProps) {
               onBlur={rename.commit}
             />
           ) : (
-            <h2 className="w-row-title mr-pane__title" onDoubleClick={rename.start}>
+            <h2 className="w-row-title mr-pane__title" {...edits.twice(rename.start)}>
               <Bidi>{name}</Bidi>
             </h2>
           )}

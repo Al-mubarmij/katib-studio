@@ -64,6 +64,7 @@ import { Sheet } from '@/shared/phone/Sheet'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar, type TopBarBack } from '@/shared/phone/TopBar'
 import { useLongPress } from '@/shared/phone/useLongPress'
+import { OpenToAll } from '@/shared/projectLimit'
 import { FullScreen } from './FullScreen'
 import { MoreButton } from './MoreButton'
 import './historyAndCuts.css'
@@ -125,27 +126,27 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
       ) : (
         <>
           <TopBar title={VERSION_HISTORY} back={{ accessibleName: backTo(documentTitle), onBack: leave }} actions={<MoreButton items={[help]} />} />
-          {history.limit === null ? (
-            <div className="phone-history__name">
-              <PhoneField
-                label="Name current version"
-                labelHidden
-                placeholder="Name current version"
-                value={draft}
-                onChange={setDraft}
-                enterKeyHint="done"
-                onReturn={() => {
-                  const name = draft.trim()
-                  if (name === '') return
-                  void history.nameCurrent(name).then((failed) => {
-                    if (failed === null) setDraft('')
-                  })
-                }}
-              />
-            </div>
-          ) : null}
+          <div className="phone-history__name">
+            <PhoneField
+              label="Name current version"
+              labelHidden
+              placeholder="Name current version"
+              value={draft}
+              onChange={setDraft}
+              enterKeyHint="done"
+              onReturn={() => {
+                const name = draft.trim()
+                if (name === '') return
+                void history.nameCurrent(name).then((failed) => {
+                  if (failed === null) setDraft('')
+                })
+              }}
+            />
+          </div>
           <PlainList>
-            <SwitchRow label="Only show named versions" checked={namedOnly} onChange={setNamedOnly} />
+            <OpenToAll>
+              <SwitchRow label="Only show named versions" checked={namedOnly} onChange={setNamedOnly} />
+            </OpenToAll>
           </PlainList>
           <FailedLine why={history.problem} className="phone-failed" />
           {history.failed ? (
@@ -507,7 +508,7 @@ function CutRow({
     <SwipeRow
       className="phone-item phone-item--3 phone-cut-row"
       fullSwipe
-      acts={limit === null ? [{ id: 'restore', label: RESTORE, onAct: onRestore }] : []}
+      acts={[{ id: 'restore', label: RESTORE, onAct: onRestore }]}
       rowRef={setRow}
       after={<FailedLine why={stopped} className="phone-failed phone-cut-row__stopped" />}
     >

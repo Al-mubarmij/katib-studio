@@ -11,7 +11,8 @@
       "dist/assets/index-*.js",
       "dist/assets/EditorPage-*.js",
       "dist/assets/workbox-window*.js",
-      "dist/assets/prosemirror-*.js"
+      "dist/assets/prosemirror-*.js",
+      "dist/assets/projectLimit-*.js"
     ],
     "limit": "347 kB",
     "gzip": true
@@ -125,6 +126,7 @@
       "!dist/assets/prepFile-*.js",
       "!dist/assets/motifsGroup-*.js",
       "!dist/assets/phoneMotifs-*.js",
+      "!dist/assets/limitReasons-*.js",
       "!dist/assets/sourcesOfLines-*.js",
       "!dist/assets/materialKinds-*.js",
       "!dist/assets/useExactQuotes-*.js",
@@ -218,7 +220,7 @@
   {
     "name": "Send a page window chunk (gzip, on demand)",
     "path": "dist/assets/SendPageWindow-*.js",
-    "limit": "3.85 kB",
+    "limit": "4 kB",
     "gzip": true
   },
   {
@@ -634,7 +636,7 @@
   {
     "name": "Window pages chunk (gzip, on demand)",
     "path": "dist/assets/windowPages-*.js",
-    "limit": "0.65 kB",
+    "limit": "0.72 kB",
     "gzip": true
   },
   {
@@ -766,7 +768,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.2 kB",
+    "limit": "9.4 kB",
     "gzip": true
   },
   {
@@ -832,7 +834,7 @@
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.6 kB",
     "gzip": true
   },
   {
@@ -1010,6 +1012,12 @@
     "gzip": true
   },
   {
+    "name": "What a role may not do, said, chunk (gzip, on demand)",
+    "path": "dist/assets/limitReasons-*.js",
+    "limit": "0.55 kB",
+    "gzip": true
+  },
+  {
     "name": "What lines rest on chunk (gzip, on demand)",
     "path": "dist/assets/sourcesOfLines-*.js",
     "limit": "1.05 kB",
@@ -1120,7 +1128,7 @@
   {
     "name": "A shot row's speaker chunk (gzip, on demand)",
     "path": "dist/assets/SpeakerField-*.js",
-    "limit": "1.85 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
@@ -1132,7 +1140,7 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.6 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -1263,7 +1271,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "149.3 kB",
+    "limit": "150.7 kB",
     "gzip": true
   },
   {

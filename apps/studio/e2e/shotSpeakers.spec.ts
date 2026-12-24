@@ -17,6 +17,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { extractZip } from './helpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 import { SPEAKERS, bodyOf, offered, speakerDeliverables, writeSpeakersProject, type SpeakersLanguage } from './shotSpeakersSeed'
@@ -337,7 +338,7 @@ for (const language of ['en', 'ar'] as const) {
       await old.context().close()
     })
 
-    test('a shared project: an editor’s names reach everyone, Undo sets back only their own, and a viewer’s goes back', async ({ browser, baseURL }) => {
+    test('a shared project: an editor’s names reach everyone, Undo sets back only their own, and a viewer’s fields are greyed', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, editor, viewer] = ['maya', 'nour', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson]
@@ -372,11 +373,13 @@ for (const language of ['en', 'ar'] as const) {
       await undo(theirs)
       for (const page of [theirs, hers, watching]) await says(page, second, first, second)
 
-      // As with Delivery beside it, a viewer's change goes back to what the project has.
-      await type(watching, 2, words.fresh)
+      // A viewer's fields are greyed, and a key or a press in them changes nothing.
+      await expectGreyed(field(watching, 2))
+      await expectGreyed(row(watching, 1).locator('select'))
+      await field(watching, 2).click({ force: true })
+      await expect(list(watching)).toHaveCount(0)
+      await watching.keyboard.type('x')
       await watching.keyboard.press('Enter')
-      await row(watching, 1).locator('select').first().selectOption({ index: 1 })
-      await expect(row(watching, 1).locator('select').first()).toHaveValue('')
       await says(watching, second, first, second)
       await type(theirs, 3, words.fresh)
       await theirs.keyboard.press('Enter')

@@ -38,6 +38,7 @@ import type { MenuBarItem } from '../MenuBar'
 import { Resizer } from '../Resizer'
 import { PaneMaterial, type PaneMaterialProps } from './MaterialReader'
 import { materialName } from './materialName'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface ReadBesidePaneProps extends Omit<PaneMaterialProps, 'material' | 'takeFocus' | 'switcher'> {
   /** The material shown, or null while the document has none to read. */
@@ -184,6 +185,7 @@ function MaterialSwitch({
 
 /** The empty pane's header and body, inside the pane's aside and beside its divider. */
 function PaneEmpty({ addRows, onClose, takeFocus, onFocusTaken }: ReadBesidePaneProps) {
+  const edits = useWrites()
   const add = useKebabMenu(true)
   useEffect(() => {
     if (takeFocus !== 'add') return
@@ -209,7 +211,7 @@ function PaneEmpty({ addRows, onClose, takeFocus, onFocusTaken }: ReadBesidePane
           aria-haspopup="menu"
           aria-expanded={add.at !== null}
           onMouseDown={add.onKebabMouseDown}
-          onClick={add.onKebabClick}
+          {...edits.press(add.onKebabClick)}
         >
           <PlusIcon size={14} />
           Add material

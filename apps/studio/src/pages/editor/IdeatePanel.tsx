@@ -1,3 +1,4 @@
+import { useWrites } from '@/shared/projectLimit'
 import { useState } from 'react'
 import {
   OBVIOUS_LIST_SLOTS,
@@ -150,6 +151,7 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
  * simply sit under a heading that says what they are.
  */
 export function ObviousTakesCard() {
+  const edits = useWrites()
   const { activeDocument, setObviousTake } = useStudio()
   const spec = craftInstrument('obvious-takes')
   if (!activeDocument || !spec) return null
@@ -170,7 +172,7 @@ export function ObviousTakesCard() {
                 {...autoDir(takes[i] ?? '')}
                 value={takes[i] ?? ''}
                 aria-label={`Obvious take ${i + 1}`}
-                onChange={(e) => setObviousTake(i, e.target.value)}
+                {...edits.type((e) => setObviousTake(i, e.target.value))}
               />
             </label>
           </li>

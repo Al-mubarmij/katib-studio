@@ -45,10 +45,12 @@ import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { translationCodeIn } from './exportLabels'
 import { DESTRUCTIVE_ROWS, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
+import { useWrites } from '@/shared/projectLimit'
 
 const nameOf = (translation: Translation) => translation.language.trim() || 'Untitled language'
 
 export function PhoneTranslations(props: PhoneNodeProps) {
+  const edits = useWrites()
   const { document: doc, profile, node, back, onAddTranslation, onRemoveTranslation } = props
   const translations = useMemo(() => translationsOf(doc), [doc])
   const [openId, setOpenId] = useState<string | null>(null)
@@ -115,7 +117,7 @@ export function PhoneTranslations(props: PhoneNodeProps) {
               trailing={
                 <MoreButton
                   place="row"
-                  items={[menuAct(REMOVE_ROW, `Remove ${name}`, () => remove(item))]}
+                  items={[edits.row(menuAct(REMOVE_ROW, `Remove ${name}`, () => remove(item)))]}
                   destructive={DESTRUCTIVE_ROWS}
                   label={`More actions for ${name}`}
                   hint="More actions"
@@ -125,7 +127,7 @@ export function PhoneTranslations(props: PhoneNodeProps) {
             />
           )
         })}
-        {addable.length > 0 ? <ListRow tone="act" title="Add a language" onPress={() => setAdding(true)} /> : null}
+        {addable.length > 0 ? <ListRow tone="act" title="Add a language" writes onPress={() => setAdding(true)} /> : null}
       </PlainList>
     </InstrumentScreen>
   )
@@ -139,6 +141,7 @@ interface LanguagePageProps extends PhoneNodeProps {
 }
 
 function LanguagePage(props: LanguagePageProps) {
+  const edits = useWrites()
   const {
     document: doc,
     deliverables,
@@ -209,7 +212,7 @@ function LanguagePage(props: LanguagePageProps) {
       back={{ accessibleName: backTo(node.label), onBack: onClose }}
       helpTopic="deliverable.translations"
       pushed
-      rows={[menuAct(REMOVE_ROW, `Remove ${name}`, onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, `Remove ${name}`, onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       {arabic ? (
@@ -244,7 +247,7 @@ function LanguagePage(props: LanguagePageProps) {
             {stale ? (
               <div className="phone-tr__stale">
                 <span>Source changed. Re-check it.</span>
-                <button type="button" className="phone-tr__review" onClick={() => onMarkTranslationReviewed(translation.id, section.id, section.body)}>
+                <button type="button" className="phone-tr__review" {...edits.press(() => onMarkTranslationReviewed(translation.id, section.id, section.body))}>
                   Mark reviewed
                 </button>
               </div>
@@ -281,7 +284,7 @@ function LanguagePage(props: LanguagePageProps) {
                             type="button"
                             className="phone-tr__chip-remove"
                             aria-label={`Stop keeping “${phrase.text}” as-is`}
-                            onClick={() => onRemoveDoNotTranslate(phrase.id)}
+                            {...edits.press(() => onRemoveDoNotTranslate(phrase.id))}
                           >
                             ×
                           </button>
@@ -333,12 +336,13 @@ function LanguagePage(props: LanguagePageProps) {
             {!noteOpen || !languageNoteOpen ? (
               <ListGroup>
                 {!noteOpen ? (
-                  <ListRow tone="act" title="Add a note" onPress={() => setRevealedNotes((current) => new Set(current).add(section.id))} />
+                  <ListRow tone="act" title="Add a note" writes onPress={() => setRevealedNotes((current) => new Set(current).add(section.id))} />
                 ) : null}
                 {!languageNoteOpen ? (
                   <ListRow
                     tone="act"
                     title={`Add a note on the ${name}`}
+                    writes
                     onPress={() => setRevealedLanguageNotes((current) => new Set(current).add(section.id))}
                   />
                 ) : null}

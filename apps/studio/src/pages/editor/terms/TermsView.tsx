@@ -8,6 +8,7 @@ import {
 import type { ChangeEveryDocument, JobWideOutcome } from '@/features/session/StudioProvider'
 import { autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneTermsSeam } from './PhoneTerms'
 import { TermMerge, useTermActs } from './termActs'
@@ -134,6 +135,7 @@ export function TermsView(props: TermsViewProps) {
 }
 
 function DeskTermsView(props: TermsViewProps) {
+  const edits = useWrites()
   const { entries, onEdit, mintId, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen } = props
   const acts = useTermActs(props)
 
@@ -153,7 +155,7 @@ function DeskTermsView(props: TermsViewProps) {
         <button
           type="button"
           className="ed-control tm-btn"
-          onClick={() => onEdit((current) => addLexiconEntry(current, mintId()))}
+          {...edits.press(() => onEdit((current) => addLexiconEntry(current, mintId())))}
         >
           Add a word
         </button>
@@ -180,12 +182,11 @@ function DeskTermsView(props: TermsViewProps) {
                   value={entry.word}
                   placeholder="Word or name"
                   aria-label="Word or name"
-                  onChange={(event) =>
+                  {...edits.type((event) =>
                     onEdit(
                       (current) => updateLexiconEntry(current, entry.id, { word: event.target.value }),
                       `lexicon:${entry.id}:word`,
-                    )
-                  }
+                    ))}
                   onBlur={() => acts.commitWord(entry)}
                 />
                 {onOpen ? (
@@ -204,12 +205,11 @@ function DeskTermsView(props: TermsViewProps) {
                   value={entry.note ?? ''}
                   placeholder="What it is (optional)"
                   aria-label="What it is"
-                  onChange={(event) =>
+                  {...edits.type((event) =>
                     onEdit(
                       (current) => updateLexiconEntry(current, entry.id, { note: event.target.value }),
                       `lexicon:${entry.id}:note`,
-                    )
-                  }
+                    ))}
                 />
                 {onRenameEverywhere ? (
                   /* The accessible name carries the word this press acts on, the way the
@@ -222,8 +222,7 @@ function DeskTermsView(props: TermsViewProps) {
                     type="button"
                     className="ed-control tm-btn"
                     aria-label={`Rename in every document: ${now || was || 'this word'}`}
-                    disabled={!acts.canRename(entry)}
-                    onClick={() => acts.rename(entry)}
+                    {...edits.press(() => acts.rename(entry), !acts.canRename(entry))}
                   >
                     Rename in every document
                   </button>
@@ -232,7 +231,7 @@ function DeskTermsView(props: TermsViewProps) {
                   type="button"
                   className="ed-control tm-btn tm-btn--quiet"
                   aria-label={`Remove ${entry.word || 'this word'}`}
-                  onClick={() => onEdit((current) => removeLexiconEntry(current, entry.id))}
+                  {...edits.press(() => onEdit((current) => removeLexiconEntry(current, entry.id)))}
                 >
                   Remove
                 </button>

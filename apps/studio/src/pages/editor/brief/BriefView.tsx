@@ -4,6 +4,7 @@ import { type BriefField, type BriefProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { backTo } from '@/shared/phone/phoneWords'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
@@ -167,6 +168,7 @@ function DeskBriefView({
   onConfirmReadBack,
   prep,
 }: BriefViewProps) {
+  const edits = useWrites()
   return (
     <div className="br-view">
       <header className="br-head">
@@ -230,13 +232,11 @@ function DeskBriefView({
                   {...autoDir(value)}
                   value={value}
                   placeholder={field.placeholder}
-                  aria-describedby={`${id}-help`}
-                  onChange={(event) =>
+                  {...edits.type((event) =>
                     onEdit(
                       (current) => setBriefField(current, field.id, event.target.value),
                       `brief:${field.id}`,
-                    )
-                  }
+                    ))} aria-describedby={edits.described(`${id}-help`)}
                 />
               ) : (
                 <textarea
@@ -246,13 +246,11 @@ function DeskBriefView({
                   rows={3}
                   value={value}
                   placeholder={field.placeholder}
-                  aria-describedby={`${id}-help`}
-                  onChange={(event) =>
+                  {...edits.type((event) =>
                     onEdit(
                       (current) => setBriefField(current, field.id, event.target.value),
                       `brief:${field.id}`,
-                    )
-                  }
+                    ))} aria-describedby={edits.described(`${id}-help`)}
                 />
               )}
               {/* One field on one profile carries the confirm control, and the profile
@@ -289,10 +287,11 @@ function ReadBackMark({
   confirmedOn: string | null
   onConfirm: () => void
 }) {
+  const edits = useWrites()
   if (confirmedOn === null) {
     return (
       <p className="br-readback">
-        <button type="button" className="br-readback__confirm" onClick={onConfirm}>
+        <button type="button" className="br-readback__confirm" {...edits.press(onConfirm)}>
           Mark confirmed
         </button>
       </p>
@@ -342,31 +341,31 @@ function ChoiceField({
   value: string
   onChoose: (choiceId: string) => void
 }) {
+  const edits = useWrites()
   const choices = field.choices ?? []
   const chosen = choices.some((choice) => choice.id === value) ? value : ''
   return (
     <div className="br-choices" role="radiogroup" aria-labelledby={`${id}-label`}>
-      <label className="br-choice__label">
+      <label className="br-choice__label" {...edits.around}>
         <input
           type="radio"
           name={id}
           value=""
           checked={chosen === ''}
-          aria-describedby={`${id}-help`}
-          onChange={() => onChoose('')}
+          {...edits.tick(() => onChoose(''))} aria-describedby={edits.described(`${id}-help`)}
         />
         <span className="br-choice__text">
           <span className="w-value br-choice__name">Not decided yet</span>
         </span>
       </label>
       {choices.map((choice) => (
-        <label className="br-choice__label" key={choice.id}>
+        <label className="br-choice__label" key={choice.id} {...edits.around}>
           <input
             type="radio"
             name={id}
             value={choice.id}
             checked={chosen === choice.id}
-            onChange={() => onChoose(choice.id)}
+            {...edits.tick(() => onChoose(choice.id))}
           />
           <span className="br-choice__text">
             <span className="w-value br-choice__name">{choice.label}</span>
@@ -393,6 +392,7 @@ function BriefFileImport({
   profile: BriefProfile
   onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
 }) {
+  const edits = useWrites()
   const fileRef = useRef<HTMLInputElement>(null)
   const [outcome, setOutcome] = useState<BriefFileImportOutcome | null>(null)
   const [running, setRunning] = useState(false)
@@ -414,10 +414,10 @@ function BriefFileImport({
             ref={fileRef}
             type="file"
             accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            disabled={running}
+            {...edits.pick(running)}
           />
         </label>
-        <button type="button" className="br-import__run" onClick={() => void run()} disabled={running}>
+        <button type="button" className="br-import__run" {...edits.press(() => void run(), running)}>
           {running ? 'Reading…' : 'Fill the fields it names'}
         </button>
       </div>

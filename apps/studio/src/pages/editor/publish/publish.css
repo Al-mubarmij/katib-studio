@@ -56,9 +56,6 @@
 .pb-head__lang .w-label {
   min-inline-size: 7rem;
 }
-.pb-head__lang [aria-disabled] {
-  color: var(--w-ink-faint);
-}
 
 .pb-preflight,
 .pb-list {

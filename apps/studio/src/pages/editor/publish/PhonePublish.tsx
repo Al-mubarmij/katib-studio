@@ -46,6 +46,7 @@ import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
+import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { ArchiveName, useHandedPrepSheet, useOutgoing } from './outgoing'
@@ -393,9 +394,12 @@ export function PhonePublish(props: PhonePublishProps) {
         {languageOptions.length > 1 ? (
           <ChoiceRow label="Delivery language" answer={languageOptions.find((option) => option.code === languageCode)?.label ?? languageCode} onPress={() => setScreen({ kind: 'language' })} />
         ) : null}
-        {settings.map(({ field, label, options, value }) => (
-          <ChoiceRow key={field} label={label} answer={options.find(({ id }) => id === value)?.label} limit={props.editLimit} onPress={() => setScreen({ kind: field })} />
-        ))}
+        {/* These two are the project's; the rest of the screen is this person's own folder. */}
+        <ProjectLimit.Provider value={props.editLimit ?? null}>
+          {settings.map(({ field, label, options, value }) => (
+            <ChoiceRow key={field} label={label} answer={options.find(({ id }) => id === value)?.label} onPress={() => setScreen({ kind: field })} />
+          ))}
+        </ProjectLimit.Provider>
         {(recipe.turnoverPresets ?? []).length > 0 ? <ChoiceRow label="Package for" answer={packageForAnswer ?? '—'} onPress={() => setScreen({ kind: 'package-for' })} /> : null}
       </ListGroup>
 

@@ -408,14 +408,19 @@
 .pc-toolbar-btn:hover:not([aria-disabled='true']) {
   background-color: var(--w-surface-sunken);
 }
-.pc-toolbar-btn:focus-visible {
+.pc-toolbar-btn:focus-visible,
+.pc-format-btn:focus-visible,
+.pc-format-caret:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 1px;
 }
 /* GREYED as `aria-disabled`, never the `disabled` attribute (ADR 0047 §2): a natively
    disabled button takes no pointer events, so the `title` carrying its reason would
-   never appear. */
-.pc-toolbar-btn[aria-disabled='true'] {
+   never appear. The marks are greyed and never hidden: the persistent toolbar shows every
+   one at all times, with a caret alone too. */
+.pc-toolbar-btn[aria-disabled='true'],
+.pc-format-btn[aria-disabled='true'],
+.pc-format-caret[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
 }
@@ -449,19 +454,6 @@
 }
 .pc-format-btn:hover:not([aria-disabled='true']) {
   background-color: var(--w-surface-sunken);
-}
-.pc-format-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 1px;
-}
-/* GREYED, never hidden — the persistent toolbar shows every mark at all times and says
-   with a caret alone that there is nothing to format yet, rather than making the row
-   disappear. `aria-disabled` rather than the attribute, so the reason in `title` can
-   actually be reached by a pointer (ADR 0047 §2). */
-.pc-format-btn[aria-disabled='true'],
-.pc-format-caret[aria-disabled='true'] {
-  color: var(--w-ink-faint);
-  cursor: default;
 }
 /* Pressed reads as a filled key, not as a colour: the row has to be legible with no
    colour perception at all (Warraq law 12 §2.3, the same rule the marks ladder keeps).
@@ -537,10 +529,6 @@
 }
 .pc-format-caret:hover:not([aria-disabled='true']) {
   background-color: var(--w-surface-sunken);
-}
-.pc-format-caret:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 1px;
 }
 .pc-format-caret[aria-expanded='true'] {
   background-color: var(--w-surface-sunken);

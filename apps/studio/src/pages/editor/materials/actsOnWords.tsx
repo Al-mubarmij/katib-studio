@@ -21,6 +21,7 @@ import { KeywordField } from '../KeywordField'
 import { InsertPassageButton } from './InsertPassageButton'
 import type { MaterialReaderProps, PageSelection } from './MaterialReader'
 import { rangeAt } from './pageText'
+import { useWrites } from '@/shared/projectLimit'
 
 /* ---- the pending link target: "Linking from the script" ----------------------- */
 
@@ -38,6 +39,7 @@ export function LinkingBanner({
   onLink: (selection: PageSelection) => void
   onCancel: () => void
 }) {
+  const edits = useWrites()
   return target ? (
     <div className="mr-target" role="status">
       <p className="w-label mr-target__label">Linking from the {documentWord}</p>
@@ -49,10 +51,9 @@ export function LinkingBanner({
         <button
           type="button"
           className="ed-control ed-control--accent"
-          disabled={!selection}
-          onClick={() => {
+          {...edits.press(() => {
             if (selection) onLink(selection)
-          }}
+          }, !selection)}
         >
           Link selection
         </button>

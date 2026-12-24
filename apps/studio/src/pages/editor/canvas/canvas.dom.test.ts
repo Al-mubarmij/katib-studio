@@ -19,6 +19,7 @@ import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS } from './focus'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, type PatchSource } from './patch'
 import { attrString } from './schema'
+import { LIMIT_REASON_ID } from '@/shared/projectLimit'
 import { docToProse, proseToSections, snapshotProse } from './sync'
 import { firstBodyPos, nearestWritingPos, placeCaretNear } from './caret'
 import {
@@ -211,15 +212,29 @@ describe('the page the writer sees', () => {
     expect(onPick).toHaveBeenCalledWith('a')
   })
 
-  it('keeps a commenter\'s marks and leaves out add and remove', () => {
+  it('keeps a commenter’s marks, and greys add, remove and the breath mark (ADR 0236 §1.8)', () => {
+    onAddAfter.mockClear()
+    onRemove.mockClear()
     const { view: editor } = mount(
       chromeWith({
         sections: new Map([['a', { label: 'Hook', reel: true, takes: 0, sources: [], offLane: false, canChange: false }]]),
+        breathMarks: [{ id: 'breath', sectionId: 'a', position: 2 }],
       }),
     )
     const first = editor.dom.querySelector('[data-section-id="a"]')
     expect(first?.querySelector('.ed-reel-chip')?.textContent).toBe('Short')
-    expect(first?.querySelectorAll('.ed-section-tool')).toHaveLength(0)
+    const tools = [...first!.querySelectorAll<HTMLElement>('.ed-section-tool')]
+    expect(tools).toHaveLength(2)
+    for (const tool of tools) {
+      expect(tool.getAttribute('aria-disabled')).toBe('true')
+      expect(tool.getAttribute('aria-describedby')).toBe(LIMIT_REASON_ID)
+      tool.click()
+    }
+    expect(onAddAfter).not.toHaveBeenCalled()
+    expect(onRemove).not.toHaveBeenCalled()
+    const breath = first!.querySelector('.ed-breath-marker')!
+    expect(breath.getAttribute('aria-label')).toBe('Breath mark')
+    expect(breath.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('paints find matches on the writing, with one of them current', () => {

@@ -208,7 +208,7 @@ function KeywordRecord({
         <PhoneField label="Keyword" value={draft} onChange={setDraft} />
       </div>
 
-      <ListRow title="Rename in every document" tone="act" disabled={!canRename || running} onPress={rename} />
+      <ListRow title="Rename in every document" tone="act" disabled={!canRename || running} writes onPress={rename} />
 
       {merging ? <p className="w-note phone-keywords__merge">"{now}" is already a keyword here, so the two become one.</p> : null}
 

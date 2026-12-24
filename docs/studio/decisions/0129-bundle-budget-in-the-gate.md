@@ -559,3 +559,11 @@ One chunk is new, with a row by the ten-per-cent method and a pin in `startupChu
 What the start has of it is the row that can be lifted and the place Insert into the writing may be given: everything a writer loads goes from 342.31 to 342.55 of 347 kB, and `every JS chunk` from 493.4 to 493.62 of 495.7. `Material reader chunk` goes from 6.91 to 7.13 of 7.6 kB. `Help window chunk` stands at 26.99 of 27, with the note on putting a source's words in made shorter for the drag.
 
 No row moves and no style is added: the line and the outline carry their own, with the studio's colour.
+
+## Addendum, 2026-12-24 (ADR 0236 §1.8, ROLES) — what a role may not do, greyed on every surface
+
+What a control wears when a role keeps the reader from it is `shared/projectLimit.ts`. The editor's controls and the phone's shared ones both take it, so the bundler gives it a file of its own, and `all JS a writer loads` names that file with the rest of the start. That row stands at 343.7 of 347 kB, 342.3 before. The reason beside a greyed control is `What a role may not do, said, chunk` **0.55 kB** (0.49 measured), fetched only where the project has a limit: an editor and an owner never load it.
+
+Seven rows move, each by what its controls now ask of the role: `Send a page window chunk` from **3.85 kB** to **4 kB** (3.89 measured), `Window pages chunk` from **0.65 kB** to **0.72 kB** (0.67), `Properties on a phone chunk` from **9.2 kB** to **9.4 kB** (9.26), `Rehearse timings on a phone chunk` from **1.55 kB** to **1.6 kB** (1.57), `A shot row's speaker chunk` from **1.85 kB** to **1.9 kB** (1.855), `Dubbing script chunk` from **1.6 kB** to **1.65 kB** (1.61), and, by ADR 0257's Decision 4, `Phone studio, all on-demand chunks (gzip)` from **149.3 kB** to **150.7 kB** (150.3, 149.05 before).
+
+No other row moves. `every CSS file` stands at 40.99 of 41 kB: the greyed and focused rules that several sheets wrote again are one rule each.

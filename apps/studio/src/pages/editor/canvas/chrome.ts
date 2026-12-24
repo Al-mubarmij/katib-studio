@@ -710,7 +710,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
               at,
               () => buildBreathMarkMarker(mark.id, chrome.handlers.onRemoveBreathMark),
               {
-                key: breathMarkKey(mark.id),
+                key: breathMarkKey(mark.id, !chrome.handlers.onRemoveBreathMark),
                 side: 1,
                 stopEvent: () => true,
                 ignoreSelection: true,

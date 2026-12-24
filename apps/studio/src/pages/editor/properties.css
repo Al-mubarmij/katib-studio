@@ -206,14 +206,6 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-/* A segment that does not apply is GREYED, never hidden (ADR 0013's own rule), and the
-   surface using it states the reason in words beside the control. First needed by the
-   quote card's three-state chooser, where "the source's exact words" is only offered
-   once a linked source records some (ADR 0032). */
-.ed-status-btn[disabled] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 
 /* The two small value controls on an Inspector row: the section's ROLE (one of the
    Format's own), and the runtime TARGET's two numbers. Both sit on the value side of
@@ -605,10 +597,6 @@
 .ed-held-icon-action:hover:not(:disabled) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
-}
-.ed-held-icon-action:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
 }
 .ed-held-icon-action:focus-visible {
   outline: 2px solid var(--w-focus-ring);

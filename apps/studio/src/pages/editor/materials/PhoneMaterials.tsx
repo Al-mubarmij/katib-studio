@@ -55,7 +55,7 @@ import { chooseFile } from '@/shared/chooseFile'
 import { useHelpLink } from '@/shared/helpLink'
 import { CloseSmallIcon, LanesIcon } from '@/shared/icons'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
-import { ChoiceRow, FactRow, OptionList } from '@/shared/phone/controls'
+import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { HistoryLayer, useHistoryLayer } from '@/shared/phone/historyStack'
 import { ClipboardIcon, DocumentIcon, GlobeIcon, SourcesIcon } from '@/shared/phone/icons'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -81,6 +81,7 @@ import { materialName } from './materialName'
 import { materialRows, type PhoneBesideSeam, type ReadBesidePaneProps } from './ReadBesidePane'
 import { webAddressHref } from './webAddress'
 import './phoneMaterials.css'
+import { useWrites } from '@/shared/projectLimit'
 
 /** The Navigator branch's own word, the list's title. */
 const MATERIALS = 'Materials'
@@ -230,7 +231,7 @@ function MaterialRow({
     <SwipeRow
       className={cn('phone-item', facts.length > 0 ? 'phone-item--2' : 'phone-item--1', 'phone-material-row')}
       fullSwipe
-      acts={editLimit === null ? [{ id: 'remove', label: 'Remove', onAct: onRemove, destructive: true }] : []}
+      acts={[{ id: 'remove', label: 'Remove', onAct: onRemove, destructive: true }]}
       rowRef={setRow}
     >
       <button
@@ -396,6 +397,7 @@ export function PhoneMaterialPage(props: MaterialViewProps) {
 }
 
 function MaterialScreen(props: PhonePageProps) {
+  const edits = useWrites()
   const { material, phone, documentWord, onEdit, fileActs, sourceJumpLinkId = null, onSourceJumpHandled } = props
   const idPrefix = `pm-${material.id}`
   const state = useReaderState(material, props.reveal)
@@ -484,7 +486,7 @@ function MaterialScreen(props: PhonePageProps) {
               aria-label="Web address"
               readOnly={limit !== null}
               value={address}
-              onChange={(event) => onEdit(material.id, { address: event.target.value })}
+              {...edits.type((event) => onEdit(material.id, { address: event.target.value }))}
               onFocus={() => setAddressFocused(true)}
               onBlur={() => setAddressFocused(false)}
               onKeyDown={(event) => {
@@ -614,7 +616,7 @@ function SourcesSheet({
   const sources = sourcesOf(material)
   const [ordering, setOrdering] = useState(false)
   const [choosing, setChoosing] = useState(false)
-  const orderable = sources.length >= 2 && limit === null
+  const orderable = sources.length >= 2
   const ordered = ordering && orderable
   // One sheet in one place in both, so it stands still as its content changes.
   if (choosing)
@@ -642,11 +644,13 @@ function SourcesSheet({
         title={SOURCES_AND_PASSAGES}
         heights={['large']}
         onClose={onClose}
-        act={orderable ? { label: ordered ? 'Done' : 'Edit', onAct: () => setOrdering(!ordered) } : undefined}
+        act={orderable ? { label: ordered ? 'Done' : 'Edit', writes: true, onAct: () => setOrdering(!ordered) } : undefined}
         className="phone-material-sources"
       >
         <SourceFields material={material} sources={sources} idPrefix={idPrefix} limit={limit} ordering={ordered} reader={page} />
-        <ListGroup>{limit === null ? <ChoiceRow label={KIND} answer={kind} onPress={() => setChoosing(true)} /> : <FactRow label={KIND} value={kind} />}</ListGroup>
+        <ListGroup>
+          <ChoiceRow label={KIND} answer={kind} onPress={() => setChoosing(true)} />
+        </ListGroup>
         <MarkedRows
           reader={page}
           limit={limit}
@@ -700,6 +704,7 @@ function SourceFields({
   ordering: boolean
   reader: MaterialReaderProps
 }) {
+  const edits = useWrites()
   // "Add another source" puts the caret in the row it adds, inside the press.
   const [wantLast, setWantLast] = useState(false)
   const lastId = sources.at(-1)?.id
@@ -728,14 +733,14 @@ function SourceFields({
           ))}
         </ul>
       ) : null}
-      {limit === null && !ordering ? (
+      {!ordering ? (
         <button
           type="button"
           className="phone-material-sources__add"
-          onClick={() => {
+          {...edits.press(() => {
             reader.onAddSource(material.id)
             setWantLast(true)
-          }}
+          })}
         >
           Add another source
         </button>
@@ -763,6 +768,7 @@ function SourceField({
   ordering: boolean
   reader: MaterialReaderProps
 }) {
+  const edits = useWrites()
   // The row's place is its name, as on the desk: one field a row, told apart by its ordinal.
   const position = `${index + 1} of ${count}`
   const move = (delta: number) => {
@@ -779,7 +785,7 @@ function SourceField({
           type="button"
           className="phone-material-source__remove"
           aria-label={`Remove source ${position}`}
-          onClick={() => reader.onRemoveSource(material.id, source.id)}
+          {...edits.press(() => reader.onRemoveSource(material.id, source.id))}
         >
           <CloseSmallIcon />
         </button>
@@ -794,7 +800,7 @@ function SourceField({
           aria-label={`Source ${position}`}
           enterKeyHint="done"
           readOnly={limit !== null || ordering}
-          onChange={(event) => reader.onEditSource(material.id, source.id, event.target.value)}
+          {...edits.type((event) => reader.onEditSource(material.id, source.id, event.target.value))}
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.currentTarget.blur()
           }}

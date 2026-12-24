@@ -1,4 +1,6 @@
+import { useContext } from 'react'
 import { cn } from '@katib/ui'
+import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
 
 /**
  * The studio's ONE chip-styled single-choice control — shared by the Inspector's
@@ -28,6 +30,8 @@ interface ChipRadioGroupProps<T extends string> {
   options: readonly ChipRadioOption<T>[]
   value: T
   onChange: (id: T) => void
+  /** The choice changes the project, so a role that may not make it sees it greyed. */
+  writes?: boolean
   /** The row's own class — defaults to the Inspector Status / Materials filter shape. */
   className?: string
   /** Each chip's own class — defaults to the same shape. */
@@ -40,22 +44,25 @@ export function ChipRadioGroup<T extends string>({
   options,
   value,
   onChange,
+  writes = false,
   className = 'ed-status',
   optionClassName = 'ed-status-btn',
 }: ChipRadioGroupProps<T>) {
+  const limit = useContext(ProjectLimit)
+  const edits = writesUnder(writes ? limit : null)
   return (
     <div className={className} role="radiogroup" aria-label={legend}>
       {options.map((option) => {
         const checked = option.id === value
         return (
-          <label key={option.id} className={cn(optionClassName, checked && 'is-active')}>
+          <label key={option.id} className={cn(optionClassName, checked && 'is-active')} {...edits.around}>
             <input
               type="radio"
               className="w-visually-hidden"
               name={name}
               value={option.id}
               checked={checked}
-              onChange={() => onChange(option.id)}
+              {...edits.tick(() => onChange(option.id))}
             />
             {option.label}
           </label>

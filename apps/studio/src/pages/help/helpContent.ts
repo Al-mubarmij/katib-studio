@@ -1622,11 +1622,11 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Editor',
-          note: 'Changes anything in the project, and can add people, change their roles and remove them, except the owner.',
+          note: 'Changes anything in the project, adds people, changes their roles and removes them, except the owner.',
         },
         {
           term: 'Commenter',
-          note: 'Reads, comments and replies, and suggests edits, but cannot change the writing directly. On a phone the page says “Commenting” at the top.',
+          note: 'Reads, comments, replies and suggests edits. On a phone the page says “Commenting” at the top.',
         },
         {
           term: 'Viewer',
@@ -1654,7 +1654,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Offline',
-          note: 'Every project on your account, yours or shared with you, is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
+          note: 'Every project on your account is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
         },
         {
           term: 'Version history',

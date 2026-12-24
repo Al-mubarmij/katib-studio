@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { removeSourceNeed, setSourceNeedReason, sourceNeedsOf, type MaterialPassageLink, type Section, type SourceNeed } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { useWrites } from '@/shared/projectLimit'
 import { BoundedList } from './BoundedList'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { shortCommentText, useRevealFloor } from './InspectorTab'
@@ -21,6 +21,7 @@ import { useExactQuotes } from './useExactQuotes'
  *  back what was. */
 function ReasonField({ need, focus }: { need: SourceNeed; focus: boolean }) {
   const { applyDocumentOperation } = useStudio()
+  const edits = useWrites()
   const kept = need.reason ?? ''
   const [typed, setTyped] = useState(kept)
   const field = useRef<HTMLInputElement>(null)
@@ -36,7 +37,7 @@ function ReasonField({ need, focus }: { need: SourceNeed; focus: boolean }) {
         className="ed-takes-field"
         value={typed}
         {...autoDir(typed)}
-        onChange={(event) => setTyped(event.target.value)}
+        {...edits.type((event) => setTyped(event.target.value))}
         onBlur={() => typed.trim() !== kept && applyDocumentOperation((doc) => setSourceNeedReason(doc, need.id, typed))}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return
@@ -68,7 +69,8 @@ function SectionNeeds({
   /** The section's linked passages, under them. */
   children: ReactNode
 }) {
-  const { applyDocumentOperation, liveRole } = useStudio()
+  const { applyDocumentOperation } = useStudio()
+  const edits = useWrites()
   const rests = useRestsOn(section, selection)
   const list = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState<string | null>(null)
@@ -81,7 +83,7 @@ function SectionNeeds({
     else startPulse(row as HTMLElement)
     onRevealed?.()
   }, [reveal, onRevealed])
-  const may = roleLimit(liveRole, 'edit') === null
+
   // The row goes, and the keyboard goes to the card's heading, as after the last Unlink.
   const remove = (id: string) => {
     applyDocumentOperation((doc) => removeSourceNeed(doc, id))
@@ -100,25 +102,17 @@ function SectionNeeds({
             <Bidi className="w-prose ed-comment-quote" text={need.quote}>
               “{need.quote}”
             </Bidi>
-            {may ? (
-              <ReasonField key={need.reason} need={need} focus={focused === need.id} />
-            ) : need.reason ? (
-              <Bidi className="w-prose">{need.reason}</Bidi>
-            ) : null}
+            <ReasonField key={need.reason} need={need} focus={focused === need.id} />
             <div className="ed-comment-actions">
               <button type="button" aria-label={`Go to passage “${need.quote}”`} onClick={() => onGo?.(words)}>
                 Go to passage
               </button>
-              {may ? (
-                <>
-                  <button type="button" aria-label={`Link source passage for “${need.quote}”`} onClick={() => onLink?.(words)}>
-                    Link source passage
-                  </button>
-                  <button type="button" aria-label={`Remove the mark on “${need.quote}”`} onClick={() => remove(need.id)}>
-                    Remove
-                  </button>
-                </>
-              ) : null}
+              <button type="button" aria-label={`Link source passage for “${need.quote}”`} {...edits.press(() => onLink?.(words))}>
+                Link source passage
+              </button>
+              <button type="button" aria-label={`Remove the mark on “${need.quote}”`} {...edits.press(() => remove(need.id))}>
+                Remove
+              </button>
             </div>
           </article>
         )
@@ -152,6 +146,7 @@ export function SourcesGroup({
   reveal = null,
   onRevealed,
 }: SourcesGroupProps) {
+  const edits = useWrites()
   const { activeDocument, unlinkMaterialPassage } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
   const quotes = useExactQuotes(links.length > 0)
@@ -236,15 +231,14 @@ export function SourcesGroup({
                 {link.manuscript.state === 'detached' ? (
                   <button
                     type="button"
-                    disabled={!selection || selection.sectionId !== section.id}
                     aria-label={`Reattach manuscript for ${subject}`}
-                    onClick={() => selection && onRepin?.(link.id, section.id, selection.start, selection.end)}
+                    {...edits.press(() => selection && onRepin?.(link.id, section.id, selection.start, selection.end), !selection || selection.sectionId !== section.id)}
                   >Reattach manuscript</button>
                 ) : null}
-                <button type="button" aria-label={`Unlink ${subject}`} onClick={() => {
+                <button type="button" aria-label={`Unlink ${subject}`} {...edits.press(() => {
                   pendingRemovalFocusRef.current = links[index + 1]?.id ?? links[index - 1]?.id ?? null
                   unlinkMaterialPassage(link.id)
-                }}>Unlink</button>
+                })}>Unlink</button>
               </div>
               {quotes && <quotes.LinkQuote link={link} subject={subject} />}
             </article>

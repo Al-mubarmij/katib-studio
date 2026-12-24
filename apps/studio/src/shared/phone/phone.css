@@ -832,7 +832,7 @@ label.phone-item__main:active {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
-.phone-switch__input:disabled + .phone-switch__track {
+.phone-switch__input:is(:disabled, [data-limited]) + .phone-switch__track {
   opacity: 0.5;
 }
 .phone-item__main--switch {

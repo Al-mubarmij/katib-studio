@@ -55,6 +55,7 @@ import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
+import { OpenToAll } from '@/shared/projectLimit'
 import { type DeliverablesViewProps, type PhoneDeliverablesSeam } from './DeliverablesView'
 import { exportLabelsFor } from './exportLabels'
 import { HandoffView } from './HandoffView'
@@ -94,13 +95,19 @@ export function PhoneDeliverables(props: PhoneDeliverablesProps) {
     case 'deliverable.quote-cards':
       return <PhoneQuoteCards {...shared} />
     case 'deliverable.captions':
-      return <PhoneCaptions {...shared} />
+      return (
+        <OpenToAll>
+          <PhoneCaptions {...shared} />
+        </OpenToAll>
+      )
     case 'deliverable.translations':
       return <PhoneTranslations {...shared} />
     case 'deliverable.dubbing-script':
       return (
         <Suspense fallback={null}>
-          <PhoneDubbingScript {...shared} />
+          <OpenToAll>
+            <PhoneDubbingScript {...shared} />
+          </OpenToAll>
         </Suspense>
       )
     case 'deliverable.pronunciation':
@@ -285,7 +292,9 @@ function PhoneTeaser({ profile, packaging, packagingProfile, deliverables, node,
       </div>
       {premiere && phone ? (
         <ListGroup>
-          <ChoiceRow label={premiere.label} answer={premiereAt || 'not set'} onPress={phone.openPackaging} />
+          <OpenToAll>
+            <ChoiceRow label={premiere.label} answer={premiereAt || 'not set'} onPress={phone.openPackaging} />
+          </OpenToAll>
         </ListGroup>
       ) : null}
     </InstrumentScreen>

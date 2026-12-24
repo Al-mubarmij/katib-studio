@@ -7,10 +7,11 @@
  *    ticked; a tap puts another in the script, and the last row goes to the section;
  *  · an Arabic hook says whose pace it is timed at, with the way to the writer's own;
  *  · A/B test is a switch on a candidate's own screen, dimmed with its reason once three are in;
- *    the list says which are; a viewer's press changes nothing.
+ *    the list says which are; a viewer's marks are greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed, MAY_NOT } from './greyed'
 import { writing } from './phoneDocument'
 import { PHONE_SIZES, bar, docked, expectNoSidewaysScroll, expectRows, openInstrument, openProjectByTouch, toProjectScreen } from './phoneHelpers'
 import { HOOK, REFUSED, TIMES, hookPackaging, hookParts, setPace, writeHookProject, type HookLanguage, type HookOptions } from './packagingHookSeed'
@@ -150,7 +151,7 @@ test.describe('the hook in Packaging, one size', () => {
     await shot(page, 'ar-one-take')
   })
 
-  test('in a shared project a viewer reads the marks and the takes, and a press changes nothing', async ({ browser, baseURL }) => {
+  test('in a shared project a viewer reads the marks and the takes, greyed, and a press changes nothing', async ({ browser, baseURL }) => {
     test.setTimeout(120_000)
     const words = HOOK.ar
     const server = new ShareStandIn(baseURL)
@@ -178,7 +179,9 @@ test.describe('the hook in Packaging, one size', () => {
     await openInstrument(page, 'Packaging')
     await expect(group(page, 'Title').locator('.pk-candidate').nth(1)).toContainText('A/B test')
     await expect(takes(page)).toHaveCount(3)
-    await takes(page).nth(2).locator('.phone-item__main').tap()
+    await expectGreyed(takes(page).nth(2).locator('.phone-item__main'))
+    await takes(page).nth(2).locator('.phone-item__main').tap({ force: true })
+    await expect(page.locator('.toast__text')).toHaveText(MAY_NOT.viewer)
     await expect(isLive(takes(page).nth(0))).toHaveCount(1)
     await expect(takes(page)).toHaveCount(3)
     await shot(page, 'ar-viewer')

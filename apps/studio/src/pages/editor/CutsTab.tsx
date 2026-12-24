@@ -26,6 +26,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
 import { FailedLine } from '@/shared/NoticeToast'
+import { useWrites } from '@/shared/projectLimit'
 
 interface CutsTabProps {
   /** The active document's cuts, newest first. */
@@ -63,6 +64,7 @@ export function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[
 }
 
 export function CutsTab({ cuts, onRestore }: CutsTabProps) {
+  const edits = useWrites()
   const [query, setQuery] = useState('')
   /** A Restore that did not go through: the cut, and why, said under its row (ADR 0237 C-4). */
   const [stopped, setStopped] = useState<{ cutId: string; why: string } | null>(null)
@@ -132,7 +134,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
                     <button
                       type="button"
                       className="ed-control ed-cuts-restore"
-                      onClick={() => restore(cut.id)}
+                      {...edits.press(() => restore(cut.id))}
                     >
                       Restore
                     </button>
@@ -163,7 +165,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
                         type="button"
                         className="ed-control ed-cuts-restore"
                         aria-label={`Restore take: ${take.preview}`}
-                        onClick={() => restoreTake(take.id)}
+                        {...edits.press(() => restoreTake(take.id))}
                       >
                         Restore
                       </button>

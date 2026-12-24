@@ -15,6 +15,7 @@ import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon, PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { useSettingsCard } from '@/shared/useSettingsCard'
+import { OpenToAll } from '@/shared/projectLimit'
 import {
   READING_SPEED_LABEL,
   READ_ALOUD_LABEL,
@@ -32,7 +33,9 @@ const PhoneReadAloud = lazy(() => import('@/pages/phone/phoneReadAloud').then((m
 export default function ReadAloudBar({ phone, ...props }: ReadAloudProps & { phone: boolean }) {
   return phone ? (
     <Suspense>
-      <PhoneReadAloud {...props} />
+      <OpenToAll>
+        <PhoneReadAloud {...props} />
+      </OpenToAll>
     </Suspense>
   ) : (
     <DeskReadAloud {...props} />

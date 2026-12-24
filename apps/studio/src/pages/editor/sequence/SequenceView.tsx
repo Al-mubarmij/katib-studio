@@ -1,3 +1,4 @@
+import { useWrites } from '@/shared/projectLimit'
 import { Suspense, lazy } from 'react'
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
@@ -73,6 +74,7 @@ export function SequenceView(props: SequenceViewProps) {
 }
 
 function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: SequenceViewProps) {
+  const edits = useWrites()
   return (
     <div className="sq-view">
       <header className="sq-head">
@@ -113,10 +115,10 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                         step={1}
                         inputMode="numeric"
                         value={row.gapDays === undefined ? '' : String(row.gapDays)}
-                        onChange={(event) => {
+                        {...edits.type((event) => {
                           const raw = event.target.value.trim()
                           onSetGap(row.id, raw === '' ? null : Number(raw))
-                        }}
+                        })}
                       />
                     </p>
                   )}
@@ -131,7 +133,7 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                       type="text"
                       {...autoDir(row.reason)}
                       value={row.reason}
-                      onChange={(event) => onSetReason(row.id, event.target.value)}
+                      {...edits.type((event) => onSetReason(row.id, event.target.value))}
                     />
                   </p>
                 </div>

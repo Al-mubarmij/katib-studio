@@ -23,6 +23,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { roleLabel } from './InspectorTab'
 import './clips.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * The Shorts lens (surface brief 002) — the other half of a Short mark. A marker you
@@ -57,6 +58,7 @@ interface ReelsLensProps {
 }
 
 export function ReelsLens({ onPick }: ReelsLensProps) {
+  const edits = useWrites()
   // The lens reads the live document straight off the session (the same shortcut the
   // Inspector's Takes group and the Cuts tray take), so the marked set can never drift
   // out of step with the page — there is one copy of the truth.
@@ -190,9 +192,8 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
                   <button
                     type="button"
                     className="ed-control ed-reels-open"
-                    disabled={alreadyPromoted.has(section.id)}
                     aria-label={`${shortDocument.action}: ${label}`}
-                    onClick={() => void promoteShort(section.id)}
+                    {...edits.press(() => void promoteShort(section.id), alreadyPromoted.has(section.id))}
                   >
                     {alreadyPromoted.has(section.id) ? 'Already a document' : shortDocument.action}
                   </button>

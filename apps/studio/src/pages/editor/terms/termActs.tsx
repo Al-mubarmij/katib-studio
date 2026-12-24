@@ -26,6 +26,7 @@ import { ContextMenu } from '../ContextMenu'
 import { KeywordField, type KeywordFieldWords } from '../KeywordField'
 import type { RenameOutcome } from './TermRenameResult'
 import type { TermsViewProps } from './TermsView'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface TermActs {
   /** The word as the documents still spell it. */
@@ -189,6 +190,7 @@ function mergeSentence(shared: readonly SharedSpelling[]): ReactNode {
 
 /** The sentence and its Merge, on the desk: under the acts of the name's page or of its row. */
 export function TermMerge({ says, name, onMerge }: { says: ReactNode; name: string; onMerge: () => void }) {
+  const edits = useWrites()
   return says === null ? null : (
     <div className="tm-merge">
       <p className="w-note" role="status">
@@ -198,11 +200,11 @@ export function TermMerge({ says, name, onMerge }: { says: ReactNode; name: stri
         type="button"
         className="ed-control tm-btn"
         aria-label={`Merge: ${name}`}
-        onClick={(event) => {
+        {...edits.press((event) => {
           // The button goes with the merge, so the keyboard goes to the name that is left.
           event.currentTarget.closest('.tm-row, .tm-view')?.querySelector<HTMLInputElement>('input')?.focus()
           onMerge()
-        }}
+        })}
       >
         Merge
       </button>
@@ -237,6 +239,7 @@ export function SpellingsField({
   acts: TermActs
   onSplit?: (spelling: string) => void
 }) {
+  const edits = useWrites()
   const [menu, setMenu] = useState<{ spelling: string; anchor: HTMLElement } | null>(null)
   const under = menu?.anchor.getBoundingClientRect()
   return (
@@ -270,7 +273,7 @@ export function SpellingsField({
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
           items={[
-            {
+            edits.row({
               kind: 'action',
               id: 'split',
               label: 'Split into a separate name',
@@ -278,7 +281,7 @@ export function SpellingsField({
                 acts.split(entry, menu.spelling)
                 onSplit?.(menu.spelling)
               },
-            },
+            }),
           ]}
         />
       ) : null}

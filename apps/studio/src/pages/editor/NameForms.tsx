@@ -15,6 +15,7 @@ import { placesChanged } from '@/shared/commandFacts'
 import { FactsDot, namesIsolated } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
 import { CHOOSE_SPELLING, PlaceLine, SPELLING_VARIATIONS, hasForm, placeKey, useKeptForm, useSpellingVariations } from './spellingForms'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface NameFormsProps {
   kind: string
@@ -32,6 +33,7 @@ export interface NameFormsProps {
 }
 
 export function NameForms({ kind, forms, document, open, onToggle, onGoToPlace, onChange, onJump, answers }: NameFormsProps) {
+  const edits = useWrites()
   const [kept, keep] = useKeptForm(forms)
   const [why, setWhy] = useState<string | null>(null)
   const id = useId()
@@ -63,8 +65,8 @@ export function NameForms({ kind, forms, document, open, onToggle, onGoToPlace, 
           <fieldset className="ed-forms__choice">
             <legend className="w-label">{CHOOSE_SPELLING}</legend>
             {forms.map((form) => (
-              <label key={form.text} className="w-value">
-                <input type="radio" name={id} checked={form.text === kept} onChange={() => keep(form.text)} />
+              <label key={form.text} className="w-value" {...edits.around}>
+                <input type="radio" name={id} checked={form.text === kept} {...edits.tick(() => keep(form.text))} />
                 <span>
                   <Bidi>{form.text}</Bidi> · {placesChanged(form.places.length)}
                 </span>
@@ -83,10 +85,10 @@ export function NameForms({ kind, forms, document, open, onToggle, onGoToPlace, 
                     type="button"
                     className="ed-control"
                     aria-label={`Change to “${kept}”`}
-                    onClick={() => {
+                    {...edits.press(() => {
                       change([place])
                       onJump?.(place.sectionId)
-                    }}
+                    })}
                   >
                     Change
                   </button>
@@ -95,7 +97,7 @@ export function NameForms({ kind, forms, document, open, onToggle, onGoToPlace, 
             ))}
           </ul>
           {onChange && places.length > 0 ? (
-            <button type="button" className="ed-control ed-forms__all" aria-label={`Change all to “${kept}”`} onClick={() => change(places)}>
+            <button type="button" className="ed-control ed-forms__all" aria-label={`Change all to “${kept}”`} {...edits.press(() => change(places))}>
               Change all
             </button>
           ) : null}

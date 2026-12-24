@@ -36,6 +36,7 @@ import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { FailedLine } from '@/shared/NoticeToast'
+import { useWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
@@ -94,6 +95,7 @@ export function sentFacts(page: SentPage, now: number): string {
 
 export function SendPageWindow({ open, onClose, documentId, page, now = Date.now }: SendPageWindowProps) {
   const { showNotice, activeDocument, applyDocumentOperation } = useStudio()
+  const { limit } = useWrites()
   const { viewState } = useStudioStorage()
   const documentRef = useRef(activeDocument)
   useEffect(() => {
@@ -147,14 +149,15 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   const bring = useCallback(
     async (row: SentPage): Promise<{ row: SentPage; added: number } | null> => {
       const doc = documentRef.current
-      if (!doc || doc.id !== documentId) return { row, added: 0 }
+      // Someone who may not change the document has nowhere to put them: they stay with the page.
+      if (!doc || doc.id !== documentId || limit !== null) return { row, added: 0 }
       const { commentsToBring } = await import('./bringComments')
       const found = await commentsToBring(row, doc)
       if (!found) return null
       if (found.added > 0) applyDocumentOperation(found.onto)
       return { row: { ...row, broughtCommentIds: [...new Set([...row.broughtCommentIds, ...found.landed])] }, added: found.added }
     },
-    [documentId, applyDocumentOperation],
+    [documentId, applyDocumentOperation, limit],
   )
 
   // Each time the window opens: the list as this device has it, then what the server says,

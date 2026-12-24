@@ -13,6 +13,7 @@ import { type KebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { DocumentNameField } from './DocumentNameField'
 import { type TreeRow } from './projectTreeModel'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * The PROJECT TREE — the Navigator's one navigation surface (ADR 0023). It replaces the
@@ -154,6 +155,7 @@ export function ProjectTree({
   addMaterialMenu,
   renaming,
 }: ProjectTreeProps) {
+  const edits = useWrites()
   // Drag-reorder state, scoped to one reorderable group at a time.
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
@@ -317,7 +319,7 @@ export function ProjectTree({
             ref={(el) => registerRow(row.id, el)}
             role="treeitem"
             // A row being renamed holds a field, whose words a drag would carry off.
-            draggable={(row.reorder !== undefined || materialId !== undefined) && !renamingHere}
+            draggable={(row.reorder !== undefined || materialId !== undefined) && !renamingHere && edits.limit === null}
             onDragStart={(event) => {
               if (materialId !== undefined) {
                 setDraggingId(row.id)
@@ -487,11 +489,10 @@ export function ProjectTree({
                   type="button"
                   className="pt-move-btn"
                   aria-label={`Move ${row.label} up`}
-                  disabled={!previous}
-                  onClick={(event) => {
+                  {...edits.press((event) => {
                     event.stopPropagation()
                     if (previous?.reorder && row.reorder) onReorder(row.reorder.id, previous.reorder.id)
-                  }}
+                  }, !previous)}
                 >
                   <ChevronUpIcon />
                 </button>
@@ -499,11 +500,10 @@ export function ProjectTree({
                   type="button"
                   className="pt-move-btn"
                   aria-label={`Move ${row.label} down`}
-                  disabled={!next}
-                  onClick={(event) => {
+                  {...edits.press((event) => {
                     event.stopPropagation()
                     if (next?.reorder && row.reorder) onReorder(row.reorder.id, next.reorder.id)
-                  }}
+                  }, !next)}
                 >
                   <ChevronDownIcon />
                 </button>
@@ -527,10 +527,10 @@ export function ProjectTree({
                   aria-haspopup="menu"
                   aria-expanded={addMaterialMenu.at !== null}
                   onMouseDown={addMaterialMenu.onKebabMouseDown}
-                  onClick={(event) => {
+                  {...edits.press((event) => {
                     event.stopPropagation()
                     addMaterialMenu.onKebabClick()
-                  }}
+                  })}
                 >
                   <PlusIcon />
                 </button>

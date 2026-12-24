@@ -64,6 +64,7 @@ import { Bidi, cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { SAVE_LINE_WHY } from '@/shared/commandFacts'
+import { useWrites } from '@/shared/projectLimit'
 import { selectedText, useHasSelectedText } from '@/shared/selection'
 import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -342,6 +343,7 @@ export function LadderNote({ choice }: { choice: LadderChoice }) {
  * and nothing anywhere reads the ticks back against the writing.
  */
 function CopyScaffoldSheet({ scaffold }: { scaffold: CopyScaffold }) {
+  const edits = useWrites()
   const { activeDocument, toggleScaffoldStep } = useStudio()
   if (!activeDocument) return null
   const stepIds = scaffold.steps.map((step) => step.id)
@@ -355,12 +357,12 @@ function CopyScaffoldSheet({ scaffold }: { scaffold: CopyScaffold }) {
       <ul className="ed-craft-beats">
         {scaffold.steps.map((step) => (
           <li key={step.id} className="ed-craft-beat">
-            <label className="ed-craft-beat-label">
+            <label className="ed-craft-beat-label" {...edits.around}>
               <input
                 type="checkbox"
                 className="ed-craft-beat-box"
                 checked={scaffoldStepMarked(activeDocument, scaffold.id, step.id)}
-                onChange={() => toggleScaffoldStep(scaffold.id, step.id, stepIds)}
+                {...edits.tick(() => toggleScaffoldStep(scaffold.id, step.id, stepIds))}
               />
               <span className="ed-craft-beat-body">
                 <span className="w-value ed-craft-beat-name">{step.name}</span>
@@ -521,6 +523,7 @@ function ActRulerView({ acts, onActs }: { acts: number; onActs: (n: number) => v
  * ordinary undoable edit on the document.
  */
 function BeatSheetView() {
+  const edits = useWrites()
   const { activeDocument, toggleBeat } = useStudio()
   if (!activeDocument) return null
   const done = markedBeatCount(activeDocument)
@@ -537,12 +540,12 @@ function BeatSheetView() {
           const marked = beatMarked(activeDocument, beat.id)
           return (
             <li key={beat.id} className="ed-craft-beat">
-              <label className="ed-craft-beat-label">
+              <label className="ed-craft-beat-label" {...edits.around}>
                 <input
                   type="checkbox"
                   className="ed-craft-beat-box"
                   checked={marked}
-                  onChange={() => toggleBeat(beat.id)}
+                  {...edits.tick(() => toggleBeat(beat.id))}
                 />
                 <span className="ed-craft-beat-body">
                   <span className="w-value ed-craft-beat-name">
@@ -566,6 +569,7 @@ function BeatSheetView() {
  * as one you never opened.
  */
 function SceneCardView({ section }: { section: Section | null }) {
+  const edits = useWrites()
   const { activeDocument, setSceneCard } = useStudio()
   const withCards = (activeDocument?.sections ?? []).filter(hasSceneCard).length
   const total = activeDocument?.sections.length ?? 0
@@ -585,7 +589,7 @@ function SceneCardView({ section }: { section: Section | null }) {
               {...autoDir(sceneCard(section).intention)}
               value={sceneCard(section).intention}
               placeholder="She wants the letter back."
-              onChange={(e) => setSceneCard(section.id, { intention: e.target.value })}
+              {...edits.type((e) => setSceneCard(section.id, { intention: e.target.value }))}
             />
           </label>
           <label className="ed-craft-field">
@@ -596,7 +600,7 @@ function SceneCardView({ section }: { section: Section | null }) {
               {...autoDir(sceneCard(section).obstacle)}
               value={sceneCard(section).obstacle}
               placeholder="Her brother burned it."
-              onChange={(e) => setSceneCard(section.id, { obstacle: e.target.value })}
+              {...edits.type((e) => setSceneCard(section.id, { obstacle: e.target.value }))}
             />
           </label>
         </>
@@ -676,6 +680,7 @@ function MethodPanel({
  * know which: it reads `spec.scope` and writes through whichever door that names.
  */
 export function ConstraintRack() {
+  const edits = useWrites()
   const { activeDocument, setConstraint, jobConstraints, setJobConstraint } = useStudio()
   /*
    * A constraint with nothing set is not STORED — an avoid-list with no words in it
@@ -742,12 +747,12 @@ export function ConstraintRack() {
           const active = on(spec)
           return (
             <li key={spec.id} className="ed-craft-constraint">
-              <label className="ed-craft-constraint-label">
+              <label className="ed-craft-constraint-label" {...edits.around}>
                 <input
                   type="checkbox"
                   className="ed-craft-constraint-box"
                   checked={isOn(spec)}
-                  onChange={(e) => toggle(spec, e.target.checked)}
+                  {...edits.tick((e) => toggle(spec, e.target.checked))}
                 />
                 <span className="ed-craft-constraint-body">
                   <span className="w-value ed-craft-constraint-name">{spec.name}</span>
@@ -767,7 +772,7 @@ export function ConstraintRack() {
                       min={1}
                       className="ed-control ed-craft-constraint-number"
                       value={active?.number ?? spec.defaultNumber ?? 1}
-                      onChange={(e) => set(spec, { number: Number(e.target.value) })}
+                      {...edits.type((e) => set(spec, { number: Number(e.target.value) }))}
                     />
                   </label>
                 </p>
@@ -782,7 +787,7 @@ export function ConstraintRack() {
                       rows={3}
                       {...autoDir((active?.words ?? []).join('\n'))}
                       value={(active?.words ?? []).join('\n')}
-                      onChange={(e) => set(spec, { words: e.target.value.split('\n') })}
+                      {...edits.type((e) => set(spec, { words: e.target.value.split('\n') }))}
                     />
                   </label>
                 </p>
@@ -834,6 +839,7 @@ function WordingRules({
   baseId: string
   onChange: (next: readonly WordingRule[]) => void
 }) {
+  const edits = useWrites()
   /* The date is the writer's own maintenance record, so it moves when THEY move a rule
      and not when the rack is opened (the corpus's own point: a living guide's changes
      carry a date and the reason, not just the new text). */
@@ -863,7 +869,7 @@ function WordingRules({
                 rows={2}
                 {...autoDir(rule.avoid.join('\n'))}
                 value={rule.avoid.join('\n')}
-                onChange={(e) => edit(i, { avoid: e.target.value.split('\n') })}
+                {...edits.type((e) => edit(i, { avoid: e.target.value.split('\n') }))}
               />
             </label>
             <label className="w-label ed-craft-constraint-field">
@@ -872,7 +878,7 @@ function WordingRules({
                 className="ed-control ed-craft-constraint-words"
                 {...autoDir(rule.instead ?? '')}
                 value={rule.instead ?? ''}
-                onChange={(e) => edit(i, { instead: e.target.value })}
+                {...edits.type((e) => edit(i, { instead: e.target.value }))}
               />
             </label>
             <label className="w-label ed-craft-constraint-field">
@@ -881,7 +887,7 @@ function WordingRules({
                 className="ed-control ed-craft-constraint-words"
                 {...autoDir(rule.reason ?? '')}
                 value={rule.reason ?? ''}
-                onChange={(e) => edit(i, { reason: e.target.value })}
+                {...edits.type((e) => edit(i, { reason: e.target.value }))}
               />
             </label>
             <p className="ed-craft-rule-foot">
@@ -893,7 +899,7 @@ function WordingRules({
               <button
                 type="button"
                 className="ed-link"
-                onClick={() => onChange(rules.filter((_, at) => at !== i))}
+                {...edits.press(() => onChange(rules.filter((_, at) => at !== i)))}
               >
                 {first ? `Delete "${first}"` : 'Delete this rule'}
               </button>
@@ -904,7 +910,7 @@ function WordingRules({
       <button
         type="button"
         className="ed-control"
-        onClick={() => onChange([...rules, { avoid: [] }])}
+        {...edits.press(() => onChange([...rules, { avoid: [] }]))}
       >
         Add a rule
       </button>
@@ -929,6 +935,7 @@ function WordingRules({
  * is DATED and shown as first written — so the card says exactly that and nothing more.
  */
 function SparkCard() {
+  const edits = useWrites()
   const { activeDocument, setSpark } = useStudio()
   const spec = craftInstrument('spark')
   if (!activeDocument || !spec) return null
@@ -944,7 +951,7 @@ function SparkCard() {
         aria-label={spec.name}
         placeholder={spec.summary}
         value={spark?.text ?? ''}
-        onChange={(e) => setSpark(e.target.value)}
+        {...edits.type((e) => setSpark(e.target.value))}
       />
       {spark && (
         <p className="w-meta ed-craft-from">
@@ -977,6 +984,7 @@ function WorriesCard({
   focusToken: number | null
   onFocused?: () => void
 }) {
+  const edits = useWrites()
   const { activeDocument, parkWorry, setWorrySettled, removeWorry } = useStudio()
   const [draft, setDraft] = useState('')
   const field = useRef<HTMLInputElement>(null)
@@ -1013,14 +1021,14 @@ function WorriesCard({
           aria-label={spec.name}
           placeholder="What is nagging you?"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          {...edits.type((e) => setDraft(e.target.value))}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             e.preventDefault()
             park()
           }}
         />
-        <button type="button" className="ed-control ed-craft-btn" onClick={park}>
+        <button type="button" className="ed-control ed-craft-btn" {...edits.press(park)}>
           Park it
         </button>
       </p>
@@ -1028,12 +1036,12 @@ function WorriesCard({
         <ul className="ed-craft-worries">
           {worries.map((worry) => (
             <li key={worry.id} className="ed-craft-worry">
-              <label className="ed-craft-worry-label">
+              <label className="ed-craft-worry-label" {...edits.around}>
                 <input
                   type="checkbox"
                   className="ed-craft-worry-box"
                   checked={worry.settled === true}
-                  onChange={(e) => setWorrySettled(worry.id, e.target.checked)}
+                  {...edits.tick((e) => setWorrySettled(worry.id, e.target.checked))}
                 />
                 <span
                   className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
@@ -1046,7 +1054,7 @@ function WorriesCard({
                 type="button"
                 className="ed-link ed-craft-forget"
                 aria-label={`Let this worry go: ${takePreview(worry.text)}`}
-                onClick={() => removeWorry(worry.id)}
+                {...edits.press(() => removeWorry(worry.id))}
               >
                 Let it go
               </button>
@@ -1073,6 +1081,7 @@ function MemoryPanel({
   worryFocusToken: number | null
   onWorryFocused?: () => void
 }) {
+  const edits = useWrites()
   const { savedLines, saveLine, forgetSavedLine, activeDocument, takes } = useStudio()
   // Greyed with its reason until there are words to keep, as Edit > Save this line is
   // (ADR 0047): pressing it with none says nothing of its own (ADR 0237 C-4).
@@ -1121,10 +1130,9 @@ function MemoryPanel({
         <button
           type="button"
           className="ed-control ed-craft-btn ed-craft-btn--wide"
-          disabled={!hasLineToSave}
           // Same trick as the lens button: never steal the selection we are about to save.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => saveLine(selectedText(), section?.id ?? null)}
+          {...edits.press(() => saveLine(selectedText(), section?.id ?? null), !hasLineToSave)}
         >
           Save the selected line
         </button>
@@ -1180,7 +1188,7 @@ function MemoryPanel({
                 type="button"
                 className="ed-link ed-craft-forget"
                 aria-label={`Forget this line: ${takePreview(line.text)}`}
-                onClick={() => forgetSavedLine(line.id)}
+                {...edits.press(() => forgetSavedLine(line.id))}
               >
                 Forget
               </button>

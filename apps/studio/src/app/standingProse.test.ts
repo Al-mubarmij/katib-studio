@@ -80,187 +80,187 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 217,
+    line: 219,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 373,
+    line: 372,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 227,
+    line: 229,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'The whole `FillOutcome` component is only ever mounted once a file has been read (`{outcome ? <FillOutcome outcome={outcome} /> : …}`, PhoneBrief.tsx\'s own fill screen) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This branch is the file\'s own reason it could not be read (`UnreadableBriefFileError`\'s sentence, `fileImports.ts`), a live fact about the file just chosen, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 230,
+    line: 232,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'Same component-level condition as the row above — what the import found, in the desk\'s own words (`BriefView.tsx`\'s `BriefFileImport`, ADR 0046): which fields the file just chosen filled, a live consequence of that file, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 251,
+    line: 253,
     classes: 'w-note phone-brief__unplaced-text',
     reason:
       'A passage\'s own exact text, one per unplaced heading — the manifest-row shape, repeated by `.map()` the way `publishRecipes.ts`\'s checklist rows already are (a second mechanical limit on top of the row above\'s: the guard also stops at a `.map()` callback\'s own function boundary). Shown only once `outcome.unplaced.length > 0`, inside the same caller-guarded `FillOutcome`.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 406,
+    line: 408,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A method’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 418,
+    line: 420,
     classes: 'w-note ed-craft-pick-summary',
     reason:
       'The constraint rack’s own one-line summary, the same picker-caption shape as the method rows above it (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 367,
+    line: 369,
     classes: 'w-note ed-craft-beat-note',
     reason:
       'A copy scaffold step’s own plain description, the same field-caption shape as the story sheet’s beats below, one per checklist row (ADR 0192).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 552,
+    line: 555,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
   {
     file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
-    line: 70,
+    line: 71,
     classes: 'w-note ed-craft-pick-summary',
     reason:
       'A way-in’s own one-line summary, the same template-picker-caption shape as the row above it.',
   },
   {
     file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
-    line: 281,
+    line: 283,
     classes: 'w-note ed-craft-note',
     reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 756,
+    line: 761,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 413,
+    line: 414,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 750,
+    line: 752,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 816,
+    line: 818,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1551,
+    line: 1549,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts to cut’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 445,
+    line: 447,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 437,
+    line: 439,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 978,
+    line: 973,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1591,
+    line: 1581,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 423,
+    line: 417,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 432,
+    line: 426,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 480,
+    line: 474,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 784,
+    line: 773,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 126,
+    line: 127,
     classes: 'w-note pk-field__note',
     reason:
       'A safe-area zone’s own cited sentence (PackagingPreview.tsx’s `estimateSource`), moved behind the zone’s own label on a phone (P3C fix, ADR 0247) instead of the desk’s always-visible `SafeZoneNotes` list — `Sheet`’s own children render only while `open` (`reveal !== null`) is true, the same caller-guard limit named for the Sponsorship line below.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 233,
+    line: 235,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own chapter-count method line (PackagingView.tsx:480), on the phone’s pushed Chapters screen instead — guarded by `screen.kind === \'chapters\'` a level up, the shape this guard cannot see through a caller’s `if` (the ProjectNodeView.tsx precedent above); within that screen it always shows.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 306,
+    line: 308,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own premiere-source note (PackagingView.tsx:618, ternary-guarded there by `profile.premiere ?`), on the phone’s pushed Premiere-time screen instead — guarded by `screen.kind === \'premiere\' && profile.premiere` a level up, the same caller-guard shape as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 786,
+    line: 792,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:432), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
@@ -274,14 +274,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1718,
+    line: 1709,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/HookTakes.tsx',
-    line: 67,
+    line: 69,
     classes: 'w-note pk-field__note',
     reason:
       'Whose number the takes’ times are read beside (the destination’s own published window, ADR 0257 VD-12) — CapSource’s shape on the group above it, and what makes “14 more than the 30 YouTube measures” readable as somebody else’s fact. On an Arabic hook timed at the English pace it also says whose pace that is (ADR 0163).',
@@ -308,25 +308,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1008,
+    line: 1011,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1027,
+    line: 1030,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1067,
+    line: 1070,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1092,
+    line: 1095,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },

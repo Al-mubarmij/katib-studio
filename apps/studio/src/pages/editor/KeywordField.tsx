@@ -31,6 +31,7 @@
  */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { autoDir } from '@katib/ui'
+import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 
 export interface KeywordFieldProps {
@@ -86,6 +87,7 @@ export function KeywordField({
   open = false,
   words,
 }: KeywordFieldProps) {
+  const edits = useWrites()
   const add = words?.add ?? `Add a keyword to ${subject}`
   const [adding, setAdding] = useState(open)
   const [draft, setDraft] = useState('')
@@ -99,7 +101,7 @@ export function KeywordField({
     const value = draft.trim()
     setDraft('')
     setAdding(open)
-    if (!value || keywords.includes(value)) return
+    if (edits.limit !== null || !value || keywords.includes(value)) return
     onAdd(value)
   }
 
@@ -129,7 +131,7 @@ export function KeywordField({
             type="button"
             className="ed-thread-remove"
             aria-label={words?.remove(keyword) ?? `Remove keyword ${keyword} from ${subject}`}
-            onClick={() => onRemove(keyword)}
+            {...edits.press(() => onRemove(keyword))}
           >
             <span aria-hidden="true">×</span>
           </button>
@@ -145,7 +147,7 @@ export function KeywordField({
             {...autoDir(draft)}
             placeholder={words?.hint ?? 'Keyword…'}
             aria-label={add}
-            onChange={(event) => setDraft(event.target.value)}
+            {...edits.type((event) => setDraft(event.target.value))}
             onKeyDown={onDraftKeyDown}
             onBlur={commitDraft}
           />
@@ -156,13 +158,12 @@ export function KeywordField({
           </datalist>
         </span>
       ) : (
-        <Tooltip label={disabled ? disabledReason : undefined}>
+        <Tooltip label={disabled && edits.limit === null ? disabledReason : undefined}>
           <button
             type="button"
             className="ed-chip ed-chip--ghost ed-thread-plus"
             aria-label={add}
-            disabled={disabled}
-            onClick={() => setAdding(true)}
+            {...edits.press(() => setAdding(true), disabled)}
           >
             {words?.chip ?? '+ keyword'}
           </button>

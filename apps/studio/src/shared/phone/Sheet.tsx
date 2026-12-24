@@ -56,6 +56,7 @@ import { useHistoryLayer } from './historyStack'
 import { useSheetDrag, type SheetHeight } from './sheetDrag'
 import { CANCEL_LABEL, CLOSE_LABEL } from './phoneWords'
 import { useVisualViewportFrame } from './visualViewportFrame'
+import { useWrites } from '../projectLimit'
 import './phone.css'
 
 export type { SheetHeight } from './sheetDrag'
@@ -64,6 +65,8 @@ export type { SheetHeight } from './sheetDrag'
 export interface SheetAct {
   label: string
   onAct: () => void
+  /** It changes the project: a role that may not sees it dimmed (`shared/projectLimit.ts`). */
+  writes?: boolean
   /** Dimmed until it can run. */
   disabled?: boolean
   /** Why it is dimmed, when its label does not say: said on a tap (`shared/dimmedReason.ts`). */
@@ -157,6 +160,7 @@ function OpenSheet({
   className,
   children,
 }: SheetProps) {
+  const { limit, marks } = useWrites()
   const isWindow = kind === 'window'
   const modal = isWindow || modalProp === true
   const heights = isWindow ? WINDOW_HEIGHTS : (heightsProp ?? PANEL_FIRST)
@@ -294,8 +298,10 @@ function OpenSheet({
                 type="button"
                 className="phone-sheet__word phone-sheet__act"
                 aria-disabled={act.disabled || undefined}
+                {...(act.writes ? marks : {})}
                 onMouseDown={keepTheKeyboard}
                 onClick={() => {
+                  if (act.writes && limit !== null) return
                   if (act.disabled) sayDimmedReason(act.reason)
                   else act.onAct()
                 }}

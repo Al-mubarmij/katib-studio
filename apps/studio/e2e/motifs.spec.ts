@@ -12,10 +12,11 @@
  *  · the Motifs lane's ticks are the list's uses, each at its time;
  *  · a use written away is gone from the list and back with it; Remove, and one Undo;
  *  · in a project file and out of it; a file from before it has none;
- *  · a shared project: it travels with its rules, each person undoes their own, a viewer has no act.
+ *  · a shared project: it travels with its rules, each person undoes their own, a viewer's acts are greyed.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { MOTIF, secondsOf, writeMotifProject, type MotifLanguage } from './motifsSeed'
 import { selectedWords } from './namesPageSeed'
 import { caretBefore } from './readAloudEngine'
@@ -289,7 +290,7 @@ for (const language of ['en', 'ar'] as const) {
       }
     })
 
-    test('a shared project: it travels with its rules, and one Undo is its maker’s; a viewer has no act', async ({ browser, baseURL }) => {
+    test('a shared project: it travels with its rules, and one Undo is its maker’s; a viewer’s acts are greyed', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, editor, viewer] = ['maya', 'lina', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson]
@@ -313,10 +314,10 @@ for (const language of ['en', 'ar'] as const) {
       await markWords(theirs, words.other)
       for (const page of [mine, watching]) await expect(motif(page)).toHaveCount(2)
 
-      // The viewer reads the uses and the rule, and has no field, no Remove and no Mark as motif.
-      await expect(motif(watching).first()).toContainText('At least 0:20 apart')
-      await expect(card(watching).getByRole('textbox')).toHaveCount(0)
-      await expect(card(watching).getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+      // The viewer reads the uses and the rule; the fields, Remove and Mark as motif are greyed.
+      await expect(field(motif(watching).first(), 'At least')).toHaveValue('0:20')
+      await expectGreyed(card(watching).getByRole('textbox'))
+      await expectGreyed(card(watching).getByRole('button', { name: /^Remove/ }))
       await caretBefore(watching, words.repeated, true)
       await watching.getByRole('menuitem', { name: 'Markers', exact: true }).click()
       await expect(watching.getByRole('menuitem', { name: /^Mark as motif/ })).toHaveAttribute('aria-disabled', 'true')

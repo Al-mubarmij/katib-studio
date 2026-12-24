@@ -69,6 +69,7 @@ import { PackagingPreview } from './PackagingPreview'
 import { EmptyLine, FrameCard, InstrumentScreen, menuAct } from '../deliverables/phoneInstrument'
 import { testReason, type PackagingViewProps } from './PackagingView'
 import './phonePackaging.css'
+import { useWrites } from '@/shared/projectLimit'
 
 const NOTHING_WRITTEN = 'Nothing written yet'
 /** The Format role a Format gives a paid read (`PackagingView`'s own `SPONSOR_ROLE`). */
@@ -130,6 +131,7 @@ function PhonePreview(props: Parameters<typeof PackagingPreview>[0]) {
 }
 
 export function PhonePackaging(props: PhonePackagingProps) {
+  const edits = useWrites()
   const { document: doc, format, profile, packaging, onEdit, deliverables, angle, phone } = props
   const { pace, requestPaceFocus } = usePreferences()
   const hook = useHook(props)
@@ -296,7 +298,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
               type="datetime-local"
               value={packaging.premiereAt ?? ''}
               aria-describedby="pk-phone-premiere-note"
-              onChange={(event) => onEdit((current) => setPremiereAt(current, event.target.value), 'packaging:premiereAt')}
+              {...edits.type((event) => onEdit((current) => setPremiereAt(current, event.target.value), 'packaging:premiereAt'))}
             />
           </div>
         </div>
@@ -420,6 +422,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
               detail={take.text.trim() ? <HookTime take={take} window={hook.opening!.seconds} destination={profile.label} /> : undefined}
               detailWraps
               checked={take.live}
+              writes
               onPress={() => hook.choose(take.id)}
             />
           ))}
@@ -524,7 +527,7 @@ function CandidateList({
           />
         )
       })}
-      <ListRow title={addLabel} tone="act" onPress={onAdd} />
+      <ListRow title={addLabel} tone="act" writes onPress={onAdd} />
     </ListGroup>
   )
 }
@@ -554,6 +557,7 @@ function CandidateRecord({
   onOpen: (id: string) => void
   back: TopBarBack
 }) {
+  const { limit } = useWrites()
   const isTitle = optionKind === 'title'
   const index = options.findIndex((candidate) => candidate.id === option.id)
   const primaryId = primaryOptionId(packaging, optionKind)
@@ -580,7 +584,8 @@ function CandidateRecord({
       className="pk-candidate-screen"
       primary={{
         label: chosen ? 'Chosen' : 'Choose',
-        disabled: chosen,
+        disabled: chosen || limit !== null,
+        reason: limit ?? undefined,
         onPress: () => onEdit((current) => setPrimaryPackagingOption(current, optionKind, option.id)),
       }}
     >
@@ -661,6 +666,7 @@ function DescriptionScreen({
   onEdit: PhonePackagingProps['onEdit']
   back: TopBarBack
 }) {
+  const edits = useWrites()
   const [sponsorOpen, setSponsorOpen] = useState(false)
   const counts = capCounts(packaging.description, profile.description)
   const binding = bindingCount(counts)
@@ -696,7 +702,7 @@ function DescriptionScreen({
       <div className="pk-description-foot">
         <MoreButtonAdd
           items={addRows.map((row) =>
-            row.disabled
+            edits.row(row.disabled
               ? { kind: 'action' as const, id: row.id, label: row.label, disabled: true, disabledReason: row.reason, run: () => undefined }
               : {
                   kind: 'action' as const,
@@ -707,7 +713,7 @@ function DescriptionScreen({
                     else if (row.id === 'sources') onEdit((current) => setPackagingText(current, 'description', appendToDescription(current.description, `Sources\n${sources}`)))
                     else setSponsorOpen(true)
                   },
-                },
+                }),
           )}
         />
         <span className="w-meta pk-description-count">{binding.over ? `${chromeCount(binding.overBy)} too many` : countLine}</span>

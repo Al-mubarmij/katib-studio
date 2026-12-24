@@ -5,6 +5,7 @@ import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * The SIDE BY SIDE lens — the alternatives written from one brief, read against each
@@ -219,6 +220,7 @@ export function useSideBySide() {
 }
 
 export function SideBySideLens() {
+  const edits = useWrites()
   const { ready, liveId, reasons, columns, rows, sectionsIn, asideTitles, putInHandoff, setDocumentReason } =
     useSideBySide()
   if (!ready) return null
@@ -239,14 +241,14 @@ export function SideBySideLens() {
             the project ledger. */}
         <div className="ed-sbs-heads" role="radiogroup" aria-label={HANDOFF_LEGEND}>
           {columns.map((column) => (
-            <label className="ed-sbs-head" key={column.id}>
+            <label className="ed-sbs-head" key={column.id} {...edits.around}>
               <input
                 type="radio"
                 className="ed-sbs-head__radio"
                 name="side-by-side-handoff"
                 value={column.id}
                 checked={column.id === liveId}
-                onChange={() => putInHandoff(column.id)}
+                {...edits.tick(() => putInHandoff(column.id))}
               />
               <span className="w-label ed-sbs-head__title" {...autoDir(column.title.trim() || 'Untitled')}>
                 {column.title.trim() || 'Untitled'}
@@ -271,7 +273,7 @@ export function SideBySideLens() {
                   {...autoDir(reasonFor(reasons, column.id))}
                   aria-label={`Why this one, ${title}`}
                   value={reasonFor(reasons, column.id)}
-                  onChange={(event) => setDocumentReason(column.id, event.target.value)}
+                  {...edits.type((event) => setDocumentReason(column.id, event.target.value))}
                 />
               </label>
             )

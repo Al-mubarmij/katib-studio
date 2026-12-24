@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { outgoingOf, type Project } from '@katib/core'
 import { listDeliverablesProfiles } from '@katib/packs'
+import { LIMIT_REASON_ID } from '@/shared/projectLimit'
 import { ArchiveName, OutgoingSelect, useOutgoing } from './outgoing'
 
 const PROFILE = listDeliverablesProfiles()[0]!
@@ -72,7 +73,7 @@ describe('Numerals and Dates', () => {
   it('stand greyed with the reason for someone who may not change the project, and change nothing', () => {
     const { onChange, numerals } = draw(project(), WHY)
     expect(numerals.getAttribute('aria-disabled')).toBe('true')
-    expect(document.getElementById(numerals.getAttribute('aria-describedby')!)!.textContent).toBe(WHY)
+    expect(numerals.getAttribute('aria-describedby')).toBe(LIMIT_REASON_ID)
     expect(press(numerals, new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(false)
     const key = (name: string) => press(numerals, new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
     expect(key('ArrowDown')).toBe(false)

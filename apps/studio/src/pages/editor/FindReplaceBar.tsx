@@ -7,6 +7,7 @@ import { useKebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from './ContextMenu'
 import type { MenuBarItem } from './MenuBar'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * The Find and replace bar — the familiar editor pattern (browser Ctrl+F, VS Code,
@@ -78,6 +79,7 @@ export function FindReplaceBar({
   inputRef,
   phone = false,
 }: FindReplaceBarProps) {
+  const edits = useWrites()
   const hasMatches = matchCount > 0
 
   // Is the Replace row unfolded? It stays put for as long as the bar is open, so a
@@ -283,7 +285,7 @@ export function FindReplaceBar({
                 placeholder="Replace with"
                 {...autoDir(replacement)}
                 value={replacement}
-                onChange={(e) => onReplacementChange(e.target.value)}
+                {...edits.type((e) => onReplacementChange(e.target.value))}
               />
               {hasQuotes && !phone && (
                 <Tooltip label="Include quotes">
@@ -298,8 +300,7 @@ export function FindReplaceBar({
                 type="button"
                 className="ed-find-text-btn"
                 onMouseDown={phone ? keepFieldFocus : undefined}
-                onClick={onReplace}
-                disabled={!hasMatches}
+                {...edits.press(onReplace, !hasMatches)}
               >
                 Replace
               </button>
@@ -307,8 +308,7 @@ export function FindReplaceBar({
                 type="button"
                 className="ed-find-text-btn"
                 onMouseDown={phone ? keepFieldFocus : undefined}
-                onClick={() => onChangeDocument((doc) => replaceEvery(doc).doc)}
-                disabled={!canReplaceAll}
+                {...edits.press(() => onChangeDocument((doc) => replaceEvery(doc).doc), !canReplaceAll)}
               >
                 Replace all
               </button>

@@ -150,6 +150,7 @@ import { ShortFrame, TeaserFrame } from './ShortFrame'
 import { exportLabelsFor, translationCodeIn } from './exportLabels'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useFetched } from '../useFetched'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -444,6 +445,7 @@ function ShotList({
   ownWords,
   onEdit,
 }: NodeProps) {
+  const edits = useWrites()
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   // A profile declares these only if it is shot (ADR 0213), and the shot-list node is
   // offered only by a profile that does — `profileDataGaps` fails the build otherwise.
@@ -632,7 +634,7 @@ function ShotList({
                           className="dl-select"
                           value={entry.row.delivery ?? ''}
                           aria-label={`${columns.delivery} for this shot`}
-                          onChange={(event) => onEditShotRow(entry.id, 'delivery', event.target.value)}
+                          {...edits.choose((event) => onEditShotRow(entry.id, 'delivery', event.target.value))}
                         >
                           <option value="">—</option>
                           {deliveryMarks.map((option) => (
@@ -647,7 +649,7 @@ function ShotList({
                         {...autoDir(entry.row.visual)}
                         value={entry.row.visual}
                         aria-label={`${columns.visual} for this shot`}
-                        onChange={(event) => onEditShotRow(entry.id, 'visual', event.target.value)}
+                        {...edits.type((event) => onEditShotRow(entry.id, 'visual', event.target.value))}
                       />
                     </td>
                     <td>
@@ -655,7 +657,7 @@ function ShotList({
                         className="dl-select"
                         value={entry.row.footageType}
                         aria-label={`${columns.footageType} for this shot`}
-                        onChange={(event) => onEditShotRow(entry.id, 'footageType', event.target.value)}
+                        {...edits.choose((event) => onEditShotRow(entry.id, 'footageType', event.target.value))}
                       >
                         <option value="">—</option>
                         {(profile.footageTypes ?? []).map((option) => (
@@ -669,7 +671,7 @@ function ShotList({
                         {...autoDir(entry.row.source)}
                         value={entry.row.source}
                         aria-label={`${columns.source} for this shot`}
-                        onChange={(event) => onEditShotRow(entry.id, 'source', event.target.value)}
+                        {...edits.type((event) => onEditShotRow(entry.id, 'source', event.target.value))}
                       />
                     </td>
                     <td>
@@ -678,7 +680,7 @@ function ShotList({
                         {...autoDir(entry.row.notes)}
                         value={entry.row.notes}
                         aria-label={`${columns.notes} for this shot`}
-                        onChange={(event) => onEditShotRow(entry.id, 'notes', event.target.value)}
+                        {...edits.type((event) => onEditShotRow(entry.id, 'notes', event.target.value))}
                       />
                     </td>
                     <td className="dl-shot-remove-col">
@@ -686,7 +688,7 @@ function ShotList({
                         type="button"
                         className="ed-control dl-btn dl-btn--quiet dl-shot-remove"
                         aria-label="Remove this shot row"
-                        onClick={() => onRemoveShotRow(entry.id)}
+                        {...edits.press(() => onRemoveShotRow(entry.id))}
                       >
                         Remove
                       </button>
@@ -900,6 +902,7 @@ function TranslationSectionRows({
   onOpenAnchoredRecords: (records: readonly AnchoredRecordRef[], at: { x: number; y: number }) => void
   onSetSection: (sectionId: string, text: string) => void
 }) {
+  const edits = useWrites()
   const label = section.title || 'Untitled section'
 
   if (!section.body.trim()) {
@@ -915,7 +918,7 @@ function TranslationSectionRows({
             rows={3}
             aria-label={`${label}, in this language`}
             value={translation.sections[section.id] ?? ''}
-            onChange={(event) => onSetSection(section.id, event.target.value)}
+            {...edits.type((event) => onSetSection(section.id, event.target.value))}
           />
         </div>
       </>
@@ -982,7 +985,7 @@ function TranslationSectionRows({
                         type="button"
                         className="dl-tr-dnt__remove"
                         aria-label={`Stop keeping “${phrase.text}” as-is`}
-                        onClick={() => onRemoveDoNotTranslate(phrase.id)}
+                        {...edits.press(() => onRemoveDoNotTranslate(phrase.id))}
                       >
                         ×
                       </button>
@@ -1005,7 +1008,7 @@ function TranslationSectionRows({
                 rows={2}
                 aria-label={`${label}, paragraph ${i + 1}, in this language`}
                 value={target?.text ?? ''}
-                onChange={(event) => onSetSection(section.id, withTranslationRow(storedChunks, i, event.target.value))}
+                {...edits.type((event) => onSetSection(section.id, withTranslationRow(storedChunks, i, event.target.value)))}
               />
             </div>
           </Fragment>
@@ -1045,6 +1048,7 @@ function Translations({
   onRemoveDoNotTranslate,
   onOpenAnchoredRecords,
 }: NodeProps) {
+  const edits = useWrites()
   const translations = useMemo(() => translationsOf(doc), [doc])
   // The translator's note (LEX-036): document-owned, one per SECTION, so it reads the
   // same regardless of which language `selected` below points at.
@@ -1093,10 +1097,10 @@ function Translations({
             className="ed-input dl-lang__select dl-tr-add"
             aria-label="Add a language"
             value=""
-            onChange={(event) => {
+            {...edits.choose((event) => {
               const option = profile.languages.find((item) => item.code === event.target.value)
               if (option) setNewId(onAddTranslation(option.code, option.label))
-            }}
+            })}
           >
             <option value="">Add a language…</option>
             {addable.map((option) => (
@@ -1145,7 +1149,7 @@ function Translations({
                       <select
                         className="ed-input dl-lang__select"
                         value={item.register ?? ''}
-                        onChange={(event) => onSetTranslationRegister(item.id, event.target.value)}
+                        {...edits.choose((event) => onSetTranslationRegister(item.id, event.target.value))}
                       >
                         <option value="">Unspecified</option>
                         {profile.arabicRegisters.map((option) => (
@@ -1163,7 +1167,7 @@ function Translations({
                         <select
                           className="ed-input dl-lang__select"
                           value={item.numerals ?? 'latn'}
-                          onChange={(event) => onSetTranslationNumerals(item.id, event.target.value)}
+                          {...edits.choose((event) => onSetTranslationNumerals(item.id, event.target.value))}
                         >
                           {profile.numeralSystems.map((option) => (
                             <option key={option.id} value={option.id}>
@@ -1184,7 +1188,7 @@ function Translations({
                   type="button"
                   className="ed-control dl-btn dl-btn--quiet dl-tr-lang__remove"
                   aria-label={`Remove ${name}`}
-                  onClick={() => onRemoveTranslation(item.id)}
+                  {...edits.press(() => onRemoveTranslation(item.id))}
                 >
                   Remove
                 </button>
@@ -1270,7 +1274,7 @@ function Translations({
                         <button
                           type="button"
                           className="ed-control dl-btn dl-btn--quiet"
-                          onClick={() => onMarkTranslationReviewed(selected.id, section.id, section.body)}
+                          {...edits.press(() => onMarkTranslationReviewed(selected.id, section.id, section.body))}
                         >
                           Mark reviewed
                         </button>
@@ -1286,16 +1290,15 @@ function Translations({
                             rows={2}
                             aria-label={`Note for the translator, ${label}`}
                             value={note}
-                            onChange={(event) => onSetTranslatorNote(section.id, event.target.value)}
+                            {...edits.type((event) => onSetTranslatorNote(section.id, event.target.value))}
                           />
                         </label>
                       ) : (
                         <button
                           type="button"
                           className="ed-control dl-btn dl-btn--quiet"
-                          onClick={() =>
-                            setRevealedNotes((current) => new Set(current).add(section.id))
-                          }
+                          {...edits.press(() =>
+                            setRevealedNotes((current) => new Set(current).add(section.id)))}
                         >
                           Add a note
                         </button>
@@ -1311,20 +1314,18 @@ function Translations({
                             rows={2}
                             aria-label={`Note on the ${languageName}, ${label}`}
                             value={languageNote}
-                            onChange={(event) =>
-                              onSetTranslationNote(selected.id, section.id, event.target.value)
-                            }
+                            {...edits.type((event) =>
+                              onSetTranslationNote(selected.id, section.id, event.target.value))}
                           />
                         </label>
                       ) : (
                         <button
                           type="button"
                           className="ed-control dl-btn dl-btn--quiet"
-                          onClick={() =>
+                          {...edits.press(() =>
                             setRevealedLanguageNotes((current) =>
                               new Set(current).add(`${selected.id}:${section.id}`),
-                            )
-                          }
+                            ))}
                         >
                           Add a note on the {languageName}
                         </button>
@@ -1356,6 +1357,7 @@ function Translations({
 /* ---- pronunciation ---------------------------------------------------------- */
 
 function Pronunciation({ document: doc, project, deliverables, node, onEdit, documentWord }: NodeProps) {
+  const edits = useWrites()
   const terms = deliverables.terms ?? []
   return (
     <div className="dl-view">
@@ -1365,7 +1367,7 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
         <button
           type="button"
           className="ed-control dl-btn"
-          onClick={() => onEdit((current) => addPronunciationTerm(current, crypto.randomUUID()))}
+          {...edits.press(() => onEdit((current) => addPronunciationTerm(current, crypto.randomUUID())))}
         >
           Add a term
         </button>
@@ -1384,12 +1386,11 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
                 value={term.term}
                 placeholder="Term"
                 aria-label="Term"
-                onChange={(event) =>
+                {...edits.type((event) =>
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'term', event.target.value),
                     `deliverables:term:${term.id}:term`,
-                  )
-                }
+                  ))}
               />
               <input
                 className="ed-input ed-input--well dl-input"
@@ -1401,12 +1402,11 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
                 // and nothing ever parses, enforces or auto-capitalises it (ADR 0073).
                 placeholder="Say it like — chur-NOH-bil"
                 aria-label="Say it like"
-                onChange={(event) =>
+                {...edits.type((event) =>
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'respelling', event.target.value),
                     `deliverables:term:${term.id}:respelling`,
-                  )
-                }
+                  ))}
               />
               <input
                 className="ed-input ed-input--well dl-input"
@@ -1414,13 +1414,12 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
                 value={term.transliteration ?? ''}
                 placeholder="Transliteration (optional)"
                 aria-label="Transliteration"
-                onChange={(event) =>
+                {...edits.type((event) =>
                   onEdit(
                     (current) =>
                       setPronunciationField(current, term.id, 'transliteration', event.target.value),
                     `deliverables:term:${term.id}:transliteration`,
-                  )
-                }
+                  ))}
               />
               <input
                 className="ed-input ed-input--well dl-input"
@@ -1428,12 +1427,11 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
                 value={term.ipa ?? ''}
                 placeholder="IPA (optional)"
                 aria-label="IPA"
-                onChange={(event) =>
+                {...edits.type((event) =>
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'ipa', event.target.value),
                     `deliverables:term:${term.id}:ipa`,
-                  )
-                }
+                  ))}
               />
               {/* Variant (LEX-027, ADR 0073): the variety/dialect this reading is for —
                   "British", "US", a person's own preferred say. Free text, like IPA and
@@ -1445,18 +1443,17 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
                 value={term.variant ?? ''}
                 placeholder="Variant (optional)"
                 aria-label="Variant"
-                onChange={(event) =>
+                {...edits.type((event) =>
                   onEdit(
                     (current) => setPronunciationField(current, term.id, 'variant', event.target.value),
                     `deliverables:term:${term.id}:variant`,
-                  )
-                }
+                  ))}
               />
               <button
                 type="button"
                 className="ed-control dl-btn dl-btn--quiet"
                 aria-label={`Remove ${term.term || 'this term'}`}
-                onClick={() => onEdit((current) => removePronunciationTerm(current, term.id))}
+                {...edits.press(() => onEdit((current) => removePronunciationTerm(current, term.id)))}
               >
                 Remove
               </button>
@@ -1528,6 +1525,7 @@ function Shorts({
   onEdit,
   onLocateSection,
 }: NodeProps) {
+  const edits = useWrites()
   const { pace, requestPaceFocus } = usePreferences()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
@@ -1576,13 +1574,12 @@ function Shorts({
                     {...autoDir(row.plan[entry.field])}
                     value={row.plan[entry.field]}
                     title={entry.help}
-                    onChange={(event) =>
+                    {...edits.type((event) =>
                       onEdit(
                         (current) =>
                           setShortPlanField(current, row.sectionId, entry.field, event.target.value),
                         `deliverables:short:${row.sectionId}:${entry.field}`,
-                      )
-                    }
+                      ))}
                   />
                 </label>
               )
@@ -1683,6 +1680,7 @@ function Teaser({
   node,
   onEdit,
 }: NodeProps) {
+  const edits = useWrites()
   const plan = teaserPlanOf(deliverables)
   const premiere = packagingProfile?.premiere
   const premiereAt = premiere ? premiereTimeText(packaging?.premiereAt) : ''
@@ -1699,12 +1697,11 @@ function Teaser({
               className="ed-input ed-input--well dl-input"
               {...autoDir(plan.picture)}
               value={plan.picture}
-              onChange={(event) =>
+              {...edits.type((event) =>
                 onEdit(
                   (current) => setTeaserField(current, 'picture', event.target.value),
                   'deliverables:teaser:picture',
-                )
-              }
+                ))}
             />
           </label>
           <label className="dl-labelled">
@@ -1714,12 +1711,11 @@ function Teaser({
               {...autoDir(plan.caption)}
               rows={5}
               value={plan.caption}
-              onChange={(event) =>
+              {...edits.type((event) =>
                 onEdit(
                   (current) => setTeaserField(current, 'caption', event.target.value),
                   'deliverables:teaser:caption',
-                )
-              }
+                ))}
             />
           </label>
           {premiere ? (

@@ -26,6 +26,7 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { useExactQuotes } from '../useExactQuotes'
 import { exportLabelsFor } from './exportLabels'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * ON-SCREEN TEXT and QUOTE CARDS (ADR 0025) — one view, two kinds, because they are
@@ -79,6 +80,7 @@ export function ScreenNotesView({
   newScreenNoteId,
   onNewScreenNoteRevealed,
 }: ScreenNotesViewProps) {
+  const edits = useWrites()
   const spec = screenNoteSpecFor(profile, kind)
   // A profile declares the hold only if it puts words over a picture (ADR 0213), and only
   // such a profile offers this node; core's own last-resort window stands in for a profile
@@ -246,7 +248,7 @@ export function ScreenNotesView({
                     className="ed-input ed-input--well dl-input"
                     {...autoDir(note.primary)}
                     value={note.primary}
-                    onChange={(event) => onEditScreenNote(note.id, 'primary', event.target.value)}
+                    {...edits.type((event) => onEditScreenNote(note.id, 'primary', event.target.value))}
                   />
                 </label>
                 <label className="dl-labelled">
@@ -261,7 +263,7 @@ export function ScreenNotesView({
                           undefined
                         : undefined
                     }
-                    onChange={(event) => onEditScreenNote(note.id, 'secondary', event.target.value)}
+                    {...edits.type((event) => onEditScreenNote(note.id, 'secondary', event.target.value))}
                   />
                 </label>
                 {kind === 'quote-card' && (
@@ -287,12 +289,11 @@ export function ScreenNotesView({
                       dir="ltr"
                       value={note.holdSeconds ?? ''}
                       placeholder={String(holdSeconds)}
-                      onChange={(event) =>
+                      {...edits.type((event) =>
                         onSetScreenNoteHold(
                           note.id,
                           event.target.value.trim() === '' ? null : Number(event.target.value),
-                        )
-                      }
+                        ))}
                     />
                   </label>
                   {/* Only while the field is BLANK: the hint says what the blank state means,
@@ -309,7 +310,7 @@ export function ScreenNotesView({
                   <button
                     type="button"
                     className="ed-control dl-btn dl-btn--quiet"
-                    onClick={() => onRemoveScreenNote(note.id)}
+                    {...edits.press(() => onRemoveScreenNote(note.id))}
                   >
                     Remove
                   </button>
@@ -370,6 +371,7 @@ function QuoteCardText({
   onLink: () => void
   onOpenMaterial: (materialId: string) => void
 }) {
+  const edits = useWrites()
   const quotes = useExactQuotes(pull.status === 'available' || link !== undefined)
   return (
     <div className="dl-quote-edit">
@@ -382,7 +384,7 @@ function QuoteCardText({
           rows={2}
           value={note.quoteText ?? ''}
           placeholder="The words shown on the card"
-          onChange={(event) => onEditText(event.target.value)}
+          {...edits.type((event) => onEditText(event.target.value))}
         />
       </label>
       {/* The source pull — a one-time COPY of the linked Material's exact words, which the
@@ -392,7 +394,7 @@ function QuoteCardText({
       {quotes && pull.status === 'available' ? <quotes.CardWords note={note} link={pull.link} className="w-note" /> : null}
       {pull.status === 'available' ? (
         <p className="w-note dl-quote-edit__pull">
-          <button type="button" className="ed-link" onClick={onPull}>
+          <button type="button" className="ed-link" {...edits.press(onPull)}>
             Pull the source’s exact words
           </button>{' '}
           from <Bidi>{pull.materialTitle}</Bidi>
@@ -411,7 +413,7 @@ function QuoteCardText({
       ) : (
         <p className="w-note dl-quote-edit__pull">
           Link these words to a source passage to pull its exact words.{' '}
-          <button type="button" className="ed-link" onClick={onLink}>
+          <button type="button" className="ed-link" {...edits.press(onLink)}>
             Link source passage
           </button>
         </p>

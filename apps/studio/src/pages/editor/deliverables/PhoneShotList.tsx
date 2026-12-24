@@ -27,6 +27,7 @@ import { useFetched } from '../useFetched'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, underLines, useRemovalNotice } from './phoneInstrument'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface PhoneNodeProps extends DeliverablesViewProps {
   node: { id: string; label: string }
@@ -180,6 +181,7 @@ interface ShotRecordProps {
 }
 
 function ShotRecord({ row, speaking, at, listTitle, first, last, columns, profile, labels, documentWord, onStep, onClose, onEdit, onRemove, onLocate }: ShotRecordProps) {
+  const edits = useWrites()
   const [choice, setChoice] = useState<'speaker' | 'delivery' | 'footageType' | null>(null)
   const speaker = useFetched(columns.speaker !== undefined, loadSpeaker)
   const sourceRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
@@ -219,7 +221,7 @@ function ShotRecord({ row, speaking, at, listTitle, first, last, columns, profil
       back={{ accessibleName: backTo(listTitle), onBack: onClose }}
       helpTopic="deliverable.shot-list"
       pushed
-      rows={[menuAct(REMOVE_ROW, 'Remove this shot', onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, 'Remove this shot', onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       <ListGroup className="phone-shot__passage">

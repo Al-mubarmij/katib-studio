@@ -76,11 +76,10 @@ import {
 import { ladderFor } from '@katib/packs'
 import { autoDir, Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
 import { relativeTime, roleLabel, shortCommentText, useLaneCarriers } from '@/pages/editor/InspectorTab'
-import { type MenuBarItem } from '@/pages/editor/MenuBar'
+import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { useFetched } from '@/pages/editor/useFetched'
 import { startPulse } from '@/pages/editor/pulse'
@@ -99,6 +98,7 @@ import { ActsRow } from './ActsRow'
 import { MoreButton } from './MoreButton'
 import { SegmentedControl } from './SegmentedControl'
 import './propertiesSheet.css'
+import { useWrites } from '@/shared/projectLimit'
 
 /** Craft's pages, fetched the first time a phone opens one, as the desk's drawer is. */
 const CraftPage = lazy(() => import('./propertiesCraft').then((m) => ({ default: m.CraftPage })))
@@ -464,7 +464,7 @@ function TakesGroup({ section, push }: { section: Section | null; push: (page: P
         />
       ) : null}
       {section ? (
-        <ListRow title="Add take" tone="act" disabled={section.body.trim().length === 0} onPress={() => addTake(section.id)} />
+        <ListRow title="Add take" tone="act" disabled={section.body.trim().length === 0} writes onPress={() => addTake(section.id)} />
       ) : null}
     </ListGroup>
   )
@@ -609,6 +609,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
             tone="act"
             className="ed-promise-add"
             label={`Mark ${titleOfSection(section)} as a setup`}
+            writes
             onPress={() => markPromiseSetup(section.id)}
           />
         </ul>
@@ -692,6 +693,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
 
 /** HELD BEATS: a row a beat, its seconds and intention; Edit reorders them by drag (§6.12). */
 function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (beatId: string | null) => void }) {
+  const edits = useWrites()
   const { activeDocument, activeFormat, reorderHeldBeat, removeHeldBeat } = useStudio()
   const [editing, setEditing] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -709,7 +711,7 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
       <div className="phone-properties__heading-row">
         <h2 className="phone-group__heading">Held beats</h2>
         {beats.length > 1 && !locked ? (
-          <button type="button" className="phone-properties__edit" onClick={() => setEditing((was) => !was)}>
+          <button type="button" className="phone-properties__edit" {...edits.press(() => setEditing((was) => !was))}>
             {editing ? 'Done' : 'Edit'}
           </button>
         ) : null}
@@ -762,9 +764,9 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
                 className="phone-item__main"
                 aria-disabled={locked || undefined}
                 aria-label={`Edit Held Beat ${index + 1}, ${seconds}, in ${titleOfSection(section)}`}
-                onClick={() => {
+                {...edits.press(() => {
                   if (!locked) openHeld(beat.id)
-                }}
+                })}
               >
                 <span className="phone-item__text">
                   <span className="phone-item__line1" dir="ltr">
@@ -781,9 +783,9 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
                     place="row"
                     // The move without a drag, the desk's two words (WCAG 2.5.7), then Remove.
                     items={[
-                      ...(index > 0 ? [{ kind: 'action' as const, id: 'earlier', label: 'Move earlier', run: () => reorderHeldBeat(beat.id, beats[index - 1]!.id) }] : []),
-                      ...(index < beats.length - 1 ? [{ kind: 'action' as const, id: 'later', label: 'Move later', run: () => reorderHeldBeat(beat.id, beats[index + 1]!.id) }] : []),
-                      { kind: 'action', id: 'remove', label: 'Remove', run: () => removeHeldBeat(beat.id) },
+                      ...(index > 0 ? [edits.row({ kind: 'action' as const, id: 'earlier', label: 'Move earlier', run: () => reorderHeldBeat(beat.id, beats[index - 1]!.id) })] : []),
+                      ...(index < beats.length - 1 ? [edits.row({ kind: 'action' as const, id: 'later', label: 'Move later', run: () => reorderHeldBeat(beat.id, beats[index + 1]!.id) })] : []),
+                      edits.row({ kind: 'action', id: 'remove', label: 'Remove', run: () => removeHeldBeat(beat.id) }),
                     ]}
                     label={`More actions for Held Beat ${index + 1}`}
                     hint="More actions"
@@ -795,7 +797,7 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
             </SwipeRow>
           )
         })}
-        {editing ? null : <ListRow title="Add Held Beat" tone="act" disabled={locked} onPress={() => openHeld(null)} />}
+        {editing ? null : <ListRow title="Add Held Beat" tone="act" disabled={locked} writes onPress={() => openHeld(null)} />}
       </ul>
       {locked ? <p className="phone-group__footer">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p> : null}
       <p className="w-visually-hidden" aria-live="polite">
@@ -846,6 +848,7 @@ function NumberRow({
   max: number
   onChange: (value: number | null) => void
 }) {
+  const edits = useWrites()
   // The whole row is the field's label, so a tap anywhere on it puts the caret in the field
   // (iOS Settings' text rows).
   return (
@@ -864,10 +867,10 @@ function NumberRow({
           dir="ltr"
           placeholder={placeholder}
           value={value ?? ''}
-          onChange={(event) => {
+          {...edits.type((event) => {
             const typed = event.target.value.trim()
             onChange(typed === '' ? null : Number(typed))
-          }}
+          })}
         />
         <span className="phone-properties__unit">{unit}</span>
       </label>
@@ -1066,6 +1069,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
 
 /** The takes: the one in the section now, ticked, each other version, and the ones set aside. */
 function TakesPage({ section, push }: { section: Section | null; push: (page: Page) => void }) {
+  const edits = useWrites()
   const { takes, takesForSection, chooseTake, removeTake, restoreTake } = useStudio()
   const anchor = section ? anchorForSection(takes, section.id) : undefined
   const alternates = section ? takesForSection(section.id) : []
@@ -1073,7 +1077,12 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
   const orphaned = lostTakes(takes)
   const order = anchor ? orderedTakesFor(takes, anchor.id) : []
   const current = anchor?.currentId ? (order.find((take) => take.id === anchor.currentId) ?? null) : null
-  const why = (id: string): MenuBarItem => ({ kind: 'action', id: `why-${id}`, label: 'Say why', run: () => push({ kind: 'why', takeId: id }) })
+  // A take that already has its name or its reason opens them to be read by any role.
+  const why = (id: string): MenuBarItem => {
+    const row: MenuBarAction = { kind: 'action', id: `why-${id}`, label: 'Say why', run: () => push({ kind: 'why', takeId: id }) }
+    const take = takes.takes.find((candidate) => candidate.id === id)
+    return take?.name || take?.note ? row : edits.row(row)
+  }
   return (
     <>
       {section ? (
@@ -1093,11 +1102,12 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
               key={take.id}
               title={takeLabel(take)}
               checked={false}
+              writes
               onPress={() => chooseTake(section.id, take.id)}
               trailing={
                 <MoreButton
                   place="row"
-                  items={[why(take.id), { kind: 'action', id: 'remove', label: 'Remove', run: () => removeTake(take.id) }]}
+                  items={[why(take.id), edits.row({ kind: 'action', id: 'remove', label: 'Remove', run: () => removeTake(take.id) })]}
                   label={`More actions for ${takeLabel(take)}`}
                   hint="More actions"
                   menuLabel={takeLabel(take)}
@@ -1118,7 +1128,7 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
               trailing={
                 <MoreButton
                   place="row"
-                  items={[why(take.id), { kind: 'action', id: 'restore', label: 'Restore', run: () => restoreTake(take.id) }]}
+                  items={[why(take.id), edits.row({ kind: 'action', id: 'restore', label: 'Restore', run: () => restoreTake(take.id) })]}
                   label={`More actions for ${take.name || shortCommentText(take.preview, 40)}`}
                   hint="More actions"
                   menuLabel={take.name || shortCommentText(take.preview, 40) || 'Take'}
@@ -1138,8 +1148,8 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
                 <MoreButton
                   place="row"
                   items={[
-                    ...(section ? [{ kind: 'action' as const, id: 'use', label: 'Use here', run: () => chooseTake(section.id, take.id) }] : []),
-                    { kind: 'action', id: 'remove', label: 'Remove', run: () => removeTake(take.id) },
+                    ...(section ? [edits.row({ kind: 'action' as const, id: 'use', label: 'Use here', run: () => chooseTake(section.id, take.id) })] : []),
+                    edits.row({ kind: 'action', id: 'remove', label: 'Remove', run: () => removeTake(take.id) }),
                   ]}
                   label={`More actions for ${shortCommentText(take.preview, 40)}`}
                   hint="More actions"
@@ -1158,14 +1168,15 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
 /** Say why: the writer's name for a version and the reason it exists (ADR 0194). */
 function WhyPage({ takeId }: { takeId: string }) {
   const { takes, labelTake } = useStudio()
+  const edits = useWrites()
   const take = takes.takes.find((candidate) => candidate.id === takeId)
   const [name, setName] = useState(take?.name ?? '')
   const [note, setNote] = useState(take?.note ?? '')
   if (!take) return null
   return (
     <div className="phone-properties__form">
-      <PhoneField label="Name for this version" value={name} placeholder="Name it" enterKeyHint="next" onChange={setName} onBlur={() => labelTake(take.id, { name })} />
-      <PhoneField label="Why you wrote this version" value={note} placeholder="Why you wrote it" multiline onChange={setNote} onBlur={() => labelTake(take.id, { note })} />
+      <PhoneField label="Name for this version" value={name} placeholder="Name it" enterKeyHint="next" onChange={setName} onBlur={edits.act(() => labelTake(take.id, { name }))} />
+      <PhoneField label="Why you wrote this version" value={note} placeholder="Why you wrote it" multiline onChange={setNote} onBlur={edits.act(() => labelTake(take.id, { note }))} />
     </div>
   )
 }
@@ -1187,7 +1198,7 @@ function KeywordPage({ keyword, onGo }: { keyword: string; onGo: (sectionId: str
 const loadTranslations = () => import('@/pages/editor/deliverables/phoneQuoteTranslations')
 
 function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; props: PhonePropertiesProps; pop: () => void; adding: boolean; onAdd: () => void }) {
-  const { activeDocument, unlinkMaterialPassage, reattachMaterialPassage, applyDocumentOperation, liveRole } = useStudio()
+  const { activeDocument, unlinkMaterialPassage, reattachMaterialPassage, applyDocumentOperation } = useStudio()
   const quotes = useExactQuotes(true)
   const link = activeDocument?.passageLinks?.find((candidate) => candidate.id === linkId)
   const translations = useFetched(link?.exact === true, loadTranslations)
@@ -1207,11 +1218,11 @@ function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; pro
           className="phone-properties__quote"
         />
       </ListGroup>
-      {quotes && roleLimit(liveRole, 'edit') === null ? (
+      {quotes ? (
         <ListGroup>
           <SwitchRow label={quotes.EXACT_QUOTE} checked={link.exact === true} onChange={(on) => applyDocumentOperation((doc) => quotes.setExactQuote(doc, link.id, on))} />
           {quotes.quoteActs(quotes.readQuote(activeDocument, link)).map(({ label, act }) => (
-            <ListRow key={label} title={label} tone="act" onPress={() => applyDocumentOperation(act)} />
+            <ListRow key={label} title={label} tone="act" writes onPress={() => applyDocumentOperation(act)} />
           ))}
         </ListGroup>
       ) : null}
@@ -1240,12 +1251,14 @@ function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; pro
             title="Reattach manuscript"
             tone="act"
             disabled={!canRepin}
+            writes
             onPress={() => selection && reattachMaterialPassage(link.id, 'manuscript', link.manuscript.sectionId, selection.start, selection.end)}
           />
         ) : null}
         <ListRow
           title="Unlink"
           tone="destructive"
+          writes
           onPress={() => {
             unlinkMaterialPassage(link.id)
             pop()

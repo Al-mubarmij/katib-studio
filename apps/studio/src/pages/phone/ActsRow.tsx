@@ -9,6 +9,7 @@
 import { type ReactNode } from 'react'
 import { cn } from '@katib/ui'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
+import { useWrites } from '@/shared/projectLimit'
 import { ownDirection } from '@/shared/phone/rows'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
 import { MoreButton } from './MoreButton'
@@ -23,7 +24,8 @@ export interface ActsRowProps {
 }
 
 export function ActsRow({ title, detail, acts, menuLabel, rowClass }: ActsRowProps) {
-  const items: MenuBarItem[] = acts.map((act) => ({ kind: 'action', id: act.id, label: act.label, run: act.onAct }))
+  const edits = useWrites()
+  const items: MenuBarItem[] = acts.map((act) => edits.row({ kind: 'action', id: act.id, label: act.label, run: act.onAct }))
   return (
     <SwipeRow className={cn('phone-item', detail !== undefined ? 'phone-item--2' : 'phone-item--1', rowClass)} fullSwipe acts={acts}>
       <div className="phone-item__main">

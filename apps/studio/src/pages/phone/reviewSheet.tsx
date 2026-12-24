@@ -93,8 +93,6 @@ import {
 import { roleLabel } from '@/pages/editor/InspectorTab'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { CHOOSE_SPELLING, PlaceLine, SPELLING_VARIATIONS, hasForm, placeKey, useKeptForm, useSpellingVariations } from '@/pages/editor/spellingForms'
-import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { analyzeRhythm, rhythmStats, rhythmStripLabel } from '@/pages/editor/rhythm'
 import { SHELF_TABS, type ShelfTab } from '@/pages/editor/shelfTabs'
@@ -115,6 +113,7 @@ import { SegmentedControl } from './SegmentedControl'
 // Exposure's bar and its spans are the desk's (`TimelineLanes`), drawn by the desk's rules.
 import '@/pages/editor/tension.css'
 import './reviewSheet.css'
+import { OpenToAll, useWrites } from '@/shared/projectLimit'
 
 /** A panel's heights: about half the screen first, then the full height (§6.13). */
 const HEIGHTS: readonly SheetHeight[] = ['medium', 'large']
@@ -463,14 +462,15 @@ function FormsPage({ text, props, words, pop, onKept }: { text: string; props: P
       <ListGroup>
         {finding ? (
           <>
-            <ListRow title="Change all" label={`Change all to “${kept}”`} tone="act" disabled={places.length === 0} onPress={() => setWhy(props.onChangeWords((doc) => writeAsForm(doc, places, kept)))} />
-            <ListRow title="Ignore" label="Ignore this finding" tone="act" onPress={() => setWhy(props.onIgnoreFinding(finding, 'instance'))} />
+            <ListRow title="Change all" label={`Change all to “${kept}”`} tone="act" disabled={places.length === 0} writes onPress={() => setWhy(props.onChangeWords((doc) => writeAsForm(doc, places, kept)))} />
+            <ListRow title="Ignore" label="Ignore this finding" tone="act" writes onPress={() => setWhy(props.onIgnoreFinding(finding, 'instance'))} />
           </>
         ) : (
           <ListRow
             title={ADD_TO_TERMS_LABEL}
             label={`${ADD_TO_TERMS_LABEL}: ${kept}`}
             tone="act"
+            writes
             onPress={() => {
               setAdding(true)
               onKept(kept)
@@ -608,8 +608,10 @@ function StructuralPage({ props, role, condition, push }: { props: PhoneReviewPr
   return (
     <>
       <ListGroup>
-        <ChoiceRow label="Role" answer={role ? roleLabel(role, props.format) : 'Any role'} onPress={() => push({ kind: 'structural-role' })} />
-        <ChoiceRow label="Condition" answer={condition ? CONDITION_LABEL[condition] : 'Any condition'} onPress={() => push({ kind: 'structural-condition' })} />
+        <OpenToAll>
+          <ChoiceRow label="Role" answer={role ? roleLabel(role, props.format) : 'Any role'} onPress={() => push({ kind: 'structural-role' })} />
+          <ChoiceRow label="Condition" answer={condition ? CONDITION_LABEL[condition] : 'Any condition'} onPress={() => push({ kind: 'structural-condition' })} />
+        </OpenToAll>
       </ListGroup>
       {matches === null ? null : (
         <ListGroup>
@@ -678,31 +680,35 @@ function PageBody({
     case 'structural-role': {
       const roles = [...new Set(props.sections.map((section) => section.role).filter((r): r is string => Boolean(r)))]
       return (
-        <OptionList
-          legend="Role"
-          options={[{ id: '', label: 'Any role' }, ...roles.map((r) => ({ id: r, label: roleLabel(r, props.format) }))]}
-          value={role}
-          onChoose={(id, how) => {
-            onRole(id)
-            if (how === 'tap') pop()
-          }}
-        />
+        <OpenToAll>
+          <OptionList
+            legend="Role"
+            options={[{ id: '', label: 'Any role' }, ...roles.map((r) => ({ id: r, label: roleLabel(r, props.format) }))]}
+            value={role}
+            onChoose={(id, how) => {
+              onRole(id)
+              if (how === 'tap') pop()
+            }}
+          />
+        </OpenToAll>
       )
     }
     case 'structural-condition':
       return (
-        <OptionList
-          legend="Condition"
-          options={[
-            { id: '', label: 'Any condition' },
-            ...(Object.keys(CONDITION_LABEL) as (keyof typeof CONDITION_LABEL)[]).map((id) => ({ id, label: CONDITION_LABEL[id] })),
-          ]}
-          value={condition}
-          onChoose={(id, how) => {
-            onCondition(id as StructuralCondition)
-            if (how === 'tap') pop()
-          }}
-        />
+        <OpenToAll>
+          <OptionList
+            legend="Condition"
+            options={[
+              { id: '', label: 'Any condition' },
+              ...(Object.keys(CONDITION_LABEL) as (keyof typeof CONDITION_LABEL)[]).map((id) => ({ id, label: CONDITION_LABEL[id] })),
+            ]}
+            value={condition}
+            onChoose={(id, how) => {
+              onCondition(id as StructuralCondition)
+              if (how === 'tap') pop()
+            }}
+          />
+        </OpenToAll>
       )
   }
 }
@@ -710,6 +716,7 @@ function PageBody({
 /* ---- The finding at the page's foot (mock 26) ----------------------------------------- */
 
 function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFinding, onAddOwnWord, onEndRound }: PhoneReviewProps & { finding: RoundFinding }) {
+  const edits = useWrites()
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   /** The last fix or Ignore pressed, and why it changed nothing (null when it did), said under
@@ -719,19 +726,18 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
   const body = document.sections.find((section) => section.id === finding.sectionId)?.body
   const { change } = finding
   // A quote that changed is shown against its source, and has two answers of its own.
-  const { liveRole } = useStudio()
   const quotes = useExactQuotes(finding.quote !== undefined)
-  const quoteActs = roleLimit(liveRole, 'edit') === null ? quotes?.quoteActs(finding.quote) : []
+  const quoteActs = quotes?.quoteActs(finding.quote)
   // Neither that nor the writer's own mark on a claim (VD-15) is set aside: linking or removing answers it.
   const ownAnswers = finding.quote !== undefined || finding.check === 'source-need'
   const words = finding.quote ? '' : change ? change.place.was : finding.at && body !== undefined ? body.slice(finding.at.start, finding.at.end).replace(/\s+/g, ' ').trim() : ''
   const fix = finding.fix ? findingFixLabel(finding.fix) : null
   const changeTo = (places: readonly FormPlace[], kept: string) => answered(onChangeWords((doc) => writeAsForm(doc, places, kept)))
   const more: MenuBarItem[] = [
-    ...(change ? [{ kind: 'action' as const, id: 'change-all', label: 'Change all', run: () => changeTo(change.places, change.kept) }] : []),
-    ...(finding.at ? [{ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) }] : []),
+    ...(change ? [edits.row({ kind: 'action' as const, id: 'change-all', label: 'Change all', run: () => changeTo(change.places, change.kept) })] : []),
+    ...(finding.at ? [edits.row({ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) })] : []),
     ...(finding.unknownWord
-      ? [{ kind: 'action' as const, id: 'add-to-terms', label: ADD_TO_TERMS_LABEL, run: () => onAddOwnWord(finding.unknownWord!) }]
+      ? [edits.row({ kind: 'action' as const, id: 'add-to-terms', label: ADD_TO_TERMS_LABEL, run: () => onAddOwnWord(finding.unknownWord!) })]
       : []),
   ]
   return (
@@ -764,22 +770,22 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
       ) : null}
       <div className="phone-finding-bar__acts">
         {change ? (
-          <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} onClick={() => changeTo([change.place], change.kept)}>
+          <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} {...edits.press(() => changeTo([change.place], change.kept))}>
             <Bidi>{change.kept}</Bidi>
           </button>
         ) : null}
         {fix ? (
-          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} onClick={() => answered(onFixFinding(finding))}>
+          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} {...edits.press(() => answered(onFixFinding(finding)))}>
             <Bidi>{fix.text}</Bidi>
           </button>
         ) : null}
         {quoteActs?.map(({ label, act }) => (
-          <button key={label} type="button" className="phone-finding-bar__act" onClick={() => answered(onChangeWords(act))}>
+          <button key={label} type="button" className="phone-finding-bar__act" {...edits.press(() => answered(onChangeWords(act)))}>
             {label}
           </button>
         ))}
         {ownAnswers ? null : (
-          <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" onClick={() => answered(onIgnoreFinding(finding, 'instance'))}>
+          <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" {...edits.press(() => answered(onIgnoreFinding(finding, 'instance')))}>
             Ignore
           </button>
         )}

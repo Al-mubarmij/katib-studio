@@ -19,6 +19,7 @@
 import { useState } from 'react'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { PlusIcon } from '@/shared/icons'
+import { useWrites } from '@/shared/projectLimit'
 import { useVisualViewportFrame } from '@/shared/phone/visualViewportFrame'
 import { Tooltip } from '@/shared/Tooltip'
 import type { MenuRows } from './MoreButton'
@@ -32,6 +33,9 @@ export type CreateButtonProps = { label: string } & (
 )
 
 export function CreateButton({ label, items, menuTitle, onPress }: CreateButtonProps) {
+  const { limit, marks } = useWrites()
+  // The rows of a menu each say it for themselves; with none, the button is the act.
+  const limited = limit !== null && onPress !== undefined
   const [open, setOpen] = useState(false)
   const [button, setButton] = useState<HTMLButtonElement | null>(null)
   // It stands down while the keyboard is up, so it follows the visual viewport.
@@ -45,10 +49,15 @@ export function CreateButton({ label, items, menuTitle, onPress }: CreateButtonP
           ref={setButton}
           type="button"
           className="phone-create"
+          {...(limited ? marks : {})}
           aria-label={label}
           aria-haspopup={onPress ? 'dialog' : 'menu'}
           aria-expanded={onPress ? undefined : open}
-          onClick={() => (onPress ? onPress() : setOpen((was) => !was))}
+          onClick={() => {
+            if (limited) return
+            if (onPress) onPress()
+            else setOpen((was) => !was)
+          }}
         >
           <PlusIcon size={24} />
         </button>

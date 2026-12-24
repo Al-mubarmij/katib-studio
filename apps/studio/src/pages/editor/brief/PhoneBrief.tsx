@@ -35,6 +35,7 @@ import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { InstrumentScreen, PlainHeading, menuAct } from '../deliverables/phoneInstrument'
 import { readableDay, type BriefViewProps } from './BriefView'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface PhoneBriefSeam {
   /** Back from the Brief: the project's own screen. */
@@ -78,6 +79,7 @@ function choiceAnswerLabel(field: BriefField, value: string): string {
 }
 
 export function PhoneBrief(props: PhoneBriefProps) {
+  const edits = useWrites()
   const { profile, brief, onEdit, onImportFile, readBackConfirmedOn, onConfirmReadBack, phone, prep } = props
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
 
@@ -137,7 +139,7 @@ export function PhoneBrief(props: PhoneBriefProps) {
       title={profile.label}
       back={phone.back}
       helpTopic="brief"
-      rows={[menuAct('brief.fillFromFile', 'Fill from a file…', runImport), ...(prep ? [menuAct('brief.prepSheet', 'Prep sheet', () => prep.onVisit({ ticked: [] }))] : [])]}
+      rows={[edits.row(menuAct('brief.fillFromFile', 'Fill from a file…', runImport)), ...(prep ? [menuAct('brief.prepSheet', 'Prep sheet', () => prep.onVisit({ ticked: [] }))] : [])]}
     >
       {groupFields(profile.fields).map((group, index) =>
         group.kind === 'choices' ? (
@@ -210,7 +212,7 @@ function ReadBackRow({ confirmedOn, onConfirm }: { confirmedOn: string | null; o
   return (
     <ListGroup>
       {confirmedOn === null ? (
-        <ListRow title="Mark confirmed" tone="act" onPress={onConfirm} />
+        <ListRow title="Mark confirmed" tone="act" writes onPress={onConfirm} />
       ) : (
         <ListRow title={`Confirmed on ${readableDay(confirmedOn)}`} />
       )}

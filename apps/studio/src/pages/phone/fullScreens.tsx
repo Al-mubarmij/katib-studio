@@ -50,6 +50,7 @@ import { Sheet } from '@/shared/phone/Sheet'
 import { BarIconButton, TopBar } from '@/shared/phone/TopBar'
 import { Tooltip } from '@/shared/Tooltip'
 import { useWakeLock } from '@/shared/useWakeLock'
+import { OpenToAll } from '@/shared/projectLimit'
 import { FullScreen } from './FullScreen'
 import { MoreButton } from './MoreButton'
 import './fullScreens.css'
@@ -97,9 +98,13 @@ export function lensScreenOver(lenses: Lenses) {
     return (
       <LensesContext.Provider value={lenses}>
         {props.lens === 'prompter' ? (
-          <PrompterScreen {...props} />
+          <OpenToAll>
+            <PrompterScreen {...props} />
+          </OpenToAll>
         ) : props.lens === 'preview' ? (
-          <PreviewScreen {...props} />
+          <OpenToAll>
+            <PreviewScreen {...props} />
+          </OpenToAll>
         ) : (
           <SideBySideScreen documentTitle={props.documentTitle} onLeave={() => props.onDone(null)} />
         )}

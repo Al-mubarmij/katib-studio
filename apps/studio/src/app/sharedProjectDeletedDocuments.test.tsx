@@ -248,9 +248,8 @@ describe.skipIf(!hasSqlite)('a document deleted inside a shared project (S-12)',
     await act(async () => {
       await vic.latest!.restoreDeletedDocument('d2')
     })
-    // The role greys the control; a refusal that reaches the door anyway says nothing
-    // more (ADR 0047, ADR 0237 C-4).
-    expect(notice(vic)).toBe('')
+    // The role greys the control; one that reaches the door anyway says why (ADR 0236 §1.8).
+    await until(() => notice(vic) === 'You can view this project but not change it.', 'why')
     await flush()
     expect(onServer(server)).toEqual(['d1'])
   }, 60_000)

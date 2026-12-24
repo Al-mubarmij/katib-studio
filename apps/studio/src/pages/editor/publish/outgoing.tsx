@@ -6,11 +6,11 @@
  * Precedent: Word's Numeral option (Arabic, Hindi, Context, System) and the Hijri calendar of its
  * dates, in the select this view's Delivery language already is.
  */
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { inShownNumerals, inItsVariety, outgoingOf, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
-import { Tooltip } from '@/shared/Tooltip'
+import { writesUnder } from '@/shared/projectLimit'
 import type { prepPageOf } from '../brief/prepFile'
 import type { PublishViewProps } from './PublishView'
 
@@ -80,45 +80,19 @@ export function useHandedPrepSheet(
   }, [make, briefProfile, brief, ownWords, project, projectDocuments, documentOf, languageCode])
 }
 
-/** The keys that open a select or pick in it. */
-const PICKS = /^(.|Enter|F4|Arrow\w+|Home|End|Page\w+)$/
-
-/** One of them on the desk. For someone who may not change the project it stands greyed, its list
- *  kept shut, and says why (ADR 0236 §1.8). */
+/** One of them on the desk, for someone who may change the project (ADR 0236 §1.8). */
 export function OutgoingSelect({ setting: { label, options, value, choose }, limit }: { setting: OutgoingSetting; limit: string | null }) {
-  const why = useId()
+  const edits = writesUnder(limit)
   return (
     <label className="pb-head__lang">
       <span className="w-label">{label}</span>
-      <Tooltip label={limit ?? undefined}>
-        <select
-          className="ed-input pb-head__lang-select"
-          value={value}
-          onChange={(event) => limit ?? choose(event.target.value)}
-          {...(limit !== null && {
-            'aria-disabled': true,
-            'aria-describedby': why,
-            onMouseDown: (event) => {
-              event.preventDefault()
-              event.currentTarget.focus()
-            },
-            onKeyDown: (event) => {
-              if (PICKS.test(event.key) && !event.metaKey && !event.ctrlKey) event.preventDefault()
-            },
-          })}
-        >
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </Tooltip>
-      {limit !== null ? (
-        <span id={why} hidden>
-          {limit}
-        </span>
-      ) : null}
+      <select className="ed-input pb-head__lang-select" value={value} {...edits.choose((event) => choose(event.target.value))}>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </label>
   )
 }

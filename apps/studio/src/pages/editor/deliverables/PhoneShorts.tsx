@@ -27,6 +27,7 @@ import { exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, underLines, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { ShortFrame } from './ShortFrame'
+import { useWrites } from '@/shared/projectLimit'
 
 export function PhoneShorts({ document: doc, project, format, profile, deliverables, node, back, onEdit, onLocateSection }: PhoneNodeProps) {
   const { pace } = usePreferences()
@@ -109,6 +110,7 @@ interface ShortRecordProps {
 }
 
 function ShortRecord({ row, duration, listTitle, frame, first, last, onStep, onClose, onEdit, onRemove, onLocate }: ShortRecordProps) {
+  const edits = useWrites()
   return (
     <InstrumentScreen
       key="record"
@@ -116,7 +118,7 @@ function ShortRecord({ row, duration, listTitle, frame, first, last, onStep, onC
       back={{ accessibleName: backTo(listTitle), onBack: onClose }}
       helpTopic="shorts"
       pushed
-      rows={[menuAct(REMOVE_ROW, 'Remove mark', onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, 'Remove mark', onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       {frame ? (

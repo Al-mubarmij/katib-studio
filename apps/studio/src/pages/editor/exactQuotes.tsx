@@ -15,7 +15,7 @@ import { Fragment, useState, type ComponentProps } from 'react'
 import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { useWrites } from '@/shared/projectLimit'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useFetched } from './useFetched'
 
@@ -65,7 +65,7 @@ export function quoteActs(quote: QuoteReading | null | undefined): { label: stri
 /** A quote that changed, a row of the desk's Findings: the row goes to its words, and under it
  *  stand what differs and the two answers. */
 export function QuoteRow({ finding, kind, onGo, onChange }: { finding: CheckFinding; kind: string; onGo: () => void; onChange: (change: (document: StudioDocument) => StudioDocument) => string | null }) {
-  const { liveRole } = useStudio()
+  const edits = useWrites()
   const [why, setWhy] = useState<string | null>(null)
   const { source, words } = finding.quote!
   return (
@@ -81,15 +81,13 @@ export function QuoteRow({ finding, kind, onGo, onChange }: { finding: CheckFind
         <Bidi className="w-value" text={words}>
           <QuoteCompare source={source} words={words} />
         </Bidi>
-        {roleLimit(liveRole, 'edit') === null ? (
-          <span className="ed-forms__choice">
-            {quoteActs(finding.quote).map(({ label, act }) => (
-              <button key={label} type="button" className="ed-control" onClick={() => setWhy(onChange(act))}>
-                {label}
-              </button>
-            ))}
-          </span>
-        ) : null}
+        <span className="ed-forms__choice">
+          {quoteActs(finding.quote).map(({ label, act }) => (
+            <button key={label} type="button" className="ed-control" {...edits.press(() => setWhy(onChange(act)))}>
+              {label}
+            </button>
+          ))}
+        </span>
         <FailedLine why={why} className="ed-findings-unchanged" />
       </div>
     </li>
@@ -135,28 +133,27 @@ export function HandoffTranslations(props: ComponentProps<Translations['HandoffT
 }
 
 /** What the Inspector does with a source link as a quote: the mark, the quote's acts, and its
- *  translations. Those are shown to someone who may only view or comment too. */
+ *  translations. */
 export function LinkQuote({ link, subject }: { link: MaterialPassageLink; subject: string }) {
-  const { activeDocument, applyDocumentOperation, liveRole } = useStudio()
+  const { activeDocument, applyDocumentOperation } = useStudio()
+  const edits = useWrites()
   if (!activeDocument) return null
-  const translations = <QuoteTranslations link={link} subject={subject} />
-  if (roleLimit(liveRole, 'edit') !== null) return translations
   return (
     <>
       <div className="ed-forms__choice">
-        <label className="w-label">
-          <input type="checkbox" checked={link.exact === true} aria-label={`${EXACT_QUOTE}: ${subject}`} onChange={(event) => applyDocumentOperation((doc) => setExactQuote(doc, link.id, event.target.checked))} />
+        <label className="w-label" {...edits.around}>
+          <input type="checkbox" checked={link.exact === true} aria-label={`${EXACT_QUOTE}: ${subject}`} {...edits.tick((event) => applyDocumentOperation((doc) => setExactQuote(doc, link.id, event.target.checked)))} />
           {EXACT_QUOTE}
         </label>
       </div>
       <div className="ed-comment-actions">
         {quoteActs(readQuote(activeDocument, link)).map(({ label, act }) => (
-          <button key={label} type="button" aria-label={`${label}: ${subject}`} onClick={() => applyDocumentOperation(act)}>
+          <button key={label} type="button" aria-label={`${label}: ${subject}`} {...edits.press(() => applyDocumentOperation(act))}>
             {label}
           </button>
         ))}
       </div>
-      {translations}
+      <QuoteTranslations link={link} subject={subject} />
     </>
   )
 }

@@ -7,10 +7,11 @@
  *    a tap puts one on the shot;
  *  · New speaker and Rename each open one field; Return and Back keep the name; Rename changes every
  *    shot with it and says so, with Undo;
- *  · the list's rows say who speaks; a viewer's choice goes back.
+ *  · the list's rows say who speaks; a viewer's names are greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed, MAY_NOT } from './greyed'
 import { writing } from './phoneDocument'
 import { PHONE_SIZES, bar, expectNoSidewaysScroll, expectRows, openInstrument, openProjectByTouch, toProjectScreen } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
@@ -183,7 +184,7 @@ test.describe('who speaks a shot, one size', () => {
       .toBe(words.card)
   })
 
-  test('in a shared project a viewer reads the names, and a choice goes back', async ({ browser, baseURL }) => {
+  test('in a shared project a viewer reads the names, greyed, and a press says why', async ({ browser, baseURL }) => {
     test.setTimeout(120_000)
     const words = SPEAKERS.ar
     const [first, second] = words.rows
@@ -207,9 +208,14 @@ test.describe('who speaks a shot, one size', () => {
     await toProjectScreen(page)
     await shotList(page)
     await said(page, null, first, second)
-    await openNames(page, 2, 'Speaker')
-    await names(page).filter({ hasText: second }).locator('.phone-item__main').tap()
+    await shotRow(page, 2).locator('.phone-item__main').tap()
+    await heading(page, 'Shot 2')
     await expect(speakerRow(page)).toContainText(first)
+    const speaker = speakerRow(page).locator('.phone-item__main')
+    await expectGreyed(speaker)
+    await speaker.tap({ force: true })
+    await expect(page.locator('.toast__text')).toHaveText(MAY_NOT.viewer)
+    await expect(names(page)).toHaveCount(0)
     await shot(page, 'ar-viewer')
     server.close()
     await context.close()

@@ -41,6 +41,7 @@ import { NameForms, SpellingVariations } from './NameForms'
 import { useExactQuotes } from './useExactQuotes'
 import { SPELLING_VARIATIONS, hasForm } from './spellingForms'
 import { FailedLine } from '@/shared/NoticeToast'
+import { useWrites } from '@/shared/projectLimit'
 
 export type { OpenPromiseRow } from './findingsModel'
 
@@ -112,12 +113,13 @@ export type { OpenPromiseRow } from './findingsModel'
  * the project's standing list.
  */
 function AddOwnWordButton({ word, onAdd }: { word: string; onAdd: (word: string) => void }) {
+  const edits = useWrites()
   return (
     <button
       type="button"
       className="ed-control ed-findings-own-word"
       aria-label={`${ADD_TO_TERMS_LABEL}: ${word}`}
-      onClick={() => onAdd(word)}
+      {...edits.press(() => onAdd(word))}
     >
       {ADD_TO_TERMS_LABEL}
     </button>
@@ -131,6 +133,7 @@ function FixButton({
   finding: CheckFinding
   onFix: (finding: CheckFinding) => unknown
 }) {
+  const edits = useWrites()
   const fix = finding.fix
   if (!fix) return <span className="ed-findings-fix-slot" />
   const { text, accessibleName } = findingFixLabel(fix)
@@ -139,7 +142,7 @@ function FixButton({
       type="button"
       className="ed-control ed-findings-fix"
       aria-label={accessibleName}
-      onClick={() => onFix(finding)}
+      {...edits.press(() => onFix(finding))}
     >
       <Bidi>{text}</Bidi>
     </button>
@@ -186,6 +189,7 @@ function FindingAnswers({
   onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => unknown
   onAddOwnWord?: (word: string) => void
 }) {
+  const edits = useWrites()
   // The writer's own mark on a claim (ADR 0257 VD-15) is not set aside: a source linked to the
   // words, or Remove on its row, answers it.
   if (finding.check === 'source-need') return <span className="ed-findings-actions" />
@@ -196,7 +200,7 @@ function FindingAnswers({
           type="button"
           className="ed-control ed-findings-ignore-btn"
           aria-label="Ignore this finding"
-          onClick={() => onIgnore(finding, 'instance')}
+          {...edits.press(() => onIgnore(finding, 'instance'))}
         >
           Ignore
         </button>
@@ -206,7 +210,7 @@ function FindingAnswers({
           type="button"
           className="ed-control ed-findings-ignore-btn"
           aria-label="Ignore all of these words in this document"
-          onClick={() => onIgnore(finding, 'class')}
+          {...edits.press(() => onIgnore(finding, 'class'))}
         >
           Ignore all
         </button>
@@ -426,6 +430,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
 }
 
 export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, names, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
+  const edits = useWrites()
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
   /** A fix or an Ignore that changed nothing: the finding pressed, and why, said under its row
    *  (ADR 0237 C-4; `notices-that-pass.md` step 6). A new run gives new findings, so it goes. */
@@ -704,7 +709,7 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                       type="button"
                       className="ed-control ed-findings-ignore-btn"
                       aria-label={`Restore this ignored ${CHECK_LABELS[dismissal.check]} finding`}
-                      onClick={() => onRestoreDismissal(key)}
+                      {...edits.press(() => onRestoreDismissal(key))}
                     >
                       Restore
                     </button>

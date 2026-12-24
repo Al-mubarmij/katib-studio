@@ -14,7 +14,7 @@ import { deliverablesProfileFor, projectTypeFor, WRITTEN_LANGUAGES } from '@kati
 import { autoDir, Bidi } from '@katib/ui'
 import { AccountReactContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { useWrites } from '@/shared/projectLimit'
 import { StudioStorageContext } from '@/shared/persistence/studioStorage'
 
 export const ADD_TRANSLATION = 'Add a translation'
@@ -103,14 +103,12 @@ export function HandoffTranslations({ doc, note, sectionId, cards = [] }: { doc:
 
 /** A quote's translations and what can be done with them here, the desk's form and a phone's. */
 export function useTranslationForm(link: MaterialPassageLink) {
-  const { applyDocumentOperation, liveRole } = useStudio()
+  const { applyDocumentOperation } = useStudio()
   const languages = useLanguages()
   const signer = useSigner()
-  const mayEdit = roleLimit(liveRole, 'edit') === null
   const all = translationsOfQuote(link)
   return {
-    mayEdit,
-    translations: (mayEdit ? all : all.filter(({ text }) => text.trim())).map((translation) => {
+    translations: all.map((translation) => {
       const { code, text, attested } = translation
       return {
         ...translation,
@@ -125,7 +123,7 @@ export function useTranslationForm(link: MaterialPassageLink) {
     addable: languages.filter(({ code }) => !all.some((one) => one.code === code)),
     add: (code: string) => applyDocumentOperation((doc) => setQuoteTranslation(doc, link.id, code, '')),
     /** Where the account has no name to give: the one typed here. */
-    signer: mayEdit && signer.typed && all.length > 0 ? signer : null,
+    signer: signer.typed && all.length > 0 ? signer : null,
   }
 }
 
@@ -135,7 +133,8 @@ const focus = (field: HTMLElement | null) => field?.focus()
 /** On the desk: the Inspector's source link, and a quote card's fields. `subject` names the quote
  *  where several are on screen. */
 export function QuoteTranslations({ link, subject }: { link: MaterialPassageLink; subject?: string }) {
-  const { mayEdit, translations, addable, add, signer } = useTranslationForm(link)
+  const { translations, addable, add, signer } = useTranslationForm(link)
+  const edits = useWrites()
   const [added, setAdded] = useState<string | null>(null)
   const adding = useRef<HTMLSelectElement>(null)
   const of = subject ? `: ${subject}` : ''
@@ -145,65 +144,55 @@ export function QuoteTranslations({ link, subject }: { link: MaterialPassageLink
       {translations.map(({ code, label, text, attested, mayAttest, dir, lang, write, attest, remove }) => (
         <div key={code} role="group" aria-label={`${label} translation${of}`} className="dl-labelled">
           <span className="w-label">{label}</span>
-          {mayEdit ? (
-            <textarea
-              className="ed-input ed-input--well"
-              rows={2}
-              dir={dir}
-              lang={lang}
-              aria-label={`${label} translation${of}`}
-              ref={added === code ? focus : undefined}
-              value={text}
-              onChange={(event) => write(event.target.value)}
-            />
-          ) : (
-            <div className="w-prose" dir={dir} lang={lang}>
-              {text}
-            </div>
-          )}
+          <textarea
+            className="ed-input ed-input--well"
+            rows={2}
+            dir={dir}
+            lang={lang}
+            aria-label={`${label} translation${of}`}
+            ref={added === code ? focus : undefined}
+            value={text}
+            {...edits.type((event) => write(event.target.value))}
+          />
           <div className="ed-forms__choice">
-            {mayEdit ? (
-              <label className="w-label">
-                <input type="checkbox" checked={attested !== null} disabled={!mayAttest} aria-label={`${ATTESTED}: ${label} translation${of}`} onChange={(event) => attest(event.target.checked)} />
-                {ATTESTED}
-              </label>
-            ) : null}
+            <label className="w-label" {...edits.around}>
+              <input type="checkbox" checked={attested !== null} aria-label={`${ATTESTED}: ${label} translation${of}`} {...edits.tick((event) => attest(event.target.checked), !mayAttest)} />
+              {ATTESTED}
+            </label>
             <span className="w-meta">
               <TranslationLine attested={attested} />
             </span>
           </div>
-          {mayEdit ? (
-            <div className="ed-comment-actions">
-              <button
-                type="button"
-                aria-label={`Remove ${label} translation${of}`}
-                onClick={() => {
-                  remove()
-                  adding.current?.focus()
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          ) : null}
+          <div className="ed-comment-actions">
+            <button
+              type="button"
+              aria-label={`Remove ${label} translation${of}`}
+              {...edits.press(() => {
+                remove()
+                adding.current?.focus()
+              })}
+            >
+              Remove
+            </button>
+          </div>
         </div>
       ))}
       {signer ? (
         <label className="dl-labelled">
           <span className="w-label">{YOUR_NAME}</span>
-          <input className="ed-input ed-input--well" {...autoDir(signer.name)} autoComplete="name" value={signer.name} onChange={(event) => signer.type(event.target.value)} />
+          <input className="ed-input ed-input--well" {...autoDir(signer.name)} autoComplete="name" value={signer.name} {...edits.type((event) => signer.type(event.target.value))} />
         </label>
       ) : null}
-      {mayEdit && addable.length > 0 ? (
+      {addable.length > 0 ? (
         <select
           ref={adding}
           className="ed-input"
           aria-label={`${ADD_TRANSLATION}${of}`}
           value=""
-          onChange={(event) => {
+          {...edits.choose((event) => {
             setAdded(event.target.value)
             add(event.target.value)
-          }}
+          })}
         >
           <option value="">{ADD_TRANSLATION}…</option>
           {addable.map(({ code, label }) => (

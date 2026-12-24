@@ -16,6 +16,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal, flushSync } from 'react-dom'
 import { normalizeSearchText, renameSpeaker, setSpeaker, speakerName, speakerStands, type Deliverables, type ShotRow } from '@katib/core'
 import { autoDir, Bidi } from '@katib/ui'
+import { useWrites } from '@/shared/projectLimit'
 import { AT_CARET, floatingMenuStyle, measureFloating } from '@/shared/floatingMenu'
 
 export { speakerOffers } from '@katib/core'
@@ -38,6 +39,7 @@ export interface SpeakerFieldProps {
 const fold = (name: string) => normalizeSearchText(name).text
 
 export function SpeakerField({ row, label, offers, deliverables, onEdit }: SpeakerFieldProps) {
+  const edits = useWrites()
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
@@ -167,14 +169,14 @@ export function SpeakerField({ row, label, offers, deliverables, onEdit }: Speak
         autoComplete="off"
         {...autoDir(shown)}
         value={shown}
-        onChange={(event) => {
+        {...edits.type((event) => {
           setTyped(event.target.value)
           setOpen(true)
           setActive(-1)
-        }}
-        onClick={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        onBlur={keep}
+        })}
+        onClick={edits.act(() => setOpen(true))}
+        onKeyDown={edits.act(onKeyDown)}
+        onBlur={edits.act(keep)}
       />
       {showing
         ? createPortal(

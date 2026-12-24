@@ -11,12 +11,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatFrontTime, formatSeconds, type StoryMotif } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { useWrites } from '@/shared/projectLimit'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { removeMotif, ruleKey, RULES, ruleSays, useMotifReading, useRuleField, usesInWords, type MotifUse, type MotifUses } from './motifUses'
+import { removeMotif, ruleKey, RULES, useMotifReading, useRuleField, usesInWords, type MotifUse, type MotifUses } from './motifUses'
 import { startPulse } from './pulse'
 
 const titleOf = (use: MotifUse): string => use.sectionTitle.trim() || 'Untitled section'
@@ -24,6 +24,7 @@ const goTo = (use: MotifUse, onGo?: (words: CanvasBodySelection) => void) => () 
 
 function RuleField({ motif, says }: { motif: StoryMotif; says: (typeof RULES)[number] }) {
   const field = useRuleField(motif, says.rule)
+  const edits = useWrites()
   const id = `ed-motif-${says.rule}-${motif.id}`
   return (
     <div className="ed-insp-row">
@@ -31,7 +32,7 @@ function RuleField({ motif, says }: { motif: StoryMotif; says: (typeof RULES)[nu
         {says.before}
       </label>
       <span className="w-value ed-insp-val ed-insp-target">
-        <input id={id} className="w-value ed-insp-number" type="text" inputMode={says.rule === 'most' ? 'numeric' : undefined} dir="ltr" autoComplete="off" placeholder={says.placeholder} aria-describedby={`${id}-unit`} {...field} />
+        <input id={id} className="w-value ed-insp-number" type="text" inputMode={says.rule === 'most' ? 'numeric' : undefined} dir="ltr" autoComplete="off" placeholder={says.placeholder} {...field} {...edits.type(field.onChange)} aria-describedby={edits.described(`${id}-unit`)} />
         <span id={`${id}-unit`} className="w-meta ed-insp-unit">
           {says.after}
         </span>
@@ -41,7 +42,7 @@ function RuleField({ motif, says }: { motif: StoryMotif; says: (typeof RULES)[nu
 }
 
 function Motif({ found: { motif, uses }, alone, opened, onGo, onRemove }: { found: MotifUses; alone: boolean; opened: number; onGo?: (words: CanvasBodySelection) => void; onRemove: () => void }) {
-  const { liveRole } = useStudio()
+  const edits = useWrites()
   // Open where it is the only one, and each time it is asked for; the writer closes it as they like.
   const [asked, setAsked] = useState(opened)
   const [expanded, setExpanded] = useState(alone || opened > 0)
@@ -49,7 +50,7 @@ function Motif({ found: { motif, uses }, alone, opened, onGo, onRemove }: { foun
     setAsked(opened)
     if (opened > 0) setExpanded(true)
   }
-  const may = roleLimit(liveRole, 'edit') === null
+
   return (
     <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary className="w-prose">
@@ -72,21 +73,12 @@ function Motif({ found: { motif, uses }, alone, opened, onGo, onRemove }: { foun
           </li>
         )}
       />
-      {may ? (
-        <>
-          {RULES.map((says) => (
-            <RuleField key={ruleKey(motif, says.rule)} motif={motif} says={says} />
-          ))}
-          <button type="button" className="ed-link" aria-label={`Remove the motif “${motif.phrase}”`} onClick={onRemove}>
-            Remove
-          </button>
-        </>
-      ) : (
-        RULES.map((says) => {
-          const rule = ruleSays(says, motif)
-          return rule && <p key={says.rule} className="w-value ed-insp-empty">{rule}</p>
-        })
-      )}
+      {RULES.map((says) => (
+        <RuleField key={ruleKey(motif, says.rule)} motif={motif} says={says} />
+      ))}
+      <button type="button" className="ed-link" aria-label={`Remove the motif “${motif.phrase}”`} {...edits.press(onRemove)}>
+        Remove
+      </button>
     </details>
   )
 }

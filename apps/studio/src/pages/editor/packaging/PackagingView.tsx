@@ -42,6 +42,7 @@ import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
 import { Tooltip } from '@/shared/Tooltip'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { TabPanel, TabStrip } from '../TabStrip'
@@ -156,6 +157,7 @@ export function PackagingView(props: PackagingViewProps) {
 }
 
 function DeskPackagingView(props: PackagingViewProps) {
+  const edits = useWrites()
   const { document: doc, format, profile, packaging, onEdit, onShowRuntimeTarget, documentWord, deliverables, angle } = props
   // The writer's studio-wide pace (N6): the chapter times below are counted at it, so
   // they agree with the status bar and with a marked Short's own estimate.
@@ -308,13 +310,11 @@ function DeskPackagingView(props: PackagingViewProps) {
               {...autoDir(packaging.description)}
               value={packaging.description}
               aria-labelledby="pk-description-label"
-              aria-describedby="pk-description-count"
-              onChange={(event) =>
+              {...edits.type((event) =>
                 onEdit(
                   (current) => setPackagingText(current, 'description', event.target.value),
                   'packaging:description',
-                )
-              }
+                ))} aria-describedby={edits.described("pk-description-count")}
             />
             <CharacterCount
               counts={descriptionCounts}
@@ -350,12 +350,11 @@ function DeskPackagingView(props: PackagingViewProps) {
                     value={sponsorField(packaging, field.id)}
                     placeholder={field.placeholder}
                     aria-labelledby={labelId}
-                    onChange={(event) =>
+                    {...edits.type((event) =>
                       onEdit(
                         (current) => setSponsorField(current, field.id, event.target.value),
                         `packaging:sponsor:${field.id}`,
-                      )
-                    }
+                      ))}
                   />
                 </section>
               )
@@ -365,39 +364,35 @@ function DeskPackagingView(props: PackagingViewProps) {
               <button
                 type="button"
                 className="ed-control pk-btn"
-                disabled={chapters.length === 0}
-                onClick={() =>
+                {...edits.press(() =>
                   onEdit((current) =>
                     setPackagingText(
                       current,
                       'description',
                       appendToDescription(current.description, chapterLines(chapters)),
                     ),
-                  )
-                }
+                  ), chapters.length === 0)}
               >
                 Add the chapters
               </button>
               <button
                 type="button"
                 className="ed-control pk-btn"
-                disabled={sources === ''}
-                onClick={() =>
+                {...edits.press(() =>
                   onEdit((current) =>
                     setPackagingText(
                       current,
                       'description',
                       appendToDescription(current.description, `Sources\n${sources}`),
                     ),
-                  )
-                }
+                  ), sources === '')}
               >
                 Add the sources
               </button>
               <button
                 type="button"
                 className="ed-control pk-btn"
-                onClick={() =>
+                {...edits.press(() =>
                   onEdit((current) =>
                     setPackagingText(
                       current,
@@ -407,8 +402,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                         sponsorshipLine(profile.disclosureLine, current.sponsor),
                       ),
                     ),
-                  )
-                }
+                  ))}
               >
                 Add a sponsorship line
               </button>
@@ -513,13 +507,12 @@ function DeskPackagingView(props: PackagingViewProps) {
                       {...autoDir(chapter.label)}
                       value={chapter.label}
                       aria-label={`Chapter at ${chapter.stamp}`}
-                      onChange={(event) =>
+                      {...edits.type((event) =>
                         onEdit(
                           (current) =>
                             setChapterLabel(current, chapter.sectionId, event.target.value),
                           `packaging:chapter:${chapter.sectionId}`,
-                        )
-                      }
+                        ))}
                     />
                     <span className="w-meta pk-chapter__length">{chapter.durationSeconds}s</span>
                   </li>
@@ -552,13 +545,11 @@ function DeskPackagingView(props: PackagingViewProps) {
               {...autoDir(packaging.tags)}
               value={packaging.tags}
               aria-labelledby="pk-tags-label"
-              aria-describedby="pk-tags-count"
-              onChange={(event) =>
+              {...edits.type((event) =>
                 onEdit(
                   (current) => setPackagingText(current, 'tags', event.target.value),
                   'packaging:tags',
-                )
-              }
+                ))} aria-describedby={edits.described("pk-tags-count")}
             />
             <CharacterCount
               counts={tagsCounts}
@@ -582,12 +573,11 @@ function DeskPackagingView(props: PackagingViewProps) {
               {...autoDir(packaging.pinnedComment)}
               value={packaging.pinnedComment}
               aria-labelledby="pk-pinned-label"
-              onChange={(event) =>
+              {...edits.type((event) =>
                 onEdit(
                   (current) => setPackagingText(current, 'pinnedComment', event.target.value),
                   'packaging:pinnedComment',
-                )
-              }
+                ))}
             />
             {/* No counter here on purpose: YouTube publishes no comment length limit,
                 and counting against a number nobody can cite would be inventing one. */}
@@ -610,10 +600,8 @@ function DeskPackagingView(props: PackagingViewProps) {
                 className="ed-input ed-input--well pk-premiere"
                 value={packaging.premiereAt ?? ''}
                 aria-labelledby="pk-premiere-label"
-                aria-describedby="pk-premiere-source"
-                onChange={(event) =>
-                  onEdit((current) => setPremiereAt(current, event.target.value), 'packaging:premiereAt')
-                }
+                {...edits.type((event) =>
+                  onEdit((current) => setPremiereAt(current, event.target.value), 'packaging:premiereAt'))} aria-describedby={edits.described("pk-premiere-source")}
               />
               <p className="w-note pk-field__note" id="pk-premiere-source">
                 {profile.premiere.source}
@@ -764,6 +752,7 @@ function OptionsField({
   profile: PackagingProfile
   onEdit: (updater: (packaging: Packaging) => Packaging, coalesceKey?: string) => void
 }) {
+  const edits = useWrites()
   const options = config.kind === 'title' ? packaging.titles : packaging.thumbnailTexts
   const primaryId = primaryOptionId(packaging, config.kind)
   const isTitle = config.kind === 'title'
@@ -799,16 +788,15 @@ function OptionsField({
           const countId = `pk-${config.kind}-count-${option.id}`
           return (
             <div className="pk-option" key={option.id}>
-              <label className="w-label pk-option__primary">
+              <label className="w-label pk-option__primary" {...edits.around}>
                 <input
                   type="radio"
                   name={groupName}
                   checked={option.id === primaryId}
-                  onChange={() =>
+                  {...edits.tick(() =>
                     onEdit((current) =>
                       setPrimaryPackagingOption(current, config.kind, option.id),
-                    )
-                  }
+                    ))}
                 />
                 <span className="pk-option__primary-label">
                   {option.id === primaryId ? 'Chosen' : `Choose ${index + 1}`}
@@ -816,14 +804,13 @@ function OptionsField({
               </label>
               {test ? (
                 <Tooltip label={option.test ? undefined : full}>
-                  <label className="w-label pk-option__primary">
+                  <label className="w-label pk-option__primary" {...edits.around}>
                     <input
                       type="checkbox"
                       checked={option.test === true}
                       aria-label={`${test.label}, ${config.title} ${index + 1}`}
                       aria-disabled={(!option.test && full !== undefined) || undefined}
-                      aria-describedby={!option.test && full ? `pk-${config.kind}-full` : undefined}
-                      onChange={() => onEdit((current) => toggleTest(current, config.kind, option.id, test.max))}
+                      {...edits.tick(() => onEdit((current) => toggleTest(current, config.kind, option.id, test.max)))} aria-describedby={edits.described(!option.test && full ? `pk-${config.kind}-full` : undefined)}
                     />
                     <span className="pk-option__primary-label">{test.label}</span>
                   </label>
@@ -835,8 +822,7 @@ function OptionsField({
                   {...autoDir(option.text)}
                   value={option.text}
                   aria-label={`${config.title} ${index + 1}`}
-                  aria-describedby={isTitle ? countId : undefined}
-                  onChange={(event) =>
+                  {...edits.type((event) =>
                     onEdit(
                       (current) =>
                         updatePackagingOption(
@@ -846,8 +832,7 @@ function OptionsField({
                           event.target.value,
                         ),
                       `packaging:${config.kind}:${option.id}`,
-                    )
-                  }
+                    ))} aria-describedby={edits.described(isTitle ? countId : undefined)}
                 />
                 {counts ? (
                   <CharacterCount
@@ -875,7 +860,7 @@ function OptionsField({
       <button
         type="button"
         className="ed-control pk-btn"
-        onClick={() => onEdit((current) => addPackagingOption(current, config.kind))}
+        {...edits.press(() => onEdit((current) => addPackagingOption(current, config.kind)))}
       >
         {config.addLabel}
       </button>

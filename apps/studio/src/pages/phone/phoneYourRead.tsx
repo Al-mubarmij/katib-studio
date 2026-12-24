@@ -22,8 +22,8 @@ function DocumentRead() {
     <>
       <FactRow label={read.label} value={read.value} />
       <ListRow title={read.pace} />
-      {read.acts.map(({ label, why, run }) => (
-        <ListRow key={label} title={label} tone="act" disabled={why !== null} reason={why ?? undefined} onPress={run} />
+      {read.acts.map(({ label, why, writes, run }) => (
+        <ListRow key={label} title={label} tone="act" writes={writes} disabled={why !== null} reason={why ?? undefined} onPress={run} />
       ))}
     </>
   )

@@ -1116,14 +1116,6 @@ body.ed-resizing-rows {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
 }
-.ed-find-btn:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.ed-find-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 .ed-find-btn svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
@@ -1149,14 +1141,6 @@ body.ed-resizing-rows {
 .ed-find-text-btn:hover:not(:disabled) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
-}
-.ed-find-text-btn:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.ed-find-text-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ON A PHONE (the phone design's §6.8): the row docks in the bar above the keyboard's own
@@ -1226,9 +1210,6 @@ body.ed-resizing-rows {
   block-size: 44px;
   color: var(--w-accent-nile);
 }
-.ed-find--phone .ed-find-btn:disabled {
-  color: var(--w-ink-faint);
-}
 .ed-find--phone .ed-find-close {
   color: var(--w-ink-secondary);
 }
@@ -1261,6 +1242,7 @@ body.ed-resizing-rows {
   color: var(--w-accent-nile);
   background-color: transparent;
 }
+.ed-find--phone .ed-find-btn:disabled,
 .ed-find--phone .ed-find-text-btn:disabled {
   color: var(--w-ink-faint);
 }
@@ -1524,10 +1506,15 @@ label.ed-chip {
 button.ed-chip:hover:not(:disabled) {
   color: var(--w-ink-primary);
 }
+.ed-find-btn:disabled,
+.ed-find-text-btn:disabled,
+.ed-held-icon-action:disabled,
 .ed-chip:disabled {
   color: var(--w-ink-faint);
   cursor: default;
 }
+.ed-find-btn:focus-visible,
+.ed-find-text-btn:focus-visible,
 .ed-chip:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;

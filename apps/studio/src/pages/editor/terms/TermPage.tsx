@@ -21,6 +21,7 @@ import { PlaceLine, placeKey } from '../spellingForms'
 import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import { TermRenameResult } from './TermRenameResult'
 import type { TermsViewProps } from './TermsView'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface TermPageProps extends TermsViewProps {
   entry: LexiconEntry
@@ -28,6 +29,7 @@ export interface TermPageProps extends TermsViewProps {
 }
 
 export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen, job }: TermPageProps) {
+  const edits = useWrites()
   const was = acts.was(entry)
   const outcome = acts.outcome(entry)
   const [whole, setWhole] = useState(false)
@@ -54,7 +56,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
           value={entry.word}
           placeholder="Word or name"
           aria-label="Word or name"
-          onChange={(event) => edit('word', event.target.value)}
+          {...edits.type((event) => edit('word', event.target.value))}
           onBlur={() => acts.commitWord(entry)}
         />
       </header>
@@ -70,7 +72,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
           {...autoDir(entry.note ?? '')}
           value={entry.note ?? ''}
           placeholder="optional"
-          onChange={(event) => edit('note', event.target.value)}
+          {...edits.type((event) => edit('note', event.target.value))}
         />
         <span className="w-label">Also written</span>
         <SpellingsField entry={entry} name={name || was || 'this word'} listId="tm-spellings" acts={acts} />
@@ -86,7 +88,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
 
       <div className="tm-actions">
         {onRenameEverywhere ? (
-          <button type="button" className="ed-control tm-btn" aria-label={`Rename in every document: ${name || was || 'this word'}`} disabled={!acts.canRename(entry)} onClick={() => acts.rename(entry)}>
+          <button type="button" className="ed-control tm-btn" aria-label={`Rename in every document: ${name || was || 'this word'}`} {...edits.press(() => acts.rename(entry), !acts.canRename(entry))}>
             Rename in every document
           </button>
         ) : null}
@@ -94,10 +96,10 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
           type="button"
           className="ed-control tm-btn tm-btn--quiet"
           aria-label={`Remove ${entry.word || 'this word'}`}
-          onClick={() => {
+          {...edits.press(() => {
             onEdit((current) => removeLexiconEntry(current, entry.id))
             onOpen?.(null)
-          }}
+          })}
         >
           Remove
         </button>
@@ -118,7 +120,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
                     type="button"
                     className="ed-control tm-btn"
                     aria-label={`Change in every document: ${form.text}`}
-                    onClick={() => acts.changeForm(entry, form.text, changeOf(form.text))}
+                    {...edits.press(() => acts.changeForm(entry, form.text, changeOf(form.text)))}
                   >
                     Change in every document
                   </button>

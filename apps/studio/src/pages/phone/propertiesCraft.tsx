@@ -47,6 +47,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon } from '@/shared/icons'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { SAVE_LINE_WHY } from '@/shared/commandFacts'
+import { useWrites } from '@/shared/projectLimit'
 import { selectedText, useHasSelectedText } from '@/shared/selection'
 import { ChipRadioGroup } from '@/pages/editor/ChipRadioGroup'
 import { ConstraintRack, LadderNote, methodRows, readCraftView, writeCraftView } from '@/pages/editor/CraftTab'
@@ -223,6 +224,7 @@ function BeatSheet() {
           detailWraps
           checked={beatMarked(activeDocument, beat.id)}
           checkAt="leading"
+          writes
           onPress={() => toggleBeat(beat.id)}
         />
       ))}
@@ -245,6 +247,7 @@ function Scaffold({ scaffold }: { scaffold: { id: string; steps: readonly { id: 
           detailWraps
           checked={scaffoldStepMarked(activeDocument, scaffold.id, step.id)}
           checkAt="leading"
+          writes
           onPress={() => toggleScaffoldStep(scaffold.id, step.id, stepIds)}
         />
       ))}
@@ -299,6 +302,7 @@ function Ideate({ section }: { section: Section | null }) {
 
 /** Memory: why you started, what is nagging you, and the lines you kept. */
 function Memory({ section, worryToken }: { section: Section | null; worryToken: number | null }) {
+  const edits = useWrites()
   const { activeDocument, setSpark, parkWorry, setWorrySettled, removeWorry, savedLines, saveLine, forgetSavedLine, takes } = useStudio()
   const hasLineToSave = useHasSelectedText()
   const [draft, setDraft] = useState('')
@@ -353,16 +357,16 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
             onChange={setDraft}
           />
           <ul className="phone-items phone-items--grouped">
-            <ListRow title="Park it" tone="act" disabled={draft.trim() === ''} onPress={park} />
+            <ListRow title="Park it" tone="act" disabled={draft.trim() === ''} writes onPress={park} />
             {parked.map((worry) => {
-              const menu: MenuBarItem[] = [{ kind: 'action', id: 'let-go', label: 'Let it go', run: () => removeWorry(worry.id) }]
+              const menu: MenuBarItem[] = [edits.row({ kind: 'action', id: 'let-go', label: 'Let it go', run: () => removeWorry(worry.id) })]
               return (
                 <SwipeRow key={worry.id} className="phone-item phone-item--1" fullSwipe acts={[{ id: 'let-go', label: 'Let it go', onAct: () => removeWorry(worry.id) }]}>
                   <button
                     type="button"
                     className="phone-item__main"
                     aria-pressed={worry.settled === true}
-                    onClick={() => setWorrySettled(worry.id, worry.settled !== true)}
+                    {...edits.press(() => setWorrySettled(worry.id, worry.settled !== true))}
                   >
                     <span className={cn('phone-item__check', worry.settled !== true && 'is-off')} aria-hidden="true">
                       <CheckIcon size={20} />
@@ -389,6 +393,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
           tone="act"
           disabled={!hasLineToSave}
           reason={SAVE_LINE_WHY}
+          writes
           onPress={() => saveLine(selectedText(), section?.id ?? null)}
         />
       </ListGroup>
@@ -423,7 +428,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
               <span className="phone-item__trailing">
                 <MoreButton
                   place="row"
-                  items={[{ kind: 'action', id: 'forget', label: 'Forget', run: () => forgetSavedLine(line.id) }]}
+                  items={[edits.row({ kind: 'action', id: 'forget', label: 'Forget', run: () => forgetSavedLine(line.id) })]}
                   label={`More actions for ${takePreview(line.text)}`}
                   hint="More actions"
                   menuLabel={takePreview(line.text)}

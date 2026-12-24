@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sourceNeedsOf, type Section, type SourceNeed } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
+
 import type { CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
 import { NEEDS_A_SOURCE, needSays, removeSourceNeed, setSourceNeedReason, useRestsOn } from '@/pages/editor/sourceNeeds'
 import { PhoneField } from '@/shared/phone/controls'
@@ -47,7 +47,7 @@ export function NeedPage({
   onLink: (words: CanvasBodySelection) => void
   pop: () => void
 }) {
-  const { activeDocument, applyDocumentOperation, liveRole } = useStudio()
+  const { activeDocument, applyDocumentOperation } = useStudio()
   const section = activeDocument?.sections.find((each) => each[`need:${needId}`])
   const need = section && sourceNeedsOf(section).find(({ id }) => id === needId)
   const kept = need?.reason ?? ''
@@ -66,7 +66,7 @@ export function NeedPage({
   }, [focus])
   if (!section || !need) return null
   const words = { sectionId: section.id, start: need.start, end: need.end, quote: need.quote }
-  const may = roleLimit(liveRole, 'edit') === null
+
   const act = (run: (words: CanvasBodySelection) => void) => () => {
     onClose()
     run(words)
@@ -75,26 +75,23 @@ export function NeedPage({
     <>
       <ListGroup>
         <ListRow title={day(need)} detail={`“${need.quote}”`} detailText={need.quote} className="phone-properties__quote" />
-        {!may && need.reason ? <ListRow title="Reason" detail={need.reason} className="phone-properties__quote" /> : null}
+
       </ListGroup>
-      {may ? (
-        <div className="phone-properties__form">
-          <PhoneField label="Reason" value={typed} enterKeyHint="done" inputRef={field} onChange={setTyped} onBlur={keep} onReturn={() => field.current?.blur()} />
-        </div>
-      ) : null}
+      <div className="phone-properties__form">
+        <PhoneField label="Reason" value={typed} enterKeyHint="done" inputRef={field} onChange={setTyped} onBlur={keep} onReturn={() => field.current?.blur()} />
+      </div>
       <ListGroup>
         <ListRow title="Go to passage" tone="act" onPress={act(onGo)} />
-        {may ? <ListRow title="Link source passage" tone="act" onPress={act(onLink)} /> : null}
-        {may ? (
-          <ListRow
-            title="Remove"
-            tone="destructive"
-            onPress={() => {
-              applyDocumentOperation((doc) => removeSourceNeed(doc, needId))
-              pop()
-            }}
-          />
-        ) : null}
+        <ListRow title="Link source passage" tone="act" writes onPress={act(onLink)} />
+        <ListRow
+          title="Remove"
+          tone="destructive"
+          writes
+          onPress={() => {
+            applyDocumentOperation((doc) => removeSourceNeed(doc, needId))
+            pop()
+          }}
+        />
       </ListGroup>
     </>
   )

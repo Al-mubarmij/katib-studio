@@ -443,16 +443,16 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(notice(vic)).toBe('')
     await until(() => vic.host.querySelector('.role-pill')?.textContent === 'View only', 'the pill')
     expect(viewOf(vic)!.editable).toBe(false)
-    expect(vic.host.querySelector('.ed-add-section')).toBeNull()
+    // Add section stays, greyed, with its reason (ADR 0236 §1.8).
+    expect(vic.host.querySelector('.ed-add-section')?.getAttribute('aria-disabled')).toBe('true')
 
-    // A change that reaches the page anyway (a toolbar, a menu) is kept off it. The role
-    // already greys the controls, so the refusal says nothing more (ADR 0047, ADR 0237 C-4).
+    // The page takes no typing. A change that reaches it anyway (a toolbar, a menu) is kept off it
+    // and says why, and so does one a control asks for (ADR 0236 §1.8).
     type(vic, 'd1-s1', ' Not mine to write.')
     expect(page(vic)).not.toContain('Not mine to write.')
-    expect(notice(vic)).toBe('')
+    await until(() => notice(vic) === 'You can view this project but not change it.', 'why')
     act(() => vic.latest!.setStatus('revised'))
     await until(() => vic.latest!.activeDocument!.status === 'draft', 'the status kept as it is')
-    expect(notice(vic)).toBe('')
     await flush()
     expect(server.core.currentDocument('d1')!.version).toBe(0)
     expect(server.store.liveRecords().document!.d1!.status).toBe('draft')
@@ -510,9 +510,9 @@ describe.skipIf(!hasSqlite)('a viewer and a commenter', () => {
     expect(cam.latest!.mayChangeComment(comments().find((comment) => comment.body === 'Cam says')!)).toBe(true)
     act(() => cam.latest!.resolveRangeComment('c-ana'))
     await until(() => comments().find((comment) => comment.id === 'c-ana')?.state === 'open', 'Ana\'s comment as it was')
-    // The comment's controls are greyed for Cam (`mayChangeComment`), so the refusal adds
-    // no message; the last one is still his own comment's (ADR 0047, ADR 0237 C-4).
-    expect(notice(cam)).toBe('Comment added to the selected words.')
+    // The comment's controls are greyed for Cam (`mayChangeComment`); one that tried all the same
+    // says why (ADR 0236 §1.8).
+    await until(() => notice(cam) === 'You can change only your own comments.', 'why')
     expect(server.store.liveRecords().comments!['d1:c-ana']!.state).toBe('open')
     act(() => cam.latest!.resolveRangeComment(comments().find((comment) => comment.body === 'Cam says')!.id))
     await until(() => Object.values(server.store.liveRecords().comments!).find((comment) => comment.body === 'Cam says')!.state === 'resolved', 'Cam resolved his own')

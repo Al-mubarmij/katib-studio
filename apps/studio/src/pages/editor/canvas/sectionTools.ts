@@ -17,6 +17,7 @@ import type { ComponentType } from 'react'
 import type { Section } from '@katib/core'
 import type { CanvasOutlineSheetProps } from '../OutlineSheet'
 import type { OutlineFilter } from '../outlineFilter'
+import { writesUnder } from '@/shared/projectLimit'
 
 /**
  * Furniture standing INSIDE the writing speaks the interface's language, not the
@@ -55,6 +56,11 @@ export function markInTheLine(className: string, words: string, label: string, o
   return mark
 }
 
+/** Greys a control drawn on the page for someone who may not change the project (`projectLimit.ts`). */
+function wearLimit(element: HTMLElement): void {
+  for (const [name, value] of Object.entries(writesUnder('').marks)) element.setAttribute(name, String(value))
+}
+
 /** What the row needs to know about one section. All of it comes from the provider. */
 export interface SectionToolsInfo {
   /** The section's title, or "Untitled section" — used for the spoken labels. */
@@ -76,8 +82,8 @@ export interface SectionToolsInfo {
   /** A capped section's count, in the Inspector's words ("6 characters left of 30."). */
   capLine?: string
   /**
-   * False on a commenter's or a viewer's page: the row keeps its marks and loses add and
-   * remove, as the menus' section rows do (`needs: 'edit'`, ADR 0236 §1.8).
+   * False on a commenter's or a viewer's page: add and remove stay, greyed, as the menus'
+   * section rows do (`needs: 'edit'`, ADR 0236 §1.8).
    */
   canChange?: boolean
 }
@@ -251,9 +257,10 @@ export function buildPronunciationMarker(
   return markInTheLine('ed-pronunciation-marker', `(${respelling})`, `Say it like ${respelling}${variety} — open the pronunciation entry`, () => onOpen?.(termId))
 }
 
-/** The breath mark's own widget key — one per mark, so it redraws only when the set changes. */
-export function breathMarkKey(id: string): string {
-  return `breath:${id}`
+/** The breath mark's own widget key — one per mark, so it redraws only when the set changes, or
+ *  when the reader's role does. */
+export function breathMarkKey(id: string, limited = false): string {
+  return `breath:${id}${limited ? ':limited' : ''}`
 }
 
 /**
@@ -269,7 +276,13 @@ export function breathMarkKey(id: string): string {
  * than opening a record, because a breath mark has no other home to open.
  */
 export function buildBreathMarkMarker(id: string, onRemove?: (id: string) => void): HTMLElement {
-  return markInTheLine('ed-breath-marker', '/', 'Breath mark — click to remove', () => onRemove?.(id))
+  const mark = markInTheLine('ed-breath-marker', '/', onRemove ? 'Breath mark — click to remove' : 'Breath mark', () => onRemove?.(id))
+  if (!onRemove) {
+    // Someone who may only view or comment: the mark stands, and says why (`projectLimit.ts`).
+    mark.removeAttribute('title')
+    wearLimit(mark)
+  }
+  return mark
 }
 
 /** One promise badge's own widget key — per section and kind, so a badge redraws only
@@ -411,7 +424,7 @@ export function toolButton(className: string, label: string, run: () => void): H
   button.addEventListener('mousedown', (e) => e.preventDefault())
   button.addEventListener('click', (e) => {
     e.preventDefault()
-    run()
+    if (button.dataset.limited === undefined) run()
   })
   return button
 }
@@ -480,8 +493,6 @@ export function buildSectionTools(
     row.append(chip)
   }
 
-  if (info.canChange === false) return row
-
   const add = toolButton('ed-section-tool', `Add section after ${info.label}`, () =>
     handlers.onAddAfter(id),
   )
@@ -495,6 +506,7 @@ export function buildSectionTools(
   )
   remove.append(icon(REMOVE_PATH))
   row.append(remove)
+  if (info.canChange === false) for (const tool of [add, remove]) wearLimit(tool)
 
   return row
 }

@@ -17,6 +17,7 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { WhoseRead } from '../rehearsal/YourRead'
 import type { PackagingViewProps } from './PackagingView'
+import { useWrites } from '@/shared/projectLimit'
 
 /** From this share of the window its time says what the destination measures (`CharacterCount`). */
 const NEAR = 0.75
@@ -57,6 +58,7 @@ export function HookTime({ take: { seconds, read }, window, destination }: { tak
 }
 
 export function HookField(props: PackagingViewProps) {
+  const edits = useWrites()
   const { opening, takes, choose, note, goTo } = useHook(props)
   if (!opening) return null
   return (
@@ -71,8 +73,8 @@ export function HookField(props: PackagingViewProps) {
       <div className="pk-options" role="radiogroup" aria-labelledby="pk-hook-label">
         {takes.map((take, index) => (
           <div className="pk-option" key={take.id ?? ''}>
-            <label className="w-label pk-option__primary">
-              <input type="radio" name="pk-hook" checked={take.live} aria-describedby={`pk-hook-${index}`} onChange={() => choose(take.id)} />
+            <label className="w-label pk-option__primary" {...edits.around}>
+              <input type="radio" name="pk-hook" checked={take.live} {...edits.tick(() => choose(take.id))} aria-describedby={edits.described(`pk-hook-${index}`)} />
               <span className="pk-option__primary-label">{take.live ? 'Chosen' : `Choose ${index + 1}`}</span>
             </label>
             <div className="pk-option__field">

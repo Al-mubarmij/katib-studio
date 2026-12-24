@@ -14,7 +14,7 @@ import { useState, type ReactNode } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
-import type { MenuBarItem } from '@/pages/editor/MenuBar'
+import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { useHelpLink } from '@/shared/helpLink'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
@@ -62,7 +62,7 @@ export function InstrumentScreen({ title, back, rows = [], destructive, helpTopi
 }
 
 /** A row of the screen's More that runs an act, in the desk's words. */
-export const menuAct = (id: string, label: string, run: () => void): MenuBarItem => ({ kind: 'action', id, label, run })
+export const menuAct = (id: string, label: string, run: () => void): MenuBarAction => ({ kind: 'action', id, label, run })
 
 /** The id every record's Remove row carries, so the More draws it red. */
 export const REMOVE_ROW = 'remove'

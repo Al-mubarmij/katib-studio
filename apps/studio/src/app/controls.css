@@ -92,16 +92,40 @@
   border-color: var(--w-accent-nile);
   background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
 }
+/* Greyed, one look for every control and in BOTH of its spellings. The menu bar states it as
+   `aria-disabled` rather than the `disabled` attribute, because a natively disabled button
+   takes no pointer events and so can never show the reason it is greyed (F4, C-041); the
+   context menu still uses the attribute. */
 .ed-control:disabled,
 .ed-control[aria-disabled='true'],
-.ed-comment-actions button:disabled {
+.ed-comment-actions button:disabled,
+.ed-link:disabled,
+.ed-menuitem:disabled,
+.ed-menuitem[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
 }
 .ed-control:focus-visible,
-.ed-comment-actions button:focus-visible {
+.ed-comment-actions button:focus-visible,
+.ed-link:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
+}
+
+/* What a person's role keeps them from, on every surface (`shared/projectLimit.ts`, ADR 0236
+   §1.8): the greyed look above, which each control's own sheet would otherwise colour over. */
+[data-limited] {
+  color: var(--w-ink-faint) !important;
+  cursor: default !important;
+}
+[data-limited]:is([type='checkbox'], [type='radio']) {
+  opacity: 0.5;
+}
+
+/* A radio drawn by its label stands in it: a browser scrolls to what takes the focus, and one
+   placed from the whole panel took the panel's contents out of sight with it. */
+label:has(> .w-visually-hidden) {
+  position: relative;
 }
 
 /* ---- one inline text action --------------------------------------------
@@ -128,13 +152,7 @@
   color: var(--w-ink-primary);
 }
 .ed-link:disabled {
-  color: var(--w-ink-faint);
-  cursor: default;
   text-decoration: none;
-}
-.ed-link:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- one text field -----------------------------------------------------
@@ -196,16 +214,6 @@
   font-family: inherit;
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-primary);
-}
-/* A greyed menu row, in BOTH of its spellings. The menu bar states it as
-   `aria-disabled` rather than the `disabled` attribute, because a natively disabled
-   button takes no pointer events and so can never show the reason it is greyed
-   (F4, C-041); the context menu still uses the attribute. One rule covers both, so
-   the two can never grey differently. */
-.ed-menuitem:disabled,
-.ed-menuitem[aria-disabled='true'] {
-  color: var(--w-ink-faint);
-  cursor: default;
 }
 /* The menu bar's own names are quiet until you are on them — they label the bar, they
    are not the choices. */

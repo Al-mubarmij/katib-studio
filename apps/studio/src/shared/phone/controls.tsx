@@ -39,7 +39,7 @@ import {
 } from 'react'
 import { autoDir, Bidi, cn } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
-import { sayDimmedReason } from '../dimmedReason'
+import { LIMIT_REASON_ID, useWrites } from '../projectLimit'
 import { ownDirection } from './rows'
 import './phone.css'
 
@@ -109,6 +109,7 @@ export function PhoneField({
 }: PhoneFieldProps) {
   const id = useId()
   const helpId = useId()
+  const { limit, type: typed } = useWrites()
   const [focused, setFocused] = useState(false)
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const setRef = (element: HTMLInputElement | HTMLTextAreaElement | null) => {
@@ -132,7 +133,7 @@ export function PhoneField({
     area.style.blockSize = 'auto'
     area.style.blockSize = `${area.scrollHeight}px`
   }, [value])
-  const described = [focused && help ? helpId : null, countId ?? null].filter(Boolean).join(' ') || undefined
+  const described = [focused && help ? helpId : null, countId ?? null, limit && LIMIT_REASON_ID].filter(Boolean).join(' ') || undefined
   const common = {
     id,
     value,
@@ -144,7 +145,7 @@ export function PhoneField({
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false)
-      onBlur?.()
+      if (limit === null) onBlur?.()
     },
   }
   return (
@@ -160,7 +161,7 @@ export function PhoneField({
             ref={setRef}
             className="phone-field__input phone-field__input--multiline"
             rows={1}
-            onChange={(event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value)}
+            {...typed((event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value))}
             {...common}
           />
         ) : (
@@ -170,7 +171,7 @@ export function PhoneField({
             type={type}
             inputMode={inputMode}
             autoComplete={autoComplete}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
+            {...typed((event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value))}
             {...common}
           />
         )}
@@ -196,6 +197,7 @@ export interface SwitchProps {
 
 /** A yes or no: 51×31, on in the accent. A checkbox the platform reads as a switch. */
 export function Switch({ checked, onChange, label, disabled = false, id }: SwitchProps) {
+  const { tick } = useWrites()
   return (
     <span className="phone-switch">
       <input
@@ -204,9 +206,8 @@ export function Switch({ checked, onChange, label, disabled = false, id }: Switc
         type="checkbox"
         role="switch"
         checked={checked}
-        disabled={disabled}
         aria-label={label}
-        onChange={(event) => onChange(event.target.checked)}
+        {...tick((event: ChangeEvent<HTMLInputElement>) => onChange(event.target.checked), disabled)}
       />
       <span className="phone-switch__track" aria-hidden="true">
         <span className="phone-switch__thumb" />
@@ -227,8 +228,9 @@ export interface SwitchRowProps {
 /** A row whose label names its switch: a tap anywhere on the row turns it. */
 export function SwitchRow({ label, detail, checked, onChange, disabled = false }: SwitchRowProps) {
   const id = useId()
+  const { limit } = useWrites()
   return (
-    <li className={cn('phone-item', detail !== undefined ? 'phone-item--2' : 'phone-item--1', disabled && 'is-disabled')}>
+    <li className={cn('phone-item', detail !== undefined ? 'phone-item--2' : 'phone-item--1', (disabled || limit) && 'is-disabled')}>
       <label className="phone-item__main phone-item__main--switch" htmlFor={id}>
         <span className="phone-item__text">
           <span className="phone-item__line1">{label}</span>
@@ -262,6 +264,7 @@ export function Stepper({
   canDecrement = true,
   canIncrement = true,
 }: StepperProps) {
+  const { limit, marks } = useWrites()
   return (
     <span className="phone-stepper">
       <span className="phone-stepper__value" aria-live="polite">
@@ -273,8 +276,9 @@ export function Stepper({
           className="phone-stepper__half"
           aria-label={decrementLabel}
           aria-disabled={!canDecrement || undefined}
+          {...marks}
           onClick={() => {
-            if (canDecrement) onDecrement()
+            if (canDecrement && limit === null) onDecrement()
           }}
         >
           <span aria-hidden="true">−</span>
@@ -284,8 +288,9 @@ export function Stepper({
           className="phone-stepper__half"
           aria-label={incrementLabel}
           aria-disabled={!canIncrement || undefined}
+          {...marks}
           onClick={() => {
-            if (canIncrement) onIncrement()
+            if (canIncrement && limit === null) onIncrement()
           }}
         >
           <span aria-hidden="true">+</span>
@@ -301,9 +306,6 @@ export interface ChoiceRowProps {
   answer: ReactNode
   /** Push the option list. */
   onPress: () => void
-  /** Why the reader may not change it, where their role keeps them from it: the row is greyed, and a
-   *  press says so (ADR 0236 §1.8). */
-  limit?: string | null
 }
 
 /**
@@ -357,20 +359,14 @@ function useAnswerBelow(mainRef: RefObject<HTMLElement | null>, reserve: number,
  * A choice as a row: the answer trailing when label and answer fit one line, else the answer
  * as line 2 (64px). Measured on the screen, so the rule holds in either language and size.
  */
-export function ChoiceRow({ label, answer, onPress, limit = null }: ChoiceRowProps) {
-  const why = useId()
+export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
   const mainRef = useRef<HTMLButtonElement>(null)
+  const { limit, press } = useWrites()
   // Room for both on one line: the row less its padding, the chevron and the gaps.
   const below = useAnswerBelow(mainRef, 16 + 16 + 18 + 8 + 12, [label, answer])
   return (
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', limit && 'is-disabled')}>
-      <button
-        type="button"
-        ref={mainRef}
-        className={cn('phone-item__main phone-choice', below && 'phone-choice--below')}
-        onClick={limit ? () => sayDimmedReason(limit) : onPress}
-        {...(limit && { 'aria-disabled': true, 'aria-describedby': why })}
-      >
+      <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} {...press(onPress)}>
         <span className="phone-item__text">
           <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
           {below ? (
@@ -388,11 +384,6 @@ export function ChoiceRow({ label, answer, onPress, limit = null }: ChoiceRowPro
           <ChevronRightIcon size={18} />
         </span>
       </button>
-      {limit ? (
-        <span id={why} hidden>
-          {limit}
-        </span>
-      ) : null}
     </li>
   )
 }
@@ -456,6 +447,7 @@ export interface OptionListProps {
 /** The answers of a choice: rows of the browser's own radios, a checkmark on the chosen one. */
 export function OptionList({ legend, options, value, onChoose, className }: OptionListProps) {
   const name = useId()
+  const { limit, tick, around } = useWrites()
   const listRef = useRef<HTMLFieldSetElement>(null)
   // Whether the last choice came from the keyboard: the arrows and Space choose as they move,
   // and some engines hand the radio they move to a click. The click a label hands its radio
@@ -489,19 +481,19 @@ export function OptionList({ legend, options, value, onChoose, className }: Opti
           return (
             <li
               key={option.id}
-              className={cn('phone-item', option.help ? 'phone-item--help' : 'phone-item--1', tall.has(option.id) && 'phone-item--tall')}
+              className={cn('phone-item', option.help ? 'phone-item--help' : 'phone-item--1', tall.has(option.id) && 'phone-item--tall', limit && 'is-disabled')}
             >
-              <label className="phone-item__main phone-option">
+              <label className="phone-item__main phone-option" {...around}>
                 <input
                   className="phone-option__input"
                   type="radio"
                   name={name}
                   value={option.id}
                   checked={chosen}
-                  onChange={() => onChoose(option.id, how())}
+                  {...tick(() => onChoose(option.id, how()))}
                   // A tap on the answer already chosen changes nothing, and still answers.
                   onClick={() => {
-                    if (chosen) onChoose(option.id, how())
+                    if (chosen && limit === null) onChoose(option.id, how())
                   }}
                   onKeyDown={() => {
                     keyed.current = true

@@ -9,10 +9,11 @@
  *  · a source linked from the mark's page takes it off;
  *  · a material's kind is on its Sources sheet, and Properties says what the selected words rest on;
  *  · Review writing lists the mark, with no Ignore; the Outline's row says how many;
- *  · a viewer reads the mark's page and has no act on it.
+ *  · a viewer reads the mark's page, its acts greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { withKeyboard } from './onScreenKeyboard'
 import { openDocumentMore, tapWords, writing } from './phoneDocument'
 import { PHONE_SIZES, currentDocumentRow, expectNoSidewaysScroll, expectRows, expectTargets, isMacDevice, openProjectByTouch, selectWordsIn } from './phoneHelpers'
@@ -177,7 +178,7 @@ for (const size of PHONE_SIZES) {
         await shot(page, `${language}-outline`)
       })
 
-      test('a viewer reads the mark’s page and has no act on it', async ({ browser, baseURL }) => {
+      test('a viewer reads the mark’s page, its acts greyed', async ({ browser, baseURL }) => {
         const server = new ShareStandIn(baseURL)
         const owner = server.person('maya')
         const viewer = server.person('omar')
@@ -197,10 +198,10 @@ for (const size of PHONE_SIZES) {
         await expect(marked(watching)).toHaveText(words.claim)
         await mark(watching).tap()
         const sheet = properties(watching)
-        await expect(sheet).toContainText(words.reason)
+        await expect(sheet.getByRole('textbox')).toHaveValue(words.reason)
         await expect(line(sheet, 'Go to passage')).toBeVisible()
-        for (const act of ['Remove', 'Link source passage']) await expect(line(sheet, act)).toHaveCount(0)
-        await expect(sheet.getByRole('textbox')).toHaveCount(0)
+        for (const act of ['Remove', 'Link source passage']) await expectGreyed(line(sheet, act).getByRole('button'))
+        await expectGreyed(sheet.getByRole('textbox'))
         await shot(watching, `${language}-viewer`)
         server.close()
         await context.close()

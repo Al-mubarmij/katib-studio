@@ -28,7 +28,7 @@ import { Bidi } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
-import { roleLimit } from '@/features/sharing/roleLimits'
+import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 
 /** Whose kept read this is, wherever one shows: the writer's own, or, in a shared project, the
@@ -62,12 +62,14 @@ export interface ReadAct {
   label: string
   /** Why it is off, or null. */
   why: string | null
+  /** It changes the project, so a role may keep the reader from it. */
+  writes?: boolean
   run: () => void
 }
 
 /** The whole read: its time and day, the pace it was read at, and what can be done with it. */
 export function useDocumentRead(): (ReadFact & { pace: string; acts: readonly ReadAct[] }) | null {
-  const { activeDocument, applyDocumentOperation, liveMe, liveRole, showNotice } = useStudio()
+  const { activeDocument, applyDocumentOperation, liveMe, showNotice } = useStudio()
   const { pace, setPreferences } = usePreferences()
   const read = activeDocument && readTotal(activeDocument)
   if (!read) return null
@@ -101,7 +103,7 @@ export function useDocumentRead(): (ReadFact & { pace: string; acts: readonly Re
         : `${read.sections} of ${read.of} sections, at ${read.wpm} words a minute.`,
     acts: [
       ...(mine ? [usePace] : []),
-      { label: 'Clear timings', why: roleLimit(liveRole, 'edit'), run: () => applyDocumentOperation((doc) => withRead(doc, {}, '')) },
+      { label: 'Clear timings', why: null, writes: true, run: () => applyDocumentOperation((doc) => withRead(doc, {}, '')) },
     ],
   }
 }
@@ -123,6 +125,7 @@ function SectionRead({ section }: { section: Section }) {
 function DocumentRead() {
   const read = useDocumentRead()
   const id = useId()
+  const edits = useWrites()
   if (!read) return null
   return (
     <>
@@ -132,9 +135,9 @@ function DocumentRead() {
           {read.pace}
         </span>
         <div className="ed-reel-val">
-          {read.acts.map(({ label, why, run }) => (
+          {read.acts.map(({ label, why, writes, run }) => (
             <Tooltip key={label} label={why ?? undefined}>
-              <button type="button" className="ed-control" aria-describedby={id} aria-disabled={why !== null || undefined} onClick={() => why === null && run()}>
+              <button type="button" className="ed-control" aria-disabled={why !== null || undefined} {...(writes ? edits.press(run) : { onClick: () => why === null && run() })} aria-describedby={writes ? edits.described(id) : id}>
                 {label}
               </button>
             </Tooltip>

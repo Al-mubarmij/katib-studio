@@ -275,6 +275,7 @@ import type { PhoneAlertWords } from './phoneSaving'
 import type { SaveCheck } from './sameProjectTwice'
 import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
+import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { rebaseChange } from './ownChange'
 import type { BackCatalogueFileResult, readBriefFile } from '@/shared/fileImports'
@@ -418,12 +419,12 @@ const SameProjectTwice = lazy(() => import('./sameProjectTwice'))
 
 /**
  * The one sentence for a change a shared project's server would not take (S-6b), or null
- * when nothing is said: a section gone before the person's move arrived, or a change too
- * large to keep. What the person's role allows, their own comments only, and a document
- * that stays in its project are greyed on the control that asks, with its reason
- * (`roleLimit`, from the one roles table), so a refusal of those says nothing more (ADR 0047).
+ * when nothing is said. What the person's role allows and their own comments only are greyed
+ * on the control that asks (`shared/projectLimit.ts`); a change that still gets here, from a
+ * control that forgot or from a role taken away while it was on its way, goes back with the
+ * same sentence, never with no word (ADR 0236 §1.8).
  */
-function refusalText(reason: LiveRefusal): string | null {
+function refusalText(reason: LiveRefusal, role: ProjectRole | null): string | null {
   switch (reason) {
     case 'gone':
       return "That section is gone, so it wasn't moved."
@@ -434,7 +435,9 @@ function refusalText(reason: LiveRefusal): string | null {
     case 'storage-full':
       return `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
     case 'not-allowed':
+      return roleLimit(role, 'edit')
     case 'others-comment':
+      return OWN_COMMENTS_ONLY
     case 'stays-in-project':
       return null
   }
@@ -2519,16 +2522,20 @@ export function StudioProvider({
    * pointer at all, and this is the one place the document's own live sections are
    * already in hand to mint one from. It is idempotent, so running it on every open
    * costs nothing once a document has already been migrated once.
+   *
+   * Someone who may not change a shared project has them settled on their screen only: filing
+   * them is a change, which the server refuses, and an editor's next open files them.
    */
   const settleTakes = useCallback((doc: StudioDocument, filed: DocTakes): DocTakes => {
     const migrated = migrateDocTakes(filed, doc.sections, takeStamp())
     const result = reanchorTakes(migrated, doc.sections, () => crypto.randomUUID())
+    if (roleLimit(live.role(doc.id), 'edit') !== null) return result.next
     if (result.next !== filed) writeTakes(doc.id, result.next)
     if (result.lostTakeCount > 0) {
       setNotice(infoNotice(lostTakesMessage(result.lostTakeCount)))
     }
     return result.next
-  }, [writeTakes])
+  }, [live, writeTakes])
 
   /**
    * Malformed local state is preserved and arithmetic safely excludes it. The Inspector's
@@ -2827,11 +2834,9 @@ export function StudioProvider({
             setNotice(offlineChangesSynced(change.conflicts, review ? () => void compareWithPageRef.current(review.documentId, review.versionId) : null))
             return
           }
-          // A refusal the person's role explains is not said again: the role already greys
-          // the control with that reason (ADR 0047). A race the server lost for them is a
-          // real failure, and stays (`notices-that-pass.md` step 6).
+          // A real failure, and stays (`notices-that-pass.md` step 6).
           case 'refused': {
-            const text = refusalText(change.reason)
+            const text = refusalText(change.reason, change.role)
             if (text) setNotice(errorNotice(text))
             // A new document the server did not add is gone from the project again (G-2). If
             // it is open, the project's next document opens, as after the open one is moved to

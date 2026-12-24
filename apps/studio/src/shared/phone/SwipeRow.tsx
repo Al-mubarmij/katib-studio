@@ -29,6 +29,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '@katib/ui'
+import { useWrites } from '../projectLimit'
 import './phone.css'
 
 export interface SwipeAct {
@@ -51,6 +52,7 @@ export interface SwipeRowProps {
   after?: ReactNode
 }
 
+const NO_ACTS: readonly SwipeAct[] = []
 /** A horizontal move past this decides the gesture is a swipe. */
 const SWIPE_SLOP = 8
 /** Past this share of the row's width, a swipe is a full swipe. */
@@ -70,7 +72,9 @@ interface Gesture {
   axis: 'undecided' | 'row' | 'list'
 }
 
-export function SwipeRow({ acts, fullSwipe, className, rowRef, children, after }: SwipeRowProps) {
+export function SwipeRow({ acts: given, fullSwipe, className, rowRef, children, after }: SwipeRowProps) {
+  // A swipe's acts all change the project: a role that may not has them greyed in the row's ⋯.
+  const acts = useWrites().limit === null ? given : NO_ACTS
   const rowEl = useRef<HTMLLIElement | null>(null)
   const actsEl = useRef<HTMLDivElement | null>(null)
   const gesture = useRef<Gesture | null>(null)

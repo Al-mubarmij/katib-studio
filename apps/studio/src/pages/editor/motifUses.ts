@@ -101,10 +101,6 @@ export const RULES = [
   { rule: 'most', before: 'At most', after: 'times', placeholder: '—' },
 ] as const
 
-/** A rule in words, for someone who may not change it. */
-export const ruleSays = ({ rule, before, after }: (typeof RULES)[number], motif: StoryMotif): string | null =>
-  motif[rule] === undefined ? null : `${before} ${written(rule, motif[rule])} ${rule === 'most' && motif.most === 1 ? 'time' : after}`
-
 /** A rule's field: kept on Return and on leaving it, and as it was where what is typed is no such
  *  number. Its caller gives it `key={ruleKey(…)}`, so a rule changed elsewhere shows. */
 export function useRuleField(motif: StoryMotif, rule: MotifRule) {

@@ -21,6 +21,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
+import { useWrites } from '@/shared/projectLimit'
 
 const NEW_TERM = 'New term'
 
@@ -116,6 +117,7 @@ interface TermRecordProps {
 }
 
 function TermRecord({ term, listTitle, first, last, focusTerm, onStep, onClose, onEdit, onRemove }: TermRecordProps) {
+  const edits = useWrites()
   const refs = {
     term: useRef<HTMLInputElement | HTMLTextAreaElement>(null),
     respelling: useRef<HTMLInputElement | HTMLTextAreaElement>(null),
@@ -138,7 +140,7 @@ function TermRecord({ term, listTitle, first, last, focusTerm, onStep, onClose, 
       back={{ accessibleName: backTo(listTitle), onBack: onClose }}
       helpTopic="deliverable.pronunciation"
       pushed
-      rows={[menuAct(REMOVE_ROW, removeLabel, onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, removeLabel, onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       <div className="phone-fields">

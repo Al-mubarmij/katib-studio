@@ -34,6 +34,7 @@ import { type ReactNode } from 'react'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { FactsDot, factsLine } from '@/shared/FactsDot'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
+import { useWrites } from '@/shared/projectLimit'
 import './phone.css'
 
 /**
@@ -145,6 +146,9 @@ export interface ListRowProps {
   /** Dimmed; its reason shows as line 2 unless the label already says why. */
   disabled?: boolean
   reason?: string
+  /** The row changes the project: a role that may not sees it dimmed, and a tap says why
+   *  (`shared/projectLimit.ts`). */
+  writes?: boolean
   /** A glyph before the text (the Trash row's). */
   glyph?: ReactNode
   /** A control after the row's main part: a switch, a stepper, a row's ⋯. */
@@ -190,6 +194,7 @@ export function ListRow(props: ListRowProps) {
     tone,
     disabled = false,
     reason,
+    writes = false,
     glyph,
     trailing,
     onPress,
@@ -199,6 +204,8 @@ export function ListRow(props: ListRowProps) {
     rowRef,
     dir,
   } = props
+  const { limit, marks } = useWrites()
+  const limited = writes && limit !== null
   const lines = linesOf(props)
   const tick =
     checked === undefined ? null : (
@@ -250,7 +257,7 @@ export function ListRow(props: ListRowProps) {
         `phone-item--${lines}`,
         titleWraps && 'phone-item--wraps',
         current && 'is-current',
-        disabled && 'is-disabled',
+        (disabled || limited) && 'is-disabled',
         glyph !== undefined && 'phone-item--glyph',
         className,
       )}
@@ -264,8 +271,9 @@ export function ListRow(props: ListRowProps) {
           aria-disabled={disabled || undefined}
           aria-pressed={checked !== undefined && checkAt === 'leading' ? checked : undefined}
           aria-haspopup={haspopup}
+          {...(limited ? marks : {})}
           onClick={() => {
-            if (!disabled) onPress()
+            if (!disabled && !limited) onPress()
           }}
         >
           {body}

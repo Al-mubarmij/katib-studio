@@ -452,6 +452,9 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Prep sheet on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePrepSheet-*.js', module: 'apps/studio/src/pages/editor/brief/PhonePrepSheet.tsx', importer: 'apps/studio/src/pages/editor/brief/BriefView.tsx', reach: "import('./PhonePrepSheet')", phone: true },
   { row: 'What a prep sheet reads chunk (gzip, on demand)', glob: 'dist/assets/usePrepSheet-*.js', module: 'apps/studio/src/pages/editor/brief/usePrepSheet.ts', importer: 'apps/studio/src/pages/editor/brief/PrepSheetView.tsx', reach: "from './usePrepSheet'", phone: false },
   { row: 'What a prep sheet gathers chunk (gzip, on demand)', glob: 'dist/assets/prepFile-*.js', module: 'apps/studio/src/pages/editor/brief/prepFile.ts', importer: 'apps/studio/src/pages/editor/publish/outgoing.tsx', reach: "import('../brief/prepFile')", phone: false },
+  // The reason beside every control a role keeps the reader from (ADR 0236 §1.8), fetched only where
+  // the project has a limit; what a control wears for it, `shared/projectLimit.ts`, every writer loads.
+  { row: 'What a role may not do, said, chunk (gzip, on demand)', glob: 'dist/assets/limitReasons-*.js', module: 'apps/studio/src/shared/limitReasons.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('@/shared/limitReasons')", phone: false },
   // The line over a derived document, which most documents never show; it made its room at the start.
   { row: "A derived document's line chunk (gzip, on demand)", glob: 'dist/assets/LineageLine-*.js', module: 'apps/studio/src/pages/editor/LineageLine.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./LineageLine')", phone: false },
   // Exact quotes (VD-5, ADR 0257): what a quote changed by and its two acts, fetched when words go
@@ -569,6 +572,9 @@ const ALWAYS_LOADED_GLOBS = [
   // folded inside `keymap-*.js`; the shared projects' door uses it too, and it now arrives
   // as its own file rather than as a chunk the entry row's `index-*` glob would count.
   'dist/assets/prosemirror-*.js',
+  // What a role keeps a person from (ADR 0236 §1.8): the editor's controls and the phone's shared
+  // ones both take it, so the bundler gives it a file of its own.
+  'dist/assets/projectLimit-*.js',
 ]
 
 /** Comments can hold example imports; the bundler does not read them and neither do we. */

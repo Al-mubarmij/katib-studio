@@ -142,6 +142,7 @@ export function resetTooltipWarmth(): void {
 
 /** The trigger props this component reads or chains onto. */
 interface TriggerProps {
+  'data-limited'?: string
   'aria-label'?: string
   'aria-describedby'?: string
   onPointerEnter?: (event: ReactPointerEvent<HTMLElement>) => void
@@ -171,6 +172,9 @@ export interface TooltipProps {
   children: ReactElement<TriggerProps>
 }
 
+/** As much of a pointer's event as the tooltip reads: React's, or the page's own. */
+type PointerLike = Parameters<typeof hovers>[0]
+
 /** Run the trigger's own handler first, then ours. */
 function chain<E>(
   theirs: ((event: E) => void) | undefined,
@@ -198,7 +202,12 @@ function isKeyboardFocus(el: Element): boolean {
   }
 }
 
-export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
+/**
+ * The tooltip's own workings, for a trigger the caller names: `Tooltip` below, on its one child,
+ * and `limitReasons.tsx`, on whichever control a role keeps the reader from. `bubble` is drawn by
+ * the caller wherever it stands.
+ */
+export function useTooltip(text: string, whenCut = false) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -264,14 +273,13 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
     }
   }, [open, hide])
 
-  const onPointerEnter = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
+  const enter = useCallback(
+    (el: HTMLElement, event: PointerLike) => {
       // A finger, and a pen on the glass, have no hover to hang this on, and a long-press
       // tooltip is a different pattern with a different dismissal story. Nothing shows. A
       // Pencil held over the glass hovers as a mouse does (ADR 0252 point 4).
       if (!hovers(event)) return
       if (suppressed.current) return
-      const el = event.currentTarget
       if (whenCut && !overflowsItsBox(el)) return
       clearTimer()
       setAnchor(el)
@@ -281,8 +289,8 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
     [clearTimer, show, whenCut],
   )
 
-  const onPointerLeave = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
+  const leave = useCallback(
+    (event: PointerLike) => {
       if (!hovers(event)) return
       suppressed.current = false
       clearTimer()
@@ -293,17 +301,16 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
 
   // Pressing the control answers the question the tooltip was there to answer, so the
   // hint gets out of the way of whatever the press just did.
-  const onPointerDown = useCallback(() => {
+  const press = useCallback(() => {
     suppressed.current = true
     hide()
   }, [hide])
 
-  const onFocus = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
-      const el = event.currentTarget
+  const focus = useCallback(
+    (el: HTMLElement, target: Element) => {
       // Asked of what took the focus: a check box inside the label the tooltip is on has the
       // ring, and the label never does.
-      if (!isKeyboardFocus(event.target)) return
+      if (!isKeyboardFocus(target)) return
       if (whenCut && !overflowsItsBox(el)) return
       clearTimer()
       setAnchor(el)
@@ -312,7 +319,17 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
     [clearTimer, show, whenCut],
   )
 
-  const onBlur = useCallback(() => {
+  /** Shown at once, on `el`: the press of a control that does nothing but say why. */
+  const say = useCallback(
+    (el: HTMLElement) => {
+      clearTimer()
+      setAnchor(el)
+      show()
+    },
+    [clearTimer, show],
+  )
+
+  const blur = useCallback(() => {
     suppressed.current = false
     hide()
   }, [hide])
@@ -339,10 +356,38 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
     [hide],
   )
 
+  const bubble =
+    open && anchor
+      ? createPortal(
+          <div
+            ref={bubbleRef}
+            id={id}
+            role="tooltip"
+            className="w-tooltip"
+            onPointerEnter={onBubblePointerEnter}
+            onPointerLeave={onBubblePointerLeave}
+            // The label can be the writer's own words (a section title, a marked
+            // sentence), so the bubble reads its own direction the way every other
+            // content-bearing surface in this studio does.
+            {...autoDir(text)}
+            style={floatingMenuStyle(placed)}
+          >
+            {text}
+          </div>,
+          document.body,
+        )
+      : null
+  return { id, open, bubble, enter, leave, press, focus, blur, say }
+}
+
+export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
   const text = label?.trim() ?? ''
+  const { id, open, bubble, enter, leave, press, focus, blur } = useTooltip(text, whenCut)
   if (text === '' || !isValidElement<TriggerProps>(children)) return children
 
   const triggerProps = children.props
+  // A control the reader's role keeps them from says that instead (`limitReasons.tsx`).
+  if (triggerProps['data-limited'] !== undefined) return children
   // Repeating the control's own accessible name would make a screen reader say it
   // twice; describing it with something new is the whole point of the attribute.
   const repeatsTheName = triggerProps['aria-label']?.trim() === text
@@ -355,32 +400,13 @@ export function Tooltip({ label, whenCut = false, children }: TooltipProps) {
     <>
       {cloneElement(children, {
         'aria-describedby': describedBy,
-        onPointerEnter: chain(triggerProps.onPointerEnter, onPointerEnter),
-        onPointerLeave: chain(triggerProps.onPointerLeave, onPointerLeave),
-        onPointerDown: chain(triggerProps.onPointerDown, onPointerDown),
-        onFocus: chain(triggerProps.onFocus, onFocus),
-        onBlur: chain(triggerProps.onBlur, onBlur),
+        onPointerEnter: chain(triggerProps.onPointerEnter, (event) => enter(event.currentTarget, event)),
+        onPointerLeave: chain(triggerProps.onPointerLeave, leave),
+        onPointerDown: chain(triggerProps.onPointerDown, press),
+        onFocus: chain(triggerProps.onFocus, (event) => focus(event.currentTarget, event.target)),
+        onBlur: chain(triggerProps.onBlur, blur),
       })}
-      {open && anchor
-        ? createPortal(
-            <div
-              ref={bubbleRef}
-              id={id}
-              role="tooltip"
-              className="w-tooltip"
-              onPointerEnter={onBubblePointerEnter}
-              onPointerLeave={onBubblePointerLeave}
-              // The label can be the writer's own words (a section title, a marked
-              // sentence), so the bubble reads its own direction the way every other
-              // content-bearing surface in this studio does.
-              {...autoDir(text)}
-              style={floatingMenuStyle(placed)}
-            >
-              {text}
-            </div>,
-            document.body,
-          )
-        : null}
+      {bubble}
     </>
   )
 }

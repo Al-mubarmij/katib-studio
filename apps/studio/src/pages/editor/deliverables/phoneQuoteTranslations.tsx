@@ -15,17 +15,8 @@ import { ADD_TRANSLATION, ATTESTED, TranslationLine, YOUR_NAME, useTranslationFo
 export { ADD_TRANSLATION } from '../quoteTranslationForm'
 
 export function PhoneQuoteTranslations({ link, onAdd }: { link: MaterialPassageLink; onAdd: () => void }) {
-  const { mayEdit, translations, addable, signer } = useTranslationForm(link)
+  const { translations, addable, signer } = useTranslationForm(link)
   if (!link.exact) return null
-  if (!mayEdit) {
-    return translations.length === 0 ? null : (
-      <ListGroup>
-        {translations.map(({ code, label, text, attested }) => (
-          <ListRow key={code} title={label} detail={text} extra={<TranslationLine attested={attested} />} className="phone-properties__quote" />
-        ))}
-      </ListGroup>
-    )
-  }
   return (
     <>
       {translations.map(({ code, label, text, attested, mayAttest, dir, lang, write, attest, remove }) => (
@@ -35,7 +26,7 @@ export function PhoneQuoteTranslations({ link, onAdd }: { link: MaterialPassageL
           </div>
           <ListGroup>
             <SwitchRow label={ATTESTED} detail={<TranslationLine attested={attested} />} checked={attested !== null} disabled={!mayAttest} onChange={attest} />
-            <ListRow title="Remove" label={`Remove ${label} translation`} tone="destructive" onPress={remove} />
+            <ListRow title="Remove" label={`Remove ${label} translation`} tone="destructive" writes onPress={remove} />
           </ListGroup>
         </div>
       ))}
@@ -46,7 +37,7 @@ export function PhoneQuoteTranslations({ link, onAdd }: { link: MaterialPassageL
       ) : null}
       {addable.length > 0 ? (
         <ListGroup>
-          <ListRow title={ADD_TRANSLATION} tone="act" onPress={onAdd} />
+          <ListRow title={ADD_TRANSLATION} tone="act" writes onPress={onAdd} />
         </ListGroup>
       ) : null}
     </>

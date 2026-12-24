@@ -8,10 +8,11 @@
  *  · the link's page in Properties has the mark, the difference and the same acts;
  *  · Find options has Include quotes, and Replace all leaves the quote without it;
  *  · the prompter's Hide diacritics keeps the quote's; a quote card says when its words changed;
- *  · words put in from a material are an exact quote; a viewer sees no act.
+ *  · words put in from a material are an exact quote; a viewer's acts are greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { CHANGED, EDITED, QUOTES, RESTORE, firstParagraph, paragraphText, quotedDocument, writeQuotesProject, type QuotesLanguage } from './exactQuotesSeed'
 import { openDocumentMore, tapWords, writing } from './phoneDocument'
 import { PHONE_SIZES, currentDocumentRow, expectNoSidewaysScroll, expectRows, expectTargets, isMacDevice, openDeliverable, openProjectByTouch, rows, selectWordsIn } from './phoneHelpers'
@@ -251,7 +252,7 @@ test.describe('the rest, on the phone’s own window', () => {
       await shot(page, `${language}-card`)
     })
 
-    test(`a viewer sees what differs and no act, ${language}`, async ({ browser, baseURL }) => {
+    test(`a viewer sees what differs, its acts greyed, ${language}`, async ({ browser, baseURL }) => {
       const server = new ShareStandIn(baseURL)
       const [owner, viewer] = [server.person('maya'), server.person('omar')]
       const parts = quotedDocument(language, 's1')
@@ -268,8 +269,8 @@ test.describe('the rest, on the phone’s own window', () => {
       await expect(writing(page)).toContainText(slipped(language, words.quote))
       await openFinding(page)
       await expect(findingBar(page).locator('del')).toHaveText(words.word)
-      await expect(findingBar(page).getByRole('button', { name: RESTORE })).toHaveCount(0)
-      await expect(findingBar(page).getByRole('button', { name: EDITED })).toHaveCount(0)
+      await expectGreyed(findingBar(page).getByRole('button', { name: RESTORE }))
+      await expectGreyed(findingBar(page).getByRole('button', { name: EDITED }))
       await shot(page, `${language}-viewer`)
       server.close()
       await context.close()

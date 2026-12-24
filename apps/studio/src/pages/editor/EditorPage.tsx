@@ -190,6 +190,7 @@ import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './Proje
 import { DocumentNameField } from './DocumentNameField'
 import { NAVIGATOR_ID, NavigatorDock } from './NavigatorDock'
 import { roleLimit } from '@/features/sharing/roleLimits'
+import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import {
   buildPhoneProjectScreen,
   buildProjectTree,
@@ -268,6 +269,7 @@ const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m
  *  Version history ▸ Name current version's window: each fetched when it is first opened. */
 const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
 const NameCurrentVersionWindow = lazy(() => import('./NameCurrentVersionWindow').then((m) => ({ default: m.NameCurrentVersionWindow })))
+const LimitReasons = lazy(() => import('@/shared/limitReasons'))
 const NoAccessWindow = lazy(() => import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })))
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
@@ -1810,8 +1812,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Under 480 tall a phone is on its side (§6.21): one bar, which slides away as the writer types.
   const phoneOnItsSide = useMediaMatch('(height < 30rem)')
   // A viewer's or a commenter's page is only ever read (ADR 0236 §1.8; §6.16).
-  const phoneRoleLimit = roleLimit(liveRole, 'edit')
-  const phoneReadingView = isCompact && (readingViewChosen || phoneRoleLimit !== null)
+  const editLimit = roleLimit(liveRole, 'edit')
+  const phoneReadingView = isCompact && (readingViewChosen || editLimit !== null)
   /** "Request edit access" (§6.9, group 0; S-16): the desk's own window, the note and Send
    *  request; with no account, sign-in first (S-13), as the request is made by name. */
   const openSignIn = useOpenSignIn()
@@ -5146,9 +5148,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const dragSource = useCallback(
     (source: DraggedSource) =>
       void import('./sourceDrag').then(({ followDrag }) =>
-        followDrag(source, { view: rangeActions.current?.view.current ?? null, mayEdit: phoneRoleLimit === null, land: (...words) => void insertSourcePassage(...words), link: linkMaterial }),
+        followDrag(source, { view: rangeActions.current?.view.current ?? null, mayEdit: editLimit === null, land: (...words) => void insertSourcePassage(...words), link: linkMaterial }),
       ),
-    [phoneRoleLimit, insertSourcePassage, linkMaterial],
+    [editLimit, insertSourcePassage, linkMaterial],
   )
 
   /**
@@ -5304,7 +5306,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const addMaterialMenu = useKebabMenu(Boolean(activeDocument))
   const addMaterialRows = useMemo<MenuBarItem[]>(
-    () => [
+    () => ([
       {
         kind: 'action',
         id: 'material.add-file',
@@ -5332,8 +5334,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           if (id) showAdded(id, 'body')
         },
       },
-    ],
-    [addFileMaterial, addMaterial, showAdded],
+    ] satisfies MenuBarItem[]).map(writesUnder(editLimit).row),
+    [addFileMaterial, addMaterial, showAdded, editLimit],
   )
   /**
    * A FILE DROPPED on the Materials row or on the pane is added the way a chosen one is
@@ -5344,11 +5346,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [fileOver, setFileOver] = useState<'materials' | 'pane' | null>(null)
   const onFileDragOver = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
     const target = fileDropTarget(event)
+    if (target && editLimit !== null) {
+      // The page may not be changed, so it takes no file, and the browser opens none in its place.
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'none'
+      return
+    }
     setFileOver(target)
     if (!target) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'copy'
-  }, [])
+  }, [editLimit])
   const onFileDragLeave = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
     // Moving on to another part of the page is not leaving it; the next dragover says
     // where the file is now.
@@ -6553,7 +6561,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             ) : undefined
           }
           readingView={phoneReadingView}
-          role={phoneRoleLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
+          role={editLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
           offline={liveSaveState === 'offline'}
           comments={{ count: openThreads, open: phoneComments !== null && phoneComments.page !== 'new', onOpen: openComments }}
           // The Outline (§6.10): its sheet, and pressed while its filter is on.
@@ -6776,7 +6784,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       : null
 
   return (
-    // The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`).
+    // What this person's role keeps them from, for every control on the page (`projectLimit.ts`).
+    <ProjectLimit.Provider value={editLimit}>
+    {/* The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`). */}
     <CommentDraftsContext.Provider value={commentDrafts}>
       {/* `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor
           drives (ADR 0057): `editor.css` overrides `--w-reading-size` under this
@@ -6906,7 +6916,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                       }}
                       onRemove={removeMaterial}
                       addRows={addMaterialRows}
-                      editLimit={phoneRoleLimit}
+                      editLimit={editLimit}
                     />
                   </Suspense>
                 ),
@@ -6964,7 +6974,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 : activateTreeRow
             }
             onReorderNode={moveSectionAndShow}
-            onDragMaterial={phoneRoleLimit === null ? dragSource : undefined}
+            onDragMaterial={editLimit === null ? dragSource : undefined}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
             onToggleSection={toggleNavigatorSection}
@@ -7209,7 +7219,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               isCompact
                 ? {
                     shown: projectView === null && phoneScreen === 'document' && phoneComments === null && touchSheet === null,
-                    editLimit: phoneRoleLimit,
+                    editLimit: editLimit,
                   }
                 : undefined
             }
@@ -7517,7 +7527,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                       showBeside(id)
                       setPhoneList(null)
                     },
-                    editLimit: phoneRoleLimit,
+                    editLimit: editLimit,
                     takeFocus: pendingMaterialFocus?.id === activeMaterial.id ? pendingMaterialFocus.field : null,
                     onFocusTaken: materialFocusTaken,
                   }
@@ -7534,7 +7544,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             format={activeFormat}
             project={activeProject}
             onChangeProject={changeProject}
-            editLimit={phoneRoleLimit}
+            editLimit={editLimit}
             recipe={publishRecipe}
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
@@ -8148,6 +8158,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       </footer>
       )}
       </div>
+    {editLimit === null ? null : (
+      <Suspense>
+        <LimitReasons reason={editLimit} />
+      </Suspense>
+    )}
     </CommentDraftsContext.Provider>
+    </ProjectLimit.Provider>
   )
 }

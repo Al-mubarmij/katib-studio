@@ -5,6 +5,7 @@
  * (reference/patterns/a-materials-own-page.md).
  */
 import { Tooltip } from '@/shared/Tooltip'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * ONE INSERT BUTTON, TWO PLACES: at the selection, beside "+ keyword", and on every
@@ -12,14 +13,14 @@ import { Tooltip } from '@/shared/Tooltip'
  * (ADR 0142).
  */
 export function InsertPassageButton({ words, reason, onInsert }: { words: string; reason: string | null; onInsert: () => void }) {
+  const edits = useWrites()
   return (
     <Tooltip label={reason ?? undefined}>
       <button
         type="button"
         className="ed-control"
-        disabled={reason !== null}
         aria-label={words ? `Insert “${words}” into the writing` : undefined}
-        onClick={onInsert}
+        {...edits.press(onInsert, reason !== null)}
       >
         Insert into the writing
       </button>

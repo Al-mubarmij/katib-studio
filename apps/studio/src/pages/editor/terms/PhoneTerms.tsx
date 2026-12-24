@@ -42,6 +42,7 @@ import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, menuAct, use
 import type { PhoneTermPlaces } from './PhoneTermPlaces'
 import { useTermActs, type TermActs } from './termActs'
 import type { TermsViewProps } from './TermsView'
+import { useWrites } from '@/shared/projectLimit'
 
 export interface PhoneTermsSeam {
   /** Back from the list: the project's own screen. */
@@ -172,6 +173,7 @@ function TermRecord({
   onEditNote,
   onRemove,
 }: TermRecordProps) {
+  const edits = useWrites()
   const { onOpenDocument, openDocumentId } = terms
   const wordRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const noteRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
@@ -197,7 +199,7 @@ function TermRecord({
       back={back}
       helpTopic="names-and-terms"
       pushed
-      rows={[menuAct(REMOVE_ROW, `Remove ${now || 'this word'}`, onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, `Remove ${now || 'this word'}`, onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       <div className="phone-fields">
@@ -228,7 +230,7 @@ function TermRecord({
           acts={acts}
           onSplit={(spelling) => notify(`Split “${spelling}” out of “${name}”.`)}
         >
-          <ListRow title="Rename in every document" tone="act" disabled={!acts.canRename(entry)} onPress={() => acts.rename(entry)} />
+          <ListRow title="Rename in every document" tone="act" disabled={!acts.canRename(entry)} writes onPress={() => acts.rename(entry)} />
 
           {says === null ? null : (
             <>
@@ -239,6 +241,7 @@ function TermRecord({
                 title="Merge"
                 tone="act"
                 label={`Merge: ${name}`}
+                writes
                 onPress={() => {
                   acts.merge(entry)
                   notify(`Merged into “${name}”.`)

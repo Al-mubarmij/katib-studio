@@ -46,6 +46,7 @@ import { exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { LowerThirdFrame, QuoteCardFrame } from './ScreenNotesView'
+import { useWrites } from '@/shared/projectLimit'
 
 /** The pack's own record title ("Lower third", "Quote card"), with the fallback `EditorPage`
  *  already carries when a profile declares no `screenNotes` spec. */
@@ -297,6 +298,7 @@ function ScreenNoteRecord({
   onRemove,
   onLocate,
 }: ScreenNoteRecordProps) {
+  const edits = useWrites()
   const quotes = useExactQuotes(pull?.status === 'available')
   const link = kind === 'quote-card' ? quoteOfCard(note, doc.passageLinks) : undefined
   const translations = useFetched(link !== undefined, loadTranslations)
@@ -317,7 +319,7 @@ function ScreenNoteRecord({
       back={{ accessibleName: backTo(listTitle), onBack: onClose }}
       helpTopic={helpTopic}
       pushed
-      rows={[menuAct(REMOVE_ROW, 'Remove', onRemove)]}
+      rows={[edits.row(menuAct(REMOVE_ROW, 'Remove', onRemove))]}
       destructive={DESTRUCTIVE_ROWS}
     >
       <FrameCard>
@@ -344,11 +346,11 @@ function ScreenNoteRecord({
           {pull ? (
             <ListGroup>
               {pull.status === 'available' ? (
-                <ListRow title="Pull the source’s exact words" detail={`from ${pull.materialTitle}`} tone="act" onPress={onPull} />
+                <ListRow title="Pull the source’s exact words" detail={`from ${pull.materialTitle}`} tone="act" writes onPress={onPull} />
               ) : pull.status === 'no-quotation' ? (
                 <ListRow title="Open the source" tone="act" onPress={() => onOpenMaterial(pull.materialId)} />
               ) : (
-                <ListRow title="Link source passage" tone="act" onPress={onLink} />
+                <ListRow title="Link source passage" tone="act" writes onPress={onLink} />
               )}
             </ListGroup>
           ) : null}

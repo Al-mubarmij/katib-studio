@@ -274,7 +274,7 @@ export function OutlineSheet({
       heights={HEIGHTS}
       openAt="large"
       close={{ label: CLOSE_LABEL }}
-      act={filtered ? undefined : { label: editing ? 'Done' : 'Edit', onAct: () => setEditing((was) => !was) }}
+      act={filtered ? undefined : { label: editing ? 'Done' : 'Edit', writes: true, onAct: () => setEditing((was) => !was) }}
       opener={opener}
       className="phone-outline"
     >

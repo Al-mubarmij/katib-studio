@@ -20,6 +20,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { CHANGED, EDITED, QUOTES, RESTORE, firstParagraph, paragraphText, quotedDocument, writeQuotesProject, type QuotesLanguage, type QuotesOptions } from './exactQuotesSeed'
 import { expectReadsFromTheLeft, selectedWords, storedJob } from './namesPageSeed'
 import { caretBefore } from './readAloudEngine'
@@ -412,7 +413,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(mark).not.toBeChecked()
     })
 
-    test('a shared project: a suggestion is no change until accepted, a viewer sees no act, and another person’s letter is a change', async ({ browser, baseURL }) => {
+    test('a shared project: a suggestion is no change until accepted, a viewer’s acts are greyed, and another person’s letter is a change', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, commenter, viewer] = ['maya', 'lina', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson]
@@ -439,7 +440,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(chip(mine, 'All')).toBeVisible()
       await expect(changed(mine)).toHaveCount(0)
 
-      // Accepted, it is a change, on the owner's page and on the viewer's, who has no act for it.
+      // Accepted, it is a change, on the owner's page and on the viewer's, its acts greyed.
       const card = mine.locator('.ed-suggestion').first()
       await card.locator('.ed-suggestion-line').click()
       await expect(card).toHaveClass(/is-picked/)
@@ -456,9 +457,9 @@ for (const language of ['en', 'ar'] as const) {
         await expect(changed(watching)).toHaveCount(1, { timeout: 500 })
       }).toPass({ timeout: 10_000 })
       await expect(changed(watching).locator('ins')).toHaveText(slipped(language, words.word))
-      await expect(act(changed(watching), RESTORE)).toHaveCount(0)
-      await expect(act(changed(watching), EDITED)).toHaveCount(0)
-      await expect(watching.getByRole('checkbox', { name: /^Exact quote/ })).toHaveCount(0)
+      await expectGreyed(act(changed(watching), RESTORE))
+      await expectGreyed(act(changed(watching), EDITED))
+      await expectGreyed(watching.getByRole('checkbox', { name: /^Exact quote/ }))
       await shot(watching, `${language}-viewer`)
 
       // Restored by the owner, it reaches the viewer, and the mark is still on the link.

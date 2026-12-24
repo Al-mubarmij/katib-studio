@@ -9,10 +9,11 @@
  *  · a rule is kept, and Review writing lists the use that breaks it; Ignore sets it aside; Echo
  *    leaves the motif; Rhythm has no Motifs lane;
  *  · Remove, and one Undo;
- *  · a viewer reads the page and has no act on it.
+ *  · a viewer reads the page, its acts greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { MOTIF, secondsOf, writeMotifProject, type MotifLanguage } from './motifsSeed'
 import { selectedWords } from './namesPageSeed'
 import { withKeyboard } from './onScreenKeyboard'
@@ -137,7 +138,7 @@ for (const size of PHONE_SIZES) {
         await expect(reviewSheet(page).getByRole('heading', { name: 'Motifs' })).toHaveCount(0)
       })
 
-      test('a viewer reads the motif’s page and has no act on it', async ({ browser, baseURL }) => {
+      test('a viewer reads the motif’s page, its acts greyed', async ({ browser, baseURL }) => {
         const server = new ShareStandIn(baseURL)
         const owner = server.person('maya')
         const viewer = server.person('omar')
@@ -153,9 +154,9 @@ for (const size of PHONE_SIZES) {
         await openFrom(watching, 'Properties', properties(watching))
         await line(properties(watching), `“${words.phrase}”`).getByRole('button').tap()
         await expect(uses(watching)).toHaveCount(3)
-        await expect(line(properties(watching), 'At least 0:20 apart')).toHaveCount(1)
-        await expect(properties(watching).getByRole('textbox')).toHaveCount(0)
-        await expect(line(properties(watching), /^Remove$/)).toHaveCount(0)
+        await expect(properties(watching).getByRole('textbox', { name: 'At least' })).toHaveValue('0:20')
+        await expectGreyed(properties(watching).getByRole('textbox'))
+        await expectGreyed(line(properties(watching), /^Remove$/).getByRole('button'))
         await shot(watching, `${language}-viewer`)
         server.close()
         await context.close()

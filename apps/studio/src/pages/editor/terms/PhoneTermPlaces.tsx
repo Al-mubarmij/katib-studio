@@ -16,6 +16,7 @@ import { placesInDocuments } from '@/shared/commandFacts'
 import { namesIsolated } from '@/shared/FactsDot'
 import { SwitchRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
+import { OpenToAll } from '@/shared/projectLimit'
 import { EmptyLine } from '../deliverables/phoneInstrument'
 import { SpellingsField, type TermActs } from './termActs'
 import { PlaceLine, placeKey } from '../spellingForms'
@@ -71,6 +72,7 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
                 tone="act"
                 title={namesIsolated(`Change “${form.text}” in every document`)}
                 titleWraps
+                writes
                 onPress={() => acts.changeForm(entry, form.text, changeOf(form.text))}
               />
             ))}
@@ -83,7 +85,9 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
       ) : (
         <>
           <ListGroup className="phone-terms__places" heading={<span className="phone-terms__count">{placesInDocuments(places, documents)}</span>}>
-            <SwitchRow label="Show more context" checked={whole} onChange={setWhole} />
+            <OpenToAll>
+              <SwitchRow label="Show more context" checked={whole} onChange={setWhole} />
+            </OpenToAll>
           </ListGroup>
           {groups.map((group) => (
             <ListGroup

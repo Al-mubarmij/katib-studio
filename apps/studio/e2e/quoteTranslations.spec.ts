@@ -20,6 +20,7 @@
  */
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { QUOTES, writeQuotesProject, type QuotesLanguage } from './exactQuotesSeed'
 import { TRANSLATED, quoteOptions, shownDay, translatedParts } from './quoteTranslationsSeed'
 import { caretBefore } from './readAloudEngine'
@@ -341,7 +342,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(adding(card)).toBeFocused()
     })
 
-    test('a shared project: an editor attests in their own name, and a commenter and a viewer read it and have no act', async ({ browser, baseURL }) => {
+    test('a shared project: an editor attests in their own name, and a commenter and a viewer read it, its acts greyed', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, editor, commenter, viewer] = ['maya', 'nour', 'lina', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson, StandInPerson]
@@ -363,14 +364,14 @@ for (const language of ['en', 'ar'] as const) {
         return page
       }
       const [theirs, asking, watching] = [await desk(editor), await desk(commenter), await desk(viewer)]
-      for (const page of [asking, watching]) {
+      for (const [page, role] of [[asking, 'commenter'], [watching, 'viewer']] as const) {
         const there = translation(linkCard(page), words.language)
         await expect(there).toContainText(words.words)
         await expect(there).toContainText(`Translation: ${words.name}`)
-        await expect(linkCard(page).getByRole('checkbox')).toHaveCount(0)
-        await expect(linkCard(page).getByRole('textbox')).toHaveCount(0)
-        await expect(adding(linkCard(page))).toHaveCount(0)
-        await expect(there.getByRole('button')).toHaveCount(0)
+        await expectGreyed(linkCard(page).getByRole('checkbox'), role)
+        await expectGreyed(linkCard(page).getByRole('textbox'), role)
+        await expectGreyed(adding(linkCard(page)), role)
+        await expectGreyed(there.getByRole('button'), role)
       }
       await linkCard(watching).scrollIntoViewIfNeeded()
       await shot(watching, `${language}-viewer`)

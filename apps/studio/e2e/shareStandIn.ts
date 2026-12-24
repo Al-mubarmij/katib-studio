@@ -172,6 +172,13 @@ export class ShareStandIn {
     if (response?.status !== 200) throw new Error(`${person.email} was not added: ${response?.status}`)
   }
 
+  /** `owner` changes a member's role, through the Worker's own route, as the Share window does. */
+  async setRole(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer'): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people/${person.id}?protocol=${SHARED_PROJECT_PROTOCOL}`), 'PUT', headers, owner, JSON.stringify({ role }))
+    if (!response?.ok) throw new Error(`the role was not changed: ${response?.status}`)
+  }
+
   /** `owner` sets the project's general access, through the Worker's own route: "Anyone with the
    *  link" at `access`, or `off` for Restricted (S-13). */
   async setLinkAccess(projectId: string, owner: StandInPerson, access: 'editor' | 'commenter' | 'viewer' | 'off'): Promise<void> {

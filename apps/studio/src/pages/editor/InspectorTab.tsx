@@ -99,6 +99,7 @@ import './takes.css'
 import './clips.css'
 import './promises.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
+import { useWrites } from '@/shared/projectLimit'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -476,6 +477,7 @@ function OptionField({
   placeholder: string
   onCommit: (next: string) => void
 }) {
+  const edits = useWrites()
   const [draft, setDraft] = useState(value)
   return (
     <input
@@ -485,8 +487,8 @@ function OptionField({
       placeholder={placeholder}
       value={draft}
       {...autoDir(draft)}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => onCommit(draft)}
+      {...edits.type((e) => setDraft(e.target.value))}
+      onBlur={() => edits.act(onCommit)(draft)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.currentTarget.blur()
@@ -525,6 +527,7 @@ function OptionField({
  * words, and a section with only one version shows nothing but the button.
  */
 export function TakesGroup({ section }: { section: Section | null }) {
+  const edits = useWrites()
   const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake, labelTake } =
     useStudio()
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
@@ -570,6 +573,11 @@ export function TakesGroup({ section }: { section: Section | null }) {
     const target = currentIdx === -1 ? order[0] : order[currentIdx + 1]
     if (target) chooseTake(chosen.id, target.id)
   }
+  // A take that already has its name or its reason opens them to be read by any role.
+  const sayWhy = (take: Take, label: string): MenuBarAction => {
+    const row: MenuBarAction = { kind: 'action', id: `why-${take.id}`, label, run: () => setLabelling(take.id) }
+    return take.name || take.note ? row : edits.row(row)
+  }
   /**
    * The menu behind "1 of N". Choosing comes first, with the live version ticked the way
    * any menu marks the option already in force; removing follows a separator, because it
@@ -587,22 +595,22 @@ export function TakesGroup({ section }: { section: Section | null }) {
           run: () => undefined,
         },
         ...alternates.map(
-          (take): MenuBarAction => ({
+          (take): MenuBarAction => (edits.row({
             kind: 'action',
             id: take.id,
             label: takeRowLabel(take),
             checked: false,
             run: () => chooseTake(chosen.id, take.id),
-          }),
+          })),
         ),
         { kind: 'separator', id: 'take-menu-sep' },
         ...alternates.map(
-          (take): MenuBarAction => ({
+          (take): MenuBarAction => (edits.row({
             kind: 'action',
             id: `remove-${take.id}`,
             label: `Remove: ${takeRowLabel(take)}`,
             run: () => removeTake(take.id),
-          }),
+          })),
         ),
         // The reasons (ADR 0194). The menu is where a writer already acts on ONE named
         // version without disturbing the page, so saying why joins Remove there rather
@@ -610,22 +618,10 @@ export function TakesGroup({ section }: { section: Section | null }) {
         // removed and the owner rejected by name.
         { kind: 'separator', id: 'take-why-sep' },
         ...(current
-          ? [
-              {
-                kind: 'action' as const,
-                id: `why-${current.id}`,
-                label: 'Say why: the one in the section now',
-                run: () => setLabelling(current.id),
-              },
-            ]
+          ? [sayWhy(current, 'Say why: the one in the section now')]
           : []),
         ...alternates.map(
-          (take): MenuBarAction => ({
-            kind: 'action',
-            id: `why-${take.id}`,
-            label: `Say why: ${takeRowLabel(take)}`,
-            run: () => setLabelling(take.id),
-          }),
+          (take) => sayWhy(take, `Say why: ${takeRowLabel(take)}`),
         ),
       ]
     : []
@@ -649,8 +645,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                   type="button"
                   className="ed-find-btn"
                   aria-label="Previous version"
-                  disabled={!canStepPrev}
-                  onClick={stepPrev}
+                  {...edits.press(stepPrev, !canStepPrev)}
                 >
                   <ChevronLeftIcon />
                 </button>
@@ -690,8 +685,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                   type="button"
                   className="ed-find-btn"
                   aria-label="Next version"
-                  disabled={!canStepNext}
-                  onClick={stepNext}
+                  {...edits.press(stepNext, !canStepNext)}
                 >
                   <ChevronRightIcon />
                 </button>
@@ -702,8 +696,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
           <button
             type="button"
             className="ed-control ed-takes-add"
-            disabled={section.body.trim().length === 0}
-            onClick={() => addTake(section.id)}
+            {...edits.press(() => addTake(section.id), section.body.trim().length === 0)}
           >
             Add take
           </button>
@@ -762,7 +755,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                       type="button"
                       className="ed-link ed-takes-drop"
                       aria-label={`Say why you removed this take: ${take.preview}`}
-                      onClick={() => setLabelling(take.id)}
+                      {...(take.name || take.note ? { onClick: () => setLabelling(take.id) } : edits.press(() => setLabelling(take.id)))}
                     >
                       Say why
                     </button>
@@ -770,7 +763,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                       type="button"
                       className="ed-link ed-takes-drop"
                       aria-label={`Restore take: ${take.preview}`}
-                      onClick={() => restoreTake(take.id)}
+                      {...edits.press(() => restoreTake(take.id))}
                     >
                       Restore
                     </button>
@@ -834,6 +827,7 @@ function LostTakeRow({
   onUse: (sectionId: string, takeId: string) => void
   onRemove: (takeId: string) => void
 }) {
+  const edits = useWrites()
   return (
     <li className="ed-takes-item">
       <span className="w-prose ed-takes-preview" {...autoDir(take.preview || '—')}>
@@ -842,9 +836,8 @@ function LostTakeRow({
       <button
         type="button"
         className="ed-link ed-takes-drop"
-        disabled={sectionId === null}
         aria-label={`Use this take in the selected section: ${take.preview}`}
-        onClick={() => sectionId && onUse(sectionId, take.id)}
+        {...edits.press(() => sectionId && onUse(sectionId, take.id), sectionId === null)}
       >
         Use here
       </button>
@@ -852,7 +845,7 @@ function LostTakeRow({
         type="button"
         className="ed-link ed-takes-drop"
         aria-label={`Remove take: ${take.preview}`}
-        onClick={() => onRemove(take.id)}
+        {...edits.press(() => onRemove(take.id))}
       >
         Remove
       </button>
@@ -874,6 +867,7 @@ function LostTakeRow({
  * export all said the new one (D5; ADR 0030, label-only).
  */
 export function ReelRow({ section, tempo }: { section: Section; tempo: number }) {
+  const edits = useWrites()
   const { toggleReel, activeDocument, activeFormat } = useStudio()
   // Capability follows the format (ADR 0149 phase 2b): the Short row belongs only to a
   // reel-capable Format (the Video script). Hidden elsewhere, the same way the section
@@ -903,7 +897,7 @@ export function ReelRow({ section, tempo }: { section: Section; tempo: number })
             className="ed-control ed-reel-toggle"
             aria-pressed={marked}
             aria-label={marked ? `Remove the Short mark from ${name}` : `Mark ${name} as a Short`}
-            onClick={() => toggleReel(section.id)}
+            {...edits.press(() => toggleReel(section.id))}
           >
             {marked ? 'Remove mark' : 'Mark as a Short'}
           </button>
@@ -967,6 +961,7 @@ export function HandoffNoteGroup({
   section: Section | null
   spec?: { label: string; blurb: string; hint: string }
 }) {
+  const edits = useWrites()
   const { activeDocument, setHandoffNote } = useStudio()
   if (!spec || !activeDocument) return null
 
@@ -985,7 +980,7 @@ export function HandoffNoteGroup({
             aria-label={`${spec.label} for ${section.title.trim() || 'this section'}`}
             value={handoffNoteOf(section)}
             placeholder={spec.hint}
-            onChange={(event) => setHandoffNote(section.id, event.target.value)}
+            {...edits.type((event) => setHandoffNote(section.id, event.target.value))}
           />
           {written > 0 ? (
             <p className="w-note ed-insp-note-blurb">
@@ -1001,6 +996,7 @@ export function HandoffNoteGroup({
 }
 
 export function PromisesGroup({ section }: { section: Section | null }) {
+  const edits = useWrites()
   const {
     activeDocument,
     activeFormat,
@@ -1046,7 +1042,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             type="button"
             className="ed-control ed-control--accent ed-promise-add"
             aria-label={`Mark ${selectedName} as a setup`}
-            onClick={() => markPromiseSetup(section.id)}
+            {...edits.press(() => markPromiseSetup(section.id))}
           >
             Mark as setup
           </button>
@@ -1083,9 +1079,8 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                   <button
                     type="button"
                     className="ed-link ed-promise-btn"
-                    disabled={section === null}
                     aria-label={`Mark ${selectedName || 'the selected section'} as the payoff for: ${promise.setupText}`}
-                    onClick={() => section && markPromisePayoff(promise.id, section.id)}
+                    {...edits.press(() => section && markPromisePayoff(promise.id, section.id), section === null)}
                   >
                     Payoff here
                   </button>
@@ -1093,7 +1088,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                     type="button"
                     className="ed-link ed-promise-btn"
                     aria-label={`Remove the promise: ${promise.setupText}`}
-                    onClick={() => removePromise(promise.id)}
+                    {...edits.press(() => removePromise(promise.id))}
                   >
                     Remove
                   </button>
@@ -1124,7 +1119,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                     type="button"
                     className="ed-link ed-promise-btn"
                     aria-label={`Remove the promise: ${promise.setupText}`}
-                    onClick={() => removePromise(promise.id)}
+                    {...edits.press(() => removePromise(promise.id))}
                   >
                     Remove
                   </button>
@@ -1152,9 +1147,8 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                   <button
                     type="button"
                     className="ed-link ed-promise-btn"
-                    disabled={section === null}
                     aria-label={`Mark ${selectedName || 'the selected section'} as the payoff for: ${promise.setupText}`}
-                    onClick={() => section && keepPromiseFromElsewhere(promise, section.id)}
+                    {...edits.press(() => section && keepPromiseFromElsewhere(promise, section.id), section === null)}
                   >
                     Payoff here
                   </button>
@@ -1185,7 +1179,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                     type="button"
                     className="ed-link ed-promise-btn"
                     aria-label={`Reopen the promise: ${row.setupText}`}
-                    onClick={() => dropKeptPromise(row.id)}
+                    {...edits.press(() => dropKeptPromise(row.id))}
                   >
                     Reopen
                   </button>
@@ -1216,7 +1210,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                     type="button"
                     className="ed-link ed-promise-btn"
                     aria-label={`Reopen the promise: ${promise.setupText}`}
-                    onClick={() => reopenPromise(promise.id)}
+                    {...edits.press(() => reopenPromise(promise.id))}
                   >
                     Reopen
                   </button>
@@ -1249,6 +1243,7 @@ interface HeldBeatFormProps {
 }
 
 function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
+  const edits = useWrites()
   const [duration, setDuration] = useState(String(initial?.durationSeconds ?? 1))
   const [intention, setIntention] = useState(initial?.intention ?? '')
   const durationRef = useRef<HTMLInputElement>(null)
@@ -1260,7 +1255,7 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (valid) onSubmit(parsed, intention)
+    if (valid && edits.limit === null) onSubmit(parsed, intention)
   }
 
   return (
@@ -1284,9 +1279,8 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
           inputMode="decimal"
           dir="ltr"
           value={duration}
-          onChange={(event) => setDuration(event.target.value)}
+          {...edits.type((event) => setDuration(event.target.value))} aria-describedby={edits.described(!valid ? durationErrorId : undefined)}
           aria-invalid={!valid}
-          aria-describedby={!valid ? durationErrorId : undefined}
         />
       </label>
       <label className="ed-held-field">
@@ -1296,12 +1290,12 @@ function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
           {...autoDir(intention)}
           rows={2}
           value={intention}
-          onChange={(event) => setIntention(event.target.value)}
+          {...edits.type((event) => setIntention(event.target.value))}
         />
       </label>
       {!valid ? <p id={durationErrorId} className="w-note w-note--loud ed-held-error" role="alert">Enter a duration greater than zero.</p> : null}
       <div className="ed-held-actions">
-        <button type="submit" disabled={!valid}>{initial ? 'Save changes' : 'Add Held Beat'}</button>
+        <button type="submit" disabled={!valid} {...edits.marks}>{initial ? 'Save changes' : 'Add Held Beat'}</button>
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -1332,6 +1326,7 @@ export function HeldBeatsGroup({
   reveal?: { sectionId: string; token: number } | null
   onRevealed?: () => void
 }) {
+  const edits = useWrites()
   const {
     activeDocument,
     addHeldBeat,
@@ -1470,9 +1465,8 @@ export function HeldBeatsGroup({
                           <button
                             type="button"
                             className="ed-held-icon-action"
-                            disabled={index === 0 || issues.length > 0}
                             aria-label={`Move Held Beat ${index + 1} earlier in this Section`}
-                            onClick={() => reorderHeldBeat(beat.id, beats[index - 1]!.id)}
+                            {...edits.press(() => reorderHeldBeat(beat.id, beats[index - 1]!.id), index === 0 || issues.length > 0)}
                           >
                             <ChevronUpIcon />
                           </button>
@@ -1481,9 +1475,8 @@ export function HeldBeatsGroup({
                           <button
                             type="button"
                             className="ed-held-icon-action"
-                            disabled={index === beats.length - 1 || issues.length > 0}
                             aria-label={`Move Held Beat ${index + 1} later in this Section`}
-                            onClick={() => reorderHeldBeat(beat.id, beats[index + 1]!.id)}
+                            {...edits.press(() => reorderHeldBeat(beat.id, beats[index + 1]!.id), index === beats.length - 1 || issues.length > 0)}
                           >
                             <ChevronDownIcon />
                           </button>
@@ -1492,14 +1485,13 @@ export function HeldBeatsGroup({
                           <button
                             type="button"
                             className="ed-held-icon-action"
-                            disabled={issues.length > 0}
                             ref={(node) => {
                               if (node) editRefs.current.set(beat.id, node)
                               else editRefs.current.delete(beat.id)
                             }}
-                            onClick={() => {
+                            {...edits.press(() => {
                               setEditingId(beat.id)
-                            }}
+                            }, issues.length > 0)}
                             aria-label={`Edit Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, in ${section.title.trim() || 'Untitled Section'}`}
                           >
                             <PencilIcon />
@@ -1509,15 +1501,14 @@ export function HeldBeatsGroup({
                           <button
                             type="button"
                             className="ed-held-icon-action"
-                            disabled={issues.length > 0}
                             aria-label={`Remove Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, from ${section.title.trim() || 'Untitled Section'}`}
-                            onClick={() => {
+                            {...edits.press(() => {
                               const returnId = beats[index + 1]?.id ?? beats[index - 1]?.id
                               removeHeldBeat(beat.id)
                               setFocusAfterRemoval(
                                 returnId ? { kind: 'beat', id: returnId } : { kind: 'add' },
                               )
-                            }}
+                            }, issues.length > 0)}
                           >
                             <TrashIcon />
                           </button>
@@ -1544,8 +1535,7 @@ export function HeldBeatsGroup({
                 type="button"
                 className="ed-held-icon-action ed-held-add"
                 aria-label="Add Held Beat"
-                disabled={issues.length > 0}
-                onClick={onRequestAddHeldBeat}
+                {...edits.press(onRequestAddHeldBeat, issues.length > 0)}
               >
                 <PlusIcon />
               </button>
@@ -1637,12 +1627,13 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 /** One of a list, or none of it, with a value the list does not hold kept as its own option:
  *  the Role row and the Awareness row. */
 export function ChoiceRow({ id, label, none, value = '', choices, onChoose }: { id: string; label: string; none: string; value?: string; choices: readonly { id: string; label: string }[]; onChoose: (value: string | null) => void }) {
+  const edits = useWrites()
   return (
     <div className="ed-insp-row">
       <label className="w-label ed-insp-key" htmlFor={id}>
         {label}
       </label>
-      <select id={id} className="w-value ed-insp-select" value={value} onChange={(event) => onChoose(event.target.value || null)}>
+      <select id={id} className="w-value ed-insp-select" value={value} {...edits.choose((event) => onChoose(event.target.value || null))}>
         <option value="">{none}</option>
         {choices.map((choice) => (
           <option key={choice.id} value={choice.id}>
@@ -1735,6 +1726,7 @@ function SectionCapRow({ section, format }: { section: Section; format: Format |
  * the pauses and breaths a read has and a page does not.
  */
 function TargetGroup() {
+  const edits = useWrites()
   const { activeDocument, activeFormat, editTarget } = useStudio()
   // The writer's studio-wide pace (N6). It sits between the Format's clock and this
   // document's own override: an empty pace field here now reads as "my usual pace"
@@ -1782,14 +1774,14 @@ function TargetGroup() {
             inputMode="numeric"
             placeholder="—"
             value={target?.minutes ?? ''}
-            onChange={(event) => {
+            {...edits.type((event) => {
               const value = event.target.value.trim()
               const minutes = value === '' ? null : Number(value)
               editTarget(
                 (current) => setTargetMinutes(current, minutes),
                 'target:minutes',
               )
-            }}
+            })}
           />
           <span className="w-meta ed-insp-unit">minutes</span>
         </span>
@@ -1811,13 +1803,13 @@ function TargetGroup() {
                 inputMode="numeric"
                 placeholder={String(formatPace)}
                 value={target?.wpm ?? ''}
-                onChange={(event) => {
+                {...edits.type((event) => {
                   const value = event.target.value.trim()
                   editTarget(
                     (current) => setTargetWpm(current, value === '' ? null : Number(value)),
                     'target:wpm',
                   )
-                }}
+                })}
               />
               <span className="w-meta ed-insp-unit">words a minute</span>
             </span>
@@ -2146,6 +2138,7 @@ export function InspectorTab({
             options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
             value={status}
             onChange={onSetStatus}
+            writes
           />
         </div>
         <Row label="Length">{readout}</Row>

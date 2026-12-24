@@ -6,10 +6,11 @@
  *  · the link's page in Properties: a language from a searched list, its field in its own direction,
  *    Draft until Attested, each a full target, nothing scrolling sideways;
  *  · the quote card's own page has the same form, and the drawing both languages;
- *  · the captions and the hand-off have the attested words; a viewer reads them and has no act.
+ *  · the captions and the hand-off have the attested words; a viewer reads them, their acts greyed.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { QUOTES, writeQuotesProject, type QuotesLanguage } from './exactQuotesSeed'
 import { TRANSLATED, quoteOptions, shownDay, translatedParts } from './quoteTranslationsSeed'
 import { openDocumentMore, tapWords, writing } from './phoneDocument'
@@ -150,7 +151,7 @@ for (const size of PHONE_SIZES) {
 
 for (const language of ['en', 'ar'] as const) {
   const words = TRANSLATED[language]
-  test(`a viewer reads the translation and has no act, ${language}`, async ({ browser, baseURL }) => {
+  test(`a viewer reads the translation, its acts greyed, ${language}`, async ({ browser, baseURL }) => {
     const server = new ShareStandIn(baseURL)
     const [owner, viewer] = [server.person('maya'), server.person('omar')]
     const parts = translatedParts(language, 's1')
@@ -164,12 +165,12 @@ for (const language of ['en', 'ar'] as const) {
     await currentDocumentRow(page).tap()
     await expect(writing(page)).toContainText(words.quote)
     const sheet = await openLink(page)
-    const row = line(sheet, words.words)
-    await expect(row).toContainText(words.language)
+    const row = translation(page, words.language)
+    await expect(row.getByRole('textbox')).toHaveValue(words.words)
     await expect(row).toContainText(`Translation: ${words.name}`)
-    await expect(sheet.getByRole('switch')).toHaveCount(0)
-    await expect(sheet.getByRole('textbox')).toHaveCount(0)
-    await expect(sheet.getByRole('button', { name: 'Add a translation' })).toHaveCount(0)
+    await expectGreyed(row.getByRole('textbox'))
+    await expectGreyed(sheet.getByRole('switch'))
+    await expectGreyed(sheet.getByRole('button', { name: 'Add a translation' }))
     await row.scrollIntoViewIfNeeded()
     await expectNoSidewaysScroll(page, 'a viewer’s link')
     await shot(page, `${language}-viewer`)

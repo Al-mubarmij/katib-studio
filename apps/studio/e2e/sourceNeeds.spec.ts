@@ -16,6 +16,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectGreyed } from './greyed'
 import { extractZip } from './helpers'
 import { selectedWords } from './namesPageSeed'
 import { caretBefore } from './readAloudEngine'
@@ -355,7 +356,7 @@ for (const language of ['en', 'ar'] as const) {
       }
     })
 
-    test('a shared project: it travels, holds while someone else types, and one Undo is its maker’s; a viewer sees no act', async ({ browser, baseURL }) => {
+    test('a shared project: it travels, holds while someone else types, and one Undo is its maker’s; a viewer’s acts are greyed', async ({ browser, baseURL }) => {
       test.setTimeout(150_000)
       const server = new ShareStandIn(baseURL)
       const [owner, editor, viewer] = ['maya', 'lina', 'omar'].map((name) => server.person(name)) as [StandInPerson, StandInPerson, StandInPerson]
@@ -389,11 +390,11 @@ for (const language of ['en', 'ar'] as const) {
       await expect.poll(async () => (await pageText(watching))[0]).toContain(`${words.claim} ${words.section}`)
       for (const page of [mine, theirs, watching]) await expect(marked(page)).toHaveText([words.claim, words.last])
 
-      // The viewer reads the row and has no act for it.
+      // The viewer reads the row, its acts greyed.
       await mark(watching).first().click()
       await expect(need(watching)).toHaveCount(2)
-      await expect(act(need(watching).first(), /^(Remove|Link source passage)/)).toHaveCount(0)
-      await expect(need(watching).getByRole('textbox')).toHaveCount(0)
+      await expectGreyed(act(need(watching).first(), /^(Remove|Link source passage)/))
+      await expectGreyed(need(watching).getByRole('textbox'))
       await shot(watching, `${language}-viewer`)
 
       // Taken off by its maker, it is off for all; their Undo brings it back and leaves the other's.

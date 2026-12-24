@@ -51,6 +51,7 @@ import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
+import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { ArchiveName, OutgoingSelect, useHandedPrepSheet, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
@@ -302,7 +303,9 @@ export function PublishView(props: PublishViewProps) {
   if (compact && props.phone) {
     return (
       <Suspense fallback={null}>
-        <PhonePublish {...props} phone={props.phone} />
+        <OpenToAll>
+          <PhonePublish {...props} phone={props.phone} />
+        </OpenToAll>
       </Suspense>
     )
   }
